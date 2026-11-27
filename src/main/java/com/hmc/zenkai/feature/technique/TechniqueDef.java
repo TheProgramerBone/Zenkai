@@ -28,9 +28,9 @@ import java.util.Map;
  * Comunes: tp_cost (coste de desbloqueo), mind_req (MND mínimo para desbloquear), master
  *          (id de maestro; "" = desbloqueable normal, ver abajo),
  *          anim_ticks (duración del ESTADO VISUAL sincronizado; ver abajo).
- * anim_ticks NO es duración de gameplay. El golpe instantáneo sigue resolviéndose en su
- * tick: el daño, el coste y el cooldown no dependen de esto. Solo dice cuánto se mantiene
- * el ActionState para que los demás jugadores vean la animación completa.
+ * anim_ticks NO es duración de gameplay: el daño, el coste y el cooldown no dependen de esto. Solo dice
+ * cuánto se mantiene el ActionState para que los demás jugadores vean la animación completa. El TICK del
+ * golpe de una física lo marca su clip ({@code zenkai_timeline.contact}, ver AnimTimeline), no este campo.
  *
  * TÉCNICA FIRMA (cimiento para "el maestro X enseña la técnica Y", ver conversación de
  * diseño): con {@code master} puesto, el tipo/técnica sigue siendo EXACTAMENTE el mismo

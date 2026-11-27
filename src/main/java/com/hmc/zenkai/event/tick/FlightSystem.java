@@ -118,7 +118,11 @@ public final class FlightSystem {
         // Despegue con impulso (ki jump): flanco !wasFlying -> ab.flying. Sale del doble salto
         // NATIVO de vanilla (mayfly ya en true), así que el único sitio server-side donde se
         // puede atrapar la transición es comparando contra el espejo del tick anterior.
-        if (!wasFlying && ab.flying && canFlyNow) {
+        if (!wasFlying && ab.flying && canFlyNow
+                && p instanceof net.minecraft.server.level.ServerPlayer sp
+                && com.hmc.zenkai.feature.flight.ExplosiveTakeoff.tryOnTakeoff(sp)) {
+            // Despegue EXPLOSIVO (doble salto cargando ki, P2.9): onda, escombros e impulso propio; cobra su ki aparte.
+        } else if (!wasFlying && ab.flying && canFlyNow) {
             double impulse = ServerConfig.flyTakeoffImpulse();
             Vec3 dv = p.getDeltaMovement();
             if (dv.y < impulse) p.setDeltaMovement(dv.x, impulse, dv.z); // no restar un salto ya más rápido
@@ -126,10 +130,11 @@ public final class FlightSystem {
             if (cost > 0.0) att.addKi(-cost);
         }
 
-        boolean control  = flags.isFlyBoosting();   // Ctrl+W en vuelo
-        boolean flyTurbo = ab.flying && control && turboOn && !emergencyLanding;
-
-        double throttle = tickThrottle(flags, ab.flying && !emergencyLanding);
+        // Acelerador del motor de vuelo (client/fly/FlightMotor, por FlyThrustPacket). La rampa vive en el cliente desde la
+        // P2.1 (2026-11-26): el servidor solo lo lee para el turbo y la hitbox.
+        if (!ab.flying || emergencyLanding) flags.setFlyThrottle(0.0);
+        double throttle = flags.getFlyThrottle();
+        boolean flyTurbo = ab.flying && throttle > 0.0 && turboOn && !emergencyLanding;
 
         float newSpeed;
         if (emergencyLanding) {
@@ -141,25 +146,23 @@ public final class FlightSystem {
             // a la vez, así que tocar el balance defensivo movía la velocidad de rebote.
             double max = Math.min(ServerConfig.flyMultiplierCap(), SkillEffects.flySpeedFactor(p));
             // Se interpola desde 1.0 (vuelo vanilla): con 0% de poder el multiplicador cae a 1.0.
-            double mult = 1.0 + (max - 1.0)
-                    * PerformanceTier.of(control) * att.powerFraction();
+            // flyingSpeed es el TECHO de velocidad (crucero con el acelerador a fondo): el motor del cliente lo
+            // multiplica por su acelerador. El vuelo de combate usa la mitad del bono y el hover la base.
+            double mult = 1.0 + (max - 1.0) * att.powerFraction();
             // El turbo multiplica FUERA del escalón: efecto constante y perceptible.
             if (flyTurbo) mult *= TURBO_SPEED_MULT;
-            // Rampa: el bono de velocidad (escalón + turbo) sube con el empuje sostenido y baja al
-            // soltarlo. Parte del vuelo vanilla (mult 1.0), igual que con 0 % de poder.
-            mult = 1.0 + Math.max(0.0, mult - 1.0) * throttle;
             // Pesas al final, igual que en tierra.
             mult *= WeightSystem.moveFactor(att.getWeightLoad());
             newSpeed = (float) (ServerConfig.flyBaseSpeed() * mult);
         }
-        // Player.getFlyingSpeed() DUPLICA la velocidad al esprintar, y Control ES la tecla de
-        // sprint: sin compensar, el escalón medio se llevaba un x2 gratis que rompía la
-        // proporción entre escalones.
-        if (p.isSprinting()) newSpeed /= 2.0F;
 
         // setFlyingSpeed en servidor NO llega al cliente sin onUpdateAbilities(), pero llamarlo
         // cada tick sería un paquete por tick: solo cuando la velocidad cambia de verdad.
         if (Math.abs(ab.getFlyingSpeed() - newSpeed) > 1.0e-4F) {
+            if (com.hmc.zenkai.util.DevTelemetry.flight) {
+                com.hmc.zenkai.util.DevTelemetry.log("ZFLY-S", "techo flyingSpeed {} -> {} (turbo={} emergencia={} poder={} pesas={})",
+                        ab.getFlyingSpeed(), newSpeed, flyTurbo, emergencyLanding, att.powerFraction(), att.getWeightLoad());
+            }
             ab.setFlyingSpeed(newSpeed);
             p.onUpdateAbilities();
         }
@@ -179,28 +182,6 @@ public final class FlightSystem {
             double drain = ServerConfig.flyKiDrainPerTick() * SkillEffects.flyKiDrainFactor(p);
             if (drain > 0.0) att.addKi(-drain);
         }
-        if (!ab.flying) flags.setFlyBoosting(false);
-    }
-
-    /**
-     * Rampa de velocidad 0..1. Sube con el empuje (adelante pulsado o crucero, bit que manda el
-     * cliente por FlyThrustPacket) y baja sin él, más rápido que sube: frenar es más inmediato
-     * que acelerar, como en Invincible Inc. (auditoría de referencia, `.claude/pendiente/`).
-     * Fuera de vuelo se reinicia, así que cada despegue empieza en velocidad vanilla.
-     */
-    private static double tickThrottle(PlayerStateFlags flags, boolean flying) {
-        if (!flying) {
-            flags.setFlyThrottle(0.0);
-            flags.setFlyThrust(false);
-            return 0.0;
-        }
-        int up = ServerConfig.flyRampUpTicks();
-        int down = ServerConfig.flyRampDownTicks();
-        double t = flags.getFlyThrottle();
-        if (flags.isFlyThrust()) t = up <= 0 ? 1.0 : t + 1.0 / up;
-        else t = down <= 0 ? 0.0 : t - 1.0 / down;
-        flags.setFlyThrottle(t);
-        return flags.getFlyThrottle();
     }
 
     /** Distancia en bloques hasta el primer bloque sólido por debajo del jugador, con tope
@@ -215,20 +196,9 @@ public final class FlightSystem {
         return from.y - hit.getLocation().y;
     }
 
-    /** Hitbox/cámara "acostado" durante el boost de vuelo. Se llama justo después de tick(),
-     *  así que el espejo isFlyEnabled ya quedó al día este mismo tick — pero aquí se lee
-     *  getAbilities().flying directo porque esta instancia SÍ es la autoritativa (no una
-     *  copia remota), no la sincronizada. */
+    /** Hitbox según la inclinación (feature/flight/FlightHitbox), con el acelerador que mandó el cliente. Se llama justo
+     *  después de tick(): aquí se lee getAbilities().flying directo porque esta instancia SÍ es la autoritativa. */
     public static void tickBoostHitbox(TickCtx c) {
-        Player p = c.p();
-        PlayerStatsAttachment att = c.att();
-        boolean flyingNow = p.getAbilities().flying && !p.isSpectator();
-        if (!flyingNow) att.flags().setFlyBoosting(false);
-
-        boolean prone = att.flags().isFlyBoosting();
-        if (prone != att.flags().isBoostSizeApplied()) {
-            att.flags().setBoostSizeApplied(prone);
-            p.refreshDimensions();
-        }
+        com.hmc.zenkai.feature.flight.FlightHitbox.tick(c.p(), c.att().flags().getFlyThrottle());
     }
 }

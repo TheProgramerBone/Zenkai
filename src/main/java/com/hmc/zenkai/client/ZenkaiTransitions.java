@@ -55,6 +55,18 @@ public final class ZenkaiTransitions {
         return ok;
     }
 
+    /**
+     * Como {@link #play}, pero el clip arranca ya avanzado {@code fromTick} ticks (P0.4: animación de otro jugador cuyo
+     * estado llegó tarde, o golpe básico que se adelanta a su contacto). {@code replaceAnimationWithFade} dispara el
+     * clip desde 0 y monta el fundido; el {@code triggerAnimation(id, desde)} siguiente solo cambia el punto de
+     * arranque (PAL lo guarda en {@code startAnimFrom}, en ticks) y no toca el fundido ya montado.
+     */
+    public static boolean playFrom(PlayerAnimationController c, ResourceLocation anim, int ticks, float fromTick) {
+        if (!play(c, anim, ticks)) return false;
+        if (fromTick > 0f) c.triggerAnimation(anim, fromTick);
+        return true;
+    }
+
     /** Último clip lanzado por cada controlador (null tras un stop). Lo consulta la política de
      *  1ª persona (ZenkaiPalAnimations) para ocultar ciertos clips al propio jugador. Un clip
      *  one-shot que termina solo se queda aquí hasta el siguiente play/stop: vale para decidir

@@ -100,6 +100,37 @@ public final class ComboTracker {
                 net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK, net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 1.0f);
     }
 
+    /**
+     * Fracción del empuje de vanilla que conserva un golpe LIGERO de la cadena (P1.2 del plan de auditorías,
+     * 2026-11-26). Con el empuje entero, cada puñetazo alejaba al rival lo bastante para que el siguiente fallara y
+     * había que perseguirlo entre golpe y golpe; con esto la cadena se queda a tiro y el remate (cada
+     * {@code combo.finisher_every}) es el que separa. Constante y no opción de config: número de pulido.
+     */
+    public static final double LIGHT_HIT_KNOCKBACK = 0.25;
+
+    /** Víctima de un golpe ligero -> gameTime en que lo recibió. El empuje de vanilla llega en el MISMO tick (en hurt()
+     *  y, si corría, el extra de Player.attack), así que una marca de otro tick ya no vale. */
+    private static final Map<UUID, Long> LIGHT_HIT = new HashMap<>();
+
+    /** Marca que el golpe que está recibiendo {@code victim} es ligero (lo llama el cálculo del golpe básico). */
+    public static void markLightHit(net.minecraft.world.entity.LivingEntity victim) {
+        long now = victim.level().getGameTime();
+        // Una marca que no llegó a gastarse (el golpe no empujó: víctima muerta, inmune al empuje) se queda; se purgan
+        // en bloque para que el mapa no crezca con cada mob golpeado.
+        if (LIGHT_HIT.size() > 256) LIGHT_HIT.values().removeIf(t -> t < now - 1);
+        LIGHT_HIT.put(victim.getUUID(), now);
+    }
+
+    @SubscribeEvent
+    public static void onKnockback(net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent e) {
+        if (LIGHT_HIT.isEmpty()) return;
+        var victim = e.getEntity();
+        Long at = LIGHT_HIT.get(victim.getUUID());
+        if (at == null) return;
+        if (at != victim.level().getGameTime()) { LIGHT_HIT.remove(victim.getUUID()); return; }
+        e.setStrength((float) (e.getStrength() * LIGHT_HIT_KNOCKBACK));
+    }
+
     /** Rompe la cadena (recibir daño, morir, desconectar). */
     public static void reset(UUID id) {
         CHAINS.remove(id);

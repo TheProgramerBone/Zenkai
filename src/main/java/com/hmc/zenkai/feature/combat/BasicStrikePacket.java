@@ -44,9 +44,11 @@ public record BasicStrikePacket(int variant) implements CustomPacketPayload {
             long now = sp.level().getGameTime();
             Long prev = LAST.put(sp.getUUID(), now);
             if (prev != null && now - prev < MIN_GAP_TICKS) return;
+            // El golpe planta los pies (P1.3): solo penaliza a quien lo manda, así que no hace falta validar más.
+            AttackSlowdown.noteStrike(sp);
             // El esquive de Ultra Instinto del rival se coordina con el miembro que golpea.
             com.hmc.zenkai.feature.skills.UiDodgeChoice.noteBasicStrike(sp, pkt.variant());
-            PacketDistributor.sendToPlayersTrackingEntity(sp, new BasicStrikeAnimPacket(sp.getId(), pkt.variant()));
+            PacketDistributor.sendToPlayersTrackingEntity(sp, new BasicStrikeAnimPacket(sp.getId(), pkt.variant(), now));
         });
     }
 

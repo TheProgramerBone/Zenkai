@@ -62,9 +62,11 @@ public final class FlightFx {
     /** Altura máxima sobre el suelo para que levante polvo. */
     private static final int DUST_MAX_HEIGHT = 4;
 
-    // ── Estampido sónico (con histéresis: se arma al bajar de RESET, dispara al subir de ARM) ──
-    private static final double SONIC_ARM_SPEED = 2.3;
-    private static final double SONIC_RESET_SPEED = 1.7;
+    // ── Estampido sónico al ENTRAR EN SÓNICO (acelerador ≥ FlightMotor.SONIC_AT, P2.6), con histéresis: se arma al bajar
+    //    de SONIC_RESET_THROTTLE. Pide además una velocidad mínima real: un jugador sin skill de vuelo a fondo no «rompe»
+    //    nada. Antes iba solo por velocidad (arma al bajar de 1,7 y dispara al subir de 2,3 bloques/tick). ──
+    private static final double SONIC_RESET_THROTTLE = 0.6;
+    private static final double SONIC_MIN_SPEED = 1.2;
     private static final int SONIC_RING_PARTICLES = 28;
     /** Distancia delante del jugador a la que nace el anillo, en bloques. */
     private static final double SONIC_AHEAD = 3.0;
@@ -114,9 +116,10 @@ public final class FlightFx {
         if (flying) {
             if (ClientConfig.flightFxDust() && speed >= DUST_MIN_SPEED) groundDust(level, p, speed);
 
-            if (speed < SONIC_RESET_SPEED) {
+            double thr = com.hmc.zenkai.client.sound.FlightWindSounds.throttleOf(p);
+            if (thr < SONIC_RESET_THROTTLE) {
                 s.sonicReady = true;
-            } else if (s.sonicReady && speed >= SONIC_ARM_SPEED) {
+            } else if (s.sonicReady && thr >= FlightMotor.SONIC_AT && speed >= SONIC_MIN_SPEED) {
                 s.sonicReady = false;
                 if (ClientConfig.flightFxSonicBoom()) sonicBoom(level, p);
             }
@@ -212,6 +215,9 @@ public final class FlightFx {
         }
         level.playLocalSound(p.getX(), p.getY(), p.getZ(), ModSounds.FLIGHT_SONIC_BOOM.get(),
                 SoundSource.PLAYERS, 0.5f, 1.4f, false);
+        // Anillos de Mach detrás (P2.6) y, solo para quien vuela, la aberración cromática (P2.8).
+        MachRings.spawn(p.position().add(0, p.getBbHeight() * 0.5, 0), dir, rgb);
+        if (p == Minecraft.getInstance().player) SonicChromaticFx.trigger();
     }
 
     private static void landingShockwave(ClientLevel level, AbstractClientPlayer p, double speed) {

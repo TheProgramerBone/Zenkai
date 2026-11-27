@@ -50,6 +50,18 @@ public final class ActionStateServer {
         if (cur.type() == expected) clear(sp);
     }
 
+    /**
+     * Un golpe instantáneo que esperaba su contacto ya conectó: PHYSICAL/ACTIVE pasa a PHYSICAL/INSTANT con el MISMO
+     * startTick. El cliente anima por cambio de startTick, así que el clip no se relanza; y la Matriz A vuelve a dejar
+     * pasar lo demás durante la recuperación, como antes de que el golpe esperara al contacto.
+     */
+    public static void settlePhysical(ServerPlayer sp) {
+        ActionState cur = get(sp);
+        if (cur.type() == ActionType.PHYSICAL && cur.phase() == ActionPhase.ACTIVE) {
+            set(sp, cur.withPhase(ActionPhase.INSTANT));
+        }
+    }
+
     private static boolean sameShape(ActionState a, ActionState b) {
         return a != null && b != null && a.type() == b.type() && a.phase() == b.phase()
                 && a.payload() == b.payload() && a.startTick() == b.startTick();

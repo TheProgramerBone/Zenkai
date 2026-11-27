@@ -383,10 +383,14 @@ public class CombatZenkaiHooks {
         // cuenta: abanicar el aire no debe alimentar la cadena.
         if (attacker instanceof ServerPlayer comboSp && scale >= 0.5f) {
             total *= com.hmc.zenkai.feature.combat.ComboTracker.registerHit(comboSp);
-            // Remate (cada Nº golpe seguido a mano vacía): aleja al rival.
-            if (comboSp.getMainHandItem().isEmpty()
-                    && com.hmc.zenkai.feature.combat.ComboTracker.isFinisher(comboSp)) {
-                com.hmc.zenkai.feature.combat.ComboTracker.queueFinisher(comboSp, victim);
+            // Remate (cada Nº golpe seguido a mano vacía): aleja al rival. Los demás golpes de la cadena apenas
+            // empujan (P1.2): el rival sigue a tiro hasta el remate.
+            if (comboSp.getMainHandItem().isEmpty()) {
+                if (com.hmc.zenkai.feature.combat.ComboTracker.isFinisher(comboSp)) {
+                    com.hmc.zenkai.feature.combat.ComboTracker.queueFinisher(comboSp, victim);
+                } else {
+                    com.hmc.zenkai.feature.combat.ComboTracker.markLightHit(victim);
+                }
             }
         }
 

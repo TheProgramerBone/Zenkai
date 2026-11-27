@@ -107,6 +107,14 @@
       "zenkai:wish_granted"
     ]
   },
+  "flight_wind": {
+    "subtitle": "sounds.zenkai.flight_wind",
+    "sounds": ["minecraft:item/elytra/elytra_loop"]
+  },
+  "heavy_charge_level": {
+    "subtitle": "sounds.zenkai.heavy_charge_level",
+    "sounds": ["minecraft:note/pling"]
+  },
   "flight_sonic_boom": {
     "subtitle": "sounds.zenkai.flight_sonic_boom",
     "sounds": ["minecraft:mob/warden/sonic_boom"]

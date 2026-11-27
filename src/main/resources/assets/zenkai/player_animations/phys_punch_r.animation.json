@@ -18,6 +18,9 @@
     "animations": {
         "zenkai.phys_punch_r": {
             "animation_length": 0.3,
+            "zenkai_timeline": {
+                "contact": 0.12
+            },
             "bones": {
                 "waist": {
                     "rotation": {

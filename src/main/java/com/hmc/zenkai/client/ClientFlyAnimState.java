@@ -20,7 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ClientFlyAnimState {
     private ClientFlyAnimState() {}
 
-    public record Remote(boolean flying, boolean boosting) {}
+    /** {@code throttle}: acelerador del motor de vuelo, 0..1 (tramos de 0,1). */
+    public record Remote(boolean flying, boolean boosting, double throttle) {}
 
     private static final Map<Integer, Remote> REMOTES = new ConcurrentHashMap<>();
 
@@ -34,12 +35,12 @@ public final class ClientFlyAnimState {
     }
 
     /** Desde FlyAnimSyncPacket. */
-    public static void onSync(int entityId, boolean flying, boolean boosting) {
+    public static void onSync(int entityId, boolean flying, boolean boosting, int throttle) {
         if (!flying) {
             REMOTES.remove(entityId);
             return;
         }
-        REMOTES.put(entityId, new Remote(true, boosting));
+        REMOTES.put(entityId, new Remote(true, boosting, Math.max(0, Math.min(100, throttle)) / 100.0));
     }
 
     /** Publica el estado del jugador LOCAL solo si cambió. */

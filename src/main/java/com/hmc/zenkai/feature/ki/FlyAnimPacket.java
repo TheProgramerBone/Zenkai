@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * Se envía SOLO al cambiar (edge-trigger en ClientFlyAnimState.sendIfChanged).
  *
  * Puramente cosmético: el servidor no toma decisiones de gameplay con esto (el boost real
- * de hitbox/velocidad va por FlyBoostPacket). Por eso la validación es mínima: solo
+ * de hitbox/velocidad va por FlyThrustPacket). Por eso la validación es mínima: solo
  * re-difusión a los jugadores que trackean a este.
  */
 public record FlyAnimPacket(boolean flying, boolean boosting) implements CustomPacketPayload {

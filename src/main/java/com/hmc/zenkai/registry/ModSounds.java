@@ -88,6 +88,10 @@ public class ModSounds {
     public static final Supplier<SoundEvent> FLIGHT_SONIC_BOOM = registerSoundEvent("flight_sonic_boom");
     /** Golpe del aterrizaje a gran velocidad (FlightFx). Mismo criterio que FLIGHT_SONIC_BOOM. */
     public static final Supplier<SoundEvent> FLIGHT_LANDING = registerSoundEvent("flight_landing");
+    /** Bucle de viento del vuelo, con volumen y tono según el acelerador (client/sound/FlightWindSounds). Relleno de vanilla. */
+    public static final Supplier<SoundEvent> FLIGHT_WIND = registerSoundEvent("flight_wind");
+    /** Pitido de cada nivel de carga del Heavy Blow (sube de tono más allá de 2,0, ver UnclampedSoundPacket). */
+    public static final Supplier<SoundEvent> HEAVY_CHARGE_LEVEL = registerSoundEvent("heavy_charge_level");
 
     // ── Escena de despertar de Rage Forms (client/rage/AwakeningScene). Placeholders de tools/gen_rage_scene_sfx.py ──
     /** Latido grave del quiebre (0-0,9 s). */

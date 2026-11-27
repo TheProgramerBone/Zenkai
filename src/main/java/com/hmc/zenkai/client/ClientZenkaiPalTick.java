@@ -6,7 +6,6 @@ import com.hmc.zenkai.event.ZenkaiPalAnimations;
 import com.hmc.zenkai.client.input.KeyBindings;
 import com.hmc.zenkai.feature.action.ActionPhase;
 import com.hmc.zenkai.feature.action.ActionType;
-import com.hmc.zenkai.feature.ki.FlyBoostPacket;
 import com.hmc.zenkai.feature.player.PlayerFormAttachment;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.skills.SkillEffects;
@@ -67,10 +66,10 @@ public final class ClientZenkaiPalTick {
 
     /** Último valor del bit de boost enviado al servidor (edge-trigger, solo jugador local). */
     private static boolean lastFlyBoostSent = false;
-    /** Último valor del bit de empuje enviado al servidor (rampa de vuelo, ver FlyThrustPacket). */
-    private static boolean lastFlyThrustSent = false;
-    /** El último paso del ciclo de Control fue SALIR del crucero: el siguiente Control apaga el vuelo rápido. */
-    private static boolean cruiseReturn = false;
+    /** Último acelerador (0..100) enviado al servidor (ver FlyThrustPacket). */
+    private static int lastThrottleSent = 0;
+    /** Acelerador desde el que el cuerpo va tumbado (pose de boost). */
+    private static final double BOOST_THROTTLE = 0.15;
 
     /**
      * Modo rápido de vuelo: Control lo enciende (y luego pasa a crucero y a OFF, ver el ciclo en
@@ -85,15 +84,6 @@ public final class ClientZenkaiPalTick {
      */
     public static boolean fastFlightMode = false;
 
-    /**
-     * Aplica el estado de boost del jugador LOCAL:
-     *  - Avisa al servidor (bit autoritativo) solo cuando cambia.
-     *  - Fija el flag local para que BoostSizeHandler encoja hitbox + baje la cámara sin esperar
-     *    el round-trip.
-     *  - Llama refreshDimensions() SOLO en el cambio (fuera->dentro / dentro->fuera) para recalcular
-     *    la caja y la altura de ojos (dispara EntityEvent.Size).
-     * NO toca la pose -> no frena el vuelo ni inclina el modelo (eso lo hace la animación PAL).
-     */
     /** ¿La carga en curso terminará en una secuencia larga (primera vez de la forma, o «siempre larga»)? Solo formas con destino de hold. */
     public static boolean longWillReplaceHold(PlayerFormAttachment form, PlayerStatsAttachment stats) {
         if (com.hmc.zenkai.config.ClientConfig.longTransformMode() == com.hmc.zenkai.client.aura.compose.LongTransformMode.OFF) return false;
@@ -105,19 +95,6 @@ public final class ClientZenkaiPalTick {
         return com.hmc.zenkai.config.ClientConfig.alwaysLongTransform()
                 && form.holdTicksFor(com.hmc.zenkai.feature.forms.FormRegistry.get(target))
                         <= com.hmc.zenkai.feature.rage.FirstTransformations.LONG_SCENE_TICKS;
-    }
-
-    private static void applyLocalBoost(AbstractClientPlayer p, boolean boosting) {
-        if (boosting != lastFlyBoostSent) {
-            lastFlyBoostSent = boosting;
-            PacketDistributor.sendToServer(new FlyBoostPacket(boosting));
-        }
-        var fl = p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).flags();
-        fl.setFlyBoosting(boosting);
-        if (boosting != fl.isBoostSizeApplied()) {
-            fl.setBoostSizeApplied(boosting);
-            p.refreshDimensions();
-        }
     }
 
     @SubscribeEvent
@@ -147,11 +124,11 @@ public final class ClientZenkaiPalTick {
         if (stats.flags().isDowned()) {
             tickCombatIdle(p, st, -1);       // corta la pose ofensiva si estaba activa
             tickChargeKi(p, st, false);      // y la de subir ki
-            com.hmc.zenkai.client.fly.FlightController.tick(p, false, false);
+            com.hmc.zenkai.client.fly.FlightController.tick(p, false, 0.0);
             driveFly(p, st, false, false);   // y aterriza la animación de vuelo
             if (p == mc.player) {
-                com.hmc.zenkai.client.fly.FlightCruise.reset();
-                applyLocalBoost(p, false); // por si se derriba en pleno boost (limpia hitbox/cámara)
+                com.hmc.zenkai.client.fly.FlightMotor.reset();
+                com.hmc.zenkai.feature.flight.FlightHitbox.tick(p, 0.0); // derribado: la caja vuelve a la de vanilla
                 p.setPose(Pose.SWIMMING);
                 p.setSwimming(true);
                 mc.player.input.forwardImpulse = 0;
@@ -171,60 +148,33 @@ public final class ClientZenkaiPalTick {
                     && stats.isFlyEnabled()
                     && p.getAbilities().flying;
 
-            // Modo rápido / crucero: ciclo de Control (ver doc de fastFlightMode). Se drena la cola
-            // de clicks SIEMPRE (aunque no se esté volando) para no arrastrar pulsaciones
-            // hechas en tierra hasta el próximo despegue.
+            // Motor de vuelo (P2.1/P2.2, ver FlightMotor): Control fija o suelta el crucero; se drena la cola de clics
+            // SIEMPRE para no arrastrar pulsaciones hechas en tierra hasta el próximo despegue.
             net.minecraft.client.player.LocalPlayer lp = (net.minecraft.client.player.LocalPlayer) p;
-            // Ciclo de Control: OFF -> Vuelo rápido -> Crucero -> Vuelo rápido -> OFF. El crucero es el vuelo
-            // rápido con adelante virtual (ver FlightCruise), así que fastFlightMode sigue true mientras dura.
-            // Al salir del crucero con Control se vuelve al vuelo rápido (cruiseReturn) y un Control más lo apaga por completo;
-            // si el crucero se corta solo (atrás, pared) el ciclo se reinicia en el vuelo rápido normal.
-            // En MODO COMBATE no hay crucero (pedido del usuario, 2026-11-22): alternar en el aire entre el vuelo
-            // rápido de persecución y el lento para esquivar o disparar ki era incómodo si el ciclo pasaba por el
-            // crucero. Ahí el ciclo es OFF -> Vuelo rápido -> OFF, y entrar en combate yendo en crucero lo corta
-            // (se queda el vuelo rápido).
-            boolean combatFlight = CombatModeClientState.isActive();
             while (mc.options.keySprint.consumeClick()) {
-                if (!flying) continue;
-                boolean cruisingNow = com.hmc.zenkai.client.fly.FlightCruise.isActive();
-                if (!fastFlightMode) {
-                    fastFlightMode = true;
-                    cruiseReturn = false;
-                } else if (cruisingNow) {
-                    com.hmc.zenkai.client.fly.FlightCruise.stop(lp);
-                    cruiseReturn = true;
-                } else if (cruiseReturn || combatFlight) {
-                    fastFlightMode = false;
-                    cruiseReturn = false;
-                } else {
-                    com.hmc.zenkai.client.fly.FlightCruise.start(lp);
-                }
+                if (flying) com.hmc.zenkai.client.fly.FlightMotor.toggleLock(lp);
             }
-            if (combatFlight && com.hmc.zenkai.client.fly.FlightCruise.isActive()) {
-                com.hmc.zenkai.client.fly.FlightCruise.stop(lp);
-                cruiseReturn = false;
-            }
-            if (!fastFlightMode || !flying) cruiseReturn = false;
-            if (!flying) fastFlightMode = false;
-            if (!flying) com.hmc.zenkai.client.fly.FlightCruise.reset();
-            boolean cruising = flying && com.hmc.zenkai.client.fly.FlightCruise.isActive();
-            boolean thrusting = flying && (mc.player.input.forwardImpulse > 0.1f || cruising);
-            boolean boosting = flying && fastFlightMode && thrusting;
-            applyLocalBoost(p, boosting);
-            if (thrusting != lastFlyThrustSent) {
-                lastFlyThrustSent = thrusting;
-                PacketDistributor.sendToServer(new com.hmc.zenkai.feature.ki.FlyThrustPacket(thrusting));
+            com.hmc.zenkai.client.fly.FlightMotor.tick(lp, flying);
+            double throttle = flying ? com.hmc.zenkai.client.fly.FlightMotor.throttle() : 0.0;
+            // «Boost» = el cuerpo se tumba (pose, 1ª persona sin pasada corporal, turbo): crucero con algo de acelerador.
+            boolean boosting = flying && throttle > BOOST_THROTTLE;
+            fastFlightMode = boosting;
+            com.hmc.zenkai.feature.flight.FlightHitbox.tick(p, throttle);
+            int pct = (int) Math.round(throttle * 100.0);
+            if (Math.abs(pct - lastThrottleSent) >= 5 || (pct == 0) != (lastThrottleSent == 0)
+                    || (pct >= 80) != (lastThrottleSent >= 80)) {
+                lastThrottleSent = pct;
+                PacketDistributor.sendToServer(new com.hmc.zenkai.feature.ki.FlyThrustPacket(pct));
             }
 
-            com.hmc.zenkai.client.fly.FlightMovement.tick(lp, flying);
             ClientFlyAnimState.sendIfChanged(flying, boosting);
-            com.hmc.zenkai.client.fly.FlightController.tick(p, flying, boosting);
+            com.hmc.zenkai.client.fly.FlightController.tick(p, flying, throttle);
             driveFly(p, st, flying, boosting);
         } else {
             ClientFlyAnimState.Remote rs = ClientFlyAnimState.get(p.getId());
             boolean rFlying = rs != null && rs.flying();
             boolean rBoosting = rs != null && rs.boosting();
-            com.hmc.zenkai.client.fly.FlightController.tick(p, rFlying, rBoosting);
+            com.hmc.zenkai.client.fly.FlightController.tick(p, rFlying, rs != null ? rs.throttle() : 0.0);
             driveFly(p, st, rFlying, rBoosting);
         }
 
@@ -677,6 +627,26 @@ public final class ClientZenkaiPalTick {
 
         st.physSeenStart = action.startTick();
         var t = com.hmc.zenkai.feature.technique.PhysicalTechnique.byOrdinal(action.payload());
-        if (t != null) ZenkaiPalAnimations.playPhysical(p, t);
+        if (t != null) ZenkaiPalAnimations.playPhysical(p, t, lateTicks(p, action.startTick()));
+    }
+
+    /** Por debajo de esto el retraso es el ruido normal de la sincronización de hora (el paquete se procesa en el tick
+     *  siguiente a su llegada): saltarse 1 tick del armado se notaría más que el desfase que corrige. */
+    private static final int LATE_MIN_TICKS = 2;
+
+    /**
+     * Ticks que lleva YA en marcha una acción remota cuando su estado llega a este cliente (P0.4).
+     * Se mide con el reloj del mundo: el servidor sella {@code startTick} con su gameTime y el cliente lleva el mismo
+     * contador (ClientboundSetTimePacket lo corrige cada segundo). Casos que arregla: empezar a rastrear a alguien a
+     * mitad de un golpe y los estados que llegan en ráfaga tras un tirón de red, que antes arrancaban desde 0 y se
+     * veían tarde y enteros.
+     * POR QUÉ NO SE SUMA EL PING: el reloj del cliente ya va atrasado lo mismo que tarda el paquete, así que con
+     * latencia estable esto da ~0 y el clip arranca desde el principio. Es lo correcto: la posición del rival y el daño
+     * que te hace llegan con ese mismo retraso; adelantar el clip por el ping haría que el puño tocara antes de que
+     * llegue tu golpe recibido.
+     */
+    public static int lateTicks(AbstractClientPlayer p, long startTick) {
+        long late = p.level().getGameTime() - startTick;
+        return late >= LATE_MIN_TICKS ? (int) Math.min(late, 200) : 0;
     }
 }

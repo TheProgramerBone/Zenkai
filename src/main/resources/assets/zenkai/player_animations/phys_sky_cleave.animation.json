@@ -18,6 +18,9 @@
     "animations": {
         "zenkai.phys_sky_cleave": {
             "animation_length": 0.8,
+            "zenkai_timeline": {
+                "contact": 0.13
+            },
             "bones": {
                 "waist": {
                     "rotation": {

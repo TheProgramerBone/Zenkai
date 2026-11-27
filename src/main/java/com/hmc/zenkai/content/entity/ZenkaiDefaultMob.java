@@ -179,6 +179,40 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
 
     public void markActionUsed(int breathingRoomTicks) {
         nextActionAt = level().getGameTime() + breathingRoomTicks;
+        if (airBrain != null) airBrain.onAttack();
+    }
+
+    /** Cerebro del vuelo de combate (P3.1, content/entity/ai/AirCombatBrain): solo para fichas con can_fly; null si no. */
+    private com.hmc.zenkai.content.entity.ai.AirCombatBrain airBrain;
+
+    /** ¿Conduce el cerebro de vuelo de combate este tick? Lo consulta VexStyleFlightControl para no empujar a la vez. */
+    public boolean airBrainDriving() { return airBrain != null && airBrain.driving(); }
+
+    /** El cerebro de vuelo de combate (null si la ficha no vuela). Para el gametest. */
+    public com.hmc.zenkai.content.entity.ai.AirCombatBrain airBrain() { return airBrain; }
+
+    /** Hook: ¿puede conducir ahora el cerebro de vuelo de combate? La Sombra lo apaga mientras ejecuta un guion de depuración
+     *  (quieta, seguir, huir: /zenkai debug dummy), que mueve al muñeco por su cuenta. */
+    protected boolean airBrainAllowed() { return true; }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        var def = EntityStatsManager.get(entityId());
+        if (def == null || !def.canFly()) return;
+        if (!airBrainAllowed()) {
+            airBrain = null;
+            return;
+        }
+        if (airBrain == null) airBrain = new com.hmc.zenkai.content.entity.ai.AirCombatBrain(this);
+        airBrain.tick(EntityStatsManager.airCombat(entityId()));
+    }
+
+    @Override
+    public boolean hurt(@NotNull DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && airBrain != null && !level().isClientSide()) airBrain.onHurt();
+        return hurt;
     }
 
     protected ZenkaiDefaultMob(EntityType<? extends ZenkaiDefaultMob> type, Level level) {
@@ -357,6 +391,7 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
     public boolean doHurtTarget(@NotNull Entity target) {
         boolean hit = super.doHurtTarget(target);
         if (hit && !level().isClientSide()) {
+            if (airBrain != null) airBrain.onAttack();
             triggerAnim("KiAttack", "strike");
             meleeStrikeProtectedUntil = level().getGameTime() + MELEE_STRIKE_ANIM_TICKS;
         }

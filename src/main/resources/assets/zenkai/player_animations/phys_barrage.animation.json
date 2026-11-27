@@ -3,6 +3,9 @@
     "animations": {
         "zenkai.phys_barrage": {
             "animation_length": 0.5833,
+            "zenkai_timeline": {
+                "contact": 0.0833
+            },
             "bones": {
                 "torso": {
                     "rotation": {

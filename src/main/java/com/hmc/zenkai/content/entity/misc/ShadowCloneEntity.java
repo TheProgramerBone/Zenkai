@@ -142,6 +142,11 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob implements PosedAttacker
     }
 
     public ShadowDebugMode debugMode() { return debugMode; }
+
+    /** Con un guion de depuración (/zenkai debug dummy: quieta, seguir, huir) el muñeco se mueve por su guion, no por el cerebro de
+     *  vuelo de combate. */
+    @Override
+    protected boolean airBrainAllowed() { return debugMode == null || !debugMode.scripted(); }
     public KiTechniqueType debugKiType() { return debugKiType; }
     public int debugKiSize() { return debugKiSize; }
     public int debugKiInterval() { return debugKiInterval; }

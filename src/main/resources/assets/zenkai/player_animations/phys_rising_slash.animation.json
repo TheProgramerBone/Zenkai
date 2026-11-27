@@ -18,6 +18,9 @@
     "animations": {
         "zenkai.phys_rising_slash": {
             "animation_length": 0.5,
+            "zenkai_timeline": {
+                "contact": 0.09
+            },
             "bones": {
                 "left_leg": {
                     "rotation": {

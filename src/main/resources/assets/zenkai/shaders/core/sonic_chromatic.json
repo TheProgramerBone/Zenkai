@@ -1,0 +1,9 @@
+{
+  "vertex": "zenkai:ki_bloom_blur",
+  "fragment": "zenkai:sonic_chromatic",
+  "attributes": [ "Position", "UV0" ],
+  "samplers": [ { "name": "Sampler0" } ],
+  "uniforms": [
+    { "name": "Strength", "type": "float", "count": 1, "values": [ 0.0 ] }
+  ]
+}

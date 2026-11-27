@@ -18,6 +18,9 @@
     "animations": {
         "zenkai.phys_light_blade": {
             "animation_length": 0.5,
+            "zenkai_timeline": {
+                "release": 0.1
+            },
             "bones": {
                 "waist": {
                     "rotation": {

@@ -13,26 +13,16 @@ public class PlayerStateFlags {
      *  aún tienen cuerpo al que volver. Solo las esferas del dragón lo deshacen. */
     private boolean hardcoreDeath = false;
 
-    /**
-     * El jugador está en BOOST de vuelo -> pose/hitbox horizontal ("acostado").
-     * Transitorio (runtime, server-only): NO se guarda en NBT (evita quedar horizontal al
-     * reconectar) ni hace falta en el sync (la pose se propaga sola por DATA_POSE).
-     */
-    private boolean flyBoosting = false;
-
-    /**
-     * El jugador empuja el vuelo (adelante pulsado o crucero activo). Bit cliente -> servidor por
-     * FlyThrustPacket. Transitorio como flyBoosting: nada de NBT ni sync.
-     */
-    private boolean flyThrust = false;
-    /** Rampa de vuelo 0..1 (ver FlightSystem). Solo servidor, transitoria. */
+    /** Acelerador del motor de vuelo 0..1 (client/fly/FlightMotor, llega por FlyThrustPacket). Solo servidor, transitorio:
+     *  ni NBT ni sync. */
     private double flyThrottle = 0.0;
 
     /**
-     * Tracker transitorio (por lado, NO se guarda ni sincroniza): si la hitbox de boost ya está
-     * aplicada. Sirve para llamar refreshDimensions() SOLO en la transición (evita recalcular cada tick).
+     * Alto de la hitbox de vuelo YA aplicado (feature/flight/FlightHitbox), por lado; {@link
+     * com.hmc.zenkai.feature.flight.FlightHitbox#STANDING} = la de vanilla. Transitorio (ni NBT ni sync): sirve para
+     * llamar a refreshDimensions() solo cuando cambia y para no crecer si no cabe.
      */
-    private boolean boostSizeApplied = false;
+    private float appliedFlyHeight = com.hmc.zenkai.feature.flight.FlightHitbox.STANDING;
 
     /**
      * Cuenta atrás (ticks, transitoria, NO se guarda) del aterrizaje de emergencia: cuando el
@@ -45,13 +35,13 @@ public class PlayerStateFlags {
 
     /**
      * El jugador sostiene Shift + la tecla de cargar ki ("forzar" el 100%). A diferencia de
-     * flyBoosting, esto SÍ tiene que ir en save()/load(): SyncPlayerStatsPacket usa exactamente
+     * los estados de vuelo, esto SÍ tiene que ir en save()/load(): SyncPlayerStatsPacket usa exactamente
      * ese round-trip de NBT como transporte de red cada tick (PlayerLifeCycle.syncIfServer, vía
-     * ZenkaiTickHandlers) — flyBoosting se libra de necesitar sync porque su efecto visual viaja
-     * por la Pose vanilla ya sincronizada aparte, esto no tiene ese atajo y el cliente lo
+     * ZenkaiTickHandlers) — el vuelo se libra de necesitar ese sync porque su efecto visual viaja
+     * por paquetes propios, esto no tiene ese atajo y el cliente lo
      * necesita para el temblor del gauge/cámara. Mismo tratamiento que chargingKi (también
      * persistido pese a ser en esencia un estado de input) por el mismo motivo. Lo escribe
-     * OverdriveChargePacket, edge-triggered desde el cliente (mismo patrón que FlyBoostPacket).
+     * OverdriveChargePacket, edge-triggered desde el cliente (mismo patrón que FlyThrustPacket).
      */
     private boolean overdriveCharging = false;
 
@@ -197,10 +187,8 @@ public class PlayerStateFlags {
     public boolean isLegendary() { return isLegendary; }
     public boolean isFlyEnabled()  { return flyEnabled; }
     public boolean isChargingKi()  { return chargingKi; }
-    public boolean isFlyBoosting() { return flyBoosting; }
-    public boolean isFlyThrust() { return flyThrust; }
     public double getFlyThrottle() { return flyThrottle; }
-    public boolean isBoostSizeApplied() { return boostSizeApplied; }
+    public float getAppliedFlyHeight() { return appliedFlyHeight; }
     public int  getEmergencyLandingTicks() { return emergencyLandingTicks; }
     public boolean isOverdriveCharging() { return overdriveCharging; }
     public boolean hasBrokenOverdriveOnce() { return hasBrokenOverdriveOnce; }
@@ -267,10 +255,8 @@ public class PlayerStateFlags {
     public void setLegendary(boolean v) { this.isLegendary = v; }
     public void setFlyEnabled(boolean v)  { this.flyEnabled  = v; }
     public void setChargingKi(boolean v)  { this.chargingKi  = v; }
-    public void setFlyBoosting(boolean v) { this.flyBoosting = v; }
-    public void setFlyThrust(boolean v) { this.flyThrust = v; }
     public void setFlyThrottle(double v) { this.flyThrottle = Math.max(0.0, Math.min(1.0, v)); }
-    public void setBoostSizeApplied(boolean v) { this.boostSizeApplied = v; }
+    public void setAppliedFlyHeight(float v) { this.appliedFlyHeight = v; }
     public void setEmergencyLandingTicks(int v) { this.emergencyLandingTicks = v; }
     public void setOverdriveCharging(boolean v) { this.overdriveCharging = v; }
     public void setHasBrokenOverdriveOnce(boolean v) { this.hasBrokenOverdriveOnce = v; }

@@ -133,6 +133,20 @@ public class ModNetworking {
                 SyncPlayerStatsPacket::handle
         );
 
+        // Lanzamiento del despegue explosivo: lo sostiene el motor de vuelo del cliente.
+        registrar.playToClient(
+                com.hmc.zenkai.feature.flight.FlightLaunchPacket.TYPE,
+                com.hmc.zenkai.feature.flight.FlightLaunchPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.flight.FlightLaunchPacket::handle
+        );
+
+        // Sonido con tono por encima de 2,0 (pitido de la carga del Heavy Blow, P2.5).
+        registrar.playToClient(
+                com.hmc.zenkai.feature.combat.UnclampedSoundPacket.TYPE,
+                com.hmc.zenkai.feature.combat.UnclampedSoundPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.combat.UnclampedSoundPacket::handle
+        );
+
         registrar.playToClient(
                 SyncPlayerFormPacket.TYPE,
                 SyncPlayerFormPacket.STREAM_CODEC,
@@ -170,11 +184,6 @@ public class ModNetworking {
                 PowerPercentPacket.TYPE,
                 PowerPercentPacket.STREAM_CODEC,
                 PowerPercentPacket::handle);
-
-        registrar.playToServer(
-                FlyBoostPacket.TYPE,
-                FlyBoostPacket.STREAM_CODEC,
-                FlyBoostPacket::handle);
 
         registrar.playToServer(
                 FlyThrustPacket.TYPE,

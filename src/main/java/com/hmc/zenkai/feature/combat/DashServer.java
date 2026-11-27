@@ -108,8 +108,9 @@ public final class DashServer {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen() || att.flags().isDowned() || StunState.isStunned(sp)) return false;
         if (!CombatModeServerState.isActive(sp.getUUID())) return false;
-        // Volando no se esquiva: el vuelo ya tiene su propio movimiento (y su impulso).
-        if (att.flags().isFlyEnabled() || sp.getAbilities().flying) return false;
+        // Volando SÍ (P2.2 del plan de auditorías, 2026-11-26): el dash aéreo es 3D (ver abajo). Antes se rechazaba porque el
+        // vuelo «ya tenía su movimiento»; con el vuelo de combate el dash es la esquiva rápida que le faltaba.
+        boolean airborne = sp.getAbilities().flying;
         if (KiCombatServer.isBlocking(sp) || !ActionStateServer.get(sp).isNone()) return false;
 
         long now = sp.level().getGameTime();
@@ -141,9 +142,11 @@ public final class DashServer {
             READY_AT.put(id, now + ServerConfig.dashCooldownTicks());
         }
 
-        // Eje horizontal según hacia dónde mira el cuerpo (yaw), sin la inclinación vertical.
+        // Eje horizontal según hacia dónde mira el cuerpo (yaw), sin la inclinación vertical. VOLANDO, adelante/atrás llevan
+        // la vertical de la cámara (dash en diagonal hacia arriba mirando arriba); izquierda/derecha siguen horizontales.
         double yaw = Math.toRadians(sp.getYRot());
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
+        Vec3 fwd3 = airborne ? sp.getLookAngle() : fwd;
         // Con un lock válido el eje "adelante" apunta AL OBJETIVO, no a donde mira la cámara: así
         // izquierda/derecha orbitan al fijado y atrás se aleja de él, aunque la cámara aún no haya
         // terminado de girar (suavizado) o el ratón la haya desviado un poco. Se valida en el
@@ -153,21 +156,24 @@ public final class DashServer {
             if (locked != null) {
                 Vec3 to = new Vec3(locked.getX() - sp.getX(), 0.0, locked.getZ() - sp.getZ());
                 if (to.lengthSqr() > 0.25) fwd = to.normalize();
+                Vec3 to3 = locked.position().add(0, locked.getBbHeight() * 0.5, 0)
+                        .subtract(sp.position().add(0, sp.getBbHeight() * 0.5, 0));
+                if (airborne && to3.lengthSqr() > 0.25) fwd3 = to3.normalize();
             }
         }
         Vec3 right = new Vec3(-fwd.z, 0.0, fwd.x);
         Vec3 d = switch (dir) {
-            case DIR_BACK -> fwd.scale(-1.0);
+            case DIR_BACK -> fwd3.scale(-1.0);
             case DIR_LEFT -> right.scale(-1.0);
             case DIR_RIGHT -> right;
-            default -> fwd;
+            default -> fwd3;
         };
 
         Vec3 cur = sp.getDeltaMovement();
         double speed = step ? ServerConfig.stepSpeed() : ServerConfig.dashSpeed();
         // En suelo, un saltito evita que la fricción se coma el impulso; en el aire se conserva
         // la altura (sin caer más rápido de lo que ya caías) para que el dash aéreo sea horizontal.
-        double vy = sp.onGround() ? GROUND_HOP : Math.max(cur.y, -0.1);
+        double vy = airborne ? d.y * speed : sp.onGround() ? GROUND_HOP : Math.max(cur.y, -0.1);
         sp.setDeltaMovement(d.x * speed, vy, d.z * speed);
         sp.hurtMarked = true;
 

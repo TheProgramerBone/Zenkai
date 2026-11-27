@@ -177,6 +177,15 @@ public final class ClientConfig {
             defineBool("flight_fx.landing_shockwave", "flight_fx_landing",
                     "Draw a dust shockwave ring when you land at high speed", true);
 
+    // Efectos de cámara del vuelo (P2.7/P2.8 del plan de auditorías): opciones de CLIENTE porque pueden marear.
+    private static final ModConfigSpec.BooleanValue FLIGHT_FX_CAMERA_ROLL =
+            defineBool("flight_fx.camera_roll", "flight_fx_camera_roll",
+                    "Tilt the camera into turns while cruising (off in combat mode and with lock-on)", true);
+
+    private static final ModConfigSpec.BooleanValue FLIGHT_FX_CHROMATIC =
+            defineBool("flight_fx.sonic_chromatic", "flight_fx_sonic_chromatic",
+                    "Brief colour split on screen when you break the sound barrier", true);
+
     /** 0 = igual que el comportamiento de siempre: el aura de uno mismo no se dibuja en
      *  primera persona (ver AuraRenderer). Por encima de 0 deja de ser un simple on/off — el
      *  jugador que quiera verla aunque sea tenue puede subirla sin llegar al 100%. */
@@ -539,6 +548,8 @@ public final class ClientConfig {
     public static boolean flightFxDust() { return FLIGHT_FX_DUST.get(); }
     public static boolean flightFxSonicBoom() { return FLIGHT_FX_SONIC_BOOM.get(); }
     public static boolean flightFxLanding() { return FLIGHT_FX_LANDING.get(); }
+    public static boolean flightFxCameraRoll() { return FLIGHT_FX_CAMERA_ROLL.get(); }
+    public static boolean flightFxChromatic() { return FLIGHT_FX_CHROMATIC.get(); }
     public static boolean flightFxSpeedLines() { return FLIGHT_FX_SPEED_LINES.get(); }
     public static boolean lockOnHold() { return LOCK_ON_HOLD.get(); }
     public static boolean lockOnMouseWheel() { return LOCK_ON_MOUSE_WHEEL.get(); }

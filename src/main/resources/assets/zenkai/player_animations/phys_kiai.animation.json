@@ -3,6 +3,9 @@
     "animations": {
         "zenkai.phys_kiai": {
             "animation_length": 0.5,
+            "zenkai_timeline": {
+                "contact": 0.25
+            },
             "bones": {
                 "torso": {
                     "rotation": {

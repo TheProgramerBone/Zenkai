@@ -158,8 +158,9 @@ public final class CombatModeClientState {
         var o = mc.options;
         net.minecraft.client.KeyMapping[] keys = {o.keyUp, o.keyDown, o.keyLeft, o.keyRight};
         long now = mc.level != null ? mc.level.getGameTime() : 0L;
+        // Volando también (P2.2, 2026-11-26): el dash aéreo usa la vertical de la cámara (DashServer).
         boolean canDash = active && mc.screen == null && mc.player != null && !mc.player.isSpectator()
-                && !mc.player.getAbilities().flying && !lastBlockingSent && chargingSlot < 0;
+                && !lastBlockingSent && chargingSlot < 0;
         for (int i = 0; i < 4; i++) {
             boolean down = keys[i].isDown();
             boolean pressedNow = down && !DASH_KEY_WAS_DOWN[i];
@@ -397,8 +398,10 @@ public final class CombatModeClientState {
         // reimplementaba las guardas a mano y se desincronizaba.
         var ctx = com.hmc.zenkai.client.action.ActionStateClient.contextOf(
                 mc.player, active, lastBlockingSent);
-        // Agarrado: aturdido, salvo para la evasiva (misma excepción que ActionResolver.firePhysical).
-        if (phys == PhysicalTechnique.EVADE && com.hmc.zenkai.client.combat.GrabClientState.isHeld()) {
+        // Aturdido (combo o agarre): la evasiva es la salida (misma excepción que ActionResolver.firePhysical; la
+        // sujeción invisible de la escena de despertar no cuenta).
+        if (phys == PhysicalTechnique.EVADE && (com.hmc.zenkai.client.combat.GrabClientState.isHeld()
+                || com.hmc.zenkai.client.combat.StunClientState.showsStun(mc.player.getId()))) {
             ctx = ctx.withStunned(false);
         }
 
@@ -426,6 +429,12 @@ public final class CombatModeClientState {
             ZenkaiPalAnimations.playPhysical(mc.player, phys); // anim local (sync remoto: fase 6)
         } else if (phys == PhysicalTechnique.HEAVY_BLOW) {
             PacketDistributor.sendToServer(new com.hmc.zenkai.feature.technique.PhysicalChargePacket(false));
+        } else if (phys == PhysicalTechnique.EVADE
+                && verdict == com.hmc.zenkai.feature.action.ActionReject.ON_COOLDOWN) {
+            // La evasiva es la salida del combo (P1.4): si no sale, el jugador tiene que saber por qué y cuánto falta.
+            long left = Math.max(0L, PHYS_READY_AT.getOrDefault(phys.ordinal(), 0L) - now);
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("hud.zenkai.evade_cooldown",
+                    com.hmc.zenkai.util.ZenkaiNumbers.screen((long) Math.ceil(left / 20.0))), true);
         }
     }
 

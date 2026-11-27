@@ -302,21 +302,37 @@ public final class ZenkaiPalAnimations {
     }
 
     public static void playPhysical(AbstractClientPlayer player, PhysicalTechnique t) {
+        playPhysical(player, t, 0);
+    }
+
+    /** {@code fromTick}: ticks que el clip arranca ya avanzado (estado de un jugador remoto que llegó tarde, ver
+     *  ClientZenkaiPalTick.lateTicks); 0 = desde el principio. */
+    public static void playPhysical(AbstractClientPlayer player, PhysicalTechnique t, int fromTick) {
         var c = (PlayerAnimationController) PlayerAnimationAccess
                 .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_LAYER);
-        // 2 ticks: el golpe tiene que salir seco. Fundir más se siente como lag aunque el
-        // daño se haya resuelto en el tick 0.
+        // 2 ticks: el golpe tiene que salir seco. Fundir más se siente como lag.
         ResourceLocation clip = PHYS_ANIMS[t.ordinal()];
         // El agarre se hace con la mano contraria a la principal (PhysicalCombatServer.grabHand): zurdo = clip espejado.
         if (t == PhysicalTechnique.GRAB && player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) {
             clip = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.phys_grab_r");
         }
-        ZenkaiTransitions.play(c, clip, ZenkaiTransitions.PHYS);
+        ZenkaiTransitions.playFrom(c, clip, ZenkaiTransitions.PHYS, fromTick);
     }
+
+    /** Ticks de margen entre que arranca el golpe básico y su contacto: el daño del golpe básico es el ataque de
+     *  vanilla, que sale al hacer clic, y vuelve pintado ~1-2 ticks después. El clip se arranca lo justo para que el
+     *  puño llegue en ese margen (contacto del clip menos esto); con un contacto más temprano no se adelanta nada. */
+    private static final int BASIC_STRIKE_LEAD_TICKS = 2;
 
     /** Golpe básico de mano vacía. variant: 0 puño de la mano principal, 1 puño de la otra, 2 puño (principal), 3 patada.
      *  Solo presentación (client/combat/BasicStrikeAnim). Fundido de 1 tick: el golpe tiene que arrancar seco. */
     public static void playBasicStrike(AbstractClientPlayer player, int variant) {
+        playBasicStrike(player, variant, 0);
+    }
+
+    /** {@code lateTicks}: lo que tardó en llegar el aviso de un golpe REMOTO (0 para el propio). Se suma al adelanto
+     *  que pide el contacto del clip (zenkai_timeline, ver AnimTimeline). */
+    public static void playBasicStrike(AbstractClientPlayer player, int variant, int lateTicks) {
         boolean leftHanded = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
         String name = switch (variant) {
             case 3 -> "phys_kick";
@@ -325,7 +341,10 @@ public final class ZenkaiPalAnimations {
         };
         var c = (PlayerAnimationController) PlayerAnimationAccess
                 .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_LAYER);
-        ZenkaiTransitions.play(c, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + name), 1);
+        int lead = com.hmc.zenkai.feature.action.AnimTimeline.of(name)
+                .map(tl -> Math.max(0, tl.contact() - BASIC_STRIKE_LEAD_TICKS)).orElse(0);
+        ZenkaiTransitions.playFrom(c, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + name), 1,
+                lead + Math.max(0, lateTicks));
     }
 
     /** Corta la técnica física en curso (el picado mantiene su pose hasta el impacto y se apaga aquí). */

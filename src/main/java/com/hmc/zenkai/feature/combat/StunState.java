@@ -106,6 +106,11 @@ public final class StunState {
     /** Aturdidos SIN visual (ver hold con visible = false): quien empiece a verlos tampoco debe ver estrellas. */
     private static final java.util.Set<UUID> HIDDEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** ¿Está sujeto por una inmovilización SIN visual (la escena de despertar)? La evasiva no la rompe. */
+    public static boolean isHidden(LivingEntity e) {
+        return HIDDEN.contains(e.getUUID()) && isStunned(e);
+    }
+
     /**
      * Corta el aturdimiento antes de tiempo (el agarrado que se zafa o al que sueltan).
      * @param keepImmunity true = arranca la inmunidad normal desde ESTE tick; false = sin inmunidad (el lanzado debe

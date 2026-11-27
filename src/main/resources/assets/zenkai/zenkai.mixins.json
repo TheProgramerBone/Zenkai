@@ -11,7 +11,9 @@
     "client.ItemInHandGlowMixin",
     "client.ItemInHandFormAnchorMixin",
     "client.DamageEventMarkMixin",
-    "client.SyncHurtFlashMixin"
+    "client.SyncHurtFlashMixin",
+    "client.ServerImpulseMixin",
+    "client.SoundPitchMixin"
   ],
   "mixins": [
     "EndGatewayBlockMixin",

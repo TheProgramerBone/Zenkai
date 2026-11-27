@@ -18,6 +18,9 @@
     "animations": {
         "zenkai.phys_spin_slash": {
             "animation_length": 0.5001,
+            "zenkai_timeline": {
+                "contact": 0.15
+            },
             "bones": {
                 "body": {
                     "rotation": {

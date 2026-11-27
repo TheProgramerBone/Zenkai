@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Bit cliente -> servidor: "sostengo Shift + la tecla de cargar ki" (intento de forzar el
  * powerPercent por encima de 100%). Edge-triggered desde el cliente (solo se envía al cambiar),
- * mismo patrón que FlyBoostPacket/KiChargePacket. El servidor solo espeja el flag
+ * mismo patrón que FlyThrustPacket/KiChargePacket. El servidor solo espeja el flag
  * (PlayerStateFlags.overdriveCharging); la lógica de qué hacer con él (temblor, rotura del
  * límite, drenaje) vive en KiChargeSystem/OverdriveSystem, no aquí.
  */

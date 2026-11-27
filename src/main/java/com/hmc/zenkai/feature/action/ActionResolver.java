@@ -37,8 +37,11 @@ public final class ActionResolver {
         }
 
         ActionContext ctx = ServerActionContext.of(sp);
-        // Agarrado = aturdido, pero la evasiva es la salida que se le deja (el agarrador sale despedido por la onda).
-        if (t == PhysicalTechnique.EVADE && ctx.stunned() && PhysicalCombatServer.isHeld(sp)) {
+        // La evasiva es la salida del aturdimiento: del agarre (el agarrador sale despedido por la onda) y, desde la P1.4
+        // del plan de auditorías (2026-11-26, decisión del usuario: la evasiva en vez de una técnica nueva), también de un
+        // combo que te tiene aturdido. Su coste y su recarga larga son el precio. NO vale contra la sujeción invisible de
+        // la escena de despertar (StunState.isHidden): esa no es un aturdimiento de combate.
+        if (t == PhysicalTechnique.EVADE && ctx.stunned() && !com.hmc.zenkai.feature.combat.StunState.isHidden(sp)) {
             ctx = ctx.withStunned(false);
         }
         int cost = PhysicalCombatServer.staminaCost(att, t);
@@ -60,8 +63,8 @@ public final class ActionResolver {
         cancelCurrent(sp, cur);
         cancelSustained(sp, att, ActionType.PHYSICAL);
 
-        // Solo los movimientos CON DURACIÓN ocupan el estado. Heavy blow y kiai se resuelven
-        // en el mismo tick: registrarlos dejaría un estado que nadie limpia.
+        // Los movimientos CON DURACIÓN ocupan el estado, y también un instantáneo cuyo clip declara contacto
+        // (AnimTimeline): espera en ACTIVE hasta ese tick y luego PhysicalCombatServer lo pasa a INSTANT.
         PhysicalCombatServer.execute(sp, t, cost);
 
         long now = sp.level().getGameTime();
@@ -74,7 +77,7 @@ public final class ActionResolver {
             return ActionResult.ok(st);
         }
 
-        // Movimiento INSTANTÁNEO (heavy blow, kiai): el daño ya está resuelto, pero sin estado
+        // Movimiento INSTANTÁNEO sin contacto en su clip: el daño ya está resuelto, pero sin estado
         // los observadores no verían nada. Se registra con su duración de animación y lo limpia
         // solo ActionStateServer. La Matriz A deja pasar sobre INSTANT, así que no bloquea.
         ActionState st = new ActionState(ActionType.PHYSICAL, ActionPhase.INSTANT,

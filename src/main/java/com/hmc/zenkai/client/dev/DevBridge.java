@@ -1,0 +1,751 @@
+package com.hmc.zenkai.client.dev;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.hmc.zenkai.Zenkai;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.repository.PackRepository;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
+
+/**
+ * HERRAMIENTA DE DESARROLLO (2026-11-26, P0.1 de {@code .claude/pendiente/plan-auditorias-mods.md}): puente por carpeta para
+ * que un agente externo maneje un cliente ABIERTO sin reiniciarlo. Idea tomada del {@code PhotonMcpBridge} del mod de
+ * Jujutsu Kaisen (auditoría en {@code .claude/mods de referencia/jujutsukaisen-0.0.0/AUDITORIA-zenkai.md}, §5); código propio.
+ *
+ * <p>A diferencia de los arneses {@code *Shots} (abren un mundo, sacan capturas y CIERRAN el juego), este se queda escuchando:
+ * cada iteración visual de datapack, JSON de VFX, aura por comando o textura recargable deja de pagar un arranque completo.
+ * Los cambios de Java siguen necesitando reiniciar (regla de no compilar con el juego abierto).
+ *
+ * <p>Activación: existe {@code <run>/zenkai_bridge.txt}. Su primera línea es OPCIONAL: si trae la carpeta de una COPIA de
+ * mundo, la abre desde la pantalla de título; vacía, solo atiende peticiones (el mundo se abre a mano o con {@code open_world}).
+ * Borrar el .txt apaga el puente en caliente (lo revisa cada 2 s) sin cerrar el juego. Nunca corre en producción.
+ *
+ * <p>Protocolo, carpeta {@code <run>/zenkai_bridge/}:
+ * <ul>
+ *   <li>{@code requests/<id>.json}: {@code {"id": "...", "ops": [ {...}, ... ]}}. Quien escribe debe crear primero un
+ *       {@code .tmp} y renombrarlo (aquí solo se leen los {@code .json}, así nunca se lee un archivo a medias). Se atiende
+ *       UNA petición cada vez, por orden de nombre, y se borra al tomarla (no puede ejecutarse dos veces).</li>
+ *   <li>{@code responses/<id>.json}: {@code {"id", "ok", "results": [...]}}, escrita de forma atómica al terminar.</li>
+ *   <li>{@code screenshots/<nombre>.png} y {@code status.json} (cada segundo: sesión, si hay mundo, posición…).</li>
+ * </ul>
+ * Las operaciones se ejecutan en orden; si una falla, las siguientes se marcan como saltadas (resultado predecible).
+ * Operaciones: {@code status}, {@code exec} (comando de SERVIDOR con su salida capturada), {@code client_cmd} (comando
+ * enviado como si lo tecleara el jugador: sirve para los comandos de cliente como {@code /zenkaiaura}), {@code reload}
+ * ({@code data}, {@code assets} o {@code all}), {@code camera}, {@code wait}, {@code screenshot}, {@code window}, {@code close_screen},
+ * {@code open_world} y {@code quit}. Detalle de campos en {@code .claude/docs/herramientas-de-desarrollo.md} y cliente de
+ * línea de comandos en {@code tools/dev_bridge.py}.
+ */
+@EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)
+public final class DevBridge {
+    private DevBridge() {}
+
+    private static final String TRIGGER = "zenkai_bridge.txt";
+    private static final String ROOT = "zenkai_bridge";
+    private static final int POLL_EVERY = 5;            // 4 lecturas de carpeta por segundo
+    private static final int STATUS_EVERY = 20;
+    private static final int TRIGGER_CHECK_EVERY = 40;
+    private static final int DEFAULT_TIMEOUT = 600;     // 30 s por operación
+    private static final long MAX_REQUEST_BYTES = 256 * 1024;
+    private static final long STALE_MS = 120_000;
+    /** Ticks entre ocultar la GUI y capturar: el búfer que se copia es el del ÚLTIMO fotograma, que aún podía llevarla. */
+    private static final int SCREENSHOT_SETTLE = 4;
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final String SESSION = UUID.randomUUID().toString();
+
+    private static Boolean enabled;
+    private static String world = "";
+    private static boolean opened;
+    private static Boolean savedPauseOnLostFocus;
+    private static long tick;
+    private static Request current;
+    private static boolean quitAfterResponse;
+    private static final List<Watcher> WATCHERS = new ArrayList<>();
+
+    // ------------------------------------------------------------------ ciclo
+
+    private static boolean enabled(Minecraft mc) {
+        if (enabled == null) {
+            enabled = false;
+            if (FMLEnvironment.production) return false;
+            File trigger = new File(mc.gameDirectory, TRIGGER);
+            if (trigger.isFile()) {
+                try {
+                    List<String> lines = Files.readAllLines(trigger.toPath());
+                    world = lines.isEmpty() ? "" : lines.get(0).trim();
+                } catch (IOException ignored) {}
+                enabled = true;
+                Zenkai.LOGGER.info("DevBridge activo (sesión {}), carpeta {}", SESSION, root(mc));
+            }
+        }
+        return enabled;
+    }
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!enabled(mc)) return;
+        tick++;
+
+        if (tick % TRIGGER_CHECK_EVERY == 0 && !new File(mc.gameDirectory, TRIGGER).isFile()) {
+            shutdown(mc, "se borró " + TRIGGER);
+            return;
+        }
+
+        if (!opened && !world.isEmpty() && mc.level == null && mc.screen instanceof TitleScreen) {
+            opened = true;
+            mc.createWorldOpenFlows().openWorld(world, () -> {});
+        }
+
+        // Sin esto, perder el foco (el agente trabaja en otra ventana) abre el menú de pausa y el servidor
+        // integrado deja de tickear: los comandos se quedarían esperando. Se restaura al apagar el puente.
+        if (mc.level != null) {
+            if (savedPauseOnLostFocus == null) savedPauseOnLostFocus = mc.options.pauseOnLostFocus;
+            mc.options.pauseOnLostFocus = false;
+        }
+
+        recordSample(mc);
+        tickWatchers();
+        if (current != null) current.advance(mc);
+        if (current == null && quitAfterResponse) {
+            mc.stop();
+            return;
+        }
+        if (current == null && tick % POLL_EVERY == 0) pickRequest(mc);
+        if (tick % STATUS_EVERY == 0) writeStatus(mc);
+    }
+
+    private static void shutdown(Minecraft mc, String why) {
+        enabled = false;
+        WATCHERS.clear();
+        current = null;
+        for (var k : HELD.keySet()) k.setDown(false);
+        HELD.clear();
+        samples = null;
+        com.hmc.zenkai.util.DevTelemetry.set("flight", false);
+        com.hmc.zenkai.util.DevTelemetry.set("npc_air", false);
+        if (savedPauseOnLostFocus != null) mc.options.pauseOnLostFocus = savedPauseOnLostFocus;
+        Zenkai.LOGGER.info("DevBridge apagado: {}", why);
+    }
+
+    // ------------------------------------------------------------------ carpetas
+
+    private static Path root(Minecraft mc) {
+        return mc.gameDirectory.toPath().resolve(ROOT);
+    }
+
+    private static Path dir(Minecraft mc, String name) throws IOException {
+        Path d = root(mc).resolve(name);
+        Files.createDirectories(d);
+        return d;
+    }
+
+    /** Escritura atómica: un lector externo nunca ve el archivo a medias. */
+    private static void writeAtomic(Path target, String content) throws IOException {
+        Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
+        Files.writeString(tmp, content, StandardCharsets.UTF_8);
+        try {
+            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException atomicNotSupported) {
+            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static void pickRequest(Minecraft mc) {
+        Path file;
+        try (Stream<Path> files = Files.list(dir(mc, "requests"))) {
+            file = files.filter(p -> p.getFileName().toString().endsWith(".json")).sorted().findFirst().orElse(null);
+        } catch (IOException ex) {
+            return;
+        }
+        if (file == null) return;
+
+        String fallbackId = file.getFileName().toString().replaceFirst("\\.json$", "");
+        try {
+            // Una petición vieja es de otra sesión (el juego estaba cerrado): ejecutarla ahora pillaría otro mundo o estado.
+            if (System.currentTimeMillis() - Files.getLastModifiedTime(file).toMillis() > STALE_MS) {
+                deleteQuietly(file);
+                respondError(mc, fallbackId, "petición caducada (más de 2 min en la carpeta)");
+                return;
+            }
+        } catch (IOException ignored) {}
+        String text;
+        try {
+            if (Files.size(file) > MAX_REQUEST_BYTES) throw new IOException("petición de más de 256 KB");
+            text = Files.readString(file, StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            deleteQuietly(file);
+            respondError(mc, fallbackId, "no se pudo leer la petición: " + ex.getMessage());
+            return;
+        }
+        deleteQuietly(file);   // tomada: aunque falle después, no se repite
+
+        try {
+            JsonObject req = JsonParser.parseString(text).getAsJsonObject();
+            String id = req.has("id") ? req.get("id").getAsString() : fallbackId;
+            if (!id.matches("[A-Za-z0-9_.-]{1,80}")) id = fallbackId;
+            JsonArray ops = req.has("ops") ? req.getAsJsonArray("ops") : new JsonArray();
+            current = new Request(id, ops);
+        } catch (RuntimeException ex) {
+            respondError(mc, fallbackId, "JSON no válido: " + ex.getMessage());
+        }
+    }
+
+    private static void deleteQuietly(Path p) {
+        try { Files.deleteIfExists(p); } catch (IOException ignored) {}
+    }
+
+    private static void respondError(Minecraft mc, String id, String error) {
+        JsonObject res = new JsonObject();
+        res.addProperty("id", id);
+        res.addProperty("session", SESSION);
+        res.addProperty("ok", false);
+        res.addProperty("error", error);
+        res.add("results", new JsonArray());
+        try { writeAtomic(dir(mc, "responses").resolve(id + ".json"), GSON.toJson(res)); } catch (IOException ignored) {}
+    }
+
+    private static void writeStatus(Minecraft mc) {
+        try { writeAtomic(root(mc).resolve("status.json"), GSON.toJson(status(mc))); } catch (IOException ignored) {}
+    }
+
+    // ------------------------------------------------------------------ espera por ticks o por condición
+
+    private record Watcher(BooleanSupplier ready, Runnable action, long deadline, Runnable onTimeout) {}
+
+    private static void later(int ticks, Runnable action) {
+        long at = tick + Math.max(1, ticks);
+        WATCHERS.add(new Watcher(() -> tick >= at, action, Long.MAX_VALUE, () -> {}));
+    }
+
+    private static void until(BooleanSupplier ready, int timeoutTicks, Runnable action, Runnable onTimeout) {
+        WATCHERS.add(new Watcher(ready, action, tick + timeoutTicks, onTimeout));
+    }
+
+    private static void tickWatchers() {
+        if (WATCHERS.isEmpty()) return;
+        List<Watcher> due = new ArrayList<>();
+        for (Iterator<Watcher> it = WATCHERS.iterator(); it.hasNext(); ) {
+            Watcher w = it.next();
+            if (w.ready.getAsBoolean()) { it.remove(); due.add(w); }
+            else if (tick >= w.deadline) { it.remove(); w.onTimeout.run(); }
+        }
+        // Fuera del bucle: una acción puede registrar otro watcher sin romper el iterador.
+        for (Watcher w : due) w.action.run();
+    }
+
+    // ------------------------------------------------------------------ petición en curso
+
+    private static final class Request {
+        final String id;
+        final JsonArray ops;
+        final JsonArray results = new JsonArray();
+        int index;
+        boolean failed;
+        CompletableFuture<JsonObject> pending;
+        long pendingDeadline;
+
+        Request(String id, JsonArray ops) {
+            this.id = id;
+            this.ops = ops;
+        }
+
+        void advance(Minecraft mc) {
+            while (true) {
+                if (pending != null) {
+                    if (!pending.isDone()) {
+                        if (tick < pendingDeadline) return;
+                        pending.cancel(false);
+                        record(fail(opName(index), "tiempo agotado"));
+                    } else {
+                        JsonObject r;
+                        try { r = pending.join(); }
+                        catch (RuntimeException ex) { r = fail(opName(index), String.valueOf(ex.getCause() != null ? ex.getCause() : ex)); }
+                        record(r);
+                    }
+                    pending = null;
+                    index++;
+                    continue;
+                }
+                if (index >= ops.size()) {
+                    finish(mc);
+                    return;
+                }
+                JsonObject op;
+                try { op = ops.get(index).getAsJsonObject(); }
+                catch (RuntimeException ex) { record(fail("?", "operación no es un objeto JSON")); index++; continue; }
+
+                if (failed) {
+                    JsonObject skip = new JsonObject();
+                    skip.addProperty("op", opName(index));
+                    skip.addProperty("ok", false);
+                    skip.addProperty("skipped", true);
+                    results.add(skip);
+                    index++;
+                    continue;
+                }
+                int timeout = op.has("timeout_ticks") ? op.get("timeout_ticks").getAsInt() : DEFAULT_TIMEOUT;
+                try {
+                    pending = start(mc, op);
+                } catch (RuntimeException ex) {
+                    pending = CompletableFuture.completedFuture(fail(opName(index), ex.toString()));
+                }
+                pendingDeadline = tick + timeout;
+                // Si ya terminó (operación inmediata), el bucle la recoge en esta misma vuelta.
+            }
+        }
+
+        private String opName(int i) {
+            try { return ops.get(i).getAsJsonObject().get("op").getAsString(); }
+            catch (RuntimeException ex) { return "?"; }
+        }
+
+        private void record(JsonObject r) {
+            if (!r.has("ok") || !r.get("ok").getAsBoolean()) failed = true;
+            results.add(r);
+        }
+
+        private void finish(Minecraft mc) {
+            JsonObject res = new JsonObject();
+            res.addProperty("id", id);
+            res.addProperty("session", SESSION);
+            res.addProperty("ok", !failed);
+            res.add("results", results);
+            try {
+                writeAtomic(dir(mc, "responses").resolve(id + ".json"), GSON.toJson(res));
+            } catch (IOException ex) {
+                Zenkai.LOGGER.warn("DevBridge: no se pudo escribir la respuesta {}", id, ex);
+            }
+            current = null;
+        }
+    }
+
+    // ------------------------------------------------------------------ operaciones
+
+    private static JsonObject ok(String op) {
+        JsonObject o = new JsonObject();
+        o.addProperty("op", op);
+        o.addProperty("ok", true);
+        return o;
+    }
+
+    private static JsonObject fail(String op, String error) {
+        JsonObject o = new JsonObject();
+        o.addProperty("op", op);
+        o.addProperty("ok", false);
+        o.addProperty("error", error);
+        return o;
+    }
+
+    private static String str(JsonObject op, String key, String def) {
+        JsonElement e = op.get(key);
+        return e == null || e.isJsonNull() ? def : e.getAsString();
+    }
+
+    private static CompletableFuture<JsonObject> start(Minecraft mc, JsonObject op) {
+        String name = str(op, "op", "");
+        return switch (name) {
+            case "status" -> {
+                JsonObject r = ok(name);
+                r.add("status", status(mc));
+                yield CompletableFuture.completedFuture(r);
+            }
+            case "wait" -> {
+                CompletableFuture<JsonObject> f = new CompletableFuture<>();
+                int ticks = op.has("ticks") ? op.get("ticks").getAsInt() : 20;
+                later(ticks, () -> f.complete(ok(name)));
+                yield f;
+            }
+            case "exec" -> exec(mc, name, str(op, "cmd", ""));
+            case "client_cmd" -> clientCommand(mc, name, str(op, "cmd", ""));
+            case "reload" -> reload(mc, name, str(op, "what", "data"));
+            case "camera" -> camera(mc, name, op);
+            case "screenshot" -> screenshot(mc, name, op);
+            case "window" -> window(mc, name, op);
+            case "close_screen" -> {
+                mc.setScreen(null);
+                yield CompletableFuture.completedFuture(ok(name));
+            }
+            case "open_world" -> openWorld(mc, name, str(op, "world", ""));
+            case "input" -> input(mc, name, op);
+            case "telemetry" -> {
+                JsonObject r = ok(name);
+                for (String ch : new String[]{"flight", "npc_air"}) {
+                    if (op.has(ch)) com.hmc.zenkai.util.DevTelemetry.set(ch, op.get(ch).getAsBoolean());
+                }
+                r.addProperty("flight", com.hmc.zenkai.util.DevTelemetry.flight);
+                r.addProperty("npc_air", com.hmc.zenkai.util.DevTelemetry.npcAir);
+                yield CompletableFuture.completedFuture(r);
+            }
+            case "quit" -> {
+                quitAfterResponse = true;
+                yield CompletableFuture.completedFuture(ok(name));
+            }
+            default -> CompletableFuture.completedFuture(fail(name, "operación desconocida"));
+        };
+    }
+
+    private static String stripSlash(String cmd) {
+        String c = cmd.trim();
+        return c.startsWith("/") ? c.substring(1) : c;
+    }
+
+    /** Comando de servidor en el servidor integrado, como el jugador con permiso 4, capturando lo que responde. */
+    private static CompletableFuture<JsonObject> exec(Minecraft mc, String name, String rawCmd) {
+        String cmd = stripSlash(rawCmd);
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (cmd.isEmpty()) return CompletableFuture.completedFuture(fail(name, "falta \"cmd\""));
+        if (server == null || mc.player == null) return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
+        UUID id = mc.player.getUUID();
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        server.execute(() -> {
+            ServerPlayer sp = server.getPlayerList().getPlayer(id);
+            if (sp == null) { f.complete(fail(name, "el jugador aún no está en el servidor")); return; }
+            List<String> out = new ArrayList<>();
+            CommandSource collector = new CommandSource() {
+                @Override public void sendSystemMessage(Component c) { out.add(c.getString()); }
+                @Override public boolean acceptsSuccess() { return true; }
+                @Override public boolean acceptsFailure() { return true; }
+                @Override public boolean shouldInformAdmins() { return false; }
+            };
+            boolean[] success = {false};
+            int[] result = {0};
+            boolean[] called = {false};
+            CommandSourceStack src = sp.createCommandSourceStack().withPermission(4).withSource(collector)
+                    .withCallback((s, r) -> { called[0] = true; success[0] |= s; result[0] = r; });
+            try {
+                server.getCommands().performPrefixedCommand(src, cmd);
+            } catch (RuntimeException ex) {
+                f.complete(fail(name, ex.toString()));
+                return;
+            }
+            // Sin callback = el comando ni se analizó (no existe o sintaxis mala): vanilla lo cuenta como fallo.
+            JsonObject r = called[0] && success[0] ? ok(name) : fail(name, "el comando falló o no existe");
+            r.addProperty("cmd", cmd);
+            r.addProperty("result", result[0]);
+            JsonArray lines = new JsonArray();
+            out.forEach(lines::add);
+            r.add("output", lines);
+            f.complete(r);
+        });
+        return f;
+    }
+
+    /** Comando enviado como si lo escribiera el jugador: NeoForge prueba antes los comandos de cliente. Sin salida capturada. */
+    private static CompletableFuture<JsonObject> clientCommand(Minecraft mc, String name, String rawCmd) {
+        String cmd = stripSlash(rawCmd);
+        if (cmd.isEmpty()) return CompletableFuture.completedFuture(fail(name, "falta \"cmd\""));
+        if (mc.player == null) return CompletableFuture.completedFuture(fail(name, "no hay mundo abierto"));
+        mc.player.connection.sendCommand(cmd);
+        JsonObject r = ok(name);
+        r.addProperty("cmd", cmd);
+        return CompletableFuture.completedFuture(r);
+    }
+
+    private static CompletableFuture<JsonObject> reload(Minecraft mc, String name, String what) {
+        boolean data = what.equals("data") || what.equals("all");
+        boolean assets = what.equals("assets") || what.equals("all");
+        if (!data && !assets) return CompletableFuture.completedFuture(fail(name, "\"what\" debe ser data, assets o all"));
+
+        CompletableFuture<Void> dataDone = CompletableFuture.completedFuture(null);
+        if (data) {
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (server == null) return CompletableFuture.completedFuture(fail(name, "\"data\" necesita un mundo de un jugador abierto"));
+            CompletableFuture<Void> d = new CompletableFuture<>();
+            server.execute(() -> {
+                // Igual que /reload pero esperando a que acabe (el comando solo lo lanza). Recuerda: lee build/, no src/
+                // (antes, ./gradlew processResources; ver build-reload-y-datapacks.md).
+                PackRepository repo = server.getPackRepository();
+                repo.reload();
+                server.reloadResources(repo.getSelectedIds()).whenComplete((v, ex) -> {
+                    if (ex != null) d.completeExceptionally(ex); else d.complete(null);
+                });
+            });
+            dataDone = d;
+        }
+        CompletableFuture<Void> chain = assets ? dataDone.thenCompose(v -> {
+            CompletableFuture<Void> a = new CompletableFuture<>();
+            mc.execute(() -> mc.reloadResourcePacks().whenComplete((r, ex) -> {
+                if (ex != null) { a.completeExceptionally(ex); return; }
+                // El futuro acaba ANTES de que se desvanezca la pantalla de carga de Mojang (~1 s): una captura justo
+                // después salía tapada por el logo (visto en la primera prueba, 2026-11-26). Se espera a que no haya overlay.
+                mc.execute(() -> until(() -> mc.getOverlay() == null, 400, () -> a.complete(null),
+                        () -> a.completeExceptionally(new IllegalStateException("la pantalla de carga no se fue"))));
+            }));
+            return a;
+        }) : dataDone;
+        return chain.handle((v, ex) -> {
+            if (ex != null) return fail(name, String.valueOf(ex.getCause() != null ? ex.getCause() : ex));
+            JsonObject r = ok(name);
+            r.addProperty("what", what);
+            return r;
+        });
+    }
+
+    /** Coloca la cámara: {@code mode} (first/back/front), {@code yaw}/{@code pitch} y, opcional, {@code pos} [x,y,z] con tp. */
+    private static CompletableFuture<JsonObject> camera(Minecraft mc, String name, JsonObject op) {
+        if (mc.player == null) return CompletableFuture.completedFuture(fail(name, "no hay mundo abierto"));
+        String mode = str(op, "mode", "");
+        switch (mode) {
+            case "" -> {}
+            case "first" -> mc.options.setCameraType(CameraType.FIRST_PERSON);
+            case "back" -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case "front" -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            default -> { return CompletableFuture.completedFuture(fail(name, "\"mode\" debe ser first, back o front")); }
+        }
+        float yaw = op.has("yaw") ? op.get("yaw").getAsFloat() : mc.player.getYRot();
+        float pitch = op.has("pitch") ? op.get("pitch").getAsFloat() : mc.player.getXRot();
+        if (op.has("hide_gui")) mc.options.hideGui = op.get("hide_gui").getAsBoolean();
+
+        if (op.has("pos")) {
+            JsonArray p = op.getAsJsonArray("pos");
+            double x = p.get(0).getAsDouble(), y = p.get(1).getAsDouble(), z = p.get(2).getAsDouble();
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (server == null) return CompletableFuture.completedFuture(fail(name, "\"pos\" necesita un mundo de un jugador abierto"));
+            UUID id = mc.player.getUUID();
+            server.execute(() -> {
+                ServerPlayer sp = server.getPlayerList().getPlayer(id);
+                if (sp != null) sp.teleportTo(sp.serverLevel(), x, y, z, yaw, pitch);
+            });
+        }
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        // Se reafirma la rotación unos ticks después: el tp del servidor llega después y el cliente es quien manda en la mirada.
+        later(3, () -> {
+            if (mc.player != null) setRotation(mc, yaw, pitch);
+            later(2, () -> {
+                JsonObject r = ok(name);
+                r.add("status", status(mc));
+                f.complete(r);
+            });
+        });
+        setRotation(mc, yaw, pitch);
+        return f;
+    }
+
+    private static void setRotation(Minecraft mc, float yaw, float pitch) {
+        var p = mc.player;
+        p.setYRot(yaw); p.yRotO = yaw; p.yHeadRot = yaw; p.yHeadRotO = yaw; p.yBodyRot = yaw; p.yBodyRotO = yaw;
+        p.setXRot(pitch); p.xRotO = pitch;
+    }
+
+    private static CompletableFuture<JsonObject> screenshot(Minecraft mc, String name, JsonObject op) {
+        String file = str(op, "name", "shot_" + tick).replaceAll("[^A-Za-z0-9_-]", "_");
+        boolean hideGui = !op.has("hide_gui") || op.get("hide_gui").getAsBoolean();
+        boolean before = mc.options.hideGui;
+        mc.options.hideGui = hideGui;
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        // Nunca con una pantalla de carga encima (recarga de recursos lanzada por otro lado); después, unos ticks para
+        // que el último fotograma ya refleje el cambio de GUI.
+        until(() -> mc.getOverlay() == null, 400, () -> later(SCREENSHOT_SETTLE, () -> {
+            JsonObject r;
+            try (NativeImage shot = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                Path out = dir(mc, "screenshots").resolve(file + ".png");
+                shot.writeToFile(out);
+                r = ok(name);
+                r.addProperty("path", out.toAbsolutePath().normalize().toString());
+                r.addProperty("width", shot.getWidth());
+                r.addProperty("height", shot.getHeight());
+            } catch (Exception ex) {
+                r = fail(name, ex.toString());
+            }
+            mc.options.hideGui = before;
+            f.complete(r);
+        }), () -> {
+            mc.options.hideGui = before;
+            f.complete(fail(name, "la pantalla de carga no se fue"));
+        });
+        return f;
+    }
+
+    /** Tamaño de la ventana (los arneses usan 1600x900); unos ticks para que se reajusten los búferes. */
+    private static CompletableFuture<JsonObject> window(Minecraft mc, String name, JsonObject op) {
+        int w = op.has("width") ? op.get("width").getAsInt() : 1600;
+        int h = op.has("height") ? op.get("height").getAsInt() : 900;
+        if (w < 320 || h < 240 || w > 7680 || h > 4320) return CompletableFuture.completedFuture(fail(name, "tamaño fuera de rango"));
+        mc.getWindow().setWindowed(w, h);
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        later(5, () -> {
+            JsonObject r = ok(name);
+            r.addProperty("width", mc.getWindow().getWidth());
+            r.addProperty("height", mc.getWindow().getHeight());
+            f.complete(r);
+        });
+        return f;
+    }
+
+    private static CompletableFuture<JsonObject> openWorld(Minecraft mc, String name, String folder) {
+        if (folder.isEmpty()) return CompletableFuture.completedFuture(fail(name, "falta \"world\""));
+        if (mc.level != null) return CompletableFuture.completedFuture(fail(name, "ya hay un mundo abierto"));
+        if (!(mc.screen instanceof TitleScreen)) return CompletableFuture.completedFuture(fail(name, "no estoy en la pantalla de título"));
+        mc.createWorldOpenFlows().openWorld(folder, () -> {});
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        // El plazo lo pone la operación (timeout_ticks); aquí solo se espera a que aparezca el jugador.
+        until(() -> mc.level != null && mc.player != null, Integer.MAX_VALUE / 2, () -> f.complete(ok(name)), () -> {});
+        return f;
+    }
+
+    // ------------------------------------------------------------------ teclas
+
+    /** Teclas mantenidas por la operación input: tecla → ticks que faltan. Se aplican en ClientTickEvent.Pre, ANTES de que
+     *  vanilla lea el teclado del tick (Input.tick, handleKeybinds), igual que una pulsación real. */
+    private static final java.util.Map<net.minecraft.client.KeyMapping, Integer> HELD = new java.util.LinkedHashMap<>();
+    /** Muestras por tick de la operación input en curso (null = sin muestreo). */
+    private static JsonArray samples;
+
+    /** Nombre corto o nombre de traducción de cualquier KeyMapping («forward», «jump», «key.zenkai.charge_ki»…). */
+    private static net.minecraft.client.KeyMapping key(Minecraft mc, String n) {
+        var o = mc.options;
+        switch (n) {
+            case "forward", "w": return o.keyUp;
+            case "back", "s": return o.keyDown;
+            case "left", "a": return o.keyLeft;
+            case "right", "d": return o.keyRight;
+            case "jump", "space": return o.keyJump;
+            case "shift", "sneak": return o.keyShift;
+            case "sprint", "ctrl", "control": return o.keySprint;
+            case "attack": return o.keyAttack;
+            case "use": return o.keyUse;
+            default: break;
+        }
+        for (var k : o.keyMappings) if (k.getName().equals(n)) return k;
+        return null;
+    }
+
+    /**
+     * {"op":"input","keys":["forward","sprint"],"ticks":40,"sample":true}: mantiene esas teclas pulsadas {@code ticks} ticks
+     * (pulsación nueva: cuenta como clic al empezar) y las suelta. {@code ticks} 1 = un toque; dos input de 1 tick con un wait de
+     * 2 entre medias = doble toque. Con {@code sample} devuelve una muestra por tick del jugador (posición, desplazamiento real,
+     * acelerador y estado del motor de vuelo): el agente lee el comportamiento sin mirar capturas.
+     */
+    private static CompletableFuture<JsonObject> input(Minecraft mc, String name, JsonObject op) {
+        if (mc.player == null) return CompletableFuture.completedFuture(fail(name, "no hay jugador"));
+        int ticks = op.has("ticks") ? Math.max(1, op.get("ticks").getAsInt()) : 1;
+        List<net.minecraft.client.KeyMapping> keys = new ArrayList<>();
+        if (op.has("keys")) {
+            for (JsonElement e : op.getAsJsonArray("keys")) {
+                var k = key(mc, e.getAsString());
+                if (k == null) return CompletableFuture.completedFuture(fail(name, "tecla desconocida: " + e.getAsString()));
+                keys.add(k);
+            }
+        }
+        boolean sample = op.has("sample") && op.get("sample").getAsBoolean();
+        for (var k : keys) {
+            if (!HELD.containsKey(k)) net.minecraft.client.KeyMapping.click(k.getKey());
+            HELD.put(k, ticks);
+        }
+        samples = sample ? new JsonArray() : null;
+        JsonArray mine = samples;
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        long end = tick + ticks;
+        until(() -> tick >= end, ticks + 5, () -> {
+            JsonObject r = ok(name);
+            if (mine != null) {
+                r.add("samples", mine);
+                if (samples == mine) samples = null;
+            }
+            f.complete(r);
+        }, () -> {});
+        return f;
+    }
+
+    @SubscribeEvent
+    public static void onTickPre(ClientTickEvent.Pre e) {
+        if (HELD.isEmpty()) return;
+        for (var it = HELD.entrySet().iterator(); it.hasNext(); ) {
+            var en = it.next();
+            int left = en.getValue();
+            if (left <= 0) {
+                en.getKey().setDown(false);
+                it.remove();
+            } else {
+                en.getKey().setDown(true);
+                en.setValue(left - 1);
+            }
+        }
+    }
+
+    /** Una muestra por tick para la operación input con sample (se llama desde onTick, después del tick del jugador). */
+    private static void recordSample(Minecraft mc) {
+        if (samples == null || mc.player == null) return;
+        var p = mc.player;
+        JsonObject s = new JsonObject();
+        s.addProperty("t", tick);
+        s.addProperty("x", round(p.getX()));
+        s.addProperty("y", round(p.getY()));
+        s.addProperty("z", round(p.getZ()));
+        s.addProperty("moved", round(new net.minecraft.world.phys.Vec3(p.getX() - p.xo, p.getY() - p.yo, p.getZ() - p.zo).length()));
+        s.addProperty("flying", p.getAbilities().flying);
+        s.addProperty("ground", p.onGround());
+        s.addProperty("state", com.hmc.zenkai.client.fly.FlightMotor.state().name());
+        s.addProperty("thr", round(com.hmc.zenkai.client.fly.FlightMotor.throttle()));
+        s.addProperty("lock", com.hmc.zenkai.client.fly.FlightMotor.locked());
+        s.addProperty("imp", com.hmc.zenkai.client.fly.FlightMotor.imposing());
+        s.addProperty("vel", round(com.hmc.zenkai.client.fly.FlightMotor.vel().length()));
+        s.addProperty("keys", com.hmc.zenkai.client.fly.FlightMotor.keys());
+        s.addProperty("bbH", round(p.getBbHeight()));
+        s.addProperty("hp", round(p.getHealth()));
+        samples.add(s);
+    }
+
+    private static double round(double d) {
+        return Math.round(d * 1000.0) / 1000.0;
+    }
+
+    // ------------------------------------------------------------------ estado
+
+    private static JsonObject status(Minecraft mc) {
+        JsonObject s = new JsonObject();
+        s.addProperty("session", SESSION);
+        s.addProperty("tick", tick);
+        s.addProperty("time_ms", System.currentTimeMillis());
+        s.addProperty("busy", current != null);
+        s.addProperty("in_world", mc.level != null && mc.player != null);
+        s.addProperty("screen", mc.screen == null ? "" : mc.screen.getClass().getSimpleName());
+        s.addProperty("fps", mc.getFps());
+        s.addProperty("camera", mc.options.getCameraType().name().toLowerCase(Locale.ROOT));
+        s.addProperty("hide_gui", mc.options.hideGui);
+        if (mc.player != null && mc.level != null) {
+            s.addProperty("dimension", mc.level.dimension().location().toString());
+            JsonArray pos = new JsonArray();
+            pos.add(mc.player.getX()); pos.add(mc.player.getY()); pos.add(mc.player.getZ());
+            s.add("pos", pos);
+            s.addProperty("yaw", mc.player.getYRot());
+            s.addProperty("pitch", mc.player.getXRot());
+            s.addProperty("game_time", mc.level.getGameTime());
+            s.addProperty("paused", mc.isPaused());
+        }
+        return s;
+    }
+}

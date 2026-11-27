@@ -67,6 +67,7 @@ public final class ZenkaiPlayerSounds {
     private static final float KI_CHARGE_VOLUME = 0.55f;
     private static final float TURBO_VOLUME     = 0.45f;
     private static final float ONE_SHOT_VOLUME  = 0.8f;
+    private static final float KI_CHARGE_PITCH_MIN = 0.8f, KI_CHARGE_PITCH_MAX = 2.4f;
 
     public static boolean isChargingKi(AbstractClientPlayer p) {
         return p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).isChargingKi();
@@ -145,7 +146,16 @@ public final class ZenkaiPlayerSounds {
     private static void tickAuraSound(AbstractClientPlayer p) {
         int id = p.getId();
         PlayerLoopSound loop = LOOP.get(id);
-        if (loop != null && !loop.isStopped()) return; // ya en bucle: se apaga solo (stillActive)
+        if (loop != null && !loop.isStopped()) {
+            // Ya en bucle: se apaga solo (stillActive). Cargando ki, el zumbido SUBE DE TONO con lo lleno que está el ki
+            // (P2.5, 2026-11-26): de 0,8 vacío a 2,4 lleno, más allá del 2,0 de vanilla (UnclampedPitch).
+            if (!AuraClientState.isTurbo(p) && isChargingKi(p)) {
+                var att = p.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
+                double frac = att.getEnergyMax() <= 0 ? 0.0 : Math.min(1.0, att.getEnergy() / (double) att.getEnergyMax());
+                loop.setTarget(KI_CHARGE_VOLUME, (float) (KI_CHARGE_PITCH_MIN + (KI_CHARGE_PITCH_MAX - KI_CHARGE_PITCH_MIN) * frac));
+            }
+            return;
+        }
 
         Minecraft mc = Minecraft.getInstance();
         SoundInstance intro = INTRO.get(id);

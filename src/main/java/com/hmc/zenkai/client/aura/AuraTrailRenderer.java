@@ -53,7 +53,7 @@ public final class AuraTrailRenderer {
         var trail = TRAILS.computeIfAbsent(p.getId(), k -> new ArrayDeque<>());
         // El ancla sigue al cuerpo INCLINADO, no a la vertical de la hitbox.
         //
-        // Dos motivos: durante el boost BoostSizeHandler encoge la hitbox pero NO el modelo,
+        // Dos motivos: al volar tumbado FlightHitbox encoge la hitbox pero NO el modelo,
         // así que bbHeight*0.5 caía a la altura de las rodillas; y con el cuerpo tumbado 90°
         // el centro del modelo ya no está sobre los pies, sino desplazado hacia delante.
         //
@@ -137,7 +137,7 @@ public final class AuraTrailRenderer {
      * Se calcula desde el pivote del hueso `body` (0.75 bloques) bajando por el eje "abajo"
      * del cuerpo ya rotado, no restando en vertical: con el cuerpo tumbado 90° en boost los
      * pies quedan DETRÁS, y ahí es donde tiene que nacer la cinta.
-     * Se usa MODEL_HEIGHT y no bbHeight porque BoostSizeHandler encoge la hitbox y deja el
+     * Se usa MODEL_HEIGHT y no bbHeight porque FlightHitbox encoge la hitbox y deja el
      * modelo intacto; con bbHeight el ancla se caía a media pierna al entrar en boost.
      */
     public static Vec3 bodyFeet(AbstractClientPlayer p, Vec3 at) {

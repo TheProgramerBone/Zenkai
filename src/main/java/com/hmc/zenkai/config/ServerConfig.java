@@ -1511,7 +1511,6 @@ public class ServerConfig {
     private static final double FLY_TAKEOFF_IMPULSE = 0.55D;
     private static final double FLY_TAKEOFF_KI_COST = 2.0D;
     private static final int FLY_RAMP_UP = 30;
-    private static final int FLY_RAMP_DOWN = 12;
     private static volatile double TURBO_DRAIN_PCT_PER_SEC = 0.005D;
 
     private static volatile double BODY_SCALE = 1.0D, STAMINA_SCALE = 1.0D, ENERGY_SCALE = 1.0D;
@@ -2126,7 +2125,6 @@ public class ServerConfig {
     public static double flyTakeoffImpulse()        { return FLY_TAKEOFF_IMPULSE; }
     public static double flyTakeoffKiCost()         { return FLY_TAKEOFF_KI_COST; }
     public static int flyRampUpTicks()              { return FLY_RAMP_UP; }
-    public static int flyRampDownTicks()            { return FLY_RAMP_DOWN; }
     public static double turboDrainPctPerSec()      { return TURBO_DRAIN_PCT_PER_SEC; }
     public static int    inCombatTicks()             { return IN_COMBAT_TICKS; }
     public static double inCombatBodyRegenMult()     { return IN_COMBAT_BODY_REGEN_MULT; }

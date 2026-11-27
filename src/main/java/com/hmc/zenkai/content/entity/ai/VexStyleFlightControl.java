@@ -24,6 +24,11 @@ public class VexStyleFlightControl extends MoveControl {
 
     @Override
     public void tick() {
+        // En pleno combate aéreo manda el cerebro de vuelo (AirCombatBrain): la navegación de las metas de ataque se ignora.
+        if (mob instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob z && z.airBrainDriving()) {
+            this.operation = Operation.WAIT;
+            return;
+        }
         if (this.operation != Operation.MOVE_TO) return;
 
         Vec3 delta = new Vec3(this.wantedX - mob.getX(), this.wantedY - mob.getY(), this.wantedZ - mob.getZ());

@@ -18,6 +18,12 @@
     "animations": {
         "zenkai.phys_cross_slash": {
             "animation_length": 0.7,
+            "zenkai_timeline": {
+                "contact": [
+                    0.06,
+                    0.21
+                ]
+            },
             "bones": {
                 "right_leg": {
                     "rotation": {

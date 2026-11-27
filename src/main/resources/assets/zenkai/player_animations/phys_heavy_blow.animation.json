@@ -3,6 +3,9 @@
     "animations": {
         "zenkai.phys_heavy_blow": {
             "animation_length": 0.4583,
+            "zenkai_timeline": {
+                "contact": 0.23
+            },
             "bones": {
                 "torso": {
                     "rotation": {

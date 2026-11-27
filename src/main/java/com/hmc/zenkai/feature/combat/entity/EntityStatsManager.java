@@ -47,6 +47,16 @@ public final class EntityStatsManager {
         return DEFS.get(entityTypeId);
     }
 
+    /** Vuelo de combate por NPC ({@code moveset.air_combat}); fuera del record EntityStatDef para no tocar su aridad ni sus
+     *  constructores. Se rellena en prepare() (fuera del hilo principal) y se publica en apply(). */
+    private static volatile Map<ResourceLocation, AirCombatParams> AIR = Map.of();
+    private static final Map<ResourceLocation, AirCombatParams> PENDING_AIR = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Carácter del vuelo de combate de una entidad ({@link AirCombatParams#DEFAULT} si su ficha no lo declara). */
+    public static AirCombatParams airCombat(ResourceLocation entityTypeId) {
+        return AIR.getOrDefault(entityTypeId, AirCombatParams.DEFAULT);
+    }
+
     public static boolean has(ResourceLocation entityTypeId) {
         return DEFS.containsKey(entityTypeId);
     }
@@ -67,6 +77,7 @@ public final class EntityStatsManager {
         @Override
         protected @NotNull Map<ResourceLocation, EntityStatDef> prepare(ResourceManager rm, @NotNull ProfilerFiller profiler) {
             Map<ResourceLocation, EntityStatDef> out = new HashMap<>();
+            PENDING_AIR.clear();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
             for (var entry : found.entrySet()) {
                 ResourceLocation file = entry.getKey();
@@ -85,6 +96,7 @@ public final class EntityStatsManager {
         @Override
         protected void apply(Map<ResourceLocation, EntityStatDef> object, ResourceManager rm, ProfilerFiller profiler) {
             DEFS = Map.copyOf(object);
+            AIR = Map.copyOf(PENDING_AIR);
             LOGGER.info("[Zenkai] Stats de entidad cargados: {} definición(es).", DEFS.size());
         }
     }
@@ -133,6 +145,16 @@ public final class EntityStatsManager {
             if (ms.has("melee")) melee = ms.get("melee").getAsBoolean();
             if (ms.has("can_fly")) canFly = ms.get("can_fly").getAsBoolean();
             if (ms.has("can_block")) canBlock = ms.get("can_block").getAsBoolean();
+            if (ms.has("air_combat") && ms.get("air_combat").isJsonObject()) {
+                JsonObject ac = ms.getAsJsonObject("air_combat");
+                AirCombatParams d = AirCombatParams.DEFAULT;
+                PENDING_AIR.put(entity, new AirCombatParams(
+                        ac.has("orbit_radius") ? ac.get("orbit_radius").getAsDouble() : d.orbitRadius(),
+                        ac.has("aggression") ? ac.get("aggression").getAsDouble() : d.aggression(),
+                        ac.has("combo_hits") ? ac.get("combo_hits").getAsInt() : d.comboHits(),
+                        ac.has("ki_preference") ? ac.get("ki_preference").getAsDouble() : d.kiPreference(),
+                        ac.has("speed") ? ac.get("speed").getAsDouble() : d.speed()).clamped());
+            }
             if (ms.has("ki_attacks") && ms.get("ki_attacks").isJsonArray()) {
                 for (JsonElement el : ms.getAsJsonArray("ki_attacks")) {
                     if (!el.isJsonObject()) continue;

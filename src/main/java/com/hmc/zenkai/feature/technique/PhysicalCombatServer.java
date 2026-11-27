@@ -61,7 +61,15 @@ import java.util.UUID;
  *  - PIERCING_THRUST: estocada en línea recta (6 ticks), atraviesa y golpea a cada uno una vez.
  *  - SPIN_SLASH: giro completo, círculo alrededor del jugador con empuje radial.
  *  - SKY_CLEAVE: tajo vertical pesado que rompe la guardia; mismo golpe-explosión que HEAVY_BLOW.
- * Morir, caer derribado, bloquear o salir del modo combate cancela el movimiento activo.
+ * TIEMPO DEL GOLPE = EL DEL CLIP (P0.2, 2026-11-26): el coste, el cooldown y la cadena se cobran al pulsar, pero el
+ * efecto de las instantáneas (HEAVY_BLOW, KIAI, RISING_SLASH, SPIN_SLASH, SKY_CLEAVE, LIGHT_BLADE) espera al
+ * {@code contact} (o {@code release}) que declara su .animation.json ({@link com.hmc.zenkai.feature.action.AnimTimeline}).
+ * Antes el daño salía en el tick de la pulsación y el número aparecía con el brazo todavía armado. Mientras espera,
+ * el gesto ocupa ACTIVE como un movimiento con duración (un golpe a la vez, cancelable igual); al conectar, el
+ * ActionState pasa a INSTANT para que los demás vean el resto del clip. BARRAGE empieza sus pulsos en el contacto y
+ * CROSS_SLASH tajea en cada contacto de la lista. DASH_PUNCH y PIERCING_THRUST no esperan: su golpe es el choque del
+ * trayecto. Sin bloque en el clip, cada técnica se comporta como antes.
+ * Morir, caer derribado, bloquear o salir del modo combate cancela el movimiento activo (y el gesto en espera).
  * COSTE: absoluto y escalado con STR (staminaCost), igual que el golpe básico y que el ki.
  * El cliente NO reimplementa la fórmula: llama a staminaCost() para su predicción, porque
  * tenerla duplicada dejó las técnicas muertas cuando la fórmula cambió en un solo lado.
@@ -112,6 +120,14 @@ public final class PhysicalCombatServer {
         long checkStart = -1;
         long nextCheckAt;
         long seed;
+        /** Golpe instantáneo EN ESPERA de su contacto: se ejecuta cuando ticksLeft llega a 0 (null = movimiento normal). */
+        Runnable strike;
+        /** Ticks de armado antes de que el movimiento empiece a contar (BARRAGE: hasta su primer contacto). */
+        int windup;
+        /** CROSS_SLASH: ticks (desde el arranque) en que cae cada tajo. */
+        int[] hitTicks;
+        /** Ticks contados desde el arranque, sin el armado. */
+        int elapsed;
 
         Active(PhysicalTechnique tech, double str, Vec3 dir, int ticks) {
             this.tech = tech;
@@ -432,25 +448,37 @@ public final class PhysicalCombatServer {
             att.consumeStamina((int) Math.ceil(staminaCost * ServerConfig.heavyStaminaPerLevel() * chargeLevel));
         }
         Vec3 look = sp.getLookAngle();
+        final double s = str;
+        final int lvl = chargeLevel;
 
         switch (t) {
             case DASH_PUNCH -> {
                 dashImpulse(sp, look);
                 ACTIVE.put(sp.getUUID(), new Active(t, str, look, DASH_TICKS));
             }
-            case BARRAGE -> ACTIVE.put(sp.getUUID(), new Active(t, str, look, BARRAGE_TICKS));
-            case HEAVY_BLOW -> smash(sp, str, t, false, 0.5, 2.5 + chargeLevel * 0.4,
-                    1.8 + chargeLevel * ServerConfig.heavyKnockbackPerLevel());
-            case KIAI -> kiai(sp, str, t);
-            case RISING_SLASH -> risingSlash(sp, str, t);
-            case CROSS_SLASH -> ACTIVE.put(sp.getUUID(), new Active(t, str, look, CROSS_TICKS));
+            case BARRAGE -> {
+                Active a = new Active(t, str, look, BARRAGE_TICKS);
+                // El primer pulso cae 2 ticks después de arrancar (ticksLeft 10): el armado cubre la diferencia.
+                a.windup = Math.max(0, contactTicks(t) - BARRAGE_FIRST_PULSE);
+                ACTIVE.put(sp.getUUID(), a);
+            }
+            case HEAVY_BLOW -> atContact(sp, t, str, look, () -> smash(sp, s, t, false, 0.5, 2.5 + lvl * 0.4,
+                    1.8 + lvl * ServerConfig.heavyKnockbackPerLevel()));
+            case KIAI -> atContact(sp, t, str, look, () -> kiai(sp, s, t));
+            case RISING_SLASH -> atContact(sp, t, str, look, () -> risingSlash(sp, s, t));
+            case CROSS_SLASH -> {
+                int[] hits = crossHitTicks();
+                Active a = new Active(t, str, look, Math.max(CROSS_TICKS, hits[hits.length - 1] + 2));
+                a.hitTicks = hits;
+                ACTIVE.put(sp.getUUID(), a);
+            }
             case PIERCING_THRUST -> {
                 swingFx(sp, 1.3f, t, 0);
                 ACTIVE.put(sp.getUUID(), new Active(t, str, look, THRUST_TICKS));
             }
-            case SPIN_SLASH -> spinSlash(sp, str, t);
-            case SKY_CLEAVE -> smash(sp, str, t, true, 0.4, 3.0, 1.2);
-            case LIGHT_BLADE -> lightBlade(sp, str, t);
+            case SPIN_SLASH -> atContact(sp, t, str, look, () -> spinSlash(sp, s, t));
+            case SKY_CLEAVE -> atContact(sp, t, str, look, () -> smash(sp, s, t, true, 0.4, 3.0, 1.2));
+            case LIGHT_BLADE -> atContact(sp, t, str, look, () -> lightBlade(sp, s, t));
             case DIVE -> startDive(sp, str, t);
             case GRAB -> startGrab(sp, str, t);
             case EVADE -> startEvade(sp, str, t);
@@ -460,6 +488,35 @@ public final class PhysicalCombatServer {
         ZenkaiTriggers.TECHNIQUE_USED.get().trigger(sp,
                 t.name().toLowerCase(java.util.Locale.ROOT), 0.0);
         PlayerLifeCycle.sync(sp);
+    }
+
+    /** Tick (desde el arranque) del primer pulso de BARRAGE sin armado: ticksLeft 12 → 10. */
+    private static final int BARRAGE_FIRST_PULSE = 2;
+    /** Tajos de CROSS_SLASH sin bloque en el clip: ticksLeft 6 y 2 de 8. */
+    private static final int[] CROSS_DEFAULT_HITS = {2, 6};
+
+    /** Ticks hasta el contacto del clip de la técnica (LIGHT_BLADE: hasta que suelta la hoja); 0 = sin bloque. */
+    public static int contactTicks(PhysicalTechnique t) {
+        return com.hmc.zenkai.feature.action.AnimTimeline.of(t)
+                .map(com.hmc.zenkai.feature.action.AnimTimeline.Ticks::releaseOrContact)
+                .orElse(0);
+    }
+
+    /** Ticks de los tajos de CROSS_SLASH: los contactos del clip si declara dos o más, si no los de siempre. */
+    private static int[] crossHitTicks() {
+        return com.hmc.zenkai.feature.action.AnimTimeline.of(PhysicalTechnique.CROSS_SLASH)
+                .filter(tl -> tl.contacts().length >= 2 && tl.contacts()[0] >= 1)
+                .map(com.hmc.zenkai.feature.action.AnimTimeline.Ticks::contacts)
+                .orElse(CROSS_DEFAULT_HITS);
+    }
+
+    /** Golpe instantáneo: sale ya si el clip no declara contacto, o se aparca en ACTIVE hasta su tick. */
+    private static void atContact(ServerPlayer sp, PhysicalTechnique t, double str, Vec3 look, Runnable strike) {
+        int wait = contactTicks(t);
+        if (wait <= 0) { strike.run(); return; }
+        Active a = new Active(t, str, look, wait);
+        a.strike = strike;
+        ACTIVE.put(sp.getUUID(), a);
     }
 
     /** Mantiene la carga de HEAVY_BLOW: se pierde al quedar aturdido, derribado, bloqueando o fuera de combate,
@@ -474,8 +531,9 @@ public final class PhysicalCombatServer {
         int level = chargeLevelOf(sp);
         if (level > CHARGE_ANNOUNCED.getOrDefault(sp.getUUID(), 0)) {
             CHARGE_ANNOUNCED.put(sp.getUUID(), level);
-            sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                    net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS,
+            // Sube de tono con el nivel y PASA de 2,0 en los niveles altos (P2.5): un playSound de servidor se recortaba
+            // ahí y los últimos niveles sonaban igual.
+            com.hmc.zenkai.feature.combat.UnclampedSoundPacket.playAt(sp, ModSounds.HEAVY_CHARGE_LEVEL.get(),
                     0.6f, 0.8f + 0.3f * level);
         }
     }
@@ -505,7 +563,22 @@ public final class PhysicalCombatServer {
             return;
         }
 
+        // Armado (BARRAGE con contacto tardío): el movimiento todavía no cuenta.
+        if (a.windup > 0) { a.windup--; return; }
+
         a.ticksLeft--;
+        a.elapsed++;
+
+        // Golpe instantáneo en espera: llega su contacto, se resuelve y el estado pasa a INSTANT (el resto del clip
+        // es presentación y lo limpia ActionStateServer por tiempo, como cualquier instantánea).
+        if (a.strike != null) {
+            if (a.ticksLeft > 0) return;
+            ACTIVE.remove(sp.getUUID());
+            a.strike.run();
+            com.hmc.zenkai.feature.action.ActionStateServer.settlePhysical(sp);
+            return;
+        }
+
         switch (a.tech) {
             case DASH_PUNCH -> {
                 // Mantener velocidad el trayecto y golpear al que toque.
@@ -525,9 +598,13 @@ public final class PhysicalCombatServer {
                 }
             }
             case CROSS_SLASH -> {
-                if (a.ticksLeft == 6 || a.ticksLeft == 2) {
-                    swingFx(sp, a.ticksLeft == 6 ? 1.2f : 1.0f, a.tech, a.ticksLeft == 6 ? 0 : 1);
+                int[] hits = a.hitTicks != null ? a.hitTicks : CROSS_DEFAULT_HITS;
+                for (int i = 0; i < hits.length; i++) {
+                    if (hits[i] != a.elapsed) continue;
+                    boolean first = i == 0;
+                    swingFx(sp, first ? 1.2f : 1.0f, a.tech, first ? 0 : 1);
                     if (damageEnabled(sp)) slashCone(sp, a.str * a.tech.dmgMult(), a.tech, 0.3);
+                    break;
                 }
             }
             case PIERCING_THRUST -> {
@@ -970,6 +1047,9 @@ public final class PhysicalCombatServer {
      * agarrado, ese es el momento en que se suelta (y la onda aparta al agarrador).
      */
     private static void startEvade(ServerPlayer sp, double str, PhysicalTechnique t) {
+        // Escape de combo (P1.4): un aturdimiento normal se rompe YA, con su inmunidad de siempre para que el combo no
+        // vuelva a enganchar al instante. El agarre no se toca aquí: se suelta en el estallido (tickEvade), como antes.
+        if (!isHeld(sp)) StunState.release(sp, true);
         ACTIVE.put(sp.getUUID(), new Active(t, str, Vec3.ZERO, ServerConfig.evadeTicks()));
         var lvl = sp.serverLevel();
         lvl.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
@@ -1077,6 +1157,12 @@ public final class PhysicalCombatServer {
             shockwave(sp, sp.position().add(0, 0.1, 0), ServerConfig.evadeWaveRadius(),
                     ServerConfig.evadeWaveKnockback(), ServerConfig.evadeWaveStunTicks());
         }
+    }
+
+    /** La cúpula de la evasiva (empuje sin daño, desvío de ki ajeno y VFX) en {@code c}, para usos fuera de las técnicas:
+     *  el despegue explosivo (feature/flight/ExplosiveTakeoff). */
+    public static void burst(ServerPlayer sp, Vec3 c, double radius, double knock) {
+        shockwave(sp, c, radius, knock, 0);
     }
 
     private static void startGrab(ServerPlayer sp, double str, PhysicalTechnique t) {
