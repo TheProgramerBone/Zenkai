@@ -79,6 +79,28 @@ public final class SkillEffects {
 
     public static double runSpeedFactor(Player p) { return curve(p, RUN, "speed_mult", 1.0); }
 
+    /**
+     * Techo de velocidad = habilidad × estadísticas, con el tope de config como límite REAL (P2.10, 2026-11-27). Antes el techo era
+     * solo la habilidad: un jugador con stats altísimas iba igual que uno recién creado con el mismo nivel de Fly/Run. El factor
+     * de estadísticas ({@code PlayerStatsAttachment.getFlyMultiplier/getMoveMultiplier}) vale 1,0 al empezar, así que el principiante
+     * no cambia. Sin bono de habilidad (factor ≤ 1) no hay nada que multiplicar: ir deprisa en tierra sin Run sigue siendo vainilla.
+     * Pura y estática a propósito, para probarla en un gametest sin jugador.
+     */
+    public static double ceiling(double skillFactor, double statFactor, double cap) {
+        if (skillFactor <= 1.0) return 1.0;
+        return Math.min(cap, skillFactor * Math.max(1.0, statFactor));
+    }
+
+    /** Techo de vuelo del jugador (multiplicador; el motor lo convierte en bloques por tick). */
+    public static double flyCeiling(Player p) {
+        return ceiling(flySpeedFactor(p), PlayerStatsAttachment.get(p).getFlyMultiplier(), ServerConfig.flyMultiplierCap());
+    }
+
+    /** Techo de carrera del jugador. */
+    public static double runCeiling(Player p) {
+        return ceiling(runSpeedFactor(p), PlayerStatsAttachment.get(p).getMoveMultiplier(), ServerConfig.speedMultiplierCap());
+    }
+
     /** Misma fórmula leyendo el attachment directamente. La necesita el PL liberable, que
      *  se calcula dentro del propio attachment y no tiene un Player a mano. */
     public static int maxPowerPercent(PlayerStatsAttachment att) {

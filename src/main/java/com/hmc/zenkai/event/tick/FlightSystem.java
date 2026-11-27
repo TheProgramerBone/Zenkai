@@ -142,9 +142,10 @@ public final class FlightSystem {
             // es frenar, no seguir rindiendo como vuelo normal.
             newSpeed = (float) (ServerConfig.flyBaseSpeed() * EMERGENCY_LANDING_SPEED_MULT);
         } else {
-            // Techo = habilidad Fly. DEX ya NO interviene: alimentaba defensa, velocidad y vuelo
-            // a la vez, así que tocar el balance defensivo movía la velocidad de rebote.
-            double max = Math.min(ServerConfig.flyMultiplierCap(), SkillEffects.flySpeedFactor(p));
+            // Techo = habilidad Fly × estadísticas (P2.10, 2026-11-27: antes solo la habilidad y un jugador con stats altísimas
+            // iba igual que uno recién creado). DEX sigue sin intervenir (alimentaba defensa, velocidad y vuelo a la vez); el
+            // factor sale del PODER frente a un recién creado de la raza, y el tope de config es el límite real.
+            double max = SkillEffects.flyCeiling(p);
             // Se interpola desde 1.0 (vuelo vanilla): con 0% de poder el multiplicador cae a 1.0.
             // flyingSpeed es el TECHO de velocidad (crucero con el acelerador a fondo): el motor del cliente lo
             // multiplica por su acelerador. El vuelo de combate usa la mitad del bono y el hover la base.

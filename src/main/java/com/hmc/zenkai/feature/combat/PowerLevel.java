@@ -66,6 +66,27 @@ public final class PowerLevel {
     }
 
     /**
+     * Cuántas veces supera tu poder al de un personaje RECIÉN CREADO de tu raza (≥ 1; nunca penaliza).
+     * Es la base de la velocidad que sale de las estadísticas (P2.10): el techo de Fly/Run se multiplica por
+     * {@link #speedFactor}. Se mide contra el recién creado de la propia raza, no contra un número fijo, para que no
+     * haga falta calibrar un PL de referencia y todas las razas partan de 1,0 al empezar.
+     */
+    public static double speedRatio(long pl, long freshPl) {
+        if (freshPl <= 0L || pl <= freshPl) return 1.0;
+        return (double) pl / (double) freshPl;
+    }
+
+    /**
+     * Factor de velocidad por estadísticas: {@code 1 + scaling × log10(ratio)}. LOGARÍTMICO a propósito: el tope de atributos
+     * es de 200 000, así que el PL se mueve en varios órdenes de magnitud y uno lineal se saldría de cualquier tope en las
+     * primeras mejoras. {@code scaling} es lo que sube la velocidad por cada ×10 de poder (los ajustes {@code scaling.fly} y
+     * {@code scaling.movement}). Con ratio 1 devuelve exactamente 1,0: un principiante va como antes.
+     */
+    public static double speedFactor(double ratio, double scaling) {
+        return 1.0 + Math.max(0.0, scaling) * Math.log10(Math.max(1.0, ratio));
+    }
+
+    /**
      * PL APARENTE: lo que otros leen de ti con la supresión de Ki Control puesta.
      * La fracción se aplica al PL ENTERO, no a tres de sus cinco términos. Antes CON y SPI
      * quedaban fuera de la supresión, así que había un suelo del 24-48% del PL según la forma:

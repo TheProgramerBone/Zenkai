@@ -752,10 +752,13 @@ public class StatsScreen extends ZenkaiMenuScreen {
         }
 
         out.add(Row.header("screen.zenkai.stats_screen.section.mobility", ZenkaiPalette.SECTION_MOBILITY));
+        // Techo REAL (habilidad × estadísticas, con el tope de config), el mismo número que aplica el movimiento (P2.10). Antes
+        // leía una fórmula muerta (siempre 100 %). Sin habilidad Run/Fly vale 100 %.
+        var self = net.minecraft.client.Minecraft.getInstance().player;
         out.add(val("screen.zenkai.stats_screen.stat.running",
-                Math.round(att.getMoveMultiplier() * 100) + "%", ZenkaiPalette.TEXT));
+                com.hmc.zenkai.util.ZenkaiNumbers.screen(Math.round(com.hmc.zenkai.feature.skills.SkillEffects.runCeiling(self) * 100)) + "%", ZenkaiPalette.TEXT));
         out.add(val("screen.zenkai.stats_screen.stat.flying",
-                Math.round(att.getFlyMultiplier() * 100) + "%", ZenkaiPalette.TEXT));
+                com.hmc.zenkai.util.ZenkaiNumbers.screen(Math.round(com.hmc.zenkai.feature.skills.SkillEffects.flyCeiling(self) * 100)) + "%", ZenkaiPalette.TEXT));
 
         // La sección de Carga (pesas) se migró entera a TrainingHubScreen ("TP Modifiers"), con
         // sitio de sobra para mostrar TAMBIÉN el multiplicador de HTC — ver CLAUDE.md/el plan de

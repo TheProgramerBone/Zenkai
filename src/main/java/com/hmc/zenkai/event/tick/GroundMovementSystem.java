@@ -12,9 +12,10 @@ import net.minecraft.world.entity.player.Player;
 /**
  * Movimiento en tierra: coste de estamina del turbo y multiplicador de velocidad.
  * La velocidad YA NO sale de DEX. El techo lo pone la habilidad Run (curva speed_mult del
- * datapack) y punto. Motivo: DEX alimentaba a la vez defensa, velocidad y vuelo, así que
- * cualquier retoque de balance defensivo movía la velocidad de rebote. Ahora DEX es
- * puramente defensivo (ver RaceStatTable) y la velocidad se compra con TP en Run.
+ * datapack) MULTIPLICADA por el factor de estadísticas (poder frente a un recién creado de la
+ * raza, P2.10 de 2026-11-27; vale 1,0 al empezar). Motivo de quitar DEX: alimentaba a la vez
+ * defensa, velocidad y vuelo, así que cualquier retoque de balance defensivo movía la velocidad
+ * de rebote. DEX es puramente defensivo (ver RaceStatTable); el nivel de Run se compra con TP.
  * El TURBO multiplica al final, fuera del escalón de control: así su efecto es visible
  * siempre (+35 %) en lugar de depender del build y del % de poder.
  */
@@ -41,9 +42,9 @@ public final class GroundMovementSystem {
             }
         }
 
-        // Techo = habilidad Run. Sin niveles de Run, speedMult() vale 1.0 -> velocidad vanilla.
-        double maxBonus = Math.min(ServerConfig.speedMultiplierCap(),
-                SkillEffects.runSpeedFactor(p)) - 1.0;
+        // Techo = habilidad Run × estadísticas (P2.10), con el tope de config como límite real. Sin niveles de Run no hay bono que
+        // multiplicar -> velocidad vanilla, tengas las stats que tengas.
+        double maxBonus = SkillEffects.runCeiling(p) - 1.0;
         double moveMult = 1.0 + maxBonus * PerformanceTier.of(control) * att.powerFraction();
         if (groundTurbo) moveMult *= TURBO_SPEED_MULT;
 

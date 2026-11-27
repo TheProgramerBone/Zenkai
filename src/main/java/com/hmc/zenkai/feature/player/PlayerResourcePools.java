@@ -104,17 +104,9 @@ public class PlayerResourcePools {
     public void setSpeed(double v)    { this.speed    = v; }
     public void setFlySpeed(double v) { this.flySpeed = v; }
 
-    /** El boost de forma se aplica a la DEX efectiva ANTES del cap, así el techo de config
-     *  sigue siendo el límite real de seguridad. */
-    public double getFlyMultiplier(double cap, double scaling, double statMult) {
-        return Math.min(cap, Math.max(0.0, 1.0 + (flySpeed * statMult / 100.0) * scaling));
-    }
-
-    /** El 2.0 cableado que había aquí ignoraba speedMultiplierCap y movementScaling, así que
-     *  la pantalla de stats mostraba un número y el movimiento aplicaba otro. */
-    public double getMoveMultiplier(double cap, double scaling, double statMult) {
-        return Math.min(cap, Math.max(0.0, 1.0 + (speed * statMult / 100.0) * scaling));
-    }
+    // (2026-11-27) getFlyMultiplier/getMoveMultiplier se BORRARON de aquí: leían `speed`/`flySpeed`, que desde que DEX dejó de
+    // alimentar la velocidad valen siempre 0, así que devolvían 1,0 y la pantalla de stats mostraba 100 % para cualquiera. La
+    // velocidad por estadísticas sale ahora del poder (PlayerStatsAttachment.getFlyMultiplier/getMoveMultiplier, P2.10).
 
     // ── Clamp y refill ───────────────────────────────────────────────────────
     public void clampToCurrent() {

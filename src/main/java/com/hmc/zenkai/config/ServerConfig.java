@@ -298,7 +298,7 @@ public class ServerConfig {
                     .defineInRange("speed.multiplier_cap", 3.0D, 1.0D, 10.0D);
 
     private static final ModConfigSpec.DoubleValue MOVE_SCALING_RAW =
-            BUILDER.comment("How DEX-derived Speed translates to move % per 100 points (1.0 => +100%)")
+            BUILDER.comment("Run speed gained per x10 of power over a freshly created character of your race (1.0 = +100% per x10). Multiplies the Run skill ceiling; speed.multiplier_cap is the hard limit")
                     .defineInRange("scaling.movement", 1.0D, 0.01D, 10.0D);
 
     private static final ModConfigSpec.DoubleValue RUN_STAMINA_DRAIN_RAW =
@@ -534,7 +534,7 @@ public class ServerConfig {
                     .defineInRange("fly.multiplier_cap", 15.0D, 1.0D, 50.0D);
 
     private static final ModConfigSpec.DoubleValue FLY_SCALING_RAW =
-            BUILDER.comment("How DEX-derived FlySpeed translates to fly % per 100 points")
+            BUILDER.comment("Fly speed gained per x10 of power over a freshly created character of your race (1.0 = +100% per x10). Multiplies the Fly skill ceiling; fly.multiplier_cap is the hard limit")
                     .defineInRange("scaling.fly", 0.25D, 0.01D, 8.0D);
 
 

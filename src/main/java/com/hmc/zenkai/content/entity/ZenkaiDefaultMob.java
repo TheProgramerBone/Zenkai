@@ -354,6 +354,8 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         traits.tick(traitDef());
         var def = EntityStatsManager.get(entityId());
         if (def == null) return;
+        // Velocidad por estadísticas (P2.10): mismo factor que el jugador, en tierra solo mientras pelea.
+        if (tickCount % 10 == 0) com.hmc.zenkai.feature.combat.entity.NpcSpeed.tickGround(this);
         boolean combatFlyer = isCombatFlyer();
         if (combatFlyer) tickCombatFlight();
         if (!def.canFly() && !combatFlyer) return;

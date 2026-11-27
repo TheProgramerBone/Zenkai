@@ -280,14 +280,24 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
     public double getFlySpeedStat() { return pools.getFlySpeedStat(); }
     public double getFlySpeed()     { return pools.getFlySpeed(); }
 
-    public double getFlyMultiplier() {
-        return pools.getFlyMultiplier(ServerConfig.flyMultiplierCap(),
-                ServerConfig.flyScaling(), statMultiplier);
+    /**
+     * Velocidad por ESTADÍSTICAS (P2.10): cuántas veces supera tu poder real al de un recién creado de tu raza, pasado por
+     * {@code PowerLevel.speedFactor}. Usa el PL SIN supresión y CON la forma (statMultiplier), así que transformarse acelera y
+     * esconder el ki no. Vale 1,0 al empezar. NO lleva tope: lo pone quien lo multiplica por la habilidad
+     * ({@code SkillEffects.flyCeiling/runCeiling}), con el tope de config como límite real.
+     */
+    private double powerSpeedRatio() {
+        return com.hmc.zenkai.feature.combat.PowerLevel.speedRatio(getPowerLevelRaw(), raceStats.freshPowerLevel());
     }
 
+    /** Factor de vuelo por estadísticas (≥ 1,0). Una sola fuente: el vuelo, y la pantalla de stats, lo leen de aquí. */
+    public double getFlyMultiplier() {
+        return com.hmc.zenkai.feature.combat.PowerLevel.speedFactor(powerSpeedRatio(), ServerConfig.flyScaling());
+    }
+
+    /** Factor de carrera por estadísticas (≥ 1,0). */
     public double getMoveMultiplier() {
-        return pools.getMoveMultiplier(ServerConfig.speedMultiplierCap(),
-                ServerConfig.movementScaling(), statMultiplier);
+        return com.hmc.zenkai.feature.combat.PowerLevel.speedFactor(powerSpeedRatio(), ServerConfig.movementScaling());
     }
 
     // ── Flags ────────────────────────────────────────────────────────────────

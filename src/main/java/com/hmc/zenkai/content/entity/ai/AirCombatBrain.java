@@ -117,7 +117,8 @@ public final class AirCombatBrain {
         Vec3 to = center(target).subtract(me);
         double dist = to.length();
         Vec3 r = dist > 1.0e-3 ? to.scale(1.0 / dist) : mob.getLookAngle();
-        double s = params.speed();
+        // Velocidad de la ficha × la que le dan sus estadísticas (P2.10: la misma regla que el jugador; vale 1,0 con PL bajo).
+        double s = params.speed() * com.hmc.zenkai.feature.combat.entity.NpcSpeed.flyFactor(mob);
         double orbitR = params.orbitRadius() * (1.0 + 0.6 * params.kiPreference());
         double hold = holdDistance(target);
         phaseTicks++;

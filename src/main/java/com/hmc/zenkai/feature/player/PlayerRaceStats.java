@@ -288,6 +288,33 @@ public class PlayerRaceStats {
                 getAttributeWithArmor(ZenkaiAttributes.SPIRIT));
     }
 
+    /**
+     * PL de un personaje RECIÉN CREADO de esta raza y estilo: atributos base de la raza, sin puntos invertidos, sin armadura y sin
+     * forma. Es el 1,0 de la velocidad por estadísticas ({@code PowerLevel.speedRatio}). Usa las mismas fórmulas que
+     * {@code computeXxxFinal} a propósito: si el PL del jugador se rebalancea, la referencia se mueve con él.
+     */
+    public long freshPowerLevel() { return freshPowerLevel(this.race, this.style); }
+
+    /**
+     * Igual que {@link #freshPowerLevel()} para una raza y estilo cualesquiera. Lo usan también los NPC ({@code NpcSpeed}), que se
+     * miden contra el recién creado HUMANO: el PL de un NPC y el de un jugador son comparables (es lo que lee el scouter), así que
+     * un NPC y un jugador con el mismo PL ganan la misma velocidad.
+     */
+    public static long freshPowerLevel(Race race, Style style) {
+        int[] b = RaceStatTable.baseAttributes(race);
+        int str = b[ZenkaiAttributes.STRENGTH.ordinal()];
+        int con = b[ZenkaiAttributes.CONSTITUTION.ordinal()];
+        int dex = b[ZenkaiAttributes.DEXTERITY.ordinal()];
+        int wil = b[ZenkaiAttributes.WILLPOWER.ordinal()];
+        int spi = b[ZenkaiAttributes.SPIRIT.ordinal()];
+        return com.hmc.zenkai.feature.combat.PowerLevel.compute(
+                StatSynergy.melee(str, wil, RaceStatTable.melee(race, style)),
+                BalanceUtil.computeStat(con, race, style, ZenkaiAttributes.CONSTITUTION),
+                StatSynergy.defense(dex, con, RaceStatTable.defense(race, style)),
+                StatSynergy.kiPower(wil, spi, RaceStatTable.kiDamage(race, style)),
+                StatSynergy.kiPool(spi, RaceStatTable.kiReserves(race, style)));
+    }
+
     // ── Stats de combate ─────────────────────────────────────────────────────
     // Las contribuciones cruzadas viven en StatSynergy, no aquí: el editor de técnicas, la
     // pantalla de creación de personaje y el scouter necesitan las MISMAS fórmulas, y con la
