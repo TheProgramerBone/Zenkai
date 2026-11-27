@@ -3,6 +3,14 @@
   "archetype": "brawler",
   "entity": "zenkai:namekian_warrior",
   "moveset": {
+    "air_combat": {
+      "aggression": 0.5,
+      "combo_hits": 3,
+      "ki_preference": 0.45,
+      "orbit_radius": 7.0,
+      "speed": 1.0
+    },
+    "combat_flight": true,
     "ki_attacks": [
       {
         "type": "wave",
@@ -20,7 +28,13 @@
         "size": 5
       }
     ],
-    "melee": true
+    "ki_infuse": 0.3,
+    "melee": true,
+    "regenerate": {
+      "at_health_pct": 25,
+      "duration_ticks": 50,
+      "heal_pct": 35
+    }
   },
   "overrides": {
     "attributes": {

@@ -91,7 +91,7 @@ public class CombatZenkaiHooks {
      */
     @SubscribeEvent
     public static void onIncomingDamage(LivingIncomingDamageEvent e) {
-        // NPC con kiai en su ficha: puede parar el golpe cuerpo a cuerpo (ver ParryServer.tryMobParry).
+        // NPC con Kiai en su ficha o "can_parry" en sus rasgos: puede parar el golpe cuerpo a cuerpo (ParryServer.tryMobParry).
         if (e.getEntity() instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob mob) {
             if (!e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                     && ParryServer.tryMobParry(mob, e.getSource())) {
@@ -305,7 +305,10 @@ public class CombatZenkaiHooks {
 
         // Entidad: su STR es la fuente única del daño melee (sin gate de stamina en Fase 2). Debilidad y Fuerza del mob
         // (PotionDamageEffects) lo escalan igual que al jugador.
-        return (float) (strDamage * com.hmc.zenkai.feature.combat.PotionDamageEffects.meleeFactor(
+        // Ki infuse del NPC (NpcTraits): sus puños envueltos en ki pegan un % más mientras dura.
+        double traitF = e.getSource().getEntity() instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob zm
+                ? zm.traitMeleeFactor() : 1.0;
+        return (float) (strDamage * traitF * com.hmc.zenkai.feature.combat.PotionDamageEffects.meleeFactor(
                 e.getSource().getEntity() instanceof LivingEntity le ? le : null));
     }
 

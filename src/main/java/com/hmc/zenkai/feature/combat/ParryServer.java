@@ -211,7 +211,7 @@ public final class ParryServer {
         if (src.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) || mob.isNoAi()) return false;
         double chance = ServerConfig.parryNpcChance();
         // Los guiones del muñeco de pruebas que apagan las físicas apagan también el parry.
-        if (chance <= 0.0 || !mob.combatGoalAllowed(ZenkaiDefaultMob.GOAL_PHYSICAL) || !mob.knowsKiai()) return false;
+        if (chance <= 0.0 || !mob.mayStartCombatGoal(ZenkaiDefaultMob.GOAL_PHYSICAL) || !mob.canParry()) return false;
         long now = mob.level().getGameTime();
         if (mob.parryReadyAt() > now) return false;
         // El cooldown corre aunque la suerte falle: si no, cada golpe sería una tirada nueva y la

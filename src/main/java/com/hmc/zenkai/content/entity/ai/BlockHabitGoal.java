@@ -51,7 +51,7 @@ public class BlockHabitGoal<T extends ZenkaiDefaultMob> extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!mob.combatGoalAllowed(com.hmc.zenkai.content.entity.ZenkaiDefaultMob.GOAL_BLOCK)) return false;
+        if (!mob.mayStartCombatGoal(com.hmc.zenkai.content.entity.ZenkaiDefaultMob.GOAL_BLOCK)) return false;
         if (com.hmc.zenkai.feature.combat.GuardBreak.isBroken(mob)) return false; // guardia rota por un kiai
         if (com.hmc.zenkai.feature.combat.StunState.isStunned(mob)) return false;
         LivingEntity tgt = mob.getTarget();

@@ -6,16 +6,19 @@ import com.hmc.zenkai.content.entity.ai.KiAttackGoal;
 import com.hmc.zenkai.content.entity.ai.PhysicalAttackGoal;
 import com.hmc.zenkai.content.entity.ai.VexStyleFlightControl;
 import com.hmc.zenkai.feature.combat.entity.EntityStatsManager;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -77,6 +80,8 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
     @Override
     public boolean isInvulnerableTo(@NotNull DamageSource source) {
         if (isTransforming() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
+        // Autodetonación ya pegada a su víctima (NpcTraits): nada la para.
+        if (traits.invulnerable() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
         return super.isInvulnerableTo(source);
     }
 
@@ -100,6 +105,50 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
      * para hacer solo la acción pedida. Cada goal lo consulta al principio de canUse().
      */
     public boolean combatGoalAllowed(String kind) { return true; }
+
+    /** Lo que de verdad consultan las metas de combate al empezar: el permiso de la subclase Y no estar ocupado con un rasgo
+     *  (regenerando o autodetonándose, ver NpcTraits). Final para que una subclase que sobreescriba combatGoalAllowed (la Sombra
+     *  con guion) no se salte el segundo. */
+    public final boolean mayStartCombatGoal(String kind) {
+        return !traits.busy() && combatGoalAllowed(kind);
+    }
+
+    // ── Rasgos de combate (NpcTraits, 2026-11-27): ki infuse, parry, regenerar, autodetonarse ──
+    private final com.hmc.zenkai.content.entity.ai.NpcTraits traits = new com.hmc.zenkai.content.entity.ai.NpcTraits(this);
+    /** Rasgos propios de ESTA instancia en vez de los de la ficha (la Sombra los toma de su dueño); null = los de la ficha. */
+    private com.hmc.zenkai.feature.combat.entity.NpcTraitDef traitOverride;
+    /** Color del brillo del ki infuse de esta instancia (-1 = el del primer ataque de ki de su ficha). */
+    private int infuseColorOverride = -1;
+
+    public com.hmc.zenkai.content.entity.ai.NpcTraits traits() { return traits; }
+
+    public com.hmc.zenkai.feature.combat.entity.NpcTraitDef traitDef() {
+        return traitOverride != null ? traitOverride : EntityStatsManager.traits(entityId());
+    }
+
+    public void setTraitOverride(com.hmc.zenkai.feature.combat.entity.NpcTraitDef def, int infuseColor) {
+        this.traitOverride = def;
+        this.infuseColorOverride = infuseColor;
+    }
+
+    /** ¿Ocupado con un rasgo? (El cerebro de vuelo no conduce y las metas no empiezan.) */
+    public boolean traitsBusy() { return traits.busy(); }
+
+    /** Multiplicador del daño de su melee por el ki infuse (CombatZenkaiHooks, rama de entidad). */
+    public double traitMeleeFactor() { return traits.meleeFactor(traitDef()); }
+
+    /** ¿Puede parar golpes? Kiai en el kit (lo de siempre) o "can_parry" en sus rasgos. */
+    public boolean canParry() { return knowsKiai() || traitDef().canParry(); }
+
+    public int infuseColor() {
+        if (infuseColorOverride >= 0) return infuseColorOverride;
+        var def = EntityStatsManager.get(entityId());
+        if (def != null && def.hasKiAttacks()) return def.kiAttacks().get(0).rgb();
+        return 0x9FD8FF;
+    }
+
+    /** El selector de metas, para que NpcTraits pare las que corren. */
+    public net.minecraft.world.entity.ai.goal.GoalSelector goalSelectorView() { return goalSelector; }
 
     /** ¿Sabe ponerse en guardia? "moveset.can_block" de su ficha. */
     public boolean canBlock() {
@@ -195,11 +244,119 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
      *  (quieta, seguir, huir: /zenkai debug dummy), que mueve al muñeco por su cuenta. */
     protected boolean airBrainAllowed() { return true; }
 
+    // ── Volador DE COMBATE (moveset.combat_flight, 2026-11-26): anda, despega cuando su objetivo está en el aire y aterriza al
+    // acabar. Canon: Saibaman y guerreros de Namek vuelan para pelear, no van flotando por la aldea. Antes, volar el jugador
+    // era una forma gratis de ganarles: no podían seguirle.
+    /** Ticks seguidos con el objetivo en el aire antes de despegar (un salto no cuenta). */
+    private static final int TAKEOFF_AFTER = 8;
+    /** Ticks seguidos con el objetivo en el suelo, o sin objetivo, antes de aterrizar. Histéresis larga a propósito: un
+     *  jugador que toca el suelo un momento no debe hacer subir y bajar al NPC. */
+    private static final int LAND_AFTER_GROUNDED = 100, LAND_AFTER_NO_TARGET = 60;
+    /** Tope del descenso; si no toca suelo antes (vacío, agua), suelta la gravedad igualmente. */
+    private static final int LANDING_MAX_TICKS = 120;
+    private boolean combatAirborne;
+    private boolean combatLanding;
+    private int targetAirTicks, groundedTicks, landingTicks;
+
+    /** ¿Es un volador de combate (no un volador permanente)? */
+    public boolean isCombatFlyer() {
+        var def = EntityStatsManager.get(entityId());
+        return (def == null || !def.canFly()) && EntityStatsManager.combatFlight(entityId());
+    }
+
+    /** ¿Está en el aire por una pelea ahora mismo? (despegado o bajando.) */
+    public boolean isCombatAirborne() { return combatAirborne; }
+
+    /** ¿Está bajando para aterrizar? (El cerebro de vuelo no conduce mientras tanto.) */
+    public boolean isCombatLanding() { return combatLanding; }
+
+    /** ¿Su objetivo está en el aire? Un jugador volando, o cualquiera a más de 2 bloques del suelo. */
+    private static boolean targetAirborne(LivingEntity t) {
+        if (t instanceof net.minecraft.world.entity.player.Player p && p.getAbilities().flying) return true;
+        if (t.onGround() || t.isInWater() || t.isPassenger()) return false;
+        BlockPos below = t.blockPosition();
+        for (int i = 0; i < 3; i++) {
+            below = below.below();
+            if (!t.level().getBlockState(below).getCollisionShape(t.level(), below).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    private void tickCombatFlight() {
+        LivingEntity t = getTarget();
+        boolean hasTarget = t != null && t.isAlive() && distanceTo(t) <= com.hmc.zenkai.content.entity.ai.AirCombatBrain.MAX_RANGE;
+        boolean tAir = hasTarget && targetAirborne(t);
+
+        if (combatLanding) {
+            // Si el objetivo vuelve a subir a mitad del descenso, se queda arriba.
+            if (tAir) {
+                combatLanding = false;
+                groundedTicks = 0;
+                logFlight("vuelve a subir");
+                return;
+            }
+            landingTicks++;
+            fallDistance = 0f;
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(v.x * 0.8, Math.max(-0.45, Math.min(v.y, -0.15)), v.z * 0.8);
+            if (onGround() || isInWater() || landingTicks > LANDING_MAX_TICKS) {
+                combatAirborne = false;
+                combatLanding = false;
+                setNoGravity(false);
+                fallDistance = 0f;
+                refreshFlightNavigation();
+                logFlight("aterriza");
+            }
+            return;
+        }
+
+        if (!combatAirborne) {
+            targetAirTicks = tAir ? targetAirTicks + 1 : 0;
+            if (targetAirTicks >= TAKEOFF_AFTER && !isTransforming() && !isPassenger()) {
+                combatAirborne = true;
+                groundedTicks = 0;
+                targetAirTicks = 0;
+                setNoGravity(true);
+                refreshFlightNavigation();
+                // Despegue: un salto hacia arriba; el cerebro toma el control en el tick siguiente.
+                setDeltaMovement(getDeltaMovement().add(0, 0.6, 0));
+                logFlight("despega");
+            }
+            return;
+        }
+
+        groundedTicks = hasTarget ? (tAir ? 0 : groundedTicks + 1) : groundedTicks + 1;
+        int limit = hasTarget ? LAND_AFTER_GROUNDED : LAND_AFTER_NO_TARGET;
+        if (groundedTicks >= limit) {
+            combatLanding = true;
+            landingTicks = 0;
+            logFlight(hasTarget ? "baja: el objetivo sigue en el suelo" : "baja: sin objetivo");
+        }
+    }
+
+    /** Navegación y control de movimiento acordes con canFlyNow(); para el cambio en caliente se para la ruta en curso
+     *  (las metas la recalculan con la navegación nueva, que piden de nuevo a getNavigation() cada vez). */
+    private void refreshFlightNavigation() {
+        this.navigation.stop();
+        refreshNavigationType();
+    }
+
+    private void logFlight(String what) {
+        if (com.hmc.zenkai.util.DevTelemetry.npcAir) {
+            com.hmc.zenkai.util.DevTelemetry.log("ZNPC", "{}#{} {} en {},{},{} objetivo={}", entityId().getPath(), getId(), what,
+                    (int) getX(), (int) getY(), (int) getZ(), getTarget() == null ? "-" : getTarget().getName().getString());
+        }
+    }
+
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        traits.tick(traitDef());
         var def = EntityStatsManager.get(entityId());
-        if (def == null || !def.canFly()) return;
+        if (def == null) return;
+        boolean combatFlyer = isCombatFlyer();
+        if (combatFlyer) tickCombatFlight();
+        if (!def.canFly() && !combatFlyer) return;
         if (!airBrainAllowed()) {
             airBrain = null;
             return;
@@ -212,6 +369,7 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
     public boolean hurt(@NotNull DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
         if (hurt && airBrain != null && !level().isClientSide()) airBrain.onHurt();
+        if (hurt && !level().isClientSide()) traits.onHurt(amount);
         return hurt;
     }
 
@@ -253,7 +411,9 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
      *  saber si ESTE mob puede de verdad cerrar distancia con un objetivo en el aire. */
     public boolean canFlyNow() {
         var def = EntityStatsManager.get(entityId());
-        return def != null && def.canFly();
+        if (def != null && def.canFly()) return true;
+        // Volador de combate: solo mientras está en el aire por una pelea (ver tickCombatFlight).
+        return combatAirborne;
     }
 
     /** Reevalúa qué PathNavigation Y qué MoveControl debería tener este mob AHORA MISMO (según
@@ -404,7 +564,15 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide() && canFlyNow()) setNoGravity(true);
+        if (!level().isClientSide()) {
+            if (canFlyNow()) {
+                // Bajando: con la gravedad vanilla y el descenso que impone tickCombatFlight.
+                if (!combatLanding) setNoGravity(true);
+            } else if (isNoGravity() && isCombatFlyer() && !traits.busy()) {
+                // Guardado en el aire (NoGravity se guarda en NBT y el estado de vuelo de combate no): suelta la gravedad.
+                setNoGravity(false);
+            }
+        }
     }
 
     /** Añade el goal de ki SOLO si el datapack define ataques para esta entidad. Lo llama
@@ -427,15 +595,33 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         }
     }
 
+    /**
+     * Sustituye el kit de ki y de físicas de ESTA instancia (las metas se crearon en el constructor con el de su ficha). Lo usa
+     * la Sombra para pelear con las técnicas de su dueño. Mismas prioridades y reparto por distancia que registerCombatGoals.
+     * Llamar antes de addFreshEntity (ninguna meta está corriendo todavía).
+     */
+    protected void replaceAttackGoals(java.util.List<com.hmc.zenkai.feature.combat.entity.EntityKiAttack> ki,
+                                      java.util.List<com.hmc.zenkai.feature.combat.entity.EntityPhysicalAttack> phys, double speed) {
+        this.goalSelector.removeAllGoals(g -> g instanceof KiAttackGoal<?> || g instanceof PhysicalAttackGoal<?>);
+        boolean split = !ki.isEmpty() && !phys.isEmpty();
+        if (!ki.isEmpty()) {
+            this.goalSelector.addGoal(1, new KiAttackGoal<>(this, ki, speed, split ? KI_PHYSICAL_SWITCH_DISTANCE : 0.0));
+        }
+        if (!phys.isEmpty()) {
+            this.goalSelector.addGoal(2, new PhysicalAttackGoal<>(this, phys, speed * 1.15,
+                    split ? KI_PHYSICAL_SWITCH_DISTANCE : Double.MAX_VALUE));
+        }
+    }
+
     /** Tick de juego a partir del cual este mob puede volver a parar un golpe (ver ParryServer.tryMobParry). */
     private long parryReadyAt = 0L;
     public long parryReadyAt() { return parryReadyAt; }
     public void setParryReadyAt(long tick) { this.parryReadyAt = tick; }
 
     /**
-     * ¿Sabe kiai? Es lo que habilita al NPC para parar golpes: lo decide su ficha (physical_attacks
-     * del datapack tiene una entrada "kiai"), igual que habilita su kiai en combate. Sin kiai en la
-     * ficha, el mob no para nada.
+     * ¿Sabe kiai? Una de las dos vías que habilitan al NPC para parar golpes (la otra, "can_parry" en sus rasgos; ver
+     * canParry): lo decide su ficha (physical_attacks del datapack tiene una entrada "kiai"), igual que habilita su kiai en
+     * combate. La Sombra que copia el kit de su dueño lo lee de ese kit (ShadowCloneEntity lo sobreescribe).
      */
     public boolean knowsKiai() {
         var id = BuiltInRegistries.ENTITY_TYPE.getKey(getType());

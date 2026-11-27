@@ -132,33 +132,17 @@ public final class DivineFormAccessGameTests {
         helper.succeed();
     }
 
+    /** Las cinco razas por el ritual de God Ki (antes cinco tests iguales; el fallo nombra la raza en el mensaje). */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void humanGodByRitual(GameTestHelper helper) { ritualPath(helper, Race.HUMAN); helper.succeed(); }
+    public static void everyRaceGetsItsGodByRitual(GameTestHelper helper) {
+        for (Race race : new Race[]{Race.HUMAN, Race.NAMEKIAN, Race.SAIYAN, Race.ARCOSIAN, Race.MAJIN}) ritualPath(helper, race);
+        helper.succeed();
+    }
 
+    /** Las cinco razas por la compra del nodo tras tener God Ki. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void namekGodByRitual(GameTestHelper helper) { ritualPath(helper, Race.NAMEKIAN); helper.succeed(); }
-
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void saiyanGodByRitual(GameTestHelper helper) { ritualPath(helper, Race.SAIYAN); helper.succeed(); }
-
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void arcosianGodByRitual(GameTestHelper helper) { ritualPath(helper, Race.ARCOSIAN); helper.succeed(); }
-
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void majinGodByRitual(GameTestHelper helper) { ritualPath(helper, Race.MAJIN); helper.succeed(); }
-
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void humanGodByPurchase(GameTestHelper helper) { purchasePath(helper, Race.HUMAN); helper.succeed(); }
-
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void namekGodByPurchase(GameTestHelper helper) { purchasePath(helper, Race.NAMEKIAN); helper.succeed(); }
-
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void saiyanGodByPurchase(GameTestHelper helper) { purchasePath(helper, Race.SAIYAN); helper.succeed(); }
-
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void arcosianGodByPurchase(GameTestHelper helper) { purchasePath(helper, Race.ARCOSIAN); helper.succeed(); }
-
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void majinGodByPurchase(GameTestHelper helper) { purchasePath(helper, Race.MAJIN); helper.succeed(); }
+    public static void everyRaceGetsItsGodByPurchase(GameTestHelper helper) {
+        for (Race race : new Race[]{Race.HUMAN, Race.NAMEKIAN, Race.SAIYAN, Race.ARCOSIAN, Race.MAJIN}) purchasePath(helper, race);
+        helper.succeed();
+    }
 }

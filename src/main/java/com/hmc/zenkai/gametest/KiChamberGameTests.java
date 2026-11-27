@@ -367,20 +367,6 @@ public final class KiChamberGameTests {
         helper.succeed();
     }
 
-    /** Una cámara guardada con las seis ranuras viejas: lo que no encaja se aparta, no cuenta como otra mejora. */
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void oldSixSlotLayoutSpillsInvalid(GameTestHelper helper) {
-        KiContainmentChamberBlockEntity be = chamber(helper);
-        var old = new net.neoforged.neoforge.items.ItemStackHandler(6);
-        old.setStackInSlot(1, new ItemStack(ModItems.KI_TOLERANCE_DIVINE.get()));   // vieja Divina → hoy ranura de velocidad
-        old.setStackInSlot(5, new ItemStack(ModItems.ENERGY_BATTERY.get()));        // vieja batería → sobra por el final
-        var reg = helper.getLevel().registryAccess();
-        be.upgradeHandler().deserializeNBT(reg, old.serializeNBT(reg));
-        helper.assertTrue(be.upgradeHandler().getSlots() == KiContainmentChamberBlockEntity.UPGRADE_SLOTS, "Vuelve a cuatro ranuras");
-        helper.assertTrue(be.upgradeHandler().getStackInSlot(KiContainmentChamberBlockEntity.SLOT_SPEED).isEmpty(),
-                "La tolerancia vieja no se queda en la ranura de velocidad");
-        helper.succeed();
-    }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void overloadEmptiesTankAndNeverKills(GameTestHelper helper) {

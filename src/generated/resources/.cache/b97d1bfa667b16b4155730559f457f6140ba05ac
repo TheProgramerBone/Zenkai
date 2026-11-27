@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-21T20:03:42.1114187	Zenkai Entity Stats
+// 1.21.1	2026-11-27T00:17:54.5645297	Zenkai Entity Stats
 d7ae4c4a23d154bfca4a8a95499bdc2a42ceb0f8 data/zenkai/zenkai_entities/allay.json
 8438a090d53da979554895b62b11b317d9383aef data/zenkai/zenkai_entities/angel.json
 1413a009c26f6ef828daee751a65eb1f55f908c7 data/zenkai/zenkai_entities/armadillo.json
@@ -6,7 +6,7 @@ d7ae4c4a23d154bfca4a8a95499bdc2a42ceb0f8 data/zenkai/zenkai_entities/allay.json
 5fc550170d9c2faeffe91cc95674ece16e80353d data/zenkai/zenkai_entities/bat.json
 db12fec80e8749c5d96ad3c120b8014a086c546f data/zenkai/zenkai_entities/bee.json
 d297bb7d8b390ce856206b8b17b0608f03a5c955 data/zenkai/zenkai_entities/blaze.json
-42bfe92d4c42b7cc5a2b54cf87d461f746ca6123 data/zenkai/zenkai_entities/blue_ogre.json
+1892fbb4c3ed03eee7a82d46265df2eb46f163c6 data/zenkai/zenkai_entities/blue_ogre.json
 f400eafdc41141e6b6ba889e541d58c09a1a3d6d data/zenkai/zenkai_entities/bogged.json
 30cb6ee45f65d7da0195e60fc1348612cd9fea58 data/zenkai/zenkai_entities/breeze.json
 64e8a0baec5b732c92ac46f42e06812e0dca2108 data/zenkai/zenkai_entities/camel.json
@@ -39,7 +39,7 @@ c628cb9feb920d4ddd71d2f13edde42776ad4ffe data/zenkai/zenkai_entities/llama.json
 62d280ab743e1b012547e01fc9542f13ea6df8e1 data/zenkai/zenkai_entities/magma_cube.json
 4ce31472bd681d4a973bc058414392d299b50dda data/zenkai/zenkai_entities/mooshroom.json
 09ac1bb8273b02a5b602fe4f902bccd8f338eeef data/zenkai/zenkai_entities/mule.json
-9afd2475b95fe8417db1477da80987e4f8af8f6c data/zenkai/zenkai_entities/namekian_warrior.json
+a5adca8b8fac3d646351af140b747fad59a03add data/zenkai/zenkai_entities/namekian_warrior.json
 5f01a2c014d1b95a3d0352a34c5f3bc9441a9217 data/zenkai/zenkai_entities/ocelot.json
 a8b7dbb835ecbdf5ea0ff589400e52295533a7b4 data/zenkai/zenkai_entities/panda.json
 3d7e2fd67da2085deeb29d1f94b5da5d8a520832 data/zenkai/zenkai_entities/parrot.json
@@ -52,8 +52,8 @@ a034dfe29efd3c78bbaddb0af80a42df0c90fd25 data/zenkai/zenkai_entities/piglin.json
 94244b6c539bd6be90a5ed7dc36e5c850771216a data/zenkai/zenkai_entities/pufferfish.json
 cd962e6b8b1a17f1fd9f6d759ff2ea9cebf49202 data/zenkai/zenkai_entities/rabbit.json
 d1c333572d07a0a47dcc0e29b08ad9720fd9ecdc data/zenkai/zenkai_entities/ravager.json
-03a94ec3f1f413512b7ad480ba272020f573e171 data/zenkai/zenkai_entities/red_ogre.json
-fab8937f12374895306c25e9b76a7119ab7ced05 data/zenkai/zenkai_entities/saibaman.json
+96f1884a412fe35d361cd453d15a549739109e24 data/zenkai/zenkai_entities/red_ogre.json
+9b3e616d0cdd4d5096cb3606aaff2162146024e6 data/zenkai/zenkai_entities/saibaman.json
 818773bade46a3462ae42f0a82cc1c6ce88d908a data/zenkai/zenkai_entities/salmon.json
 c6674fbbc6ccc7ea0f84e4ae43c93a046ea2de3e data/zenkai/zenkai_entities/shadow_clone.json
 7cfa2aeb41dcd79557475609c21bf95d461e021c data/zenkai/zenkai_entities/sheep.json

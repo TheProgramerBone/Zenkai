@@ -52,6 +52,9 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
 
     private final T mob;
     private final List<EntityPhysicalAttack> attacks;
+
+    /** Repertorio de esta meta (lo lee el gametest de la Sombra espejo). */
+    public List<EntityPhysicalAttack> attacks() { return attacks; }
     private final double moveSpeed;
     private final double engageRange;
 
@@ -131,7 +134,7 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!mob.combatGoalAllowed(com.hmc.zenkai.content.entity.ZenkaiDefaultMob.GOAL_PHYSICAL)) return false;
+        if (!mob.mayStartCombatGoal(com.hmc.zenkai.content.entity.ZenkaiDefaultMob.GOAL_PHYSICAL)) return false;
         if (com.hmc.zenkai.feature.combat.StunState.isStunned(mob)) return false;
         LivingEntity tgt = mob.getTarget();
         if (tgt == null || !tgt.isAlive()) return false;

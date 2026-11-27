@@ -53,6 +53,9 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
     /** ready-at por índice de ataque (gameTime). Paralelo a 'attacks'. */
     private final long[] readyAt;
 
+    /** Repertorio de esta meta (lo lee el gametest de la Sombra espejo). */
+    public List<EntityKiAttack> attacks() { return attacks; }
+
     private EntityKiAttack chosen;
     private int windup;          // ticks restantes de wind-up antes de soltar
     private LivingEntity target;
@@ -107,7 +110,7 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!mob.combatGoalAllowed(ZenkaiDefaultMob.GOAL_KI)) return false;
+        if (!mob.mayStartCombatGoal(ZenkaiDefaultMob.GOAL_KI)) return false;
         if (com.hmc.zenkai.feature.combat.StunState.isStunned(mob)) return false;
         LivingEntity tgt = mob.getTarget();
         if (tgt == null || !tgt.isAlive()) return false;

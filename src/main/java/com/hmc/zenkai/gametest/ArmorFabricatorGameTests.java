@@ -165,16 +165,6 @@ public final class ArmorFabricatorGameTests {
         helper.succeed();
     }
 
-    /** Ids viejos de las sangres por raza: cargan como la sangre del mismo atributo (alias del registro). */
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void legacyBloodIdsAreAliased(GameTestHelper helper) {
-        var reg = net.minecraft.core.registries.BuiltInRegistries.ITEM;
-        helper.assertTrue(reg.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "saiyan_blood"))
-                == ModItems.STRENGTH_BLOOD.get(), "saiyan_blood debería cargar como strength_blood");
-        helper.assertTrue(reg.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "majin_blood"))
-                == ModItems.CONSTITUTION_BLOOD.get(), "majin_blood debería cargar como constitution_blood");
-        helper.succeed();
-    }
 
     /** Interruptor de la fabricación (2026-11-22): en pausa no gasta material ni FE. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
@@ -222,28 +212,4 @@ public final class ArmorFabricatorGameTests {
         helper.succeed();
     }
 
-    /**
-     * Separación del 2026-11-23: una fabricadora guardada con la distribución vieja (21 ranuras, pieza en la 15 de
-     * Atributos) carga con 15 y SUELTA la pieza al mundo en su primer tick, sin perderla ni meterla en otra ranura.
-     */
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void oldFabricatorSpillsImbueSlots(GameTestHelper helper) {
-        ArmorFabricatorBlockEntity be = place(helper);
-        var reg = helper.getLevel().registryAccess();
-        net.neoforged.neoforge.items.ItemStackHandler old = new net.neoforged.neoforge.items.ItemStackHandler(21);
-        old.setStackInSlot(15, new ItemStack(Items.IRON_CHESTPLATE));
-        // Antes de la mejora de eficiencia (2026-11-24) el patrón estaba en la 4; al cargar sin «UpgradeLayout» se corre a la nueva.
-        old.setStackInSlot(4, ArmorSets.pattern(ArmorSets.SAIYAN_ARMOR));
-        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-        tag.put("Items", old.serializeNBT(reg));
-        be.loadWithComponents(tag, reg);
-        helper.assertTrue(be.items().getSlots() == ArmorFabricatorBlockEntity.SLOTS, "Debe cargar con las ranuras nuevas");
-        helper.assertTrue(!be.items().getStackInSlot(ArmorFabricatorBlockEntity.SLOT_PATTERN).isEmpty(), "El patrón se queda");
-        BlockPos abs = helper.absolutePos(POS);
-        ArmorFabricatorBlockEntity.serverTick(helper.getLevel(), abs, helper.getLevel().getBlockState(abs), be);
-        helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                new net.minecraft.world.phys.AABB(abs).inflate(2), e -> e.getItem().is(Items.IRON_CHESTPLATE)).isEmpty(),
-                "La pieza de la pestaña vieja debe caer al mundo");
-        helper.succeed();
-    }
 }

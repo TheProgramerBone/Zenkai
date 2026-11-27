@@ -248,25 +248,7 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         super.loadAdditional(tag, reg);
         if (tag.contains("Items")) {
-            CompoundTag saved = tag.getCompound("Items").copy();
-            // Layout 1 (cuatro mejoras, batería en la 3): la batería pasa a la 4 y lo que había desde la 4 se corre una.
-            // Layout 2 (eficiencia en la 4, batería en la 3, solo unas horas): se intercambian la 3 y la 4.
-            // Layout 3 = el actual. Sin esto una pieza de trabajo acabaría en una ranura de mejora.
-            int layout = tag.getInt("UpgradeLayout");
-            if (layout < 3 && saved.contains("Items", 9)) {
-                net.minecraft.nbt.ListTag list = saved.getList("Items", 10);
-                for (int i = 0; i < list.size(); i++) {
-                    CompoundTag e = list.getCompound(i);
-                    int slot = e.getInt("Slot");
-                    if (layout < 2) {
-                        e.putInt("Slot", slot == 3 ? 4 : slot > 3 ? slot + 1 : slot);
-                    } else if (slot == 3 || slot == 4) {
-                        e.putInt("Slot", 7 - slot);
-                    }
-                }
-                if (layout < 2) saved.putInt("Size", saved.getInt("Size") + 1);
-            }
-            items.deserializeNBT(reg, saved);
+            items.deserializeNBT(reg, tag.getCompound("Items"));
         }
         if (tag.contains("Tank")) tank.readFromNBT(reg, tag.getCompound("Tank"));
         energy.load(tag);
@@ -280,7 +262,6 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
         tag.put("Tank", tank.writeToNBT(reg, new CompoundTag()));
         energy.save(tag);
         tag.putInt("LastTab", lastTab);
-        tag.putInt("UpgradeLayout", 3);
     }
 
     public void dropContents(Level level, BlockPos pos) {

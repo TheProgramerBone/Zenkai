@@ -85,11 +85,19 @@ public final class FlightMotor {
     private static boolean imposing;
     /** Radio de la órbita en curso con lock-on (-1 = sin órbita). */
     private static double orbitRadius = -1;
+    /** Entidad alrededor de la que se mide {@link #orbitRadius}. Medido con la telemetría (2026-11-27): si el lock-on salta a
+     *  otro objetivo a mitad de la órbita (el anterior muere o se pierde), el radio viejo (10) contra la distancia nueva (40)
+     *  daba la corrección radial al máximo y el jugador salía disparado hacia el nuevo objetivo. */
+    private static int orbitTargetId = -1;
     /** Lanzamiento en curso (despegue explosivo): ticks que quedan, total y velocidad vertical inicial. */
     private static int launchTicks, launchTotal;
     private static double launchVy;
     /** Teclas de movimiento leídas ANTES de anular los impulsos de vanilla. */
     private static boolean keyF, keyB, keyL, keyR;
+    /** S se usó para FRENAR un crucero: mientras siga pulsada no cuenta como «atrás» en HOVER. Medido con la telemetría
+     *  (2026-11-27): sin esto, al llegar el acelerador a 0 con S aún pulsada el hover lanzaba al jugador hacia atrás a su
+     *  velocidad base (0,45 b/t) en el mismo tick: frenar acababa en rebote. Se suelta al soltar S. */
+    private static boolean brakeLatch;
 
     public static double throttle() { return throttle; }
 
@@ -116,6 +124,7 @@ public final class FlightMotor {
     }
 
     public static void reset() {
+        brakeLatch = false;
         launchTicks = 0;
         throttle = 0;
         locked = false;
@@ -268,6 +277,8 @@ public final class FlightMotor {
 
     private static void updateThrottle(LocalPlayer p) {
         int up = Math.max(1, ServerConfig.flyRampUpTicks());
+        if (!keyB) brakeLatch = false;
+        else if (throttle > 0) brakeLatch = true;
         if (keyB) {
             throttle -= 4.0 / up;
             locked = false;
@@ -291,7 +302,7 @@ public final class FlightMotor {
         double yaw = Math.toRadians(p.getYRot());
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
-        int f = (keyF ? 1 : 0) - (keyB ? 1 : 0);
+        int f = (keyF ? 1 : 0) - (keyB && !brakeLatch ? 1 : 0);
         int s = (keyR ? 1 : 0) - (keyL ? 1 : 0);
         int v = (p.input.jumping ? 1 : 0) - (p.input.shiftKeyDown ? 1 : 0);
         Vec3 dir = fwd.scale(f).add(right.scale(s)).add(0, v, 0);
@@ -332,7 +343,8 @@ public final class FlightMotor {
             out = out.subtract(r);
         }
         if (s != 0) {
-            if (orbitRadius < 0 || f != 0) orbitRadius = dist;
+            if (orbitRadius < 0 || f != 0 || orbitTargetId != target.getId()) orbitRadius = dist;
+            orbitTargetId = target.getId();
             out = out.add(right.scale(s));
             // Corrección radial: la tangente sola abre la órbita en espiral (cada paso recto sale del círculo).
             out = out.add(r.scale(Mth.clamp((dist - orbitRadius) * 0.5, -1.0, 1.0)));

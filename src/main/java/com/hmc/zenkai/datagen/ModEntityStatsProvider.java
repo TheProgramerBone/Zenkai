@@ -74,8 +74,14 @@ public class ModEntityStatsProvider implements DataProvider {
     private static void build(Map<String, JsonObject> out) {
 
         // --- Zenkai ---------------------------------------------------------
+        // Vuelo de combate (canon: los Saibaman vuelan y se lanzan en picado contra el rival): agresivos, combos cortos,
+        // poco ki, órbita cerrada; algo más rápidos que el resto, pero frágiles.
         put(out, "saibaman", Def.of("zenkai:saibaman", 1200, "brawler", -80)
                 .attr("strength", "+20%").mults(1.0, 1.0)
+                .combatFlight().airCombat(5, 0.8, 2, 0.15, 1.1)
+                // Canon (contra Yamcha): con poca vida se abraza al rival y se autodetona. Tiene aviso y se puede
+                // cortar matándolo durante la carrera; una vez agarrado, ya no.
+                .selfDestruct(25, 2.5, 3)
                 .ki("wave",  3, "0x33CCFF", 400, 20, null)
                 .ki("blast", 5, "0xFFAA00", 200, 24, 1.3));
 
@@ -84,10 +90,12 @@ public class ModEntityStatsProvider implements DataProvider {
         // cerrar distancia. PL por encima del guerrero namekiano: son los guardias del infierno.
         put(out, "red_ogre", Def.of("zenkai:red_ogre", 4500, "tank", 30)
                 .attr("strength", "+20%").mults(1.2, 0.5).canBlock(true)
+                .canParry()   // guardianes curtidos: paran golpes de vez en cuando (sin Kiai en su kit)
                 .phys("heavy_blow", 120, 3, 1.3)
                 .phys("dash_punch", 100, 5, 1.0));
         put(out, "blue_ogre", Def.of("zenkai:blue_ogre", 4500, "tank", 30)
                 .attr("strength", "+20%").mults(1.2, 0.5).canBlock(true)
+                .canParry()   // guardianes curtidos: paran golpes de vez en cuando (sin Kiai en su kit)
                 .phys("heavy_blow", 120, 3, 1.3)
                 .phys("dash_punch", 100, 5, 1.0));
 
@@ -98,6 +106,11 @@ public class ModEntityStatsProvider implements DataProvider {
                 .attr("strength", "+20%").mults(1.0, 1.0)
                 // Primer NPC con fase de transformación (prueba): al 40 % de vida, 3 s de animación y PL x1,5.
                 .transformation(40, 1.5, 60, 0)
+                // Vuelo de combate (canon: los guerreros de Namek vuelan): más pausados, combos de 3 y más gusto por el ki.
+                .combatFlight().airCombat(7, 0.5, 3, 0.45, 1.0)
+                // Canon: regeneración namekiana (una vez por pelea, quieto e interrumpible) e infusión de ki en los puños.
+                .regenerate(25, 35, 50)
+                .kiInfuse(0.3)
                 .ki("wave",  3, "0x49cc5d", 400, 20, null)
                 .ki("blast", 5, "0xFFAA00", 200, 24, 1.3));
 
@@ -304,6 +317,60 @@ public class ModEntityStatsProvider implements DataProvider {
          *  canFlyNow. Default false (no escribir la clave) si nunca se llama. */
         Def canFly(boolean canFly) {
             if (moveset != null) moveset.addProperty("can_fly", canFly);
+            return this;
+        }
+
+        /** Volador DE COMBATE: anda, despega cuando su objetivo está en el aire y aterriza al acabar (ZenkaiDefaultMob
+         *  .tickCombatFlight). No usar junto a canFly(true), que vuela siempre. */
+        Def combatFlight() {
+            if (moveset != null) moveset.addProperty("combat_flight", true);
+            return this;
+        }
+
+        /** Rasgo: infunde ki en los puños a ratos (+factor al daño del melee). Ver NpcTraitDef. */
+        Def kiInfuse(double factor) {
+            if (moveset != null) moveset.addProperty("ki_infuse", factor);
+            return this;
+        }
+
+        /** Rasgo: para golpes cuerpo a cuerpo aunque su kit no traiga Kiai. */
+        Def canParry() {
+            if (moveset != null) moveset.addProperty("can_parry", true);
+            return this;
+        }
+
+        /** Rasgo: regenera una vez por pelea por debajo de atPct (interrumpible). */
+        Def regenerate(int atPct, int healPct, int durationTicks) {
+            if (moveset == null) return this;
+            JsonObject r = new JsonObject();
+            r.addProperty("at_health_pct", atPct);
+            r.addProperty("heal_pct", healPct);
+            r.addProperty("duration_ticks", durationTicks);
+            moveset.add("regenerate", r);
+            return this;
+        }
+
+        /** Rasgo: por debajo de atPct se lanza contra el objetivo y explota (se mata a sí mismo). */
+        Def selfDestruct(int atPct, double damageMult, int size) {
+            if (moveset == null) return this;
+            JsonObject d = new JsonObject();
+            d.addProperty("at_health_pct", atPct);
+            d.addProperty("damage_mult", damageMult);
+            d.addProperty("size", size);
+            moveset.add("self_destruct", d);
+            return this;
+        }
+
+        /** Carácter del vuelo de combate (AirCombatParams, AirCombatBrain). */
+        Def airCombat(double orbitRadius, double aggression, int comboHits, double kiPreference, double speed) {
+            if (moveset == null) return this;
+            JsonObject ac = new JsonObject();
+            ac.addProperty("orbit_radius", orbitRadius);
+            ac.addProperty("aggression", aggression);
+            ac.addProperty("combo_hits", comboHits);
+            ac.addProperty("ki_preference", kiPreference);
+            ac.addProperty("speed", speed);
+            moveset.add("air_combat", ac);
             return this;
         }
 

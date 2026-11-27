@@ -57,6 +57,24 @@ public final class EntityStatsManager {
         return AIR.getOrDefault(entityTypeId, AirCombatParams.DEFAULT);
     }
 
+    /** Voladores DE COMBATE ({@code moveset.combat_flight}): andan, despegan cuando su objetivo está en el aire y aterrizan al
+     *  acabar (Saibaman, guerrero namekiano). Distinto de {@code can_fly}, que vuela siempre (ángel, Sombra). Mismo motivo que
+     *  AIR para vivir fuera del record. */
+    private static volatile java.util.Set<ResourceLocation> COMBAT_FLYERS = java.util.Set.of();
+    private static final java.util.Set<ResourceLocation> PENDING_COMBAT_FLYERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Rasgos de combate ({@link NpcTraitDef}: ki infuse, parry, regenerar, autodetonarse). */
+    private static volatile Map<ResourceLocation, NpcTraitDef> TRAITS = Map.of();
+    private static final Map<ResourceLocation, NpcTraitDef> PENDING_TRAITS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static NpcTraitDef traits(ResourceLocation entityTypeId) {
+        return TRAITS.getOrDefault(entityTypeId, NpcTraitDef.NONE);
+    }
+
+    public static boolean combatFlight(ResourceLocation entityTypeId) {
+        return COMBAT_FLYERS.contains(entityTypeId);
+    }
+
     public static boolean has(ResourceLocation entityTypeId) {
         return DEFS.containsKey(entityTypeId);
     }
@@ -78,6 +96,8 @@ public final class EntityStatsManager {
         protected @NotNull Map<ResourceLocation, EntityStatDef> prepare(ResourceManager rm, @NotNull ProfilerFiller profiler) {
             Map<ResourceLocation, EntityStatDef> out = new HashMap<>();
             PENDING_AIR.clear();
+            PENDING_COMBAT_FLYERS.clear();
+            PENDING_TRAITS.clear();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
             for (var entry : found.entrySet()) {
                 ResourceLocation file = entry.getKey();
@@ -97,6 +117,8 @@ public final class EntityStatsManager {
         protected void apply(Map<ResourceLocation, EntityStatDef> object, ResourceManager rm, ProfilerFiller profiler) {
             DEFS = Map.copyOf(object);
             AIR = Map.copyOf(PENDING_AIR);
+            COMBAT_FLYERS = java.util.Set.copyOf(PENDING_COMBAT_FLYERS);
+            TRAITS = Map.copyOf(PENDING_TRAITS);
             LOGGER.info("[Zenkai] Stats de entidad cargados: {} definición(es).", DEFS.size());
         }
     }
@@ -145,6 +167,9 @@ public final class EntityStatsManager {
             if (ms.has("melee")) melee = ms.get("melee").getAsBoolean();
             if (ms.has("can_fly")) canFly = ms.get("can_fly").getAsBoolean();
             if (ms.has("can_block")) canBlock = ms.get("can_block").getAsBoolean();
+            if (ms.has("combat_flight") && ms.get("combat_flight").getAsBoolean()) PENDING_COMBAT_FLYERS.add(entity);
+            NpcTraitDef traits = NpcTraitDef.parse(ms);
+            if (traits != null) PENDING_TRAITS.put(entity, traits);
             if (ms.has("air_combat") && ms.get("air_combat").isJsonObject()) {
                 JsonObject ac = ms.getAsJsonObject("air_combat");
                 AirCombatParams d = AirCombatParams.DEFAULT;

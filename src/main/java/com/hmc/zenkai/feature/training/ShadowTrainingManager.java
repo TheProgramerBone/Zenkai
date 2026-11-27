@@ -99,6 +99,8 @@ public final class ShadowTrainingManager {
         // real por-instancia es que el DUEÑO tenga la skill fly desbloqueada, pedido explícito
         // del usuario. Mismo query que ya usa el propio jugador (FlightSystem.tick()).
         shadow.setFlightAllowed(SkillEffects.canFly(sp));
+        // Y pelea con SUS técnicas, su ki infuse y su parry (ShadowCloneEntity.mirrorOwnerKit): la sombra es su reflejo.
+        shadow.mirrorOwnerKit(sp);
 
         // Stats en runtime ANTES de addFreshEntity: para cuando EntityJoinLevelEvent dispare,
         // EntitySpawnStatsHandler ve isInitialized()=true y no los pisa (ver su propio onJoin).

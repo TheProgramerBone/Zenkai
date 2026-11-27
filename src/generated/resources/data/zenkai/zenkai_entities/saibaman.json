@@ -3,6 +3,14 @@
   "archetype": "brawler",
   "entity": "zenkai:saibaman",
   "moveset": {
+    "air_combat": {
+      "aggression": 0.8,
+      "combo_hits": 2,
+      "ki_preference": 0.15,
+      "orbit_radius": 5.0,
+      "speed": 1.1
+    },
+    "combat_flight": true,
     "ki_attacks": [
       {
         "type": "wave",
@@ -20,7 +28,12 @@
         "size": 5
       }
     ],
-    "melee": true
+    "melee": true,
+    "self_destruct": {
+      "at_health_pct": 25,
+      "damage_mult": 2.5,
+      "size": 3
+    }
   },
   "overrides": {
     "attributes": {

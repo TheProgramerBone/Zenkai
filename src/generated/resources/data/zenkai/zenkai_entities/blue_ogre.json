@@ -4,6 +4,7 @@
   "entity": "zenkai:blue_ogre",
   "moveset": {
     "can_block": true,
+    "can_parry": true,
     "melee": true,
     "physical_attacks": [
       {

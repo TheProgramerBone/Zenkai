@@ -29,10 +29,15 @@ import java.util.Set;
 public final class AirCombatGameTests {
     private AirCombatGameTests() {}
 
+    // Altura de los spawns = 3. La plantilla "empty" mide 6 de alto y el GameTest pone un TECHO de barreras en y=7 y un suelo de
+    // piedra en y=-1 (medido 2026-11-27 volcando los bloques de la zona). Con y=6 el NPC (1,9 de alto) nacía metido en el techo y
+    // el test fallaba al azar (se quedaba clavado a ~7,8 bloques): el cerebro elige un desfase vertical ±1-3 al azar y a veces
+    // lo mandaba contra el techo. Con 3 el rango 0..6 cabe entre suelo y techo, y el que se tope lo hace de forma legítima.
+
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
     public static void airBrainRunsTheAnimeCycleWithoutOvershooting(GameTestHelper helper) {
-        var mob = helper.spawnWithNoFreeWill(ModEntities.ANGEL.get(), new Vec3(2.5, 6.0, 2.5));
-        Zombie target = floatingTarget(helper, new Vec3(2.5, 6.0, 10.5));
+        var mob = helper.spawnWithNoFreeWill(ModEntities.ANGEL.get(), new Vec3(2.5, 3.0, 2.5));
+        Zombie target = floatingTarget(helper, new Vec3(2.5, 3.0, 10.5));
         mob.setTarget(target);
         AirCombatBrain brain = new AirCombatBrain(mob);
         AirCombatParams params = new AirCombatParams(6.0, 1.0, 1, 0.0, 1.0);
@@ -51,16 +56,19 @@ public final class AirCombatGameTests {
         mob.discard();
         target.discard();
         helper.assertTrue(seen.contains("ENGAGE"), "nunca se lanzó a por el objetivo: " + seen);
-        helper.assertTrue(seen.contains("CLOSE"), "la embestida nunca llegó a distancia de golpe: " + seen);
+        helper.assertTrue(seen.contains("CLOSE"), "la embestida nunca llegó a distancia de golpe: " + seen + " minDist=" + minDist);
         helper.assertTrue(seen.contains("RETREAT"), "tras el combo no se retiró: " + seen);
-        helper.assertTrue(minDist >= 0.9, "se metió dentro del objetivo / se pasó de largo (distancia mínima " + minDist + ")");
+        // Umbral = cajas tocándose + margen. Antes 0,9 (con la distancia de golpe fija de 1,8); desde 2026-11-27 aguanta a medias
+        // anchuras + 0,55 (el alcance real del melee vanilla), así que el mínimo legítimo baja.
+        double touch = (mob.getBbWidth() + target.getBbWidth()) * 0.5 + 0.1;
+        helper.assertTrue(minDist >= touch, "se metió dentro del objetivo / se pasó de largo (distancia mínima " + minDist + ")");
         helper.succeed();
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
     public static void orbitStaysNearItsRadius(GameTestHelper helper) {
-        var mob = helper.spawnWithNoFreeWill(ModEntities.ANGEL.get(), new Vec3(2.5, 6.0, 2.5));
-        Zombie target = floatingTarget(helper, new Vec3(2.5, 6.0, 9.5));
+        var mob = helper.spawnWithNoFreeWill(ModEntities.ANGEL.get(), new Vec3(2.5, 3.0, 2.5));
+        Zombie target = floatingTarget(helper, new Vec3(2.5, 3.0, 9.5));
         mob.setTarget(target);
         AirCombatBrain brain = new AirCombatBrain(mob);
         // Agresividad 0: orbita 100 ticks antes de lanzarse; se mide la órbita entre el tick 40 (asentada) y el 95.
@@ -83,9 +91,9 @@ public final class AirCombatGameTests {
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
     public static void distanceBandsDoNotJitter(GameTestHelper helper) {
-        var mob = helper.spawnWithNoFreeWill(ModEntities.ANGEL.get(), new Vec3(2.5, 6.0, 1.5));
+        var mob = helper.spawnWithNoFreeWill(ModEntities.ANGEL.get(), new Vec3(2.5, 3.0, 1.5));
         // A 14 bloques: entre la salida (12) y la entrada (16) de la banda «lejos».
-        Zombie target = floatingTarget(helper, new Vec3(2.5, 6.0, 15.5));
+        Zombie target = floatingTarget(helper, new Vec3(2.5, 3.0, 15.5));
         mob.setTarget(target);
         AirCombatBrain brain = new AirCombatBrain(mob);
         AirCombatParams params = new AirCombatParams(7.0, 0.0, 3, 0.0, 1.0);
