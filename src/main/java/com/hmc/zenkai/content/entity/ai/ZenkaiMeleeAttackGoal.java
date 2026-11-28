@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
  * melee normal lo tapaba por completo. Solo gatea canUse() (empezar uno nuevo) — un melee YA en
  * marcha no se corta a mitad si el respiro se activa mientras corre.
  *
- * isInterruptable(): protege el swing ("strike", ~7 ticks) de ser cortado por Ki/Físicas
+ * isInterruptable(): protege el golpe básico (puño 6 / patada 8 ticks, los clips del jugador) de ser cortado por Ki/Físicas
  * (mayor prioridad) a mitad de reproducirse — la misma protección que KiAttackGoal/
  * PhysicalAttackGoal ya se dan entre sí vía su propio windup, que a Melee (la de menor
  * prioridad de las tres, así que nunca podía desalojar a las otras dos, pero SÍ podía ser

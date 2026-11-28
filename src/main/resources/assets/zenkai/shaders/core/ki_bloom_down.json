@@ -1,0 +1,10 @@
+{
+  "vertex": "zenkai:ki_bloom_blur",
+  "fragment": "zenkai:ki_bloom_down",
+  "attributes": [ "Position", "UV0" ],
+  "samplers": [ { "name": "Sampler0" } ],
+  "uniforms": [
+    { "name": "TexelSize", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
+    { "name": "Karis",     "type": "float", "count": 1, "values": [ 0.0 ] }
+  ]
+}

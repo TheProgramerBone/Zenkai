@@ -84,7 +84,7 @@ public final class RaceFlowShots {
     }
 
     private static void buildPlan(Minecraft mc) {
-        PLAN.add(() -> { log(mc, "inicio"); command(mc, "zenkai reset full @s"); command(mc, "zenkai tp add @s 1000000000"); wait = 40; });
+        PLAN.add(() -> { log(mc, "inicio"); command(mc, "zenkai reset full @s"); command(mc, "zenkai confirm"); command(mc, "zenkai tp add @s 1000000000"); wait = 40; });
         PLAN.add(() -> { log(mc, "tras reset"); mc.setScreen(new RaceSelectionScreen()); wait = 20; });
         // Flecha derecha de raza dos veces (la 2.ª ArrowIconButton de la pantalla) para no quedarse en Humano.
         PLAN.add(() -> { pressArrow(mc, 1); pressArrow(mc, 1); wait = 10; });

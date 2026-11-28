@@ -7,7 +7,6 @@ import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.skills.SkillEffects;
 import com.hmc.zenkai.feature.skills.SkillToggles;
 import com.hmc.zenkai.feature.technique.KiCombatServer;
-import net.minecraft.core.particles.ParticleTypes;
 import com.hmc.zenkai.feature.aura.AuraColors;
 import com.hmc.zenkai.feature.technique.vfx.ZenkaiVfxEffect;
 import com.hmc.zenkai.feature.technique.vfx.ZenkaiVfxRegistry;
@@ -189,10 +188,8 @@ public final class DashServer {
                 // Destello de ki en el punto de salida, tintado con el color del aura. Sin humo.
                 spawnFx(lvl, QUICK_STEP_START, sp, 0.3);
                 ARRIVE_AT.put(id, now + ServerConfig.stepInvisibleTicks());
-            } else {
-                lvl.sendParticles(ParticleTypes.CLOUD, sp.getX(), sp.getY() + 0.1, sp.getZ(),
-                        6, 0.25, 0.05, 0.25, 0.02);
             }
+            // El polvo del dash normal lo pinta cada cliente al recibir DashAnimPacket (P4.9: humo propio o la nube vanilla).
             lvl.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
                     SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.6f, step ? 1.9f : 1.4f);
         }

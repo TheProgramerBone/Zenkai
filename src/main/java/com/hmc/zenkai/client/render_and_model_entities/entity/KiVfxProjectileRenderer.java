@@ -104,11 +104,16 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
             List<Vec3> columnPts = null;
             // Haz anclado: se ordena por el PUNTO MEDIO del tubo, no por la cabeza — un haz de
             // treinta bloques con la cabeza lejos tiene casi la totalidad del cuerpo cerca de la cámara.
+            Vec3 head = center;
             if (v.column()) {
                 columnPts = columnPath(entity, center);
                 center = center.add(columnPts.get(0)).scale(0.5);
                 KiBeamAfterglow.track(entity, v, columnPts);
+                // Polvo donde el haz roza el suelo (P4.9); KiSmoke lo limita a 12 veces por segundo por haz.
+                com.hmc.zenkai.client.fx.KiSmoke.beamGraze(entity.getId(), columnPts,
+                        (float) entity.techniqueType().visualDiameter(entity.size()));
             }
+            emitLight(entity, columnPts != null ? columnPts.get(0) : head, head);
             Vec3 fromCamera = center.subtract(this.entityRenderDispatcher.camera.getPosition());
             final List<Vec3> pts = columnPts;
             KiVfxFrameQueue.submit(pose, fromCamera, (p, buf) -> drawTechnique(entity, v, partialTick, p, buf, pts));
@@ -123,6 +128,20 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
         }
 
         super.render(entity, entityYaw, partialTick, pose, buffer, packedLight);
+    }
+
+    /**
+     * Luz del ki sobre el mundo (P4.8, {@code KiLights}): una bola ilumina desde su centro; un haz, a lo largo del segmento
+     * origen → cabeza. Alcance e intensidad crecen con el diámetro visible (una ráfaga pequeña apenas tiñe el suelo; una Genki
+     * Dama ilumina un claro entero). Se declara cada frame: al desaparecer la entidad, su luz se va con ella.
+     */
+    private static void emitLight(KiProjectileEntity e, Vec3 from, Vec3 to) {
+        float d = (float) e.techniqueType().visualDiameter(e.size());
+        float radius = Math.min(24f, 3f + d * 2.5f);
+        float intensity = Math.min(1.6f, 0.6f + d * 0.15f);
+        com.hmc.zenkai.client.fx.KiLights.add(from, to, e.rgb(), radius, intensity);
+        // Calor para la refracción (P4.5): solo ki grande (diámetro 2 → nada, 6 o más → pleno).
+        com.hmc.zenkai.client.fx.KiLights.heat((d - 2f) / 4f, to, d * 0.6f);
     }
 
     /** Cuerpo completo de la técnica: estela → halo → envolvente/cáscara/núcleo → rayos. Se

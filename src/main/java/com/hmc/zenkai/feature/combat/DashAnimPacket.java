@@ -39,6 +39,7 @@ public record DashAnimPacket(int entityId, int dir, boolean step) implements Cus
             if (level.getEntity(pkt.entityId()) instanceof AbstractClientPlayer p) {
                 ZenkaiPalAnimations.playDash(p, pkt.dir(), pkt.step());
                 if (pkt.step()) com.hmc.zenkai.client.AfterImageClient.spawn(p);
+                else com.hmc.zenkai.client.fx.KiSmoke.dashDust(p);
             }
         });
     }

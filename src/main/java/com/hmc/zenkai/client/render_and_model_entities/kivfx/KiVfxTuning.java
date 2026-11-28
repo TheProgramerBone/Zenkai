@@ -40,7 +40,40 @@ public final class KiVfxTuning {
         BEAM_PULSE("beam.pulse", 1f, true, "MUL sobre el pulso de grosor del haz anclado (0 = quieto)"),
         AURA_BLOOM_CORE("aura.bloom_core", 0.70f, false, "peso del núcleo del aura en el bloom"),
         AURA_BLOOM_MASS("aura.bloom_mass", 0.15f, false, "peso de la masa del aura en el bloom"),
-        AURA_BLOOM_SPARKS("aura.bloom_sparks", 1.0f, false, "peso de chispas y rayos del aura en el bloom");
+        AURA_BLOOM_SPARKS("aura.bloom_sparks", 1.0f, false, "peso de chispas y rayos del aura en el bloom"),
+        // Bloom ANCHO (BloomStyle.WIDE, P4.4 2026-11-27): a calibrar con el usuario.
+        // Primera calibración (2026-11-27): con peso 1 por nivel y fuerza 0,55 la cadena sumaba ~5 veces la energía del
+        // clásico y lavaba a blanco el centro del escenario p40.
+        BLOOM_WIDE_INTENSITY("bloom.wide_intensity", 0.35f, false, "fuerza del bloom ancho (sustituye a bloom.intensity)"),
+        BLOOM_WIDE_FALLOFF("bloom.wide_falloff", 0.55f, false, "peso de cada nivel más ancho de la cadena (0..1: más alto, glow más ancho)"),
+        BLOOM_STREAK("bloom.streak", 0.30f, false, "fuerza de la estela horizontal del bloom ancho (0 = sin estela)"),
+        BLOOM_STREAK_THRESHOLD("bloom.streak_threshold", 0.45f, false, "solo lo más brillante que esto deja estela"),
+        // A/B de las optimizaciones de P4.4 (2026-11-27), medidas en el escenario p40 del banco de VFX.
+        DEV_BLOOM_SORT("dev.bloom_sort", 0f, false, "1 = el bloom vuelve a ordenar los quads como antes de P4.4 (A/B)"),
+        DEV_BLOOM_LOD("dev.bloom_lod", 0f, false, "1 = el bloom usa las mallas de detalle completo como antes de P4.4 (A/B)"),
+        // Encendido con pack desde el 2026-11-27: probado con Complementary en el escenario p40 (resplandor bien ocluido,
+        // nada de espaldas). Criterio del usuario: apagar con pack solo lo que falle. 0 = apartarlo con pack (como antes).
+        DEV_BLOOM_WITH_PACK("dev.bloom_with_pack", 1f, false, "0 = el bloom se aparta con shaderpack (como antes del 2026-11-27)"),
+        // Onda de choque y fotograma de impacto (P4.6/P4.7, 2026-11-27): a calibrar con el usuario.
+        // Primera calibración con capturas (2026-11-27): con 0,35/0,06 el anillo apenas ondulaba una franja a 9 bloques.
+        FX_SHOCK_STRENGTH("fx.shock_strength", 1.5f, false, "fuerza de la distorsión de la onda de choque"),
+        FX_SHOCK_THICKNESS("fx.shock_thickness", 0.09f, false, "grosor del anillo, en fracción del alto de pantalla"),
+        FX_SHOCK_SECONDS("fx.shock_seconds", 0.6f, false, "duración de la onda de choque en segundos"),
+        FX_FRAME_CONTRAST("fx.frame_contrast", 1f, false, "contraste del fotograma de impacto (más alto, menos gris)"),
+        FX_FRAME_COOLDOWN("fx.frame_cooldown", 2f, false, "segundos mínimos entre dos fotogramas de impacto"),
+        FX_LIGHT_GAIN("fx.light_gain", 1.5f, false, "luz del ki sobre el mundo (P4.8): cuánto aclara la escena"),
+        FX_LIGHT_RADIUS("fx.light_radius", 1f, false, "luz del ki: multiplicador del alcance de cada fuente"),
+        FX_LIGHT_FILL("fx.light_fill", 0.5f, false, "luz del ki: tinte en mezcla pantalla (fuerte en lo oscuro, suave en lo claro)"),
+        FX_HEAT_STRENGTH("fx.heat_strength", 1f, false, "refracción y calor (P4.5): fuerza del desplazamiento"),
+        FX_HEAT_MAX("fx.heat_max", 0.006f, false, "refracción: desplazamiento máximo en fracción de pantalla (tope)"),
+        FX_HEAT_AURA_POWER("fx.heat_aura_power", 1.8f, false, "refracción: poder del aura (powerF) desde el que calienta"),
+        // Humo y polvo propios (P4.9, 2026-11-27): a calibrar con el usuario.
+        FX_SMOKE_SIZE("fx.smoke_size", 1f, false, "humo/polvo: multiplicador del tamaño de cada nube"),
+        FX_SMOKE_LIFE("fx.smoke_life", 1f, false, "humo/polvo: multiplicador de la vida de cada nube"),
+        FX_SMOKE_SOFT("fx.smoke_soft", 0.8f, false, "humo/polvo: bloques de fundido contra la geometría (0 = corte duro)"),
+        FX_SMOKE_TEXEL("fx.smoke_texel", 0.125f, false, "humo/polvo: lado de cada píxel en bloques (0,125 = dos texels de bloque)"),
+        FX_SMOKE_EDGE("fx.smoke_edge", 0.6f, false, "humo/polvo: brillo del borde (1 = sin borde oscuro)"),
+        FX_SMOKE_TINT("fx.smoke_tint", 1f, false, "humo/polvo: fuerza del tinte de la luz del ki cercano");
 
         public final String key;
         public final float def;

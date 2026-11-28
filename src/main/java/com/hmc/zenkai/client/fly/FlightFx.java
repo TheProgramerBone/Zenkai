@@ -218,6 +218,8 @@ public final class FlightFx {
         // Anillos de Mach detrás (P2.6) y, solo para quien vuela, la aberración cromática (P2.8).
         MachRings.spawn(p.position().add(0, p.getBbHeight() * 0.5, 0), dir, rgb);
         if (p == Minecraft.getInstance().player) SonicChromaticFx.trigger();
+        // Onda de choque en pantalla (P4.6) donde nace el anillo, para cualquiera que lo vea (de espaldas o tapada no sale).
+        com.hmc.zenkai.client.fx.PostFx.shockwave(ahead, 2.5f);
     }
 
     private static void landingShockwave(ClientLevel level, AbstractClientPlayer p, double speed) {

@@ -44,6 +44,9 @@ public final class AttackBuffer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         if (StunClientState.localStunned() || GrabClientState.isHeld()) return;
+        // Sobre un bloque el clic es para picarlo: guardarlo cancelaría el primer golpe al bloque (y picar dispara el
+        // evento cada tick). Solo se guardan golpes al aire o a una entidad.
+        if (BasicStrikeAnim.aimingAtBlock(mc)) return;
 
         float scale = mc.player.getAttackStrengthScale(0.0f);
         if (scale >= 1.0f) return;                       // barra llena: golpe normal

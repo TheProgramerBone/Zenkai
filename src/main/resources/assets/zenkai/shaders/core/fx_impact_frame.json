@@ -1,0 +1,11 @@
+{
+  "vertex": "zenkai:ki_bloom_blur",
+  "fragment": "zenkai:fx_impact_frame",
+  "attributes": [ "Position", "UV0" ],
+  "samplers": [ { "name": "Sampler0" } ],
+  "uniforms": [
+    { "name": "Mode", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Style", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Contrast", "type": "float", "count": 1, "values": [ 1.0 ] }
+  ]
+}

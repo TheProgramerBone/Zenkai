@@ -24,8 +24,13 @@
 					]
 				},
 				{
-					"name": "head",
+					"name": "waist",
 					"parent": "body",
+					"pivot": [0, 12, 0]
+				},
+				{
+					"name": "head",
+					"parent": "waist",
 					"pivot": [
 						0,
 						24,
@@ -486,7 +491,7 @@
 				},
 				{
 					"name": "torso",
-					"parent": "body",
+					"parent": "waist",
 					"pivot": [
 						0,
 						24,
@@ -571,7 +576,7 @@
 				},
 				{
 					"name": "right_arm",
-					"parent": "body",
+					"parent": "waist",
 					"pivot": [
 						-5,
 						22,
@@ -826,7 +831,7 @@
 				},
 				{
 					"name": "left_arm",
-					"parent": "body",
+					"parent": "waist",
 					"pivot": [
 						5,
 						22,

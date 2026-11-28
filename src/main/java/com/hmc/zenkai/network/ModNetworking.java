@@ -794,6 +794,12 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.technique.KiExplosionFxPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.technique.KiExplosionFxPacket::handle);
 
+        // P4.6/P4.7 (2026-11-27): onda de choque, fotograma de impacto y rayos del Black Flash.
+        registrar.playToClient(
+                com.hmc.zenkai.feature.combat.ImpactFxPacket.TYPE,
+                com.hmc.zenkai.feature.combat.ImpactFxPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.combat.ImpactFxPacket::handle);
+
         registrar.playToClient(
                 com.hmc.zenkai.feature.skills.UiDodgeAnimPacket.TYPE,
                 com.hmc.zenkai.feature.skills.UiDodgeAnimPacket.STREAM_CODEC,

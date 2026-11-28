@@ -147,6 +147,8 @@ public final class ClashClientState {
         mineStage = p.mineStage();
         rivalStage = p.rivalStage();
         resultAt = now();
+        // Sin fotograma de impacto al acabar el choque (decisión del usuario, 2026-11-27: solo el HEAVY_BLOW cargado lo lanza);
+        // la onda de choque del orbe resuelto se queda.
     }
 
     public static void clear() {

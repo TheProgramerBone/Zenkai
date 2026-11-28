@@ -98,6 +98,8 @@ public final class ComboTracker {
         victim.hurtMarked = true;
         sp.serverLevel().playSound(null, victim.getX(), victim.getY(), victim.getZ(),
                 net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK, net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 1.0f);
+        // SIN fotograma de impacto (decisión del usuario, 2026-11-27): un remate llega cada 4 golpes y repetido «es fastidioso y
+        // marea mucho». El fotograma queda para el HEAVY_BLOW al máximo, el fin de un choque de haces y los haces enormes.
     }
 
     /**

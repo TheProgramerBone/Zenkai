@@ -54,11 +54,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class BlackFlash {
     private BlackFlash() {}
 
-    /** Escalas de partícula. El filo va 0.2 por encima del núcleo para que asome; si ajustas
-     *  el tamaño, MUEVE LAS DOS manteniendo la diferencia — desacopladas, el rojo deja de
-     *  encajar con el borde del negro y el efecto se lee como dos cosas distintas. */
-    private static final float CORE_SCALE = 3.0f;
-    private static final float RIM_SCALE  = 3.2f;
+    /** Chispas rojas que acompañan al impacto. El núcleo negro y el filo rojo en pixel art (BLACK_FLASH_CORE/RIM) se
+     *  quitaron el 2026-11-27 a petición del usuario: el «cuadro» tapaba la estrella y los rayos de BlackFlashFx, que
+     *  ya hacen ese papel. Los tipos de partícula siguen registrados (no se borran ids de registro). */
     private static final int   SPARKS     = 26;
 
     /**
@@ -147,9 +145,13 @@ public final class BlackFlash {
         double z = victim.getZ();
         double s = victim.getBbWidth() * 0.4;
 
-        lvl.sendParticles(ModParticles.blackFlashCore(CORE_SCALE), x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
-        lvl.sendParticles(ModParticles.blackFlashRim(RIM_SCALE),   x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
         lvl.sendParticles(ModParticles.blackFlashSpark(1.0f),      x, y, z, SPARKS, s, 0.2, s, 0.55);
+
+        // Impacto en el MUNDO para cualquiera cerca: estrella negra con filo rojo, anillo rojo y rayos negros (2026-11-27,
+        // referencia de Jujutsu Kaisen; ver client/fx/BlackFlashFx). Ni onda de choque (emborronaba los rayos) ni fotograma de
+        // pantalla: el usuario quería el visual del golpe, no que la pantalla cambie de color.
+        ImpactFx.send(lvl, new net.minecraft.world.phys.Vec3(x, y, z), 2.0f, ImpactFxPacket.STYLE_BLACK_FLASH,
+                false, false, sp, victim, ImpactFx.dir(sp, victim));
 
         // PLACEHOLDER sintético propio (tools/gen_black_flash_sfx.py) — sustituye al
         // SoundEvents.LIGHTNING_BOLT_IMPACT vanilla que sonaba aquí antes por no tener paleta

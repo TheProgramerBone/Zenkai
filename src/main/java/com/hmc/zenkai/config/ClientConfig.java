@@ -238,13 +238,13 @@ public final class ClientConfig {
 
     /** Recuperado 2026-09-23 tras haberse eliminado sin confirmar (ver KiVfxBloomPipeline) — esta
      *  vez a petición EXPLÍCITA del usuario ("permiso de usar bloom... sin temor a romper algo"),
-     *  así que arranca en TRUE, no en false como el intento original. Sigue rindiéndose solo si
-     *  hay un shaderpack cargado (IrisCompat.shaderPackActive()): eso no es timidez, es evitar
-     *  que dos pipelines de post-proceso independientes compitan por el mismo framebuffer. */
+     *  así que arranca en TRUE, no en false como el intento original. Hasta el 2026-11-27 se
+     *  rendía con shaderpack por precaución; probado con Complementary, sigue encendido también con
+     *  pack (criterio del usuario: apagar con pack solo lo que falle; ver KiVfxBloomPipeline.bloomUnderPack). */
     private static final ModConfigSpec.BooleanValue KI_BLOOM_ENABLED =
             defineBool("ki.bloom_enabled", "ki_bloom_enabled",
                     "Real screen-space bloom/glow pass on top of the ki VFX (halo, core, trail). "
-                            + "On by default. Automatically disabled if a shader pack (Iris/Oculus) is loaded",
+                            + "On by default, also with a shader pack (Iris/Oculus)",
                     true);
 
     /** Resplandor (bloom) del AURA — mismo pipeline que el del ki (KiVfxBloomPipeline) y se apaga
@@ -255,7 +255,56 @@ public final class ClientConfig {
     private static final ModConfigSpec.BooleanValue AURA_BLOOM_ENABLED =
             defineBool("aura.bloom_enabled", "aura_bloom_enabled",
                     "Screen-space glow around auras (core, sparks, lightning). Uses the same bloom pass as "
-                            + "ki techniques but has its own switch. Disabled with a shader pack",
+                            + "ki techniques but has its own switch",
+                    true);
+
+    /** P4.12 (2026-11-27): gobierna en bloque los efectos de pantalla propios. Ver EffectsQuality. */
+    private static final ModConfigSpec.EnumValue<com.hmc.zenkai.client.fx.EffectsQuality> FX_QUALITY =
+            defineEnum("fx.quality", "fx_quality",
+                    "Screen effects quality (ki/aura bloom, sonic boom aberration...). Full: as designed. "
+                            + "Medium: bloom at a quarter resolution. Low: no bloom. Off: no Zenkai screen effects",
+                    com.hmc.zenkai.client.fx.EffectsQuality.FULL, com.hmc.zenkai.client.fx.EffectsQuality.class);
+
+    /** P4.4 (2026-11-27): CLASSIC es el aprobado; WIDE, el bloom v2 a probar. Ver BloomStyle. */
+    private static final ModConfigSpec.EnumValue<com.hmc.zenkai.client.fx.BloomStyle> FX_BLOOM_STYLE =
+            defineEnum("fx.bloom_style", "fx_bloom_style",
+                    "Bloom look. Classic: the original glow. Wide: wider, softer glow with a thin horizontal lens streak",
+                    com.hmc.zenkai.client.fx.BloomStyle.CLASSIC, com.hmc.zenkai.client.fx.BloomStyle.class);
+
+    /** P4.7 (2026-11-27): fotograma de impacto. Una sola opción con la paleta invertida como valor (decisión del usuario). */
+    private static final ModConfigSpec.EnumValue<com.hmc.zenkai.client.fx.ImpactFlashes> FX_IMPACT_FLASHES =
+            defineEnum("fx.impact_flashes", "fx_impact_flashes",
+                    "Impact frame: a 2-3 tick high-contrast black and white screen on a fully charged "
+                            + "HEAVY_BLOW. Intense, Soft (blended), Inverted (negative "
+                            + "palette, accessibility) or None",
+                    com.hmc.zenkai.client.fx.ImpactFlashes.INTENSE, com.hmc.zenkai.client.fx.ImpactFlashes.class);
+
+    /** P4.6 (2026-11-27): anillo de distorsión en pantalla en explosiones e impactos grandes. */
+    private static final ModConfigSpec.BooleanValue FX_SHOCKWAVE =
+            defineBool("fx.shockwave", "fx_shockwave",
+                    "Expanding distortion ring on screen at explosions, big ki impacts, max HEAVY_BLOW, beam clash "
+                            + "endings and sonic booms",
+                    true);
+
+    /** P4.8 (2026-11-27): el ki (haces, bolas, cargas y auras fuertes) ilumina el suelo, los árboles y los jugadores cercanos. */
+    private static final ModConfigSpec.BooleanValue FX_KI_LIGHTS =
+            defineBool("fx.ki_lights", "fx_ki_lights",
+                    "Ki lights up the world: beams, ki balls, charging balls and strong auras cast their colour on "
+                            + "nearby ground, trees and players",
+                    true);
+
+    /** P4.5 (2026-11-27): el aire tiembla alrededor del ki grande y de las auras de formas altas. */
+    private static final ModConfigSpec.BooleanValue FX_DISTORTION =
+            defineBool("fx.distortion", "fx_distortion",
+                    "Heat haze: the air shimmers and bends around huge ki (Spirit Bomb, a charging Final Flash) and "
+                            + "around the auras of high forms. Needs the bloom",
+                    true);
+
+    /** P4.9 (2026-11-27): humo y polvo propios (detonaciones, haz rasante, dash) en vez de partículas vainilla. */
+    private static final ModConfigSpec.BooleanValue FX_SMOKE =
+            defineBool("fx.smoke", "fx_smoke",
+                    "Pixel smoke and dust: big ki blasts leave a smoke column, beams skimming the ground kick up dust "
+                            + "and dashes leave a dust trail. Off = the old vanilla puffs",
                     true);
 
     // ── Cara y cuerpo (2026-11-01) ──
@@ -570,6 +619,24 @@ public final class ClientConfig {
     public static com.hmc.zenkai.feature.combat.ParryTrigger parryTrigger() { return PARRY_TRIGGER.get(); }
     public static float kiFirstPersonOpacityFrac() { return KI_FP_OPACITY.get() / 100f; }
     public static boolean kiBloomEnabled() { return KI_BLOOM_ENABLED.get(); }
+
+    public static com.hmc.zenkai.client.fx.EffectsQuality fxQuality() { return FX_QUALITY.get(); }
+
+    public static com.hmc.zenkai.client.fx.BloomStyle fxBloomStyle() { return FX_BLOOM_STYLE.get(); }
+
+    /** Solo para el puente de desarrollo (operación {@code fx}): cambia la opción en caliente. */
+    public static void setFxQuality(com.hmc.zenkai.client.fx.EffectsQuality q) { FX_QUALITY.set(q); }
+
+    public static void setFxBloomStyle(com.hmc.zenkai.client.fx.BloomStyle s) { FX_BLOOM_STYLE.set(s); }
+
+    public static com.hmc.zenkai.client.fx.ImpactFlashes fxImpactFlashes() { return FX_IMPACT_FLASHES.get(); }
+
+    public static void setFxImpactFlashes(com.hmc.zenkai.client.fx.ImpactFlashes v) { FX_IMPACT_FLASHES.set(v); }
+
+    public static boolean fxShockwave() { return FX_SHOCKWAVE.get(); }
+    public static boolean fxKiLights() { return FX_KI_LIGHTS.get(); }
+    public static boolean fxDistortion() { return FX_DISTORTION.get(); }
+    public static boolean fxSmoke() { return FX_SMOKE.get(); }
     public static boolean kiFirstPersonAnimations() { return KI_FP_ANIMATIONS.get(); }
     public static boolean auraBloomEnabled() { return AURA_BLOOM_ENABLED.get(); }
     public static boolean faceExpressions() { return FACE_EXPRESSIONS.get(); }

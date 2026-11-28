@@ -43,15 +43,23 @@ public final class FovLockHandler {
         if (attr == null) return;
 
         AttributeModifier ours = attr.getModifier(MovementLocks.MOVE_MOD_ID);
+        // 2026-11-27 (pedido del usuario: «al golpear se ajusta el fov, marea»): la ralentización al golpear en modo combate
+        // (AttackSlowdown, ADD_MULTIPLIED_TOTAL −0,35) entraba en el FOV como cualquier lentitud y cada puñetazo hacía zoom.
+        // Se descuenta igual que el nuestro: al ser ADD_MULTIPLIED_TOTAL basta con dividir por (1 + amount).
+        AttributeModifier strike = attr.getModifier(com.hmc.zenkai.feature.combat.AttackSlowdown.ID);
+        boolean hasOurs = ours != null && ours.amount() != 0.0;
+        boolean hasStrike = strike != null && strike.amount() > -1.0 && strike.amount() != 0.0;
         // Antes: "ours.amount() <= 0.0" — solo corregía boosts. Ahora corrige CUALQUIER
         // modificador del mod, boost o penalización (pesas/gravedad incluidas).
-        if (ours == null || ours.amount() == 0.0) return; // sin modificador del mod: FOV vanilla tal cual
+        if (!hasOurs && !hasStrike) return; // sin modificador del mod: FOV vanilla tal cual
 
         float walk = p.getAbilities().getWalkingSpeed();
         if (walk <= 0.0f) return;
 
         double withMod = attr.getValue();
-        double without = withMod / (1.0 + ours.amount());
+        double without = withMod;
+        if (hasOurs) without /= (1.0 + ours.amount());
+        if (hasStrike) without /= (1.0 + strike.amount());
 
         // Misma expresión que AbstractClientPlayer.getFieldOfViewModifier usa para la velocidad.
         float actual = (float) ((withMod / walk + 1.0) / 2.0);

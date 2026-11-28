@@ -3,6 +3,8 @@ package com.hmc.zenkai.client.aura.silhouette;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.aura.AuraClientState;
 import com.hmc.zenkai.client.aura.compose.AuraStyleManager;
+import com.hmc.zenkai.client.fx.FxTargets;
+import com.hmc.zenkai.client.fx.GpuProfiler;
 import com.hmc.zenkai.compat.IrisCompat;
 import com.hmc.zenkai.feature.forms.FormDef;
 import com.hmc.zenkai.feature.mastery.MasteryEffects;
@@ -167,64 +169,27 @@ public final class SilhouetteFlameRenderer {
     /** Depth de la escena ANTES de dibujar al jugador, copiado a color R32F. Al acabar las entidades se
      *  reutiliza para el depth de lo OPACO + entidades (comparación de oclusión del compose). */
     private static TextureTarget before;
-    private static int w = -1, h = -1;
     /** m22 y m32 de la proyección del mundo, para pasar el depth a distancia lineal. */
     private static float projM22 = -1f, projM32 = -0.1f;
 
+    /**
+     * Formatos (creación, resize y respaldo en {@link FxTargets}, P4.12): máscara y campo en RGBA16F (la distancia lineal
+     * en bloques, hasta {@link #MAX_DIST}, con ~0,03 de precisión); {@code before} en R32F (el depth no cabe en 8 bits: la
+     * comparación de antes/después saldría a escalones), con RGBA16F de respaldo.
+     */
     private static void ensureTargets(int fullW, int fullH) {
-        if (fullW == w && fullH == h && mask != null) return;
-        mask = recreate(mask, fullW, fullH, GL11.GL_NEAREST);
-        makeHalf(mask);
-        field = recreate(field, Math.max(2, fullW / 2), Math.max(2, fullH / 2), GL11.GL_LINEAR);
-        makeHalf(field);
-        before = recreate(before, fullW, fullH, GL11.GL_NEAREST);
-        makeFloat(before);
-        w = fullW;
-        h = fullH;
-    }
-
-    /** R32F: el depth no cabe en 8 bits (la comparación de antes/después saldría a escalones). Si el
-     *  driver no lo acepta como color-renderable, RGBA16F. */
-    private static void makeFloat(TextureTarget t) {
-        GlStateManager._bindTexture(t.getColorTextureId());
-        GlStateManager._texImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R32F, t.width, t.height, 0,
-                GL11.GL_RED, GL11.GL_FLOAT, null);
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, t.frameBufferId);
-        if (GlStateManager.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE) {
-            GlStateManager._texImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, t.width, t.height, 0,
-                    GL11.GL_RGBA, GL11.GL_FLOAT, null);
-            Zenkai.LOGGER.warn("[Zenkai] R32F no soportado para el contorno de silueta; se usa RGBA16F.");
-        }
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
-        GlStateManager._bindTexture(0);
-    }
-
-    /** RGBA16F: la distancia lineal en bloques (hasta {@link #MAX_DIST}) con ~0,03 de precisión. */
-    private static void makeHalf(TextureTarget t) {
-        GlStateManager._bindTexture(t.getColorTextureId());
-        GlStateManager._texImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, t.width, t.height, 0,
-                GL11.GL_RGBA, GL11.GL_FLOAT, null);
-        GlStateManager._bindTexture(0);
-    }
-
-    private static TextureTarget recreate(TextureTarget t, int tw, int th, int filter) {
-        // useDepth=false: su clear() borra SOLO el color, nunca el depth del principal enganchado.
-        if (t == null) t = new TextureTarget(tw, th, false, Minecraft.ON_OSX);
-        else t.resize(tw, th, Minecraft.ON_OSX);
-        t.setClearColor(0f, 0f, 0f, 0f);
-        t.setFilterMode(filter);
-        return t;
+        mask = FxTargets.color(mask, fullW, fullH, GL30.GL_RGBA16F, GL11.GL_NEAREST);
+        field = FxTargets.color(field, fullW / 2, fullH / 2, GL30.GL_RGBA16F, GL11.GL_LINEAR);
+        before = FxTargets.color(before, fullW, fullH, GL30.GL_R32F, GL11.GL_NEAREST);
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        if (mask != null) { mask.destroyBuffers(); mask = null; }
-        if (field != null) { field.destroyBuffers(); field = null; }
-        if (before != null) { before.destroyBuffers(); before = null; }
+        mask = FxTargets.destroy(mask);
+        field = FxTargets.destroy(field);
+        before = FxTargets.destroy(before);
         RAMP.clear();
         RAMP_NANOS.clear();
-        w = -1;
-        h = -1;
     }
 
     // ── Qué jugadores ───────────────────────────────────────────────────────
@@ -243,7 +208,8 @@ public final class SilhouetteFlameRenderer {
     }
 
     private static boolean enabled() {
-        return !debugDisabled && depthShader != null && markShader != null && fieldShader != null && flameShader != null;
+        // fx.quality Apagada quita también el contorno (es una pasada de pantalla propia más); Baja lo conserva.
+        return !debugDisabled && com.hmc.zenkai.config.ClientConfig.fxQuality().postFx() && depthShader != null && markShader != null && fieldShader != null && flameShader != null;
     }
 
     /** Pase en el que se compone la llama: AFTER_ENTITIES sin shaderpack (lo translúcido de delante la
@@ -255,18 +221,12 @@ public final class SilhouetteFlameRenderer {
 
     /** Framebuffer enganchado al empezar un pase propio: con shaderpack es uno de Iris, no el principal. */
     private static int boundFramebuffer() {
-        return GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
+        return FxTargets.boundFramebuffer();
     }
 
-    /** Vuelve al framebuffer de antes. El principal con bindWrite(true) (viewport entero, ver arriba); el
-     *  de Iris a mano, con el viewport del principal (sus búferes son del mismo tamaño). */
+    /** Vuelve al framebuffer de antes (ver {@link FxTargets#restore}). */
     private static void restoreFramebuffer(int fbo, RenderTarget main) {
-        if (fbo == main.frameBufferId || fbo == 0) {
-            main.bindWrite(true);
-        } else {
-            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
-            RenderSystem.viewport(0, 0, main.width, main.height);
-        }
+        FxTargets.restore(fbo, main);
     }
 
     // ── Frame ───────────────────────────────────────────────────────────────
@@ -298,14 +258,20 @@ public final class SilhouetteFlameRenderer {
             // indefinido en GL aunque no se escriba).
             if (!SLOTS.isEmpty() && enabled()) {
                 RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+                GpuProfiler.begin(GpuProfiler.Stage.SIL_DEPTH_COPY);
                 int fbo = boundFramebuffer();
                 before.bindWrite(true);
                 fullscreen(depthShader, main.getDepthTextureId(), 0);
                 restoreFramebuffer(fbo, main);
+                GpuProfiler.end(GpuProfiler.Stage.SIL_DEPTH_COPY);
             }
         }
         if (event.getStage() == composeStage()) {
-            if (!SLOTS.isEmpty() && enabled() && !debugNoCompose) compose(event);
+            if (!SLOTS.isEmpty() && enabled() && !debugNoCompose) {
+                GpuProfiler.begin(GpuProfiler.Stage.SIL_COMPOSE);
+                compose(event);
+                GpuProfiler.end(GpuProfiler.Stage.SIL_COMPOSE);
+            }
             SLOTS.clear();
         }
     }
@@ -349,10 +315,13 @@ public final class SilhouetteFlameRenderer {
         // Lo pendiente se dibuja YA: el depth de antes no debe incluir al jugador ni quedarse sin
         // lo que ya estaba encolado.
         mc.renderBuffers().bufferSource().endBatch();
+        // P4.0: se mide la copia, no el endBatch de arriba (ese vuelca geometría ajena que se dibujaría igual).
+        GpuProfiler.begin(GpuProfiler.Stage.SIL_CAPTURE);
         int fbo = boundFramebuffer();
         before.bindWrite(true);
         fullscreen(depthShader, main.getDepthTextureId(), 0);
         restoreFramebuffer(fbo, main);
+        GpuProfiler.end(GpuProfiler.Stage.SIL_CAPTURE);
         float[][] colors = spec.colors(p);
         pending = new Slot(id, colors[0], colors[1], thickness, spec.reach() * (0.3f + 0.7f * ramp), spec.speed(),
                 spec.alpha() * ramp, upX, upY);
@@ -389,12 +358,14 @@ public final class SilhouetteFlameRenderer {
         Minecraft mc = Minecraft.getInstance();
         RenderTarget main = mc.getMainRenderTarget();
         mc.renderBuffers().bufferSource().endBatch();
+        GpuProfiler.begin(GpuProfiler.Stage.SIL_CAPTURE);
         int fbo = boundFramebuffer();
         mask.bindWrite(true);
         markShader.safeGetUniform("Id").set(s.id());
         markShader.safeGetUniform("ProjParams").set(projM22, projM32);
         fullscreen(markShader, main.getDepthTextureId(), before.getColorTextureId());
         restoreFramebuffer(fbo, main);
+        GpuProfiler.end(GpuProfiler.Stage.SIL_CAPTURE);
     }
 
     /**
@@ -531,11 +502,6 @@ public final class SilhouetteFlameRenderer {
     }
 
     private static void quad() {
-        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        bb.addVertex(-1f, -1f, 0f).setUv(0f, 0f);
-        bb.addVertex(1f, -1f, 0f).setUv(1f, 0f);
-        bb.addVertex(1f, 1f, 0f).setUv(1f, 1f);
-        bb.addVertex(-1f, 1f, 0f).setUv(0f, 1f);
-        BufferUploader.drawWithShader(bb.buildOrThrow());
+        FxTargets.fullscreenQuad();
     }
 }

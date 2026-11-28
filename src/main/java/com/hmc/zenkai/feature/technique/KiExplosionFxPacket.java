@@ -32,7 +32,10 @@ public record KiExplosionFxPacket(double x, double y, double z, float radius, in
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
     public static void handle(KiExplosionFxPacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> com.hmc.zenkai.client.fx.ExplosionBlastFx.start(
-                pkt.x(), pkt.y(), pkt.z(), pkt.radius(), pkt.rgb()));
+        ctx.enqueueWork(() -> {
+            com.hmc.zenkai.client.fx.ExplosionBlastFx.start(pkt.x(), pkt.y(), pkt.z(), pkt.radius(), pkt.rgb());
+            // Onda de choque en pantalla (P4.6, 2026-11-27).
+            com.hmc.zenkai.client.fx.PostFx.shockwave(new net.minecraft.world.phys.Vec3(pkt.x(), pkt.y(), pkt.z()), pkt.radius());
+        });
     }
 }

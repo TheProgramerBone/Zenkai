@@ -54,6 +54,8 @@ public class ClashOrbRenderer extends EntityRenderer<ClashOrbEntity> {
     private static final float LOBE_BULGE = 1.3f;
     /** Temblor en el sitio, en fracciones del diámetro medio. */
     private static final float SHAKE = 0.035f;
+    /** Orbes cuya resolución ya lanzó su onda de choque en pantalla (P4.6): una sola por orbe aunque se dibuje cada frame. */
+    private static final java.util.Set<Integer> SHOCKED = new java.util.HashSet<>();
 
     public ClashOrbRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -83,6 +85,12 @@ public class ClashOrbRenderer extends EntityRenderer<ClashOrbEntity> {
         int resolvedAt = orb.resolvedAt();
         byte outcome = orb.outcome();
         if (resolvedAt >= 0 && outcome != ClashOrbEntity.OUTCOME_NONE) {
+            // Onda de choque en pantalla (P4.6) UNA vez por orbe, para cualquiera que lo vea resolverse.
+            // Solo en los primeros ticks: si el orbe entra en pantalla ya resuelto, la onda llega tarde y sobra.
+            if (t - resolvedAt < 3f && SHOCKED.add(orb.getId())) {
+                if (SHOCKED.size() > 64) { SHOCKED.clear(); SHOCKED.add(orb.getId()); }
+                com.hmc.zenkai.client.fx.PostFx.shockwave(orb.position(), Math.max(3f, size * 2f));
+            }
             float k = Mth.clamp((t - resolvedAt) / RESOLVE_TICKS, 0f, 1f);
             if (outcome == ClashOrbEntity.OUTCOME_TIE) {
                 // Se comprime y luego revienta hacia fuera desvaneciéndose.

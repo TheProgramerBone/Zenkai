@@ -6,11 +6,13 @@
     "UV0"
   ],
   "samplers": [
-    { "name": "Sampler0" }
+    { "name": "Sampler0" },
+    { "name": "Sampler1" }
   ],
   "uniforms": [
-    { "name": "Intensity", "type": "float", "count": 1, "values": [ 1.0 ] },
-    { "name": "Knee",      "type": "float", "count": 1, "values": [ 0.8 ] },
-    { "name": "Limit",     "type": "float", "count": 1, "values": [ 1.3 ] }
+    { "name": "Intensity",    "type": "float", "count": 1, "values": [ 1.0 ] },
+    { "name": "Knee",         "type": "float", "count": 1, "values": [ 0.8 ] },
+    { "name": "Limit",        "type": "float", "count": 1, "values": [ 1.3 ] },
+    { "name": "StreakWeight", "type": "float", "count": 1, "values": [ 0.0 ] }
   ]
 }

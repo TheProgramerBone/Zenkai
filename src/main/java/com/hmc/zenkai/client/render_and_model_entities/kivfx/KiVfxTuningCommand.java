@@ -45,6 +45,55 @@ public final class KiVfxTuningCommand {
     @SubscribeEvent
     public static void onRegister(RegisterClientCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("zkvfx")
+                .then(Commands.literal("blackflash")
+                        .executes(ctx -> blackFlash(ctx, 3f, 1f))
+                        .then(Commands.argument("distance", FloatArgumentType.floatArg(1f, 16f))
+                                .executes(ctx -> blackFlash(ctx, FloatArgumentType.getFloat(ctx, "distance"), 1f))
+                                .then(Commands.argument("slow", FloatArgumentType.floatArg(1f, 20f))
+                                        .executes(ctx -> blackFlash(ctx, FloatArgumentType.getFloat(ctx, "distance"),
+                                                FloatArgumentType.getFloat(ctx, "slow"))))))
+                // /zkvfx light [radio] [segundos] [distancia]: luz de ki de prueba (P4.8) delante de la cámara, sin lanzar nada.
+                .then(Commands.literal("light")
+                        .executes(ctx -> light(ctx, 8f, 10f, 4f))
+                        .then(Commands.argument("radius", FloatArgumentType.floatArg(1f, 32f))
+                                .executes(ctx -> light(ctx, FloatArgumentType.getFloat(ctx, "radius"), 10f, 4f))
+                                .then(Commands.argument("seconds", FloatArgumentType.floatArg(0.5f, 120f))
+                                        .executes(ctx -> light(ctx, FloatArgumentType.getFloat(ctx, "radius"),
+                                                FloatArgumentType.getFloat(ctx, "seconds"), 4f))
+                                        .then(Commands.argument("distance", FloatArgumentType.floatArg(0f, 32f))
+                                                .executes(ctx -> light(ctx, FloatArgumentType.getFloat(ctx, "radius"),
+                                                        FloatArgumentType.getFloat(ctx, "seconds"),
+                                                        FloatArgumentType.getFloat(ctx, "distance")))))))
+                // /zkvfx heat [nivel] [segundos]: fuerza el calor de la refracción (P4.5) para verla con cualquier ki o aura.
+                .then(Commands.literal("heat")
+                        .executes(ctx -> heat(ctx, 1f, 15f))
+                        .then(Commands.argument("level", FloatArgumentType.floatArg(0f, 1f))
+                                .executes(ctx -> heat(ctx, FloatArgumentType.getFloat(ctx, "level"), 15f))
+                                .then(Commands.argument("seconds", FloatArgumentType.floatArg(0.5f, 120f))
+                                        .executes(ctx -> heat(ctx, FloatArgumentType.getFloat(ctx, "level"),
+                                                FloatArgumentType.getFloat(ctx, "seconds"))))))
+                // /zkvfx smoke burst [radio] [distancia] [lento] | hold <n> [legacy] | stop: humo y polvo propios (P4.9).
+                .then(Commands.literal("smoke")
+                        .then(Commands.literal("burst")
+                                .executes(ctx -> smokeBurst(ctx, 5f, 10f, 1f))
+                                .then(Commands.argument("radius", FloatArgumentType.floatArg(1f, 24f))
+                                        .executes(ctx -> smokeBurst(ctx, FloatArgumentType.getFloat(ctx, "radius"), 10f, 1f))
+                                        .then(Commands.argument("distance", FloatArgumentType.floatArg(2f, 48f))
+                                                .executes(ctx -> smokeBurst(ctx, FloatArgumentType.getFloat(ctx, "radius"),
+                                                        FloatArgumentType.getFloat(ctx, "distance"), 1f))
+                                                .then(Commands.argument("slow", FloatArgumentType.floatArg(1f, 20f))
+                                                        .executes(ctx -> smokeBurst(ctx, FloatArgumentType.getFloat(ctx, "radius"),
+                                                                FloatArgumentType.getFloat(ctx, "distance"),
+                                                                FloatArgumentType.getFloat(ctx, "slow")))))))
+                        .then(Commands.literal("hold")
+                                .then(Commands.argument("count", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 2048))
+                                        .executes(ctx -> smokeHold(ctx, false))
+                                        .then(Commands.literal("legacy").executes(ctx -> smokeHold(ctx, true)))))
+                        .then(Commands.literal("stop").executes(ctx -> {
+                            com.hmc.zenkai.client.fx.KiSmoke.hold(0, null);
+                            com.hmc.zenkai.client.fx.KiSmoke.holdLegacy(0, null);
+                            return say(ctx, "Humo de prueba parado.");
+                        })))
                 .then(Commands.literal("list").executes(KiVfxTuningCommand::list))
                 .then(Commands.literal("dump").executes(KiVfxTuningCommand::dump))
                 .then(Commands.literal("reset")
@@ -81,6 +130,102 @@ public final class KiVfxTuningCommand {
         if (t == null) return 0;
         KiVfxTuning.setFor(t, p, v);
         return say(ctx, p.key + "[" + t.name().toLowerCase(Locale.ROOT) + "] = " + v);
+    }
+
+    /**
+     * {@code /zkvfx blackflash [distancia] [lento]}: Black Flash completo delante de la cámara SIN tener que esperar al proc
+     * (máx. 25 % por golpe perfecto con Ki Infuse). Reproduce lo que manda {@code BlackFlash.fx} en servidor: chispas rojas, sonido y el impacto en el mundo ({@code BlackFlashFx}: estrella, anillo y rayos). {@code lento}
+     * frena el reloj de los efectos (2-20 veces) para poder ver la estrella y los rayos, que duran 0,18 y 0,45 s.
+     */
+    private static int blackFlash(CommandContext<CommandSourceStack> ctx, float distance, float slow) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null) return fail(ctx, "Sin mundo.");
+        net.minecraft.client.Camera cam = mc.gameRenderer.getMainCamera();
+        net.minecraft.world.phys.Vec3 look = new net.minecraft.world.phys.Vec3(cam.getLookVector());
+        net.minecraft.world.phys.Vec3 at = cam.getPosition().add(look.scale(distance));
+
+        for (int i = 0; i < 26; i++) {
+            mc.level.addParticle(com.hmc.zenkai.registry.ModParticles.blackFlashSpark(1.0f),
+                    at.x + mc.level.random.nextGaussian() * 0.25, at.y + mc.level.random.nextGaussian() * 0.2,
+                    at.z + mc.level.random.nextGaussian() * 0.25,
+                    mc.level.random.nextGaussian() * 0.55, mc.level.random.nextGaussian() * 0.55,
+                    mc.level.random.nextGaussian() * 0.55);
+        }
+        mc.level.playLocalSound(at.x, at.y, at.z, com.hmc.zenkai.registry.ModSounds.BLACK_FLASH.get(),
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.5f, false);
+
+        // Primero la cámara lenta y luego el efecto: así arranca ya con el reloj frenado. 0,5 s de reloj = la vida de los rayos.
+        if (slow > 1f) com.hmc.zenkai.client.fx.PostFx.slowMotion(slow, 0.5);
+        com.hmc.zenkai.client.fx.ImpactFxClient.handle(new com.hmc.zenkai.feature.combat.ImpactFxPacket(at.x, at.y, at.z,
+                2f, (byte) 0, com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_BLACK_FLASH,
+                (float) look.x, (float) look.y, (float) look.z));
+        return say(ctx, String.format(Locale.ROOT, "Black Flash a %.1f bloques%s.", distance,
+                slow > 1f ? String.format(Locale.ROOT, ", %.0f veces más lento", slow) : ""));
+    }
+
+    /**
+     * {@code /zkvfx light [radio] [segundos] [distancia]}: luz de ki azul de prueba (la de un Kamehameha) fija delante de la
+     * cámara, para ver la luz sobre el mundo (P4.8) de noche o en una cueva sin lanzar nada. No es un efecto breve: no lleva
+     * cámara lenta.
+     */
+    private static int light(CommandContext<CommandSourceStack> ctx, float radius, float seconds, float distance) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null) return fail(ctx, "Sin mundo.");
+        if (!com.hmc.zenkai.config.ClientConfig.fxKiLights()) return fail(ctx, "La opción «Luz del ki sobre el mundo» está apagada.");
+        net.minecraft.client.Camera cam = mc.gameRenderer.getMainCamera();
+        net.minecraft.world.phys.Vec3 at = cam.getPosition().add(new net.minecraft.world.phys.Vec3(cam.getLookVector()).scale(distance));
+        com.hmc.zenkai.client.fx.KiLights.addTest(at, 0x6FB8FF, radius, 1.2f, seconds);
+        return say(ctx, String.format(Locale.ROOT, "Luz de prueba: radio %.0f, %.0f s, a %.1f bloques.", radius, seconds, distance));
+    }
+
+    /**
+     * {@code /zkvfx heat [nivel] [segundos]}: fuerza un calor mínimo (P4.5) durante unos segundos, para ver la refracción
+     * alrededor de cualquier ki o aura sin cargar una Genki Dama. Continuo, no breve: sin cámara lenta.
+     */
+    private static int heat(CommandContext<CommandSourceStack> ctx, float level, float seconds) {
+        if (!com.hmc.zenkai.config.ClientConfig.fxDistortion()) return fail(ctx, "La opción «Calor y refracción» está apagada.");
+        com.hmc.zenkai.client.fx.KiLights.forceHeat(level, seconds);
+        return say(ctx, String.format(Locale.ROOT, "Calor forzado a %.2f durante %.0f s (necesita ki o aura en pantalla y bloom).",
+                level, seconds));
+    }
+
+    /** Punto de prueba: {@code distance} bloques delante de la cámara, bajado al suelo si lo hay a menos de 6 bloques. */
+    private static net.minecraft.world.phys.Vec3 aheadOnGround(net.minecraft.client.Minecraft mc, float distance) {
+        net.minecraft.client.Camera cam = mc.gameRenderer.getMainCamera();
+        net.minecraft.world.phys.Vec3 look = new net.minecraft.world.phys.Vec3(cam.getLookVector().x(), 0, cam.getLookVector().z());
+        if (look.lengthSqr() < 1e-6) look = new net.minecraft.world.phys.Vec3(0, 0, 1);
+        net.minecraft.world.phys.Vec3 at = cam.getPosition().add(look.normalize().scale(distance));
+        for (int dy = 0; dy < 6 && mc.level != null; dy++) {
+            net.minecraft.core.BlockPos p = net.minecraft.core.BlockPos.containing(at.x, at.y - dy - 1, at.z);
+            if (!mc.level.getBlockState(p).getCollisionShape(mc.level, p).isEmpty()) return new net.minecraft.world.phys.Vec3(at.x, p.getY() + 1.6, at.z);
+        }
+        return at;
+    }
+
+    /**
+     * {@code /zkvfx smoke burst [radio] [distancia] [lento]}: detonación de humo y polvo (P4.9) delante de la cámara, sin lanzar
+     * nada. {@code lento} frena el reloj de los efectos (del que cuelga la simulación del humo) durante 3 s de efecto.
+     */
+    private static int smokeBurst(CommandContext<CommandSourceStack> ctx, float radius, float distance, float slow) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null) return fail(ctx, "Sin mundo.");
+        if (!com.hmc.zenkai.client.fx.KiSmoke.enabled()) return fail(ctx, "El humo propio está apagado (opción «Humo y polvo» o calidad Apagada).");
+        if (slow > 1f) com.hmc.zenkai.client.fx.PostFx.slowMotion(slow, 3.0);
+        com.hmc.zenkai.client.fx.KiSmoke.burst(aheadOnGround(mc, distance), radius);
+        return say(ctx, String.format(Locale.ROOT, "Humo: radio %.0f a %.0f bloques%s (%d nubes vivas).", radius, distance,
+                slow > 1f ? String.format(Locale.ROOT, ", %.0f veces más lento", slow) : "",
+                com.hmc.zenkai.client.fx.KiSmoke.alive()));
+    }
+
+    /** {@code /zkvfx smoke hold <n> [legacy]}: el banco de 200 partículas. Sin {@code legacy}, humo propio; con él, partículas vainilla. */
+    private static int smokeHold(CommandContext<CommandSourceStack> ctx, boolean legacy) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null) return fail(ctx, "Sin mundo.");
+        int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "count");
+        net.minecraft.world.phys.Vec3 at = aheadOnGround(mc, 8f);
+        com.hmc.zenkai.client.fx.KiSmoke.hold(legacy ? 0 : n, legacy ? null : at);
+        com.hmc.zenkai.client.fx.KiSmoke.holdLegacy(legacy ? n : 0, legacy ? at : null);
+        return say(ctx, n + (legacy ? " partículas vainilla" : " nubes propias") + " mantenidas a 8 bloques.");
     }
 
     private static int list(CommandContext<CommandSourceStack> ctx) {

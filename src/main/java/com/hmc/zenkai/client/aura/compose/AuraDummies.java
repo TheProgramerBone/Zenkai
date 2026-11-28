@@ -112,6 +112,13 @@ public final class AuraDummies {
         }
     }
 
+    /** Muñecos vivos, en el orden en que se crearon (el banco de VFX le pone una bola de carga al primero). */
+    public static List<RemotePlayer> players() {
+        List<RemotePlayer> out = new ArrayList<>(LIST.size());
+        for (Dummy d : LIST) out.add(d.player());
+        return out;
+    }
+
     public static void clear() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {

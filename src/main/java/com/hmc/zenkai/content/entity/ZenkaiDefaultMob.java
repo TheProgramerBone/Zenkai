@@ -493,7 +493,11 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
                 .triggerableAnim("phys_dash_punch", ZenkaiCommonAnimations.PHYS_DASH_PUNCH)
                 .triggerableAnim("phys_heavy_blow", ZenkaiCommonAnimations.PHYS_HEAVY_BLOW)
                 .triggerableAnim("phys_barrage",    ZenkaiCommonAnimations.PHYS_BARRAGE)
-                .triggerableAnim("phys_kiai",       ZenkaiCommonAnimations.PHYS_KIAI));
+                .triggerableAnim("phys_kiai",       ZenkaiCommonAnimations.PHYS_KIAI)
+                // Golpe básico = el del jugador (puño, puño de la otra mano, puño, patada de remate): ver doHurtTarget.
+                .triggerableAnim("punch_r",         ZenkaiCommonAnimations.PHYS_PUNCH_R)
+                .triggerableAnim("punch_l",         ZenkaiCommonAnimations.PHYS_PUNCH_L)
+                .triggerableAnim("kick",            ZenkaiCommonAnimations.PHYS_KICK));
 
         // Bloqueo: en cualquier NPC (universal desde 2026-10-02). Predicado, no trigger: mientras
         // isBlockingNow() (sincronizado) sea true reproduce/mantiene zenkai.block (clip real,
@@ -524,12 +528,15 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         return super.causeFallDamage(fallDistance, multiplier, source);
     }
 
-    /** Ticks que dura "attack.strike" (animation_length 0.3333 s en
-     *  zenkai_animations.animation.json) — server-side no se puede leer ese archivo de cliente,
-     *  mismo razonamiento que ya se documentó para PhysicalAttackGoal antes de que pasara a
-     *  animTicks() del datapack: aquí no hay TechniqueDef del que tirar porque es melee
-     *  vainilla, no una técnica. Si se retoca el clip en Blockbench, actualizar este número. */
-    private static final int MELEE_STRIKE_ANIM_TICKS = 7;
+    /** Ticks que duran los golpes básicos (phys_punch_r/l 0,3 s y phys_kick 0,38 s en zenkai_animations.animation.json,
+     *  copiados de player_animations) — server-side no se puede leer ese archivo de cliente: aquí no hay TechniqueDef del
+     *  que tirar porque es melee vainilla, no una técnica. Si se retocan los clips en Blockbench, actualizar estos números. */
+    private static final int MELEE_PUNCH_ANIM_TICKS = 6;
+    private static final int MELEE_KICK_ANIM_TICKS = 8;
+
+    /** Contador de la cadena de golpes básicos (como BasicStrikeAnim del jugador) y último golpe, para reiniciarla. */
+    private int strikeCounter;
+    private long lastStrikeAt = -1000;
 
     /** gameTime hasta la cual el swing de melee sigue "sonando" — ver isMeleeStrikePlaying()/
      *  ZenkaiMeleeAttackGoal.isInterruptable(). */
@@ -554,8 +561,19 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         boolean hit = super.doHurtTarget(target);
         if (hit && !level().isClientSide()) {
             if (airBrain != null) airBrain.onAttack();
-            triggerAnim("KiAttack", "strike");
-            meleeStrikeProtectedUntil = level().getGameTime() + MELEE_STRIKE_ANIM_TICKS;
+            // REGLA (decisión del usuario, 2026-11-27): los NPC golpean con las MISMAS animaciones que el jugador y en el
+            // mismo orden que BasicStrikeAnim: puño de la mano principal, puño de la otra, puño… y patada de remate cada
+            // combo.finisher_every golpes; la cadena se reinicia tras combo.window_ticks sin golpear. Antes era un único
+            // "attack.strike" de brazo.
+            long now = level().getGameTime();
+            if (now - lastStrikeAt > com.hmc.zenkai.config.ServerConfig.comboWindowTicks()) strikeCounter = 0;
+            lastStrikeAt = now;
+            int every = com.hmc.zenkai.config.ServerConfig.comboFinisherEvery();
+            boolean kick = every > 0 && strikeCounter % every == every - 1;
+            String anim = kick ? "kick" : (strikeCounter % 3 == 1 ? "punch_l" : "punch_r");
+            strikeCounter = every > 0 ? (strikeCounter + 1) % every : strikeCounter + 1;
+            triggerAnim("KiAttack", anim);
+            meleeStrikeProtectedUntil = now + (kick ? MELEE_KICK_ANIM_TICKS : MELEE_PUNCH_ANIM_TICKS);
         }
         return hit;
     }

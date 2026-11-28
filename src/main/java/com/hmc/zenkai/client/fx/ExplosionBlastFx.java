@@ -83,6 +83,8 @@ public final class ExplosionBlastFx {
         AuraChargeGroundFx.Ground g = AuraChargeGroundFx.findGround(level, mc.player, x, y - 0.9, z);
         BLASTS.add(new Blast(new Vec3(x, y, z), radius, rgb, level.getGameTime(), g != null,
                 g == null ? y - 0.9 : g.surfaceY(), g));
+        // Columna de humo pixelado (P4.9) por encima de la cúpula: el polvo y las rocas de abajo (aprobados) no se tocan.
+        KiSmoke.detonation(new Vec3(x, y, z), radius);
         if (g == null) return;
 
         RandomSource rng = level.random;

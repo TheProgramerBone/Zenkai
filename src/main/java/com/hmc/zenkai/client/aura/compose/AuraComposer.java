@@ -279,6 +279,21 @@ public final class AuraComposer {
             buildBody(f, style, seconds, p.getId());
             if (layerOn(self, isGhost, "body")) submitBody(f, style, pose);
         }
+        // Luz del aura sobre el mundo (P4.8): tenue en la base y plena en las formas altas (powerF ~2 o más), con el color de
+        // fuera del aura. También con el aura propia oculta en primera persona: el suelo alrededor se tiñe igual.
+        if (!isGhost && profile != null && rt.ramp > 0.002f && inRange) {
+            float k = Mth.clamp((f.powerF - 0.9f) / 1.1f, 0.25f, 1f);
+            int rgb = ((int) (Mth.clamp(f.outer[0], 0f, 1f) * 255) << 16) | ((int) (Mth.clamp(f.outer[1], 0f, 1f) * 255) << 8)
+                    | (int) (Mth.clamp(f.outer[2], 0f, 1f) * 255);
+            com.hmc.zenkai.client.fx.KiLights.add(new Vec3(f.x, f.y + p.getBbHeight() * 0.5, f.z), rgb,
+                    Mth.clamp(4f + 3f * (f.powerF - 1f), 3f, 12f), rt.ramp * k * 0.9f * f.idleBody);
+            // Calor (P4.5) de las auras de formas altas (SSJ3, divinas, beast): desde fx.heat_aura_power, pleno 0,8 más arriba.
+            float from = com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxTuning.get(
+                    com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxTuning.Param.FX_HEAT_AURA_POWER,
+                    (com.hmc.zenkai.feature.technique.KiTechniqueType) null);
+            com.hmc.zenkai.client.fx.KiLights.heat((f.powerF - from) / 0.8f * rt.ramp,
+                    new Vec3(f.x, f.y + p.getBbHeight() * 0.5, f.z), 1.2f);
+        }
 
         // ── Componentes: simulan siempre (lo vivo termina su vida aunque el aura se apague),
         // dibujan si el aura propia no está oculta en primera persona.

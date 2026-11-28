@@ -46,10 +46,27 @@ public final class KiVfxGeometry {
 
     private static final Map<String, KiVfxMesh> CACHE = new ConcurrentHashMap<>();
 
+    /**
+     * DETALLE REDUCIDO en la pasada de BLOOM (P4.4, 2026-11-27). Medido con Java Flight Recorder en el escenario p40: la
+     * CPU de la cola de ki (3,3 ms por pasada con cuatro técnicas grandes) es casi entera escribir vértices, y la cola se
+     * reproduce dos veces por frame. El bloom se dibuja, se baja a media resolución y se difumina: una esfera de 11x20
+     * en vez de 22x40 se separa de la real menos de un 1,3 % del radio, muy por debajo del radio del blur. En la pasada del
+     * mundo nada cambia. {@code dev.bloom_lod} 1 = detalle completo también en el bloom (comparar A/B).
+     */
+    private static boolean low() {
+        return KiVfxFrameQueue.bloomPass()
+                && KiVfxTuning.get(KiVfxTuning.Param.DEV_BLOOM_LOD, (com.hmc.zenkai.feature.technique.KiTechniqueType) null) < 0.5f;
+    }
+
+    private static int rings() { return low() ? SPHERE_RINGS / 2 : SPHERE_RINGS; }
+    private static int sectors() { return low() ? SPHERE_SECTORS / 2 : SPHERE_SECTORS; }
+    private static int tubeSectors() { return low() ? TUBE_SECTORS / 2 : TUBE_SECTORS; }
+    private static String lodKey() { return low() ? "LOW|" : ""; }
+
     /** La cáscara: una sola entrada, la geometría de una técnica sale entera de su perfil. */
     public static KiVfxMesh shell(KiVfxProfile p) {
         KiVfxProfile.Shell s = p.shell();
-        String key = p.shape().name() + '|' + s.meshLength() + '|' + s.meshRadius()
+        String key = lodKey() + p.shape().name() + '|' + s.meshLength() + '|' + s.meshRadius()
                 + '|' + s.headScale() + '|' + p.anchorTip();
         return CACHE.computeIfAbsent(key, k -> build(p));
     }
@@ -76,7 +93,7 @@ public final class KiVfxGeometry {
         if (!p.core().enabled() || p.shape() == KiVfxShape.DISK) return null;
         if (!real || p.shape() == KiVfxShape.SPHERE) return sphereOfRadius(0.5f * p.core().scale());
         KiVfxProfile.Shell s = p.shell();
-        String key = "CORE|" + p.shape().name() + '|' + s.meshLength() + '|' + s.meshRadius()
+        String key = lodKey() + "CORE|" + p.shape().name() + '|' + s.meshLength() + '|' + s.meshRadius()
                 + '|' + p.core().scale() + '|' + p.anchorTip();
         return CACHE.computeIfAbsent(key,
                 k -> cylinder(s.meshRadius() * p.core().scale(), s.meshLength(), p.anchorTip()));
@@ -303,8 +320,9 @@ public final class KiVfxGeometry {
         for (int k = tp.n - 1; k > 0; k--) {
             float sk = sl != null ? sl[k] : slope, nk = sl != null ? nls[k] : nl;
             float sk1 = sl != null ? sl[k - 1] : slope, nk1 = sl != null ? nls[k - 1] : nl;
-            for (int j = 0; j < TUBE_SECTORS; j++) {
-                float a0 = (float) j / TUBE_SECTORS, a1 = (float) (j + 1) / TUBE_SECTORS;
+            int sectors = tubeSectors();
+            for (int j = 0; j < sectors; j++) {
+                float a0 = (float) j / sectors, a1 = (float) (j + 1) / sectors;
                 pathVertex(vc, pose, tp, k, a0, radius, rootRadiusMul, sk, nk, r, g, b, alpha, flatUv);
                 pathVertex(vc, pose, tp, k - 1, a0, radius, rootRadiusMul, sk1, nk1, r, g, b, alpha, flatUv);
                 pathVertex(vc, pose, tp, k - 1, a1, radius, rootRadiusMul, sk1, nk1, r, g, b, alpha, flatUv);
@@ -444,7 +462,7 @@ public final class KiVfxGeometry {
     public static boolean isRound(KiVfxMesh mesh) { return ROUND.contains(mesh); }
 
     private static KiVfxMesh sphereOfRadius(float radius) {
-        String key = "CORE_SPHERE|" + radius;
+        String key = lodKey() + "CORE_SPHERE|" + radius;
         return CACHE.computeIfAbsent(key, k -> {
             KiVfxMesh m = sphere(radius, 0f);
             ROUND.add(m);
@@ -513,29 +531,30 @@ public final class KiVfxGeometry {
 
     private static KiVfxMesh sphere(float radius, float zOff) {
         Buf b = new Buf();
-        for (int i = 0; i < SPHERE_RINGS; i++) {
-            double p0 = Math.PI * i / SPHERE_RINGS;
-            double p1 = Math.PI * (i + 1) / SPHERE_RINGS;
-            for (int j = 0; j < SPHERE_SECTORS; j++) {
-                double t0 = 2 * Math.PI * j / SPHERE_SECTORS;
-                double t1 = 2 * Math.PI * (j + 1) / SPHERE_SECTORS;
-                sphereVert(b, radius, zOff, p0, t0, i, j);
-                sphereVert(b, radius, zOff, p1, t0, i + 1, j);
-                sphereVert(b, radius, zOff, p1, t1, i + 1, j + 1);
-                sphereVert(b, radius, zOff, p0, t1, i, j + 1);
+        int rings = rings(), sectors = sectors();
+        for (int i = 0; i < rings; i++) {
+            double p0 = Math.PI * i / rings;
+            double p1 = Math.PI * (i + 1) / rings;
+            for (int j = 0; j < sectors; j++) {
+                double t0 = 2 * Math.PI * j / sectors;
+                double t1 = 2 * Math.PI * (j + 1) / sectors;
+                sphereVert(b, radius, zOff, p0, t0, i, j, rings, sectors);
+                sphereVert(b, radius, zOff, p1, t0, i + 1, j, rings, sectors);
+                sphereVert(b, radius, zOff, p1, t1, i + 1, j + 1, rings, sectors);
+                sphereVert(b, radius, zOff, p0, t1, i, j + 1, rings, sectors);
             }
         }
         return b.done();
     }
 
     private static void sphereVert(Buf b, float radius, float zOff,
-                                   double phi, double theta, int ri, int si) {
+                                   double phi, double theta, int ri, int si, int rings, int sectors) {
         float nx = (float) (Math.sin(phi) * Math.cos(theta));
         float ny = (float) Math.cos(phi);
         float nz = (float) (Math.sin(phi) * Math.sin(theta));
         float w = 0.18f * (float) Math.pow(Math.sin(phi), 2.0);
         b.v(nx * radius, ny * radius, nz * radius + zOff,
-                (float) si / SPHERE_SECTORS, (float) ri / SPHERE_RINGS, nx, ny, nz, w);
+                (float) si / sectors, (float) ri / rings, nx, ny, nz, w);
     }
 
     /**
@@ -549,15 +568,16 @@ public final class KiVfxGeometry {
         int segments = Math.max(4, Math.round(CYL_SEGMENTS_PER_UNIT * length));
         float slope = (radius - radius * BEAM_TAPER) / Math.max(1.0e-4f, length);
 
+        int sectors = sectors();
         for (int s = 0; s < segments; s++) {
             float f0 = (float) s / segments, f1 = (float) (s + 1) / segments;
-            for (int j = 0; j < SPHERE_SECTORS; j++) {
-                double t0 = 2 * Math.PI * j / SPHERE_SECTORS;
-                double t1 = 2 * Math.PI * (j + 1) / SPHERE_SECTORS;
-                cylVert(b, radius, zb, zf, slope, f0, t0, j);
-                cylVert(b, radius, zb, zf, slope, f1, t0, j);
-                cylVert(b, radius, zb, zf, slope, f1, t1, j + 1);
-                cylVert(b, radius, zb, zf, slope, f0, t1, j + 1);
+            for (int j = 0; j < sectors; j++) {
+                double t0 = 2 * Math.PI * j / sectors;
+                double t1 = 2 * Math.PI * (j + 1) / sectors;
+                cylVert(b, radius, zb, zf, slope, f0, t0, j, sectors);
+                cylVert(b, radius, zb, zf, slope, f1, t0, j, sectors);
+                cylVert(b, radius, zb, zf, slope, f1, t1, j + 1, sectors);
+                cylVert(b, radius, zb, zf, slope, f0, t1, j + 1, sectors);
             }
         }
         return b.done();
@@ -565,12 +585,12 @@ public final class KiVfxGeometry {
 
     /** @param f 0 = cola, 1 = punta. */
     private static void cylVert(Buf b, float radius, float zb, float zf, float slope,
-                                float f, double theta, int ji) {
+                                float f, double theta, int ji, int sectors) {
         float rr = radius * (BEAM_TAPER + (1f - BEAM_TAPER) * f);
         float z = zb + (zf - zb) * f;
         float cx = (float) Math.cos(theta), cy = (float) Math.sin(theta);
         float nl = (float) Math.sqrt(1f + slope * slope);
-        b.v(cx * rr, cy * rr, z, (float) ji / SPHERE_SECTORS, f,
+        b.v(cx * rr, cy * rr, z, (float) ji / sectors, f,
                 cx / nl, cy / nl, -slope / nl, 0.22f);
     }
 

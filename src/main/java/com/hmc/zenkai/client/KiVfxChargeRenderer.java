@@ -199,6 +199,12 @@ public final class KiVfxChargeRenderer {
             float b = (c.rgb() & 0xFF) / 255f;
 
             KiChargeClientState.rememberDrawn(p.getId(), origin, radius);
+            // Luz de la bola de carga sobre el mundo (P4.8): crece con la bola, también en primera persona (la carga en la
+            // mano ilumina el suelo y los brazos aunque la bola se oculte).
+            com.hmc.zenkai.client.fx.KiLights.add(origin, c.rgb(), Math.min(20f, 2.5f + radius * 5f),
+                    Math.min(1.5f, 0.5f + radius * 0.6f));
+            // Calor (P4.5): una carga grande (Genki Dama, Final Flash cargando) deforma el aire; una pequeña, no.
+            com.hmc.zenkai.client.fx.KiLights.heat((radius - 0.8f) / 1.2f, origin, radius * 1.2f);
 
             if (KiVfxDebugMode.current().showsParticles()) {
                 // Interior oscuro (Genki Dama malvada): rayos carmesí aunque el perfil no los tenga.
@@ -234,6 +240,8 @@ public final class KiVfxChargeRenderer {
             float b = (f.rgb() & 0xFF) / 255f;
             float radius = f.radius() * (0.6f + 0.4f * a);
 
+            com.hmc.zenkai.client.fx.KiLights.add(f.origin(), f.rgb(), Math.min(20f, 2.5f + radius * 5f),
+                    Math.min(1.5f, 0.5f + radius * 0.6f) * a);
             if (alpha > 0f) {
                 KiVfxFrameQueue.submit(pose, f.origin().subtract(camPos), (ps, buf) -> drawBall(ps, buf, f.rgb2(), cam, camPos, f.origin(), v,
                         radius, alpha, r, g, b, now, pt, null, selfFirstPerson));

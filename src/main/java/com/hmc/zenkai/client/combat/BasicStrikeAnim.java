@@ -40,6 +40,10 @@ public final class BasicStrikeAnim {
         if (!e.isAttack() || !CombatModeClientState.isActive()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.screen != null) return;
+        // Apuntando a un bloque no hay golpe de combate: picar un bloque dispara este evento en CADA tick
+        // (Minecraft.continueAttack) y el clip se relanzaba a toda velocidad mientras se rompía (visto por el usuario,
+        // 2026-11-27). Romper bloques en modo combate usa el brazo de vanilla.
+        if (aimingAtBlock(mc)) return;
         if (!GuardHands.handsFree(mc.player)) return;
         // Un golpe flojo (pulsar antes de que el cooldown cargue) no cuenta como golpe: ni anima ni avanza el contador.
         if (mc.player.getAttackStrengthScale(0.5f) < 0.5f) return;
@@ -56,5 +60,10 @@ public final class BasicStrikeAnim {
 
         ZenkaiPalAnimations.playBasicStrike(mc.player, variant);
         if (mc.getConnection() != null) PacketDistributor.sendToServer(new BasicStrikePacket(variant));
+    }
+
+    /** La mira está sobre un bloque (no sobre aire ni sobre una entidad). Lo comparte {@link AttackBuffer}. */
+    static boolean aimingAtBlock(Minecraft mc) {
+        return mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK;
     }
 }

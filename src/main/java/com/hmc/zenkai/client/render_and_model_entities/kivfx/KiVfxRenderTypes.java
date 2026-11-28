@@ -191,10 +191,47 @@ public final class KiVfxRenderTypes extends RenderType {
                             .setWriteMaskState(COLOR_WRITE)
                             .createCompositeState(false)));
 
-    public static RenderType energy() { return ENERGY.apply(DETAIL_TEXTURE); }
+    /**
+     * VARIANTES SIN ORDENAR para la pasada de BLOOM (P4.4, 2026-11-27). Medido con Java Flight Recorder en el escenario
+     * p40: ~30 % de la CPU de la cola se iba en ordenar los quads translúcidos por distancia ({@code sortOnUpload}), y la
+     * cola se reproduce dos veces. En el mundo la ordenación sí importa (mezcla premultiplicada sin escribir depth); en el
+     * bloom el resultado se difumina a media resolución y se suma, y el orden dentro de una misma técnica no se distingue.
+     * Mismo estado de render que su gemela: solo cambia {@code sortOnUpload}.
+     */
+    private static RenderType noSort(String name, ShaderStateShard shader, ResourceLocation tex,
+                                     TransparencyStateShard blend, CullStateShard cull) {
+        return RenderType.create(name + "_bloom", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256,
+                false, false,
+                RenderType.CompositeState.builder()
+                        .setShaderState(shader)
+                        .setTextureState(new TextureStateShard(tex, true, false))
+                        .setTransparencyState(blend)
+                        .setCullState(cull)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .setDepthTestState(LEQUAL_DEPTH_TEST)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
+    }
 
-    public static RenderType energy(boolean backfaceCull) {
-        return backfaceCull ? ENERGY_CULLED.apply(DETAIL_TEXTURE) : ENERGY.apply(DETAIL_TEXTURE);
+    private static final Function<ResourceLocation, RenderType> ENERGY_BLOOM = Util.memoize(tex ->
+            noSort("zenkai_ki_energy", new ShaderStateShard(() -> energyShader), tex, PREMULTIPLIED, NO_CULL));
+    private static final Function<ResourceLocation, RenderType> ENERGY_CULLED_BLOOM = Util.memoize(tex ->
+            noSort("zenkai_ki_energy_culled", new ShaderStateShard(() -> energyShader), tex, PREMULTIPLIED, CULL));
+
+    /** Interruptor de cliente/diagnóstico: con {@code dev.bloom_sort} 1 el bloom vuelve a ordenar (comparar A/B). */
+    private static boolean bloomUnsorted() {
+        return KiVfxFrameQueue.bloomPass()
+                && KiVfxTuning.get(KiVfxTuning.Param.DEV_BLOOM_SORT, (KiTechniqueType) null) < 0.5f;
+    }
+
+    public static RenderType energy() { return energyFor(DETAIL_TEXTURE, false); }
+
+    public static RenderType energy(boolean backfaceCull) { return energyFor(DETAIL_TEXTURE, backfaceCull); }
+
+    private static RenderType energyFor(ResourceLocation tex, boolean culled) {
+        if (bloomUnsorted()) return culled ? ENERGY_CULLED_BLOOM.apply(tex) : ENERGY_BLOOM.apply(tex);
+        return culled ? ENERGY_CULLED.apply(tex) : ENERGY.apply(tex);
     }
 
     /** @param p de dónde sale qué textura de detalle usar (KiVfxProfile.Shell.detailTexture) —
@@ -203,7 +240,7 @@ public final class KiVfxRenderTypes extends RenderType {
     public static RenderType energy(KiVfxProfile p) {
         ResourceLocation tex = p.shell().detailTexture() == KiVfxProfile.DetailTexture.LAVA
                 ? DETAIL_TEXTURE_LAVA : DETAIL_TEXTURE;
-        return p.backfaceCull() ? ENERGY_CULLED.apply(tex) : ENERGY.apply(tex);
+        return energyFor(tex, p.backfaceCull());
     }
 
     /**
@@ -352,11 +389,16 @@ public final class KiVfxRenderTypes extends RenderType {
 
     /** Halo, núcleo explícito y núcleo de la estela: capa clara, MUY emisiva (KiVfxTuning.EMIT_GLOW,
      *  ver "ALFA PREMULTIPLICADO" en la cabecera). */
-    public static RenderType glow(ResourceLocation tex) { return GLOW.apply(tex); }
+    public static RenderType glow(ResourceLocation tex) { return bloomUnsorted() ? GLOW_BLOOM.apply(tex) : GLOW.apply(tex); }
 
     /** Capa exterior teñida de la estela y rayos: POCO emisiva (KiVfxTuning.EMIT_SOFT) — tapa más
      *  de lo que suma, o el color se lava a blanco. */
-    public static RenderType soft(ResourceLocation tex) { return SOFT.apply(tex); }
+    public static RenderType soft(ResourceLocation tex) { return bloomUnsorted() ? SOFT_BLOOM.apply(tex) : SOFT.apply(tex); }
+
+    private static final Function<ResourceLocation, RenderType> GLOW_BLOOM = Util.memoize(tex ->
+            noSort("zenkai_ki_glow", GLOW_SHADER, tex, GLOW_BLEND, NO_CULL));
+    private static final Function<ResourceLocation, RenderType> SOFT_BLOOM = Util.memoize(tex ->
+            noSort("zenkai_ki_soft", GLOW_SHADER, tex, SOFT_BLEND, NO_CULL));
 
     /**
      * DEBUG-ONLY: ejecuta {@code draw} con el rasterizador en modo línea ({@code GL_LINE}) en vez

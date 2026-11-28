@@ -105,8 +105,8 @@ public final class KiVfxFrameQueue {
      * se dibujó en el mundo por su propia ruta y aquí solo aporta resplandor. Nació para el AURA
      * (2026-09-24): se sigue dibujando en el mundo exactamente como antes (AuraRenderer, su propio
      * orden y RenderTypes) y solo sus partes emisivas se suman al bloom — añadir resplandor sin
-     * tocar su aspecto base ni su orden de dibujado. Con shaderpack (sin bloom propio) estas
-     * tareas simplemente no se ejecutan.
+     * tocar su aspecto base ni su orden de dibujado. Con el bloom apagado (opción, calidad de
+     * efectos o {@code dev.bloom_with_pack} 0 con shaderpack) estas tareas simplemente no se ejecutan.
      */
     public static void submitBloomOnly(PoseStack pose, Vec3 fromCamera, Task task) {
         if (IrisCompat.renderingShadowPass()) return;
@@ -129,6 +129,9 @@ public final class KiVfxFrameQueue {
 
     /** Reproduce cada tarea encolada y vuelca el lote. No vacía la cola: se llama dos veces. */
     static void replay(boolean forBloom) {
+        // Probado y descartado (P4.4, 2026-11-27): un BufferSource propio en vez del de Minecraft (envuelto por Iris
+        // aunque no haya pack) dio el mismo coste de CPU; el perfil atribuía el 52 % a ByteBufferBuilder.ensureCapacity
+        // pero era la escritura de vértices en sí (inlining del JIT), no un realloc.
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         bloomPass = forBloom;
         // Cada categoría respeta SU interruptor de bloom (ClientConfig): el pipeline corre si
@@ -139,6 +142,11 @@ public final class KiVfxFrameQueue {
             for (Entry e : QUEUE) {
                 if (e.bloomOnly() && !forBloom) continue;
                 if (forBloom && !(e.aura() ? auraBloom : kiBloom)) continue;
+                // Medición de P4.0 (solo con el puente de desarrollo): tramo por tarea, nunca uno
+                // que envuelva la cola entera (las consultas de tiempo de GL no se anidan).
+                com.hmc.zenkai.client.fx.GpuProfiler.Stage stage =
+                        com.hmc.zenkai.client.fx.GpuProfiler.queueStage(forBloom, e.aura());
+                com.hmc.zenkai.client.fx.GpuProfiler.begin(stage);
                 KiVfxRenderTypes.resetAxis(); // cada técnica fija el suyo; nunca hereda el de otra
                 PoseStack pose = new PoseStack();
                 pose.last().pose().set(e.pose());
@@ -148,8 +156,10 @@ public final class KiVfxFrameQueue {
                 // BufferSource juntaría su geometría en un solo lote y deshace el orden de atrás
                 // hacia delante entre ellas.
                 buffers.endBatch();
+                com.hmc.zenkai.client.fx.GpuProfiler.end(stage);
             }
         } finally {
+            com.hmc.zenkai.client.fx.GpuProfiler.flush();
             bloomPass = false;
             KiVfxRenderTypes.resetAxis();
         }

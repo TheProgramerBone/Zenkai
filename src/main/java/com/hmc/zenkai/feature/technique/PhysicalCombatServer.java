@@ -462,8 +462,15 @@ public final class PhysicalCombatServer {
                 a.windup = Math.max(0, contactTicks(t) - BARRAGE_FIRST_PULSE);
                 ACTIVE.put(sp.getUUID(), a);
             }
-            case HEAVY_BLOW -> atContact(sp, t, str, look, () -> smash(sp, s, t, false, 0.5, 2.5 + lvl * 0.4,
-                    1.8 + lvl * ServerConfig.heavyKnockbackPerLevel()));
+            case HEAVY_BLOW -> atContact(sp, t, str, look, () -> {
+                SmashHit hit = smash(sp, s, t, false, 0.5, 2.5 + lvl * 0.4,
+                        1.8 + lvl * ServerConfig.heavyKnockbackPerLevel());
+                // Al máximo de carga (P4.6/P4.7): onda para los de alrededor y fotograma para atacante y víctima.
+                if (lvl > 0 && lvl >= ServerConfig.heavyMaxLevel()) {
+                    com.hmc.zenkai.feature.combat.ImpactFx.send(sp.serverLevel(), hit.center(), (float) (2.5 + lvl * 0.4),
+                            com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_NORMAL, true, true, sp, hit.target(), look);
+                }
+            });
             case KIAI -> atContact(sp, t, str, look, () -> kiai(sp, s, t));
             case RISING_SLASH -> atContact(sp, t, str, look, () -> risingSlash(sp, s, t));
             case CROSS_SLASH -> {
@@ -674,8 +681,9 @@ public final class PhysicalCombatServer {
     }
 
     /** Cuerpo común de HEAVY_BLOW y SKY_CLEAVE: golpe directo + onda expansiva. {@code sword} añade la
-     *  ruptura de guardia (ANTES del daño, como el kiai) y dibuja tajos además de la explosión. */
-    private static void smash(ServerPlayer sp, double str, PhysicalTechnique t, boolean sword,
+     *  ruptura de guardia (ANTES del daño, como el kiai) y dibuja tajos además de la explosión. Devuelve el punto de impacto y
+     *  el objetivo directo (o null) para los efectos de pantalla del HEAVY_BLOW al máximo. */
+    private static SmashHit smash(ServerPlayer sp, double str, PhysicalTechnique t, boolean sword,
                               double aoeFrac, double radius, double knock) {
         double dmg = str * t.dmgMult();
         if (sword) swingFx(sp, 0.8f, t, 0);
@@ -731,7 +739,10 @@ public final class PhysicalCombatServer {
         });
 
         sp.serverLevel().sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 1, 0, 0, 0, 0);
+        return new SmashHit(c, target);
     }
+
+    private record SmashHit(Vec3 center, @org.jetbrains.annotations.Nullable LivingEntity target) {}
 
     /** Tajo ascendente: cono frontal; cualquiera que lo reciba sale disparado hacia arriba (se aplica
      *  DESPUÉS del daño para que el knockback vanilla de hurt() no lo pise). */

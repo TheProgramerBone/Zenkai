@@ -81,6 +81,13 @@ public class ZenkaiCommonAnimations {
     public static final RawAnimation PHYS_HEAVY_BLOW = RawAnimation.begin().thenPlay("zenkai.phys_heavy_blow");
     public static final RawAnimation PHYS_BARRAGE = RawAnimation.begin().thenPlay("zenkai.phys_barrage");
     public static final RawAnimation PHYS_KIAI = RawAnimation.begin().thenPlay("zenkai.phys_kiai");
+    /** Golpes básicos del JUGADOR (player_animations/phys_punch_r|l, phys_kick), copiados TAL CUAL en zenkai_animations (sin
+     *  zenkai_timeline). Los rigs de NPC humanoides tienen un hueso {@code waist} vacío como el del jugador (pivote en la
+     *  cadera, padre de tronco, cabeza y brazos), así que el giro de cintura arrastra brazos y cabeza igual que en el jugador.
+     *  Regla: los NPC golpean igual que el jugador. */
+    public static final RawAnimation PHYS_PUNCH_R = RawAnimation.begin().thenPlay("zenkai.phys_punch_r");
+    public static final RawAnimation PHYS_PUNCH_L = RawAnimation.begin().thenPlay("zenkai.phys_punch_l");
+    public static final RawAnimation PHYS_KICK = RawAnimation.begin().thenPlay("zenkai.phys_kick");
 
     /** Guardia — clip real "zenkai.block" (ya vivía en zenkai_animations.animation.json sin
      *  usarse). "hold_on_last_frame" en el JSON: se reproduce una vez y se queda en la pose final

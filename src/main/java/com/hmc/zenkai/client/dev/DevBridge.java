@@ -156,6 +156,9 @@ public final class DevBridge {
         samples = null;
         com.hmc.zenkai.util.DevTelemetry.set("flight", false);
         com.hmc.zenkai.util.DevTelemetry.set("npc_air", false);
+        // El contador de VFX solo vive con el puente: apagarlo lo desarma y suelta sus consultas de GL.
+        com.hmc.zenkai.client.fx.GpuProfiler.disarm();
+        VfxBenchScene.restoreOptions(mc);
         if (savedPauseOnLostFocus != null) mc.options.pauseOnLostFocus = savedPauseOnLostFocus;
         Zenkai.LOGGER.info("DevBridge apagado: {}", why);
     }
@@ -245,7 +248,7 @@ public final class DevBridge {
 
     private record Watcher(BooleanSupplier ready, Runnable action, long deadline, Runnable onTimeout) {}
 
-    private static void later(int ticks, Runnable action) {
+    static void later(int ticks, Runnable action) {
         long at = tick + Math.max(1, ticks);
         WATCHERS.add(new Watcher(() -> tick >= at, action, Long.MAX_VALUE, () -> {}));
     }
@@ -409,6 +412,42 @@ public final class DevBridge {
                 r.addProperty("npc_air", com.hmc.zenkai.util.DevTelemetry.npcAir);
                 yield CompletableFuture.completedFuture(r);
             }
+            case "fx" -> {
+                // {"op":"fx","quality":"medium","bloom_style":"wide","chromatic":3.0}: opciones de efectos en caliente y un
+                // efecto de pantalla de prueba (segundos) para fotografiarlo sin tener que provocarlo jugando.
+                JsonObject r = ok(name);
+                if (op.has("quality")) com.hmc.zenkai.config.ClientConfig.setFxQuality(
+                        com.hmc.zenkai.client.fx.EffectsQuality.valueOf(str(op, "quality", "full").toUpperCase(Locale.ROOT)));
+                if (op.has("bloom_style")) com.hmc.zenkai.config.ClientConfig.setFxBloomStyle(
+                        com.hmc.zenkai.client.fx.BloomStyle.valueOf(str(op, "bloom_style", "classic").toUpperCase(Locale.ROOT)));
+                if (op.has("chromatic")) com.hmc.zenkai.client.fx.PostFx.chromatic(1f, op.get("chromatic").getAsDouble());
+                // P4.6/P4.7 (2026-11-27): {"flashes":"soft"}, {"shockwave":6} (onda a 6 bloques delante de la cámara, radio 4),
+                // {"impact_frame":"black_flash","hold":1.0} (fotograma sostenido 1 s para poder fotografiarlo) y
+                // {"black_flash":3} (Black Flash completo a 3 bloques delante).
+                if (op.has("flashes")) com.hmc.zenkai.config.ClientConfig.setFxImpactFlashes(
+                        com.hmc.zenkai.client.fx.ImpactFlashes.valueOf(str(op, "flashes", "intense").toUpperCase(Locale.ROOT)));
+                net.minecraft.world.phys.Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
+                net.minecraft.world.phys.Vec3 look = new net.minecraft.world.phys.Vec3(mc.gameRenderer.getMainCamera().getLookVector());
+                if (op.has("shockwave")) com.hmc.zenkai.client.fx.PostFx.shockwave(
+                        camPos.add(look.scale(op.get("shockwave").getAsDouble())), 4f);
+                if (op.has("impact_frame")) {
+                    int style = "black_flash".equalsIgnoreCase(str(op, "impact_frame", "normal"))
+                            ? com.hmc.zenkai.client.fx.PostFx.STYLE_BLACK_FLASH : com.hmc.zenkai.client.fx.PostFx.STYLE_NORMAL;
+                    com.hmc.zenkai.client.fx.PostFx.debugImpactFrame(style, op.has("hold") ? op.get("hold").getAsDouble() : 0.1);
+                }
+                if (op.has("black_flash")) {
+                    net.minecraft.world.phys.Vec3 at = camPos.add(look.scale(op.get("black_flash").getAsDouble()));
+                    com.hmc.zenkai.client.fx.ImpactFxClient.handle(new com.hmc.zenkai.feature.combat.ImpactFxPacket(at.x, at.y, at.z,
+                            2f, (byte) 0,
+                            com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_BLACK_FLASH, (float) look.x, (float) look.y, (float) look.z));
+                }
+                r.addProperty("flashes", com.hmc.zenkai.config.ClientConfig.fxImpactFlashes().name());
+                r.addProperty("quality", com.hmc.zenkai.config.ClientConfig.fxQuality().name());
+                r.addProperty("bloom_style", com.hmc.zenkai.config.ClientConfig.fxBloomStyle().name());
+                yield CompletableFuture.completedFuture(r);
+            }
+            case "vfx_scene" -> vfxScene(mc, name, op);
+            case "gpu_profile" -> gpuProfile(mc, name, op);
             case "quit" -> {
                 quitAfterResponse = true;
                 yield CompletableFuture.completedFuture(ok(name));
@@ -554,7 +593,108 @@ public final class DevBridge {
         return f;
     }
 
-    private static void setRotation(Minecraft mc, float yaw, float pitch) {
+    /**
+     * Escenario fijo del banco de VFX ({@link VfxBenchScene}, P4.0): {@code {"op":"vfx_scene","preset":"p40"}} lo monta;
+     * {@code {"op":"vfx_scene","preset":"clear"}} lo quita y devuelve VSync, tope de FPS y cámara.
+     */
+    private static CompletableFuture<JsonObject> vfxScene(Minecraft mc, String name, JsonObject op) {
+        String preset = str(op, "preset", "p40");
+        if (preset.equals("clear")) {
+            VfxBenchScene.clear(mc);
+            return CompletableFuture.completedFuture(ok(name));
+        }
+        if (preset.equals("p49") || preset.equals("p49_legacy")) return smokeScene(mc, name, op, preset.endsWith("legacy"));
+        if (!preset.equals("p40")) return CompletableFuture.completedFuture(fail(name, "preset desconocido: " + preset));
+        if (mc.getSingleplayerServer() == null || mc.player == null) {
+            return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
+        }
+        VfxBenchScene.clear(mc);
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        // Tras el tp y la hora: el servidor manda la hora una vez por segundo y el cliente recibe el tp un tick después.
+        VfxBenchScene.prepareServer(mc).whenComplete((feet, ex) -> mc.execute(() -> {
+            if (ex != null) { f.complete(fail(name, String.valueOf(ex))); return; }
+            later(30, () -> VfxBenchScene.populate(mc, feet).whenComplete((r, ex2) -> mc.execute(() -> {
+                if (ex2 != null) { f.complete(fail(name, String.valueOf(ex2))); return; }
+                // Que las técnicas lleguen al cliente, la bola de carga llegue a tope (crece unos segundos: las
+                // primeras capturas de antes/después salían con tamaños distintos) y las auras entren en régimen.
+                until(() -> VfxBenchScene.chargeReady(mc), 1200, () -> later(40, () -> {
+                    JsonObject res = ok(name);
+                    res.add("scene", r);
+                    f.complete(res);
+                }), () -> f.complete(fail(name, "la bola de carga no llegó a tope")));
+            })));
+        }));
+        return f;
+    }
+
+    /**
+     * Escenario del humo (P4.9): el MISMO entorno fijo que {@code p40} (hora, cámara, sin VSync ni tope de FPS) pero solo con
+     * {@code count} nubes (200 por defecto) mantenidas vivas a 8 bloques: {@code p49} con el humo propio, {@code p49_legacy}
+     * con partículas vainilla ({@code aura_dust}), el «antes».
+     */
+    private static CompletableFuture<JsonObject> smokeScene(Minecraft mc, String name, JsonObject op, boolean legacy) {
+        if (mc.getSingleplayerServer() == null || mc.player == null) {
+            return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
+        }
+        int count = op.has("count") ? op.get("count").getAsInt() : 200;
+        VfxBenchScene.clear(mc);
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        VfxBenchScene.prepareServer(mc).whenComplete((feet, ex) -> mc.execute(() -> {
+            if (ex != null) { f.complete(fail(name, String.valueOf(ex))); return; }
+            later(30, () -> {
+                VfxBenchScene.populateSmoke(mc, feet, count, legacy);
+                // Que el conjunto llegue a régimen (las vainilla viven 40-60 ticks).
+                later(100, () -> {
+                    JsonObject res = ok(name);
+                    res.addProperty("smoke_alive", com.hmc.zenkai.client.fx.KiSmoke.alive());
+                    res.addProperty("particles", mc.particleEngine.countParticles());
+                    f.complete(res);
+                });
+            });
+        }));
+        return f;
+    }
+
+    /**
+     * Medición por etapa ({@link com.hmc.zenkai.client.fx.GpuProfiler}, P4.0):
+     * {@code {"op":"gpu_profile","warmup":60,"frames":600,"label":"antes_p40","gpu":true}}. Devuelve la tabla y la guarda en
+     * {@code run/zenkai_bridge/bench/<label>.json}. {@code gpu:false} mide solo tiempos de CPU (coste del propio contador).
+     * El plazo va en frames, no en ticks: con muchos frames, subir {@code timeout_ticks}.
+     */
+    private static CompletableFuture<JsonObject> gpuProfile(Minecraft mc, String name, JsonObject op) {
+        int warmup = op.has("warmup") ? op.get("warmup").getAsInt() : 60;
+        int frames = op.has("frames") ? op.get("frames").getAsInt() : 600;
+        boolean gpu = !op.has("gpu") || op.get("gpu").getAsBoolean();
+        String label = str(op, "label", "bench_" + tick).replaceAll("[^A-Za-z0-9_-]", "_");
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        com.hmc.zenkai.client.fx.GpuProfiler.measure(warmup, frames, gpu, data -> {
+            JsonObject ctx = new JsonObject();
+            ctx.addProperty("label", label);
+            ctx.addProperty("time", java.time.LocalDateTime.now().toString());
+            ctx.addProperty("window", mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight());
+            ctx.addProperty("graphics", mc.options.graphicsMode().get().name());
+            ctx.addProperty("render_distance", mc.options.renderDistance().get());
+            ctx.addProperty("shaderpack", com.hmc.zenkai.compat.IrisCompat.shaderPackActive());
+            ctx.addProperty("ki_bloom", com.hmc.zenkai.config.ClientConfig.kiBloomEnabled());
+            ctx.addProperty("aura_bloom", com.hmc.zenkai.config.ClientConfig.auraBloomEnabled());
+            ctx.addProperty("gl_renderer", com.mojang.blaze3d.platform.GlUtil.getRenderer());
+            data.add("context", ctx);
+            JsonObject r = ok(name);
+            try {
+                Path out = dir(mc, "bench").resolve(label + ".json");
+                writeAtomic(out, GSON.toJson(data));
+                r.addProperty("path", out.toAbsolutePath().normalize().toString());
+            } catch (IOException ex) {
+                r.addProperty("write_error", ex.toString());
+            }
+            Zenkai.LOGGER.info("[Zenkai] Banco de VFX {}: {}", label, com.hmc.zenkai.client.fx.GpuProfiler.brief(data));
+            r.add("result", data);
+            f.complete(r);
+        });
+        return f;
+    }
+
+    static void setRotation(Minecraft mc, float yaw, float pitch) {
         var p = mc.player;
         p.setYRot(yaw); p.yRotO = yaw; p.yHeadRot = yaw; p.yHeadRotO = yaw; p.yBodyRot = yaw; p.yBodyRotO = yaw;
         p.setXRot(pitch); p.xRotO = pitch;
@@ -736,6 +876,7 @@ public final class DevBridge {
         s.addProperty("fps", mc.getFps());
         s.addProperty("camera", mc.options.getCameraType().name().toLowerCase(Locale.ROOT));
         s.addProperty("hide_gui", mc.options.hideGui);
+        s.addProperty("gpu_profiler_armed", com.hmc.zenkai.client.fx.GpuProfiler.armed());
         if (mc.player != null && mc.level != null) {
             s.addProperty("dimension", mc.level.dimension().location().toString());
             JsonArray pos = new JsonArray();

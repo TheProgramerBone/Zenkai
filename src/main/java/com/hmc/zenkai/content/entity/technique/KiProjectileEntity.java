@@ -637,6 +637,15 @@ public class KiProjectileEntity extends Projectile {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(sl, null, center.x, center.y, center.z,
                     Math.max(96.0, radius * 6.0),
                     new com.hmc.zenkai.feature.technique.KiExplosionFxPacket(center.x, center.y, center.z, (float) radius, rgb()));
+        } else if (radius >= com.hmc.zenkai.feature.combat.ImpactFx.SHOCK_MIN_RADIUS) {
+            // Ki grande (P4.6): onda de choque para los de alrededor. SIN fotograma de impacto (decisión del usuario, 2026-11-27:
+            // el fotograma queda solo para el HEAVY_BLOW cargado al máximo; en el ki sobraba).
+            // EXPLOSION no pasa por aquí: su onda la lanza el cliente al recibir KiExplosionFxPacket.
+            Entity ownerEntity = getOwner();
+            Vec3 dir = ownerEntity != null && ownerEntity != directHit && center.distanceToSqr(ownerEntity.position()) > 1.0e-4
+                    ? center.subtract(ownerEntity.position()).normalize() : Vec3.ZERO;
+            com.hmc.zenkai.feature.combat.ImpactFx.send(sl, center, (float) radius,
+                    com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_NORMAL, true, false, ownerEntity, directHit, dir);
         }
         float flashScale = Math.min(4.5f, 1.0f + (float) radius * 0.18f);
         sl.sendParticles(ModParticles.impact(rgb(), flashScale),
