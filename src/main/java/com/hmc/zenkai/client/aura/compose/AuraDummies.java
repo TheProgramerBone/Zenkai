@@ -45,6 +45,10 @@ public final class AuraDummies {
 
     private static final List<Dummy> LIST = new ArrayList<>();
 
+    /** {@code /zenkaiaura dummies idle on}: los muñecos siguen en su forma pero SIN cargar ki (sin cuerpo de aura): queda solo el
+     *  contorno de silueta de las formas que lo llevan siempre (Legendarios). Para comparar el contorno en capturas (P4.10). */
+    public static boolean idle;
+
     /** Presets por nombre; cualquier otro texto se toma como id de forma ({@code ssj2}, {@code zenkai:ssj_god}...). */
     public static final Map<String, List<String>> PRESETS = Map.of(
             "legendary", List.of("ikari", "ssj_green", "ssj_green_max", "human_legendary", "namek_legendary",
@@ -56,6 +60,11 @@ public final class AuraDummies {
 
     /** @return nº de muñecos creados, o -1 si no hay mundo. Los inexistentes se anotan en {@code unknown}. */
     public static int spawn(List<String> tokens, List<String> unknown) {
+        return spawn(tokens, unknown, DIST);
+    }
+
+    /** Igual, con la fila a {@code dist} bloques del jugador (banco de VFX, P4.10: contornos a 5, 20 y 40 bloques). */
+    public static int spawn(List<String> tokens, List<String> unknown, double dist) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || mc.player == null) return -1;
@@ -80,7 +89,7 @@ public final class AuraDummies {
             int row = i / PER_ROW, col = i % PER_ROW;
             int inRow = Math.min(PER_ROW, forms.size() - row * PER_ROW);
             double lateral = (col - (inRow - 1) / 2.0) * SPACING;
-            Vec3 pos = origin.add(fwd.scale(DIST + row * ROW_GAP)).add(right.scale(lateral));
+            Vec3 pos = origin.add(fwd.scale(dist + row * ROW_GAP)).add(right.scale(lateral));
             ResourceLocation form = forms.get(i);
             UUID uuid = UUID.nameUUIDFromBytes(("zenkai_aura_dummy_" + i).getBytes());
             RemotePlayer rp = new RemotePlayer(level, new GameProfile(uuid, "Dummy " + form.getPath()));
@@ -102,7 +111,7 @@ public final class AuraDummies {
             Race race = def != null && !def.races().isEmpty() ? def.races().iterator().next() : Race.HUMAN;
             var stats = rp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
             if (stats.getRace() != race) stats.setRace(race);
-            stats.setChargingKi(true);
+            stats.setChargingKi(!idle);
             rp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).setFormId(form);
             // Escala del cuerpo de la forma (Oozaru x3...): el aura se dibuja a la escala real del jugador.
             var scale = rp.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);

@@ -1,0 +1,22 @@
+{
+  "_comment": "Súper Oozaru (GT): la llama dorada de ssj tal cual (variante por forma, AuraVariants) + brasas y ceniza: su transformación dorada sale entre llamas. Antes usaba el estilo ssj y no podía llevar brasas sin dárselas al SSJ1.",
+  "family": "flame",
+  "body": {
+    "streak": 1.35,
+    "peaks": 1.1
+  },
+  "silhouette": {
+    "outline": false,
+    "heat": 0.45,
+    "embers": {
+      "color": "#FFC24A",
+      "rate": 10,
+      "ash": 0.4,
+      "size": 0.08,
+      "rise": 1.4,
+      "life": 1.8,
+      "spread": 0.3,
+      "burst": 50
+    }
+  }
+}

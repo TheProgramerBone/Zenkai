@@ -73,7 +73,15 @@ public final class KiVfxTuning {
         FX_SMOKE_SOFT("fx.smoke_soft", 0.8f, false, "humo/polvo: bloques de fundido contra la geometría (0 = corte duro)"),
         FX_SMOKE_TEXEL("fx.smoke_texel", 0.125f, false, "humo/polvo: lado de cada píxel en bloques (0,125 = dos texels de bloque)"),
         FX_SMOKE_EDGE("fx.smoke_edge", 0.6f, false, "humo/polvo: brillo del borde (1 = sin borde oscuro)"),
-        FX_SMOKE_TINT("fx.smoke_tint", 1f, false, "humo/polvo: fuerza del tinte de la luz del ki cercano");
+        FX_SMOKE_TINT("fx.smoke_tint", 1f, false, "humo/polvo: fuerza del tinte de la luz del ki cercano"),
+        // Aura (P4.10, 2026-11-27): contorno de silueta compartido, calor pegado al cuerpo, brasas y luz en el suelo.
+        FX_OUTLINE_FAR_START("fx.outline_far_start", 20f, false, "contorno de silueta: bloques desde los que se funde (con fx.aura_outline_lod)"),
+        FX_OUTLINE_FAR_END("fx.outline_far_end", 24f, false, "contorno de silueta: bloques desde los que no se dibuja ni se captura"),
+        FX_AURA_HEAT("fx.aura_heat", 1f, false, "calor pegado a la silueta del aura: fuerza del temblor (0 = nada)"),
+        FX_EMBER_RATE("fx.ember_rate", 1f, false, "brasas y ceniza del aura: multiplicador de la tasa"),
+        FX_AURA_LIGHT_GROUND("fx.aura_light_ground", 1f, false, "luz del aura: refuerzo sobre el suelo al cargar pisándolo"),
+        DEV_SIL_FREEZE("dev.sil_freeze", -1f, false, "segundo fijo del reloj del contorno para capturas A/B (< 0 = reloj normal)"),
+        DEV_SIL_FIELD_DIV("dev.sil_field_div", 0f, false, "fuerza el divisor del campo de silueta (2, 3, 4; 0 = automático por FPS)");
 
         public final String key;
         public final float def;

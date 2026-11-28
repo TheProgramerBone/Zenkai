@@ -1,0 +1,16 @@
+{
+  "_comment": "Kaioken (P4.10): NO es un estilo de forma. SilhouetteFlameRenderer lo suma a la forma que tengas (calor y brasas rojas escalados por el nivel de Kaioken): el cuerpo se sobrecalienta. Ninguna forma usa este aura_type.",
+  "silhouette": {
+    "outline": false,
+    "heat": 0.55,
+    "embers": {
+      "color": "#FF4A2A",
+      "rate": 14,
+      "ash": 0.15,
+      "size": 0.08,
+      "rise": 2.0,
+      "life": 1.4,
+      "spread": 0.4
+    }
+  }
+}

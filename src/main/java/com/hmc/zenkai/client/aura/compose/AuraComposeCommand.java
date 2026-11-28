@@ -117,6 +117,9 @@ public final class AuraComposeCommand {
                                                 FloatArgumentType.getFloat(c, "cap"))))))
                 .then(Commands.literal("dummies")
                         .then(Commands.literal("clear").executes(c -> dummies(c.getSource(), null)))
+                        .then(Commands.literal("idle")
+                                .then(Commands.literal("on").executes(c -> dummiesIdle(c.getSource(), true)))
+                                .then(Commands.literal("off").executes(c -> dummiesIdle(c.getSource(), false))))
                         .then(Commands.argument("forms", StringArgumentType.greedyString())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                         java.util.stream.Stream.concat(AuraDummies.PRESETS.keySet().stream(),
@@ -258,6 +261,13 @@ public final class AuraComposeCommand {
         src.sendSuccess(() -> Component.literal("[Aura] " + n + " muñeco(s) cargando ki delante de ti"
                 + (unknown.isEmpty() ? "" : " (formas desconocidas: " + unknown + ")")), false);
         return n;
+    }
+
+    /** {@code /zenkaiaura dummies idle on|off}: muñecos sin cargar (solo el contorno de silueta), para capturas A/B. */
+    private static int dummiesIdle(CommandSourceStack src, boolean on) {
+        AuraDummies.idle = on;
+        src.sendSuccess(() -> Component.literal(on ? "[Aura] muñecos SIN cargar (solo el contorno)" : "[Aura] muñecos cargando ki"), false);
+        return 1;
     }
 
     private static int compare(CommandSourceStack src, @Nullable String t) {

@@ -447,6 +447,7 @@ public final class DevBridge {
                 yield CompletableFuture.completedFuture(r);
             }
             case "vfx_scene" -> vfxScene(mc, name, op);
+            case "self_form" -> selfForm(mc, name, str(op, "form", ""));
             case "gpu_profile" -> gpuProfile(mc, name, op);
             case "quit" -> {
                 quitAfterResponse = true;
@@ -594,6 +595,32 @@ public final class DevBridge {
     }
 
     /**
+     * {@code {"op":"self_form","form":"ikari"}} (P4.10): pone esa forma al jugador EN EL SERVIDOR y la sincroniza, sin la rueda
+     * ni la carga de transformación. Para probar el aura propia (contorno, brasas, calor) volando con teclas reales
+     * (operación {@code input}); la raza tiene que admitirla ({@code /zenkai race set}). {@code "form":""} = Base.
+     */
+    private static CompletableFuture<JsonObject> selfForm(Minecraft mc, String name, String form) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
+        net.minecraft.resources.ResourceLocation id = form.isEmpty() ? null
+                : form.contains(":") ? net.minecraft.resources.ResourceLocation.parse(form)
+                : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, form);
+        if (id != null && com.hmc.zenkai.feature.forms.FormRegistry.get(id) == null) {
+            return CompletableFuture.completedFuture(fail(name, "forma desconocida: " + form));
+        }
+        java.util.UUID uuid = mc.player.getUUID();
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        server.execute(() -> {
+            net.minecraft.server.level.ServerPlayer sp = server.getPlayerList().getPlayer(uuid);
+            if (sp == null) { f.complete(fail(name, "jugador no está en el servidor")); return; }
+            sp.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).setFormId(id);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, com.hmc.zenkai.feature.player.SyncPlayerFormPacket.from(sp));
+            f.complete(ok(name));
+        });
+        return f;
+    }
+
+    /**
      * Escenario fijo del banco de VFX ({@link VfxBenchScene}, P4.0): {@code {"op":"vfx_scene","preset":"p40"}} lo monta;
      * {@code {"op":"vfx_scene","preset":"clear"}} lo quita y devuelve VSync, tope de FPS y cámara.
      */
@@ -604,7 +631,10 @@ public final class DevBridge {
             return CompletableFuture.completedFuture(ok(name));
         }
         if (preset.equals("p49") || preset.equals("p49_legacy")) return smokeScene(mc, name, op, preset.endsWith("legacy"));
-        if (!preset.equals("p40")) return CompletableFuture.completedFuture(fail(name, "preset desconocido: " + preset));
+        boolean outlines = preset.equals("p410");
+        if (!preset.equals("p40") && !outlines) return CompletableFuture.completedFuture(fail(name, "preset desconocido: " + preset));
+        // p410 (P4.10): 6 muñecos con contorno de silueta a "dist" bloques (7 por defecto), sin técnicas.
+        double dist = op.has("dist") ? op.get("dist").getAsDouble() : 7.0;
         if (mc.getSingleplayerServer() == null || mc.player == null) {
             return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
         }
@@ -613,7 +643,7 @@ public final class DevBridge {
         // Tras el tp y la hora: el servidor manda la hora una vez por segundo y el cliente recibe el tp un tick después.
         VfxBenchScene.prepareServer(mc).whenComplete((feet, ex) -> mc.execute(() -> {
             if (ex != null) { f.complete(fail(name, String.valueOf(ex))); return; }
-            later(30, () -> VfxBenchScene.populate(mc, feet).whenComplete((r, ex2) -> mc.execute(() -> {
+            later(30, () -> VfxBenchScene.populate(mc, feet, outlines, dist).whenComplete((r, ex2) -> mc.execute(() -> {
                 if (ex2 != null) { f.complete(fail(name, String.valueOf(ex2))); return; }
                 // Que las técnicas lleguen al cliente, la bola de carga llegue a tope (crece unos segundos: las
                 // primeras capturas de antes/después salían con tamaños distintos) y las auras entren en régimen.

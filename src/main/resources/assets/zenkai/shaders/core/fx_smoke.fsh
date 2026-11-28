@@ -72,6 +72,10 @@ void main() {
     if (gap <= 0.0) discard;
     float soft = clamp(gap / SoftRange, 0.0, 1.0);
     soft *= clamp((viewDepth - 0.4) / 1.6, 0.0, 1.0);
+    // Brasas (P4.10): son puntos, no nubes que tocan el suelo. Con el fundido nacían pegadas al cuerpo del jugador (a menos de
+    // SoftRange de él) y se deshacían antes de verse (capturas del 2026-11-27: solo se veían las del Oozaru, más lejos de su
+    // cuerpo). Solo se apartan de la cámara.
+    if (kind > 1.5) soft = clamp((viewDepth - 0.4) / 1.6, 0.0, 1.0);
     thr += (1.0 - soft) * 0.55;
 
     if (dens < thr) discard;
@@ -81,5 +85,10 @@ void main() {
     // Opacidad en dos escalones (núcleo y orla), nunca un degradado continuo.
     float a = opacity * (dens - thr > 0.22 ? 1.0 : 0.7) * mix(0.55, 1.0, soft);
     vec3 col = litColor * rim;
+    // Brasas (P4.10): titilan a saltos (dos niveles, ~14 veces por segundo de su vida) y el centro va más claro, como un
+    // ascua; sin degradado.
+    if (kind > 1.5) {
+        col *= (hash(vec2(seed * 91.0, floor(age * 14.0))) > 0.45 ? 1.15 : 0.7) * (r < 0.45 ? 1.35 : 1.0);
+    }
     fragColor = vec4(col * a, a);
 }

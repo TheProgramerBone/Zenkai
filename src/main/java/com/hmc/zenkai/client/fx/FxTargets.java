@@ -112,6 +112,24 @@ public final class FxTargets {
         BufferUploader.drawWithShader(bb.buildOrThrow());
     }
 
+    /**
+     * Quad que cubre SOLO el rectángulo {@code u0,v0 → u1,v1} (0..1 de la pantalla, origen abajo a la izquierda, como UV0), con
+     * las UV iguales a su posición: un shader de pantalla completa da en ese trozo el mismo resultado que con
+     * {@link #fullscreenQuad} y no gasta nada fuera (P4.10: el contorno de silueta pasó de pantalla completa por jugador a su
+     * rectángulo). Sin estado de GL que restaurar, a diferencia del scissor.
+     */
+    public static void rectQuad(float u0, float v0, float u1, float v1) {
+        u0 = Math.max(0f, u0); v0 = Math.max(0f, v0); u1 = Math.min(1f, u1); v1 = Math.min(1f, v1);
+        if (u1 <= u0 || v1 <= v0) return;
+        float x0 = u0 * 2f - 1f, y0 = v0 * 2f - 1f, x1 = u1 * 2f - 1f, y1 = v1 * 2f - 1f;
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        bb.addVertex(x0, y0, 0f).setUv(u0, v0);
+        bb.addVertex(x1, y0, 0f).setUv(u1, v0);
+        bb.addVertex(x1, y1, 0f).setUv(u1, v1);
+        bb.addVertex(x0, y1, 0f).setUv(u0, v1);
+        BufferUploader.drawWithShader(bb.buildOrThrow());
+    }
+
     /** Copia el color del framebuffer enganchado a {@code dst} (mismo tamaño que el principal). */
     public static void copyColor(int fromFbo, TextureTarget dst, RenderTarget main) {
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fromFbo);

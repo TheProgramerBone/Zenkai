@@ -61,6 +61,15 @@ public final class KiLights {
         if (HEAT_SOURCES.size() < 32) HEAT_SOURCES.add(new double[]{at.x, at.y, at.z, radius});
     }
 
+    /**
+     * Solo la POSICIÓN de una fuente de calor (P4.10, calor pegado a la silueta): cuenta para el corte de cercanía de la
+     * refracción sin subir el calor global del glow (ese lo declaran el ki grande y las auras fuertes con {@link #heat}).
+     */
+    public static void heatSource(Vec3 at, float radius) {
+        if (IrisCompat.renderingShadowPass()) return;
+        if (HEAT_SOURCES.size() < 32) HEAT_SOURCES.add(new double[]{at.x, at.y, at.z, radius});
+    }
+
     /** Distancia de la cámara a la superficie de la fuente de calor más cercana (0 si la cámara está dentro). */
     public static float nearestHeatDistance(Vec3 cam) {
         double best = Double.MAX_VALUE;

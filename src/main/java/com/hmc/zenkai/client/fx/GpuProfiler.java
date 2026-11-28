@@ -52,6 +52,7 @@ public final class GpuProfiler {
         BLOOM_COMPOSITE("bloom_composite"),
         SIL_CAPTURE("sil_capture"),
         SIL_DEPTH_COPY("sil_depth_copy"),
+        SIL_FIELD("sil_field"),
         SIL_COMPOSE("sil_compose"),
         POST_FX("post_fx"),
         KI_LIGHTS("ki_lights"),

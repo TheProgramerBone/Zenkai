@@ -307,6 +307,34 @@ public final class ClientConfig {
                             + "and dashes leave a dust trail. Off = the old vanilla puffs",
                     true);
 
+    /** P4.10 (2026-11-27): el aire tiembla pegado a la silueta de las auras fuertes y de los contornos de humo. */
+    private static final ModConfigSpec.BooleanValue FX_AURA_HEAT =
+            defineBool("fx.aura_heat", "fx_aura_heat",
+                    "Aura heat: the air shimmers right around the body of strong auras and smoke outlines. Needs the "
+                            + "heat haze and the bloom",
+                    true);
+
+    /** P4.10: brasas y ceniza que suben de las auras de Beast, Legendario/Ikari, SSJ3/SSJ4 y Oozaru. */
+    private static final ModConfigSpec.BooleanValue FX_AURA_EMBERS =
+            defineBool("fx.aura_embers", "fx_aura_embers",
+                    "Aura embers: glowing embers and ash rise from Beast, Legendary/Ikari, SSJ3/SSJ4 and Oozaru auras. "
+                            + "Needs the pixel smoke",
+                    true);
+
+    /** P4.10: el aura tiñe el suelo bajo los pies (más al cargar pisándolo). */
+    private static final ModConfigSpec.BooleanValue FX_AURA_LIGHT =
+            defineBool("fx.aura_light", "fx_aura_light",
+                    "Aura light: auras cast their colour on the ground around the feet, stronger while charging on it. "
+                            + "Needs the ki lights",
+                    true);
+
+    /** P4.10: contorno de humo fundido a ~24 bloques y campo a menos resolución si bajan los FPS. */
+    private static final ModConfigSpec.BooleanValue FX_AURA_OUTLINE_LOD =
+            defineBool("fx.aura_outline_lod", "fx_aura_outline_lod",
+                    "Smoke outline saving: the silhouette smoke fades out beyond ~24 blocks and uses a lower resolution "
+                            + "when the frame rate drops. Off = up to 64 blocks at full quality",
+                    true);
+
     // ── Cara y cuerpo (2026-11-01) ──
     private static final ModConfigSpec.BooleanValue FACE_EXPRESSIONS =
             defineBool("face.expressions", "face_expressions",
@@ -637,6 +665,10 @@ public final class ClientConfig {
     public static boolean fxKiLights() { return FX_KI_LIGHTS.get(); }
     public static boolean fxDistortion() { return FX_DISTORTION.get(); }
     public static boolean fxSmoke() { return FX_SMOKE.get(); }
+    public static boolean fxAuraHeat() { return FX_AURA_HEAT.get(); }
+    public static boolean fxAuraEmbers() { return FX_AURA_EMBERS.get(); }
+    public static boolean fxAuraLight() { return FX_AURA_LIGHT.get(); }
+    public static boolean fxAuraOutlineLod() { return FX_AURA_OUTLINE_LOD.get(); }
     public static boolean kiFirstPersonAnimations() { return KI_FP_ANIMATIONS.get(); }
     public static boolean auraBloomEnabled() { return AURA_BLOOM_ENABLED.get(); }
     public static boolean faceExpressions() { return FACE_EXPRESSIONS.get(); }

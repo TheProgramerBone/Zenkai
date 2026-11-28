@@ -8,6 +8,7 @@
     "reach": 0.85,
     "speed": 0.7,
     "alpha": 0.95,
-    "while_charging": true
+    "while_charging": true,
+    "heat": 0.4
   }
 }

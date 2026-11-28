@@ -94,6 +94,12 @@ public final class KiVfxTuningCommand {
                             com.hmc.zenkai.client.fx.KiSmoke.holdLegacy(0, null);
                             return say(ctx, "Humo de prueba parado.");
                         })))
+                // /zkvfx embers [lento]: brasas y ceniza del aura (P4.10) en cámara lenta. Se ven sobre el aura propia en 3ª persona
+                // o sobre muñecos: /zenkaiaura dummies beast ssj3 ssj4 ikari oozaru.
+                .then(Commands.literal("embers")
+                        .executes(ctx -> embers(ctx, 6f))
+                        .then(Commands.argument("slow", FloatArgumentType.floatArg(1f, 20f))
+                                .executes(ctx -> embers(ctx, FloatArgumentType.getFloat(ctx, "slow")))))
                 .then(Commands.literal("list").executes(KiVfxTuningCommand::list))
                 .then(Commands.literal("dump").executes(KiVfxTuningCommand::dump))
                 .then(Commands.literal("reset")
@@ -215,6 +221,19 @@ public final class KiVfxTuningCommand {
         return say(ctx, String.format(Locale.ROOT, "Humo: radio %.0f a %.0f bloques%s (%d nubes vivas).", radius, distance,
                 slow > 1f ? String.format(Locale.ROOT, ", %.0f veces más lento", slow) : "",
                 com.hmc.zenkai.client.fx.KiSmoke.alive()));
+    }
+
+    /**
+     * {@code /zkvfx embers [lento]}: frena el reloj de los efectos (del que cuelga la simulación del humo y de las brasas) durante
+     * 4 s de efecto, para ver las brasas y la ceniza del aura (P4.10) subir. Muñecos con brasas:
+     * {@code /zenkaiaura dummies beast ssj3 ssj4 ikari oozaru}.
+     */
+    private static int embers(CommandContext<CommandSourceStack> ctx, float slow) {
+        if (!com.hmc.zenkai.client.fx.KiSmoke.enabled()) return fail(ctx, "El humo propio está apagado (opción «Humo y polvo» o calidad Apagada).");
+        if (!com.hmc.zenkai.config.ClientConfig.fxAuraEmbers()) return fail(ctx, "Las brasas del aura están apagadas (opción «Brasas del aura»).");
+        if (slow > 1f) com.hmc.zenkai.client.fx.PostFx.slowMotion(slow, 4.0);
+        return say(ctx, String.format(Locale.ROOT, "Brasas del aura: %.0f veces más lento durante 4 s de efecto (%d nubes vivas).",
+                slow, com.hmc.zenkai.client.fx.KiSmoke.alive()));
     }
 
     /** {@code /zkvfx smoke hold <n> [legacy]}: el banco de 200 partículas. Sin {@code legacy}, humo propio; con él, partículas vainilla. */

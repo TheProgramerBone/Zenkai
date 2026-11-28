@@ -25,8 +25,14 @@ public final class AuraVariants {
      * SSJ2/SSJ3 no la llevan (un Legendario no puede usarlas) y SSJ4 conserva su identidad roja.
      */
     public static String of(AbstractClientPlayer p, String auraType) {
-        if (!"ssj".equals(auraType)) return auraType;
         PlayerFormAttachment form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
+        FormDef active = form.auraDef();
+        // Variantes POR FORMA (P4.10, 2026-11-27): comparten el aura_type de otra forma (firma de poder y sonido) pero llevan su
+        // propio estilo: el Súper Oozaru la llama de ssj con brasas (su transformación dorada sale entre llamas, GT) y el SSJ
+        // Legendario al máximo el de legendary con el doble de brasas. Si falta el JSON, cae en su familia como cualquier tipo.
+        if (active != null && "ssj".equals(auraType) && FormIds.SUPER_OOZARU.equals(active.id())) return "super_oozaru";
+        if (active != null && "legendary".equals(auraType) && FormIds.SSJ_GREEN_MAX.equals(active.id())) return "legendary_max";
+        if (!"ssj".equals(auraType)) return auraType;
         if (!form.isLegendaryState()) return auraType;
         FormDef def = form.auraDef();
         return def != null && FormIds.SSJ1.equals(def.id()) ? auraType + LEGENDARY_SUFFIX : auraType;

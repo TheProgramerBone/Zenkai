@@ -125,6 +125,8 @@ final class TransformFx {
             }
         }
         for (AuraComponent c : components) c.onBurst(f, type.componentBurst);
+        // Ráfaga de brasas y ceniza (P4.10) en las formas violentas (silhouette.embers.burst), también en el aire.
+        com.hmc.zenkai.client.aura.silhouette.SilhouetteEmbers.burst(f.player, longSeq ? 0.6f : 1f);
     }
 
     /** Avanza la secuencia y deja en el frame los multiplicadores de tamaño y alfa. */
@@ -205,6 +207,7 @@ final class TransformFx {
                     Math.round(type.rocks * groundMul), type.levitate);
         }
         for (AuraComponent c : comps) c.onBurst(f, type.componentBurst * componentMul);
+        com.hmc.zenkai.client.aura.silhouette.SilhouetteEmbers.burst(f.player, 0.6f * componentMul);
     }
 
     // ── Secuencia larga: grietas de suelo y rayos finos (Rage Forms) ─────────────────────────────

@@ -1,4 +1,9 @@
 {
   "_comment": "Beast: llama abierta en V, alas laterales que laten, rayos pegados al cuerpo, rocas flotando (aura_9/aura_10).",
-  "family": "wild"
+  "family": "wild",
+  "silhouette": {
+    "outline": false,
+    "heat": 0.6,
+    "embers": { "color": "hot", "rate": 22, "ash": 0.35, "size": 0.09, "rise": 2.0, "life": 1.8, "spread": 0.6, "burst": 40 }
+  }
 }

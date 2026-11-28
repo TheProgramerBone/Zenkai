@@ -52,5 +52,10 @@
       "alpha": 0.55,
       "bloom": 0.0
     }
-  ]
+  ],
+  "silhouette": {
+    "outline": false,
+    "heat": 0.35,
+    "embers": { "color": "#F2F2F2", "rate": 8, "ash": 1.0, "ash_color": "#E6E6E6", "size": 0.1, "rise": 1.0, "life": 1.6, "spread": 0.2 }
+  }
 }

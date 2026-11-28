@@ -205,13 +205,15 @@ public final class KiVfxBloomPipeline {
         if (event.getStage() != want) return;
         // Humo y polvo (P4.9): en el mismo stage que el ki y ANTES de su cola (el ki es luz y va encima). Usa sus propias
         // matrices (no necesita la ModelView de abajo) y deja enganchado el framebuffer que encontró.
-        {
-            Minecraft mc0 = Minecraft.getInstance();
-            RenderTarget p0 = mc0.levelRenderer.getParticlesTarget();
-            RenderTarget w0 = (!iris && p0 != null) ? p0 : mc0.getMainRenderTarget();
-            com.hmc.zenkai.client.fx.KiSmoke.render(w0, event.getCamera(), event.getProjectionMatrix());
+        Minecraft mc0 = Minecraft.getInstance();
+        RenderTarget p0 = mc0.levelRenderer.getParticlesTarget();
+        RenderTarget w0 = (!iris && p0 != null) ? p0 : mc0.getMainRenderTarget();
+        com.hmc.zenkai.client.fx.KiSmoke.render(w0, event.getCamera(), event.getProjectionMatrix());
+        if (KiVfxFrameQueue.isEmpty()) {
+            // Brasas del aura (P4.10): son luz y van DESPUÉS de la cola (el aura translúcida las tapaba); sin cola, aquí mismo.
+            com.hmc.zenkai.client.fx.KiSmoke.renderEmbers(w0, event.getCamera(), event.getProjectionMatrix());
+            return;
         }
-        if (KiVfxFrameQueue.isEmpty()) return;
         frameCamera = event.getCamera();
         frameProjection = event.getProjectionMatrix();
 
@@ -234,6 +236,8 @@ public final class KiVfxBloomPipeline {
             RenderSystem.applyModelViewMatrix();
             try {
                 KiVfxFrameQueue.replay(false);
+                com.hmc.zenkai.client.fx.KiSmoke.renderEmbers(world, event.getCamera(), event.getProjectionMatrix());
+                world.bindWrite(true);
                 if (active() && blurShader != null && compositeShader != null) {
                     bloom(main);
                     world.bindWrite(true);
@@ -244,6 +248,8 @@ public final class KiVfxBloomPipeline {
             }
         } else {
             KiVfxFrameQueue.replay(false);
+            com.hmc.zenkai.client.fx.KiSmoke.renderEmbers(world, event.getCamera(), event.getProjectionMatrix());
+            world.bindWrite(true);
             if (active() && blurShader != null && compositeShader != null) {
                 bloom(main);
                 world.bindWrite(true);

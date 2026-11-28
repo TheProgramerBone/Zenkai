@@ -8,5 +8,9 @@
     "detail": 1.2
   },
   "ground": "aggressive",
-  "transform": "violent"
+  "transform": "violent",
+  "silhouette": {
+    "outline": false,
+    "heat": 0.25
+  }
 }

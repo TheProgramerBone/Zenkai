@@ -285,14 +285,33 @@ public final class AuraComposer {
             float k = Mth.clamp((f.powerF - 0.9f) / 1.1f, 0.25f, 1f);
             int rgb = ((int) (Mth.clamp(f.outer[0], 0f, 1f) * 255) << 16) | ((int) (Mth.clamp(f.outer[1], 0f, 1f) * 255) << 8)
                     | (int) (Mth.clamp(f.outer[2], 0f, 1f) * 255);
-            com.hmc.zenkai.client.fx.KiLights.add(new Vec3(f.x, f.y + p.getBbHeight() * 0.5, f.z), rgb,
-                    Mth.clamp(4f + 3f * (f.powerF - 1f), 3f, 12f), rt.ramp * k * 0.9f * f.idleBody);
+            float lightRadius = Mth.clamp(4f + 3f * (f.powerF - 1f), 3f, 12f);
+            float lightK = rt.ramp * k * 0.9f * f.idleBody;
+            Vec3 chest = new Vec3(f.x, f.y + p.getBbHeight() * 0.5, f.z);
+            if (com.hmc.zenkai.config.ClientConfig.fxAuraLight()) {
+                // P4.10 c: cápsula desde el SUELO bajo los pies hasta el pecho (misma fuente, no compite más por las cuatro
+                // plazas de KiLights): el suelo alrededor se tiñe aunque se vuele bajo. Al cargar pisándolo, más fuerte y algo más
+                // ancha; y un latido suave por jugador, lento para no marear (memoria: efectos de pantalla sin marear).
+                var ground = mc.level == null ? null
+                        : com.hmc.zenkai.client.aura.AuraChargeGroundFx.findGround(mc.level, p, f.x, f.y, f.z);
+                Vec3 base = ground != null ? new Vec3(f.x, ground.surfaceY() + 0.15, f.z) : new Vec3(f.x, f.y + 0.1, f.z);
+                boolean onGround = ground != null && ground.height() < 0.3 && charging;
+                float boost = onGround ? 1f + 0.45f * com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxTuning.get(
+                        com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxTuning.Param.FX_AURA_LIGHT_GROUND,
+                        (com.hmc.zenkai.feature.technique.KiTechniqueType) null) : 1f;
+                float pulse = 1f + 0.06f * Mth.sin(seconds * 5.5f + p.getId() * 1.7f);
+                com.hmc.zenkai.client.fx.KiLights.add(base, chest, rgb, lightRadius + (onGround ? 1f : 0f), lightK * boost * pulse);
+            } else {
+                com.hmc.zenkai.client.fx.KiLights.add(chest, rgb, lightRadius, lightK);
+            }
             // Calor (P4.5) de las auras de formas altas (SSJ3, divinas, beast): desde fx.heat_aura_power, pleno 0,8 más arriba.
             float from = com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxTuning.get(
                     com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxTuning.Param.FX_HEAT_AURA_POWER,
                     (com.hmc.zenkai.feature.technique.KiTechniqueType) null);
-            com.hmc.zenkai.client.fx.KiLights.heat((f.powerF - from) / 0.8f * rt.ramp,
-                    new Vec3(f.x, f.y + p.getBbHeight() * 0.5, f.z), 1.2f);
+            float auraHeat = (f.powerF - from) / 0.8f * rt.ramp;
+            com.hmc.zenkai.client.fx.KiLights.heat(auraHeat, chest, 1.2f);
+            // P4.10 a: el mismo calor, pegado a la silueta (lo aplica la captura del frame siguiente).
+            com.hmc.zenkai.client.aura.silhouette.SilhouetteFlameRenderer.declareAuraHeat(p.getId(), auraHeat);
         }
 
         // ── Componentes: simulan siempre (lo vivo termina su vida aunque el aura se apague),

@@ -10,6 +10,8 @@ uniform sampler2D Sampler0;    // copia de la escena
 uniform sampler2D GlowSampler; // glow difuminado (resolución reducida, filtro lineal)
 uniform sampler2D MaskSampler; // kiScene sin difuminar
 uniform sampler2D DepthSampler; // depth principal
+uniform sampler2D SilSampler;   // campo del contorno de silueta (P4.10): R = cobertura del cuerpo cercano, A = calor de esa ranura
+uniform float SilStrength;      // 0 = sin calor pegado a la silueta
 uniform mat4 InvViewProj;
 uniform float NearCut;          // distancia (bloques) de la cámara a la fuente de calor más cercana
 uniform vec2 GlowTexel;
@@ -45,6 +47,15 @@ void main() {
     vec2 n = vec2(sin(q.y * 95.0 - Time * 9.0 + sin(q.x * 37.0 + Time * 2.3) * 1.7),
                   cos(q.x * 83.0 + Time * 5.0 + sin(q.y * 41.0 - Time * 3.1) * 1.5));
     vec2 off = (grad * 0.5 + n * 0.5 * inside) * Strength * MaxOffset;
+    // Calor pegado a la silueta (P4.10): una franja de aire que tiembla JUSTO fuera del cuerpo (cobertura baja del campo del
+    // contorno), nunca encima del cuerpo (cobertura alta). El ruido es el mismo de arriba con la fase corrida, y empuja un poco
+    // hacia arriba: el aire caliente sube.
+    if (SilStrength > 0.0) {
+        vec4 sil = texture(SilSampler, texCoord);
+        float ring = smoothstep(0.01, 0.12, sil.r) * (1.0 - smoothstep(0.32, 0.55, sil.r)) * sil.a;
+        vec2 n2 = vec2(n.y, n.x) * vec2(1.0, 0.6) + vec2(0.0, 0.35);
+        off += n2 * ring * SilStrength * MaxOffset;
+    }
     float len = length(off);
     if (len > MaxOffset) off *= MaxOffset / len;
     off *= 1.0 - clamp(texture(MaskSampler, texCoord).a * 2.0, 0.0, 1.0);

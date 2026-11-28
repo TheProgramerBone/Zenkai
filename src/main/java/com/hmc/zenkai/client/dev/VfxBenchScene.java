@@ -44,6 +44,12 @@ public final class VfxBenchScene {
 
     /** Una forma por familia de aura (flame, electric_flame, divine_flame, divine_radiance, wild, dark_dense). */
     static final List<String> FORMS = List.of("ssj1", "ssj3", "ssj_god", "ssj_blue", "beast", "ultra_ego");
+    /**
+     * Escenario {@code p410} (P4.10): 6 muñecos CON contorno de silueta (p40 solo lleva dos: ssj3 y ssj_god), sin técnicas ni
+     * carga, a la distancia que se pida (5, 20, 40). Mide el coste del contorno con N jugadores, que es lo que se optimiza.
+     */
+    static final List<String> OUTLINE_FORMS = List.of("ikari", "ssj_green", "human_legendary", "namek_legendary",
+            "arcosian_legendary", "majin_legendary");
     static final KiTechniqueType[] TECHNIQUES = {
             KiTechniqueType.SPIRIT_BOMB, KiTechniqueType.DEATH_BALL, KiTechniqueType.FINAL_FLASH, KiTechniqueType.KAMEHAMEHA};
     static final KiTechniqueType CHARGE = KiTechniqueType.SUPERNOVA;
@@ -89,6 +95,11 @@ public final class VfxBenchScene {
 
     /** Paso 2 (cliente + servidor): cámara, límites de FPS, muñecos, técnicas congeladas y la bola de carga. */
     static CompletableFuture<JsonObject> populate(Minecraft mc, Vec3 feet) {
+        return populate(mc, feet, false, 7.0);
+    }
+
+    /** @param outlines escenario {@code p410}: muñecos con contorno a {@code dist} bloques, sin técnicas ni carga. */
+    static CompletableFuture<JsonObject> populate(Minecraft mc, Vec3 feet, boolean outlines, double dist) {
         if (mc.player == null) return CompletableFuture.failedFuture(new IllegalStateException("sin jugador"));
         // Sin VSync ni tope de FPS: el tiempo de frame tiene que reflejar el trabajo, no la espera del monitor.
         if (savedFps == null) savedFps = mc.options.framerateLimit().get();
@@ -103,7 +114,14 @@ public final class VfxBenchScene {
         DevBridge.setRotation(mc, YAW, PITCH);
 
         List<String> unknown = new ArrayList<>();
-        int dummies = AuraDummies.spawn(FORMS, unknown);
+        int dummies = outlines ? AuraDummies.spawn(OUTLINE_FORMS, unknown, dist) : AuraDummies.spawn(FORMS, unknown);
+        if (outlines) {
+            JsonObject r = new JsonObject();
+            r.addProperty("dummies", dummies);
+            r.addProperty("unknown_forms", String.join(",", unknown));
+            r.addProperty("dist", dist);
+            return CompletableFuture.completedFuture(r);
+        }
         List<RemotePlayer> players = AuraDummies.players();
         if (!players.isEmpty()) {
             RemotePlayer first = players.get(0);

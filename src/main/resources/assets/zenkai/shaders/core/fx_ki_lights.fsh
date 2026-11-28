@@ -29,8 +29,12 @@ vec3 light(vec3 p, vec3 n, vec4 A, vec4 B, vec4 C) {
     if (d >= A.w) return vec3(0.0);
     float att = 1.0 - d / A.w;
     att *= att;
-    // Lambert con un margen pequeño: a menos de medio bloque de la fuente se ilumina igual (dentro de la bola/aura).
-    float lam = d < 0.5 ? 1.0 : clamp((dot(n, L / d) + 0.15) / 1.15, 0.0, 1.0);
+    // Lambert con un margen pequeño; muy cerca de la fuente (dentro de la bola/aura) se ilumina casi igual mire donde mire.
+    // Fundido CONTINUO, nunca un corte en d = 0,5: desde P4.10 la luz del aura es una cápsula suelo→pecho que atraviesa el cuerpo
+    // del propio jugador, y el corte duro dibujaba sobre él un cilindro claro de radio 0,5 con la tapa redonda en el pecho
+    // (capturas del usuario, 2026-11-27).
+    float lambert = clamp((dot(n, L / max(d, 1e-4)) + 0.15) / 1.15, 0.0, 1.0);
+    float lam = mix(1.0, lambert, smoothstep(0.0, 0.6, d));
     return C.rgb * (B.w * att * lam);
 }
 

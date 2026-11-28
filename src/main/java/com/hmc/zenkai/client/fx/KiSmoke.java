@@ -93,6 +93,9 @@ public final class KiSmoke {
     private static final float[] SEED = new float[CAP_MAX], ROLL = new float[CAP_MAX];
     private static final float[] DRAG = new float[CAP_MAX], BUOY = new float[CAP_MAX];
     private static final byte[] KIND = new byte[CAP_MAX];
+    /** Se dibuja DESPUÉS de la cola de ki ({@link #renderEmbers}): las brasas y la ceniza del aura, que nacen dentro del aura
+     *  translúcida y quedarían tapadas por ella (P4.10). */
+    private static final boolean[] LATE = new boolean[CAP_MAX];
     private static final float[] BLOCK_L = new float[CAP_MAX], SKY_L = new float[CAP_MAX];
     private static int count;
     private static int frameNo;
@@ -195,6 +198,12 @@ public final class KiSmoke {
      */
     public static boolean spawn(int kind, Vec3 pos, Vec3 vel, float size, float grow, float life, int rgb, float alpha,
                                 float drag, float buoy) {
+        return spawn(kind, pos, vel, size, grow, life, rgb, alpha, drag, buoy, kind == EMBER);
+    }
+
+    /** Igual, eligiendo si se dibuja después de la cola de ki ({@code late}: ceniza del aura, P4.10). Las brasas siempre. */
+    public static boolean spawn(int kind, Vec3 pos, Vec3 vel, float size, float grow, float life, int rgb, float alpha,
+                                float drag, float buoy, boolean late) {
         if (!enabled() || count >= cap()) return false;
         int i = count++;
         X[i] = pos.x; Y[i] = pos.y; Z[i] = pos.z;
@@ -210,6 +219,7 @@ public final class KiSmoke {
         DRAG[i] = drag;
         BUOY[i] = buoy;
         KIND[i] = (byte) kind;
+        LATE[i] = late || kind == EMBER;
         sampleLight(i);
         return true;
     }
@@ -438,7 +448,7 @@ public final class KiSmoke {
         AGE[i] = AGE[last]; LIFE[i] = LIFE[last]; SIZE[i] = SIZE[last]; GROW[i] = GROW[last];
         R[i] = R[last]; G[i] = G[last]; B[i] = B[last]; A[i] = A[last];
         SEED[i] = SEED[last]; ROLL[i] = ROLL[last]; DRAG[i] = DRAG[last]; BUOY[i] = BUOY[last];
-        KIND[i] = KIND[last]; BLOCK_L[i] = BLOCK_L[last]; SKY_L[i] = SKY_L[last];
+        KIND[i] = KIND[last]; LATE[i] = LATE[last]; BLOCK_L[i] = BLOCK_L[last]; SKY_L[i] = SKY_L[last];
     }
 
     private static void sampleLight(int i) {
@@ -460,10 +470,28 @@ public final class KiSmoke {
         double clock = PostFx.clock();
         double dt = lastClock < 0 || clock < lastClock ? 0.0 : Math.min(0.25, clock - lastClock);
         lastClock = clock;
+        depthThisPass = 0;
         if (IrisCompat.renderingShadowPass()) return;
         if (!enabled()) { count = 0; return; }
         update(dt);
-        if (count == 0) return;
+        draw(world, camera, projection, false);
+    }
+
+    /**
+     * Brasas del aura (P4.10), DESPUÉS de la cola de ki: el aura es translúcida y se dibuja tras el humo, así que tapaba las
+     * brasas que nacen dentro de ella igual que tapa al propio jugador (capturas del 2026-11-27: solo se veían las del Oozaru,
+     * cuya aura es transparente junto al cuerpo). Una brasa es luz, como el ki: va encima. Sin simular otra vez (ya lo hizo
+     * {@link #render} este frame).
+     */
+    public static void renderEmbers(RenderTarget world, Camera camera, Matrix4f projection) {
+        if (IrisCompat.renderingShadowPass() || !enabled() || count == 0) return;
+        draw(world, camera, projection, true);
+    }
+
+    /** Depth copiado en la pasada de humo de este frame (0 = aún no): la de brasas lo reutiliza. */
+    private static int depthThisPass;
+
+    private static void draw(RenderTarget world, Camera camera, Matrix4f projection, boolean embers) {
         ShaderInstance sh = shader;
         if (sh == null) return;
 
@@ -471,10 +499,11 @@ public final class KiSmoke {
         Minecraft mc = Minecraft.getInstance();
         RenderTarget main = mc.getMainRenderTarget();
         Vec3 cam = camera.getPosition();
-        int n = fillInstances(cam);
+        int n = fillInstances(cam, embers);
         int prevFbo = FxTargets.boundFramebuffer();
         if (n > 0 && ensureVao(sh)) {
-            int depthTex = depthTexture(world, main);
+            int depthTex = depthThisPass != 0 ? depthThisPass : depthTexture(world, main);
+            depthThisPass = depthTex;
             world.bindWrite(true);
             List<KiLights.Light> lights = ClientConfig.fxKiLights() ? KiLights.pick(cam, PostFx.clock()) : List.of();
             for (int k = 0; k < KiLights.MAX; k++) {
@@ -527,14 +556,15 @@ public final class KiSmoke {
         GpuProfiler.end(GpuProfiler.Stage.SMOKE);
     }
 
-    /** Ordena de lejos a cerca y escribe las instancias en {@link #upload}. @return cuántas. */
-    private static int fillInstances(Vec3 cam) {
-        int n = count;
-        for (int i = 0; i < n; i++) {
+    /** Ordena de lejos a cerca y escribe las instancias en {@link #upload}: solo brasas o solo lo demás. @return cuántas. */
+    private static int fillInstances(Vec3 cam, boolean embers) {
+        int n = 0;
+        for (int i = 0; i < count; i++) {
+            if (LATE[i] != embers) continue;
             double dx = X[i] - cam.x, dy = Y[i] - cam.y, dz = Z[i] - cam.z;
             float d2 = (float) (dx * dx + dy * dy + dz * dz);
             // Distancia positiva: sus bits de float ordenan igual que el número. Índice en la parte baja.
-            ORDER[i] = ((long) Float.floatToRawIntBits(d2) << 32) | i;
+            ORDER[n++] = ((long) Float.floatToRawIntBits(d2) << 32) | i;
         }
         Arrays.sort(ORDER, 0, n);
         if (upload == null) upload = MemoryUtil.memAllocFloat(CAP_MAX * STRIDE);

@@ -459,7 +459,13 @@ public final class PostFx {
         if (IrisCompat.renderingShadowPass()) return;
         float heat = KiLights.heatThisFrame(clock);
         float strength = heat * tune(KiVfxTuning.Param.FX_HEAT_STRENGTH);
-        if (strength <= 0.01f) return;
+        // Calor pegado a la silueta (P4.10 a): el campo compartido del contorno (A = calor de cada ranura). Va aunque el ki no
+        // caliente nada (un Legendario cargando sin técnica grande).
+        int silField = com.hmc.zenkai.client.aura.silhouette.SilhouetteFlameRenderer.heatFieldTexture();
+        float silStrength = silField == 0 ? 0f
+                : com.hmc.zenkai.client.aura.silhouette.SilhouetteFlameRenderer.heatFieldMax() > 0f
+                        ? tune(KiVfxTuning.Param.FX_AURA_HEAT) * tune(KiVfxTuning.Param.FX_HEAT_STRENGTH) : 0f;
+        if (strength <= 0.01f && silStrength <= 0.01f) return;
         GpuProfiler.begin(GpuProfiler.Stage.DISTORT);
         float aspect = main.height > 0 ? (float) main.width / main.height : 1f;
         float maxOff = tune(KiVfxTuning.Param.FX_HEAT_MAX);
@@ -474,6 +480,8 @@ public final class PostFx {
         sh.setSampler("GlowSampler", glow.getColorTextureId());
         sh.setSampler("MaskSampler", mask);
         sh.setSampler("DepthSampler", main.getDepthTextureId());
+        sh.setSampler("SilSampler", silField != 0 ? silField : glow.getColorTextureId());
+        sh.safeGetUniform("SilStrength").set(silStrength);
         Matrix4f view = new Matrix4f().rotation(camera.rotation().conjugate(new Quaternionf()));
         sh.safeGetUniform("InvViewProj").set(new Matrix4f(projection).mul(view).invert());
         sh.safeGetUniform("NearCut").set(KiLights.nearestHeatDistance(camera.getPosition()));

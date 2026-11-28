@@ -5,5 +5,10 @@
     "radius": 1.06,
     "speed": 0.85,
     "detail": 0.85
+  },
+  "silhouette": {
+    "outline": false,
+    "heat": 0.3,
+    "embers": { "color": "#FFB04A", "rate": 7, "ash": 0.3, "size": 0.09, "rise": 1.8, "life": 1.8, "spread": 0.45 }
   }
 }

@@ -8,7 +8,8 @@
     "reach": 1.2,
     "speed": 1.4,
     "alpha": 0.95,
-    "while_charging": true
+    "while_charging": true,
+    "heat": 0.4
   },
   "body": {
     "half_height": 1.15,

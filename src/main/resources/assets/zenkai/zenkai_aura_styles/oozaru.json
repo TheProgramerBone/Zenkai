@@ -6,5 +6,10 @@
     "peaks": 1.1
   },
   "ground": "pressure",
-  "transform": "heavy"
+  "transform": "heavy",
+  "silhouette": {
+    "outline": false,
+    "heat": 0.4,
+    "embers": { "color": "outer", "rate": 8, "ash": 0.5, "size": 0.08, "rise": 1.4, "life": 1.8, "spread": 0.3, "burst": 50 }
+  }
 }

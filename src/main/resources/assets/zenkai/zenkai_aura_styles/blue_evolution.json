@@ -170,5 +170,9 @@
       "color": "inner",
       "bloom": 0.9
     }
-  ]
+  ],
+  "silhouette": {
+    "outline": false,
+    "heat": 0.25
+  }
 }
