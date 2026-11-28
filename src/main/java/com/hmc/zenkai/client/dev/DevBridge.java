@@ -447,6 +447,8 @@ public final class DevBridge {
                 yield CompletableFuture.completedFuture(r);
             }
             case "vfx_scene" -> vfxScene(mc, name, op);
+            case "ki_lineup" -> kiLineup(mc, name, op);
+            case "ki_freeze" -> wrap(name, VfxBenchScene.freezeAll(mc));
             case "self_form" -> selfForm(mc, name, str(op, "form", ""));
             case "gpu_profile" -> gpuProfile(mc, name, op);
             case "quit" -> {
@@ -624,6 +626,43 @@ public final class DevBridge {
      * Escenario fijo del banco de VFX ({@link VfxBenchScene}, P4.0): {@code {"op":"vfx_scene","preset":"p40"}} lo monta;
      * {@code {"op":"vfx_scene","preset":"clear"}} lo quita y devuelve VSync, tope de FPS y cámara.
      */
+    /**
+     * {@code {"op":"ki_lineup","types":["KAMEHAMEHA","FINAL_FLASH","SPIRAL"],"size":5,"dist":10,"height":2}} (P4.11): técnicas
+     * CONGELADAS en fila delante del jugador, de lado a la cámara, para capturas de dirección de arte; {@code "types":[]} las retira.
+     * {@code "fly":true} las dispara de verdad hacia la derecha ({@code "turn"}: grados por tick que curva el vuelo, P4.13);
+     * {@code {"op":"ki_freeze"}} las congela con el largo recorrido.
+     */
+    private static CompletableFuture<JsonObject> kiLineup(Minecraft mc, String name, JsonObject op) {
+        List<com.hmc.zenkai.feature.technique.KiTechniqueType> types = new ArrayList<>();
+        if (op.has("types")) {
+            for (JsonElement e : op.getAsJsonArray("types")) {
+                try {
+                    types.add(com.hmc.zenkai.feature.technique.KiTechniqueType.valueOf(e.getAsString().toUpperCase(java.util.Locale.ROOT)));
+                } catch (IllegalArgumentException ex) {
+                    return CompletableFuture.completedFuture(fail(name, "tipo de técnica desconocido: " + e.getAsString()));
+                }
+            }
+        }
+        int size = op.has("size") ? op.get("size").getAsInt() : 5;
+        double dist = op.has("dist") ? op.get("dist").getAsDouble() : 10.0;
+        double height = op.has("height") ? op.get("height").getAsDouble() : 2.0;
+        boolean fly = op.has("fly") && op.get("fly").getAsBoolean();
+        // "turn" (P4.13): grados por tick que gira el vuelo, como un HOMING sin lock-on.
+        float turn = op.has("turn") ? op.get("turn").getAsFloat() : 0f;
+        return wrap(name, VfxBenchScene.lineup(mc, types, size, dist, height, fly, turn));
+    }
+
+    private static CompletableFuture<JsonObject> wrap(String name, CompletableFuture<JsonObject> src) {
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        src.whenComplete((r, ex) -> {
+            if (ex != null) { f.complete(fail(name, String.valueOf(ex))); return; }
+            JsonObject res = ok(name);
+            res.add("result", r);
+            f.complete(res);
+        });
+        return f;
+    }
+
     private static CompletableFuture<JsonObject> vfxScene(Minecraft mc, String name, JsonObject op) {
         String preset = str(op, "preset", "p40");
         if (preset.equals("clear")) {

@@ -1,6 +1,9 @@
 package com.hmc.zenkai.feature.combat.entity;
 
 import com.hmc.zenkai.feature.technique.KiTechniqueType;
+import com.hmc.zenkai.feature.technique.TechniqueAnimSet;
+import com.hmc.zenkai.feature.technique.TechniquePosition;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Un ataque de ki que una entidad puede lanzar, tal cual viene del datapack. Referencia un
@@ -11,10 +14,45 @@ import com.hmc.zenkai.feature.technique.KiTechniqueType;
  * stats del JSON), por damageMult. Un mob más fuerte pega más sin tocar el ataque.
  *
  * cooldown/range van POR entrada: dos ataques distintos tienen su propio ritmo y alcance.
+ *
+ * {@code animSet} (campo {@code anim_set} del JSON, 0 = el de serie del tipo) elige cuál de los clips de ki del JUGADOR
+ * (ki_attack_1..9, copiados en zenkai_animations) reproduce el NPC; {@code position} (campo {@code position}, null = la de esa
+ * animación) dice de dónde sale la técnica (2026-11-28, pedido del usuario: el Saibaman disparaba desde la cabeza).
  */
 public record EntityKiAttack(KiTechniqueType type, int size, int rgb,
-                             int cooldownTicks, double range, double damageMult) {
+                             int cooldownTicks, double range, double damageMult,
+                             int animSet, @Nullable TechniquePosition position) {
+
+    /** Sin animación ni posición explícitas: las de serie del tipo. */
+    public EntityKiAttack(KiTechniqueType type, int size, int rgb, int cooldownTicks, double range, double damageMult) {
+        this(type, size, rgb, cooldownTicks, range, damageMult, 0, null);
+    }
 
     /** Vacío si el tipo no existe (JSON con un nombre mal escrito): la entrada se descarta. */
     public boolean valid() { return type != null; }
+
+    /** Set de animación que usa de verdad: el del JSON, si no el de firma del tipo, si no el de serie por tipo. */
+    public int resolvedAnimSet() {
+        if (animSet > 0) return TechniqueAnimSet.clamp(animSet);
+        int sig = type.signatureAnimSet();
+        if (sig > 0) return TechniqueAnimSet.clamp(sig);
+        return defaultAnimSet(type);
+    }
+
+    /** De dónde sale: la del JSON, si no la de su animación. */
+    public TechniquePosition resolvedPosition() {
+        return position != null ? position : TechniqueAnimSet.positionOf(resolvedAnimSet());
+    }
+
+    /** Set de serie de un tipo sin firma: el gesto que mejor le va (Makankosappo a la frente, onda con las dos palmas, láser
+     *  con un brazo quieto, Kienzan con el brazo en alto); el resto, brazo derecho al frente. */
+    public static int defaultAnimSet(KiTechniqueType type) {
+        return switch (type) {
+            case SPIRAL -> 9;
+            case WAVE -> 7;
+            case LAZER -> 4;
+            case DISK -> 6;
+            default -> 1;
+        };
+    }
 }

@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import com.hmc.zenkai.config.ServerConfig;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -154,6 +155,17 @@ public class KiProjectileEntity extends Projectile {
         if (beamOrigin == null) beamOrigin = ifUnset;
         return beamOrigin;
     }
+
+    /** Mueve la boca del haz (solo cliente): la sigue a las manos del dueño mientras dura su clip de disparo, ver
+     *  KiVfxProjectileRenderer.columnOrigin. */
+    public void moveBeamOrigin(Vec3 to) { this.beamOrigin = to; }
+
+    /** Ancla del dueño que sigue la boca del haz (solo cliente; ordinal de TechniquePosition, -1 = sin elegir, -2 = ninguna). */
+    private int beamAnchor = -1;
+
+    public int beamAnchor() { return beamAnchor; }
+
+    public void setBeamAnchor(int a) { this.beamAnchor = a; }
 
     /** @return [derecha, arriba] — perpendiculares entre sí y a la dirección de vuelo fijada en
      *  el primer uso. */
@@ -431,6 +443,7 @@ public class KiProjectileEntity extends Projectile {
 
             if (returnHomeTarget != null) applyReturnHoming();
             else if (effect == TechniqueEffect.HOMING) applyHoming();
+            else if (devTurnDeg != 0f) setDeltaMovement(getDeltaMovement().yRot(devTurnDeg * Mth.DEG_TO_RAD));
 
             // Margen de impacto contra ENTIDADES proporcional al tamaño de la técnica. Vanilla usa 0.3
             // fijo (getHitResultOnMoveVector) y trata al proyectil como un RAYO: una bola de 4
@@ -446,9 +459,20 @@ public class KiProjectileEntity extends Projectile {
                     net.minecraft.world.level.ClipContext.Block.COLLIDER,
                     net.minecraft.world.level.ClipContext.Fluid.NONE, this));
             if (hit.getType() != HitResult.Type.MISS) end = hit.getLocation();
-            EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(level(), this, start, end,
-                    getBoundingBox().expandTowards(getDeltaMovement()).inflate(1.0 + margin),
-                    this::canHitEntity, margin);
+            // Contra entidades el trazo va por el CENTRO del cuerpo, no por los pies (con un Big Blast de 1,5 bloques el de los
+            // pies pasaba 0,75 por debajo de lo que se ve). El bloque sigue por los pies: subirlo haría rozar el suelo a las bolas.
+            Vec3 lift = new Vec3(0, getBbHeight() * 0.5, 0);
+            EntityHitResult entityHit = null;
+            // A QUEMARROPA (2026-11-28, reporte del usuario: «el wave a quema ropa no golpea, solo atraviesa»): el primer tick
+            // barre también desde los ojos del lanzador hasta donde nace el proyectil — lo que está entre medias (un enemigo
+            // pegado a las manos) quedaba DETRÁS del primer trazo.
+            if (!firstSweepDone) {
+                firstSweepDone = true;
+                if (getOwner() instanceof LivingEntity le) {
+                    entityHit = entityHitAlong(le.getEyePosition(), start.add(lift), margin);
+                }
+            }
+            if (entityHit == null) entityHit = entityHitAlong(start.add(lift), end.add(lift), margin);
             if (entityHit != null) hit = entityHit;
             if (hit.getType() != HitResult.Type.MISS) {
                 onHit(hit);
@@ -736,6 +760,45 @@ public class KiProjectileEntity extends Projectile {
         zone.configure(owner, dmgPerHit, radius, lifeTicks);
         zone.setPos(center.x, center.y, center.z);
         sl.addFreshEntity(zone);
+    }
+
+    /** Giro de prueba en grados por tick (solo el puente de desarrollo, {@code ki_lineup} con {@code turn}): curva el vuelo como
+     *  un HOMING sin necesitar lock-on, para las capturas de la hélice del Makankosappo (P4.13). 0 en juego. */
+    private float devTurnDeg;
+
+    public void setDevTurn(float degPerTick) { this.devTurnDeg = degPerTick; }
+
+    /** ¿Ya se hizo el barrido desde el lanzador del primer tick? Solo servidor; no va a NBT (un proyectil recargado ya voló). */
+    private boolean firstSweepDone;
+
+    /**
+     * Primera entidad que toca el segmento {@code from → to}, con el margen de impacto. Sustituye a
+     * {@code ProjectileUtil.getEntityHitResult}, que se queda solo con {@code AABB.clip}: ese clip NO devuelve nada si el
+     * segmento EMPIEZA dentro de la caja, así que un objetivo que ya envolvía el punto de salida (disparo a quemarropa, o un
+     * haz que nace dentro de un enemigo grande) era invisible para el proyectil, que lo atravesaba tick tras tick. Aquí una
+     * caja que contiene el inicio cuenta como impacto a distancia 0.
+     */
+    private EntityHitResult entityHitAlong(Vec3 from, Vec3 to, float margin) {
+        AABB search = new AABB(from, to).inflate(1.0 + margin + getBbWidth());
+        Entity inside = null, crossed = null;
+        double insideD = Double.MAX_VALUE, crossedD = Double.MAX_VALUE;
+        Vec3 crossedAt = null;
+        for (Entity e : level().getEntities(this, search, this::canHitEntity)) {
+            AABB box = e.getBoundingBox().inflate(margin);
+            if (box.contains(from)) {
+                // Dentro de varias cajas a la vez: la de centro más cercano. Tiene prioridad sobre cualquier corte del segmento.
+                double d = from.distanceToSqr(e.getBoundingBox().getCenter());
+                if (d < insideD) { inside = e; insideD = d; }
+                continue;
+            }
+            Optional<Vec3> at = box.clip(from, to);
+            if (at.isPresent()) {
+                double d = from.distanceToSqr(at.get());
+                if (d < crossedD) { crossed = e; crossedD = d; crossedAt = at.get(); }
+            }
+        }
+        if (inside != null) return new EntityHitResult(inside, from);
+        return crossed == null ? null : new EntityHitResult(crossed, crossedAt);
     }
 
     @Override

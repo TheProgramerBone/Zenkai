@@ -9,6 +9,7 @@
   "count": 1,
   "defensive": false,
   "default_rgb": "0xAA77FF",
+  "default_rgb2": "0xFFE04A",
   "anim_ticks": 16,
   "projectile_size_base": 0.40,
   "projectile_size_step": 0.15,

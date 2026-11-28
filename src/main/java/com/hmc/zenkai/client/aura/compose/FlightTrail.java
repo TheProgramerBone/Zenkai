@@ -167,9 +167,22 @@ final class FlightTrail {
                 float w = spec.sway() * 0.15f * Mth.sin(time * 6f + i * 0.7f) * (1f - u);
                 rx += sx * w; ry += sy * w; rz += sz * w;
             }
+            // Vista A LO LARGO de la estela (maqueta anime, 2026-11-28): volando con la cámara de 3ª persona
+            // detrás, la cola pasaba por la cámara y en perspectiva cada banda se abría en una cuña que
+            // tapaba media pantalla (tres cuñas, una por banda, en las nueve familias). Mirada de punta, una
+            // cinta no se puede leer: se funde cuando la visual y la tangente casi coinciden (|cos| 0,75 →
+            // 0,95). De lado (donde la estela se lee) no cambia. Además, a menos de 2,5 bloques de la cámara
+            // se funde y su medio ancho no pasa de ~0,3 veces la distancia, para cualquier ángulo raro.
+            // (Probado primero solo con la distancia: el abanico quedaba tenue pero seguía.)
+            float camD = Mth.sqrt(rx * rx + ry * ry + rz * rz);
+            half = Math.min(half, camD * 0.3f);
+            float tl = (float) Math.sqrt(ax * ax + ay * ay + az * az);
+            float along = tl > 1.0e-6f && camD > 1.0e-6f
+                    ? Math.abs((float) (ax * rx + ay * ry + az * rz)) / (tl * camD) : 0f;
+            float endOn = Mth.clamp((along - 0.75f) / 0.2f, 0f, 1f);
             float lx = rx + sx * half, ly = ry + sy * half, lz = rz + sz * half;
             float qx = rx - sx * half, qy = ry - sy * half, qz = rz - sz * half;
-            float aa = a * u;
+            float aa = a * u * (1f - endOn) * Mth.clamp((camD - 1.0f) / 1.5f, 0f, 1f);
             if (i > 0) {
                 vc.addVertex(m, prevLx, prevLy, prevLz).setColor(rgb[0], rgb[1], rgb[2], prevA);
                 vc.addVertex(m, prevRx, prevRy, prevRz).setColor(rgb[0], rgb[1], rgb[2], prevA);

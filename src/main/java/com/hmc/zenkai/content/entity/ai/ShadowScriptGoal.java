@@ -116,15 +116,11 @@ public class ShadowScriptGoal extends Goal {
         double damage = KiCombatServer.computeDamage(kiPower, type, size);
 
         mob.lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
-        mob.triggerAnim("KiAttack", "ki_shoot");
-
-        Vec3 eye = mob.getEyePosition();
-        Vec3 dir = target.getBoundingBox().getCenter().subtract(eye).normalize();
-        KiProjectileEntity proj = new KiProjectileEntity(ModEntities.KI_PROJECTILE.get(), mob.level());
-        proj.configure(mob, type, type.defaultRgb(), size, damage, 100, TechniqueEffect.NONE);
-        Vec3 spawn = eye.add(dir.scale(0.9));
-        proj.setPos(spawn.x, spawn.y, spawn.z);
-        proj.setDeltaMovement(dir.scale(type.speed()));
-        mob.level().addFreshEntity(proj);
+        int set = com.hmc.zenkai.feature.combat.entity.EntityKiAttack.defaultAnimSet(type);
+        int sig = type.signatureAnimSet();
+        if (sig > 0) set = com.hmc.zenkai.feature.technique.TechniqueAnimSet.clamp(sig);
+        mob.triggerAnim("KiAttack", com.hmc.zenkai.content.entity.ZenkaiDefaultMob.kiShootAnim(set));
+        NpcKiFire.fire(mob, type, size, type.defaultRgb(), type.defaultRgb2(), damage, 100,
+                com.hmc.zenkai.feature.technique.TechniqueAnimSet.positionOf(set), target.getBoundingBox().getCenter());
     }
 }

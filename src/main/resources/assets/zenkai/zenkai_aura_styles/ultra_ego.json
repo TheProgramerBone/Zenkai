@@ -1,13 +1,19 @@
 {
-  "_comment": "Ultra Ego: masa oscura y pesada, interior profundo con vetas, motas que caen; algunas ascuas.",
+  "_comment": "Ultra Ego: masa oscura y pesada, interior profundo con vetas, motas que caen; algunas ascuas. Maqueta anime 2026-11-28: la masa ancha (taper 0.12, up_dir 0.25) se ladeaba como una capucha; ahora llama densa más vertical y simétrica (más alta, más estrecha arriba, empuje hacia arriba).",
   "family": "dark_dense",
   "body": {
-    "radius": 1.08
+    "radius": 0.95,
+    "half_height": 1.25
   },
   "body_set": {
     "depth": 0.7,
     "cloud": 0.9,
-    "breathe": 0.035
+    "breathe": 0.035,
+    "taper": 0.45,
+    "up_dir": 0.8,
+    "side_up_dir": 0.7,
+    "tip": 0.5,
+    "peaks": 6
   },
   "extra_components": [
     {
@@ -43,6 +49,16 @@
   "silhouette": {
     "outline": false,
     "heat": 0.7,
-    "embers": { "color": "#B070FF", "rate": 14, "ash": 0.6, "ash_color": "#3A1F5C", "size": 0.08, "rise": 1.3, "life": 2.0, "spread": 0.5, "burst": 40 }
+    "embers": {
+      "color": "#B070FF",
+      "rate": 14,
+      "ash": 0.6,
+      "ash_color": "#3A1F5C",
+      "size": 0.08,
+      "rise": 1.3,
+      "life": 2.0,
+      "spread": 0.5,
+      "burst": 40
+    }
   }
 }

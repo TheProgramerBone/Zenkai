@@ -27,6 +27,7 @@ import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -480,16 +481,37 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        registerZenkaiControllers(controllers);
+    }
+
+    /** Sets de animación de ki del jugador que tienen clip en zenkai_animations (ki_attack_1..9). */
+    public static final int KI_ANIM_SETS = 9;
+
+    /** Nombre del trigger de carga de ki del set {@code set} en el controlador "KiAttack". */
+    public static String kiChargeAnim(int set) { return "ki_charge_" + com.hmc.zenkai.feature.technique.TechniqueAnimSet.clamp(set); }
+
+    /** Nombre del trigger de disparo de ki del set {@code set} en el controlador "KiAttack". */
+    public static String kiShootAnim(int set) { return "ki_shoot_" + com.hmc.zenkai.feature.technique.TechniqueAnimSet.clamp(set); }
+
+    private void registerZenkaiControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(ZenkaiCommonAnimations.genericWalkController(this));
         // Melee/ki/físicas en UN controlador triggereado: 'triggerAnim' reinicia siempre, así
         // que ya no se queda pegado como el de 'swinging'. Las 4 físicas reproducen el clip REAL
         // (zenkai.phys_*, copiado tal cual de player_animations/phys_*.animation.json — ver
         // PhysicalAttackGoal) por el motor NATIVO de GeckoLib, no un sampler a mano.
-        controllers.add(new AnimationController<>(
-                this, "KiAttack", 5, state -> PlayState.STOP)
+        AnimationController<ZenkaiDefaultMob> kiAttack = new AnimationController<>(
+                this, "KiAttack", 5, state -> PlayState.STOP);
+        // Ki = los clips del JUGADOR (ki_attack_1..9 copiados tal cual en zenkai_animations, 2026-11-28): carga y sobrecarga
+        // en bucle mientras dura el wind-up, y el disparo al soltar. Antes "ki_charge"/"ki_shoot" apuntaban a claves que no
+        // existían y el NPC disparaba sin moverse.
+        for (int set = 1; set <= KI_ANIM_SETS; set++) {
+            kiAttack.triggerableAnim(kiChargeAnim(set), RawAnimation.begin()
+                    .thenPlay("zenkai.ki_attack_" + set + "_charge").thenLoop("zenkai.ki_attack_" + set + "_overcharge"));
+            kiAttack.triggerableAnim(kiShootAnim(set), RawAnimation.begin()
+                    .thenPlay("zenkai.ki_attack_" + set + "_release"));
+        }
+        controllers.add(kiAttack
                 .triggerableAnim("strike",         ZenkaiCommonAnimations.ATTACK_STRIKE)
-                .triggerableAnim("ki_charge",       ZenkaiCommonAnimations.ATTACK_CHARGE)
-                .triggerableAnim("ki_shoot",        ZenkaiCommonAnimations.ATTACK_SHOOT)
                 .triggerableAnim("phys_dash_punch", ZenkaiCommonAnimations.PHYS_DASH_PUNCH)
                 .triggerableAnim("phys_heavy_blow", ZenkaiCommonAnimations.PHYS_HEAVY_BLOW)
                 .triggerableAnim("phys_barrage",    ZenkaiCommonAnimations.PHYS_BARRAGE)

@@ -222,6 +222,79 @@ public final class VfxBenchScene {
         savedCamera = null;
     }
 
+    /**
+     * Fila de técnicas CONGELADAS para capturas de dirección de arte (P4.11, maqueta del cuerpo del ki): delante del jugador, a
+     * {@code dist} bloques y {@code height} sobre sus pies, de lado a la cámara (enseñan su largo). Retira antes las congeladas
+     * que hubiera. Sin muñecos ni cambios de hora: lo demás se pone con {@code exec}. Con {@code fly} no se congelan: salen
+     * DISPARADAS hacia la derecha desde la izquierda del encuadre (sin daño), así el haz real crece desde su origen como en juego;
+     * {@link #freezeAll} las para luego con el largo recorrido.
+     */
+    static CompletableFuture<JsonObject> lineup(Minecraft mc, List<KiTechniqueType> types, int size, double dist, double height,
+                                                boolean fly, float turn) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return CompletableFuture.failedFuture(new IllegalStateException("sin mundo de un jugador"));
+        UUID id = mc.player.getUUID();
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        server.execute(() -> {
+            ServerPlayer sp = server.getPlayerList().getPlayer(id);
+            if (sp == null) { f.completeExceptionally(new IllegalStateException("jugador no está en el servidor")); return; }
+            ServerLevel sl = sp.serverLevel();
+            discardTechniques(sl, sp.position());
+            Vec3 fwd = Vec3.directionFromRotation(0f, sp.getYRot()).normalize();
+            Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+            Vec3 center = sp.position().add(fwd.scale(dist)).add(0, height, 0);
+            double total = 0;
+            for (KiTechniqueType t : types) total += Math.max(0.5, t.visualDiameter(size)) + TECH_GAP;
+            double x = -total / 2.0;
+            int spawned = 0;
+            for (KiTechniqueType t : types) {
+                double half = Math.max(0.5, t.visualDiameter(size)) / 2.0 + TECH_GAP / 2.0;
+                x += half;
+                Vec3 pos = center.add(right.scale(fly ? x - dist * 0.9 : x));
+                KiProjectileEntity proj = new KiProjectileEntity(ModEntities.KI_PROJECTILE.get(), sl);
+                proj.configure(sp, t, t.defaultRgb(), size, 0.0, Integer.MAX_VALUE, TechniqueEffect.NONE);
+                proj.setRgb2(t.defaultRgb2());
+                proj.setPos(pos.x, pos.y, pos.z);
+                if (fly) {
+                    proj.setDeltaMovement(right.scale(t.speed()));
+                    proj.setDevTurn(turn);
+                    proj.addTag(KiProjectileEntity.DEBUG_TAG);
+                } else {
+                    proj.freeze(right);
+                }
+                if (sl.addFreshEntity(proj)) spawned++;
+                x += half;
+            }
+            JsonObject r = new JsonObject();
+            r.addProperty("techniques", spawned);
+            f.complete(r);
+        });
+        return f;
+    }
+
+    /** Congela las técnicas de prueba DISPARADAS por {@link #lineup} con {@code fly}, en su sitio y con su dirección. */
+    static CompletableFuture<JsonObject> freezeAll(Minecraft mc) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return CompletableFuture.failedFuture(new IllegalStateException("sin mundo de un jugador"));
+        UUID id = mc.player.getUUID();
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        server.execute(() -> {
+            ServerPlayer sp = server.getPlayerList().getPlayer(id);
+            if (sp == null) { f.completeExceptionally(new IllegalStateException("jugador no está en el servidor")); return; }
+            int n = 0;
+            for (KiProjectileEntity e : sp.serverLevel().getEntitiesOfClass(KiProjectileEntity.class,
+                    new AABB(sp.position(), sp.position()).inflate(300.0),
+                    e -> e.getTags().contains(KiProjectileEntity.DEBUG_TAG) && !e.isFrozen())) {
+                e.freeze(e.getDeltaMovement());
+                n++;
+            }
+            JsonObject r = new JsonObject();
+            r.addProperty("frozen", n);
+            f.complete(r);
+        });
+        return f;
+    }
+
     private static void discardTechniques(ServerLevel sl, Vec3 around) {
         List<KiProjectileEntity> found = sl.getEntitiesOfClass(KiProjectileEntity.class, new AABB(around, around).inflate(300.0),
                 e -> e.getTags().contains(KiProjectileEntity.DEBUG_TAG));

@@ -31,6 +31,8 @@
     { "name": "ZenkaiEmit",      "type": "float", "count": 2, "values": [ 0.30, 0.85 ] },
     { "name": "ZenkaiBloomBody", "type": "float", "count": 1, "values": [ 0.25 ] },
     { "name": "ZenkaiFill",      "type": "float", "count": 1, "values": [ 0.0 ] },
-    { "name": "ZenkaiHot",       "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] }
+    { "name": "ZenkaiHot",       "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+    { "name": "ZenkaiFlow",      "type": "float", "count": 4, "values": [ 0.55, 0.4, 1.0, 0.3 ] },
+    { "name": "ZenkaiFlow2",     "type": "float", "count": 3, "values": [ 3.0, 0.6, 0.7 ] }
   ]
 }

@@ -257,7 +257,15 @@ public final class EntityStatsManager {
         int cooldown = a.has("cooldown") ? a.get("cooldown").getAsInt() : 60;
         double range = a.has("range") ? a.get("range").getAsDouble() : 16.0;
         double dmgMult = a.has("damage_mult") ? a.get("damage_mult").getAsDouble() : 1.0;
-        return new EntityKiAttack(type, size, rgb, cooldown, range, dmgMult);
+        // Opcionales (2026-11-28): clip de ki del jugador que reproduce (1..9) y de dónde sale la técnica.
+        int animSet = a.has("anim_set") ? a.get("anim_set").getAsInt() : 0;
+        com.hmc.zenkai.feature.technique.TechniquePosition position = null;
+        if (a.has("position")) {
+            String pos = a.get("position").getAsString();
+            position = com.hmc.zenkai.feature.technique.TechniquePosition.byName(pos);
+            if (position == null) LOGGER.warn("[Zenkai] Posición de ki '{}' desconocida en {} (se usa la de la animación)", pos, entity);
+        }
+        return new EntityKiAttack(type, size, rgb, cooldown, range, dmgMult, animSet, position);
     }
 
     /** Una entrada de physical_attacks del JSON. null si el tipo no existe (se descarta con aviso). */

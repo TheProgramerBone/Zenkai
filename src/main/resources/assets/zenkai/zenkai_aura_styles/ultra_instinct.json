@@ -1,5 +1,5 @@
 {
-  "_comment": "Ultra Instinct (Maestría), referencia ReferenciaGokuUIGemini.jpg (2026-10-27, F4 de aura-divinas-plan.md). Pedido del usuario: SIN el efecto de cajas (cuerpo FLOW de cápsulas apagado con body.opacity 0) y en su lugar un humo de silueta MUY fino de un solo color (plateado, siempre encendido). Alrededor, lenguas finas azul-violeta y magenta-azul, cubitos, destellos y rocas que levitan. Ultra Instinct Sign sigue con la familia flowing sin tocar.",
+  "_comment": "Ultra Instinct (Maestría), referencia ReferenciaGokuUIGemini.jpg (2026-10-27, F4 de aura-divinas-plan.md). Pedido del usuario: SIN el efecto de cajas (cuerpo FLOW de cápsulas apagado con body.opacity 0) y en su lugar un humo de silueta MUY fino de un solo color (plateado, siempre encendido). Alrededor, lenguas finas plateadas con sombra azul-violeta y una segunda tanda azul-violeta (maqueta anime 2026-11-28: antes dominaba el magenta #D44CFF y el aura se leía ROSA; en las referencias UI es plateado y blanco con borde azul-violeta), cubitos, destellos y rocas que levitan. Ultra Instinct Sign sigue con la familia flowing sin tocar.",
   "family": "flowing",
   "ground": "levitate",
   "silhouette": {
@@ -37,11 +37,11 @@
       ],
       "front": 0.2,
       "mode": "flame",
-      "color": "#5C84FF",
-      "shadow_color": "#7A2CE0",
+      "color": "#C4DCFF",
+      "shadow_color": "#5A66F0",
       "alpha": 0.85,
       "bloom": 0.3,
-      "white": 0.05
+      "white": 0.12
     },
     {
       "type": "sheets",
@@ -65,9 +65,9 @@
       ],
       "front": 0.2,
       "mode": "flame",
-      "color": "#D44CFF",
-      "shadow_color": "#2A48F0",
-      "alpha": 0.8,
+      "color": "#8A8CFF",
+      "shadow_color": "#3A30C8",
+      "alpha": 0.7,
       "bloom": 0.3,
       "white": 0.0
     },

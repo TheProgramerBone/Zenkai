@@ -183,10 +183,15 @@ public record KiVfxProfile(
                 .bands(0.62f, 0.26f, 0.04f).tone(0.92f, 0.55f).edge(0.28f).wobble(0.40f)
                 .halo(0f, 0f).sparks(0.20f));
 
+        // Makankosappo como en el anime (P4.11, 2026-11-28; spiral_1/2): un HAZ fino anclado, amarillo por dentro (segundo
+        // color de fábrica 0xFFE04A, spiral.json) y morado en el borde, con la hélice morada enroscada a su alrededor
+        // (radio HELIX_AROUND_COLUMN veces el del haz). Antes no había haz: la cabeza de 2,4 bloques y las dos cintas de la
+        // hélice se fundían en una línea blanca y de día la espiral se perdía blanca sobre blanco. Antes:
+        // mesh(2.4, 0.28, 0.26).anchored().shell(0.58).envelope(1.32, 0.15).core(0.60, 0.82)...trail(26, 1.3, 0.68, 0.32, 1.5).
         put(KiTechniqueType.SPIRAL, b(KiVfxShape.HELIX)
-                .mesh(2.4f, 0.28f, 0.26f).anchored().shell(0.58f).envelope(1.32f, 0.15f).core(0.60f, 0.82f)
-                .bands(0.70f, 0.28f, 0.06f).tone(0.82f, 0.48f).edge(0.28f).wobble(1.00f)
-                .halo(0f, 0f).trail(26, 1.3f, 0.68f, 0.32f, 1.5f).helixTrail().sparks(0.65f));
+                .mesh(2.4f, 0.13f, 0.20f).anchored().column().shell(0.62f).envelope(1.5f, 0.15f).core(0.60f, 0.88f)
+                .bands(0.70f, 0.28f, 0.06f).tone(0.82f, 0.48f).edge(0.28f).wobble(0.60f)
+                .halo(0f, 0f).trail(26, 1.3f, 0.85f, 0.30f, 1.5f).helixTrail().sparks(0.65f));
 
         put(KiTechniqueType.BLAST, b(KiVfxShape.SPHERE)
                 .shell(0.54f).envelope(1.35f, 0.15f).core(0.55f, 0.80f)

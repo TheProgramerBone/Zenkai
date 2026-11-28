@@ -91,6 +91,20 @@ public final class PlayerHandTracker {
                            Vec3 mouth, Vec3 forehead, Vec3 eyes) {
         if (!inLevelPass) return;
         CACHE.put(entityId, new Anchors(right, left, mouth, forehead, eyes, frame));
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        WORLD.put(entityId, new Anchors(right.add(cam), left.add(cam), mouth.add(cam), forehead.add(cam), eyes.add(cam), frame));
+    }
+
+    /** Las mismas anclas en coordenadas de MUNDO (2026-11-28). Sirven en el frame de la captura y en el siguiente: quien las
+     *  lee desde el render de OTRA entidad (la boca de un haz, ver KiVfxProjectileRenderer.columnOrigin) puede dibujarse antes que
+     *  el jugador en el mismo frame, y en mundo una posición de hace un frame no depende de cuánto se movió la cámara. */
+    private static final Map<Integer, Anchors> WORLD = new ConcurrentHashMap<>();
+
+    /** null si no hay captura de este frame ni del anterior. */
+    @Nullable
+    public static Anchors getWorld(int entityId) {
+        Anchors a = WORLD.get(entityId);
+        return (a != null && frame - a.frame() <= 1) ? a : null;
     }
 
     /** null si no hay dato de ESTE frame: jugador fuera de pantalla, culling, o el jugador
@@ -115,7 +129,10 @@ public final class PlayerHandTracker {
             // Barrido barato: sin esto la caché crece con cada jugador que se va.
             if ((frame & 0xFF) == 0) {
                 var level = Minecraft.getInstance().level;
-                if (level != null) CACHE.keySet().removeIf(id -> level.getEntity(id) == null);
+                if (level != null) {
+                    CACHE.keySet().removeIf(id -> level.getEntity(id) == null);
+                    WORLD.keySet().removeIf(id -> level.getEntity(id) == null);
+                }
             }
         } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             inLevelPass = false;

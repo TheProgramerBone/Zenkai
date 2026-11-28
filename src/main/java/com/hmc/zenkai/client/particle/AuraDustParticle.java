@@ -42,7 +42,9 @@ public class AuraDustParticle extends TextureSheetParticle {
         this.hasPhysics = true;
 
         this.quadSize = 0.32f * opts.scale() * (0.8f + level.random.nextFloat() * 0.4f);
-        this.growth = 1.012f + level.random.nextFloat() * 0.008f;
+        // Crece menos (antes 1,012-1,020 por tick): con la vida entera acababa en nubes de bloque y medio
+        // que tapaban las piernas en 3ª persona (maqueta anime, 2026-11-28).
+        this.growth = 1.006f + level.random.nextFloat() * 0.005f;
         this.roll = level.random.nextFloat() * (float) (Math.PI * 2);
         this.oRoll = this.roll;
         this.rCol = opts.red();

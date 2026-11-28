@@ -163,7 +163,8 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob implements PosedAttacker
             EntityKiAttack base = kiDefaults.get(type);
             int cooldown = base != null ? base.cooldownTicks() : (type == KiTechniqueType.BIG_BLAST ? 200 : 100);
             double range = base != null ? base.range() : 20.0;
-            ki.add(new EntityKiAttack(type, tech.size(), tech.rgb(), cooldown, range, 1.0));
+            // Mismo gesto y mismo origen que la técnica del dueño.
+            ki.add(new EntityKiAttack(type, tech.size(), tech.rgb(), cooldown, range, 1.0, tech.animSet(), tech.position()));
             if (color < 0) color = tech.rgb();
         }
 

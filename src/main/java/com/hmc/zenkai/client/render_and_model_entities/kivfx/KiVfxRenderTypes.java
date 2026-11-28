@@ -118,6 +118,35 @@ public final class KiVfxRenderTypes extends RenderType {
 
     // ── Mezcla premultiplicada (ver cabecera) ───────────────────────────────
 
+    // ── Luz de día (lavado a blanco de las capas emisivas) ──────────────────
+
+    private static long dayTick = Long.MIN_VALUE;
+    private static float daylight;
+
+    /**
+     * 0 = de noche, bajo techo o en una cueva; 1 = mediodía a cielo abierto. Brillo del cielo vanilla ({@code getSkyDarken}: 1 a
+     * mediodía, 0,2 de noche, con lluvia y tormenta) por la luz del cielo en la cámara. Una vez por tick: cambia despacio.
+     */
+    public static float daylight() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null) return 0f;
+        long t = mc.level.getGameTime();
+        if (t != dayTick) {
+            dayTick = t;
+            float sky = Mth.clamp((mc.level.getSkyDarken(1f) - 0.2f) / 0.8f, 0f, 1f);
+            net.minecraft.core.BlockPos cam = net.minecraft.core.BlockPos.containing(mc.gameRenderer.getMainCamera().getPosition());
+            float open = mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, cam) / 15f;
+            daylight = sky * open;
+        }
+        return daylight;
+    }
+
+    /** MUL de emisión de día: con {@code p} = 1 y pleno día la capa deja de sumar luz y solo TAPA (P4.11, lavado de día: la luz
+     *  sumada sobre un cielo claro saturaba a blanco el color de cintas y cuerpos; de noche no cambia nada). */
+    static float dayEmitMul(KiVfxTuning.Param p) {
+        return 1f - Mth.clamp(KiVfxTuning.get(p, (KiTechniqueType) null), 0f, 1f) * daylight();
+    }
+
     private static void premultipliedBlend() {
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE,
@@ -142,7 +171,8 @@ public final class KiVfxRenderTypes extends RenderType {
         return new TransparencyStateShard(name, () -> {
             premultipliedBlend();
             if (glowShader != null) {
-                glowShader.safeGetUniform("ZenkaiEmit").set(KiVfxTuning.get(emit, (KiTechniqueType) null));
+                glowShader.safeGetUniform("ZenkaiEmit").set(KiVfxTuning.get(emit, (KiTechniqueType) null)
+                        * dayEmitMul(KiVfxTuning.Param.KI_DAY_COVER));
             }
         }, KiVfxRenderTypes::defaultBlend);
     }
@@ -287,8 +317,9 @@ public final class KiVfxRenderTypes extends RenderType {
         float coreWhite = Mth.clamp(sh.coreWhite() * KiVfxTuning.get(KiVfxTuning.Param.CORE_WHITE_MUL, type)
                 * KiVfxColors.coreWhiteScale(), 0f, 1f);
         s.safeGetUniform("ZenkaiTone").set(coreWhite, sh.outlineDark(), sh.edgeFade());
-        s.safeGetUniform("ZenkaiEmit").set(KiVfxTuning.get(KiVfxTuning.Param.EMIT_BODY, type),
-                KiVfxTuning.get(KiVfxTuning.Param.EMIT_CORE, type));
+        float dayBody = dayEmitMul(KiVfxTuning.Param.KI_DAY_BODY);
+        s.safeGetUniform("ZenkaiEmit").set(KiVfxTuning.get(KiVfxTuning.Param.EMIT_BODY, type) * dayBody,
+                KiVfxTuning.get(KiVfxTuning.Param.EMIT_CORE, type) * dayBody);
         s.safeGetUniform("ZenkaiBloomBody").set(KiVfxTuning.get(KiVfxTuning.Param.BLOOM_BODY, type));
         s.safeGetUniform("ZenkaiWobble").set(wobble);
         s.safeGetUniform("ZenkaiDetail").set(sh.detailStrength());
@@ -308,6 +339,14 @@ public final class KiVfxRenderTypes extends RenderType {
         s.safeGetUniform("ZenkaiAxisWorld").set(axisX, axisY, axisZ);
         s.safeGetUniform("ZenkaiDebugMode").set(dbg.shaderMode());
         s.safeGetUniform("ZenkaiBloomMode").set(KiVfxFrameQueue.bloomPass() ? 1f : 0f);
+        s.safeGetUniform("ZenkaiFlow").set(KiVfxTuning.get(KiVfxTuning.Param.KI_STREAK, type),
+                KiVfxTuning.get(KiVfxTuning.Param.KI_SWIRL, type), KiVfxTuning.get(KiVfxTuning.Param.KI_FLOW_SPEED, type),
+                KiVfxTuning.get(KiVfxTuning.Param.KI_DIAMONDS, type));
+        // Borde y capa caliente de P4.11 solo en formas con eje: el usuario los aprobó para los haces, no para las esferas.
+        boolean axial = p.axial();
+        s.safeGetUniform("ZenkaiFlow2").set(KiVfxTuning.get(KiVfxTuning.Param.KI_DIAMOND_GAP, type),
+                axial ? KiVfxTuning.get(KiVfxTuning.Param.KI_EDGE_JAG, type) : 1f,
+                axial ? KiVfxTuning.get(KiVfxTuning.Param.KI_HOT_WIDE, type) : 0f);
     }
 
     /** Cuántos radios propios de la técnica hacen falta entre cámara y superficie para que el

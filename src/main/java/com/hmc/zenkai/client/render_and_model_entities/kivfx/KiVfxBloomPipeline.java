@@ -378,8 +378,10 @@ public final class KiVfxBloomPipeline {
         RenderSystem.setShader(() -> compositeShader);
         RenderSystem.setShaderTexture(0, bloom.getColorTextureId());
         if (streak != null) RenderSystem.setShaderTexture(1, streak.getColorTextureId());
+        // De día el bloom suma un halo blanco sobre un cielo ya claro (lavado de día, P4.11): se atenúa con la luz de día.
         compositeShader.safeGetUniform("Intensity").set(tuned(wide
-                ? KiVfxTuning.Param.BLOOM_WIDE_INTENSITY : KiVfxTuning.Param.BLOOM_INTENSITY));
+                ? KiVfxTuning.Param.BLOOM_WIDE_INTENSITY : KiVfxTuning.Param.BLOOM_INTENSITY)
+                * KiVfxRenderTypes.dayEmitMul(KiVfxTuning.Param.KI_DAY_BLOOM));
         compositeShader.safeGetUniform("Knee").set(tuned(KiVfxTuning.Param.BLOOM_KNEE));
         // Limit > Knee siempre: el shader divide por (Limit - Knee).
         compositeShader.safeGetUniform("Limit").set(Math.max(tuned(KiVfxTuning.Param.BLOOM_LIMIT),

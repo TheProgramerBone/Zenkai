@@ -1,5 +1,5 @@
 {
-  "_comment": "Rosé (Goku Black), referencia GokuBlackRoseGemini.jpg: TRES capas (violeta-negro fuera, magenta en medio, carmesí pegada al cuerpo), cubitos magenta y oscuros, rocas que levitan. Rosé Evolución tiene su estilo aparte.",
+  "_comment": "Rosé (Goku Black), referencia GokuBlackRoseGemini.jpg: TRES capas (violeta púrpura fuera, rosa en medio, rosa claro pegado al cuerpo; maqueta anime 2026-11-28: antes violeta-negro, magenta neón y carmesí, y se leía magenta neón; en los fotogramas del anime el núcleo es rosa y el exterior violeta), cubitos magenta y oscuros, rocas que levitan. Rosé Evolución tiene su estilo aparte.",
   "family": "divine_radiance",
   "silhouette": {
     "inner": "hot",
@@ -33,10 +33,10 @@
       ],
       "front": 0.15,
       "mode": "flame",
-      "color": "#3A12A0",
-      "shadow_color": "#07020F",
-      "alpha": 0.8,
-      "bloom": 0.0,
+      "color": "#8A3CD8",
+      "shadow_color": "#2C0A5C",
+      "alpha": 0.85,
+      "bloom": 0.15,
       "white": 0.0
     },
     {
@@ -61,10 +61,10 @@
       ],
       "front": 0.25,
       "mode": "flame",
-      "color": "inner",
-      "shadow_color": "#D8104A",
-      "alpha": 0.9,
-      "bloom": 0.5,
+      "color": "#F27AD0",
+      "shadow_color": "#9A2CC0",
+      "alpha": 0.8,
+      "bloom": 0.15,
       "white": 0.0
     },
     {
@@ -89,10 +89,10 @@
       ],
       "front": 0.2,
       "mode": "flame",
-      "color": "#FF2A50",
-      "shadow_color": "#D0103C",
-      "alpha": 1.0,
-      "bloom": 0.5,
+      "color": "#FF8ED0",
+      "shadow_color": "#D04A9E",
+      "alpha": 0.75,
+      "bloom": 0.15,
       "white": 0.0
     },
     {

@@ -52,10 +52,18 @@ public final class KiVfxCompositeRenderer {
     public static void render(MultiBufferSource buffer, KiVfxProfile p, KiVfxMesh mesh, @Nullable KiVfxMesh coreMesh,
                               PoseStack pose, float size, float r, float g, float b,
                               float alphaMul, boolean frozenAnim, float proximity) {
+        render(buffer, p, mesh, coreMesh, pose, size, r, g, b, alphaMul, frozenAnim, proximity, 1f);
+    }
+
+    /** @param envelopeMul MUL del alfa de la envolvente (la bola del origen de un haz la lleva más tenue, ver
+     *                     KiVfxTuning ki.origin_envelope). */
+    public static void render(MultiBufferSource buffer, KiVfxProfile p, KiVfxMesh mesh, @Nullable KiVfxMesh coreMesh,
+                              PoseStack pose, float size, float r, float g, float b,
+                              float alphaMul, boolean frozenAnim, float proximity, float envelopeMul) {
         boolean shaded = KiVfxRenderTypes.available() && buffer instanceof MultiBufferSource.BufferSource;
         if (shaded) {
             renderShaded((MultiBufferSource.BufferSource) buffer, p, mesh, coreMesh, pose, size, r, g, b,
-                    alphaMul, frozenAnim, proximity);
+                    alphaMul, frozenAnim, proximity, envelopeMul);
         } else {
             renderFallback(buffer, p, mesh, pose, size, r, g, b, alphaMul);
         }
@@ -64,17 +72,17 @@ public final class KiVfxCompositeRenderer {
     private static void renderShaded(MultiBufferSource.BufferSource buffer, KiVfxProfile p, KiVfxMesh mesh,
                                      @Nullable KiVfxMesh coreMesh, PoseStack pose, float size,
                                      float r, float g, float b,
-                                     float alphaMul, boolean frozenAnim, float proximity) {
+                                     float alphaMul, boolean frozenAnim, float proximity, float envelopeMul) {
         KiVfxDebugMode dbg = KiVfxDebugMode.current();
 
         if (dbg.wireframe()) {
             KiVfxRenderTypes.withWireframe(() -> drawShellAndEnvelope(buffer, p, mesh, pose, size, r, g, b,
-                    alphaMul, frozenAnim, proximity, dbg));
+                    alphaMul, frozenAnim, proximity, dbg, envelopeMul));
             return;
         }
 
         if (dbg.showsShell()) {
-            drawShellAndEnvelope(buffer, p, mesh, pose, size, r, g, b, alphaMul, frozenAnim, proximity, dbg);
+            drawShellAndEnvelope(buffer, p, mesh, pose, size, r, g, b, alphaMul, frozenAnim, proximity, dbg, envelopeMul);
         }
 
         if (dbg.showsCore() && coreMesh != null && p.hasExplicitCore()) {
@@ -85,16 +93,16 @@ public final class KiVfxCompositeRenderer {
     private static void drawShellAndEnvelope(MultiBufferSource.BufferSource buffer, KiVfxProfile p, KiVfxMesh mesh,
                                              PoseStack pose, float size, float r, float g, float b,
                                              float alphaMul, boolean frozenAnim, float proximity,
-                                             KiVfxDebugMode dbg) {
+                                             KiVfxDebugMode dbg, float envelopeMul) {
         RenderType type = KiVfxRenderTypes.energy(p);
         KiVfxRenderTypes.setupEnergy(p, frozenAnim, proximity);
         VertexConsumer vc = buffer.getBuffer(type);
 
-        if (dbg.showsEnvelope() && p.envelope().enabled()) {
+        if (dbg.showsEnvelope() && p.envelope().enabled() && envelopeMul > 0f) {
             pose.pushPose();
             float es = size * p.envelope().scale();
             pose.scale(es, es, es);
-            mesh.emit(vc, pose.last(), r, g, b, p.envelope().alpha() * alphaMul, 0f, false);
+            mesh.emit(vc, pose.last(), r, g, b, p.envelope().alpha() * alphaMul * envelopeMul, 0f, false);
             pose.popPose();
         }
 
@@ -114,6 +122,10 @@ public final class KiVfxCompositeRenderer {
     /** Capa caliente/interior: el segundo color de la técnica actual o, sin él, el derivado del
      *  primero — ver {@link KiVfxColors}. */
     public static float[] hot(float r, float g, float b) { return KiVfxColors.hot(r, g, b); }
+
+    /** Radio con el que nace la boca de la envolvente de un haz, respecto al suyo (P4.11: la bola del origen mide ~0,85 de la
+     *  cabeza, así que la envolvente arranca más o menos donde acaba la bola). */
+    private static final float ROOT_FLARE_START = 0.35f;
 
     /** Radio de la capa interior (blanca) del núcleo respecto a la exterior (caliente). */
     private static final float CORE_INNER_SCALE = 0.55f;
@@ -183,12 +195,17 @@ public final class KiVfxCompositeRenderer {
             RenderType type = KiVfxRenderTypes.energy(p);
             KiVfxRenderTypes.setupEnergy(p, frozenAnim, proximity);
             VertexConsumer vc = buffer.getBuffer(type);
+            float tipFade = radius * KiVfxTuning.get(KiVfxTuning.Param.KI_TIP_FADE, p);
+            // La envolvente nace estrecha y se abre desde la bola del origen (ver emitSweptTube con rootFlare).
+            float envR = radius * p.envelope().scale();
+            float flare = envR * KiVfxTuning.get(KiVfxTuning.Param.KI_ROOT_FLARE, p);
             if (dbg.showsEnvelope() && p.envelope().enabled()) {
-                KiVfxGeometry.emitSweptTube(vc, pose.last(), path, radius * p.envelope().scale(), rootMul,
-                        r, g, b, p.envelope().alpha() * alphaMul, false);
+                KiVfxGeometry.emitSweptTube(vc, pose.last(), path, envR, rootMul,
+                        r, g, b, p.envelope().alpha() * alphaMul, false, tipFade * p.envelope().scale(),
+                        flare, ROOT_FLARE_START);
             }
             KiVfxGeometry.emitSweptTube(vc, pose.last(), path, radius, rootMul,
-                    r, g, b, p.shell().alpha() * alphaMul, false);
+                    r, g, b, p.shell().alpha() * alphaMul, false, tipFade);
             buffer.endBatch(type);
         }
 
@@ -197,7 +214,7 @@ public final class KiVfxCompositeRenderer {
                     * KiVfxTuning.get(KiVfxTuning.Param.CORE_WHITE_MUL, p) * KiVfxColors.coreWhiteScale());
             float[] h = hot(r, g, b);
             float a = coreAlpha(p, alphaMul);
-            float cr = radius * p.core().scale();
+            float cr = radius * p.core().scale() * KiVfxTuning.get(KiVfxTuning.Param.KI_CORE_SCALE, p);
             RenderType type = KiVfxRenderTypes.glow(KiVfxRenderTypes.HALO_TEXTURE);
             VertexConsumer cvc = buffer.getBuffer(type);
             KiVfxGeometry.emitSweptTube(cvc, pose.last(), path, cr, rootMul,

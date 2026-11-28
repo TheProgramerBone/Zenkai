@@ -51,7 +51,8 @@ public final class AuraChargeGroundFx {
     public static final int MAX_HEIGHT = 2;
     /** Tinte al que tiende el polvo: sin esto, la hierba (MapColor verde) levantaría polvo verde. */
     private static final int DUST_BASE_RGB = 0xB5A48C;
-    private static final float DUST_BASE_MIX = 0.45f;
+    /** 0,65 desde la maqueta anime (2026-11-28): con 0,45 el polvo sobre hierba seguía verde oliva. */
+    private static final float DUST_BASE_MIX = 0.65f;
 
     /** Suelo encontrado bajo un jugador: bloque, su posición, la Y de su superficie y la altura
      *  del jugador sobre ella. */
@@ -140,7 +141,7 @@ public final class AuraChargeGroundFx {
             double ang = (i + rng.nextDouble() * 0.5) / dust * Math.PI * 2.0;
             double cx = Math.cos(ang), cz = Math.sin(ang);
             double out = 0.35 + rng.nextDouble() * 0.25;
-            level.addParticle(ModParticles.auraDust(rgb, 1.2f + rng.nextFloat() * 0.6f),
+            level.addParticle(ModParticles.auraDust(rgb, 0.85f + rng.nextFloat() * 0.4f),
                     p.getX() + cx * 0.6, g.surfaceY() + 0.1, p.getZ() + cz * 0.6,
                     cx * out, 0.02 + rng.nextDouble() * 0.05, cz * out);
         }
@@ -172,7 +173,10 @@ public final class AuraChargeGroundFx {
             double r = 0.5 + rng.nextDouble() * 1.0;
             double cx = Math.cos(ang), cz = Math.sin(ang);
             double out = 0.04 + rng.nextDouble() * 0.04;
-            level.addParticle(ModParticles.auraDust(rgb, 0.9f + 0.6f * k),
+            // Nubes más pequeñas y más beige (maqueta anime, 2026-11-28): a 0,9-1,5 y casi verdes sobre la
+            // hierba se leían como arbustos de píxel que tapaban las piernas; en el anime el polvo es fino y
+            // lo que se lee son las rocas. Mismo número de nubes y mismo alcance.
+            level.addParticle(ModParticles.auraDust(rgb, 0.55f + 0.35f * k),
                     p.getX() + cx * r, g.surfaceY() + 0.1, p.getZ() + cz * r,
                     cx * out, 0.015 + rng.nextDouble() * 0.04, cz * out);
         }

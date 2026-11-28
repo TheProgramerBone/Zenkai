@@ -170,15 +170,11 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         // yBodyRot no sigue a LookControl al instante por su cuenta.
         mob.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
         LOGGER.info("[Zenkai] {} (ki) empieza a cargar {} contra {}", mob, chosen.type(), target);
-        // Animación de carga. triggerAnim reinicia aunque sea la misma: no se queda pegada.
-        triggerSafe("ki_charge");
-        // Para mobs sin GeckoLib de verdad (la Sombra, PlayerModel real) triggerSafe no se ve —
-        // ver el javadoc de PosedAttacker. Un solo brazo (izquierdo o derecho al azar), no los
-        // dos — pedido explícito: se ve mejor que la postura de "cargar con las dos manos".
-        if (mob instanceof PosedAttacker posed) {
-            posed.setAttackPose(mob.getRandom().nextBoolean()
-                    ? PosedAttacker.POSE_KI_LEFT : PosedAttacker.POSE_KI_RIGHT);
-        }
+        // Animación de carga = el clip de ki del JUGADOR de su set (carga y sobrecarga en bucle; 2026-11-28, pedido del
+        // usuario con los rigs nuevos, que llevan los huesos del jugador). triggerAnim reinicia aunque sea la misma. Antes era un
+        // trigger sin clip y la Sombra estiraba un brazo fijo (PosedAttacker.POSE_KI_*): esa pose fija se pintaba ENCIMA del
+        // clip, así que ya no se pone aquí.
+        triggerSafe(ZenkaiDefaultMob.kiChargeAnim(chosen.resolvedAnimSet()));
     }
 
     @Override
@@ -193,7 +189,6 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         target = null;
         windup = 0;
         mob.setWindingUp(false);
-        if (mob instanceof PosedAttacker posed) posed.setAttackPose(PosedAttacker.POSE_NONE);
     }
 
     @Override
@@ -228,7 +223,7 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
     private void fire() {
         if (mob.level().isClientSide()) return;
 
-        triggerSafe("ki_shoot");
+        triggerSafe(ZenkaiDefaultMob.kiShootAnim(chosen.resolvedAnimSet()));
 
         double kiPower = kiPowerOf(mob);
         double damage = KiCombatServer.computeDamage(kiPower, chosen.type(), chosen.size())
@@ -236,17 +231,9 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         LOGGER.info("[Zenkai] {} (ki) DISPARA {} daño={} kiPower={}",
                 mob, chosen.type(), String.format("%.1f", damage), String.format("%.1f", kiPower));
 
-        Vec3 eye = mob.getEyePosition();
-        Vec3 dir = target.getEyePosition().subtract(eye).normalize();
-
-        KiProjectileEntity proj =
-                new KiProjectileEntity(ModEntities.KI_PROJECTILE.get(), mob.level());
-        proj.configure(mob, chosen.type(), chosen.rgb(), chosen.size(),
-                damage, 100, TechniqueEffect.NONE); // los mobs no rompen terreno (por ahora)
-        Vec3 spawn = eye.add(dir.scale(0.9));
-        proj.setPos(spawn.x, spawn.y, spawn.z);
-        proj.setDeltaMovement(dir.scale(chosen.type().speed()));
-        mob.level().addFreshEntity(proj);
+        // Sale de la mano/boca/frente del ataque, escalada al tamaño del NPC (ver NpcKiFire), con su segundo color de serie.
+        NpcKiFire.fire(mob, chosen.type(), chosen.size(), chosen.rgb(), chosen.type().defaultRgb2(), damage, 100,
+                chosen.resolvedPosition(), target.getBoundingBox().getCenter());
     }
 
     /** WIL del mob si tiene stats resueltos; si no, 0 (el daño saldrá mínimo pero no revienta). */

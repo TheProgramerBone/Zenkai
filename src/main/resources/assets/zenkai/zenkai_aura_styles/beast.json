@@ -1,9 +1,91 @@
 {
-  "_comment": "Beast: llama abierta en V, alas laterales que laten, rayos pegados al cuerpo, rocas flotando (aura_9/aura_10).",
+  "_comment": "Beast: llama abierta en V, rayos pegados al cuerpo, rocas flotando (aura_9/aura_10). Maqueta anime 2026-11-28: la cáscara de fuera eran alas casi horizontales (side_up_dir 0.08, sharp 0.6) que se leían como placas de cristal celeste; ahora son lenguas de llama que suben (side_up_dir 0.65, up_dir 0.85, sharp 0, 26 picos con streak), y los rayos son ROSAS y más (aura_10).",
   "family": "wild",
   "silhouette": {
     "outline": false,
     "heat": 0.6,
-    "embers": { "color": "hot", "rate": 22, "ash": 0.35, "size": 0.09, "rise": 2.0, "life": 1.8, "spread": 0.6, "burst": 40 }
-  }
+    "embers": {
+      "color": "hot",
+      "rate": 22,
+      "ash": 0.35,
+      "size": 0.09,
+      "rise": 2.0,
+      "life": 1.8,
+      "spread": 0.6,
+      "burst": 40
+    }
+  },
+  "components": [
+    {
+      "type": "shell",
+      "kind": "flame",
+      "scale": 1.08,
+      "amp": 0.5,
+      "alpha": 0.24,
+      "color": "outer",
+      "pulse": "sine",
+      "pulse_hz": 0.9,
+      "pulse_amp": 0.06,
+      "body_set": {
+        "side_up_dir": 0.65,
+        "up_dir": 0.85,
+        "taper": 0.25,
+        "peaks": 26,
+        "sharp": 0.0,
+        "streak": 1.6
+      }
+    },
+    {
+      "type": "electricity",
+      "rate": 13,
+      "max": 14,
+      "branches": 2,
+      "length": [
+        0.5,
+        1.1
+      ],
+      "thickness": 0.035,
+      "life": [
+        0.1,
+        0.25
+      ],
+      "attach": "body",
+      "color": "#FF4FD8",
+      "core_color": "white",
+      "alpha": 1.0,
+      "roughness": 0.32,
+      "crackle_hz": 18,
+      "bloom": 1.0
+    },
+    {
+      "type": "motes",
+      "behavior": "rise",
+      "sprite": "spark",
+      "rate": 12,
+      "life": [
+        0.3,
+        0.55
+      ],
+      "size": [
+        0.05,
+        0.08
+      ],
+      "speed": [
+        2.5,
+        4.0
+      ],
+      "radius": [
+        0.25,
+        0.7
+      ],
+      "height": [
+        0.1,
+        1.6
+      ],
+      "color": "hot",
+      "alpha": 1.0,
+      "stretch": 5.0,
+      "bloom": 0.8
+    }
+  ]
 }

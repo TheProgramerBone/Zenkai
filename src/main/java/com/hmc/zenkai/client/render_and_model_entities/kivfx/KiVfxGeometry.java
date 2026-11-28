@@ -61,6 +61,8 @@ public final class KiVfxGeometry {
     private static int rings() { return low() ? SPHERE_RINGS / 2 : SPHERE_RINGS; }
     private static int sectors() { return low() ? SPHERE_SECTORS / 2 : SPHERE_SECTORS; }
     private static int tubeSectors() { return low() ? TUBE_SECTORS / 2 : TUBE_SECTORS; }
+    /** Sectores por anillo de una hebra fina (hélice del Makankosappo, P4.13). */
+    public static int strandSectors() { return low() ? 6 : 8; }
     private static String lodKey() { return low() ? "LOW|" : ""; }
 
     /** La cáscara: una sola entrada, la geometría de una técnica sale entera de su perfil. */
@@ -266,6 +268,60 @@ public final class KiVfxGeometry {
         return tp;
     }
 
+    /**
+     * Línea central de una hebra de hélice enroscada a lo largo de un {@link TubePath} ENTERO (P4.13, Makankosappo), de la raíz a
+     * la punta, en el mismo espacio que el camino. Usa los marcos de TRANSPORTE PARALELO del camino: con HOMING la hélice gira con
+     * el haz sin aplastarse en un plano ni saltar de fase, y como los marcos se propagan desde la RAÍZ (fija) y el ángulo se mide
+     * desde ella, un tramo ya dibujado no cambia mientras la cabeza avanza (antes la hélice salía de los últimos 26 puntos de la
+     * estela y por detrás quedaba el haz liso).
+     * @param radius     radio de la hélice (bloques).
+     * @param pitch      avance por vuelta (bloques).
+     * @param phase      fase de la hebra más el giro animado (radianes).
+     * @param rootGrow   en los primeros {@code rootGrow} bloques el radio crece desde 0 (la espiral sale del dedo, spiral_2).
+     * @param perTurn    muestras por vuelta.
+     */
+    public static java.util.List<net.minecraft.world.phys.Vec3> helixAlong(TubePath tp, float radius, float pitch, double phase,
+                                                                           float rootGrow, int perTurn) {
+        java.util.ArrayList<net.minecraft.world.phys.Vec3> out = new java.util.ArrayList<>();
+        if (tp == null || tp.n < 2 || pitch <= 1.0e-4f) return out;
+        float step = pitch / Math.max(4, perTurn);
+        int count = Math.max(2, (int) Math.ceil(tp.length / step) + 1);
+        int k = 1;
+        for (int i = 0; i < count; i++) {
+            float s = Math.min(tp.length, i * step);
+            while (k < tp.n - 1 && tp.s[k] < s) k++;
+            float s0 = tp.s[k - 1], s1 = tp.s[k];
+            float f = s1 > s0 ? Math.min(1f, Math.max(0f, (s - s0) / (s1 - s0))) : 0f;
+            float cx = tp.px[k - 1] + (tp.px[k] - tp.px[k - 1]) * f;
+            float cy = tp.py[k - 1] + (tp.py[k] - tp.py[k - 1]) * f;
+            float cz = tp.pz[k - 1] + (tp.pz[k] - tp.pz[k - 1]) * f;
+            // Marco interpolado y re-ortogonalizado contra la tangente interpolada.
+            float tx = tp.tx[k - 1] + (tp.tx[k] - tp.tx[k - 1]) * f;
+            float ty = tp.ty[k - 1] + (tp.ty[k] - tp.ty[k - 1]) * f;
+            float tz = tp.tz[k - 1] + (tp.tz[k] - tp.tz[k - 1]) * f;
+            float tl = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
+            if (tl < 1.0e-6f) { tx = tp.tx[k]; ty = tp.ty[k]; tz = tp.tz[k]; tl = 1f; }
+            tx /= tl; ty /= tl; tz /= tl;
+            float nx = tp.nx[k - 1] + (tp.nx[k] - tp.nx[k - 1]) * f;
+            float ny = tp.ny[k - 1] + (tp.ny[k] - tp.ny[k - 1]) * f;
+            float nz = tp.nz[k - 1] + (tp.nz[k] - tp.nz[k - 1]) * f;
+            float d = nx * tx + ny * ty + nz * tz;
+            nx -= tx * d; ny -= ty * d; nz -= tz * d;
+            float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (nl < 1.0e-6f) { nx = tp.nx[k]; ny = tp.ny[k]; nz = tp.nz[k]; nl = 1f; }
+            nx /= nl; ny /= nl; nz /= nl;
+            float bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
+            float grow = rootGrow > 1.0e-4f ? Math.min(1f, s / rootGrow) : 1f;
+            float rr = radius * (0.15f + 0.85f * grow * grow * (3f - 2f * grow));
+            double a = phase + 2 * Math.PI * s / pitch;
+            float c = (float) Math.cos(a), sn = (float) Math.sin(a);
+            out.add(new net.minecraft.world.phys.Vec3(cx + (nx * c + bx * sn) * rr, cy + (ny * c + by * sn) * rr,
+                    cz + (nz * c + bz * sn) * rr));
+            if (s >= tp.length) break;
+        }
+        return out;
+    }
+
     private static double sq(double v) { return v * v; }
 
     private static void addDense(java.util.List<double[]> out, double[] p) {
@@ -302,6 +358,42 @@ public final class KiVfxGeometry {
                                      com.mojang.blaze3d.vertex.PoseStack.Pose pose, TubePath tp,
                                      float radius, float rootRadiusMul,
                                      float r, float g, float b, float alpha, boolean flatUv) {
+        emitSweptTube(vc, pose, tp, radius, rootRadiusMul, r, g, b, alpha, flatUv, 0f);
+    }
+
+    /**
+     * Igual, con el extremo de la PUNTA fundido a alfa 0 en los últimos {@code tipFade} bloques (0 = corte seco). P4.11
+     * (2026-11-28): el tubo acaba dentro de la cabeza translúcida (HEAD_CUT) y donde se solapaban las dos capas el alfa doble
+     * terminaba en seco: una línea vertical dura junto a la cabeza, muy visible en el Final Flash.
+     */
+    public static void emitSweptTube(com.mojang.blaze3d.vertex.VertexConsumer vc,
+                                     com.mojang.blaze3d.vertex.PoseStack.Pose pose, TubePath tp,
+                                     float radius, float rootRadiusMul,
+                                     float r, float g, float b, float alpha, boolean flatUv, float tipFade) {
+        emitSweptTube(vc, pose, tp, radius, rootRadiusMul, r, g, b, alpha, flatUv, tipFade, 0f, 1f);
+    }
+
+    /**
+     * Igual, con la RAÍZ abierta en trompeta: en los primeros {@code rootFlare} bloques el radio nace a {@code rootStart} veces el
+     * suyo y se abre con una curva suave, y el alfa entra con él. P4.11 (2026-11-28, captura del usuario): sin la envolvente de la
+     * bola del origen, la boca del tubo de la envolvente del Final Flash arrancaba a radio completo y se leía como un RECTÁNGULO
+     * entre el origen y el haz. La normal suma la pendiente de la apertura para que el fresnel no salga plano en ese tramo.
+     */
+    public static void emitSweptTube(com.mojang.blaze3d.vertex.VertexConsumer vc,
+                                     com.mojang.blaze3d.vertex.PoseStack.Pose pose, TubePath tp,
+                                     float radius, float rootRadiusMul,
+                                     float r, float g, float b, float alpha, boolean flatUv, float tipFade,
+                                     float rootFlare, float rootStart) {
+        emitSweptTube(vc, pose, tp, radius, rootRadiusMul, r, g, b, alpha, flatUv, tipFade, rootFlare, rootStart, tubeSectors());
+    }
+
+    /** Igual, con el número de sectores por anillo indicado (las hebras finas de la hélice del Makankosappo van con 8: con los 24
+     *  del haz eran el triple de vértices sin diferencia visible a su grosor). */
+    public static void emitSweptTube(com.mojang.blaze3d.vertex.VertexConsumer vc,
+                                     com.mojang.blaze3d.vertex.PoseStack.Pose pose, TubePath tp,
+                                     float radius, float rootRadiusMul,
+                                     float r, float g, float b, float alpha, boolean flatUv, float tipFade,
+                                     float rootFlare, float rootStart, int sectors) {
         if (tp == null || radius <= 1.0e-4f) return;
         float slope = radius * (1f - rootRadiusMul) / tp.length;
         float nl = (float) Math.sqrt(1f + slope * slope);
@@ -317,16 +409,40 @@ public final class KiVfxGeometry {
                 nls[k] = (float) Math.sqrt(1f + sl[k] * sl[k]);
             }
         }
+        float[] flare = null;
+        if (rootFlare > 1.0e-4f && rootStart < 1f) {
+            // Por punto: MUL del radio, y pendiente y longitud de normal ya corregidas con la derivada de la apertura.
+            flare = new float[tp.n * 3];
+            for (int k = 0; k < tp.n; k++) {
+                float u = Math.min(1f, Math.max(0f, tp.s[k] / rootFlare));
+                float sm = u * u * (3f - 2f * u), dsm = u < 1f ? 6f * u * (1f - u) / rootFlare : 0f;
+                float mul = rootStart + (1f - rootStart) * sm;
+                float base = sl != null ? sl[k] : slope;
+                float f = (tp.length - tp.s[k]) / tp.length;
+                float rrBase = tp.radiusMul != null ? radius * tp.radiusMul[k] : radius * (1f + (rootRadiusMul - 1f) * f);
+                float sk = base * mul + rrBase * (1f - rootStart) * dsm;
+                flare[k * 3] = mul;
+                flare[k * 3 + 1] = sk;
+                flare[k * 3 + 2] = (float) Math.sqrt(1f + sk * sk);
+            }
+        }
         for (int k = tp.n - 1; k > 0; k--) {
             float sk = sl != null ? sl[k] : slope, nk = sl != null ? nls[k] : nl;
             float sk1 = sl != null ? sl[k - 1] : slope, nk1 = sl != null ? nls[k - 1] : nl;
-            int sectors = tubeSectors();
+            float m = 1f, m1 = 1f;
+            if (flare != null) {
+                m = flare[k * 3]; sk = flare[k * 3 + 1]; nk = flare[k * 3 + 2];
+                m1 = flare[(k - 1) * 3]; sk1 = flare[(k - 1) * 3 + 1]; nk1 = flare[(k - 1) * 3 + 2];
+            }
+            // Alfa de la raíz: entra con la apertura (0 en la boca), así no queda borde.
+            float ra = flare != null ? (m - rootStart) / (1f - rootStart) : 1f, ra1 = flare != null ? (m1 - rootStart) / (1f - rootStart) : 1f;
             for (int j = 0; j < sectors; j++) {
                 float a0 = (float) j / sectors, a1 = (float) (j + 1) / sectors;
-                pathVertex(vc, pose, tp, k, a0, radius, rootRadiusMul, sk, nk, r, g, b, alpha, flatUv);
-                pathVertex(vc, pose, tp, k - 1, a0, radius, rootRadiusMul, sk1, nk1, r, g, b, alpha, flatUv);
-                pathVertex(vc, pose, tp, k - 1, a1, radius, rootRadiusMul, sk1, nk1, r, g, b, alpha, flatUv);
-                pathVertex(vc, pose, tp, k, a1, radius, rootRadiusMul, sk, nk, r, g, b, alpha, flatUv);
+                float ak = alpha * tipAlpha(tp, k, tipFade) * ra, ak1 = alpha * tipAlpha(tp, k - 1, tipFade) * ra1;
+                pathVertex(vc, pose, tp, k, a0, radius * m, rootRadiusMul, sk, nk, r, g, b, ak, flatUv);
+                pathVertex(vc, pose, tp, k - 1, a0, radius * m1, rootRadiusMul, sk1, nk1, r, g, b, ak1, flatUv);
+                pathVertex(vc, pose, tp, k - 1, a1, radius * m1, rootRadiusMul, sk1, nk1, r, g, b, ak1, flatUv);
+                pathVertex(vc, pose, tp, k, a1, radius * m, rootRadiusMul, sk, nk, r, g, b, ak, flatUv);
             }
         }
     }
@@ -423,6 +539,12 @@ public final class KiVfxGeometry {
                 .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
                 .setLight(0xF000F0)
                 .setNormal(0f, 0f, 1f);
+    }
+
+    private static float tipAlpha(TubePath tp, int k, float tipFade) {
+        if (tipFade <= 1.0e-4f) return 1f;
+        float t = Math.min(1f, Math.max(0f, (tp.length - tp.s[k]) / tipFade));
+        return t * t * (3f - 2f * t);
     }
 
     private static void pathVertex(com.mojang.blaze3d.vertex.VertexConsumer vc,

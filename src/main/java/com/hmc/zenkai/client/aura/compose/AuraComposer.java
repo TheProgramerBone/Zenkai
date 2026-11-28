@@ -45,6 +45,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -504,6 +505,7 @@ public final class AuraComposer {
         style.shape(outer);
         AuraDebug.BODY_OVERRIDES.forEach(outer::set);
         f.dynamics.applyToBody(outer, seconds, seed);
+        towardCamera(f, outer);
         if (f.burstScale != 1f) {
             for (Key k : Key.values()) if (k.dimensional) outer.mul(k, f.burstScale);
         }
@@ -521,6 +523,33 @@ public final class AuraComposer {
         if (f.twoTone) copy(f.inner, f.innerEdge);
         else copy(f.outerCenter, f.innerEdge);
         copy(AuraFlameColors.heatedCenter(f.innerEdge, coreWhite), f.innerCenter);
+    }
+
+    /**
+     * Volando HACIA la cámara (maqueta anime, 2026-11-28): con el jugador tumbado la corona del cuerpo
+     * apunta hacia delante y, con la cámara delantera, Beast (cáscara de lenguas) y Ultra Ego (masa densa)
+     * llenaban la pantalla entera. Misma regla que las láminas y las agujas ("toward"): solo lo que la
+     * INCLINACIÓN añade a "corona hacia la cámara" acorta la mitad de arriba y las lenguas. Las cáscaras
+     * parten de estos parámetros finales, así que se acortan con el cuerpo. Con el aura recta o la cámara
+     * detrás no cambia nada.
+     */
+    /** Vector de trabajo de {@link #towardCamera} (solo hilo de render: sin asignaciones por frame). */
+    private static final Vector3f TOWARD_UP = new Vector3f();
+
+    private static void towardCamera(AuraFrame f, AuraBodyParams b) {
+        Quaternionf tilt = AuraTiltController.currentRotation(f.player.getId());
+        if (tilt == null) return;
+        double ox = f.camX - f.x, oy = f.camY - (f.y + 0.75 * f.bodyScale), oz = f.camZ - f.z;
+        double cl = Math.sqrt(ox * ox + oy * oy + oz * oz);
+        if (cl < 1.0e-4) return;
+        Vector3f up = tilt.transform(TOWARD_UP.set(0f, 1f, 0f));
+        float facing = (float) ((up.x * ox + up.y * oy + up.z * oz) / cl);
+        float upright = (float) Math.max(0.0, oy / cl);
+        float toward = Mth.clamp((facing - upright - 0.15f) / 0.5f, 0f, 1f);
+        if (toward <= 0f) return;
+        b.mul(Key.HALF_HEIGHT, Mth.lerp(toward, 1f, 0.55f));
+        b.mul(Key.AMP, Mth.lerp(toward, 1f, 0.6f));
+        b.mul(Key.TIP, Mth.lerp(toward, 1f, 0.5f));
     }
 
     /**

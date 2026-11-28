@@ -95,6 +95,10 @@ uniform vec2 ZenkaiEmit;        // emisión: x = cuerpo, y = banda de núcleo (v
 uniform float ZenkaiBloomBody;  // peso del cuerpo (no núcleo) en la pasada de bloom
 uniform float ZenkaiFill;       // suelo de cobertura del interior (RIM de Death Ball), ver alpha
 uniform vec4 ZenkaiHot;         // segundo color (interior); w = 1 activo, ver `hot` en main
+// P4.11 (cuerpo de los haces, 2026-11-28; calibración en vivo con /zkvfx ki.*, ver KiVfxTuning).
+uniform vec4 ZenkaiFlow;   // x = fuerza de las vetas, y = espiral, z = velocidad del flujo, w = diamantes de choque
+uniform vec3 ZenkaiFlow2;  // x = separación de los diamantes (radios), y = MUL del dentado del borde,
+                           // z = anchura de la capa caliente (0 = la de antes); y/z valen 1/0 fuera de los haces
 
 out vec4 fragColor;
 
@@ -214,7 +218,9 @@ void main() {
     vec3 outline = tint * ZenkaiTone.y;
 
     float gCore = g + flameCore * WOBBLE_CORE * ZenkaiWobble;
-    float bandHot = mix(bands.y, bands.x, 0.5);
+    // ZenkaiFlow2.z > 0 retrasa el paso a blanco: más capa caliente saturada antes del centro (de día el haz se lavaba a
+    // blanco con apenas un filo de color).
+    float bandHot = mix(bands.y, bands.x, 0.5 + 0.45 * ZenkaiFlow2.z);
 
     // REPARTO DE COLOR contorno→tinte. En formas con eje sale de un campo SUAVE y de baja
     // frecuencia, no del `ridge` angular de la silueta: con el mismo ridge, el límite entre
@@ -236,7 +242,7 @@ void main() {
     // caliente se acota también (más suelto: es color saturado, no blanco), por el mismo motivo.
     if (ZenkaiAxial > 0.5) {
         toCore = min(toCore, 0.18);
-        toHot  = min(toHot, 0.65);
+        toHot  = min(toHot, 0.65 + 0.3 * ZenkaiFlow2.z);
     }
 
     col = mix(col, hot, toHot);
@@ -251,9 +257,23 @@ void main() {
         float around = vUv.x * 6.2831853;
         // vUv.y va en RADIOS del haz (antes en bloques): las constantes de avance se multiplicaron
         // por ~0.26, el radio típico, para que la veta conserve su tamaño en pantalla.
-        float streak = ridge(vUv.y * 0.45 - t * 1.1 + sin(around * 3.0) * 0.6)
+        float flowT = t * ZenkaiFlow.z;
+        float streak = ridge(vUv.y * 0.45 - flowT * 1.1 + sin(around * 3.0) * 0.6)
                      * ridge(around * 5.0 + vUv.y * 0.09);
-        col *= 1.0 + max(0.0, streak) * 0.22 * (1.0 - toCore) * ZenkaiWobble;
+        col *= 1.0 + max(0.0, streak) * ZenkaiFlow.x * (1.0 - toCore) * ZenkaiWobble;
+        // ESPIRAL: dos bandas helicoidales que avanzan hacia la cabeza (el remolino de los haces de los juegos 3D de
+        // Dragon Ball). Entero en `around` (sin costura); una vuelta cada ~2,5 radios.
+        if (ZenkaiFlow.y > 0.0) {
+            float sw = 0.5 + 0.5 * cos(around * 2.0 - vUv.y * 2.5 + flowT * 3.2);
+            col = mix(col, hot, pow(sw, 6.0) * ZenkaiFlow.y * (1.0 - toCore));
+        }
+        // DIAMANTES DE CHOQUE: anillos más calientes y periódicos a lo largo del eje que corren con el flujo.
+        if (ZenkaiFlow.w > 0.0) {
+            float dm = 0.5 + 0.5 * cos(6.2831853 * vUv.y / max(0.5, ZenkaiFlow2.x) - flowT * 2.4);
+            float ring = pow(dm, 10.0) * ZenkaiFlow.w;
+            col = mix(col, mix(hot, vec3(1.0), 0.35), ring * (1.0 - toCore));
+            toHot = max(toHot, ring * 0.8);
+        }
     }
 
     // Parpadeo de intensidad, más fuerte en el núcleo — impide que la técnica se vea como
@@ -275,7 +295,7 @@ void main() {
     // (pocos dientes, grandes) la Supernova salió con mordiscos de cielo dentro de la esfera,
     // cuando las seis referencias piden silueta NÍTIDA. Se acota a 0.4 para esas formas; los
     // haces/hélices (astillas), el disco y la burbuja RIM conservan la amplitud completa.
-    float edgeAmp = WOBBLE_OUTLINE * ZenkaiWobble;
+    float edgeAmp = WOBBLE_OUTLINE * ZenkaiWobble * ZenkaiFlow2.y;
     if (ZenkaiShape < 0.5 && ZenkaiAxial < 0.5) edgeAmp *= 0.4;
     float edge = g + flameOutline * edgeAmp;
     float alpha = smoothstep(0.0, max(1.0e-3, ZenkaiTone.z), edge);

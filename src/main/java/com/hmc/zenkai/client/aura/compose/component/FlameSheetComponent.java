@@ -286,8 +286,10 @@ public final class FlameSheetComponent implements AuraComponent {
                         // la altura de la cintura). Volando de verdad hacia la cámara, la vertical da ~0.
                         float upright = Math.max(0f, -oy / cl);
                         float toward = Mth.clamp((facing - upright - 0.15f) / 0.5f, 0f, 1f);
-                        h *= Mth.lerp(toward, 1f, 0.4f);
-                        al *= Mth.lerp(toward, 1f, 0.55f);
+                        // Suelo 0,6/0,8 desde la maqueta anime (2026-11-28): con 0,4/0,55 y la cámara delantera
+                        // volando, SSG y Ultra Instinto quedaban en un anillo de puntos (el aura casi desaparecía).
+                        h *= Mth.lerp(toward, 1f, 0.6f);
+                        al *= Mth.lerp(toward, 1f, 0.8f);
                     }
                     // Puntas que se ALEJAN de la cámara: ya NO se acortan (2026-10-29). Se recortaban a la mitad
                     // y con la base a los pies porque, abiertas en corona, llenaban media pantalla (2026-10-27);

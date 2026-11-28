@@ -67,10 +67,28 @@ public enum TechniquePosition {
      * (derivado del yaw del CUERPO, no de la cabeza) ese offset deja de moverse con la mirada.
      */
     public Vec3 origin(Player p, Vec3 feet, Vec3 look) {
+        return origin((net.minecraft.world.entity.LivingEntity) p, feet, look);
+    }
+
+    /** Por nombre del JSON ({@code right_hand}, {@code mouth}...), sin distinguir mayúsculas; null si no existe. */
+    @org.jetbrains.annotations.Nullable
+    public static TechniquePosition byName(String name) {
+        for (TechniquePosition t : values()) if (t.name().equalsIgnoreCase(name)) return t;
+        return null;
+    }
+
+    /**
+     * Para cualquier entidad (NPC incluidos, 2026-11-28). Los desplazamientos están medidos sobre el jugador (1,8 de alto): un
+     * jugador escala con su forma ({@code getScale}); cualquier otra con su ALTURA respecto a la del jugador. Antes los NPC no
+     * pasaban por aquí y disparaban desde los ojos: en un Saibaman, desde la cabeza.
+     */
+    public Vec3 origin(net.minecraft.world.entity.LivingEntity p, Vec3 feet, Vec3 look) {
         Vec3 eye = feet.add(0.0, p.getEyeHeight(), 0.0);
         Vec3 lookN = look.normalize();
-        Vec3 right = new Vec3(-lookN.z, 0.0, lookN.x).normalize();
-        double scale = p.getScale(); // acompaña a la escala de la forma
+        Vec3 right = new Vec3(-lookN.z, 0.0, lookN.x);
+        right = right.lengthSqr() < 1.0e-8 ? new Vec3(1, 0, 0) : right.normalize();
+        // Jugador: acompaña a la escala de la forma. Resto: su altura frente a la del jugador.
+        double scale = p instanceof Player ? p.getScale() : p.getBbHeight() / 1.8;
 
         return eye.add(right.scale(side * scale))
                 .add(0.0, up * scale, 0.0)

@@ -81,7 +81,41 @@ public final class KiVfxTuning {
         FX_EMBER_RATE("fx.ember_rate", 1f, false, "brasas y ceniza del aura: multiplicador de la tasa"),
         FX_AURA_LIGHT_GROUND("fx.aura_light_ground", 1f, false, "luz del aura: refuerzo sobre el suelo al cargar pisándolo"),
         DEV_SIL_FREEZE("dev.sil_freeze", -1f, false, "segundo fijo del reloj del contorno para capturas A/B (< 0 = reloj normal)"),
-        DEV_SIL_FIELD_DIV("dev.sil_field_div", 0f, false, "fuerza el divisor del campo de silueta (2, 3, 4; 0 = automático por FPS)");
+        DEV_SIL_FIELD_DIV("dev.sil_field_div", 0f, false, "fuerza el divisor del campo de silueta (2, 3, 4; 0 = automático por FPS)"),
+        // P4.11, cuerpo de los haces (maqueta del 2026-11-28, aprobada por el usuario: flujo animado, núcleo fino con más
+        // color, borde más limpio y sin la línea dura junto a la cabeza). Solo afectan a formas con eje (haces, hélice);
+        // las esferas siguen como estaban. Valores de antes: streak 0,22, swirl/diamonds/hot_wide/tip_fade 0, edge_jag y
+        // core_scale 1. Se descartó el alfa en escalones (pixel art): el borde quedaba escalonado y tosco.
+        KI_STREAK("ki.streak", 0.55f, true, "fuerza de las vetas de flujo del haz"),
+        KI_SWIRL("ki.swirl", 0.4f, true, "bandas en espiral del haz (0 = sin espiral)"),
+        KI_FLOW_SPEED("ki.flow_speed", 1f, true, "velocidad de vetas, espiral y diamantes"),
+        KI_DIAMONDS("ki.diamonds", 0.3f, true, "diamantes de choque a lo largo del haz (0 = sin diamantes)"),
+        KI_DIAMOND_GAP("ki.diamond_gap", 3f, true, "separación de los diamantes, en radios del haz"),
+        KI_EDGE_JAG("ki.edge_jag", 0.6f, true, "MUL del dentado del borde de los haces (menos = borde más limpio)"),
+        KI_HOT_WIDE("ki.hot_wide", 0.7f, true, "anchura de la capa de color caliente antes del blanco en los haces (0 = la de antes)"),
+        KI_CORE_SCALE("ki.core_scale", 0.65f, true, "MUL del grosor del núcleo blanco del haz (menos = se ve más el flujo)"),
+        KI_TIP_FADE("ki.tip_fade", 1.2f, true, "fundido del extremo del tubo dentro de la cabeza, en radios (0 = corte seco)"),
+        KI_ROOT_FLARE("ki.root_flare", 2.0f, true, "apertura de la envolvente desde el origen del haz, en radios de la envolvente (0 = boca recta)"),
+        // Extras de P4.11 aprobados por el usuario (2026-11-28): cabeza de los haces más grande y chorro de chispas hacia
+        // atrás, como en los juegos 3D de Dragon Ball. Antes 1 y 0.
+        KI_HEAD_SCALE("ki.head_scale", 1.3f, true, "MUL del tamaño de la cabeza de los haces"),
+        KI_SPARK_JET("ki.spark_jet", 1f, true, "chorro de chispas de la cabeza de los haces hacia atrás (0 = las de antes)"),
+        // 0 desde P4.11 (2026-11-28): el borde de la envolvente de la bola del origen asomaba por detrás del arranque y de
+        // noche dibujaba un arco oscuro «(»; con 0,4 aún se veía. La bola sigue con su cáscara y su núcleo.
+        // Lavado de día (2026-11-28, intensidad «fuerte» elegida por el usuario en la maqueta): a pleno día (luz del cielo en la
+        // cámara) las capas dejan de sumar luz y TAPAN, y el bloom baja; de noche, bajo techo o en cuevas no cambia nada. Antes
+        // 0 los tres: la luz sumada sobre un cielo claro saturaba a blanco la hélice del Makankosappo, las estelas y los haces.
+        KI_DAY_COVER("ki.day_cover", 1f, false, "de día: emisión de cintas, halos y núcleos que pasa a cobertura (0 = como de noche)"),
+        KI_DAY_BLOOM("ki.day_bloom", 0.8f, false, "de día: cuánto se atenúa el bloom del ki y del aura (0 = como de noche)"),
+        KI_DAY_BODY("ki.day_body", 0.6f, false, "de día: emisión del cuerpo de las técnicas que pasa a cobertura (0 = como de noche)"),
+        // P4.13 (2026-11-28, maqueta): hélice del Makankosappo barrida sobre el camino ENTERO del haz. Modos: 0 = la de antes
+        // (cintas sobre los últimos 26 puntos de la estela), 1 = cintas encaradas a la cámara, 2 = tubos 3D con el shader del ki
+        // (borde del primer color, interior del segundo), 3 = tubos lisos del primer color con núcleo claro.
+        KI_HELIX_MODE("ki.helix_mode", 1f, true, "hélice del Makankosappo: 0 estela de antes, 1 cintas, 2 tubos de ki, 3 tubos lisos"),
+        KI_HELIX_PITCH("ki.helix_pitch", 2.2f, true, "avance de la hélice por vuelta, en radios de la hélice"),
+        KI_HELIX_TUBE("ki.helix_tube", 0.24f, true, "grosor de cada hebra de la hélice, en radios de la hélice"),
+        KI_HELIX_SPIN("ki.helix_spin", 1.2f, true, "vueltas por segundo que gira la hélice (taladro)"),
+        KI_ORIGIN_ENVELOPE("ki.origin_envelope", 0f, true, "MUL del alfa de la envolvente de la bola del origen del haz");
 
         public final String key;
         public final float def;

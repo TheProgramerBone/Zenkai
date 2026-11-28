@@ -191,11 +191,27 @@ public final class StrandComponent implements AuraComponent {
             Matrix4f m = ps.last().pose();
             float a = cfg.alpha() * weight * growth * fp;
             if (a <= 0.01f) return;
-            Vector3f p0 = new Vector3f(), p1 = new Vector3f();
+            Vector3f p0 = new Vector3f(), p1 = new Vector3f(), dir = new Vector3f();
+            float cl = Mth.sqrt(ox * ox + oy * oy + oz * oz);
             for (int i = 0; i < CAP + GROUND_CAP; i++) {
                 if (!live[i]) continue;
                 float l = len[i] * extent(i);
                 float r0 = retract(i);
+                float al = a;
+                // Volando HACIA la cámara (maqueta anime, 2026-11-28): las agujas giran con la inclinación
+                // del cuerpo y, con el jugador tumbado, apuntan hacia DELANTE; con la cámara delantera
+                // salían como rayos radiales enormes contra la pantalla. Misma regla que las láminas
+                // (FlameSheetComponent, "toward"): solo lo que la INCLINACIÓN añade a "punta hacia la
+                // cámara" acorta y funde la aguja; las que se alejan (cámara detrás) no cambian.
+                if (tilt != null && cl > 1.0e-4f) {
+                    dir.set(dx[i], dy[i], dz[i]);
+                    tilt.transform(dir);
+                    float facing = -(dir.x * ox + dir.y * oy + dir.z * oz) / cl;
+                    float upright = Math.max(0f, -oy / cl);
+                    float toward = Mth.clamp((facing - upright - 0.15f) / 0.5f, 0f, 1f);
+                    l *= Mth.lerp(toward, 1f, 0.3f);
+                    al *= Mth.lerp(toward, 1f, 0.35f);
+                }
                 p0.set(bx[i] + dx[i] * l * r0, by[i] + dy[i] * l * r0, bz[i] + dz[i] * l * r0);
                 p1.set(bx[i] + dx[i] * l, by[i] + dy[i] * l, bz[i] + dz[i] * l);
                 if (tilt != null) {
@@ -206,10 +222,10 @@ public final class StrandComponent implements AuraComponent {
                 float x1 = ox + p1.x, y1 = oy + p1.y, z1 = oz + p1.z;
                 float w = wid[i] * (1f - 0.5f * r0);
                 // Halo del tinte (ancho, base tenue) y núcleo claro (fino): dos bandas planas.
-                Ribbons.segment(vc, m, x0, y0, z0, x1, y1, z1, w * 2f, 0f, cr, cg, cb, a * 0.25f, a * 0.5f);
+                Ribbons.segment(vc, m, x0, y0, z0, x1, y1, z1, w * 2f, 0f, cr, cg, cb, al * 0.25f, al * 0.5f);
                 // Núcleo más tenue en la base: muchas agujas solapadas junto al cuerpo sumaban
                 // hacia blanco (primera prueba, 2026-09-30).
-                Ribbons.segment(vc, m, x0, y0, z0, x1, y1, z1, w * 0.7f, 0f, kr, kg, kb, a * 0.25f, a * 0.85f);
+                Ribbons.segment(vc, m, x0, y0, z0, x1, y1, z1, w * 0.7f, 0f, kr, kg, kb, al * 0.25f, al * 0.85f);
             }
         });
     }

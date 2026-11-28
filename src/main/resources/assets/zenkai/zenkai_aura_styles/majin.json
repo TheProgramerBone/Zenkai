@@ -1,5 +1,5 @@
 {
-  "_comment": "Majin (canon Buu): aura rosa BLANDA e hinchada, ondulante, nada de púas.",
+  "_comment": "Majin (canon Buu): aura rosa BLANDA e hinchada, ondulante, nada de púas. Maqueta anime 2026-11-28 (aura_5): se leía como burbujas o pétalos anidados con una banda oscura de noche; ahora nube más redonda y difusa: menos lóbulos, más nube, bandas más blandas y sin lenguas.",
   "family": "divine",
   "silhouette": {
     "inner": "hot",
@@ -11,15 +11,21 @@
     "while_charging": true
   },
   "body": {
-    "amp": 1.1,
-    "speed": 0.8
+    "amp": 0.55,
+    "speed": 0.8,
+    "alpha_center": 2.4
   },
   "body_set": {
-    "peaks": 6,
+    "peaks": 5,
     "tongue_sharp": 0.0,
     "sway": 0.2,
-    "cloud": 0.8,
-    "breathe": 0.04
+    "cloud": 1.0,
+    "breathe": 0.04,
+    "band_soft": 0.09,
+    "tip": 0.15,
+    "cel_rim": 0.9,
+    "cel_light": 0.6,
+    "top_boost": 0.1
   },
   "components": [
     {
