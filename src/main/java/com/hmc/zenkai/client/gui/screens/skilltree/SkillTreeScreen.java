@@ -702,7 +702,8 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             confirming = null;
             return;
         }
-        boolean purchasable = SkillTreeNodes.evaluate(mc.player, n).purchasable();
+        SkillTreeNodes.Eval ev = SkillTreeNodes.evaluate(mc.player, n);
+        boolean purchasable = ev.purchasable();
         long now = Util.getMillis();
         if (purchasable && id.equals(confirming)) {
             if (now - armedAt < CONFIRM_MIN_MS) return; // doble clic: no cuenta como confirmación
@@ -710,9 +711,28 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             PacketDistributor.sendToServer(new SkillTreeBuyPacket(id));
             return;
         }
+        // P6.1: el primer clic solo selecciona (para leer el panel); insistir en un nodo que no se puede comprar dice por qué.
+        if (!purchasable && id.equals(selected)) noticeWhyNot(ev);
         select(id);
         confirming = purchasable ? id : null;
         armedAt = now;
+    }
+
+    /** Aviso de error (ZenkaiNotice) con el motivo por el que un nodo no se compra; poseído no avisa. */
+    private void noticeWhyNot(SkillTreeNodes.Eval ev) {
+        var st = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(mc.player);
+        Component msg = switch (ev.state()) {
+            case NEED_TP -> Component.translatable("screen.zenkai.notice.need_tp",
+                    com.hmc.zenkai.util.ZenkaiNumbers.screen(Math.max(1, ev.cost() - st.getTP())));
+            case NEED_MIND -> Component.translatable("screen.zenkai.notice.need_mind",
+                    com.hmc.zenkai.util.ZenkaiNumbers.screen(Math.max(1, ev.mindDelta() - st.mindFree())));
+            case NEED_MASTER -> Component.translatable("screen.zenkai.notice.need_master");
+            case NEED_REQS -> Component.translatable("screen.zenkai.notice.need_reqs");
+            case LOCKED -> Component.translatable("screen.zenkai.notice.locked");
+            case CONDITION -> Component.translatable("screen.zenkai.notice.condition");
+            default -> null;
+        };
+        if (msg != null) com.hmc.zenkai.client.overlay.ZenkaiNotice.show(msg);
     }
 
     // ── Render ───────────────────────────────────────────────────────────────

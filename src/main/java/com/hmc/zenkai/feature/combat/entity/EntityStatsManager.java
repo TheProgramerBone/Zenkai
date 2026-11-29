@@ -254,9 +254,12 @@ public final class EntityStatsManager {
         int rgb = a.has("rgb")
                 ? Integer.decode(a.get("rgb").getAsString()) & 0xFFFFFF
                 : type.defaultRgb();
-        int cooldown = a.has("cooldown") ? a.get("cooldown").getAsInt() : 60;
+        // P3.3 (2026-11-29): con "tier", lo que no venga escrito sale del tier (-1 / NaN); sin tier, los valores de siempre.
+        NpcTier tier = parseTier(a, entity);
+        SkillRole role = parseRole(a, entity);
+        int cooldown = a.has("cooldown") ? a.get("cooldown").getAsInt() : (tier != null ? -1 : 60);
         double range = a.has("range") ? a.get("range").getAsDouble() : 16.0;
-        double dmgMult = a.has("damage_mult") ? a.get("damage_mult").getAsDouble() : 1.0;
+        double dmgMult = a.has("damage_mult") ? a.get("damage_mult").getAsDouble() : (tier != null ? Double.NaN : 1.0);
         // Opcionales (2026-11-28): clip de ki del jugador que reproduce (1..9) y de dónde sale la técnica.
         int animSet = a.has("anim_set") ? a.get("anim_set").getAsInt() : 0;
         com.hmc.zenkai.feature.technique.TechniquePosition position = null;
@@ -266,7 +269,7 @@ public final class EntityStatsManager {
             if (position == null) LOGGER.warn("[Zenkai] Posición de ki '{}' desconocida en {} (se usa la de la animación)", pos, entity);
         }
         int chargeTicks = a.has("charge_ticks") ? Math.max(0, a.get("charge_ticks").getAsInt()) : 0;
-        return new EntityKiAttack(type, size, rgb, cooldown, range, dmgMult, animSet, position, chargeTicks);
+        return new EntityKiAttack(type, size, rgb, cooldown, range, dmgMult, animSet, position, chargeTicks, tier, role);
     }
 
     /** Una entrada de physical_attacks del JSON. null si el tipo no existe (se descarta con aviso). */
@@ -277,9 +280,25 @@ public final class EntityStatsManager {
             LOGGER.warn("[Zenkai] Técnica física '{}' desconocida en {}", typeName, entity);
             return null;
         }
-        int cooldown = a.has("cooldown") ? a.get("cooldown").getAsInt() : 60;
+        NpcTier tier = parseTier(a, entity);
+        SkillRole role = parseRole(a, entity);
+        int cooldown = a.has("cooldown") ? a.get("cooldown").getAsInt() : (tier != null ? -1 : 60);
         double range = a.has("range") ? a.get("range").getAsDouble() : 3.0;
-        double dmgMult = a.has("damage_mult") ? a.get("damage_mult").getAsDouble() : 1.0;
-        return new EntityPhysicalAttack(type, cooldown, range, dmgMult);
+        double dmgMult = a.has("damage_mult") ? a.get("damage_mult").getAsDouble() : (tier != null ? Double.NaN : 1.0);
+        return new EntityPhysicalAttack(type, cooldown, range, dmgMult, tier, role);
+    }
+
+    private static NpcTier parseTier(JsonObject a, ResourceLocation entity) {
+        if (!a.has("tier")) return null;
+        NpcTier t = NpcTier.byName(a.get("tier").getAsString());
+        if (t == null) LOGGER.warn("[Zenkai] Tier '{}' desconocido en {} (weak/medium/strong); se ignora", a.get("tier"), entity);
+        return t;
+    }
+
+    private static SkillRole parseRole(JsonObject a, ResourceLocation entity) {
+        if (!a.has("role")) return null;
+        SkillRole r = SkillRole.byName(a.get("role").getAsString());
+        if (r == null) LOGGER.warn("[Zenkai] Rol '{}' desconocido en {}; se usa el de la técnica", a.get("role"), entity);
+        return r;
     }
 }

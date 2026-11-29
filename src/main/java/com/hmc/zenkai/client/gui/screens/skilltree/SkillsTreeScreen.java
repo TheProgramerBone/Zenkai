@@ -653,6 +653,21 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
         }
         confirming = v.affordable() ? n.key() : null;
         armedAt = now;
+        if (!v.affordable()) {
+            // P6.1: aquí el clic ya es intención de comprar (la información sale al pasar el ratón), así que avisa a la primera.
+            var st = stats();
+            Component msg = null;
+            if (st != null && v.needTp()) {
+                msg = Component.translatable("screen.zenkai.notice.need_tp",
+                        com.hmc.zenkai.util.ZenkaiNumbers.screen(Math.max(1, v.cost() - st.getTP())));
+            } else if (st != null && v.needMind()) {
+                msg = Component.translatable("screen.zenkai.notice.need_mind",
+                        com.hmc.zenkai.util.ZenkaiNumbers.screen(Math.max(1, v.mindDelta() - st.mindFree())));
+            } else if (!v.canLevel() && !v.owned() && !v.silhouette()) {
+                msg = Component.translatable("screen.zenkai.notice.need_master");
+            }
+            if (msg != null) com.hmc.zenkai.client.overlay.ZenkaiNotice.show(msg);
+        }
     }
 
     /** Clic derecho DOS veces: olvida un nivel (reembolsa TP y MND). El servidor valida el suelo del maestro. */

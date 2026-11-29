@@ -50,6 +50,9 @@ import java.util.Locale;
  */
 public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
 
+    /** Máquina con dueño: el dueño ve el botón del candado en la cabecera (P6.2, TechPanelScreen). */
+    @Override protected boolean lockable() { return true; }
+
     private static final ResourceLocation BG =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/screens/scouter_bench.png");
     private static final ResourceLocation SLOT_BG =

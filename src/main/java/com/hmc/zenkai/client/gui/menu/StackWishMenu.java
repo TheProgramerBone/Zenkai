@@ -77,8 +77,8 @@ public class StackWishMenu extends AbstractContainerMenu {
             } else {
                 // Mismo veto que el clic normal: shift+click no puede colarse por aquí (mochilas, esferas...).
                 if (ServerConfig.isBanned(stackInSlot)) {
-                    player.displayClientMessage(
-                            net.minecraft.network.chat.Component.translatable("messages.zenkai.item_banned"), true);
+                    com.hmc.zenkai.feature.notice.NoticePacket.send(player,
+                            net.minecraft.network.chat.Component.translatable("messages.zenkai.item_banned"));
                     return ItemStack.EMPTY;
                 }
                 // Copiar 1 al ghost slot sin consumir el original

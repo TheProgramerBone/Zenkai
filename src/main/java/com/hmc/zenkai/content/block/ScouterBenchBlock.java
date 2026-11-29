@@ -104,11 +104,15 @@ public class ScouterBenchBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
 
+        // Candado del dueño (P6.2) antes que el «ocupado»: a un ajeno no le importa si alguien la está usando.
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp && !com.hmc.zenkai.feature.machinelock.MachineLocks.tryOpen(sp, be)) {
+            return InteractionResult.SUCCESS;
+        }
+
         // Un solo jugador a la vez. Con dos GUIs abiertas, la segunda pelearía por el mismo
         // trabajo y por el mismo slot, y el "cancelar" de uno le comería el progreso al otro.
         if (!be.canBeUsedBy(player)) {
-            player.displayClientMessage(
-                    Component.translatable("messages.zenkai.scouter_bench.busy"), true);
+            com.hmc.zenkai.feature.notice.NoticePacket.send(player, Component.translatable("messages.zenkai.scouter_bench.busy"));
             return InteractionResult.SUCCESS;
         }
 

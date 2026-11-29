@@ -31,6 +31,9 @@ import java.util.List;
  */
 public abstract class KiMachineScreen<M extends KiMachineMenu> extends TechPanelScreen<M> {
 
+    /** Máquina con dueño: el dueño ve el botón del candado en la cabecera (P6.2, TechPanelScreen). */
+    @Override protected boolean lockable() { return true; }
+
     protected static final int BAR_X = 18, BAR_Y = 32, BAR_W = 16, BAR_H = 104, TANK_X = 42;
     protected static final int INV_LABEL_X = 47, INV_LABEL_Y = 157;
     /** Borde derecho del texto en el panel oscuro de lectura (el mismo en los fondos de las tres máquinas). */

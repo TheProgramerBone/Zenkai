@@ -51,7 +51,14 @@ import java.util.UUID;
  * segundo durante el trabajo; para eso está ContainerData, que solo llega a quien tiene
  * la pantalla abierta.
  */
-public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements GeoBlockEntity {
+public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements GeoBlockEntity, LockableMachine {
+
+    /** Dueño y candado (P6.2): ver MachineLock. */
+    protected final MachineLock machineLock = new MachineLock(this::setChanged);
+
+    @Override
+    public MachineLock machineLock() { return machineLock; }
+
 
     /** Fijo para cada una de las mejoras y para la reparación. */
     public static final int WORK_TICKS = 100; // 5 s
@@ -381,6 +388,7 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
     @Override
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         super.loadAdditional(tag, reg);
+        machineLock.load(tag);
         items.set(0, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, reg);
         job = tag.contains("Job") ? tag.getInt("Job") : JOB_NONE;
@@ -398,6 +406,7 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
     @Override
     protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         super.saveAdditional(tag, reg);
+        machineLock.save(tag);
         ContainerHelper.saveAllItems(tag, items, reg);
         tag.putInt("Job", job);
         tag.putInt("Progress", progress);

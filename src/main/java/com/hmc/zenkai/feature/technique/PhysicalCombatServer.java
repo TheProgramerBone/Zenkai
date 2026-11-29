@@ -971,12 +971,12 @@ public final class PhysicalCombatServer {
     public static ActionReject checkStart(ServerPlayer sp, PhysicalTechnique t) {
         if (t == PhysicalTechnique.DIVE) {
             if (!sp.getAbilities().flying || groundDistance(sp) < ServerConfig.diveMinHeight()) {
-                sp.displayClientMessage(Component.translatable("hud.zenkai.dive_needs_flight"), true);
+                com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable("hud.zenkai.dive_needs_flight"));
                 return ActionReject.NO_TARGET;
             }
         } else if (t == PhysicalTechnique.GRAB) {
             if (findGrabTarget(sp) == null) {
-                sp.displayClientMessage(Component.translatable("hud.zenkai.grab_no_target"), true);
+                com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable("hud.zenkai.grab_no_target"));
                 return ActionReject.NO_TARGET;
             }
         } else if (t == PhysicalTechnique.FALSE_MOON) {

@@ -35,6 +35,9 @@ import java.util.Locale;
  */
 public class EnergyGeneratorScreen extends TechPanelScreen<EnergyGeneratorMenu> {
 
+    /** Máquina con dueño: el dueño ve el botón del candado en la cabecera (P6.2, TechPanelScreen). */
+    @Override protected boolean lockable() { return true; }
+
     private static final ResourceLocation BG =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/screens/energy_generator.png");
 

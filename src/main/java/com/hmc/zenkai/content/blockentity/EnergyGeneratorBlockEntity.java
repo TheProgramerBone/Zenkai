@@ -43,7 +43,14 @@ energy_generator * EL CUBO VACÍO SE QUEDA EN SU HUECO. Es lo que hace vanilla c
  * solo funcionaría si hay alguien delante, y una máquina alimentada por tolvas normalmente no
  * lo tiene.
  */
-public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvider {
+public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvider, LockableMachine {
+
+    /** Dueño y candado (P6.2): ver MachineLock. */
+    protected final MachineLock machineLock = new MachineLock(this::setChanged);
+
+    @Override
+    public MachineLock machineLock() { return machineLock; }
+
 
     public static final int FUEL_SLOTS = 6;
 
@@ -307,6 +314,7 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
     @Override
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         super.loadAdditional(tag, reg);
+        machineLock.load(tag);
         energy.load(tag);
         burnTicks      = tag.getInt("BurnTicks");
         burnTicksTotal = tag.getInt("BurnTicksTotal");
@@ -319,6 +327,7 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
     @Override
     protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         super.saveAdditional(tag, reg);
+        machineLock.save(tag);
         energy.save(tag);
         tag.putInt("BurnTicks", burnTicks);
         tag.putInt("BurnTicksTotal", burnTicksTotal);

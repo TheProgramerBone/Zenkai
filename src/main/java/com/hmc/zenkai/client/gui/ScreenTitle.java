@@ -63,6 +63,17 @@ public final class ScreenTitle {
         // el texto plano el centrado saldría desviado a la derecha.
         Component styled = styled(title);
         g.drawString(font, styled, cx - font.width(styled) / 2, y, color, true);
+        lastScreen = net.minecraft.client.Minecraft.getInstance().screen;
+        lastY = y;
+    }
+
+    /** Pantalla y fila del último título pintado: el aviso de errores (ZenkaiNotice, P6.1) se aparta si lo taparía. */
+    private static Object lastScreen;
+    private static int lastY = -1;
+
+    /** Y del título de esa pantalla, o -1 si no dibuja uno con esta clase. */
+    public static int titleY(Object screen) {
+        return screen != null && screen == lastScreen ? lastY : -1;
     }
 
     /** Locale.ROOT y no el del jugador: en turco la "i" mayúscula es "İ" y rompe el texto. */

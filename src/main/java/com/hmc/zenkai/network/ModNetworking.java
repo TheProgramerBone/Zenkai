@@ -140,6 +140,13 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.flight.FlightLaunchPacket::handle
         );
 
+        // Aviso de error arriba al centro, visible con pantallas abiertas (ZenkaiNotice, P6.1).
+        registrar.playToClient(
+                com.hmc.zenkai.feature.notice.NoticePacket.TYPE,
+                com.hmc.zenkai.feature.notice.NoticePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.notice.NoticePacket::handle
+        );
+
         // Sonido con tono por encima de 2,0 (pitido de la carga del Heavy Blow, P2.5).
         registrar.playToClient(
                 com.hmc.zenkai.feature.combat.UnclampedSoundPacket.TYPE,
@@ -584,6 +591,16 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.sideconfig.SideConfigPacket.TYPE,
                 com.hmc.zenkai.feature.sideconfig.SideConfigPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.sideconfig.SideConfigPacket::handle);
+
+        // Dueño y candado de máquina (P6.2): estado para el botón de la pantalla y el clic del dueño en él.
+        registrar.playToClient(
+                com.hmc.zenkai.feature.machinelock.MachineLockStatePacket.TYPE,
+                com.hmc.zenkai.feature.machinelock.MachineLockStatePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.machinelock.MachineLockStatePacket::handle);
+        registrar.playToServer(
+                com.hmc.zenkai.feature.machinelock.MachineLockCyclePacket.TYPE,
+                com.hmc.zenkai.feature.machinelock.MachineLockCyclePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.machinelock.MachineLockCyclePacket::handle);
 
         registrar.playToClient(OpenNpcMarkerPayload.TYPE, OpenNpcMarkerPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openNpcMarker(payload)));

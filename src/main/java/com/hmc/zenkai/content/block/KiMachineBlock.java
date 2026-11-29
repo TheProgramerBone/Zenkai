@@ -100,6 +100,8 @@ public abstract class KiMachineBlock<E extends KiMachineBlockEntity> extends Bas
         BlockEntity be = level.getBlockEntity(pos);
         if (beClass.isInstance(be) && player instanceof ServerPlayer sp) {
             E machine = beClass.cast(be);
+            // Candado del dueño (P6.2): el servidor decide; un rechazo sale en ZenkaiNotice y no abre nada.
+            if (!com.hmc.zenkai.feature.machinelock.MachineLocks.tryOpen(sp, machine)) return InteractionResult.CONSUME;
             sp.openMenu(machine, buf -> {
                 buf.writeBlockPos(pos);
                 writeOpenData(machine, buf);

@@ -104,6 +104,9 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
      *  kit real, no un número inventado; con un kit sin ninguna de las dos, 3.0 de respaldo
      *  razonable. Calculado UNA vez en el constructor, ver pickByRange. */
     private final double closeRangeThreshold;
+    /** Margen de salida de la banda «cerca» (histéresis, P3.3). */
+    private static final double CLOSE_MARGIN = 1.5;
+    private boolean wasClose;
 
     /** Ticks de wind-up por técnica: {@link PhysicalTechnique#animTicks()}, ya data-driven desde
      *  el datapack (TechniqueDef, "anim_ticks") — server-safe, a diferencia del
@@ -427,7 +430,13 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
             if (kiai != null && dist <= kiai.range()) return kiai;
         }
 
-        List<EntityPhysicalAttack> pool = pickByRange(ready, dist, closeRangeThreshold);
+        // Histéresis (P3.3): una vez «cerca», sigue cerca hasta pasar el umbral + CLOSE_MARGIN; así no alterna golpe directo y
+        // embestida cuando el objetivo baila justo en el límite.
+        wasClose = wasClose ? dist <= closeRangeThreshold + CLOSE_MARGIN : dist <= closeRangeThreshold;
+        List<EntityPhysicalAttack> pool = pickByRange(ready, wasClose);
+        // P3.3: castigar (embestida si carga o se transforma), romper guardia, mantener distancia... por ROL del kit.
+        pool = NpcCombatBrain.filter(NpcCombatBrain.decide(CombatAiUtil.context(mob, tgt)), pool,
+                EntityPhysicalAttack::resolvedRole);
 
         if (tgt.getHealth() / tgt.getMaxHealth() <= FINISHER_HEALTH_THRESHOLD) {
             double str = strengthOf(mob);
@@ -453,9 +462,8 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
      *  a mediana distancia", pedido explícito) — se cae al pool completo, que ya trae su propio
      *  anti-repetición/azar más abajo. Objetivo lejos (dist &gt; closeRangeThreshold) →
      *  DASH_PUNCH si está lista (la embestida cierra hueco de verdad); si no, pool completo. */
-    private static List<EntityPhysicalAttack> pickByRange(List<EntityPhysicalAttack> ready, double dist,
-                                                            double closeRangeThreshold) {
-        if (dist <= closeRangeThreshold) {
+    private static List<EntityPhysicalAttack> pickByRange(List<EntityPhysicalAttack> ready, boolean close) {
+        if (close) {
             List<EntityPhysicalAttack> closeReady = ready.stream()
                     .filter(a -> a.type() == PhysicalTechnique.HEAVY_BLOW || a.type() == PhysicalTechnique.BARRAGE)
                     .toList();

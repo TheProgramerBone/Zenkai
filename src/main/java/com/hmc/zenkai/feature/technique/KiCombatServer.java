@@ -77,14 +77,13 @@ public final class KiCombatServer {
     }
 
     /**
-     * Enfriamiento QUE QUEDA al soltar. Desde 2026-10-15 el enfriamiento corre durante la carga: el ciclo de una
-     * técnica es el mayor de carga y enfriamiento, no la suma (antes un Kamehameha salía cada 9,5 s y el ki no
-     * podía competir con 1,6 golpes por segundo; ver docs/combate-y-muerte.md). Lo usan el servidor (tryFire),
-     * la predicción del cliente y las pantallas, así que basta con cambiarlo aquí.
+     * Enfriamiento que corre DESPUÉS de soltar la técnica (2026-11-29, decisión del usuario). Desde el 2026-10-15 se le
+     * restaba la carga, y con los datos de entonces casi toda técnica de ki quedaba sin recarga real (Blast, Lazer,
+     * Final Flash: 0), así que se podían encadenar sin pausa. Ahora el ciclo es carga + enfriamiento. Lo usan el
+     * servidor (tryFire), la predicción del cliente y las pantallas, así que basta con cambiarlo aquí.
      */
     public static int cooldownTicksFor(KiTechniqueType type, int size) {
-        int cd = (int) Math.round(type.cooldownTicks() * curve(SIZE_CD, size));
-        return Math.max(0, cd - chargeTicksFor(type, size));
+        return Math.max(1, (int) Math.round(type.cooldownTicks() * curve(SIZE_CD, size)));
     }
 
     /** Techo de carga: 2.0 = 200%. Como el daño escala lineal con el ratio, sobrecargar

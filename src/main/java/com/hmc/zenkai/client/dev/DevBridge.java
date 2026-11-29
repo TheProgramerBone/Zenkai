@@ -447,6 +447,18 @@ public final class DevBridge {
                 r.addProperty("bloom_style", com.hmc.zenkai.config.ClientConfig.fxBloomStyle().name());
                 yield CompletableFuture.completedFuture(r);
             }
+            case "notice" -> {
+                // {"op":"notice","text":"...","key":"..."}: aviso de error de prueba (ZenkaiNotice, P6.1); con "key" igual cuenta ×N.
+                com.hmc.zenkai.client.overlay.ZenkaiNotice.show(str(op, "key", str(op, "text", "")),
+                        net.minecraft.network.chat.Component.literal(str(op, "text", "")));
+                yield CompletableFuture.completedFuture(ok(name));
+            }
+            case "open_tab" -> {
+                // {"op":"open_tab","tab":"stats"}: abre una pestaña del menú de Zenkai (para ver avisos sobre una pantalla).
+                mc.setScreen(com.hmc.zenkai.client.gui.screens.ZenkaiMenuScreen.createScreen(
+                        com.hmc.zenkai.client.gui.screens.ZenkaiTab.valueOf(str(op, "tab", "stats").toUpperCase(Locale.ROOT))));
+                yield CompletableFuture.completedFuture(ok(name));
+            }
             case "vfx_scene" -> vfxScene(mc, name, op);
             case "ki_lineup" -> kiLineup(mc, name, op);
             case "ki_freeze" -> wrap(name, VfxBenchScene.freezeAll(mc));
@@ -611,6 +623,46 @@ public final class DevBridge {
     private static CompletableFuture<JsonObject> combatBind(Minecraft mc, String name, String tech, int slot) {
         MinecraftServer server = mc.getSingleplayerServer();
         if (server == null || mc.player == null) return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
+        if (tech.startsWith("ki:")) {
+            // "ki:N": asigna a la casilla la técnica de ki N que el jugador YA tiene creada (devuelve la lista en "ki_slots").
+            // "ki:new:TIPO": crea antes una técnica de ki de ese KiTechniqueType (tamaño 3) y asigna esa.
+            String newType = tech.startsWith("ki:new:") ? tech.substring(7).toUpperCase(Locale.ROOT) : null;
+            int idx = newType != null ? -1 : Integer.parseInt(tech.substring(3));
+            java.util.UUID id = mc.player.getUUID();
+            CompletableFuture<JsonObject> kf = new CompletableFuture<>();
+            server.execute(() -> {
+                net.minecraft.server.level.ServerPlayer sp = server.getPlayerList().getPlayer(id);
+                if (sp == null) { kf.complete(fail(name, "jugador no está en el servidor")); return; }
+                var techs = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp).techniques();
+                int target = idx;
+                if (newType != null) {
+                    var type = com.hmc.zenkai.feature.technique.KiTechniqueType.valueOf(newType);
+                    techs.unlock(type);
+                    techs.addSlot(new com.hmc.zenkai.feature.technique.KiTechnique("", type, 0x33CCFF, 3,
+                            com.hmc.zenkai.feature.technique.TechniqueEffect.values()[0]));
+                    int n = 0;
+                    while (techs.slot(n + 1) != null) n++;
+                    target = n;
+                }
+                JsonArray list = new JsonArray();
+                for (int i = 0; techs.slot(i) != null; i++) list.add(i + ": " + techs.slot(i).type().name() + " size " + techs.slot(i).size());
+                if (techs.slot(target) == null) {
+                    JsonObject r = fail(name, "no hay técnica de ki en el índice " + target);
+                    r.add("ki_slots", list);
+                    kf.complete(r);
+                    return;
+                }
+                techs.bind(slot, target);
+                com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
+                mc.execute(() -> {
+                    if (!com.hmc.zenkai.client.CombatModeClientState.isActive()) com.hmc.zenkai.client.CombatModeClientState.toggle(mc);
+                    JsonObject r = ok(name);
+                    r.add("ki_slots", list);
+                    kf.complete(r);
+                });
+            });
+            return kf;
+        }
         com.hmc.zenkai.feature.technique.PhysicalTechnique t;
         try {
             t = com.hmc.zenkai.feature.technique.PhysicalTechnique.valueOf(tech.toUpperCase(java.util.Locale.ROOT));

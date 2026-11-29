@@ -15,18 +15,17 @@
       {
         "type": "wave",
         "anim_set": 1,
-        "cooldown": 400,
         "range": 20,
         "rgb": "0x33CCFF",
-        "size": 3
+        "size": 3,
+        "tier": "weak"
       },
       {
         "type": "blast",
-        "cooldown": 200,
-        "damage_mult": 1.3,
         "range": 24,
         "rgb": "0xFFAA00",
-        "size": 5
+        "size": 5,
+        "tier": "medium"
       }
     ],
     "melee": true,

@@ -291,14 +291,10 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         }
         if (ready.isEmpty()) return null;
 
-        List<EntityKiAttack> pool = ready;
-
-        if (CombatAiUtil.isBlocking(tgt)) {
-            List<EntityKiAttack> guardBreakers = pool.stream()
-                    .filter(a -> a.type().count() > 1 || a.type().aoeFactor() >= 0.5)
-                    .toList();
-            if (!guardBreakers.isEmpty()) pool = guardBreakers;
-        }
+        // P3.3 (2026-11-29): la intención (castigar, romper guardia, rematar, mantener distancia) filtra por ROL del kit; sin
+        // nada que encaje, la lista entera. Sustituye al filtro de guardia de antes («varios proyectiles o área ≥ 0,5»).
+        NpcCombatBrain.Intent intent = NpcCombatBrain.decide(CombatAiUtil.context(mob, tgt));
+        List<EntityKiAttack> pool = NpcCombatBrain.filter(intent, ready, EntityKiAttack::resolvedRole);
 
         if (tgt.getHealth() / tgt.getMaxHealth() <= FINISHER_HEALTH_THRESHOLD) {
             EntityKiAttack finisher = pool.stream()

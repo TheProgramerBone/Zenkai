@@ -298,6 +298,18 @@ public class MasterScreen extends Screen {
     /** ¿Le alcanza para el nivel 1? Mismo criterio que valida el servidor: TP y MIND libre.
      *  El maestro solo vende nivel 1, así que el coste real (crudo o derivado de formas si la
      *  skill es levels_from_forms, como god_ki) es siempre el de ESE nivel. */
+    /** Aviso de error (ZenkaiNotice, P6.1) de una compra sin TP o sin MND libre. */
+    private static void noticeNoFunds(PlayerStatsAttachment st, int tp, int mind) {
+        if (st == null) return;
+        if (st.getTP() < tp) {
+            com.hmc.zenkai.client.overlay.ZenkaiNotice.show(net.minecraft.network.chat.Component.translatable(
+                    "screen.zenkai.notice.need_tp", com.hmc.zenkai.util.ZenkaiNumbers.screen(tp - st.getTP())));
+        } else if (st.mindFree() < mind) {
+            com.hmc.zenkai.client.overlay.ZenkaiNotice.show(net.minecraft.network.chat.Component.translatable(
+                    "screen.zenkai.notice.need_mind", com.hmc.zenkai.util.ZenkaiNumbers.screen(mind - st.mindFree())));
+        }
+    }
+
     private boolean canAfford(PlayerStatsAttachment st, SkillDef def) {
         if (st == null || minecraft == null || minecraft.player == null) return false;
         return st.getTP() >= FormDrivenSkills.tpCostForLevel(def, minecraft.player, 1)
@@ -716,7 +728,11 @@ public class MasterScreen extends Screen {
 
             SkillDef def = skillRows.get(i);
             if (st != null && st.skills().level(def.id()) > 0) return true;  // ya aprendida
-            if (!canAfford(st, def)) return true;                            // sin fondos
+            if (!canAfford(st, def)) {                                       // sin fondos: aviso (P6.1)
+                noticeNoFunds(st, minecraft == null || minecraft.player == null ? 0
+                        : FormDrivenSkills.tpCostForLevel(def, minecraft.player, 1), def.mindReqFor(1));
+                return true;
+            }
 
             PacketDistributor.sendToServer(new SkillBuyPacket(def.id(), masterId));
             return true;
@@ -734,7 +750,12 @@ public class MasterScreen extends Screen {
 
             TechEntry entry = techRows.get(i);
             if (st != null && entry.unlocked(st)) return true;   // ya aprendida
-            if (!entry.canAfford(st)) return true;                // sin fondos
+            if (!entry.canAfford(st)) {                           // sin fondos: aviso (P6.1)
+                if (st != null && st.getTP() < entry.tpCost()) noticeNoFunds(st, entry.tpCost(), 0);
+                else com.hmc.zenkai.client.overlay.ZenkaiNotice.show(
+                        net.minecraft.network.chat.Component.translatable("screen.zenkai.notice.no_mind"));
+                return true;
+            }
 
             entry.sendUnlock(masterId);
             return true;

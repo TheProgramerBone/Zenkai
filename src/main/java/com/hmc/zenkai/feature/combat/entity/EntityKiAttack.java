@@ -23,15 +23,36 @@ import org.jetbrains.annotations.Nullable;
  * bastante para que se vea el clip de carga entero y un rato del bucle de mantener, y nunca menos que la carga mínima con la que
  * un jugador puede soltar esa técnica (ver {@code KiAttackGoal.windupFor}). Pensado para NPC de personaje (un Goku que carga el
  * Kamehameha como en el anime).
+ *
+ * {@code tier} y {@code role} (P3.3, 2026-11-29; ver {@link NpcTier} y {@link SkillRole}): con tier, un {@code cooldown} o
+ * {@code damage_mult} que NO venga en el JSON sale del tier (crudos -1 y NaN = automático); escritos a mano, ganan.
  */
 public record EntityKiAttack(KiTechniqueType type, int size, int rgb,
                              int cooldownTicks, double range, double damageMult,
-                             int animSet, @Nullable TechniquePosition position, int chargeTicks) {
+                             int animSet, @Nullable TechniquePosition position, int chargeTicks,
+                             @Nullable NpcTier tier, @Nullable SkillRole role) {
 
     /** Sin animación ni posición explícitas: las de serie del tipo. */
     public EntityKiAttack(KiTechniqueType type, int size, int rgb, int cooldownTicks, double range, double damageMult) {
-        this(type, size, rgb, cooldownTicks, range, damageMult, 0, null, 0);
+        this(type, size, rgb, cooldownTicks, range, damageMult, 0, null, 0, null, null);
     }
+
+    /** Enfriamiento real: el del JSON o, si no vino (-1), el que sale del tier (MEDIUM si tampoco hay tier). */
+    @Override
+    public int cooldownTicks() {
+        if (cooldownTicks >= 0) return cooldownTicks;
+        return (tier != null ? tier : NpcTier.MEDIUM).kiCooldown(type, size);
+    }
+
+    /** Multiplicador de daño real: el del JSON o, si no vino (NaN), el del tier. */
+    @Override
+    public double damageMult() {
+        if (!Double.isNaN(damageMult)) return damageMult;
+        return (tier != null ? tier : NpcTier.MEDIUM).damageMult;
+    }
+
+    /** Rol: el del JSON o el que sale de la técnica. */
+    public SkillRole resolvedRole() { return role != null ? role : SkillRole.of(type); }
 
     /** Vacío si el tipo no existe (JSON con un nombre mal escrito): la entrada se descarta. */
     public boolean valid() { return type != null; }

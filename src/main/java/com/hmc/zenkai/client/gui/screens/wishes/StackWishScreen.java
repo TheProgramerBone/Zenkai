@@ -146,8 +146,7 @@ public class StackWishScreen extends AbstractContainerScreen<StackWishMenu> {
             // que el rechazo sea inmediato y con aviso, sin esperar el viaje de ida y vuelta).
             if (!cursor.isEmpty() && ServerConfig.isBanned(cursor)) {
                 if (this.minecraft != null && this.minecraft.player != null) {
-                    this.minecraft.player.displayClientMessage(
-                            Component.translatable("messages.zenkai.item_banned"), true);
+                    com.hmc.zenkai.client.overlay.ZenkaiNotice.show(Component.translatable("messages.zenkai.item_banned"));
                 }
                 return;
             }

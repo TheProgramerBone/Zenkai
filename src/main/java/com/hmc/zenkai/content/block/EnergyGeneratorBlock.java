@@ -112,6 +112,7 @@ public class EnergyGeneratorBlock extends BaseEntityBlock {
                 && player instanceof ServerPlayer sp) {
             // El BlockPos viaja al cliente porque el constructor de red del menú lo necesita
             // para el ContainerLevelAccess.
+            if (!com.hmc.zenkai.feature.machinelock.MachineLocks.tryOpen(sp, be)) return InteractionResult.CONSUME;   // candado del dueño (P6.2)
             sp.openMenu(be, buf -> buf.writeBlockPos(pos));
         }
         return InteractionResult.CONSUME;

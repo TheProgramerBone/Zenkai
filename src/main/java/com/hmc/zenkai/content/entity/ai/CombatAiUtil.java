@@ -47,6 +47,25 @@ public final class CombatAiUtil {
      *    (ActionState.physBusy(), p. ej. el dash de DASH_PUNCH/la ráfaga de BARRAGE — las que sí
      *    duran varios ticks reales; las INSTANT como heavy_blow/kiai ya se resolvieron para
      *    cuando esa fase se ve, así que no hay ventana real que bloquear). */
+    /** ¿Está cargando una técnica de KI (P3.3: castigo)? Jugador: casilla cargando en su ActionState; otro mob: su wind-up. */
+    public static boolean isChargingKi(LivingEntity e) {
+        if (e instanceof ServerPlayer sp) return ActionStateServer.get(sp).chargingSlot() >= 0;
+        return e instanceof AttackTelegraph at && at.isWindingUp();
+    }
+
+    /** ¿Se está transformando (P3.3: castigo)? Jugador: PlayerFormAttachment; NPC: su dato sincronizado. */
+    public static boolean isTransforming(LivingEntity e) {
+        if (e instanceof Player p) return p.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).isTransforming();
+        return e instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob m && m.isTransforming();
+    }
+
+    /** Contexto del cerebro de intención desde el punto de vista de {@code mob} contra {@code target}. */
+    public static NpcCombatBrain.Context context(LivingEntity mob, LivingEntity target) {
+        return new NpcCombatBrain.Context(isChargingKi(target), isTransforming(target), isBlocking(target),
+                target.getHealth() / Math.max(1e-3f, target.getMaxHealth()),
+                mob.getHealth() / Math.max(1e-3f, mob.getMaxHealth()));
+    }
+
     public static boolean isWindingUp(LivingEntity attacker) {
         if (attacker instanceof ServerPlayer sp) {
             ActionState st = ActionStateServer.get(sp);

@@ -113,6 +113,7 @@ public class GravityChamberBlock extends BaseEntityBlock {
                                                         @NotNull BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (level.getBlockEntity(pos) instanceof GravityChamberBlockEntity be && player instanceof ServerPlayer sp) {
+            if (!com.hmc.zenkai.feature.machinelock.MachineLocks.tryOpen(sp, be)) return InteractionResult.CONSUME;   // candado del dueño (P6.2)
             be.revalidateNow();
             sp.openMenu(be, buf -> {
                 buf.writeBlockPos(pos);

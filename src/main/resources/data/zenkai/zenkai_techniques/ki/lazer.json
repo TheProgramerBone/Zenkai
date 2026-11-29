@@ -4,7 +4,7 @@
   "damage_mult": 0.7,
   "ki_cost_mult": 0.8,
   "charge_ticks": 15,
-  "cooldown_ticks": 15,
+  "cooldown_ticks": 50,
   "speed": 2.5,
   "count": 1,
   "defensive": false,

@@ -84,7 +84,14 @@ import java.util.UUID;
  * objetos por celda) y sin cargar chunks; las entidades se repasan cada 5 ticks; los modificadores solo se
  * reescriben si cambian; al cliente solo viaja lo visible y solo cuando cambia.
  */
-public class GravityChamberBlockEntity extends BlockEntity implements MenuProvider {
+public class GravityChamberBlockEntity extends BlockEntity implements MenuProvider, LockableMachine {
+
+    /** Dueño y candado (P6.2): ver MachineLock. */
+    protected final MachineLock machineLock = new MachineLock(this::setChanged);
+
+    @Override
+    public MachineLock machineLock() { return machineLock; }
+
 
     /** Radio de la esfera: de 3 a 10 (pedido del usuario, 2026-11-20: mínimo 3; antes 5–10 y antes 3–8). */
     public static final int MIN_RADIUS = 3, MAX_RADIUS = 10, DEFAULT_RADIUS = 7;
@@ -295,7 +302,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         // En Pacífico vanilla pone a 0 el daño de los mobs antes de nuestro evento, así que los disparos de los
         // drones no harían nada: la ronda agresiva queda deshabilitada y se juega en pasivo.
         String err = droneRound.start(sl, sp, aggressiveMode && !isPeaceful(), droneDifficulty);
-        if (err != null) sp.displayClientMessage(Component.translatable(err).withStyle(net.minecraft.ChatFormatting.RED), true);
+        if (err != null) com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable(err));
     }
 
     public void toggleHologram() {
@@ -665,6 +672,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
     @Override
     protected void saveAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider reg) {
         super.saveAdditional(tag, reg);
+        machineLock.save(tag);
         energy.save(tag);
         tag.put("Upgrade", upgrade.serializeNBT(reg));
         tag.putInt("TargetG", targetG);
@@ -681,6 +689,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
     @Override
     protected void loadAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider reg) {
         super.loadAdditional(tag, reg);
+        machineLock.load(tag);
         energy.load(tag);
         if (tag.contains("Upgrade")) ItemHandlers.loadKeepingSize(upgrade, reg, tag.getCompound("Upgrade"));
         targetG = Math.max(1, Math.min(500, tag.contains("TargetG") ? tag.getInt("TargetG") : 10));

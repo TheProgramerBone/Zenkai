@@ -114,7 +114,14 @@ import java.util.UUID;
  * syncToClient() cuando cambia lo que ve el renderer sin la GUI (si carga y de qué tipo). Las
  * cifras van por ContainerData, solo a quien tiene la pantalla abierta.
  */
-public class KiContainmentChamberBlockEntity extends BlockEntity implements MenuProvider, GeoBlockEntity {
+public class KiContainmentChamberBlockEntity extends BlockEntity implements MenuProvider, GeoBlockEntity, LockableMachine {
+
+    /** Dueño y candado (P6.2): ver MachineLock. */
+    protected final MachineLock machineLock = new MachineLock(this::setChanged);
+
+    @Override
+    public MachineLock machineLock() { return machineLock; }
+
 
     private static final RawAnimation CHARGING = RawAnimation.begin().thenLoop("charging");
     private static final RawAnimation DOOR_OPEN = RawAnimation.begin().thenLoop("door_open");
@@ -334,8 +341,12 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         return new Vec3(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5);
     }
 
-    /** Abre la pantalla (agachado + clic derecho). Cualquiera que llegue al bloque. */
+    /**
+     * Abre la pantalla (agachado + clic derecho) si el candado del dueño lo deja (P6.2). La PUERTA no tiene candado:
+     * meter a alguien dentro alimenta la cámara del dueño, y el de dentro tiene que poder salir siempre.
+     */
     public void openMenuFor(ServerPlayer sp) {
+        if (!com.hmc.zenkai.feature.machinelock.MachineLocks.tryOpen(sp, this)) return;
         sp.openMenu(this, buf -> buf.writeBlockPos(worldPosition));
     }
 
@@ -573,8 +584,9 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         flags.setKiChamberCooldownUntil(Math.max(flags.getKiChamberCooldownUntil(), until));
     }
 
+    /** Rechazo: aviso de error (P6.1), visible con la pantalla de la cámara abierta. */
     private static boolean deny(ServerPlayer sp, String key) {
-        sp.displayClientMessage(Component.translatable(key), true);
+        com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable(key));
         return false;
     }
 
@@ -907,6 +919,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     @Override
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         super.loadAdditional(tag, reg);
+        machineLock.load(tag);
         // El paquete de bloque trae SOLO GlowType (ver getUpdateTag): cada lectura tolera que falte el resto.
         if (tag.contains("Tank")) tank.readFromNBT(reg, tag.getCompound("Tank"));
         if (tag.contains("Energy")) energy.load(tag);
@@ -920,6 +933,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     @Override
     protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         super.saveAdditional(tag, reg);
+        machineLock.save(tag);
         tag.put("Tank", tank.writeToNBT(reg, new CompoundTag()));
         energy.save(tag);
         tag.putBoolean("Convert", convert);

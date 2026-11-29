@@ -45,7 +45,14 @@ import java.util.function.IntUnaryOperator;
  * Lo que queda para cada máquina: sus ranuras, su ContainerData propio a partir de {@link #SHARED_DATA}, el tick de su
  * trabajo (llamando antes a {@link #tickShared}), su menú y su nombre.
  */
-public abstract class KiMachineBlockEntity extends BlockEntity implements MenuProvider {
+public abstract class KiMachineBlockEntity extends BlockEntity implements MenuProvider, LockableMachine {
+
+    /** Dueño y candado (P6.2): ver MachineLock. */
+    protected final MachineLock machineLock = new MachineLock(this::setChanged);
+
+    @Override
+    public MachineLock machineLock() { return machineLock; }
+
 
     /**
      * Orden de las mejoras (2026-11-24, pedido del usuario: la batería siempre la última): tolerancia, velocidad y
@@ -247,6 +254,7 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
     @Override
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         super.loadAdditional(tag, reg);
+        machineLock.load(tag);
         if (tag.contains("Items")) {
             items.deserializeNBT(reg, tag.getCompound("Items"));
         }
@@ -258,6 +266,7 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
     @Override
     protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         super.saveAdditional(tag, reg);
+        machineLock.save(tag);
         tag.put("Items", items.serializeNBT(reg));
         tag.put("Tank", tank.writeToNBT(reg, new CompoundTag()));
         energy.save(tag);

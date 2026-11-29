@@ -34,6 +34,9 @@ import java.util.List;
  */
 public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
 
+    /** Máquina con dueño: el dueño ve el botón del candado en la cabecera (P6.2, TechPanelScreen). */
+    @Override protected boolean lockable() { return true; }
+
     private static final ResourceLocation BG =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/screens/gravity_chamber.png");
 

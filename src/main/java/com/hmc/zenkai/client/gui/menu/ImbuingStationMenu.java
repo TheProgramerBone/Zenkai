@@ -107,18 +107,18 @@ public class ImbuingStationMenu extends KiMachineMenu {
             ImbuingStationBlockEntity.ImbueResult r = be.startInfuse();
             if (r == ImbuingStationBlockEntity.ImbueResult.NOT_HIGHER || r == ImbuingStationBlockEntity.ImbueResult.NO_INGOTS) {
                 String k = be.infuseProblemKey();
-                sp.displayClientMessage(Component.translatable(k != null ? k : r.langKey()), true);
+                com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable(k != null ? k : r.langKey()));
             } else if (r != ImbuingStationBlockEntity.ImbueResult.OK) {
-                sp.displayClientMessage(Component.translatable(r.langKey()), true);
+                com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable(r.langKey()));
             }
             return true;
         }
         if (id == BTN_IMBUE) {
             ImbuingStationBlockEntity.ImbueResult r = be.startImbue();
             if (r == ImbuingStationBlockEntity.ImbueResult.BAD_TEMPLATE && be.templateProblemKey() != null) {
-                sp.displayClientMessage(Component.translatable(be.templateProblemKey()), true);
+                com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable(be.templateProblemKey()));
             } else if (r != ImbuingStationBlockEntity.ImbueResult.OK) {
-                sp.displayClientMessage(Component.translatable(r.langKey()), true);
+                com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable(r.langKey()));
             }
             return true;
         }

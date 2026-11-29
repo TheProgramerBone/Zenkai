@@ -88,7 +88,7 @@ public record SkillBuyPacket(String skillId, String masterId) implements CustomP
         // Antes Tori-Bot vendía su nivel 1 sin él: el árbol lo pedía, pero esta vía no.
         if ((SkillEffects.ULTRA_INSTINCT.equals(def.id()) || SkillEffects.ULTRA_EGO.equals(def.id()))
                 && !EndgamePaths.hasGodKi(sp)) {
-            sp.displayClientMessage(Component.translatable("messages.zenkai.needs_god_ki"), true);
+            com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable("messages.zenkai.needs_god_ki"));
             return false;
         }
         // El nivel 1 de una habilidad CON maestro solo lo da UNO DE SUS maestros (puede
@@ -114,9 +114,9 @@ public record SkillBuyPacket(String skillId, String masterId) implements CustomP
         int mindDelta = def.mindReqFor(next) - def.mindReqFor(current);
         if (att.mindFree() < mindDelta) return false;
         if (SkillEffects.POTENTIAL_UNLOCK.equals(def.id()) && !PotentialUnlock.canPurchase(sp)) {
-            sp.displayClientMessage(Component.translatable(
+            com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable(
                     "messages.zenkai.alignment_too_low",
-                    ServerConfig.potentialUnlockAlignmentReq()), true);
+                    ServerConfig.potentialUnlockAlignmentReq()));
             return false;
         }
         if (att.getTP() < cost) return false;

@@ -104,6 +104,74 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
         // cayeran en el mismo punto.
         renderTooltip(g, mouseX, mouseY);
         renderFloating(g, mouseX, mouseY);
+        drawLockButton(g, mouseX, mouseY);
+    }
+
+    // ── Candado del dueño (P6.2) ─────────────────────────────────────────────
+
+    /** Atlas de iconos: los tres candados están en (160|180|200, 40), tools/gen_machine_lock_icons.py. */
+    private static final ResourceLocation ICONS =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/icons.png");
+    private static final int LOCK_U = 160, LOCK_V = 40, LOCK_SIZE = 20;
+
+    /**
+     * ¿Esta pantalla es de una máquina con dueño ({@code LockableMachine})? Las que digan que sí enseñan el botón del
+     * candado al DUEÑO; los tanques y el motor no lo tienen.
+     */
+    protected boolean lockable() { return false; }
+
+    /**
+     * Esquina del botón, local al panel: la columna vacía a la izquierda de la rejilla del inventario (que empieza en
+     * x=47 en cada máquina), centrada entre la etiqueta «Inventory» y el sello «ZK-…». Fija para las ocho pantallas y en
+     * cualquier idioma. Se probó en la cabecera (2026-11-29, capturas del puente): arriba a la derecha pisaba las líneas de
+     * adorno horneadas en cada fondo, y tras el LED los títulos en español («CÁMARA DE GRAVEDAD», «GENERADOR DE ENERGÍA»)
+     * lo empujaban encima de esas líneas o del botón Drones.
+     */
+    protected int lockX() { return 16; }
+    protected int lockY() { return 205; }
+
+    private boolean lockVisible() {
+        return lockable() && com.hmc.zenkai.client.machinelock.ClientMachineLock.ownerView();
+    }
+
+    private boolean overLock(double mouseX, double mouseY) {
+        double lx = mouseX - leftPos - lockX(), ly = mouseY - topPos - lockY();
+        return lx >= 0 && lx < LOCK_SIZE && ly >= 0 && ly < LOCK_SIZE;
+    }
+
+    /** Encima de completo (coordenadas absolutas), con su tooltip; el icono siempre a 20×20, el tamaño de su celda. */
+    private void drawLockButton(GuiGraphics g, int mouseX, int mouseY) {
+        if (!lockVisible()) return;
+        var mode = com.hmc.zenkai.client.machinelock.ClientMachineLock.mode();
+        int x = leftPos + lockX(), y = topPos + lockY();
+        boolean hover = overLock(mouseX, mouseY);
+        g.pose().pushPose();
+        g.pose().translate(0f, 0f, 300f);
+        if (hover) g.fill(x + 1, y + 1, x + LOCK_SIZE - 1, y + LOCK_SIZE - 1, 0x40FFFFFF);
+        RenderSystem.enableBlend();
+        g.setColor(1f, 1f, 1f, 1f);
+        g.blit(ICONS, x, y, LOCK_U + mode.ordinal() * LOCK_SIZE, LOCK_V, LOCK_SIZE, LOCK_SIZE, 256, 256);
+        g.pose().popPose();
+        if (hover) {
+            drawTooltip(g, mouseX, mouseY, List.of(
+                    TipLine.of(Component.translatable("screen.zenkai.machine_lock.title",
+                            Component.translatable(mode.langKey())).withStyle(ChatFormatting.BOLD)),
+                    TipLine.of(Component.translatable(mode.langKey() + ".desc")),
+                    TipLine.of(Component.translatable("screen.zenkai.machine_lock.click").withStyle(ChatFormatting.GRAY))));
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && lockVisible() && overLock(mouseX, mouseY)) {
+            net.minecraft.core.BlockPos pos = com.hmc.zenkai.client.machinelock.ClientMachineLock.pos();
+            if (pos != null) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                        new com.hmc.zenkai.feature.machinelock.MachineLockCyclePacket(pos));
+            }
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     /** Encima de completo: tooltips propios. Coordenadas absolutas. Por defecto, nada. */

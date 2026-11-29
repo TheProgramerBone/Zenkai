@@ -14,18 +14,17 @@
     "ki_attacks": [
       {
         "type": "wave",
-        "cooldown": 400,
         "range": 20,
         "rgb": "0x49cc5d",
-        "size": 3
+        "size": 3,
+        "tier": "weak"
       },
       {
         "type": "blast",
-        "cooldown": 200,
-        "damage_mult": 1.3,
         "range": 24,
         "rgb": "0xFFAA00",
-        "size": 5
+        "size": 5,
+        "tier": "medium"
       }
     ],
     "ki_infuse": 0.3,

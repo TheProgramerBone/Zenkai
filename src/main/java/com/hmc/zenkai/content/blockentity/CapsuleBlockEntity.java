@@ -263,11 +263,11 @@ public class CapsuleBlockEntity extends BlockEntity {
         // Sin pantalla de por medio: la misma comprobación que deja activo el botón Guardar.
         CapsuleScan.Result r = CapsuleScan.scan(sl, worldPosition, tier().radius());
         if (r.empty()) {
-            player.displayClientMessage(Component.translatable("message.zenkai.capsule.capture_nothing"), true);
+            com.hmc.zenkai.feature.notice.NoticePacket.send(player, Component.translatable("message.zenkai.capsule.capture_nothing"));
             return;
         }
         if (r.overBudget()) {
-            player.displayClientMessage(Component.translatable("message.zenkai.capsule.capture_too_big"), true);
+            com.hmc.zenkai.feature.notice.NoticePacket.send(player, Component.translatable("message.zenkai.capsule.capture_too_big"));
             return;
         }
         mode = Mode.ARMED;
@@ -378,8 +378,8 @@ public class CapsuleBlockEntity extends BlockEntity {
             sync();
         }
         if (o != CapsuleRelease.Outcome.OK) {
-            player.displayClientMessage(Component.translatable(
-                    "message.zenkai.capsule.release_" + o.name().toLowerCase(java.util.Locale.ROOT)), true);
+            com.hmc.zenkai.feature.notice.NoticePacket.send(player, Component.translatable(
+                    "message.zenkai.capsule.release_" + o.name().toLowerCase(java.util.Locale.ROOT)));
             return;
         }
         takeCapsule();

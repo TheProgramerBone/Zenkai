@@ -271,6 +271,10 @@ public final class CombatModeClientState {
                     chargingKey = selected;
                     chargeTicks = 0;
                     PacketDistributor.sendToServer(new KiChargeStartPacket(bound, true));
+                } else if (bound >= 0) {
+                    KiTechnique cd = techniques.slot(bound);
+                    if (cd != null) noticeReject(com.hmc.zenkai.feature.action.ActionReject.ON_COOLDOWN, cd.displayName(),
+                            READY_AT.getOrDefault(bound, 0L) - mc.level.getGameTime(), true);
                 }
             }
         }
@@ -313,6 +317,18 @@ public final class CombatModeClientState {
                                 * (defensive ? 1.0 : KiCombatServer.chargeCostFactor(ratio))
                                 * fAtt.powerFraction()
                                 * (defensive ? 1.0 : KiCombatServer.ueImbueCostMult(mc.player))));
+                // chargeRatio congela la carga en lo que el ki permite pagar, así que con poco ki el ratio se queda por
+                // debajo del mínimo y la comparación de fCost nunca falla: el aviso se decide con el coste del MÍNIMO.
+                // Si la carga corta es solo por soltar pronto (hay ki para el mínimo), no se avisa de ki.
+                if (!defensive && (ratio < KiTechniqueType.MIN_CHARGE || fAtt.getEnergy() < fCost)) {
+                    int minCost = (int) Math.max(1, Math.ceil(
+                            KiCombatServer.computeCost(fAtt, t.type(), t.size(), t.effect())
+                                    * KiCombatServer.chargeCostFactor(KiTechniqueType.MIN_CHARGE)
+                                    * fAtt.powerFraction() * KiCombatServer.ueImbueCostMult(mc.player)));
+                    if (fAtt.getEnergy() < minCost) {
+                        noticeReject(com.hmc.zenkai.feature.action.ActionReject.NO_RESOURCE, t.displayName(), 0, true);
+                    }
+                }
                 if (ratio >= KiTechniqueType.MIN_CHARGE && fAtt.getEnergy() >= fCost) {
                     PacketDistributor.sendToServer(new KiFirePacket(chargingSlot, chargeTicks,
                             KiChargeClientState.releaseOrigin(mc.player)));
@@ -390,8 +406,8 @@ public final class CombatModeClientState {
         if (phys == PhysicalTechnique.DIVE && (!mc.player.getAbilities().flying
                 || PhysicalCombatServer.groundDistance(mc.player)
                         < com.hmc.zenkai.config.ServerConfig.diveMinHeight())) {
-            mc.player.displayClientMessage(
-                    net.minecraft.network.chat.Component.translatable("hud.zenkai.dive_needs_flight"), true);
+            com.hmc.zenkai.client.overlay.ZenkaiNotice.show(
+                    net.minecraft.network.chat.Component.translatable("hud.zenkai.dive_needs_flight"));
             return;
         }
         int cost = PhysicalCombatServer.staminaCost(att, phys);
@@ -432,13 +448,30 @@ public final class CombatModeClientState {
             ZenkaiPalAnimations.playPhysical(mc.player, phys); // anim local (sync remoto: fase 6)
         } else if (phys == PhysicalTechnique.HEAVY_BLOW) {
             PacketDistributor.sendToServer(new com.hmc.zenkai.feature.technique.PhysicalChargePacket(false));
-        } else if (phys == PhysicalTechnique.EVADE
-                && verdict == com.hmc.zenkai.feature.action.ActionReject.ON_COOLDOWN) {
-            // La evasiva es la salida del combo (P1.4): si no sale, el jugador tiene que saber por qué y cuánto falta.
-            long left = Math.max(0L, PHYS_READY_AT.getOrDefault(phys.ordinal(), 0L) - now);
-            mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("hud.zenkai.evade_cooldown",
-                    com.hmc.zenkai.util.ZenkaiNumbers.screen((long) Math.ceil(left / 20.0))), true);
+        } else {
+            // P6.1: el jugador tiene que saber por qué no salió y cuánto falta (antes solo la evasiva, P1.4, por la action bar).
+            noticeReject(verdict, net.minecraft.network.chat.Component.translatable(phys.nameKey()),
+                    PHYS_READY_AT.getOrDefault(phys.ordinal(), 0L) - now, false);
         }
+    }
+
+    /**
+     * Aviso de error (ZenkaiNotice, P6.1) de un rechazo predicho en el cliente. Solo los motivos que el jugador puede
+     * arreglar o esperar (recarga, recurso, bloqueada); los de estado (ocupado, aturdido, sin modo combate) callan, o cada
+     * pulsación a mitad de un combo sacaría un aviso. La clave lleva el nombre: dos técnicas en recarga son dos avisos.
+     */
+    private static void noticeReject(com.hmc.zenkai.feature.action.ActionReject r, net.minecraft.network.chat.Component name,
+                                     long ticksLeft, boolean ki) {
+        net.minecraft.network.chat.Component msg;
+        switch (r) {
+            case ON_COOLDOWN -> msg = net.minecraft.network.chat.Component.translatable("hud.zenkai.cooldown", name,
+                    com.hmc.zenkai.util.ZenkaiNumbers.screen((long) Math.ceil(Math.max(1L, ticksLeft) / 20.0)));
+            case NO_RESOURCE -> msg = net.minecraft.network.chat.Component.translatable(
+                    ki ? "hud.zenkai.no_ki" : "hud.zenkai.no_stamina", name);
+            case LOCKED -> msg = net.minecraft.network.chat.Component.translatable("hud.zenkai.technique_locked", name);
+            default -> { return; }
+        }
+        com.hmc.zenkai.client.overlay.ZenkaiNotice.show(r.name() + ":" + name.getString(), msg);
     }
 
     /** ÚNICO sitio que apaga la carga en cliente, así que también el único que avisa al

@@ -84,8 +84,9 @@ public class ModEntityStatsProvider implements DataProvider {
                 .selfDestruct(25, 2.5, 3)
                 // Onda con UN brazo (set 1, mano derecha; decisión del usuario, 2026-11-29): la de serie del tipo (set 7)
                 // empuja con las dos palmas, que es el gesto del Kamehameha.
-                .ki("wave",  3, "0x33CCFF", 400, 20, null).animSet(1)
-                .ki("blast", 5, "0xFFAA00", 200, 24, 1.3));
+                // Tiers (P3.3): onda WEAK (~315 ticks), bola MEDIUM (~240, ×1,25). Antes 400 y 200 (×1,3).
+                .kiTier("wave",  3, "0x33CCFF", "weak", 20).animSet(1)
+                .kiTier("blast", 5, "0xFFAA00", "medium", 24));
 
         // Ogros del HFIL (Goz y Mez): trabajadores de Yemma, no malvados (alineamiento +30).
         // Tanques cuerpo a cuerpo sin ki: golpe pesado para romper guardias y embestida para
@@ -93,13 +94,15 @@ public class ModEntityStatsProvider implements DataProvider {
         put(out, "red_ogre", Def.of("zenkai:red_ogre", 4500, "tank", 30)
                 .attr("strength", "+20%").mults(1.2, 0.5).canBlock(true)
                 .canParry()   // guardianes curtidos: paran golpes de vez en cuando (sin Kiai en su kit)
-                .phys("heavy_blow", 120, 3, 1.3)
-                .phys("dash_punch", 100, 5, 1.0));
+                // Tiers (P3.3): golpe pesado MEDIUM (180 ticks, ×1,25), embestida WEAK (80). Antes 120 (×1,3) y 100.
+                .physTier("heavy_blow", "medium", 3)
+                .physTier("dash_punch", "weak", 5));
         put(out, "blue_ogre", Def.of("zenkai:blue_ogre", 4500, "tank", 30)
                 .attr("strength", "+20%").mults(1.2, 0.5).canBlock(true)
                 .canParry()   // guardianes curtidos: paran golpes de vez en cuando (sin Kiai en su kit)
-                .phys("heavy_blow", 120, 3, 1.3)
-                .phys("dash_punch", 100, 5, 1.0));
+                // Tiers (P3.3): golpe pesado MEDIUM (180 ticks, ×1,25), embestida WEAK (80). Antes 120 (×1,3) y 100.
+                .physTier("heavy_blow", "medium", 3)
+                .physTier("dash_punch", "weak", 5));
 
         // Ángeles del capullo de Freezer: pacíficos (sin targetSelector), vuelan y no pegan.
         put(out, "angel", Def.of("zenkai:angel", 80, "balanced", 100).noMelee().canFly(true));
@@ -113,8 +116,8 @@ public class ModEntityStatsProvider implements DataProvider {
                 // Canon: regeneración namekiana (una vez por pelea, quieto e interrumpible) e infusión de ki en los puños.
                 .regenerate(25, 35, 50)
                 .kiInfuse(0.3)
-                .ki("wave",  3, "0x49cc5d", 400, 20, null)
-                .ki("blast", 5, "0xFFAA00", 200, 24, 1.3));
+                .kiTier("wave",  3, "0x49cc5d", "weak", 20)
+                .kiTier("blast", 5, "0xFFAA00", "medium", 24));
 
         // Sombra de entrenamiento (ShadowTrainingManager): power_level/archetype de aquí NO
         // deciden su magnitud real — ShadowTrainingManager.start() sobreescribe sus stats en
@@ -422,6 +425,41 @@ public class ModEntityStatsProvider implements DataProvider {
         /** Set de animación (1-9, los clips de ki del jugador) del ÚLTIMO ataque de ki añadido con ki(...). */
         Def animSet(int set) {
             if (kiAttacks != null && !kiAttacks.isEmpty()) kiAttacks.get(kiAttacks.size() - 1).getAsJsonObject().addProperty("anim_set", set);
+            return this;
+        }
+
+        /**
+         * Ataque de ki con TIER (P3.3, 2026-11-29): sin "cooldown" ni "damage_mult"; los saca el cargador del tier
+         * (NpcTier: daño ×1/×1,25/×1,5 sobre los stats y enfriamiento del ciclo del jugador ×1/×1,5/×2 ×3).
+         */
+        Def kiTier(String type, int size, String rgb, String tier, int range) {
+            if (moveset == null) return this;
+            if (kiAttacks == null) {
+                kiAttacks = new JsonArray();
+                moveset.add("ki_attacks", kiAttacks);
+            }
+            JsonObject o = new JsonObject();
+            o.addProperty("type", type);
+            o.addProperty("size", size);
+            o.addProperty("rgb", rgb);
+            o.addProperty("tier", tier);
+            o.addProperty("range", range);
+            kiAttacks.add(o);
+            return this;
+        }
+
+        /** Técnica física con TIER (P3.3): sin "cooldown" ni "damage_mult". */
+        Def physTier(String type, String tier, int range) {
+            if (moveset == null) return this;
+            if (physicalAttacks == null) {
+                physicalAttacks = new JsonArray();
+                moveset.add("physical_attacks", physicalAttacks);
+            }
+            JsonObject o = new JsonObject();
+            o.addProperty("type", type);
+            o.addProperty("tier", tier);
+            o.addProperty("range", range);
+            physicalAttacks.add(o);
             return this;
         }
 
