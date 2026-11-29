@@ -36,6 +36,9 @@ public class MouseHandlerMixin {
     private void zenkai$lockOnTurn(double movementTime, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.isPaused() || !(mc.player instanceof LocalPlayer player)) return;
+        // Cámara de técnicas firma (P4.3): el movimiento REAL del ratón, antes del lock-on. Medir el giro del jugador no sirve:
+        // el fijado lo gira cada fotograma y cortaba el plano (reporte del usuario, 2026-11-29).
+        com.hmc.zenkai.client.fx.SignatureCameraFx.onMouse(mc, accumulatedDX, accumulatedDY);
         if (!LockOnClientState.hasTarget()) return;
 
         // false = sin objetivo válido o sin línea de vista demasiado rato: manda el ratón.

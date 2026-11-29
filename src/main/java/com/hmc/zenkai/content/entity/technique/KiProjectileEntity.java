@@ -152,9 +152,14 @@ public class KiProjectileEntity extends Projectile {
     private Vec3 beamOrigin;
 
     public Vec3 beamOrigin(Vec3 ifUnset) {
-        if (beamOrigin == null) beamOrigin = ifUnset;
+        if (beamOrigin == null) { beamOrigin = ifUnset; beamSpawn = ifUnset; }
         return beamOrigin;
     }
+
+    /** Donde se fijó la boca la PRIMERA vez (el punto de salida del proyectil), antes de seguir a las manos. Solo cliente. */
+    private Vec3 beamSpawn;
+
+    public Vec3 beamSpawn() { return beamSpawn; }
 
     /** Mueve la boca del haz (solo cliente): la sigue a las manos del dueño mientras dura su clip de disparo, ver
      *  KiVfxProjectileRenderer.columnOrigin. */

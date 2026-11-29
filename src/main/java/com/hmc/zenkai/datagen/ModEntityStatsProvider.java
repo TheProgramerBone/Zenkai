@@ -82,7 +82,9 @@ public class ModEntityStatsProvider implements DataProvider {
                 // Canon (contra Yamcha): con poca vida se abraza al rival y se autodetona. Tiene aviso y se puede
                 // cortar matándolo durante la carrera; una vez agarrado, ya no.
                 .selfDestruct(25, 2.5, 3)
-                .ki("wave",  3, "0x33CCFF", 400, 20, null)
+                // Onda con UN brazo (set 1, mano derecha; decisión del usuario, 2026-11-29): la de serie del tipo (set 7)
+                // empuja con las dos palmas, que es el gesto del Kamehameha.
+                .ki("wave",  3, "0x33CCFF", 400, 20, null).animSet(1)
                 .ki("blast", 5, "0xFFAA00", 200, 24, 1.3));
 
         // Ogros del HFIL (Goz y Mez): trabajadores de Yemma, no malvados (alineamiento +30).
@@ -414,6 +416,12 @@ public class ModEntityStatsProvider implements DataProvider {
             o.addProperty("range", range);
             if (damageMult != null) o.addProperty("damage_mult", damageMult);
             kiAttacks.add(o);
+            return this;
+        }
+
+        /** Set de animación (1-9, los clips de ki del jugador) del ÚLTIMO ataque de ki añadido con ki(...). */
+        Def animSet(int set) {
+            if (kiAttacks != null && !kiAttacks.isEmpty()) kiAttacks.get(kiAttacks.size() - 1).getAsJsonObject().addProperty("anim_set", set);
             return this;
         }
 

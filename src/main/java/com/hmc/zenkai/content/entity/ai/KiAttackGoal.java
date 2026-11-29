@@ -65,8 +65,33 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
     private long lastDiagLog = Long.MIN_VALUE;
     private static final int DIAG_LOG_INTERVAL_TICKS = 100; // ~5s
 
-    /** Ticks de carga antes de disparar. Da tiempo a que se vea la animación. */
-    private static final int WINDUP_TICKS = 20;
+    /** Carga mínima de cualquier ataque de ki de NPC (la de antes, que era fija para todos). */
+    private static final int WINDUP_MIN_TICKS = 20;
+    /** Transición del controlador "KiAttack" (ZenkaiDefaultMob): GeckoLib mezcla esos ticks ANTES de empezar el clip. */
+    private static final int KI_BLEND_TICKS = 5;
+    /** Ticks del bucle de mantener (overcharge) que se ven antes de soltar. */
+    private static final int HOLD_TICKS = 12;
+    /** Carga si no se puede leer el clip (no debería pasar: los clips van en el jar). */
+    private static final int FALLBACK_CHARGE_CLIP_TICKS = 16;
+
+    /**
+     * Ticks de carga del NPC (2026-11-29, reporte del usuario: «no cargan el ataque lo suficiente y de una sale»). Antes eran 20
+     * fijos y los clips de carga del jugador duran 10-20 ticks más los 5 de transición, así que el bucle de mantener casi nunca se
+     * llegaba a ver (con el set 9, ni el clip de carga entero). Ahora: el {@code charge_ticks} del kit si lo trae; si no, el mayor
+     * de (a) transición + clip de carga + {@link #HOLD_TICKS} de mantener y (b) la carga mínima con la que un JUGADOR puede soltar
+     * esa técnica de ese tamaño ({@code MIN_CHARGE} de {@code KiCombatServer.chargeTicksFor}), y nunca menos de
+     * {@link #WINDUP_MIN_TICKS}.
+     */
+    static int windupFor(EntityKiAttack a) {
+        if (a.chargeTicks() > 0) return a.chargeTicks();
+        int set = a.resolvedAnimSet();
+        int clip = com.hmc.zenkai.feature.action.AnimTimeline.lengthTicks("ki_attack_" + set, "zenkai.ki_attack_" + set + "_charge");
+        if (clip <= 0) clip = FALLBACK_CHARGE_CLIP_TICKS;
+        int byClip = KI_BLEND_TICKS + clip + HOLD_TICKS;
+        int byPlayer = (int) Math.ceil(com.hmc.zenkai.feature.technique.KiTechniqueType.MIN_CHARGE
+                * KiCombatServer.chargeTicksFor(a.type(), a.size()));
+        return Math.max(WINDUP_MIN_TICKS, Math.max(byClip, byPlayer));
+    }
 
     /** Respiro compartido con PhysicalAttackGoal (y con ZenkaiMeleeAttackGoal, que también lo
      *  respeta) tras CUALQUIER ataque — ver ZenkaiDefaultMob.markActionUsed/isActionOnCooldown.
@@ -163,7 +188,7 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
 
     @Override
     public void start() {
-        windup = WINDUP_TICKS;
+        windup = windupFor(chosen);
         mob.getNavigation().stop();
         mob.setWindingUp(true); // AttackTelegraph — BlockHabitGoal del objetivo lo lee para bloquear en reacción
         // Ver el mismo fix/comentario en PhysicalAttackGoal.start(): encara el CUERPO de golpe,

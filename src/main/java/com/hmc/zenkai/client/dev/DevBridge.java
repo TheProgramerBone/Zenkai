@@ -10,6 +10,7 @@ import com.hmc.zenkai.Zenkai;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.commands.CommandSource;
@@ -450,6 +451,7 @@ public final class DevBridge {
             case "ki_lineup" -> kiLineup(mc, name, op);
             case "ki_freeze" -> wrap(name, VfxBenchScene.freezeAll(mc));
             case "self_form" -> selfForm(mc, name, str(op, "form", ""));
+            case "combat_bind" -> combatBind(mc, name, str(op, "tech", "heavy_blow"), op.has("slot") ? op.get("slot").getAsInt() : 0);
             case "gpu_profile" -> gpuProfile(mc, name, op);
             case "quit" -> {
                 quitAfterResponse = true;
@@ -601,6 +603,37 @@ public final class DevBridge {
      * ni la carga de transformación. Para probar el aura propia (contorno, brasas, calor) volando con teclas reales
      * (operación {@code input}); la raza tiene que admitirla ({@code /zenkai race set}). {@code "form":""} = Base.
      */
+    /**
+     * {@code {"op":"combat_bind","tech":"heavy_blow","slot":0}} (P4.1): desbloquea esa técnica física, la asigna a la casilla
+     * {@code slot} (0-8) en el servidor y enciende el modo combate en el cliente; después basta un {@code input} con la tecla
+     * {@code key.zenkai.combat_slot_<slot+1>} para usarla de verdad (la carga del HEAVY_BLOW, manteniéndola).
+     */
+    private static CompletableFuture<JsonObject> combatBind(Minecraft mc, String name, String tech, int slot) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
+        com.hmc.zenkai.feature.technique.PhysicalTechnique t;
+        try {
+            t = com.hmc.zenkai.feature.technique.PhysicalTechnique.valueOf(tech.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return CompletableFuture.completedFuture(fail(name, "técnica física desconocida: " + tech));
+        }
+        java.util.UUID uuid = mc.player.getUUID();
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        server.execute(() -> {
+            net.minecraft.server.level.ServerPlayer sp = server.getPlayerList().getPlayer(uuid);
+            if (sp == null) { f.complete(fail(name, "jugador no está en el servidor")); return; }
+            var techs = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp).techniques();
+            techs.unlock(t);
+            techs.bindPhysical(slot, t);
+            com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
+            mc.execute(() -> {
+                if (!com.hmc.zenkai.client.CombatModeClientState.isActive()) com.hmc.zenkai.client.CombatModeClientState.toggle(mc);
+                f.complete(ok(name));
+            });
+        });
+        return f;
+    }
+
     private static CompletableFuture<JsonObject> selfForm(Minecraft mc, String name, String form) {
         MinecraftServer server = mc.getSingleplayerServer();
         if (server == null || mc.player == null) return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
@@ -670,6 +703,7 @@ public final class DevBridge {
             return CompletableFuture.completedFuture(ok(name));
         }
         if (preset.equals("p49") || preset.equals("p49_legacy")) return smokeScene(mc, name, op, preset.endsWith("legacy"));
+        if (preset.equals("p41")) return pixelScene(mc, name, op);
         boolean outlines = preset.equals("p410");
         if (!preset.equals("p40") && !outlines) return CompletableFuture.completedFuture(fail(name, "preset desconocido: " + preset));
         // p410 (P4.10): 6 muñecos con contorno de silueta a "dist" bloques (7 por defecto), sin técnicas.
@@ -701,6 +735,34 @@ public final class DevBridge {
      * {@code count} nubes (200 por defecto) mantenidas vivas a 8 bloques: {@code p49} con el humo propio, {@code p49_legacy}
      * con partículas vainilla ({@code aura_dust}), el «antes».
      */
+    /**
+     * Escenario de las primitivas pixeladas (P4.1): el mismo entorno fijo que {@code p40}, solo con {@code count} emisores (40 por
+     * defecto) de la carga del HEAVY_BLOW a nivel máximo y del remate, repetidos sin parar en un anillo a 8 bloques. A/B en la
+     * misma sesión: {@code count} 0 (el «antes», sin primitivas) frente al valor de prueba.
+     */
+    private static CompletableFuture<JsonObject> pixelScene(Minecraft mc, String name, JsonObject op) {
+        if (mc.getSingleplayerServer() == null || mc.player == null) {
+            return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
+        }
+        int count = op.has("count") ? op.get("count").getAsInt() : 40;
+        VfxBenchScene.clear(mc);
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        VfxBenchScene.prepareServer(mc).whenComplete((feet, ex) -> mc.execute(() -> {
+            if (ex != null) { f.complete(fail(name, String.valueOf(ex))); return; }
+            later(30, () -> {
+                VfxBenchScene.populateSmoke(mc, feet, 0, false);
+                Vec3 fwd = Vec3.directionFromRotation(0f, mc.player.getYRot()).normalize();
+                com.hmc.zenkai.client.fx.PixelPrims.benchHold(count, feet.add(fwd.scale(8.0)).add(0, 1.6, 0));
+                later(60, () -> {
+                    JsonObject res = ok(name);
+                    res.addProperty("prims_alive", com.hmc.zenkai.client.fx.PixelPrims.liveCount());
+                    f.complete(res);
+                });
+            });
+        }));
+        return f;
+    }
+
     private static CompletableFuture<JsonObject> smokeScene(Minecraft mc, String name, JsonObject op, boolean legacy) {
         if (mc.getSingleplayerServer() == null || mc.player == null) {
             return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
@@ -858,6 +920,22 @@ public final class DevBridge {
      * 2 entre medias = doble toque. Con {@code sample} devuelve una muestra por tick del jugador (posición, desplazamiento real,
      * acelerador y estado del motor de vuelo): el agente lee el comportamiento sin mirar capturas.
      */
+    /**
+     * Un clic en ESTE KeyMapping. {@code KeyMapping.click(key)} se lo da al mapping que vanilla guarda para esa tecla física, que es
+     * UNO solo: con la casilla de combate 1 y la casilla 1 de la hotbar en la misma tecla, el clic se lo quedaba la hotbar y el
+     * modo combate no veía nada (la carga del HEAVY_BLOW no arrancaba, 2026-11-29). Se suma a su contador por reflexión: el puente
+     * solo existe en desarrollo, donde los nombres son los de Mojang.
+     */
+    private static void clickMapping(net.minecraft.client.KeyMapping k) {
+        try {
+            java.lang.reflect.Field f = net.minecraft.client.KeyMapping.class.getDeclaredField("clickCount");
+            f.setAccessible(true);
+            f.setInt(k, f.getInt(k) + 1);
+        } catch (ReflectiveOperationException ex) {
+            net.minecraft.client.KeyMapping.click(k.getKey());
+        }
+    }
+
     private static CompletableFuture<JsonObject> input(Minecraft mc, String name, JsonObject op) {
         if (mc.player == null) return CompletableFuture.completedFuture(fail(name, "no hay jugador"));
         int ticks = op.has("ticks") ? Math.max(1, op.get("ticks").getAsInt()) : 1;
@@ -871,9 +949,15 @@ public final class DevBridge {
         }
         boolean sample = op.has("sample") && op.get("sample").getAsBoolean();
         for (var k : keys) {
-            if (!HELD.containsKey(k)) net.minecraft.client.KeyMapping.click(k.getKey());
+            if (!HELD.containsKey(k)) clickMapping(k);
+            // Abajo YA, no en el tick siguiente: quien lee el clic y mira isDown() en el mismo tick (la carga del HEAVY_BLOW) veía
+            // la tecla suelta, golpeaba al instante y las pulsaciones siguientes chocaban con la recarga (2026-11-29).
+            k.setDown(true);
             HELD.put(k, ticks);
         }
+        // "nowait": las teclas quedan pulsadas sus ticks y la respuesta vuelve YA, para capturar a mitad de una acción sostenida
+        // (la carga del HEAVY_BLOW, P4.1): el puente atiende una operación a la vez y un input normal la bloquea hasta soltar.
+        if (op.has("nowait") && op.get("nowait").getAsBoolean()) return CompletableFuture.completedFuture(ok(name));
         samples = sample ? new JsonArray() : null;
         JsonArray mine = samples;
         CompletableFuture<JsonObject> f = new CompletableFuture<>();

@@ -72,4 +72,15 @@ public class ZenkaiMeleeAttackGoal extends MeleeAttackGoal {
     public boolean isInterruptable() {
         return !zenkaiMob.isMeleeStrikePlaying();
     }
+
+    /** Como el de vanilla, pero el daño no es inmediato: el clip arranca ahora y el golpe llega en su fotograma de contacto
+     *  (ZenkaiDefaultMob.startMeleeSwing). Antes se recibía el golpe y DESPUÉS se veía el puño. */
+    @Override
+    protected void checkAndPerformAttack(net.minecraft.world.entity.LivingEntity target) {
+        if (canPerformAttack(target)) {
+            resetAttackCooldown();
+            mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            zenkaiMob.startMeleeSwing(target);
+        }
+    }
 }

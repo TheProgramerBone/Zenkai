@@ -29,7 +29,8 @@ import java.util.List;
  * este formato), no es una propiedad fija del efecto.
  */
 public record ZenkaiVfxEffect(List<ParticleSpec> particles, @Nullable SoundSpec sound,
-                               @Nullable List<TintStop> tint, @Nullable String frames) {
+                               @Nullable List<TintStop> tint, @Nullable String frames,
+                               List<PixelPrimSpec> primitives) {
 
     /** Una entrada de la lista {@code particles} del JSON. */
     public record ParticleSpec(Kind type, int count, float scale,
@@ -64,6 +65,7 @@ public record ZenkaiVfxEffect(List<ParticleSpec> particles, @Nullable SoundSpec 
             double dxz = p.spreadFromTarget() ? contextSpreadXZ : 0.0;
             level.sendParticles(opts, pos.x, pos.y, pos.z, p.count(), dxz, p.spreadY(), dxz, p.speed());
         }
+        if (!primitives.isEmpty()) spawnPrimitives(level, pos, null, rgb, -1, 0);
         if (sound != null) {
             SoundEvent event = BuiltInRegistries.SOUND_EVENT.get(sound.soundId());
             if (event != null) {
@@ -71,5 +73,20 @@ public record ZenkaiVfxEffect(List<ParticleSpec> particles, @Nullable SoundSpec 
                         sound.volume(), sound.pitch());
             }
         }
+    }
+
+    /** Distancia a la que se ven las primitivas: lo mismo que el resto de efectos de golpe. */
+    private static final double PRIMITIVES_RANGE = 64.0;
+
+    /**
+     * Solo las primitivas pixeladas (P4.1), sin partículas ni sonido: para disparos repetidos como el bucle de la carga del
+     * HEAVY_BLOW. {@code dir} null = mirada indiferente (eje {@code look} cae a horizontal); {@code anchorId} -1 = punto fijo.
+     */
+    public void spawnPrimitives(ServerLevel level, Vec3 pos, @Nullable Vec3 dir, int rgb, int anchorId, int chargeLevel) {
+        if (primitives.isEmpty()) return;
+        Vec3 d = dir == null ? Vec3.ZERO : dir;
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(level, null, pos.x, pos.y, pos.z, PRIMITIVES_RANGE,
+                new PixelPrimsPacket(primitives, pos.x, pos.y, pos.z, (float) d.x, (float) d.y, (float) d.z, rgb, anchorId,
+                        chargeLevel));
     }
 }

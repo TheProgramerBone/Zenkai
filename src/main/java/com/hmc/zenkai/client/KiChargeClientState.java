@@ -60,6 +60,14 @@ public final class KiChargeClientState {
         return l == null ? null : l.origin();
     }
 
+    /** Radio de la bola de carga dibujada en el último fotograma (0 si no hay carga activa). Lo usa la cámara de técnicas firma
+     *  para alejarse a medida que crece la Genki Dama. */
+    public static float drawnRadius(Player p) {
+        if (!ACTIVE.containsKey(p.getId())) return 0f;
+        Last l = LAST.get(p.getId());
+        return l == null ? 0f : l.radius();
+    }
+
     public static Fade fadeOf(Player p) { return FADING.get(p.getId()); }
 
     /** 1 → 0 a lo largo de FADE_TICKS. Fuera de rango, la entrada se retira. */

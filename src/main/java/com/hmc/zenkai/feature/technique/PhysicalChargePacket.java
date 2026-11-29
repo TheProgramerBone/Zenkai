@@ -35,7 +35,7 @@ public record PhysicalChargePacket(boolean start) implements CustomPacketPayload
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             if (!pkt.start()) {
-                PhysicalCombatServer.cancelCharge(sp.getUUID());
+                PhysicalCombatServer.cancelCharge(sp);
                 return;
             }
             // Mismas condiciones de fondo que el golpe: sin ellas no se arma ninguna carga.

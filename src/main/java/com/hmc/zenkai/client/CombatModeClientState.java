@@ -257,6 +257,7 @@ public final class CombatModeClientState {
                         heavyChargeKey = selected;
                         PacketDistributor.sendToServer(
                                 new com.hmc.zenkai.feature.technique.PhysicalChargePacket(true));
+                        com.hmc.zenkai.client.combat.HeavyChargeClient.localStart();
                     }
                 } else {
                     firePhysicalNow(mc, phys);
@@ -282,9 +283,11 @@ public final class CombatModeClientState {
                 PacketDistributor.sendToServer(
                         new com.hmc.zenkai.feature.technique.PhysicalChargePacket(false));
                 heavyChargeKey = -1;
+                com.hmc.zenkai.client.combat.HeavyChargeClient.localEnd();
             } else if (!held) {
                 heavyChargeKey = -1;
                 firePhysicalNow(mc, PhysicalTechnique.HEAVY_BLOW);
+                com.hmc.zenkai.client.combat.HeavyChargeClient.localEnd();
             }
         }
 

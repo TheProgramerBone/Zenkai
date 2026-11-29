@@ -64,6 +64,8 @@ public final class KiVfxTuning {
         FX_LIGHT_GAIN("fx.light_gain", 1.5f, false, "luz del ki sobre el mundo (P4.8): cuánto aclara la escena"),
         FX_LIGHT_RADIUS("fx.light_radius", 1f, false, "luz del ki: multiplicador del alcance de cada fuente"),
         FX_LIGHT_FILL("fx.light_fill", 0.5f, false, "luz del ki: tinte en mezcla pantalla (fuerte en lo oscuro, suave en lo claro)"),
+        // P4.2 (2026-11-29): viñeta de presencia junto a un poder abrumador (con Ki Sense encendido).
+        FX_PRESENCE_MAX("fx.presence_max", 0.35f, false, "viñeta de presencia (P4.2): opacidad máxima del borde a ≤8 bloques"),
         FX_HEAT_STRENGTH("fx.heat_strength", 1f, false, "refracción y calor (P4.5): fuerza del desplazamiento"),
         FX_HEAT_MAX("fx.heat_max", 0.006f, false, "refracción: desplazamiento máximo en fracción de pantalla (tope)"),
         FX_HEAT_AURA_POWER("fx.heat_aura_power", 1.8f, false, "refracción: poder del aura (powerF) desde el que calienta"),
@@ -72,6 +74,10 @@ public final class KiVfxTuning {
         FX_SMOKE_LIFE("fx.smoke_life", 1f, false, "humo/polvo: multiplicador de la vida de cada nube"),
         FX_SMOKE_SOFT("fx.smoke_soft", 0.8f, false, "humo/polvo: bloques de fundido contra la geometría (0 = corte duro)"),
         FX_SMOKE_TEXEL("fx.smoke_texel", 0.125f, false, "humo/polvo: lado de cada píxel en bloques (0,125 = dos texels de bloque)"),
+        PX_TEXEL("px.texel", 1f, false, "primitivas pixeladas (P4.1): MUL sobre el tamaño de celda del JSON (2 = píxeles el doble)"),
+        PX_ALPHA("px.alpha", 1f, false, "primitivas pixeladas: MUL sobre el alfa del JSON"),
+        PX_CORE("px.core", 0.55f, false, "primitivas pixeladas: cuánto se aclara hacia blanco la franja interior (core)"),
+        PX_BLOOM("px.bloom", 0.7f, false, "primitivas pixeladas: peso en la pasada de bloom"),
         FX_SMOKE_EDGE("fx.smoke_edge", 0.6f, false, "humo/polvo: brillo del borde (1 = sin borde oscuro)"),
         FX_SMOKE_TINT("fx.smoke_tint", 1f, false, "humo/polvo: fuerza del tinte de la luz del ki cercano"),
         // Aura (P4.10, 2026-11-27): contorno de silueta compartido, calor pegado al cuerpo, brasas y luz en el suelo.
@@ -108,10 +114,7 @@ public final class KiVfxTuning {
         KI_DAY_COVER("ki.day_cover", 1f, false, "de día: emisión de cintas, halos y núcleos que pasa a cobertura (0 = como de noche)"),
         KI_DAY_BLOOM("ki.day_bloom", 0.8f, false, "de día: cuánto se atenúa el bloom del ki y del aura (0 = como de noche)"),
         KI_DAY_BODY("ki.day_body", 0.6f, false, "de día: emisión del cuerpo de las técnicas que pasa a cobertura (0 = como de noche)"),
-        // P4.13 (2026-11-28, maqueta): hélice del Makankosappo barrida sobre el camino ENTERO del haz. Modos: 0 = la de antes
-        // (cintas sobre los últimos 26 puntos de la estela), 1 = cintas encaradas a la cámara, 2 = tubos 3D con el shader del ki
-        // (borde del primer color, interior del segundo), 3 = tubos lisos del primer color con núcleo claro.
-        KI_HELIX_MODE("ki.helix_mode", 1f, true, "hélice del Makankosappo: 0 estela de antes, 1 cintas, 2 tubos de ki, 3 tubos lisos"),
+        // P4.13 (2026-11-28): hélice del Makankosappo barrida sobre el camino ENTERO del haz (tubos lisos, elegidos en la maqueta).
         KI_HELIX_PITCH("ki.helix_pitch", 2.2f, true, "avance de la hélice por vuelta, en radios de la hélice"),
         KI_HELIX_TUBE("ki.helix_tube", 0.24f, true, "grosor de cada hebra de la hélice, en radios de la hélice"),
         KI_HELIX_SPIN("ki.helix_spin", 1.2f, true, "vueltas por segundo que gira la hélice (taladro)"),

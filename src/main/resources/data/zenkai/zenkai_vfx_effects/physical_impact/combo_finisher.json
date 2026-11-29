@@ -1,0 +1,22 @@
+{
+  "primitives": [
+    {
+      "type": "disc", "axis": "view",
+      "count": 1, "life": 0.12,
+      "radius_from": 0.25, "radius_to": 0.55,
+      "core": 0.55, "alpha": 0.95
+    },
+    {
+      "type": "ring", "axis": "look",
+      "count": 2, "delay": 0.05, "life": 0.32,
+      "radius_from": 0.3, "radius_to": 1.6,
+      "width": 0.1875, "core": 0.4, "alpha": 0.85
+    },
+    {
+      "type": "streak", "axis": "view",
+      "count": 8, "life": 0.25,
+      "radius_from": 0.35, "radius_to": 1.4,
+      "width": 0.0625, "length": 0.45, "alpha": 0.85
+    }
+  ]
+}

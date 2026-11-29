@@ -8,6 +8,7 @@
     "client.PlayerModelHideMixin",
     "client.MouseHandlerMixin",
     "client.CameraShakeMixin",
+    "client.CinematicCameraMixin",
     "client.ItemInHandGlowMixin",
     "client.ItemInHandFormAnchorMixin",
     "client.DamageEventMarkMixin",

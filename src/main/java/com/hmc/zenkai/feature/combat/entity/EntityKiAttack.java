@@ -18,14 +18,19 @@ import org.jetbrains.annotations.Nullable;
  * {@code animSet} (campo {@code anim_set} del JSON, 0 = el de serie del tipo) elige cuál de los clips de ki del JUGADOR
  * (ki_attack_1..9, copiados en zenkai_animations) reproduce el NPC; {@code position} (campo {@code position}, null = la de esa
  * animación) dice de dónde sale la técnica (2026-11-28, pedido del usuario: el Saibaman disparaba desde la cabeza).
+ *
+ * {@code chargeTicks} (campo {@code charge_ticks}, 0 = automático) fija cuánto carga el NPC antes de soltar; automático = lo
+ * bastante para que se vea el clip de carga entero y un rato del bucle de mantener, y nunca menos que la carga mínima con la que
+ * un jugador puede soltar esa técnica (ver {@code KiAttackGoal.windupFor}). Pensado para NPC de personaje (un Goku que carga el
+ * Kamehameha como en el anime).
  */
 public record EntityKiAttack(KiTechniqueType type, int size, int rgb,
                              int cooldownTicks, double range, double damageMult,
-                             int animSet, @Nullable TechniquePosition position) {
+                             int animSet, @Nullable TechniquePosition position, int chargeTicks) {
 
     /** Sin animación ni posición explícitas: las de serie del tipo. */
     public EntityKiAttack(KiTechniqueType type, int size, int rgb, int cooldownTicks, double range, double damageMult) {
-        this(type, size, rgb, cooldownTicks, range, damageMult, 0, null);
+        this(type, size, rgb, cooldownTicks, range, damageMult, 0, null, 0);
     }
 
     /** Vacío si el tipo no existe (JSON con un nombre mal escrito): la entrada se descarta. */

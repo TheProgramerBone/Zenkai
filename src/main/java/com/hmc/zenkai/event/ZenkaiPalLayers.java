@@ -21,6 +21,12 @@ public final class ZenkaiPalLayers {
     public static final ResourceLocation PHYS_LAYER =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "phys");
 
+    /** Pose de carga del HEAVY_BLOW (client/combat/HeavyChargeClient). Prioridad 945: bajo PHYS_LAYER (950), para que el golpe
+     *  que sale desde esta misma pose la tape sin cortes, y sobre la pose de combate (900). Con LegReleaseController: andando
+     *  cargado, las piernas siguen la caminata. */
+    public static final ResourceLocation PHYS_CHARGE_LAYER =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "phys_charge");
+
     public static final ResourceLocation KI_LAYER =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "ki");
 
@@ -50,7 +56,7 @@ public final class ZenkaiPalLayers {
 
     /** El conjunto de capas del mod, para aplicarles políticas comunes de una pasada. */
     public static final ResourceLocation[] ALL = {
-            TRANSFORM_LAYER, FLY_LAYER, BLOCK_LAYER, COMBAT_LAYER, PHYS_LAYER, KI_LAYER,
+            TRANSFORM_LAYER, FLY_LAYER, BLOCK_LAYER, COMBAT_LAYER, PHYS_LAYER, PHYS_CHARGE_LAYER, KI_LAYER,
             TRANSMISSION_LAYER, CARRY_LAYER, DOWNED_LAYER
     };
 }

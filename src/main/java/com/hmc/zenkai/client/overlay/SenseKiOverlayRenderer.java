@@ -179,7 +179,7 @@ public final class SenseKiOverlayRenderer {
      * bloque a esa distancia}, o null si el punto queda detrás de la cámara o aún no hay matrices.
      * Sin recorte por pantalla: quien llama decide qué hacer con lo que cae fuera.
      */
-    static float[] projectWorld(Vec3 world, int guiW, int guiH) {
+    public static float[] projectWorld(Vec3 world, int guiW, int guiH) {
         if (!haveMatrices) return null;
         TMP.set((float) (world.x - camPos.x), (float) (world.y - camPos.y), (float) (world.z - camPos.z), 1f);
         VIEW.transform(TMP);

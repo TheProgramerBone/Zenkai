@@ -98,6 +98,14 @@ public final class ComboTracker {
         victim.hurtMarked = true;
         sp.serverLevel().playSound(null, victim.getX(), victim.getY(), victim.getZ(),
                 net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK, net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 1.0f);
+        // Impacto del remate en el MUNDO (P4.1): disco de fogonazo, anillo que se abre y trazos hacia fuera, del color del aura.
+        var fx = com.hmc.zenkai.feature.technique.vfx.ZenkaiVfxRegistry.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID,
+                        "physical_impact/combo_finisher"));
+        if (fx != null) {
+            fx.spawnPrimitives(sp.serverLevel(), victim.position().add(0, victim.getBbHeight() * 0.6, 0), away,
+                    com.hmc.zenkai.feature.aura.AuraColors.resolve(sp), -1, 0);
+        }
         // SIN fotograma de impacto (decisión del usuario, 2026-11-27): un remate llega cada 4 golpes y repetido «es fastidioso y
         // marea mucho». El fotograma queda para el HEAVY_BLOW al máximo, el fin de un choque de haces y los haces enormes.
     }

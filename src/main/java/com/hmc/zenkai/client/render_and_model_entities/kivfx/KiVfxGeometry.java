@@ -62,7 +62,7 @@ public final class KiVfxGeometry {
     private static int sectors() { return low() ? SPHERE_SECTORS / 2 : SPHERE_SECTORS; }
     private static int tubeSectors() { return low() ? TUBE_SECTORS / 2 : TUBE_SECTORS; }
     /** Sectores por anillo de una hebra fina (hélice del Makankosappo, P4.13). */
-    public static int strandSectors() { return low() ? 6 : 8; }
+    public static int strandSectors() { return low() ? 4 : 6; }
     private static String lodKey() { return low() ? "LOW|" : ""; }
 
     /** La cáscara: una sola entrada, la geometría de una técnica sale entera de su perfil. */
@@ -387,7 +387,7 @@ public final class KiVfxGeometry {
         emitSweptTube(vc, pose, tp, radius, rootRadiusMul, r, g, b, alpha, flatUv, tipFade, rootFlare, rootStart, tubeSectors());
     }
 
-    /** Igual, con el número de sectores por anillo indicado (las hebras finas de la hélice del Makankosappo van con 8: con los 24
+    /** Igual, con el número de sectores por anillo indicado (las hebras finas de la hélice del Makankosappo van con 6: con los 24
      *  del haz eran el triple de vértices sin diferencia visible a su grosor). */
     public static void emitSweptTube(com.mojang.blaze3d.vertex.VertexConsumer vc,
                                      com.mojang.blaze3d.vertex.PoseStack.Pose pose, TubePath tp,

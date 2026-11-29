@@ -265,7 +265,8 @@ public final class EntityStatsManager {
             position = com.hmc.zenkai.feature.technique.TechniquePosition.byName(pos);
             if (position == null) LOGGER.warn("[Zenkai] Posición de ki '{}' desconocida en {} (se usa la de la animación)", pos, entity);
         }
-        return new EntityKiAttack(type, size, rgb, cooldown, range, dmgMult, animSet, position);
+        int chargeTicks = a.has("charge_ticks") ? Math.max(0, a.get("charge_ticks").getAsInt()) : 0;
+        return new EntityKiAttack(type, size, rgb, cooldown, range, dmgMult, animSet, position, chargeTicks);
     }
 
     /** Una entrada de physical_attacks del JSON. null si el tipo no existe (se descarta con aviso). */

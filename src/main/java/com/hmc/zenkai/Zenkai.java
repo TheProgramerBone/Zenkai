@@ -482,6 +482,11 @@ public class Zenkai {
                         ZenkaiPalLayers.PHYS_LAYER, 950,
                         ZenkaiPalAnimations::newFirstPersonController);
 
+                // Pose de carga del HEAVY_BLOW: bajo el golpe (950) y con las piernas libres al andar.
+                PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
+                        ZenkaiPalLayers.PHYS_CHARGE_LAYER, 945,
+                        ZenkaiPalAnimations::newLegReleaseController);
+
                 PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
                         ZenkaiPalLayers.KI_LAYER, 960,
                         ZenkaiPalAnimations::newLegReleaseController);

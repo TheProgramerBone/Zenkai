@@ -307,6 +307,28 @@ public final class ClientConfig {
                             + "and dashes leave a dust trail. Off = the old vanilla puffs",
                     true);
 
+    /** P4.1 (2026-11-29): anillos, trazos y discos pixelados (carga del HEAVY_BLOW, remate del combo). */
+    private static final ModConfigSpec.BooleanValue FX_PIXEL_PRIMS =
+            defineBool("fx.pixel_prims", "fx_pixel_prims",
+                    "Pixel strike effects: rings that implode while charging a Heavy Blow and the burst of the combo "
+                            + "finisher, drawn on a pixel grid in your aura colour",
+                    true);
+
+    /** P4.2 (2026-11-29): los bordes se oscurecen junto a un poder abrumador, solo con el sentir el ki encendido. */
+    private static final ModConfigSpec.BooleanValue FX_PRESENCE_VIGNETTE =
+            defineBool("fx.presence_vignette", "fx_presence_vignette",
+                    "Presence vignette: with Ki Sense on, the screen edges darken near an overwhelming power (4x yours "
+                            + "or more). Never covers the HUD",
+                    true);
+
+    /** P4.3 (2026-11-29): plano de cámara propio al cargar y soltar la Genki Dama y el Final Flash. Ver SignatureCamera. */
+    private static final ModConfigSpec.EnumValue<com.hmc.zenkai.client.fx.SignatureCamera> FX_SIGNATURE_CAMERA =
+            defineEnum("fx.signature_camera", "fx_signature_camera",
+                    "Signature technique camera: a cinematic shot while charging and releasing Spirit Bomb and Final Flash. "
+                            + "Automatic: only when you are not in combat (no recent hits given or taken). Always. First time: once per technique. Off. A big "
+                            + "flick of the mouse cuts it",
+                    com.hmc.zenkai.client.fx.SignatureCamera.AUTOMATIC, com.hmc.zenkai.client.fx.SignatureCamera.class);
+
     /** P4.10 (2026-11-27): el aire tiembla pegado a la silueta de las auras fuertes y de los contornos de humo. */
     private static final ModConfigSpec.BooleanValue FX_AURA_HEAT =
             defineBool("fx.aura_heat", "fx_aura_heat",
@@ -665,6 +687,9 @@ public final class ClientConfig {
     public static boolean fxKiLights() { return FX_KI_LIGHTS.get(); }
     public static boolean fxDistortion() { return FX_DISTORTION.get(); }
     public static boolean fxSmoke() { return FX_SMOKE.get(); }
+    public static boolean fxPixelPrims() { return FX_PIXEL_PRIMS.get(); }
+    public static boolean fxPresenceVignette() { return FX_PRESENCE_VIGNETTE.get(); }
+    public static com.hmc.zenkai.client.fx.SignatureCamera fxSignatureCamera() { return FX_SIGNATURE_CAMERA.get(); }
     public static boolean fxAuraHeat() { return FX_AURA_HEAT.get(); }
     public static boolean fxAuraEmbers() { return FX_AURA_EMBERS.get(); }
     public static boolean fxAuraLight() { return FX_AURA_LIGHT.get(); }

@@ -71,6 +71,15 @@ public final class ModGameRules {
             GameRules.register("zenkai_gravityDamage", GameRules.Category.MISC,
                     GameRules.BooleanValue.create(true));
 
+    /**
+     * Si false, los comandos que borran (personaje, mascotas, cuerpos, estructura forzada, árbol) se ejecutan SIN el botón
+     * «[Confirmar]» de {@code ConfirmCommands}. Para pruebas y servidores con bloques de comandos, donde nadie puede pulsar el
+     * botón (pedido del usuario, 2026-11-29). Encendida por defecto: en una partida normal la confirmación protege de un error.
+     */
+    public static final GameRules.Key<GameRules.BooleanValue> CONFIRM_DESTRUCTIVE_COMMANDS =
+            GameRules.register("zenkai_confirmDestructiveCommands", GameRules.Category.MISC,
+                    GameRules.BooleanValue.create(true));
+
     // ── Init ─────────────────────────────────────────────────────────────────
     public static void init() {
         // Fuerza la carga estática de las claves antes de arrancar el servidor.

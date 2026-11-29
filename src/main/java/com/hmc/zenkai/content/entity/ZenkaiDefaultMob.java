@@ -20,6 +20,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -512,11 +513,22 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         }
         controllers.add(kiAttack
                 .triggerableAnim("strike",         ZenkaiCommonAnimations.ATTACK_STRIKE)
+        );
+        // Técnicas físicas en su PROPIO controlador con transición de 1 tick (2026-11-29, revisión de NPC de P4.3): en
+        // "KiAttack", con 5 ticks de transición, el barrage se veía golpear hacia el tick 7 y dañaba en el 12 (los tres golpes
+        // juntos), y el heavy blow ~2 ticks tarde. Ahora PhysicalAttackGoal lanza el clip de modo que su fotograma de contacto
+        // (AnimTimeline, el mismo "contact" del clip del jugador) caiga en el tick del daño. Mismo arreglo que el golpe básico.
+        controllers.add(new AnimationController<>(this, PHYS_CONTROLLER, 1, state -> PlayState.STOP)
                 .triggerableAnim("phys_dash_punch", ZenkaiCommonAnimations.PHYS_DASH_PUNCH)
+                .triggerableAnim("phys_heavy_blow_charge", ZenkaiCommonAnimations.PHYS_HEAVY_BLOW_CHARGE)
                 .triggerableAnim("phys_heavy_blow", ZenkaiCommonAnimations.PHYS_HEAVY_BLOW)
                 .triggerableAnim("phys_barrage",    ZenkaiCommonAnimations.PHYS_BARRAGE)
-                .triggerableAnim("phys_kiai",       ZenkaiCommonAnimations.PHYS_KIAI)
-                // Golpe básico = el del jugador (puño, puño de la otra mano, puño, patada de remate): ver doHurtTarget.
+                .triggerableAnim("phys_kiai",       ZenkaiCommonAnimations.PHYS_KIAI));
+        // Golpe básico = el del jugador (puño, puño de la otra mano, puño, patada de remate): ver startMeleeSwing. Controlador
+        // PROPIO con transición de 1 tick (2026-11-28, reporte del usuario: «primero se recibe el golpe y luego hace la
+        // animación»): en "KiAttack", con 5 ticks de transición, GeckoLib mezclaba 5 ticks hacia el primer fotograma ANTES de
+        // empezar el clip, y el puño llegaba al frente ~7 ticks después del daño.
+        controllers.add(new AnimationController<>(this, MELEE_CONTROLLER, 1, state -> PlayState.STOP)
                 .triggerableAnim("punch_r",         ZenkaiCommonAnimations.PHYS_PUNCH_R)
                 .triggerableAnim("punch_l",         ZenkaiCommonAnimations.PHYS_PUNCH_L)
                 .triggerableAnim("kick",            ZenkaiCommonAnimations.PHYS_KICK));
@@ -555,6 +567,23 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
      *  que tirar porque es melee vainilla, no una técnica. Si se retocan los clips en Blockbench, actualizar estos números. */
     private static final int MELEE_PUNCH_ANIM_TICKS = 6;
     private static final int MELEE_KICK_ANIM_TICKS = 8;
+    /** Ticks desde que arranca el clip hasta el fotograma de CONTACTO (zenkai_timeline.contact de phys_punch_r/l 0,12 s y
+     *  phys_kick 0,15 s, redondeado al alza) más el tick de transición del controlador "Melee". Mismo aviso que arriba. */
+    private static final int MELEE_PUNCH_CONTACT_TICKS = 4;
+    private static final int MELEE_KICK_CONTACT_TICKS = 5;
+    /** Margen de alcance al aplicar un golpe ya iniciado: el objetivo puede haberse movido un poco durante el gesto. */
+    private static final double MELEE_LATE_REACH = 0.75;
+    /** Controlador GeckoLib de los golpes básicos. */
+    public static final String MELEE_CONTROLLER = "Melee";
+    /** Controlador GeckoLib de las técnicas físicas (transición de 1 tick; ver registerZenkaiControllers). */
+    public static final String PHYS_CONTROLLER = "Phys";
+
+    /** Golpe básico iniciado esperando su fotograma de contacto (solo servidor; no va a NBT). */
+    @Nullable
+    private LivingEntity pendingMeleeTarget;
+    private long pendingMeleeAt;
+    /** true mientras se aplica un golpe ya animado (startMeleeSwing): doHurtTarget no vuelve a lanzar el clip. */
+    private boolean applyingSwungHit;
 
     /** Contador de la cadena de golpes básicos (como BasicStrikeAnim del jugador) y último golpe, para reiniciarla. */
     private int strikeCounter;
@@ -583,21 +612,55 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         boolean hit = super.doHurtTarget(target);
         if (hit && !level().isClientSide()) {
             if (airBrain != null) airBrain.onAttack();
-            // REGLA (decisión del usuario, 2026-11-27): los NPC golpean con las MISMAS animaciones que el jugador y en el
-            // mismo orden que BasicStrikeAnim: puño de la mano principal, puño de la otra, puño… y patada de remate cada
-            // combo.finisher_every golpes; la cadena se reinicia tras combo.window_ticks sin golpear. Antes era un único
-            // "attack.strike" de brazo.
-            long now = level().getGameTime();
-            if (now - lastStrikeAt > com.hmc.zenkai.config.ServerConfig.comboWindowTicks()) strikeCounter = 0;
-            lastStrikeAt = now;
-            int every = com.hmc.zenkai.config.ServerConfig.comboFinisherEvery();
-            boolean kick = every > 0 && strikeCounter % every == every - 1;
-            String anim = kick ? "kick" : (strikeCounter % 3 == 1 ? "punch_l" : "punch_r");
-            strikeCounter = every > 0 ? (strikeCounter + 1) % every : strikeCounter + 1;
-            triggerAnim("KiAttack", anim);
-            meleeStrikeProtectedUntil = now + (kick ? MELEE_KICK_ANIM_TICKS : MELEE_PUNCH_ANIM_TICKS);
+            // Un golpe que no pasó por startMeleeSwing (otro camino de vanilla) se anima aquí, como antes.
+            if (!applyingSwungHit) playMeleeSwing();
         }
         return hit;
+    }
+
+    /**
+     * Inicia un golpe básico: el clip arranca YA y el daño llega en su fotograma de contacto (tickPendingMelee). Lo llama
+     * ZenkaiMeleeAttackGoal en lugar del doHurtTarget inmediato de vanilla (2026-11-28, reporte del usuario: el golpe se recibía
+     * antes de verse el puño). Solo servidor.
+     */
+    public void startMeleeSwing(LivingEntity target) {
+        boolean kick = playMeleeSwing();
+        pendingMeleeTarget = target;
+        pendingMeleeAt = level().getGameTime() + (kick ? MELEE_KICK_CONTACT_TICKS : MELEE_PUNCH_CONTACT_TICKS);
+    }
+
+    /** Aplica el golpe pendiente al llegar su contacto, si el objetivo sigue vivo y al alcance (con un margen pequeño). */
+    private void tickPendingMelee() {
+        LivingEntity t = pendingMeleeTarget;
+        if (t == null || level().getGameTime() < pendingMeleeAt) return;
+        pendingMeleeTarget = null;
+        if (!t.isAlive() || t.level() != level()) return;
+        if (!getAttackBoundingBox().inflate(MELEE_LATE_REACH).intersects(t.getHitbox())) return;
+        applyingSwungHit = true;
+        try {
+            doHurtTarget(t);
+        } finally {
+            applyingSwungHit = false;
+        }
+    }
+
+    /**
+     * REGLA (decisión del usuario, 2026-11-27): los NPC golpean con las MISMAS animaciones que el jugador y en el mismo orden que
+     * BasicStrikeAnim: puño de la mano principal, puño de la otra, puño… y patada de remate cada combo.finisher_every golpes; la
+     * cadena se reinicia tras combo.window_ticks sin golpear. Antes era un único "attack.strike" de brazo.
+     * @return true si este golpe es la patada.
+     */
+    private boolean playMeleeSwing() {
+        long now = level().getGameTime();
+        if (now - lastStrikeAt > com.hmc.zenkai.config.ServerConfig.comboWindowTicks()) strikeCounter = 0;
+        lastStrikeAt = now;
+        int every = com.hmc.zenkai.config.ServerConfig.comboFinisherEvery();
+        boolean kick = every > 0 && strikeCounter % every == every - 1;
+        String anim = kick ? "kick" : (strikeCounter % 3 == 1 ? "punch_l" : "punch_r");
+        strikeCounter = every > 0 ? (strikeCounter + 1) % every : strikeCounter + 1;
+        triggerAnim(MELEE_CONTROLLER, anim);
+        meleeStrikeProtectedUntil = now + (kick ? MELEE_KICK_ANIM_TICKS : MELEE_PUNCH_ANIM_TICKS);
+        return kick;
     }
 
     /** Reafirma setNoGravity si canFlyNow() — igual que hacía Vex.tick()/ShadowCloneEntity antes
@@ -607,6 +670,7 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
     public void tick() {
         super.tick();
         if (!level().isClientSide()) {
+            tickPendingMelee();
             if (canFlyNow()) {
                 // Bajando: con la gravedad vanilla y el descenso que impone tickCombatFlight.
                 if (!combatLanding) setNoGravity(true);

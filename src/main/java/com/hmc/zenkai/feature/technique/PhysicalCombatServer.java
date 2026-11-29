@@ -532,17 +532,35 @@ public final class PhysicalCombatServer {
         if (!CHARGE_START.containsKey(sp.getUUID())) return;
         if (StunState.isStunned(sp) || PlayerStatsAttachment.get(sp).flags().isDowned()
                 || KiCombatServer.isBlocking(sp) || !CombatModeServerState.isActive(sp.getUUID())) {
-            cancelCharge(sp.getUUID());
+            cancelCharge(sp);
             return;
         }
         int level = chargeLevelOf(sp);
-        if (level > CHARGE_ANNOUNCED.getOrDefault(sp.getUUID(), 0)) {
+        boolean levelUp = level > CHARGE_ANNOUNCED.getOrDefault(sp.getUUID(), 0);
+        // Primitivas pixeladas de la carga (P4.1): anillos que implosionan hacia el puño y trazos de succión, en bucle, más una
+        // ráfaga al subir de nivel. Las ven todos los cercanos (efecto en el mundo, no de pantalla).
+        Long started = CHARGE_START.get(sp.getUUID());
+        long held = started == null ? 0 : sp.level().getGameTime() - started;
+        if (levelUp) chargePrims(sp, "physical_charge/heavy_blow_level", level);
+        else if (held % CHARGE_PRIMS_EVERY == 0) chargePrims(sp, "physical_charge/heavy_blow", level);
+        if (levelUp) {
             CHARGE_ANNOUNCED.put(sp.getUUID(), level);
+            HeavyChargeStatePacket.send(sp, level, ServerConfig.heavyMaxLevel());
             // Sube de tono con el nivel y PASA de 2,0 en los niveles altos (P2.5): un playSound de servidor se recortaba
             // ahí y los últimos niveles sonaban igual.
             com.hmc.zenkai.feature.combat.UnclampedSoundPacket.playAt(sp, ModSounds.HEAVY_CHARGE_LEVEL.get(),
                     0.6f, 0.8f + 0.3f * level);
         }
+    }
+
+    /** Ticks entre dos tandas del bucle de primitivas de la carga de HEAVY_BLOW. */
+    private static final int CHARGE_PRIMS_EVERY = 8;
+
+    private static void chargePrims(ServerPlayer sp, String path, int level) {
+        ZenkaiVfxEffect fx = ZenkaiVfxRegistry.get(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, path));
+        if (fx == null) return;
+        fx.spawnPrimitives(sp.serverLevel(), sp.position(), sp.getLookAngle(),
+                com.hmc.zenkai.feature.aura.AuraColors.resolve(sp), sp.getId(), level);
     }
 
     /** Tick de los movimientos con duración. */
@@ -658,7 +676,17 @@ public final class PhysicalCombatServer {
         if (ServerConfig.heavyMaxLevel() <= 0) return;
         CHARGE_START.put(sp.getUUID(), sp.level().getGameTime());
         CHARGE_ANNOUNCED.put(sp.getUUID(), 0);
+        HeavyChargeStatePacket.send(sp, 0, ServerConfig.heavyMaxLevel());
     }
+
+    /** Como {@link #cancelCharge(UUID)}, y avisa a quien lo ve de que la pose y los efectos de carga terminan. */
+    public static void cancelCharge(ServerPlayer sp) {
+        boolean was = CHARGE_START.containsKey(sp.getUUID());
+        cancelCharge(sp.getUUID());
+        if (was) HeavyChargeStatePacket.send(sp, HeavyChargeStatePacket.ENDED, ServerConfig.heavyMaxLevel());
+    }
+
+    public static boolean isCharging(ServerPlayer sp) { return CHARGE_START.containsKey(sp.getUUID()); }
 
     public static void cancelCharge(UUID id) {
         CHARGE_START.remove(id);
@@ -676,7 +704,7 @@ public final class PhysicalCombatServer {
     /** Nivel de carga al soltar, y apaga la carga. Un toque rápido da 0 (golpe sin cargar de siempre). */
     private static int consumeChargeLevel(ServerPlayer sp) {
         int level = chargeLevelOf(sp);
-        cancelCharge(sp.getUUID());
+        cancelCharge(sp);
         return level;
     }
 

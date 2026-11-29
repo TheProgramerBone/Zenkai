@@ -361,151 +361,67 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
         KiVfxCompositeRenderer.renderColumn(buffer, v, pose, path, radius, COLUMN_ROOT_MUL,
                 r, g, b, alphaMul, frozen, proximity);
         if (beamHelix(v)) {
-            renderBeamHelix(v, pose, buffer, path, radius, animT, r, g, b, alphaMul, frozen, proximity,
-                    cam.subtract(headWorld));
+            renderBeamHelix(v, pose, buffer, path, radius, animT, r, g, b, alphaMul);
         }
         pose.popPose();
     }
 
     // ── Hélice del Makankosappo sobre el haz entero (P4.13) ────────────────
 
-    /** ¿Esta técnica lleva la hélice barrida sobre el camino del haz (y NO la de la estela)? Modo 0 = la estela de antes. */
+    /** ¿Esta técnica lleva la hélice barrida sobre el camino del haz? (Makankosappo: hélice + haz anclado.) Entonces la estela
+     *  en hélice de {@link #renderHelixTrail} no se dibuja: la hélice entera la pone {@link #renderColumn}. */
     static boolean beamHelix(KiVfxProfile v) {
-        return v.helixTrail() && v.column()
-                && KiVfxTuning.get(KiVfxTuning.Param.KI_HELIX_MODE, v) >= 0.5f
-                && KiVfxDebugMode.current().showsRibbons();
+        return v.helixTrail() && v.column() && KiVfxDebugMode.current().showsRibbons();
     }
 
-    /** Muestras por vuelta de cada hebra: con menos, la curva se ve poligonal al grosor de la hebra. */
-    private static final int HELIX_PER_TURN = 14;
+    /** Muestras por vuelta de cada hebra. 14 en la maqueta; 10 no se distingue al grosor de la hebra y ahorra un 30 % de vértices. */
+    private static final int HELIX_PER_TURN = 10;
     /** Tramo en el que la hélice nace desde el eje, en radios de la hélice (spiral_2: la espiral se abre desde el dedo). */
     private static final float HELIX_ROOT_GROW = 2.5f;
     /** Fundido de la hélice al llegar a la cabeza, en radios de la hélice. */
     private static final float HELIX_TIP_FADE = 1.5f;
+    /** Sectores del núcleo claro de cada hebra (la mitad de grosor que la hebra: con 4 ya es redondo). */
+    private static final int HELIX_CORE_SECTORS = 4;
 
     /**
      * Las DOS hebras de la hélice enroscadas a lo largo del camino ENTERO del haz ({@link KiVfxGeometry#helixAlong}), de la boca a
-     * la cabeza: antes salían de la estela (26 puntos) y el Makankosappo se «condensaba» en un haz liso por detrás. Sobre el mismo
-     * {@link KiVfxGeometry.TubePath} que el cuerpo: con HOMING se curva con él, y en un choque de haces llega al punto de choque.
-     * Gira como un taladro ({@code ki.helix_spin}). El interior de las hebras es SIEMPRE del primer color (morado), nunca del
-     * segundo (amarillo, el del haz). Pose en la cabeza; {@code camRel} = cámara relativa a la cabeza.
+     * la cabeza (P4.13, 2026-11-28; variante «tubos lisos» elegida por el usuario en la maqueta frente a cintas encaradas y tubos
+     * con el shader del ki, que de día salían blanquecinos y ruidosos). Antes la hélice salía de la estela (26 puntos) y el
+     * Makankosappo se «condensaba» en un haz liso por detrás. Sobre el mismo {@link KiVfxGeometry.TubePath} que el cuerpo: con
+     * HOMING se curva con él, y en un choque de haces llega al punto de choque. Gira como un taladro ({@code ki.helix_spin}).
+     * Cada hebra es un tubo 3D del primer color (morado) con un núcleo del primer color aclarado, NUNCA del segundo (amarillo, el
+     * del haz). En la pasada de bloom solo va el núcleo: con la hebra entera el bloom costaba 2,2 ms con tres haces largos.
      */
     private static void renderBeamHelix(KiVfxProfile v, PoseStack pose, MultiBufferSource.BufferSource buffer,
                                         KiVfxGeometry.TubePath path, float beamRadius, float animT,
-                                        float r, float g, float b, float alphaMul, boolean frozen, float proximity,
-                                        Vec3 camRel) {
-        int mode = Math.round(KiVfxTuning.get(KiVfxTuning.Param.KI_HELIX_MODE, v));
+                                        float r, float g, float b, float alphaMul) {
         float helixR = beamRadius * HELIX_AROUND_COLUMN;
         float pitch = helixR * Math.max(0.3f, KiVfxTuning.get(KiVfxTuning.Param.KI_HELIX_PITCH, v));
         float tube = helixR * KiVfxTuning.get(KiVfxTuning.Param.KI_HELIX_TUBE, v);
         double spin = -2 * Math.PI * KiVfxTuning.get(KiVfxTuning.Param.KI_HELIX_SPIN, v) * animT / 20.0;
         float grow = helixR * HELIX_ROOT_GROW;
-        List<List<Vec3>> strands = new ArrayList<>(2);
+        float tipFade = helixR * HELIX_TIP_FADE;
+        float cr = r + (1f - r) * 0.15f, cg = g + (1f - g) * 0.15f, cb = b + (1f - b) * 0.15f;
+        boolean bloom = KiVfxFrameQueue.bloomPass();
+
+        net.minecraft.client.renderer.RenderType type = KiVfxRenderTypes.glow(KiVfxRenderTypes.HALO_TEXTURE);
+        VertexConsumer vc = buffer.getBuffer(type);
+        float a = v.trail().alpha() * alphaMul;
+        int sectors = KiVfxGeometry.strandSectors();
         for (int s = 0; s < 2; s++) {
             List<Vec3> pts = KiVfxGeometry.helixAlong(path, helixR, pitch, spin + Math.PI * s, grow, HELIX_PER_TURN);
-            if (pts.size() >= 2) strands.add(pts);
-        }
-        if (strands.isEmpty()) return;
-        float cr = r + (1f - r) * 0.15f, cg = g + (1f - g) * 0.15f, cb = b + (1f - b) * 0.15f;
-        float tipFade = helixR * HELIX_TIP_FADE;
-
-        if (mode == 1) {
-            float alpha = v.trail().alpha() * KiVfxTuning.get(KiVfxTuning.Param.TRAIL_ALPHA_MUL, v) * alphaMul;
-            float width = tube * 3.2f;
-            float scroll = -animT * v.trail().scroll() * 0.05f;
-            VertexConsumer outerVc = buffer.getBuffer(KiVfxRenderTypes.soft(KiVfxRenderTypes.TRAIL_TEXTURE));
-            for (List<Vec3> st : strands) helixBand(outerVc, pose.last(), st, camRel, width, scroll, r, g, b, alpha, grow, tipFade);
-            VertexConsumer innerVc = buffer.getBuffer(KiVfxRenderTypes.glow(KiVfxRenderTypes.TRAIL_TEXTURE));
-            float innerW = width * Math.max(0.2f, v.trail().innerMul());
-            for (List<Vec3> st : strands) helixBand(innerVc, pose.last(), st, camRel, innerW, scroll, cr, cg, cb, alpha * 0.7f, grow, tipFade);
-            return;
-        }
-
-        // Tubos 3D: el camino de cada hebra con sus propios marcos (paso de anillo enorme = conserva las muestras de helixAlong).
-        List<KiVfxGeometry.TubePath> tubes = new ArrayList<>(2);
-        for (List<Vec3> st : strands) {
-            KiVfxGeometry.TubePath tp = KiVfxGeometry.tubePath(st, 0f, 1000f);
-            if (tp != null) tubes.add(tp.withRadiusProfile((sArc, len) -> {
-                float in = Math.min(1f, sArc / Math.max(1.0e-3f, grow));
-                return 0.35f + 0.65f * in;
-            }));
-        }
-        int sectors = KiVfxGeometry.strandSectors();
-        if (mode == 2) {
-            net.minecraft.client.renderer.RenderType type = KiVfxRenderTypes.energy(v);
-            KiVfxRenderTypes.setupEnergy(v, frozen, proximity);
-            VertexConsumer vc = buffer.getBuffer(type);
-            for (KiVfxGeometry.TubePath tp : tubes) {
-                KiVfxGeometry.emitSweptTube(vc, pose.last(), tp, tube, 1f, r, g, b, v.shell().alpha() * alphaMul, false,
-                        tipFade, 0f, 1f, sectors);
-            }
-            buffer.endBatch(type);
-        } else {
-            net.minecraft.client.renderer.RenderType type = KiVfxRenderTypes.glow(KiVfxRenderTypes.HALO_TEXTURE);
-            VertexConsumer vc = buffer.getBuffer(type);
-            float a = v.trail().alpha() * alphaMul;
-            for (KiVfxGeometry.TubePath tp : tubes) {
+            if (pts.size() < 2) continue;
+            // Paso de anillo enorme: conserva las muestras de helixAlong tal cual (ya van al paso que toca).
+            KiVfxGeometry.TubePath tp = KiVfxGeometry.tubePath(pts, 0f, 1000f);
+            if (tp == null) continue;
+            tp.withRadiusProfile((sArc, len) -> 0.35f + 0.65f * Math.min(1f, sArc / Math.max(1.0e-3f, grow)));
+            if (!bloom) {
                 KiVfxGeometry.emitSweptTube(vc, pose.last(), tp, tube, 1f, r, g, b, a * 0.75f, true, tipFade, 0f, 1f, sectors);
-                KiVfxGeometry.emitSweptTube(vc, pose.last(), tp, tube * 0.5f, 1f, cr, cg, cb, a, true, tipFade, 0f, 1f, sectors);
             }
-            buffer.endBatch(type);
+            KiVfxGeometry.emitSweptTube(vc, pose.last(), tp, tube * 0.5f, 1f, cr, cg, cb, a, true, tipFade, 0f, 1f,
+                    HELIX_CORE_SECTORS);
         }
-    }
-
-    /**
-     * Cinta de ancho y alfa CONSTANTES encarada a la cámara a lo largo de una hebra (la de {@code KiRibbon.strand} es una estela:
-     * se estrecha y se apaga hacia la cola; aquí la hebra entera es el cuerpo de la técnica). Lateral = tangente × vista, así
-     * nunca queda de canto (las dos cintas cruzadas de antes se perdían al mirar a lo largo del eje). Entra en {@code rampIn}
-     * bloques desde la boca y se funde en {@code rampOut} antes de la cabeza.
-     */
-    private static void helixBand(VertexConsumer vc, PoseStack.Pose mat, List<Vec3> pts, Vec3 cam, float width, float scroll,
-                                  float r, float g, float b, float alpha, float rampIn, float rampOut) {
-        int n = pts.size();
-        double total = 0;
-        double[] along = new double[n];
-        for (int i = 1; i < n; i++) {
-            total += pts.get(i - 1).distanceTo(pts.get(i));
-            along[i] = total;
-        }
-        Vec3 pl = null, pr = null;
-        float pa = 0, pv = 0;
-        Vec3 lastSide = null;
-        float half = width * 0.5f;
-        for (int i = 0; i < n; i++) {
-            Vec3 p = pts.get(i);
-            Vec3 t = pts.get(Math.min(n - 1, i + 1)).subtract(pts.get(Math.max(0, i - 1)));
-            Vec3 side = t.cross(cam.subtract(p));
-            if (side.lengthSqr() < 1.0e-10) side = lastSide != null ? lastSide : new Vec3(0, 1, 0);
-            else side = side.normalize();
-            // Sin saltos de 180° entre muestras (la cinta se daría la vuelta y dejaría un pellizco).
-            if (lastSide != null && side.dot(lastSide) < 0) side = side.scale(-1);
-            lastSide = side;
-            float in = rampIn > 1.0e-4f ? (float) Math.min(1.0, along[i] / rampIn) : 1f;
-            float out = rampOut > 1.0e-4f ? (float) Math.min(1.0, (total - along[i]) / rampOut) : 1f;
-            float a = alpha * in * (out * out * (3f - 2f * out));
-            float vv = (float) (along[i] / Math.max(1e-3f, width * 4f)) + scroll;
-            Vec3 l = p.add(side.scale(half)), rr = p.subtract(side.scale(half));
-            if (i > 0) {
-                bandQuad(vc, mat, pl, pr, rr, l, r, g, b, pa, a, pv, vv);
-                bandQuad(vc, mat, l, rr, pr, pl, r, g, b, a, pa, vv, pv);
-            }
-            pl = l; pr = rr; pa = a; pv = vv;
-        }
-    }
-
-    private static void bandQuad(VertexConsumer vc, PoseStack.Pose mat, Vec3 aL, Vec3 aR, Vec3 bR, Vec3 bL,
-                                 float r, float g, float b, float aA, float bA, float aV, float bV) {
-        bandVert(vc, mat, aL, r, g, b, aA, 0f, aV);
-        bandVert(vc, mat, aR, r, g, b, aA, 1f, aV);
-        bandVert(vc, mat, bR, r, g, b, bA, 1f, bV);
-        bandVert(vc, mat, bL, r, g, b, bA, 0f, bV);
-    }
-
-    private static void bandVert(VertexConsumer vc, PoseStack.Pose mat, Vec3 p, float r, float g, float b, float a, float u, float v) {
-        vc.addVertex(mat, (float) p.x, (float) p.y, (float) p.z)
-                .setColor(r, g, b, a).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT)
-                .setNormal(mat, 0, 1, 0);
+        buffer.endBatch(type);
     }
 
     /**
@@ -519,9 +435,12 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
     private static List<Vec3> columnPath(KiProjectileEntity e, Vec3 head) {
         List<Vec3> out = new ArrayList<>();
         Vec3 origin = columnOrigin(e, head);
-        out.add(origin);
+        // El camino se construye desde el punto de SALIDA real del proyectil; si la boca se movió a las manos (columnOrigin),
+        // después se inclina entero hacia ella (abajo).
+        Vec3 spawn = e.beamSpawn() != null ? e.beamSpawn() : origin;
+        out.add(spawn);
         List<Vec3> rec = e.beamPath();
-        Vec3 last = origin;
+        Vec3 last = spawn;
         for (int i = 0; i < rec.size() - 1; i++) {
             Vec3 p = rec.get(i);
             if (p.distanceToSqr(last) < 0.04 || p.distanceToSqr(head) < 0.04) continue;
@@ -529,6 +448,21 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
             last = p;
         }
         if (head.distanceToSqr(last) > 1.0e-6 || out.size() == 1) out.add(head);
+        Vec3 offset = origin.subtract(spawn);
+        if (offset.lengthSqr() > 1.0e-8) {
+            // INCLINACIÓN, no un punto nuevo (2026-11-28, reporte del usuario: «los ataques de ki se curvan antes de salir»):
+            // con la boca en las manos y los puntos grabados saliendo del punto fijo del servidor, el Catmull-Rom del tubo unía
+            // los dos con una curva al arrancar. Cada punto se desplaza `offset` por (1 − fracción de arco): pleno en la boca,
+            // nada en la cabeza. Una transformación así mantiene recta una trayectoria recta (y la curva del homing, curva).
+            double total = 0;
+            double[] arc = new double[out.size()];
+            for (int i = 1; i < out.size(); i++) { total += out.get(i - 1).distanceTo(out.get(i)); arc[i] = total; }
+            if (total > 1.0e-6) {
+                for (int i = 0; i < out.size() - 1; i++) out.set(i, out.get(i).add(offset.scale(1.0 - arc[i] / total)));
+            } else {
+                out.set(0, origin);
+            }
+        }
         return out;
     }
 

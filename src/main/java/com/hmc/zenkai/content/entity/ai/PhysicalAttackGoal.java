@@ -64,13 +64,27 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
     private EntityPhysicalAttack chosen;
     private int windup;
     private LivingEntity target;
+    /** Wind-up completo de la técnica elegida y tick (contado desde start) en que se lanza su clip: el clip arranca tarde
+     *  para que su CONTACTO caiga en el tick del daño (2026-11-29). */
+    private int windupTotal, clipAt;
+    private boolean clipStarted;
+    /** Golpes del BARRAGE que quedan tras el primero, y ticks hasta el siguiente. */
+    private int barrageLeft, barrageWait;
 
     /** Throttle del log de diagnóstico en canUse() — ver el mismo campo en KiAttackGoal. */
     private long lastDiagLog = Long.MIN_VALUE;
     private static final int DIAG_LOG_INTERVAL_TICKS = 100; // ~5s
 
-    /** Golpes de BARRAGE, el conjunto entero en el mismo fire() — ver javadoc de clase. */
+    /** Golpes de BARRAGE. Desde 2026-11-29 se reparten por la ráfaga del clip (el primero en su contacto y luego uno cada
+     *  {@link #BARRAGE_GAP} ticks) en vez de caer los tres en el mismo tick. */
     private static final int BARRAGE_HITS = 3;
+    private static final int BARRAGE_GAP = 3;
+    /** Ticks de transición del controlador "Phys" (ZenkaiDefaultMob.PHYS_CONTROLLER). */
+    private static final int PHYS_BLEND_TICKS = 1;
+    /** Contacto del dash punch, que su clip no declara (zenkai_timeline): el brazo llega al frente a los 0,25 s. Añadirlo al clip
+     *  movería también el daño del JUGADOR (PhysicalCombatServer lee el mismo bloque), por eso va aquí. Si se retoca el clip en
+     *  Blockbench, actualizar este número. */
+    private static final int DASH_PUNCH_CONTACT_TICKS = 5;
 
     /** Respiro compartido con KiAttackGoal (y con ZenkaiMeleeAttackGoal, que también lo respeta)
      *  tras CUALQUIER ataque — ver ZenkaiDefaultMob.markActionUsed/isActionOnCooldown. Mismo
@@ -129,7 +143,7 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
      *  isInterruptable() + prioridad, no si ya está corriendo con inversión pendiente). */
     @Override
     public boolean isInterruptable() {
-        return windup <= 0;
+        return windup <= 0 && barrageLeft <= 0;
     }
 
     @Override
@@ -171,13 +185,16 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return windup > 0 && target != null && target.isAlive()
+        return (windup > 0 || barrageLeft > 0) && target != null && target.isAlive()
                 && !com.hmc.zenkai.feature.combat.StunState.isStunned(mob);
     }
 
     @Override
     public void start() {
-        windup = windupTicksFor(chosen.type());
+        windup = windupTotal = windupTicksFor(chosen.type());
+        clipAt = Math.max(0, windupTotal - contactTicks(chosen.type()));
+        clipStarted = false;
+        barrageLeft = 0;
         mob.setWindingUp(true); // AttackTelegraph — BlockHabitGoal del objetivo lo lee para bloquear en reacción
         // Encara el CUERPO al objetivo de golpe al empezar — no solo la cabeza (LookControl en
         // tick(), más abajo, ya la sigue, pero yBodyRot solo la alcanza gradualmente ~30%/tick,
@@ -188,18 +205,11 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         // instante.
         mob.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
         LOGGER.info("[Zenkai] {} (fisica) empieza a cargar {} contra {}", mob, chosen.type(), target);
-        // Trigger NATIVO de GeckoLib: el clip REAL de la técnica (zenkai.phys_*, copiado tal
-        // cual de player_animations/phys_*.animation.json a zenkai_animations.animation.json —
-        // ver ZenkaiDefaultMob.registerControllers/ZenkaiCommonAnimations) reproducido por el
-        // motor de la librería, no un sampler propio a mano.
-        triggerSafe(switch (chosen.type()) {
-            case DASH_PUNCH -> "phys_dash_punch";
-            case HEAVY_BLOW -> "phys_heavy_blow";
-            case BARRAGE    -> "phys_barrage";
-            case KIAI       -> "phys_kiai";
-            // Las técnicas de espada son solo de jugador (ninguna ficha de NPC las lleva).
-            default         -> "phys_heavy_blow";
-        });
+        // Una carga de ki a medias en "KiAttack" taparía el clip físico (otro controlador): se corta.
+        mob.stopTriggeredAnim("KiAttack", null);
+        // El heavy blow sostiene la pose de carga del jugador hasta el golpe, que sale desde ella (como el del jugador).
+        if (chosen.type() == PhysicalTechnique.HEAVY_BLOW && clipAt > 0) triggerSafe("phys_heavy_blow_charge");
+        if (clipAt == 0) startClip();
     }
 
     @Override
@@ -211,6 +221,7 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         chosen = null;
         target = null;
         windup = 0;
+        barrageLeft = 0;
         mob.setWindingUp(false);
     }
 
@@ -230,6 +241,16 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
             mob.getNavigation().stop();
         }
 
+        if (windup <= 0) {
+            // Resto de la ráfaga del BARRAGE, repartida por el clip.
+            if (barrageLeft > 0 && --barrageWait <= 0) {
+                barrageLeft--;
+                barrageWait = BARRAGE_GAP;
+                if (mob.distanceTo(target) <= chosen.range() + 2.0) hit(target, strengthOf(mob), 1.0 / BARRAGE_HITS, 0.5);
+            }
+            return;
+        }
+        if (!clipStarted && windupTotal - windup >= clipAt) startClip();
         if (--windup > 0) return;
 
         fire();
@@ -277,7 +298,9 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
                 areaBurst(target.position(), 2.5, str * 0.5, true);
             }
             case BARRAGE -> {
-                for (int i = 0; i < BARRAGE_HITS; i++) hit(target, str, 1.0 / BARRAGE_HITS, 0.5);
+                hit(target, str, 1.0 / BARRAGE_HITS, 0.5);
+                barrageLeft = BARRAGE_HITS - 1;
+                barrageWait = BARRAGE_GAP;
             }
             // El kiai del NPC hace lo mismo que el del jugador: círculo completo, ruptura de guardia ANTES del
             // daño, empuje radial escalado con STR y desvío lateral de proyectiles ajenos. Solo lo usa
@@ -447,8 +470,32 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         return pool.stream().filter(a -> a.type() == type).findFirst().orElse(null);
     }
 
+    /** Lanza el clip REAL de la técnica (zenkai.phys_*, copiado tal cual de player_animations a zenkai_animations; ver
+     *  ZenkaiDefaultMob.registerControllers) por el motor nativo de GeckoLib. */
+    private void startClip() {
+        clipStarted = true;
+        triggerSafe(switch (chosen.type()) {
+            case DASH_PUNCH -> "phys_dash_punch";
+            case HEAVY_BLOW -> "phys_heavy_blow";
+            case BARRAGE    -> "phys_barrage";
+            case KIAI       -> "phys_kiai";
+            // Las técnicas de espada son solo de jugador (ninguna ficha de NPC las lleva).
+            default         -> "phys_heavy_blow";
+        });
+    }
+
+    /** Ticks desde que se lanza el clip hasta su fotograma de contacto, contando la transición del controlador. Sale del
+     *  propio clip (AnimTimeline: el "contact" del clip del jugador, que es el mismo archivo copiado). */
+    private static int contactTicks(PhysicalTechnique t) {
+        if (t == PhysicalTechnique.DASH_PUNCH) return DASH_PUNCH_CONTACT_TICKS + PHYS_BLEND_TICKS;
+        return com.hmc.zenkai.feature.action.AnimTimeline.of(t)
+                .filter(com.hmc.zenkai.feature.action.AnimTimeline.Ticks::hasContact)
+                .map(tl -> tl.contact() + PHYS_BLEND_TICKS)
+                .orElse(windupTicksFor(t));
+    }
+
     /** triggerAnim viene de GeoEntity, garantizado por el bound del genérico. */
     private void triggerSafe(String anim) {
-        mob.triggerAnim("KiAttack", anim);
+        mob.triggerAnim(com.hmc.zenkai.content.entity.ZenkaiDefaultMob.PHYS_CONTROLLER, anim);
     }
 }

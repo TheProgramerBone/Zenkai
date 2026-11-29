@@ -28,6 +28,9 @@ public record PhysicalFirePacket(int tech) implements CustomPacketPayload {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             PhysicalTechnique t = PhysicalTechnique.byOrdinal(pkt.tech());
             com.hmc.zenkai.feature.action.ActionResolver.firePhysical(sp, t);
+            // Un HEAVY_BLOW rechazado (recarga, estamina...) no consume la carga: se cierra aquí para que los demás no vean
+            // la pose de carga colgada (el golpe aceptado ya la consumió en execute).
+            if (t == PhysicalTechnique.HEAVY_BLOW && PhysicalCombatServer.isCharging(sp)) PhysicalCombatServer.cancelCharge(sp);
         });
     }
 }

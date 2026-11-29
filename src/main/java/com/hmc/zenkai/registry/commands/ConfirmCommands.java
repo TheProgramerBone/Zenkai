@@ -86,8 +86,13 @@ public final class ConfirmCommands {
      * Pide confirmación para {@code action}. Devuelve 0: el comando aún no hizo nada (lo que lea
      * {@code /execute store result} no debe contar como éxito).
      */
-    public static int request(CommandContext<CommandSourceStack> ctx, Component what, Action action) {
+    public static int request(CommandContext<CommandSourceStack> ctx, Component what, Action action)
+            throws CommandSyntaxException {
         CommandSourceStack src = ctx.getSource();
+        // Gamerule zenkai_confirmDestructiveCommands apagada: se ejecuta directamente (pruebas, bloques de comandos).
+        if (!src.getServer().getGameRules().getBoolean(com.hmc.zenkai.registry.ModGameRules.CONFIRM_DESTRUCTIVE_COMMANDS)) {
+            return action.run();
+        }
         Pending p = STORE.put(issuerKey(src), what, action, Util.getMillis());
         String cmd = "/zenkai confirm " + p.token();
         Component button = Component.literal("[Confirmar]").withStyle(s -> s

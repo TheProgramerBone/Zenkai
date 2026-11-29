@@ -100,8 +100,19 @@ public final class ZenkaiVfxRegistry {
                 if (spec != null) particles.add(spec);
             }
         }
-        if (particles.isEmpty()) {
-            LOGGER.warn("[Zenkai] Efecto VFX '{}' sin ninguna partícula válida.", id);
+        List<PixelPrimSpec> primitives = new ArrayList<>();
+        if (o.has("primitives") && o.get("primitives").isJsonArray()) {
+            for (JsonElement el : o.getAsJsonArray("primitives")) {
+                if (!el.isJsonObject()) continue;
+                try {
+                    primitives.add(PixelPrimSpec.parse(el.getAsJsonObject()));
+                } catch (RuntimeException ex) {
+                    LOGGER.warn("[Zenkai] Primitiva VFX no válida en {}: {}", id, ex.toString());
+                }
+            }
+        }
+        if (particles.isEmpty() && primitives.isEmpty()) {
+            LOGGER.warn("[Zenkai] Efecto VFX '{}' sin ninguna partícula ni primitiva válida.", id);
         }
 
         ZenkaiVfxEffect.SoundSpec sound = null;
@@ -131,7 +142,7 @@ public final class ZenkaiVfxRegistry {
         }
         String frames = o.has("frames") ? o.get("frames").getAsString() : null;
 
-        return new ZenkaiVfxEffect(List.copyOf(particles), sound, tint, frames);
+        return new ZenkaiVfxEffect(List.copyOf(particles), sound, tint, frames, List.copyOf(primitives));
     }
 
     private static ZenkaiVfxEffect.ParticleSpec parseParticle(JsonObject p, ResourceLocation ownerId) {

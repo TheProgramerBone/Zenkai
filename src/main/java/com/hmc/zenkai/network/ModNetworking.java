@@ -701,6 +701,18 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.teleport.InstantTransmissionSyncPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.teleport.InstantTransmissionSyncPacket::handle);
 
+        // Primitivas pixeladas de zenkai_vfx_effects/ (P4.1): lleva las especificaciones, sin sincronizar el registro.
+        registrar.playToClient(
+                com.hmc.zenkai.feature.technique.vfx.PixelPrimsPacket.TYPE,
+                com.hmc.zenkai.feature.technique.vfx.PixelPrimsPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.technique.vfx.PixelPrimsPacket::handle);
+
+        // Estado de la carga de HEAVY_BLOW (pose y efectos de carga para quien carga y quien lo ve).
+        registrar.playToClient(
+                com.hmc.zenkai.feature.technique.HeavyChargeStatePacket.TYPE,
+                com.hmc.zenkai.feature.technique.HeavyChargeStatePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.technique.HeavyChargeStatePacket::handle);
+
         registrar.playToClient(
                 com.hmc.zenkai.feature.combat.DashAnimPacket.TYPE,
                 com.hmc.zenkai.feature.combat.DashAnimPacket.STREAM_CODEC,

@@ -94,12 +94,35 @@ public final class KiVfxTuningCommand {
                             com.hmc.zenkai.client.fx.KiSmoke.holdLegacy(0, null);
                             return say(ctx, "Humo de prueba parado.");
                         })))
+                // /zkvfx pixel <efecto> [nivel] [distancia] [lento]: primitivas pixeladas de un efecto de zenkai_vfx_effects/ (P4.1).
+                .then(Commands.literal("pixel")
+                        .then(Commands.argument("effect", StringArgumentType.greedyString()).suggests(PIXEL_EFFECTS)
+                                .executes(ctx -> pixel(ctx, StringArgumentType.getString(ctx, "effect")))))
                 // /zkvfx embers [lento]: brasas y ceniza del aura (P4.10) en cámara lenta. Se ven sobre el aura propia en 3ª persona
                 // o sobre muñecos: /zenkaiaura dummies beast ssj3 ssj4 ikari oozaru.
                 .then(Commands.literal("embers")
                         .executes(ctx -> embers(ctx, 6f))
                         .then(Commands.argument("slow", FloatArgumentType.floatArg(1f, 20f))
                                 .executes(ctx -> embers(ctx, FloatArgumentType.getFloat(ctx, "slow")))))
+                // /zkvfx presence <0..1> [segundos]: viñeta de presencia (P4.2) forzada, sin rival abrumador ni Ki Sense.
+                .then(Commands.literal("presence")
+                        .then(Commands.argument("level", FloatArgumentType.floatArg(0f, 1f))
+                                .executes(ctx -> presence(ctx, FloatArgumentType.getFloat(ctx, "level"), 10f))
+                                .then(Commands.argument("seconds", FloatArgumentType.floatArg(0.1f, 600f))
+                                        .executes(ctx -> presence(ctx, FloatArgumentType.getFloat(ctx, "level"),
+                                                FloatArgumentType.getFloat(ctx, "seconds"))))))
+                // /zkvfx sigcam <spirit_bomb|final_flash> [segundos]: cámara de técnica firma (P4.3) sin cargar nada.
+                .then(Commands.literal("sigcam")
+                        .then(Commands.literal("spirit_bomb")
+                                .executes(ctx -> sigcam(ctx, KiTechniqueType.SPIRIT_BOMB, 4f))
+                                .then(Commands.argument("seconds", FloatArgumentType.floatArg(0.5f, 60f))
+                                        .executes(ctx -> sigcam(ctx, KiTechniqueType.SPIRIT_BOMB,
+                                                FloatArgumentType.getFloat(ctx, "seconds")))))
+                        .then(Commands.literal("final_flash")
+                                .executes(ctx -> sigcam(ctx, KiTechniqueType.FINAL_FLASH, 4f))
+                                .then(Commands.argument("seconds", FloatArgumentType.floatArg(0.5f, 60f))
+                                        .executes(ctx -> sigcam(ctx, KiTechniqueType.FINAL_FLASH,
+                                                FloatArgumentType.getFloat(ctx, "seconds"))))))
                 .then(Commands.literal("list").executes(KiVfxTuningCommand::list))
                 .then(Commands.literal("dump").executes(KiVfxTuningCommand::dump))
                 .then(Commands.literal("reset")
@@ -143,6 +166,21 @@ public final class KiVfxTuningCommand {
      * (máx. 25 % por golpe perfecto con Ki Infuse). Reproduce lo que manda {@code BlackFlash.fx} en servidor: chispas rojas, sonido y el impacto en el mundo ({@code BlackFlashFx}: estrella, anillo y rayos). {@code lento}
      * frena el reloj de los efectos (2-20 veces) para poder ver la estrella y los rayos, que duran 0,18 y 0,45 s.
      */
+    /** {@code /zkvfx presence}: fuerza la viñeta de presencia; sube y baja con su suavizado normal (~1 s / ~2 s). */
+    private static int presence(CommandContext<CommandSourceStack> ctx, float level, float seconds) {
+        com.hmc.zenkai.client.fx.PresenceVignette.debugForce(level, seconds);
+        return say(ctx, "Viñeta de presencia a " + level + " durante " + seconds + " s.");
+    }
+
+    /** {@code /zkvfx sigcam}: plano de carga de la técnica durante {@code seconds} y luego 1,5 s de salida siguiendo un punto. */
+    private static int sigcam(CommandContext<CommandSourceStack> ctx, KiTechniqueType t, float seconds) {
+        // El comando se ejecuta con el chat abierto, que cortaría el plano: se lanza en el siguiente tick, ya cerrado.
+        net.minecraft.client.Minecraft.getInstance().tell(() ->
+                com.hmc.zenkai.client.fx.SignatureCameraFx.debugPlay(t, seconds));
+        return say(ctx, "Cámara de " + t.name().toLowerCase(Locale.ROOT) + ": " + seconds + " s de carga + 1,5 s de salida. "
+                + "Mover el ratón la corta.");
+    }
+
     private static int blackFlash(CommandContext<CommandSourceStack> ctx, float distance, float slow) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.level == null) return fail(ctx, "Sin mundo.");
@@ -206,6 +244,45 @@ public final class KiVfxTuningCommand {
             if (!mc.level.getBlockState(p).getCollisionShape(mc.level, p).isEmpty()) return new net.minecraft.world.phys.Vec3(at.x, p.getY() + 1.6, at.z);
         }
         return at;
+    }
+
+    /** Efectos con primitivas del servidor integrado (en un servidor remoto el cliente no tiene el datapack). */
+    private static final SuggestionProvider<CommandSourceStack> PIXEL_EFFECTS = (ctx, b) ->
+            SharedSuggestionProvider.suggest(com.hmc.zenkai.feature.technique.vfx.ZenkaiVfxRegistry.all().entrySet().stream()
+                    .filter(en -> !en.getValue().primitives().isEmpty()).map(en -> en.getKey().toString()), b);
+
+    /**
+     * {@code /zkvfx pixel <efecto> [nivel] [distancia] [lento]}: dispara las primitivas pixeladas (P4.1) de un efecto, con el color
+     * del aura propia. Las ancladas (carga del HEAVY_BLOW) salen en el propio jugador; las demás, delante de la cámara.
+     * {@code lento} frena el reloj de los efectos (2-20 veces) durante 1,5 s de efecto. Solo en un mundo propio (lee el registro del
+     * servidor integrado). Los argumentos van en un único texto: {@code /zkvfx pixel zenkai:physical_impact/combo_finisher 0 4 8}.
+     */
+    private static int pixel(CommandContext<CommandSourceStack> ctx, String raw) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return fail(ctx, "Sin mundo.");
+        if (!com.hmc.zenkai.client.fx.PixelPrims.enabled()) return fail(ctx, "Las primitivas están apagadas (opción «Efectos pixelados de golpe» o calidad Apagada).");
+        String[] parts = raw.trim().split("\\s+");
+        var id = net.minecraft.resources.ResourceLocation.tryParse(parts[0]);
+        var fx = id == null ? null : com.hmc.zenkai.feature.technique.vfx.ZenkaiVfxRegistry.get(id);
+        if (fx == null || fx.primitives().isEmpty()) return fail(ctx, "Efecto sin primitivas (o mundo remoto): " + parts[0]);
+        int level;
+        float distance, slow;
+        try {
+            level = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+            distance = parts.length > 2 ? Float.parseFloat(parts[2]) : 4f;
+            slow = parts.length > 3 ? Math.max(1f, Math.min(20f, Float.parseFloat(parts[3]))) : 1f;
+        } catch (NumberFormatException ex) {
+            return fail(ctx, "Uso: /zkvfx pixel <efecto> [nivel] [distancia] [lento]");
+        }
+        net.minecraft.client.Camera cam = mc.gameRenderer.getMainCamera();
+        net.minecraft.world.phys.Vec3 look = new net.minecraft.world.phys.Vec3(cam.getLookVector());
+        net.minecraft.world.phys.Vec3 at = cam.getPosition().add(look.scale(distance));
+        if (slow > 1f) com.hmc.zenkai.client.fx.PostFx.slowMotion(slow, 1.5);
+        com.hmc.zenkai.client.fx.PixelPrims.spawn(fx.primitives(), at.x, at.y, at.z, (float) look.x, (float) look.y,
+                (float) look.z, com.hmc.zenkai.feature.aura.AuraColors.resolve(mc.player), mc.player.getId(), level);
+        return say(ctx, String.format(Locale.ROOT, "%s nivel %d%s (%d primitivas vivas).", id, level,
+                slow > 1f ? String.format(Locale.ROOT, ", %.0f veces más lento", slow) : "",
+                com.hmc.zenkai.client.fx.PixelPrims.liveCount()));
     }
 
     /**

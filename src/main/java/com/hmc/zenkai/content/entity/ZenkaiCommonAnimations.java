@@ -79,6 +79,9 @@ public class ZenkaiCommonAnimations {
      *  PhysicalAttackGoal. */
     public static final RawAnimation PHYS_DASH_PUNCH = RawAnimation.begin().thenPlay("zenkai.phys_dash_punch");
     public static final RawAnimation PHYS_HEAVY_BLOW = RawAnimation.begin().thenPlay("zenkai.phys_heavy_blow");
+    /** Pose de carga del heavy blow (2026-11-29): la del jugador, copiada igual; el NPC la sostiene durante el wind-up y el
+     *  golpe sale desde ella, como el del jugador. */
+    public static final RawAnimation PHYS_HEAVY_BLOW_CHARGE = RawAnimation.begin().thenPlayAndHold("zenkai.phys_heavy_blow_charge");
     public static final RawAnimation PHYS_BARRAGE = RawAnimation.begin().thenPlay("zenkai.phys_barrage");
     public static final RawAnimation PHYS_KIAI = RawAnimation.begin().thenPlay("zenkai.phys_kiai");
     /** Golpes básicos del JUGADOR (player_animations/phys_punch_r|l, phys_kick), copiados TAL CUAL en zenkai_animations (sin

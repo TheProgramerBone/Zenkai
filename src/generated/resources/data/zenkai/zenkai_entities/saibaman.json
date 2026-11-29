@@ -14,6 +14,7 @@
     "ki_attacks": [
       {
         "type": "wave",
+        "anim_set": 1,
         "cooldown": 400,
         "range": 20,
         "rgb": "0x33CCFF",

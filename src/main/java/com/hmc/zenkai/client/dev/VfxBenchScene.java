@@ -199,6 +199,7 @@ public final class VfxBenchScene {
         for (RemotePlayer p : AuraDummies.players()) KiChargeClientState.forget(p.getId());
         AuraDummies.clear();
         com.hmc.zenkai.client.fx.KiSmoke.clear();
+        com.hmc.zenkai.client.fx.PixelPrims.benchHold(0, null);
         restoreOptions(mc);
         MinecraftServer server = mc.getSingleplayerServer();
         if (server != null && mc.player != null) {

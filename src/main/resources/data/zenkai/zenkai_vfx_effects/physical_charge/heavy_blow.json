@@ -1,0 +1,18 @@
+{
+  "primitives": [
+    {
+      "type": "ring", "anchor": "fist_right", "axis": "view",
+      "count": 1, "count_per_level": 0.5, "delay": 0.12,
+      "life": 0.38, "life_per_level": 0.08,
+      "radius_from": 0.7, "radius_to": 0.05, "radius_per_level": 0.1,
+      "width": 0.125, "core": 0.5, "alpha": 0.85
+    },
+    {
+      "type": "streak", "anchor": "fist_right", "axis": "view",
+      "count": 3, "count_per_level": 1,
+      "life": 0.3, "life_per_level": 0.06,
+      "radius_from": 0.85, "radius_to": 0.1, "radius_per_level": 0.08,
+      "width": 0.0625, "length": 0.4, "spin": 40, "alpha": 0.8
+    }
+  ]
+}

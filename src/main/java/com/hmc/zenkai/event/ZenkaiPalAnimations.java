@@ -347,6 +347,25 @@ public final class ZenkaiPalAnimations {
                 lead + Math.max(0, lateTicks));
     }
 
+    private static final ResourceLocation HEAVY_CHARGE =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.phys_heavy_blow_charge");
+    private static final ResourceLocation HEAVY_CHARGE_MAX =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.phys_heavy_blow_charge_max");
+
+    /** Pose de carga del HEAVY_BLOW ({@code max} = la misma pose con temblor, al nivel máximo). Ver HeavyChargeClient. */
+    public static void playHeavyCharge(AbstractClientPlayer player, boolean max) {
+        var c = (PlayerAnimationController) PlayerAnimationAccess
+                .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_CHARGE_LAYER);
+        if (c == null) return;
+        ZenkaiTransitions.play(c, max ? HEAVY_CHARGE_MAX : HEAVY_CHARGE, max ? ZenkaiTransitions.PHYS : 3);
+    }
+
+    public static void stopHeavyCharge(AbstractClientPlayer player) {
+        var c = (PlayerAnimationController) PlayerAnimationAccess
+                .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_CHARGE_LAYER);
+        if (c != null) ZenkaiTransitions.stop(c, ZenkaiTransitions.PHYS);
+    }
+
     /** Corta la técnica física en curso (el picado mantiene su pose hasta el impacto y se apaga aquí). */
     public static void stopPhysical(AbstractClientPlayer player) {
         var c = (PlayerAnimationController) PlayerAnimationAccess

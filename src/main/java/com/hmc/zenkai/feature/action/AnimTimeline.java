@@ -69,8 +69,30 @@ public final class AnimTimeline {
         return of("phys_" + t.name().toLowerCase(Locale.ROOT));
     }
 
+    private static final Map<String, Integer> LENGTHS = new ConcurrentHashMap<>();
+
+    /**
+     * Duración en ticks de la animación {@code animKey} dentro de {@code player_animations/<file>.animation.json}, o -1. Para
+     * clips sin {@code zenkai_timeline} (los de ki): la carga de ki de los NPC necesita saber cuánto dura el clip de carga del
+     * jugador para no soltar antes de llegar al bucle de mantener (2026-11-29).
+     */
+    public static int lengthTicks(String file, String animKey) {
+        return LENGTHS.computeIfAbsent(file + "#" + animKey, k -> {
+            try (InputStream in = AnimTimeline.class.getResourceAsStream(ROOT + file + ".animation.json")) {
+                if (in == null) return -1;
+                JsonObject anims = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonObject("animations");
+                if (anims == null || !anims.has(animKey)) return -1;
+                JsonObject anim = anims.getAsJsonObject(animKey);
+                return anim.has("animation_length") ? toTicks(anim.get("animation_length").getAsDouble()) : -1;
+            } catch (Exception ex) {
+                return -1;
+            }
+        });
+    }
+
     /** Para gametests y para recargar tras regenerar clips en un run de desarrollo. */
-    public static void clearCache() { CACHE.clear(); }
+    public static void clearCache() { CACHE.clear(); LENGTHS.clear(); }
 
     private static Optional<Ticks> load(String file) {
         String path = ROOT + file + ".animation.json";

@@ -1,0 +1,17 @@
+{
+  "primitives": [
+    {
+      "type": "ring", "anchor": "fist_right", "axis": "view",
+      "count": 2, "count_per_level": 0.5, "delay": 0.06,
+      "life": 0.3,
+      "radius_from": 1.0, "radius_to": 0.05, "radius_per_level": 0.1,
+      "width": 0.1875, "core": 0.5, "alpha": 0.95
+    },
+    {
+      "type": "disc", "anchor": "fist_right", "axis": "view",
+      "count": 1, "life": 0.12,
+      "radius_from": 0.12, "radius_to": 0.3,
+      "color": "white", "alpha": 0.9
+    }
+  ]
+}
