@@ -13,6 +13,7 @@ import com.hmc.zenkai.content.blockentity.PauseReason;
 import com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity;
 import com.hmc.zenkai.content.item.ScouterItem;
 import com.hmc.zenkai.feature.sense.*;
+import com.hmc.zenkai.util.ZenkaiNumbers;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -34,23 +35,25 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * GUI del banco de scouter. Primer integrante de la familia tecnológica.
- * DOS FONDOS EN LA MISMA PANTALLA, y de ahí sale casi lo demás:
- *   - CARCASA clara: título, resumen del aparato, etiqueta del inventario. Texto oscuro y
- *     SIN sombra (_ON_CHASSIS).
- *   - PANTALLA hundida (94,26 - 152x108): lista de mejoras y tira de trabajo. Texto claro
- *     CON sombra (_ON_SCREEN).
- * LA PANTALLA MIDE 152 Y NO 160 porque la fila de arriba manda: tres pozos de 18 más el
- * botón de tinte son 72 px, y con la pantalla en x=86 quedaban 12 para dos márgenes y tres
- * huecos, o sea pegado. Estrecharla 8 px da margen de 3 y huecos de 5.
- * DÓNDE VA EL TEXTO DE "INSTALANDO": dentro de la pantalla, en una tira al pie. La aritmética
- * manda — 108 de alto menos cinco filas de 18 deja 18 px, lo justo para una línea de 8 con
- * aire. Dos líneas no caben sin comprimir las filas, así que va en un renglón y lo que no
- * quepa lo recorta PanelText.fit; el tooltip de la barra enseña la versión entera.
+ * GUI del banco de scouter, rehecha en P6.3 (2026-11-29, maqueta aprobada por el usuario) con la carcasa común de las
+ * máquinas (fondo: tools/gen_scouter_bench_screen.py, sacado de energy_generator.png).
+ *
+ * TRES ZONAS, de izquierda a derecha:
+ *   - barra de FE ancha (x=18), como el generador y el Triturador: verde trabajando, roja si el trabajo espera corriente;
+ *   - columna de mando: el scouter que se trabaja, su barra de avance, «EQUIPAR» con los huecos de curio y casco, el botón
+ *     de tinte y UN botón de acción que cambia según el momento («Reparar» con el scouter roto, «Cancelar» con un trabajo
+ *     en marcha, oculto si no hace falta). Antes había dos botones fijos y uno siempre estaba apagado;
+ *   - pantalla oscura de mejoras: una fila por mejora con su VALOR actual (48 m, 50K, SÍ/NO), sus segmentos y su «+»; la
+ *     fila que se instala se resalta y cambia sus segmentos por la barra del trabajo. Al pie, una tira de estado.
+ * La placa clara de resumen del diseño viejo desaparece: repetía lo que ahora dice cada fila.
+ *
+ * El panel del tinte ocupa la pantalla de mejoras (como antes) y sus dos botones toman el sitio del botón de acción. Desde el
+ * 2026-11-29 el tinte es RGB con tres tintes (rojo, verde, azul) en tres huecos que sustituyen a los de equipar mientras el
+ * panel está abierto; cada canal pide su tinte en proporción (ScouterTintCost). En creativo el banco no cobra nada.
  */
 public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
 
-    /** Máquina con dueño: el dueño ve el botón del candado en la cabecera (P6.2, TechPanelScreen). */
+    /** Máquina con dueño: el dueño ve el botón del candado (P6.2, TechPanelScreen). */
     @Override protected boolean lockable() { return true; }
 
     private static final ResourceLocation BG =
@@ -62,49 +65,37 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
     private static final ResourceLocation TINT_TEX =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/buttons/btn_tint.png");
 
-    // ── Layout (coordenadas del PNG) ─────────────────────────────────────────
+    // ── Layout (coordenadas del PNG; las ranuras viven en ScouterBenchMenu) ────
 
-    /** Fila superior. Esquina del ÍTEM; el pozo de la textura va en (x-1, y-1). */
-    private static final int BENCH_SLOT_X = 4, BENCH_SLOT_Y = 32;
-    private static final int CURIOS_SLOT_X = 27, CURIOS_SLOT_Y = 32;
-    private static final int TINT_BTN_X = 73, TINT_BTN_Y = 33;
+    /** Barra de FE: el interior del canal horneado de la carcasa (el mismo que el del generador). */
+    private static final int EN_X = 18, EN_Y = 32, EN_W = 16, EN_H = 104;
 
-    /** Placa hundida de la izquierda: resumen + barra. Empieza en 54 y no en 50 porque los
-     *  pozos acaban en 49 y las dos zonas se tocaban. */
-    private static final int PLATE_X = 11, PLATE_Y = 54, PLATE_W = 74, PLATE_H = 80;
+    /** Columna de mando. */
+    private static final int BENCH_SLOT_X = 63, BENCH_SLOT_Y = 33;
+    private static final int PROG_X = 45, PROG_Y = 55, PROG_W = 52, PROG_H = 4;
+    private static final int EQUIP_CX = 71, EQUIP_Y = 64;
+    private static final int TINT_BTN_X = 63, TINT_BTN_Y = 98;
+    private static final int ACT_X = 42, ACT_W = 58, ACT_H = 16;
+    private static final int ACT_Y = 120, TINT_APPLY_Y = 103, TINT_RESET_Y = 121;
 
-    private static final int SUM_X = 16, SUM_Y = 59, SUM_LH = 10;
-    /** Ancho útil para el texto del resumen antes de tocar el borde de la placa. */
-    private static final int SUM_W = 66;
-
-    private static final int BAR_X = 14, BAR_Y = 116, BAR_W = 68, BAR_H = 6;
-
-    /** Canal vertical de FE, pegado al borde izquierdo. Interior del hueco de la textura. */
-    private static final int EN_X = 5, EN_Y = 53, EN_W = 4, EN_H = 78;
-
-    private static final int ROW_Y0 = 32, ROW_H = 18;
-    private static final int ROW_LEFT = 98, ROW_RIGHT = 242;
-    private static final int LIST_X = 104;
+    /** Pantalla de mejoras: interior del panel horneado (104,29)-(246,141). */
+    private static final int ROW_LEFT = 107, ROW_RIGHT = 243;
+    private static final int ROW_Y0 = 32, ROW_H = 16;
+    private static final int NAME_X = 110, VALUE_RIGHT = 220, PLUS_X = 224;
     private static final int SEG_W = 7, SEG_H = 4, SEG_Y_OFF = 11;
-    private static final int PLUS_X = 220, PLUS_Y_OFF = 1;
+    private static final int STRIP_X = 110, STRIP_Y = 130, STRIP_W = 132;
 
-    /** Tira de estado, al pie de la pantalla y por debajo de la última fila. */
-    private static final int WORK_X = 104, WORK_Y = 124, WORK_W = 134;
+    private static final int INV_LABEL_X = 47, INV_LABEL_Y = 157;
 
-    private static final int FOOTER_Y = 138;
-    private static final int FOOTER_LEFT_X = 40;
-    private static final int FOOTER_RIGHT_X = 132;
+    /** Fondo de la fila que se está instalando. */
+    private static final int JOB_ROW_BG = 0xFF1C3C4A;
 
-    private static final int INV_LABEL_X = 47, INV_LABEL_Y = 162;
-
-    // ── Popup de tinte ───────────────────────────────────────────────────────
-    /** El panel ocupa la pantalla entera de mejoras: 22..134 de alto, 112 px. */
-    private static final int TINT_TOP = 22, TINT_BOT = 134;
-    /** El picker mide 118x98 fijos. Empieza en 24 y acaba en 122, dejando 12 para el precio.
-     *  Por eso los presets NO van en fila encima: no quedaba altura para las dos cosas. */
-    private static final int PICKER_X = 98, PICKER_Y = 24;
-    private static final int PRESET_X = 222, PRESET_Y = 26, PRESET_SZ = 12, PRESET_GAP = 14;
-    private static final int PRICE_Y = 124;
+    // ── Popup de tinte (dentro de la pantalla de mejoras) ────────────────────
+    private static final int TINT_X0 = 106, TINT_Y0 = 31, TINT_X1 = 244, TINT_Y1 = 139;
+    /** El picker mide 118x98 fijos: de 32 a 130, y el precio va debajo en una línea. */
+    private static final int PICKER_X = 107, PICKER_Y = 32;
+    private static final int PRESET_X = 229, PRESET_Y = 34, PRESET_SZ = 12, PRESET_GAP = 14;
+    private static final int PRICE_Y = 131;
 
     /** Presets: verde clásico, rojo, azul y morado. Solo COLOCAN el color en el picker;
      *  aplicarlo al pulsarlos convertiría un vistazo en una compra accidental. */
@@ -112,12 +103,30 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
 
     private boolean tintOpen = false;
     private int tintColor = ScouterItem.DEFAULT_TINT;
+    /**
+     * Último color del picker, APLICADO O NO (pedido del usuario, 2026-11-29: «se reinicia»). Vive mientras dure la partida
+     * y se guarda en ClientConfig al cerrar el panel o la pantalla, así que al reabrir el tinte sale lo que se dejó, sea
+     * del picker, del HEX o de una muestra. -1 = aún sin tocar en esta sesión (entonces manda la config).
+     */
+    private static int lastPicked = -1;
+    /** Texto entero de la tira de estado cuando no cabe (null si cabe): su tooltip. */
+    @Nullable private Component stripOverflow;
+
+    /** Molde del pozo de ranura: el primer hueco del inventario del propio fondo (mismo bisel que los horneados). */
+    private static final int WELL_U = 46, WELL_V = 169;
+    /** Siluetas de los huecos de tinte vacíos (los tintes vanilla, apagados). */
+    private static final ItemStack[] DYE_GHOSTS = {
+            new ItemStack(net.minecraft.world.item.Items.RED_DYE),
+            new ItemStack(net.minecraft.world.item.Items.GREEN_DYE),
+            new ItemStack(net.minecraft.world.item.Items.BLUE_DYE) };
+    private static final String[] DYE_LETTERS = { "R", "G", "B" };
     private ColorPickerWidget picker;
     private TechButton tintConfirm, tintReset;
 
     private final List<BenchPlusButton> plusButtons = new ArrayList<>();
-    private TechButton repairButton;
-    private TechButton cancelButton;
+    /** «Reparar» o «Cancelar» según el momento (ver refresh). */
+    private TechButton actionButton;
+    private boolean actionIsCancel;
 
     public ScouterBenchScreen(ScouterBenchMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -134,21 +143,15 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         ScouterUpgrade[] all = ScouterUpgrade.values();
         for (int i = 0; i < all.length; i++) {
             final int ordinal = i;
-            int y = topPos + ROW_Y0 + i * ROW_H + PLUS_Y_OFF;
-            BenchPlusButton b = new BenchPlusButton(leftPos + PLUS_X, y, () -> press(ordinal));
+            BenchPlusButton b = new BenchPlusButton(leftPos + PLUS_X, topPos + ROW_Y0 + i * ROW_H, () -> press(ordinal));
             plusButtons.add(b);
             addRenderableWidget(b);
         }
 
-        repairButton = TechButton.primary(leftPos + FOOTER_LEFT_X, topPos + FOOTER_Y,
-                Component.translatable("screen.zenkai.scouter_bench.repair"),
-                () -> press(ScouterBenchMenu.BTN_REPAIR));
-        addRenderableWidget(repairButton);
-
-        cancelButton = TechButton.secondary(leftPos + FOOTER_RIGHT_X, topPos + FOOTER_Y,
-                Component.translatable("screen.zenkai.cancel"),
-                () -> press(ScouterBenchMenu.BTN_CANCEL));
-        addRenderableWidget(cancelButton);
+        actionButton = new TechButton(leftPos + ACT_X, topPos + ACT_Y, ACT_W, ACT_H,
+                Component.translatable("screen.zenkai.scouter_bench.repair"), TechButton.Kind.PRIMARY,
+                () -> press(actionIsCancel ? ScouterBenchMenu.BTN_CANCEL : ScouterBenchMenu.BTN_REPAIR));
+        addRenderableWidget(actionButton);
 
         refresh();
     }
@@ -172,6 +175,7 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
                 int py = PRESET_Y + i * PRESET_GAP;
                 if (inside(lmx, lmy, PRESET_X, py, PRESET_SZ, PRESET_SZ)) {
                     tintColor = PRESETS[i];
+                    lastPicked = tintColor;
                     picker.setColor(0xFF000000 | tintColor);
                     return true;
                 }
@@ -206,33 +210,44 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         refresh();
     }
 
-    /** Único sitio que decide qué botón está vivo. Se recalcula cada tick desde el slot. */
+    /** Único sitio que decide qué botón está vivo y qué dice. Se recalcula cada tick desde el slot. */
     private void refresh() {
         ItemStack s = menu.scouter();
         boolean hasScouter = !s.isEmpty();
         boolean broken = hasScouter && ScouterStacks.isBroken(s);
         boolean working = menu.isWorking();
+        ScouterUpgrades up = ScouterStacks.upgrades(s);
 
+        // Con el picker abierto los «+» se OCULTAN, no solo se apagan: viven encima de la pantalla de mejoras, que es
+        // justo donde se dibuja el panel del tinte. Al máximo también se ocultan: no queda nada que comprar.
         ScouterUpgrade[] all = ScouterUpgrade.values();
-        // Con el picker abierto los controles del banco se OCULTAN, no solo se apagan: viven
-        // encima de la pantalla de mejoras, que es justo donde se dibuja el panel del tinte.
-        // Apagados seguirían pintándose por delante.
         for (int i = 0; i < all.length; i++) {
             BenchPlusButton b = plusButtons.get(i);
-            b.visible = !tintOpen;
+            boolean maxed = hasScouter && up.nextLevel(all[i]) < 0;
+            b.visible = !tintOpen && !maxed;
             b.active = !tintOpen && hasScouter && !broken && !working && canBuy(s, all[i]);
         }
-        repairButton.visible = !tintOpen;
-        cancelButton.visible = !tintOpen;
-        repairButton.active = !tintOpen && broken && !working;
-        cancelButton.active = !tintOpen && working;
+
+        // Botón de acción: cancelar manda (un trabajo en marcha, también una reparación); si no, reparar con el scouter
+        // roto; si no, nada que hacer y no se enseña.
+        actionIsCancel = working;
+        actionButton.visible = !tintOpen && (working || broken);
+        actionButton.active = actionButton.visible;
+        actionButton.setMessage(Component.translatable(working ? "screen.zenkai.cancel" : "screen.zenkai.scouter_bench.repair"));
         if (tintConfirm != null) tintConfirm.active = canPayTint();
+        menu.setTintMode(tintOpen);
+    }
+
+    /** En creativo el banco no cobra (pedido del usuario, 2026-11-29): los requisitos se enseñan, pero no hacen falta. */
+    private boolean creative() {
+        return minecraft != null && minecraft.player != null && minecraft.player.isCreative();
     }
 
     private boolean canBuy(ItemStack s, ScouterUpgrade u) {
         int next = ScouterStacks.upgrades(s).nextLevel(u);
         if (next < 0) return false;
         if (minecraft == null || minecraft.player == null) return false;
+        if (creative()) return true;
         return ScouterUpgradeCost.forLevel(u, next).canAfford(minecraft.player.getInventory());
     }
 
@@ -250,48 +265,77 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         if (menu.scouter().isEmpty()) {
             g.blit(SLOT_BG, leftPos + BENCH_SLOT_X, topPos + BENCH_SLOT_Y, 0, 0, 16, 16, 16, 16);
         }
-        if (menu.slots.get(ScouterBenchMenu.SLOT_CURIOS).getItem().isEmpty()) {
-            g.blit(CURIOS_BG, leftPos + CURIOS_SLOT_X, topPos + CURIOS_SLOT_Y, 0, 0, 16, 16, 16, 16);
+        // Pozos de los huecos que cambian de sitio o de número (curio, casco y los tres de tinte): solo los activos. Sin
+        // Curios no hay pozo de curio y el casco va centrado; con el panel del tinte salen los tres de tinte en su lugar.
+        for (int i = ScouterBenchMenu.SLOT_CURIOS; i < ScouterBenchMenu.INV_FIRST; i++) {
+            Slot sl = menu.slots.get(i);
+            if (sl.isActive()) g.blit(BG, leftPos + sl.x - 1, topPos + sl.y - 1, WELL_U, WELL_V, 18, 18, PANEL_W, PANEL_H);
+        }
+        Slot curios = menu.slots.get(ScouterBenchMenu.SLOT_CURIOS);
+        if (curios.isActive() && curios.getItem().isEmpty()) {
+            g.blit(CURIOS_BG, leftPos + curios.x, topPos + curios.y, 0, 0, 16, 16, 16, 16);
+        }
+        if (tintOpen) {
+            for (int c = 0; c < 3; c++) {
+                Slot sl = menu.slots.get(ScouterBenchMenu.SLOT_DYE_FIRST + c);
+                if (!sl.getItem().isEmpty()) continue;
+                int x = leftPos + sl.x, y = topPos + sl.y;
+                g.renderFakeItem(DYE_GHOSTS[c], x, y);
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 200);   // el ítem falso se pinta adelantado: el velo va delante de él
+                g.fill(x, y, x + 16, y + 16, 0x80D9D7D0);
+                g.pose().popPose();
+            }
         }
 
         // El panel del tinte va AQUÍ y no en renderLabels. El orden de vanilla es
         // renderBg -> widgets -> slots -> renderLabels, así que pintarlo en renderLabels lo
-        // dejaba por ENCIMA del picker, que es un widget: se veía el fondo casi opaco y el
-        // picker apagado por debajo.
-        if (tintOpen) drawTintBackdrop(g);
+        // dejaba por ENCIMA del picker, que es un widget.
+        if (tintOpen) {
+            g.fill(leftPos + TINT_X0, topPos + TINT_Y0, leftPos + TINT_X1, topPos + TINT_Y1, ZenkaiTechPalette.TOOLTIP_BG);
+        } else {
+            drawRowBackgrounds(g);
+        }
     }
 
-    /** Fondo y marco del panel de tinte. Coordenadas ABSOLUTAS: esto corre sin la traslación
-     *  al panel que sí tiene renderLabels. */
-    private void drawTintBackdrop(GuiGraphics g) {
-        int x0 = leftPos + ROW_LEFT - 4, x1 = leftPos + ROW_RIGHT + 4;
-        int y0 = topPos + TINT_TOP, y1 = topPos + TINT_BOT;
-        g.fill(x0, y0, x1, y1, ZenkaiTechPalette.TOOLTIP_BG);
-        g.fill(x0, y0, x1, y0 + 1, ZenkaiTechPalette.CYAN_DARK);
-        g.fill(x0, y1 - 1, x1, y1, ZenkaiTechPalette.CYAN_DARK);
+    /**
+     * Bandas alternas y fondo de la fila que se instala. Van en renderBg (coordenadas absolutas) y no con el texto de la
+     * fila: renderLabels pinta DESPUÉS de los widgets, y el fondo opaco de la fila del trabajo tapaba su «+».
+     */
+    private void drawRowBackgrounds(GuiGraphics g) {
+        int n = ScouterUpgrade.values().length;
+        for (int i = 0; i < n; i++) {
+            int y = topPos + ROW_Y0 + i * ROW_H;
+            boolean installing = menu.isWorking() && menu.job() == i;
+            if (installing) g.fill(leftPos + ROW_LEFT, y, leftPos + ROW_RIGHT, y + ROW_H, JOB_ROW_BG);
+            else if ((i & 1) == 1) g.fill(leftPos + ROW_LEFT, y, leftPos + ROW_RIGHT, y + ROW_H, ZenkaiTechPalette.ROW_BAND);
+        }
     }
 
     // ── Contenido (matriz ya trasladada al panel: coordenadas locales) ───────
 
     @Override
     protected void renderLabels(@NotNull GuiGraphics g, int mouseX, int mouseY) {
-        drawHeader(g, menu.isWorking());   // cabecera común desde el 2026-11-23 (antes, placa y pocillo propios)
+        drawHeader(g, menu.isWorking());
         drawInventoryLabel(g, INV_LABEL_X, INV_LABEL_Y);
 
-        drawSummary(g);
-        drawBar(g, BAR_X, BAR_Y, BAR_W, BAR_H, menu.progressFraction());
-        // Verde cuando hay corriente, rojo cuando el trabajo está parado justo por eso.
-        drawVBar(g, EN_X, EN_Y, EN_W, EN_H, menu.energyFraction(),
-                menu.pauseReason() == PauseReason.ENERGY
-                        ? ZenkaiTechPalette.LED_RED
-                        : ZenkaiTechPalette.LED_GREEN_MID);
-        drawTintButton(g, localMouseX(mouseX), localMouseY(mouseY));
+        // FE: verde trabajando, roja si el trabajo está parado justo por eso, cian en reposo (como el generador).
+        int feColor = menu.pauseReason() == PauseReason.ENERGY ? ZenkaiTechPalette.LED_RED
+                : menu.isWorking() ? ZenkaiTechPalette.LED_GREEN_MID : ZenkaiTechPalette.BAR_FILL;
+        drawVBar(g, EN_X, EN_Y, EN_W, EN_H, menu.energyFraction(), feColor);
+
+        drawBar(g, PROG_X, PROG_Y, PROG_W, PROG_H, menu.progressFraction());
+        PanelText.centeredOnPanel(g, font, Component.translatable(
+                        tintOpen ? "screen.zenkai.scouter_bench.dyes" : "screen.zenkai.scouter_bench.equip"),
+                EQUIP_CX, EQUIP_Y, ZenkaiTechPalette.MUTED_ON_CHASSIS);
+        if (tintOpen) drawDyeNeeds(g);
+        if (!tintOpen) drawTintButton(g, localMouseX(mouseX), localMouseY(mouseY));
 
         if (tintOpen) {
             drawTintPanel(g);
         } else {
             drawRows(g);
-            drawWorkStrip(g);
+            drawStrip(g);
             // El velo va aquí y no en renderBg porque los ítems de los slots se dibujan ENTRE
             // renderBg y renderLabels: pintado antes, quedaría debajo del propio ítem.
             ScouterUpgrade hovered = hoveredUpgrade(localMouseX(mouseX), localMouseY(mouseY));
@@ -302,126 +346,7 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         ScouterBenchRenderer.previewTint = tintOpen ? tintColor : -1;
     }
 
-    @Override
-    protected void renderFloating(GuiGraphics g, int mouseX, int mouseY) {
-        if (tintOpen) return;   // el panel tapa la lista: nada que explicar debajo
-
-        int lmx = localMouseX(mouseX);
-        int lmy = localMouseY(mouseY);
-
-        ScouterUpgrade u = hoveredUpgrade(lmx, lmy);
-        if (u != null) {
-            drawTooltip(g, mouseX, mouseY, upgradeTip(u));
-            return;
-        }
-        if (com.hmc.zenkai.client.gui.TechHeader.overLed(font, title, lmx, lmy)
-                || inside(lmx, lmy, BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_H + 2)
-                || inside(lmx, lmy, EN_X - 1, EN_Y - 1, EN_W + 2, EN_H + 2)) {
-            drawTooltip(g, mouseX, mouseY, statusTip());
-            return;
-        }
-        if (repairButton != null && repairButton.visible
-                && repairButton.isMouseOver(mouseX, mouseY)) {
-            drawTooltip(g, mouseX, mouseY, repairTip());
-            return;
-        }
-        if (inside(lmx, lmy, TINT_BTN_X, TINT_BTN_Y, 16, 16)) {
-            drawTooltip(g, mouseX, mouseY, tintButtonTip());
-            return;
-        }
-        // El resumen se recorta si el nombre es largo; el tooltip enseña la versión entera.
-        if (inside(lmx, lmy, PLATE_X, PLATE_Y, PLATE_W, PLATE_H) && !menu.scouter().isEmpty()) {
-            drawTooltip(g, mouseX, mouseY, summaryTip());
-            return;
-        }
-        drawEmptySlotTip(g, mouseX, mouseY, lmx, lmy);
-    }
-
-    /**
-     * Qué va en cada hueco. SOLO con el hueco vacío: si hay un ítem, el tooltip del ítem ya
-     * lo explica y dos tooltips a la vez se pisan.
-     */
-    private void drawEmptySlotTip(GuiGraphics g, int mouseX, int mouseY, int lmx, int lmy) {
-        int[] indices = { ScouterBenchMenu.SLOT_BENCH, ScouterBenchMenu.SLOT_CURIOS,
-                ScouterBenchMenu.SLOT_HELMET };
-        String[] keys = { "screen.zenkai.scouter_bench.slot.bench",
-                "screen.zenkai.scouter_bench.slot.curios",
-                "screen.zenkai.scouter_bench.slot.helmet" };
-
-        for (int i = 0; i < indices.length; i++) {
-            Slot slot = menu.slots.get(indices[i]);
-            if (!slot.getItem().isEmpty()) continue;
-            if (!inside(lmx, lmy, slot.x, slot.y, 16, 16)) continue;
-
-            List<TipLine> lines = new ArrayList<>();
-            lines.add(TipLine.of(Component.translatable(keys[i]).withStyle(ChatFormatting.BOLD)));
-            lines.add(TipLine.of(Component.translatable(keys[i] + ".desc")
-                    .withStyle(ChatFormatting.GRAY)));
-            drawTooltip(g, mouseX, mouseY, lines);
-            return;
-        }
-    }
-
-    private static boolean inside(int mx, int my, int x, int y, int w, int h) {
-        return mx >= x && mx < x + w && my >= y && my < y + h;
-    }
-
-    /** Placa izquierda: qué es capaz de hacer HOY el scouter que hay en el banco. */
-    private void drawSummary(GuiGraphics g) {
-        ItemStack s = menu.scouter();
-
-        if (s.isEmpty()) {
-            String[] lines = Component.translatable("screen.zenkai.scouter_bench.insert")
-                    .getString().split("\n");
-            int y = SUM_Y;
-            for (String line : lines) {
-                PanelText.onPanel(g, font,
-                        PanelText.fit(font, Component.literal(line), SUM_W),
-                        SUM_X, y, ZenkaiTechPalette.DENIED_ON_CHASSIS);
-                y += SUM_LH;
-            }
-            return;
-        }
-
-        ScouterUpgrades up = ScouterStacks.upgrades(s);
-        int y = SUM_Y;
-
-        int rangeLvl = up.level(ScouterUpgrade.RANGE);
-        PanelText.onPanel(g, font, Component.translatable(
-                        "screen.zenkai.scouter_bench.range",
-                        String.valueOf((int) ScouterUpgrade.rangeFor(rangeLvl))),
-                SUM_X, y, ZenkaiTechPalette.LABEL_ON_CHASSIS);
-        y += SUM_LH;
-
-        int capLvl = up.level(ScouterUpgrade.PL_CAP);
-        String cap = capLvl >= ScouterUpgrade.PL_CAP.maxLevel()
-                ? "∞"
-                : com.hmc.zenkai.util.ZenkaiNumbers.screen((long) ScouterUpgrade.plCapFor(capLvl));
-        PanelText.onPanel(g, font,
-                Component.translatable("screen.zenkai.scouter_bench.pl", cap),
-                SUM_X, y, ZenkaiTechPalette.LABEL_ON_CHASSIS);
-        y += SUM_LH + 2;
-
-        y = drawUnlock(g, ScouterUpgrade.DRAGON_RADAR, up, y);
-        y = drawUnlock(g, ScouterUpgrade.ANALYZER, up, y);
-        drawUnlock(g, ScouterUpgrade.AREA_SCANNER, up, y);
-    }
-
-    /**
-     * Una función desbloqueada. El nombre se RECORTA al ancho de la placa: "Dragon Radar" con
-     * su marca pide 83 px y la placa da 66, así que sin fit se metía por debajo de la pantalla
-     * de mejoras. El nombre entero está a un hover de distancia, en summaryTip().
-     */
-    private int drawUnlock(GuiGraphics g, ScouterUpgrade u, ScouterUpgrades up, int y) {
-        boolean has = up.has(u);
-        Component line = Component.literal(has ? "✔ " : "✘ ")
-                .append(Component.translatable(u.nameKey()));
-        PanelText.onPanel(g, font, PanelText.fit(font, line, SUM_W), SUM_X, y,
-                has ? ZenkaiTechPalette.OK_ON_CHASSIS : ZenkaiTechPalette.MUTED_ON_CHASSIS);
-        return y + SUM_LH;
-    }
-
-    /** Lista de mejoras. Va DENTRO de la pantalla: texto claro con sombra. */
+    /** Una fila por mejora: nombre, valor actual a la derecha, segmentos debajo (o la barra del trabajo si se instala). */
     private void drawRows(GuiGraphics g) {
         ItemStack s = menu.scouter();
         boolean empty = s.isEmpty();
@@ -431,47 +356,68 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         for (int i = 0; i < all.length; i++) {
             ScouterUpgrade u = all[i];
             int y = ROW_Y0 + i * ROW_H;
-
-            if ((i & 1) == 1) {
-                g.fill(ROW_LEFT, y, ROW_RIGHT, y + ROW_H, ZenkaiTechPalette.ROW_BAND);
-            }
-            if (i < all.length - 1) {
-                g.fill(ROW_LEFT, y + ROW_H - 1, ROW_RIGHT, y + ROW_H,
-                        ZenkaiTechPalette.ROW_SEP);
-            }
+            boolean installing = menu.isWorking() && menu.job() == i;
 
             int lvl = empty ? 0 : up.level(u);
             boolean maxed = !empty && lvl >= u.maxLevel();
 
-            String name = Component.translatable(u.nameKey()).getString().toUpperCase(Locale.ROOT);
-            Component label = Component.literal(name + " · " + lvl + "/" + u.maxLevel());
-
-            int color = empty ? ZenkaiTechPalette.DIM_ON_SCREEN
-                    : maxed ? ZenkaiTechPalette.MAXED_ON_SCREEN
+            Component value = empty ? Component.literal("—") : valueOf(u, lvl);
+            int valueColor = empty ? ZenkaiTechPalette.DIM_ON_SCREEN
+                    : u.isBinary() ? (lvl > 0 ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DIM_ON_SCREEN)
                     : ZenkaiTechPalette.TEXT_ON_SCREEN;
-            PanelText.onDark(g, font,
-                    PanelText.fit(font, label, PLUS_X - LIST_X - 6), LIST_X, y + 2, color);
+            PanelText.rightOnDark(g, font, value, VALUE_RIGHT, y + 2, valueColor);
 
-            drawSegments(g, LIST_X, y + SEG_Y_OFF, u.maxLevel(), lvl, SEG_W, SEG_H, empty);
+            String name = Component.translatable(u.nameKey()).getString().toUpperCase(Locale.ROOT);
+            int nameColor = empty ? ZenkaiTechPalette.DIM_ON_SCREEN
+                    : maxed ? ZenkaiTechPalette.MAXED_ON_SCREEN : ZenkaiTechPalette.TEXT_ON_SCREEN;
+            int nameW = VALUE_RIGHT - font.width(value) - 4 - NAME_X;
+            PanelText.onDark(g, font, PanelText.fit(font, Component.literal(name), nameW), NAME_X, y + 2, nameColor);
+
+            if (installing) {
+                drawBar(g, NAME_X, y + SEG_Y_OFF + 1, VALUE_RIGHT - NAME_X, 2, menu.progressFraction());
+            } else {
+                drawSegments(g, NAME_X, y + SEG_Y_OFF, u.maxLevel(), lvl, SEG_W, SEG_H, empty);
+            }
         }
     }
 
-    /** Tira al pie de la pantalla: qué está haciendo el banco y cuánto le queda. */
-    private void drawWorkStrip(GuiGraphics g) {
-        if (!menu.isWorking()) return;
+    /** Valor de una mejora a su nivel: el alcance en metros, el tope de PL (∞ al máximo) o SÍ/NO. */
+    private static Component valueOf(ScouterUpgrade u, int lvl) {
+        return switch (u) {
+            case RANGE -> Component.translatable("screen.zenkai.scouter_bench.range_value",
+                    ZenkaiNumbers.screen((long) ScouterUpgrade.rangeFor(lvl)));
+            case PL_CAP -> Component.literal(lvl >= u.maxLevel() ? "∞" : ZenkaiNumbers.screen(ScouterUpgrade.plCapFor(lvl)));
+            default -> Component.translatable(lvl > 0 ? "screen.zenkai.scouter_bench.yes" : "screen.zenkai.scouter_bench.no");
+        };
+    }
 
+    /** Tira al pie de la pantalla: qué hace el banco o qué hace falta para empezar. */
+    private void drawStrip(GuiGraphics g) {
+        ItemStack s = menu.scouter();
         Component text;
         int color;
-        if (menu.isPaused()) {
-            text = Component.translatable(menu.pauseReason().langKey());
+        if (menu.isWorking()) {
+            if (menu.isPaused()) {
+                text = Component.translatable(menu.pauseReason().langKey());
+                color = ZenkaiTechPalette.DENIED_ON_SCREEN;
+            } else {
+                String key = menu.job() == ScouterBenchBlockEntity.JOB_REPAIR
+                        ? "screen.zenkai.scouter_bench.repairing_left" : "screen.zenkai.scouter_bench.installing_left";
+                text = Component.literal(Component.translatable(key, menu.secondsLeft()).getString().toUpperCase(Locale.ROOT));
+                color = ZenkaiTechPalette.CYAN_HI;
+            }
+        } else if (s.isEmpty()) {
+            text = Component.translatable("screen.zenkai.scouter_bench.insert_hint");
+            color = ZenkaiTechPalette.DIM_ON_SCREEN;
+        } else if (ScouterStacks.isBroken(s)) {
+            text = Component.translatable("screen.zenkai.scouter_bench.broken_hint");
             color = ZenkaiTechPalette.DENIED_ON_SCREEN;
         } else {
-            String head = Component.translatable("screen.zenkai.scouter_bench.installing",
-                    jobName().getString()).getString().toUpperCase(Locale.ROOT);
-            text = Component.literal(head + " · " + menu.secondsLeft() + "S");
-            color = ZenkaiTechPalette.CYAN_HI;
+            text = Component.translatable("screen.zenkai.scouter_bench.idle_hint");
+            color = ZenkaiTechPalette.DIM_ON_SCREEN;
         }
-        PanelText.onDark(g, font, PanelText.fit(font, text, WORK_W), WORK_X, WORK_Y, color);
+        stripOverflow = PanelText.overflows(font, text, STRIP_W) ? text : null;
+        PanelText.onDark(g, font, PanelText.fit(font, text, STRIP_W), STRIP_X, STRIP_Y, color);
     }
 
     /** Nombre de lo que se está haciendo, sin verbo. */
@@ -502,8 +448,7 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
             if (st.isEmpty()) continue;
             for (ScouterUpgradeCost.Material m : cost.materials()) {
                 if (m.matches(st)) {
-                    g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16,
-                            ZenkaiTechPalette.SELECT_VEIL);
+                    g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, ZenkaiTechPalette.SELECT_VEIL);
                     break;
                 }
             }
@@ -512,10 +457,74 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
 
     // ── Tooltips ─────────────────────────────────────────────────────────────
 
+    @Override
+    protected void renderFloating(GuiGraphics g, int mouseX, int mouseY) {
+        int lmx = localMouseX(mouseX);
+        int lmy = localMouseY(mouseY);
+
+        if (com.hmc.zenkai.client.gui.TechHeader.overLed(font, title, lmx, lmy)
+                || inside(lmx, lmy, PROG_X - 1, PROG_Y - 1, PROG_W + 2, PROG_H + 2)
+                || inside(lmx, lmy, EN_X - 1, EN_Y - 1, EN_W + 2, EN_H + 2)) {
+            drawTooltip(g, mouseX, mouseY, statusTip());
+            return;
+        }
+        if (actionButton != null && actionButton.visible && !actionIsCancel && actionButton.isMouseOver(mouseX, mouseY)) {
+            drawTooltip(g, mouseX, mouseY, repairTip());
+            return;
+        }
+        if (tintOpen) {
+            drawDyeTip(g, mouseX, mouseY, lmx, lmy);
+            return;   // el panel tapa la lista: nada más que explicar debajo
+        }
+        // Texto cortado de la tira de estado: entero al pasar el ratón (pedido del usuario, 2026-11-29).
+        if (stripOverflow != null && inside(lmx, lmy, STRIP_X, STRIP_Y - 1, STRIP_W, 10)) {
+            drawTooltip(g, mouseX, mouseY, List.of(TipLine.of(stripOverflow)));
+            return;
+        }
+
+        ScouterUpgrade u = hoveredUpgrade(lmx, lmy);
+        if (u != null) {
+            drawTooltip(g, mouseX, mouseY, upgradeTip(u));
+            return;
+        }
+        if (inside(lmx, lmy, TINT_BTN_X, TINT_BTN_Y, 16, 16)) {
+            drawTooltip(g, mouseX, mouseY, tintButtonTip());
+            return;
+        }
+        drawEmptySlotTip(g, mouseX, mouseY, lmx, lmy);
+    }
+
+    /**
+     * Qué va en cada hueco. SOLO con el hueco vacío: si hay un ítem, el tooltip del ítem ya
+     * lo explica y dos tooltips a la vez se pisan.
+     */
+    private void drawEmptySlotTip(GuiGraphics g, int mouseX, int mouseY, int lmx, int lmy) {
+        int[] indices = { ScouterBenchMenu.SLOT_BENCH, ScouterBenchMenu.SLOT_CURIOS, ScouterBenchMenu.SLOT_HELMET };
+        String[] keys = { "screen.zenkai.scouter_bench.slot.bench",
+                "screen.zenkai.scouter_bench.slot.curios",
+                "screen.zenkai.scouter_bench.slot.helmet" };
+
+        for (int i = 0; i < indices.length; i++) {
+            Slot slot = menu.slots.get(indices[i]);
+            if (!slot.isActive() || !slot.getItem().isEmpty()) continue;   // el curio sin Curios no existe para el jugador
+            if (!inside(lmx, lmy, slot.x, slot.y, 16, 16)) continue;
+
+            List<TipLine> lines = new ArrayList<>();
+            lines.add(TipLine.of(Component.translatable(keys[i]).withStyle(ChatFormatting.BOLD)));
+            lines.add(TipLine.of(Component.translatable(keys[i] + ".desc").withStyle(ChatFormatting.GRAY)));
+            drawTooltip(g, mouseX, mouseY, lines);
+            return;
+        }
+    }
+
+    private static boolean inside(int mx, int my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
     /** Qué mejora está bajo el cursor, en coordenadas LOCALES del panel. */
     @Nullable
     private ScouterUpgrade hoveredUpgrade(int lmx, int lmy) {
-        if (lmx < ROW_LEFT || lmx > ROW_RIGHT) return null;
+        if (lmx < ROW_LEFT || lmx >= PLUS_X) return null;   // el «+» tiene su propio clic
         ScouterUpgrade[] all = ScouterUpgrade.values();
         for (int i = 0; i < all.length; i++) {
             int y = ROW_Y0 + i * ROW_H;
@@ -532,56 +541,45 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
 
         int next = s.isEmpty() ? 1 : ScouterStacks.upgrades(s).nextLevel(u);
         if (next < 0) {
-            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.maxed")
-                    .withStyle(ChatFormatting.AQUA)));
+            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.maxed").withStyle(ChatFormatting.AQUA)));
             return lines;
         }
 
         lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.cost", next)
                 .withStyle(ChatFormatting.DARK_GRAY)));
+        if (creative()) {
+            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.creative_free")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE)));
+        }
         ScouterUpgradeCost cost = ScouterUpgradeCost.forLevel(u, next);
         for (ScouterUpgradeCost.Material m : cost.materials()) {
             lines.add(materialLine(m));
         }
         if (cost.energy() > 0) {
-            lines.add(TipLine.of(Component.translatable(
-                            "screen.zenkai.scouter_bench.energy", cost.energy())
-                    .withStyle(ChatFormatting.DARK_GRAY)));
+            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.energy",
+                    ZenkaiNumbers.exact((long) cost.energy()) + " FE").withStyle(ChatFormatting.DARK_GRAY)));
         }
         return lines;
     }
 
     /**
-     * Coste de reparar. Con el scouter intacto NO enseña el precio: un botón apagado con una
-     * lista de materiales al lado parece un fallo ("los tengo, ¿por qué no funciona?"), así
-     * que ahí dice lo único que hace falta saber, que es que no hay nada que arreglar.
+     * Coste de reparar. Solo se enseña con el botón visible en modo «Reparar», o sea con el
+     * scouter roto: el precio responde a «¿por qué sigue apagado?».
      */
     private List<TipLine> repairTip() {
         List<TipLine> lines = new ArrayList<>();
-        lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.repair")
-                .withStyle(ChatFormatting.BOLD)));
-
-        ItemStack s = menu.scouter();
-        if (s.isEmpty()) {
-            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.insert")
-                    .withStyle(ChatFormatting.GRAY)));
-            return lines;
+        lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.repair").withStyle(ChatFormatting.BOLD)));
+        if (creative()) {
+            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.creative_free")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE)));
         }
-        if (!ScouterStacks.isBroken(s)) {
-            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.undamaged")
-                    .withStyle(ChatFormatting.GRAY)));
-            return lines;
-        }
-
         ScouterRepairCost repair = ScouterRepairCost.get();
         for (ScouterUpgradeCost.Material m : repair.materials()) {
             lines.add(materialLine(m));
         }
-        // La FE se colorea con el mismo criterio que los materiales: verde si el búfer llega,
-        // rojo si no. Es lo que responde a "¿por qué sigue apagado?".
+        // La FE se colorea con el mismo criterio que los materiales: verde si el búfer llega, rojo si no.
         boolean power = menu.energy() >= repair.energy();
-        lines.add(TipLine.of(Component.literal(
-                        String.format(Locale.ROOT, "%,d FE", repair.energy()))
+        lines.add(TipLine.of(Component.literal(ZenkaiNumbers.exact((long) repair.energy()) + " FE")
                 .withStyle(power ? ChatFormatting.GREEN : ChatFormatting.RED)));
         return lines;
     }
@@ -589,12 +587,11 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
     /** Por qué el botón de tinte está apagado, que es lo único que hace falta explicar. */
     private List<TipLine> tintButtonTip() {
         List<TipLine> lines = new ArrayList<>();
-        lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.tint")
-                .withStyle(ChatFormatting.BOLD)));
+        lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.tint").withStyle(ChatFormatting.BOLD)));
 
         ItemStack s = menu.scouter();
         if (s.isEmpty()) {
-            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.insert")
+            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.insert_hint")
                     .withStyle(ChatFormatting.GRAY)));
         } else if (ScouterStacks.isBroken(s)) {
             lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.tint_damaged")
@@ -606,45 +603,25 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         return lines;
     }
 
-    /** Estado del banco, colgado del piloto, de la barra y del canal de energía. */
+    /** Estado del banco, colgado del piloto, de la barra de avance y de la de energía. */
     private List<TipLine> statusTip() {
         List<TipLine> lines = new ArrayList<>();
 
-        lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.energy_title")
-                .withStyle(ChatFormatting.BOLD)));
-        lines.add(TipLine.of(Component.literal(String.format(Locale.ROOT, "%,d / %,d FE",
-                        menu.energy(), menu.energyCapacity()))
-                .withStyle(ChatFormatting.GRAY)));
+        lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.energy_title").withStyle(ChatFormatting.BOLD)));
+        lines.add(TipLine.of(Component.literal(ZenkaiNumbers.exact((long) menu.energy()) + " / "
+                + ZenkaiNumbers.exact((long) menu.energyCapacity()) + " FE").withStyle(ChatFormatting.GRAY)));
 
         if (!menu.isWorking()) {
-            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.idle")
-                    .withStyle(ChatFormatting.DARK_GRAY)));
+            lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.idle").withStyle(ChatFormatting.DARK_GRAY)));
             return lines;
         }
 
-        lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.installing",
-                jobName().getString())));
+        lines.add(TipLine.of(Component.translatable("screen.zenkai.scouter_bench.installing", jobName().getString())));
         PauseReason r = menu.pauseReason();
         lines.add(r.isPaused()
                 ? TipLine.of(Component.translatable(r.langKey()).withStyle(ChatFormatting.RED))
-                : TipLine.of(Component.translatable("screen.zenkai.scouter_bench.remaining",
-                menu.secondsLeft()).withStyle(ChatFormatting.GRAY)));
-        return lines;
-    }
-
-    /** El resumen entero, sin los recortes que impone el ancho de la placa. */
-    private List<TipLine> summaryTip() {
-        ItemStack s = menu.scouter();
-        ScouterUpgrades up = ScouterStacks.upgrades(s);
-        List<TipLine> lines = new ArrayList<>();
-
-        for (ScouterUpgrade u : ScouterUpgrade.values()) {
-            int lvl = up.level(u);
-            Component line = Component.literal(Component.translatable(u.nameKey()).getString()
-                    + "  " + lvl + "/" + u.maxLevel());
-            lines.add(TipLine.of(line.copy().withStyle(
-                    lvl > 0 ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY)));
-        }
+                : TipLine.of(Component.translatable("screen.zenkai.scouter_bench.remaining", menu.secondsLeft())
+                .withStyle(ChatFormatting.GRAY)));
         return lines;
     }
 
@@ -657,9 +634,7 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         List<Item> items = m.displayItems();
         Item item = items.isEmpty() ? null : rotatingItem(items);
         ItemStack icon = item == null ? ItemStack.EMPTY : new ItemStack(item);
-        Component name = item == null
-                ? Component.literal(m.id().toString())
-                : item.getDescription();
+        Component name = item == null ? Component.literal(m.id().toString()) : item.getDescription();
 
         boolean have = minecraft != null && minecraft.player != null
                 && m.countIn(minecraft.player.getInventory()) >= m.count();
@@ -684,28 +659,23 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
      * lo que tienes delante. La config solo entra si el scouter no está teñido.
      */
     private void openTint() {
-        ItemStack s = menu.scouter();
-        tintColor = s.has(DataComponents.DYED_COLOR)
-                ? DyedItemColor.getOrDefault(s, ScouterItem.DEFAULT_TINT) & 0xFFFFFF
-                : ClientConfig.scouterLastTint();
+        // Sale lo último que se dejó en el picker (aplicado o no); sin nada en esta sesión, lo guardado en la config.
+        tintColor = lastPicked >= 0 ? lastPicked : ClientConfig.scouterLastTint();
 
         tintOpen = true;
-        // .noFrame(): drawTintBackdrop (en renderBg) ya pinta el fondo y el borde de esta
-        // zona; el marco propio del picker no lo sabe y se sale del hueco por encima, tapando
-        // el título y la fila de slots (ver el javadoc de noFrame()).
+        // .noFrame(): renderBg ya pinta el fondo de esta zona; el marco propio del picker se saldría del panel.
         picker = new ColorPickerWidget(leftPos + PICKER_X, topPos + PICKER_Y,
-                0xFF000000 | tintColor, "", c -> tintColor = c & 0xFFFFFF)
+                0xFF000000 | tintColor, "", c -> { tintColor = c & 0xFFFFFF; lastPicked = tintColor; })
                 .style(ColorPickerWidget.Style.TECH)
                 .noFrame();
         addRenderableWidget(picker);
 
-        // Ocupan el sitio de Repair y Cancel, que quedan ocultos: es el mismo pie y no tiene
-        // sentido tener dos filas de botones para dos flujos que nunca coexisten.
-        tintConfirm = TechButton.primary(leftPos + FOOTER_LEFT_X, topPos + FOOTER_Y,
-                Component.translatable("screen.zenkai.scouter_bench.tint_apply"),
+        // Toman el sitio del botón de acción y del botón de tinte, ocultos mientras: dos flujos que nunca coexisten.
+        tintConfirm = new TechButton(leftPos + ACT_X, topPos + TINT_APPLY_Y, ACT_W, ACT_H,
+                Component.translatable("screen.zenkai.scouter_bench.tint_apply"), TechButton.Kind.PRIMARY,
                 this::confirmTint);
-        tintReset = TechButton.secondary(leftPos + FOOTER_RIGHT_X, topPos + FOOTER_Y,
-                Component.translatable("screen.zenkai.scouter_bench.tint_reset"),
+        tintReset = new TechButton(leftPos + ACT_X, topPos + TINT_RESET_Y, ACT_W, ACT_H,
+                Component.translatable("screen.zenkai.scouter_bench.tint_reset"), TechButton.Kind.SECONDARY,
                 () -> { sendTint(0, true); closeTint(); });
         addRenderableWidget(tintConfirm);
         addRenderableWidget(tintReset);
@@ -713,6 +683,7 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
     }
 
     private void closeTint() {
+        rememberPicked();
         tintOpen = false;
         if (picker != null) { removeWidget(picker); picker = null; }
         if (tintConfirm != null) removeWidget(tintConfirm);
@@ -724,7 +695,7 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
 
     private void confirmTint() {
         sendTint(tintColor, false);
-        ClientConfig.setScouterLastTint(tintColor);
+        lastPicked = tintColor;
         closeTint();
     }
 
@@ -748,46 +719,79 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
     }
 
     /**
-     * Presets y precio. El FONDO no está aquí: lo pinta drawTintBackdrop desde renderBg, o
-     * taparía al picker (ver el comentario de allí).
-     * Los presets van en COLUMNA a la derecha y no en fila arriba: el picker mide 98 px de
-     * alto y el panel 112, así que una fila de muestras más el precio no cabían debajo.
+     * Presets y precio. El FONDO no está aquí: lo pinta renderBg, o taparía al picker.
+     * Los presets van en COLUMNA a la derecha del picker; el precio, en una línea debajo.
      */
     private void drawTintPanel(GuiGraphics g) {
         for (int i = 0; i < PRESETS.length; i++) {
             int py = PRESET_Y + i * PRESET_GAP;
-            g.fill(PRESET_X - 1, py - 1, PRESET_X + PRESET_SZ + 1, py + PRESET_SZ + 1,
-                    ZenkaiTechPalette.STEEL_DARK);
-            g.fill(PRESET_X, py, PRESET_X + PRESET_SZ, py + PRESET_SZ,
-                    0xFF000000 | PRESETS[i]);
+            g.fill(PRESET_X - 1, py - 1, PRESET_X + PRESET_SZ + 1, py + PRESET_SZ + 1, ZenkaiTechPalette.STEEL_DARK);
+            g.fill(PRESET_X, py, PRESET_X + PRESET_SZ, py + PRESET_SZ, 0xFF000000 | PRESETS[i]);
         }
 
-        // Precio en vivo, en una sola línea. Es lo que evita tener que confirmar para saber
-        // cuánto cuesta. Cada mitad se colorea por separado: puedes tener el tinte y no la FE.
+        // Precio en vivo, en una sola línea: un trozo por canal (R, G, B) y la FE, cada uno en verde si llega y en rojo si
+        // no. Los tintes salen de los tres huecos del banco, no del inventario.
         ScouterTintCost.Quote q = ScouterTintCost.get().quote(tintColor);
-        boolean mats = minecraft != null && minecraft.player != null
-                && q.canAfford(minecraft.player.getInventory());
-        boolean power = menu.energy() >= q.energy();
+        boolean free = creative();
+        int x = TINT_X0 + 3;
+        for (int c = 0; c < 3; c++) {
+            boolean ok = free || q.hasChannel(menu.benchContainer(), c);
+            Component part = Component.literal(DYE_LETTERS[c] + " " + ZenkaiNumbers.screen((long) q.need(c)));
+            PanelText.onDark(g, font, part, x, PRICE_Y, q.need(c) == 0 ? ZenkaiTechPalette.DIM_ON_SCREEN
+                    : ok ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DENIED_ON_SCREEN);
+            x += font.width(part) + 8;
+        }
+        boolean power = free || menu.energy() >= q.energy();
+        PanelText.rightOnDark(g, font, Component.literal(ZenkaiNumbers.screen((long) q.energy()) + " FE"),
+                TINT_X1 - 3, PRICE_Y, power ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DENIED_ON_SCREEN);
+    }
 
-        Component matText = Component.literal(q.count() + "x ")
-                .append(q.item().getDescription());
-        PanelText.onDark(g, font, PanelText.fit(font, matText, 90), ROW_LEFT + 2, PRICE_Y,
-                mats ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DENIED_ON_SCREEN);
-        PanelText.onDark(g, font,
-                Component.literal(String.format(Locale.ROOT, "%,d FE", q.energy())),
-                ROW_LEFT + 98, PRICE_Y,
-                power ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DENIED_ON_SCREEN);
+    /** «×N» bajo cada hueco de tinte: cuántos pide el color elegido; verde si el hueco llega, rojo si no, gris si ninguno. */
+    private void drawDyeNeeds(GuiGraphics g) {
+        ScouterTintCost.Quote q = ScouterTintCost.get().quote(tintColor);
+        boolean free = creative();
+        for (int c = 0; c < 3; c++) {
+            Slot sl = menu.slots.get(ScouterBenchMenu.SLOT_DYE_FIRST + c);
+            int need = q.need(c);
+            int color = need == 0 ? ZenkaiTechPalette.MUTED_ON_CHASSIS
+                    : free || q.hasChannel(menu.benchContainer(), c) ? ZenkaiTechPalette.OK_ON_CHASSIS
+                    : ZenkaiTechPalette.DENIED_ON_CHASSIS;
+            PanelText.centeredOnPanel(g, font, Component.literal(need == 0 ? "—" : "×" + ZenkaiNumbers.screen((long) need)),
+                    sl.x + 8, sl.y + 19, color);
+        }
+    }
+
+    /** Hueco de tinte vacío bajo el cursor: qué tinte va y cuántos pide el color. */
+    private void drawDyeTip(GuiGraphics g, int mouseX, int mouseY, int lmx, int lmy) {
+        ScouterTintCost.Quote q = ScouterTintCost.get().quote(tintColor);
+        for (int c = 0; c < 3; c++) {
+            Slot sl = menu.slots.get(ScouterBenchMenu.SLOT_DYE_FIRST + c);
+            if (!sl.getItem().isEmpty() || !inside(lmx, lmy, sl.x, sl.y, 16, 16)) continue;
+            drawTooltip(g, mouseX, mouseY, List.of(
+                    new TipLine(DYE_GHOSTS[c], DYE_GHOSTS[c].getHoverName().copy().withStyle(ChatFormatting.BOLD)),
+                    TipLine.of(Component.translatable("screen.zenkai.scouter_bench.dye_slot.desc",
+                            ZenkaiNumbers.screen((long) q.need(c))).withStyle(ChatFormatting.GRAY))));
+            return;
+        }
     }
 
     private boolean canPayTint() {
         if (!tintOpen || minecraft == null || minecraft.player == null) return false;
+        if (creative()) return true;
         ScouterTintCost.Quote q = ScouterTintCost.get().quote(tintColor);
-        return q.canAfford(minecraft.player.getInventory()) && menu.energy() >= q.energy();
+        return q.canAfford(menu.benchContainer()) && menu.energy() >= q.energy();
     }
 
     @Override
     public void removed() {
         super.removed();
+        rememberPicked();
+        menu.setTintMode(false);
         ScouterBenchRenderer.previewTint = -1;
+    }
+
+    /** Guarda el color del picker en la config (solo si cambió: cada guardado reescribe el archivo). */
+    private static void rememberPicked() {
+        if (lastPicked >= 0 && lastPicked != ClientConfig.scouterLastTint()) ClientConfig.setScouterLastTint(lastPicked);
     }
 }

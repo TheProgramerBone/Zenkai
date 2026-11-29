@@ -1,0 +1,5 @@
+{
+  "levels": [
+    { "energy": 10000, "materials": [ { "item": "zenkai:elite_circuit", "count": 1 }, { "item": "minecraft:observer", "count": 2 }, { "tag": "c:ingots/copper", "count": 6 } ] }
+  ]
+}

@@ -602,6 +602,20 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.machinelock.MachineLockCyclePacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.machinelock.MachineLockCyclePacket::handle);
 
+        // Telemetría del scouter (P6.3): lectura de la máquina que se mira (petición y respuesta) y avisos al dueño.
+        registrar.playToServer(
+                com.hmc.zenkai.feature.telemetry.MachineReadoutRequestPacket.TYPE,
+                com.hmc.zenkai.feature.telemetry.MachineReadoutRequestPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.telemetry.MachineReadoutRequestPacket::handle);
+        registrar.playToClient(
+                com.hmc.zenkai.feature.telemetry.MachineReadoutPacket.TYPE,
+                com.hmc.zenkai.feature.telemetry.MachineReadoutPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.telemetry.MachineReadoutPacket::handle);
+        registrar.playToClient(
+                com.hmc.zenkai.feature.telemetry.MachineAlertPacket.TYPE,
+                com.hmc.zenkai.feature.telemetry.MachineAlertPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.telemetry.MachineAlertPacket::handle);
+
         registrar.playToClient(OpenNpcMarkerPayload.TYPE, OpenNpcMarkerPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openNpcMarker(payload)));
 

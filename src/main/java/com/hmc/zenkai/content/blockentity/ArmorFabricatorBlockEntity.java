@@ -138,6 +138,7 @@ public class ArmorFabricatorBlockEntity extends KiMachineBlockEntity {
         be.tickShared(level, pos);
         be.tickFabrication(level);
         setLit(level, pos, state, be.working);
+        com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
     /** Receta para el patrón y la pieza puestos, o vacío. */
@@ -205,6 +206,7 @@ public class ArmorFabricatorBlockEntity extends KiMachineBlockEntity {
     private void tickFabrication(Level level) {
         working = false;
         turbo = false;
+        status = MachineStatus.IDLE;
         Optional<RecipeHolder<TemplateDuplicationRecipe>> dup = currentDuplication();
         if (dup.isPresent()) {
             TemplateDuplicationRecipe d = dup.get().value();
@@ -233,8 +235,9 @@ public class ArmorFabricatorBlockEntity extends KiMachineBlockEntity {
     private void work(Level level, int time, int fePerTick, net.minecraft.world.item.crafting.Ingredient material, int count,
                       ItemStack preview, java.util.function.Supplier<ItemStack> finish) {
         maxProgress = time;
-        if (!craftEnabled) return;   // pausada: ni material ni FE, y el avance se queda donde estaba
-        if (!fitsOutput(SLOT_OUTPUT, preview) || materialCount(material) < count) { reset(); return; }
+        if (!craftEnabled) { status = MachineStatus.PAUSED; return; }   // pausada: ni material ni FE, y el avance se queda donde estaba
+        if (!fitsOutput(SLOT_OUTPUT, preview)) { status = MachineStatus.OUTPUT_FULL; reset(); return; }
+        if (materialCount(material) < count) { reset(); return; }   // sin material no hay trabajo (IDLE)
 
         int step = speedStep();
         KiEnergyType t = tankType();
@@ -243,19 +246,26 @@ public class ArmorFabricatorBlockEntity extends KiMachineBlockEntity {
         if (canTurbo) step *= 2;
         step = Math.min(step, time - progress);
         long fe = (long) fePerTick * step;
-        if (!energy.spend((int) fe)) return;   // sin FE se para, sin perder el avance
+        if (!energy.spend((int) fe)) { status = MachineStatus.NO_ENERGY; return; }   // sin FE se para, sin perder el avance
 
         if (canTurbo) {
             tank.drain(turboMb, IFluidHandler.FluidAction.EXECUTE);
             turbo = true;
         }
         working = true;
+        status = MachineStatus.WORKING;
         progress += step;
         if (progress >= time) {
+            telemetry.completed(level.getGameTime());
             pushOutput(SLOT_OUTPUT, finish.get());
             progress = 0;
         }
         setChanged();
+    }
+
+    @Override
+    public float telemetryProgress() {
+        return maxProgress > 0 && status != MachineStatus.IDLE ? progress / (float) maxProgress : -1f;
     }
 
     private void reset() {

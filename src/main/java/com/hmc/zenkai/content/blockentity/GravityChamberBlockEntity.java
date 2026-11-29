@@ -92,6 +92,32 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
     @Override
     public MachineLock machineLock() { return machineLock; }
 
+    /** Rastreador de avisos de telemetría (P6.3): ver MachineTelemetry. */
+    private final com.hmc.zenkai.feature.telemetry.MachineTelemetry telemetry = new com.hmc.zenkai.feature.telemetry.MachineTelemetry();
+
+    @Override
+    public com.hmc.zenkai.feature.telemetry.MachineTelemetry telemetry() { return telemetry; }
+
+    @Override
+    public MachineStatus telemetryStatus() {
+        return switch (status()) {
+            case STATUS_ACTIVE -> MachineStatus.WORKING;
+            case STATUS_NO_ENERGY -> MachineStatus.NO_ENERGY;
+            case STATUS_OFF -> MachineStatus.PAUSED;
+            case STATUS_IDLE -> MachineStatus.IDLE;
+            default -> MachineStatus.BLOCKED;   // sala abierta, pequeña o sin mejora de gravedad
+        };
+    }
+
+    @Override
+    public void telemetryExtras(java.util.List<net.minecraft.network.chat.Component> out) {
+        if (!formed) return;
+        out.add(net.minecraft.network.chat.Component.translatable("telemetry.zenkai.extra.gravity",
+                com.hmc.zenkai.util.ZenkaiNumbers.screen((long) effectiveGravity())));
+        if (active && lastCost > 0) out.add(net.minecraft.network.chat.Component.translatable("telemetry.zenkai.extra.cost",
+                com.hmc.zenkai.util.ZenkaiNumbers.screen((long) lastCost)));
+    }
+
 
     /** Radio de la esfera: de 3 a 10 (pedido del usuario, 2026-11-20: mínimo 3; antes 5–10 y antes 3–8). */
     public static final int MIN_RADIUS = 3, MAX_RADIUS = 10, DEFAULT_RADIUS = 7;
@@ -344,6 +370,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         if (be.droneRound.running() && now % GravityDroneRound.TICK_INTERVAL == 0 && level instanceof ServerLevel sl) {
             be.droneRound.tick(sl, now);
         }
+        com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
     private void tickEntities(ServerLevel level, long now) {

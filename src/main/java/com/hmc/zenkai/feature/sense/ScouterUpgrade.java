@@ -20,7 +20,13 @@ public enum ScouterUpgrade {
     /** Desbloquea el modo MÁS FUERTE. */
     AREA_SCANNER("area_scanner", 1),
     /** Desbloquea el modo RADAR. Sustituye al componente radar_upgrade. */
-    DRAGON_RADAR("dragon_radar", 1);
+    DRAGON_RADAR("dragon_radar", 1),
+    /**
+     * Avisos de tus máquinas a distancia (P6.3): sin energía, sin combustible, sin fluido, salida llena y trabajo
+     * terminado. La lectura al MIRAR una máquina no la necesita. VA LA ÚLTIMA a propósito: el banco guarda el trabajo en
+     * curso como ordinal de este enum, y meterla en medio cambiaría la mejora de un trabajo guardado.
+     */
+    TELEMETRY("telemetry", 1);
 
     /** Índice = nivel. El 0 es el scouter de fábrica: ve poco, pero ve. */
     private static final double[] RANGE_BY_LEVEL = { 16.0, 32.0, 48.0, 64.0, 96.0, 128.0 };

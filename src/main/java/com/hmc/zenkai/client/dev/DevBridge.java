@@ -402,6 +402,23 @@ public final class DevBridge {
                 mc.setScreen(null);
                 yield CompletableFuture.completedFuture(ok(name));
             }
+            case "click" -> {
+                // Clic de ratón en la pantalla abierta (2026-11-29): `x`/`y` en píxeles de GUI, relativos a la esquina del
+                // panel si se da `panel` (ancho y alto del panel, centrado como TechPanelScreen) o a la ventana si no;
+                // `button` 0 izquierdo (por defecto) o 1 derecho. Antes el puente no podía pulsar botones de pantalla.
+                if (mc.screen == null) yield CompletableFuture.completedFuture(fail(name, "no hay pantalla abierta"));
+                double x = op.get("x").getAsDouble(), y = op.get("y").getAsDouble();
+                if (op.has("panel")) {
+                    var pnl = op.getAsJsonArray("panel");
+                    x += (mc.getWindow().getGuiScaledWidth() - pnl.get(0).getAsInt()) / 2;
+                    y += (mc.getWindow().getGuiScaledHeight() - pnl.get(1).getAsInt()) / 2;
+                }
+                int button = op.has("button") ? op.get("button").getAsInt() : 0;
+                mc.screen.mouseMoved(x, y);
+                mc.screen.mouseClicked(x, y, button);
+                mc.screen.mouseReleased(x, y, button);
+                yield CompletableFuture.completedFuture(ok(name));
+            }
             case "open_world" -> openWorld(mc, name, str(op, "world", ""));
             case "input" -> input(mc, name, op);
             case "telemetry" -> {

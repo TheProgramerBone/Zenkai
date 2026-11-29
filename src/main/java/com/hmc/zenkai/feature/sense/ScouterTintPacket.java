@@ -19,7 +19,7 @@ import org.jetbrains.annotations.NotNull;
  * color son 24 bits. No hay forma de meterlo ahí sin inventar una tabla de índices, que es
  * peor que un paquete honesto.
  * SE REVALIDA AQUÍ. El cliente calcula el precio para el tooltip, pero esta manera vuelve
- * a calcularlo con los mismos datos sincronizados y con el inventario real: un cliente
+ * a calcularlo con los mismos datos sincronizados y con los huecos de tinte reales: un cliente
  * modificado no puede teñir gratis.
  */
 public record ScouterTintPacket(int rgb, boolean reset) implements CustomPacketPayload {
@@ -57,10 +57,12 @@ public record ScouterTintPacket(int rgb, boolean reset) implements CustomPacketP
 
             int rgb = pkt.rgb() & 0xFFFFFF;
             ScouterTintCost.Quote q = ScouterTintCost.get().quote(rgb);
-            if (!q.canAfford(sp.getInventory())) return;
-            if (!menu.spendEnergy(q.energy())) return;
-
-            q.consume(sp.getInventory());
+            // En creativo no cuesta nada (pedido del usuario, 2026-11-29): ni tintes ni FE.
+            if (!sp.isCreative()) {
+                if (!q.canAfford(menu.benchContainer())) return;   // los tintes van en los huecos R/G/B del banco
+                if (!menu.spendEnergy(q.energy())) return;
+                q.consume(menu.benchContainer());
+            }
             scouter.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb, false));
             menu.setScouterChanged();
         });

@@ -121,6 +121,8 @@ public class ImbuingStationBlockEntity extends KiMachineBlockEntity {
         be.tickImbue();
         be.tickInfuse();
         setLit(level, pos, state, be.imbueProgress > 0 || be.infuseProgress > 0);
+        be.status = be.imbueProgress > 0 || be.infuseProgress > 0 ? MachineStatus.WORKING : MachineStatus.IDLE;
+        com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
     // ── Imbuir ───────────────────────────────────────────────────────────────
@@ -195,6 +197,14 @@ public class ImbuingStationBlockEntity extends KiMachineBlockEntity {
 
     public boolean imbuing() { return imbueProgress > 0; }
 
+    /** El avance de la carga en curso (imbuir o infundir; si van las dos, la más adelantada). */
+    @Override
+    public float telemetryProgress() {
+        float a = imbueProgress > 0 ? imbueProgress / (float) IMBUE_TICKS : -1f;
+        float b = infuseProgress > 0 ? infuseProgress / (float) INFUSE_TICKS : -1f;
+        return Math.max(a, b);
+    }
+
     private void tickImbue() {
         if (imbueProgress <= 0) return;
         if (canImbue() != ImbueResult.OK) {   // pieza o sangre quitada, o se quedó sin FE/fluido a mitad: se cancela
@@ -205,6 +215,7 @@ public class ImbuingStationBlockEntity extends KiMachineBlockEntity {
         imbueProgress += speedStep();
         if (imbueProgress >= IMBUE_TICKS) {
             imbueProgress = 0;
+            if (level != null) telemetry.completed(level.getGameTime());
             imbue();
         }
         setChanged();
@@ -348,6 +359,7 @@ public class ImbuingStationBlockEntity extends KiMachineBlockEntity {
         infuseProgress += speedStep();
         if (infuseProgress >= INFUSE_TICKS) {
             infuseProgress = 0;
+            if (level != null) telemetry.completed(level.getGameTime());
             infuse();
         }
         setChanged();

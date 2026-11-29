@@ -97,8 +97,8 @@ public final class ScouterUpgradeManager {
                 JsonObject o = JsonParser.parseReader(reader).getAsJsonObject();
                 return ScouterTintCost.clamped(
                         GsonHelper.getAsInt(o, "energy", 1000),
-                        GsonHelper.getAsInt(o, "min_materials", 1),
-                        GsonHelper.getAsInt(o, "max_materials", 3),
+                        GsonHelper.getAsInt(o, "min_materials", 0),
+                        GsonHelper.getAsInt(o, "max_materials", 4),
                         GsonHelper.getAsFloat(o, "material_scale", 1.0f));
             } catch (Exception ex) {
                 LOGGER.error("[Zenkai] No se pudo leer {}: {}. Coste de tinte por defecto.",

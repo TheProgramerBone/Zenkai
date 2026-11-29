@@ -120,6 +120,7 @@ public class CrusherBlockEntity extends KiMachineBlockEntity {
         be.tickShared(level, pos);
         be.tickCrush(level);
         setLit(level, pos, state, be.working);
+        com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
     /** ¿Caben a la vez todas las salidas posibles de la receta en las cuatro ranuras? */
@@ -160,13 +161,14 @@ public class CrusherBlockEntity extends KiMachineBlockEntity {
     private void tickCrush(Level level) {
         working = false;
         turbo = false;
+        status = MachineStatus.IDLE;
         Optional<RecipeHolder<CrushingRecipe>> found = currentRecipe();
         if (found.isEmpty()) { reset(); maxProgress = 0; return; }
         if (!found.get().id().equals(runningId)) { runningId = found.get().id(); reset(); }
         CrushingRecipe r = found.get().value();
         ItemStack in = items.getStackInSlot(SLOT_INPUT);
         maxProgress = r.time();
-        if (!outputsFit(r.worstCase(in))) return;   // salida llena: se para conservando el avance
+        if (!outputsFit(r.worstCase(in))) { status = MachineStatus.OUTPUT_FULL; return; }   // salida llena: se para conservando el avance
 
         int step = speedStep();
         KiEnergyType t = tankType();
@@ -174,20 +176,25 @@ public class CrusherBlockEntity extends KiMachineBlockEntity {
         boolean canTurbo = t != null && tolerates(t) && tank.getFluidAmount() >= turboMb;
         if (canTurbo) step *= 2;
         step = Math.min(step, r.time() - progress);
-        if (!energy.spend(r.energyPerTick() * step)) return;   // sin FE se para, sin perder el avance
+        if (!energy.spend(r.energyPerTick() * step)) { status = MachineStatus.NO_ENERGY; return; }   // sin FE se para, sin perder el avance
         if (canTurbo) {
             tank.drain(turboMb, IFluidHandler.FluidAction.EXECUTE);
             turbo = true;
         }
         working = true;
+        status = MachineStatus.WORKING;
         progress += step;
         if (progress >= r.time()) {
+            telemetry.completed(level.getGameTime());
             for (ItemStack o : r.roll(in, level.random)) insertOutput(o);
             items.extractItem(SLOT_INPUT, r.count(), false);
             progress = 0;
         }
         setChanged();
     }
+
+    @Override
+    public float telemetryProgress() { return maxProgress > 0 ? progress / (float) maxProgress : -1f; }
 
     private void reset() {
         if (progress != 0) { progress = 0; setChanged(); }

@@ -131,6 +131,7 @@ public class KiInfuserBlockEntity extends KiMachineBlockEntity {
         be.tickShared(level, pos);   // vertedero, mejoras y batería
         be.tickInfuse();
         setLit(level, pos, state, be.working);
+        com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
     /** Por qué la máquina no trabaja ahora (o READY si puede). Lo comparten el tick, la pantalla y los gametests. */
@@ -170,6 +171,13 @@ public class KiInfuserBlockEntity extends KiMachineBlockEntity {
     private void tickInfuse() {
         working = false;
         State s = state();
+        status = switch (s) {
+            case READY, NO_INPUT -> MachineStatus.IDLE;   // READY pasa a WORKING abajo si de verdad avanza
+            case NO_FLUID -> MachineStatus.NO_FLUID;
+            case OUTPUT_FULL -> MachineStatus.OUTPUT_FULL;
+            case NO_ENERGY -> MachineStatus.NO_ENERGY;
+            case NOT_HIGHER, NO_TOLERANCE -> MachineStatus.BLOCKED;
+        };
         if (s == State.NO_INPUT) { reset(); return; }
         if (s != State.READY) return;   // se para conservando el avance
         RecipeHolder<KiInfusionRecipe> h = currentRecipe().orElseThrow();
@@ -178,10 +186,14 @@ public class KiInfuserBlockEntity extends KiMachineBlockEntity {
         maxProgress = r.time();
 
         int step = Math.min(speedStep(), r.time() - progress);
-        if (!energy.spend(r.energyPerTick() * step)) return;
+        if (!energy.spend(r.energyPerTick() * step)) { status = MachineStatus.NO_ENERGY; return; }
         working = true;
+        status = MachineStatus.WORKING;
         progress += step;
-        if (progress >= r.time()) finish(r);
+        if (progress >= r.time()) {
+            if (level != null) telemetry.completed(level.getGameTime());
+            finish(r);
+        }
         setChanged();
     }
 
@@ -191,6 +203,9 @@ public class KiInfuserBlockEntity extends KiMachineBlockEntity {
         pushOutput(SLOT_OUTPUT, r.output().copy());
         progress = 0;
     }
+
+    @Override
+    public float telemetryProgress() { return maxProgress > 0 && runningId != null ? progress / (float) maxProgress : -1f; }
 
     private void reset() {
         if (progress != 0 || runningId != null) { progress = 0; runningId = null; setChanged(); }

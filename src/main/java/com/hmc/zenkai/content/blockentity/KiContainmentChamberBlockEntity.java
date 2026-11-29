@@ -122,6 +122,24 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     @Override
     public MachineLock machineLock() { return machineLock; }
 
+    /** Rastreador de avisos de telemetría (P6.3): ver MachineTelemetry. */
+    private final com.hmc.zenkai.feature.telemetry.MachineTelemetry telemetry = new com.hmc.zenkai.feature.telemetry.MachineTelemetry();
+
+    @Override
+    public com.hmc.zenkai.feature.telemetry.MachineTelemetry telemetry() { return telemetry; }
+
+    /** Cargando a alguien o convirtiendo fluido en FE = trabajando. No avisa: no tiene estados de «parada». */
+    @Override
+    public MachineStatus telemetryStatus() {
+        return charging || lastFePerTick > 0 ? MachineStatus.WORKING : MachineStatus.IDLE;
+    }
+
+    @Override
+    public void telemetryExtras(java.util.List<net.minecraft.network.chat.Component> out) {
+        if (lastFePerTick > 0) out.add(net.minecraft.network.chat.Component.translatable("telemetry.zenkai.extra.output",
+                com.hmc.zenkai.util.ZenkaiNumbers.screen((long) lastFePerTick)));
+    }
+
 
     private static final RawAnimation CHARGING = RawAnimation.begin().thenLoop("charging");
     private static final RawAnimation DOOR_OPEN = RawAnimation.begin().thenLoop("door_open");
@@ -632,6 +650,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         be.tickConvert();
         be.chargeBattery();
         be.pushToNeighbours(level, pos);
+        com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
     private boolean sessionValid(@Nullable LivingEntity e) {

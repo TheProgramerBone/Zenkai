@@ -51,6 +51,30 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
     @Override
     public MachineLock machineLock() { return machineLock; }
 
+    /** Rastreador de avisos de telemetría (P6.3): ver MachineTelemetry. */
+    private final com.hmc.zenkai.feature.telemetry.MachineTelemetry telemetry = new com.hmc.zenkai.feature.telemetry.MachineTelemetry();
+
+    @Override
+    public com.hmc.zenkai.feature.telemetry.MachineTelemetry telemetry() { return telemetry; }
+
+    /** Ardiendo = trabajando; búfer lleno = en espera; si no arde sin estar lleno es que la cola no tiene combustible. */
+    @Override
+    public MachineStatus telemetryStatus() {
+        if (isBurning()) return MachineStatus.WORKING;
+        return energy.isFull() ? MachineStatus.STANDBY : MachineStatus.NO_FUEL;
+    }
+
+    @Override
+    public float telemetryProgress() {
+        return isBurning() && burnTicksTotal > 0 ? 1f - burnTicks / (float) burnTicksTotal : -1f;
+    }
+
+    @Override
+    public void telemetryExtras(java.util.List<net.minecraft.network.chat.Component> out) {
+        if (isBurning()) out.add(net.minecraft.network.chat.Component.translatable("telemetry.zenkai.extra.output",
+                com.hmc.zenkai.util.ZenkaiNumbers.screen((long) burnFePerTick)));
+    }
+
 
     public static final int FUEL_SLOTS = 6;
 
@@ -211,6 +235,7 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
             level.setBlock(pos, state.setValue(EnergyGeneratorBlock.LIT, be.isBurning()), 3);
         }
         be.setChanged();
+        com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
     /**

@@ -53,6 +53,12 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
     @Override
     public MachineLock machineLock() { return machineLock; }
 
+    /** Rastreador de avisos de telemetría (P6.3): ver MachineTelemetry. */
+    protected final com.hmc.zenkai.feature.telemetry.MachineTelemetry telemetry = new com.hmc.zenkai.feature.telemetry.MachineTelemetry();
+
+    @Override
+    public com.hmc.zenkai.feature.telemetry.MachineTelemetry telemetry() { return telemetry; }
+
 
     /**
      * Orden de las mejoras (2026-11-24, pedido del usuario: la batería siempre la última): tolerancia, velocidad y
@@ -279,6 +285,12 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), items.getStackInSlot(i));
         }
     }
+
+    /** Estado de telemetría que deja el tick de cada máquina (P6.3); IDLE hasta el primer tick. */
+    protected MachineStatus status = MachineStatus.IDLE;
+
+    @Override
+    public MachineStatus telemetryStatus() { return status; }
 
     /** Solo para gametests: llena el búfer. */
     public void fillEnergyForTests(int fe) { energy.setForTests(fe); }

@@ -59,6 +59,37 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
     @Override
     public MachineLock machineLock() { return machineLock; }
 
+    /** Rastreador de avisos de telemetría (P6.3): ver MachineTelemetry. */
+    private final com.hmc.zenkai.feature.telemetry.MachineTelemetry telemetry = new com.hmc.zenkai.feature.telemetry.MachineTelemetry();
+
+    @Override
+    public com.hmc.zenkai.feature.telemetry.MachineTelemetry telemetry() { return telemetry; }
+
+    @Override
+    public MachineStatus telemetryStatus() {
+        if (job == JOB_NONE) return MachineStatus.IDLE;
+        return switch (pause) {
+            case NONE -> MachineStatus.WORKING;
+            case ENERGY -> MachineStatus.NO_ENERGY;
+            default -> MachineStatus.PAUSED;   // sin materiales o el que lo empezó se fue: lo arregla él, no la máquina
+        };
+    }
+
+    @Override
+    public float telemetryProgress() { return job == JOB_NONE ? -1f : progress / (float) WORK_TICKS; }
+
+    @Override
+    public void telemetryExtras(java.util.List<net.minecraft.network.chat.Component> out) {
+        if (job == JOB_NONE) return;
+        String key = job == JOB_REPAIR ? "screen.zenkai.scouter_bench.repair"
+                : job >= 0 && job < ScouterUpgrade.values().length ? ScouterUpgrade.values()[job].nameKey() : null;
+        if (key != null) out.add(net.minecraft.network.chat.Component.translatable("telemetry.zenkai.extra.job",
+                net.minecraft.network.chat.Component.translatable(key)));
+        if (pause == PauseReason.OWNER || pause == PauseReason.MATERIALS) {
+            out.add(net.minecraft.network.chat.Component.translatable(pause.langKey()));
+        }
+    }
+
 
     /** Fijo para cada una de las mejoras y para la reparación. */
     public static final int WORK_TICKS = 100; // 5 s
@@ -71,7 +102,13 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
-    private final NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
+    /**
+     * Hueco 0 = el scouter; 1..3 = tintes rojo, verde y azul para el tinte RGB (2026-11-29). Las partidas viejas guardaban
+     * solo el hueco 0 y cargan igual (ContainerHelper lee por índice).
+     */
+    public static final int SLOT_SCOUTER = 0, SLOT_DYE_RED = 1, SLOT_DYE_GREEN = 2, SLOT_DYE_BLUE = 3, SLOTS = 4;
+
+    private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
 
     /**
      * Puente al lado cliente. El BE es código común y no puede referenciar SoundInstance ni
@@ -138,7 +175,7 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
 
     @Override protected @NotNull NonNullList<ItemStack> getItems() { return items; }
 
-    @Override public int getContainerSize() { return 1; }
+    @Override public int getContainerSize() { return SLOTS; }
 
     /**
      * Lo llama vanilla al colocar el banco desde un ítem que traía contenido (componente
@@ -153,7 +190,17 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
 
     @Override
     public boolean canPlaceItem(int slot, @NotNull ItemStack stack) {
-        return stack.getItem() instanceof ScouterItem;
+        return slot == SLOT_SCOUTER ? stack.getItem() instanceof ScouterItem : dyeFits(slot, stack);
+    }
+
+    /** ¿Este ítem es el tinte de ese hueco? Por tag común (c:dyes/red…), así vale el tinte de cualquier mod. */
+    public static boolean dyeFits(int slot, ItemStack stack) {
+        return switch (slot) {
+            case SLOT_DYE_RED -> stack.is(net.neoforged.neoforge.common.Tags.Items.DYES_RED);
+            case SLOT_DYE_GREEN -> stack.is(net.neoforged.neoforge.common.Tags.Items.DYES_GREEN);
+            case SLOT_DYE_BLUE -> stack.is(net.neoforged.neoforge.common.Tags.Items.DYES_BLUE);
+            default -> false;
+        };
     }
 
     /** El scouter que hay dentro, o EMPTY. */
@@ -268,6 +315,8 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
 
     public static void serverTick(Level level, BlockPos pos, BlockState state,
                                   ScouterBenchBlockEntity be) {
+        // Telemetría (P6.3) ANTES del retorno de «sin trabajo»: la lectura de estado también cuenta con el banco parado.
+        com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
         if (be.job == JOB_NONE) return;
 
         // Sacar el scouter cancela el trabajo entero, sin coste.
@@ -284,8 +333,12 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
         // sola en cuanto llega corriente.
         PauseReason reason = PauseReason.NONE;
         int due = 0;
+        // En creativo no cuesta nada (pedido del usuario, 2026-11-29): ni materiales ni FE; el trabajo dura lo mismo.
+        boolean free = sp != null && sp.isCreative();
         if (sp == null) {
             reason = PauseReason.OWNER;
+        } else if (free) {
+            due = 0;
         } else if (!cost.canAfford(sp.getInventory())) {
             reason = PauseReason.MATERIALS;
         } else {
@@ -316,7 +369,8 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
 
         // Terminado: cobrar materiales y aplicar, en ese orden.
         assert sp != null;
-        cost.consume(sp.getInventory());
+        if (!free) cost.consume(sp.getInventory());
+        be.telemetry.completed(level.getGameTime());
         be.applyJob();
         be.job = JOB_NONE;
         be.progress = 0;
@@ -389,7 +443,7 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         super.loadAdditional(tag, reg);
         machineLock.load(tag);
-        items.set(0, ItemStack.EMPTY);
+        for (int i = 0; i < items.size(); i++) items.set(i, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, reg);
         job = tag.contains("Job") ? tag.getInt("Job") : JOB_NONE;
         progress = tag.getInt("Progress");

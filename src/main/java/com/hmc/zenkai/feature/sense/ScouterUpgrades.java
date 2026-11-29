@@ -15,17 +15,18 @@ import net.minecraft.network.codec.StreamCodec;
  * Cada campo es NIVEL. Las binarias valen 0 o 1: un solo tipo de dato en el
  * sistema, sin ramas de "esta es booleana".
  */
-public record ScouterUpgrades(int range, int plCap, int analyzer, int areaScanner, int dragonRadar) {
+public record ScouterUpgrades(int range, int plCap, int analyzer, int areaScanner, int dragonRadar, int telemetry) {
 
     /** Scouter de fábrica. Ausencia del componente == esto. */
-    public static final ScouterUpgrades NONE = new ScouterUpgrades(0, 0, 0, 0, 0);
+    public static final ScouterUpgrades NONE = new ScouterUpgrades(0, 0, 0, 0, 0, 0);
 
     public static final Codec<ScouterUpgrades> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("range",        0).forGetter(ScouterUpgrades::range),
             Codec.INT.optionalFieldOf("pl_cap",       0).forGetter(ScouterUpgrades::plCap),
             Codec.INT.optionalFieldOf("analyzer",     0).forGetter(ScouterUpgrades::analyzer),
             Codec.INT.optionalFieldOf("area_scanner", 0).forGetter(ScouterUpgrades::areaScanner),
-            Codec.INT.optionalFieldOf("dragon_radar", 0).forGetter(ScouterUpgrades::dragonRadar)
+            Codec.INT.optionalFieldOf("dragon_radar", 0).forGetter(ScouterUpgrades::dragonRadar),
+            Codec.INT.optionalFieldOf("telemetry",    0).forGetter(ScouterUpgrades::telemetry)
     ).apply(i, ScouterUpgrades::new));
 
     public static final StreamCodec<ByteBuf, ScouterUpgrades> STREAM_CODEC = StreamCodec.composite(
@@ -34,6 +35,7 @@ public record ScouterUpgrades(int range, int plCap, int analyzer, int areaScanne
             ByteBufCodecs.VAR_INT, ScouterUpgrades::analyzer,
             ByteBufCodecs.VAR_INT, ScouterUpgrades::areaScanner,
             ByteBufCodecs.VAR_INT, ScouterUpgrades::dragonRadar,
+            ByteBufCodecs.VAR_INT, ScouterUpgrades::telemetry,
             ScouterUpgrades::new);
 
     /** Nivel de una mejora concreta, ya clampado a su máximo. */
@@ -44,6 +46,7 @@ public record ScouterUpgrades(int range, int plCap, int analyzer, int areaScanne
             case ANALYZER     -> analyzer;
             case AREA_SCANNER -> areaScanner;
             case DRAGON_RADAR -> dragonRadar;
+            case TELEMETRY    -> telemetry;
         };
         return Math.max(0, Math.min(u.maxLevel(), raw));
     }
@@ -56,11 +59,12 @@ public record ScouterUpgrades(int range, int plCap, int analyzer, int areaScanne
     public ScouterUpgrades with(ScouterUpgrade u, int lvl) {
         int v = Math.max(0, Math.min(u.maxLevel(), lvl));
         return switch (u) {
-            case RANGE        -> new ScouterUpgrades(v, plCap, analyzer, areaScanner, dragonRadar);
-            case PL_CAP       -> new ScouterUpgrades(range, v, analyzer, areaScanner, dragonRadar);
-            case ANALYZER     -> new ScouterUpgrades(range, plCap, v, areaScanner, dragonRadar);
-            case AREA_SCANNER -> new ScouterUpgrades(range, plCap, analyzer, v, dragonRadar);
-            case DRAGON_RADAR -> new ScouterUpgrades(range, plCap, analyzer, areaScanner, v);
+            case RANGE        -> new ScouterUpgrades(v, plCap, analyzer, areaScanner, dragonRadar, telemetry);
+            case PL_CAP       -> new ScouterUpgrades(range, v, analyzer, areaScanner, dragonRadar, telemetry);
+            case ANALYZER     -> new ScouterUpgrades(range, plCap, v, areaScanner, dragonRadar, telemetry);
+            case AREA_SCANNER -> new ScouterUpgrades(range, plCap, analyzer, v, dragonRadar, telemetry);
+            case DRAGON_RADAR -> new ScouterUpgrades(range, plCap, analyzer, areaScanner, v, telemetry);
+            case TELEMETRY    -> new ScouterUpgrades(range, plCap, analyzer, areaScanner, dragonRadar, v);
         };
     }
 
