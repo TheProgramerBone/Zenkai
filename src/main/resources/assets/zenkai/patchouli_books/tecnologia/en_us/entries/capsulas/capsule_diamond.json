@@ -1,0 +1,26 @@
+{
+  "name": "item.zenkai.capsule_diamond",
+  "icon": "zenkai:capsule_diamond",
+  "category": "zenkai:capsulas",
+  "sortnum": 18,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_diamond",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.capsule_diamond"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_diamond",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.capsule_diamond"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:capsule_diamond": 0
+  },
+  "advancement": "zenkai:guide/got_ender_pearl"
+}

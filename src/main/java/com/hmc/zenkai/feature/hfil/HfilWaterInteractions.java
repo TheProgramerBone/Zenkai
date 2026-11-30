@@ -65,14 +65,14 @@ public final class HfilWaterInteractions {
                 (level, cur, rel, state) -> level.getFluidState(rel).getFluidType() == lava,
                 (level, cur, rel, state) -> solidify(level, rel, boilingLavaResult(level.getFluidState(rel)))));
         FluidInteractionRegistry.addInteraction(boiling,
-                new InteractionInformation(healing, Blocks.MUD.defaultBlockState()));
+                new InteractionInformation(healing, boilingHealingMix()));
 
         // Curativa + lava: la vida cubre la roca.
         FluidInteractionRegistry.addInteraction(healing, new InteractionInformation(
                 (level, cur, rel, state) -> level.getFluidState(rel).getFluidType() == lava,
                 (level, cur, rel, state) -> solidify(level, rel, healingLavaResult(level.getFluidState(rel)))));
         FluidInteractionRegistry.addInteraction(healing,
-                new InteractionInformation(boiling, Blocks.MUD.defaultBlockState()));
+                new InteractionInformation(boiling, boilingHealingMix()));
     }
 
     private static boolean isFalling(FluidState fs) {
@@ -81,12 +81,30 @@ public final class HfilWaterInteractions {
 
     /** Fuente o descendente → piedra lisa; fluyente → toba. */
     private static BlockState boilingLavaResult(FluidState lava) {
-        return (lava.isSource() || isFalling(lava) ? Blocks.SMOOTH_STONE : Blocks.TUFF).defaultBlockState();
+        return boilingLava(lava.isSource() || isFalling(lava));
     }
 
     /** Fuente → tierra («meteorización acelerada»); fluyente o descendente → adoquín musgoso. */
     private static BlockState healingLavaResult(FluidState lava) {
-        return (lava.isSource() ? Blocks.DIRT : Blocks.MOSSY_COBBLESTONE).defaultBlockState();
+        return healingLava(lava.isSource());
+    }
+
+    // Las mismas reglas con una entrada simple: las leen las reacciones de arriba y el Manual técnico (compat con
+    // Patchouli), que así no copia la tabla a mano.
+
+    /** Agua hirviendo + lava: {@code sourceOrFalling} = fuente o descendente. */
+    public static BlockState boilingLava(boolean sourceOrFalling) {
+        return (sourceOrFalling ? Blocks.SMOOTH_STONE : Blocks.TUFF).defaultBlockState();
+    }
+
+    /** Agua curativa + lava: {@code source} = fuente. */
+    public static BlockState healingLava(boolean source) {
+        return (source ? Blocks.DIRT : Blocks.MOSSY_COBBLESTONE).defaultBlockState();
+    }
+
+    /** Agua hirviendo + agua curativa: el que se actualiza precipita en barro. */
+    public static BlockState boilingHealingMix() {
+        return Blocks.MUD.defaultBlockState();
     }
 
     /** Sustituye la lava de {@code pos} por roca, con siseo y humo. Solo un LiquidBlock (no una losa con agua). */

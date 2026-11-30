@@ -1,0 +1,20 @@
+{
+  "name": "book.zenkai.tecnologia.name",
+  "subtitle": "book.zenkai.tecnologia.subtitle",
+  "landing_text": "book.zenkai.tecnologia.landing",
+  "i18n": true,
+  "use_resource_pack": true,
+  "version": 1,
+  "book_texture": "zenkai:textures/gui/patchouli/tech_book.png",
+  "model": "zenkai:tech_manual",
+  "use_blocky_font": true,
+  "text_color": "3C424C",
+  "header_color": "23272E",
+  "nameplate_color": "DCE6F0",
+  "link_color": "1F5C7A",
+  "link_hover_color": "2D78F0",
+  "show_progress": true,
+  "show_toasts": true,
+  "creative_tab": "zenkai:zenkai_tab",
+  "advancements_tab": "zenkai:guide/root"
+}

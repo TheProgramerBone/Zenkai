@@ -1,0 +1,13 @@
+{
+  "components": [
+    {
+      "type": "patchouli:custom",
+      "class": "com.hmc.zenkai.compat.patchouli.FluidReactionsComponent",
+      "x": 0,
+      "y": 0,
+      "fluid": "#fluid",
+      "side": "#side",
+      "title": "#title"
+    }
+  ]
+}

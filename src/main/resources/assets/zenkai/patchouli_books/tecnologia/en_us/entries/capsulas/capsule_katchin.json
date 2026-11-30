@@ -1,0 +1,26 @@
+{
+  "name": "item.zenkai.capsule_katchin",
+  "icon": "zenkai:capsule_katchin",
+  "category": "zenkai:capsulas",
+  "sortnum": 19,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_katchin",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.capsule_katchin"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_katchin",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.capsule_katchin"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:capsule_katchin": 0
+  },
+  "advancement": "zenkai:guide/got_ender_pearl"
+}

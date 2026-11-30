@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.fluid_pipe",
+  "icon": "zenkai:fluid_pipe",
+  "category": "zenkai:ki_liquido",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:fluid_pipe",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.fluid_pipe"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:fluid_pipe",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.fluid_pipe"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:fluid_pipe": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

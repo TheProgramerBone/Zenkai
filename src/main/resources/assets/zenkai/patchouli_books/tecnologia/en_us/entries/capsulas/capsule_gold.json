@@ -1,0 +1,26 @@
+{
+  "name": "item.zenkai.capsule_gold",
+  "icon": "zenkai:capsule_gold",
+  "category": "zenkai:capsulas",
+  "sortnum": 17,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_gold",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.capsule_gold"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_gold",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.capsule_gold"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:capsule_gold": 0
+  },
+  "advancement": "zenkai:guide/got_ender_pearl"
+}

@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "patchouli"
+    }
+  ],
+  "parent": "zenkai:guide/root",
+  "display": {
+    "icon": {
+      "id": "zenkai:raw_katchin"
+    },
+    "title": {
+      "translate": "book.zenkai.tecnologia.guide.got_katchin"
+    },
+    "description": {
+      "translate": "book.zenkai.tecnologia.guide.root.desc"
+    },
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "has": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "zenkai:raw_katchin",
+              "zenkai:katchin_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

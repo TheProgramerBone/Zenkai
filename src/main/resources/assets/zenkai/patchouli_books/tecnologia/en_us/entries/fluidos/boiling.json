@@ -1,0 +1,21 @@
+{
+  "name": "fluid.zenkai.hfil_boiling_water",
+  "icon": "zenkai:hfil_boiling_water_bucket",
+  "category": "zenkai:fluidos",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "zenkai:fluid",
+      "fluid": "boiling",
+      "side": "fluids",
+      "title": "fluid.zenkai.hfil_boiling_water"
+    },
+    {
+      "type": "zenkai:fluid",
+      "fluid": "boiling",
+      "side": "blocks",
+      "title": "fluid.zenkai.hfil_boiling_water"
+    }
+  ],
+  "advancement": "zenkai:guide/got_boiling_water"
+}

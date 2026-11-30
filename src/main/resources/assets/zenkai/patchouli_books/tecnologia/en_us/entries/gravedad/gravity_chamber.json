@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.gravity_chamber",
+  "icon": "zenkai:gravity_chamber",
+  "category": "zenkai:gravedad",
+  "sortnum": 22,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:gravity_chamber",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.gravity_chamber"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:gravity_chamber",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.gravity_chamber"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:gravity_chamber": 0
+  },
+  "advancement": "zenkai:guide/got_energy_crystal"
+}

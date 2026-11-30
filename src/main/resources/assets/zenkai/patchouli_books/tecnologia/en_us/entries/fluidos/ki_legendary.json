@@ -1,0 +1,21 @@
+{
+  "name": "fluid.zenkai.ki_legendary",
+  "icon": "zenkai:ki_legendary_bucket",
+  "category": "zenkai:fluidos",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "zenkai:fluid",
+      "fluid": "ki_legendary",
+      "side": "fluids",
+      "title": "fluid.zenkai.ki_legendary"
+    },
+    {
+      "type": "zenkai:fluid",
+      "fluid": "ki_legendary",
+      "side": "blocks",
+      "title": "fluid.zenkai.ki_legendary"
+    }
+  ],
+  "advancement": "zenkai:guide/got_ki_legendary"
+}

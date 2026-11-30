@@ -1,0 +1,23 @@
+{
+  "name": "book.zenkai.tecnologia.meta.imbued_armor",
+  "icon": "zenkai:saiyan_armor_chestplate",
+  "category": "zenkai:armaduras",
+  "sortnum": 12,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:saiyan_armor_chestplate",
+      "imbue": "true",
+      "part": "0",
+      "title": "book.zenkai.tecnologia.meta.imbued_armor"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:saiyan_armor_chestplate",
+      "imbue": "true",
+      "part": "1",
+      "title": "book.zenkai.tecnologia.meta.imbued_armor"
+    }
+  ],
+  "advancement": "zenkai:guide/got_katchin"
+}

@@ -1,0 +1,21 @@
+{
+  "name": "fluid.zenkai.ki_super",
+  "icon": "zenkai:ki_super_bucket",
+  "category": "zenkai:fluidos",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "zenkai:fluid",
+      "fluid": "ki_super",
+      "side": "fluids",
+      "title": "fluid.zenkai.ki_super"
+    },
+    {
+      "type": "zenkai:fluid",
+      "fluid": "ki_super",
+      "side": "blocks",
+      "title": "fluid.zenkai.ki_super"
+    }
+  ],
+  "advancement": "zenkai:guide/got_ki_super"
+}

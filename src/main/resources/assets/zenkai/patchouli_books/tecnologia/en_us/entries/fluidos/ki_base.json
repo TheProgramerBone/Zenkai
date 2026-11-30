@@ -1,0 +1,21 @@
+{
+  "name": "fluid.zenkai.ki_base",
+  "icon": "zenkai:ki_base_bucket",
+  "category": "zenkai:fluidos",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "zenkai:fluid",
+      "fluid": "ki_base",
+      "side": "fluids",
+      "title": "fluid.zenkai.ki_base"
+    },
+    {
+      "type": "zenkai:fluid",
+      "fluid": "ki_base",
+      "side": "blocks",
+      "title": "fluid.zenkai.ki_base"
+    }
+  ],
+  "advancement": "zenkai:guide/got_ki_base"
+}

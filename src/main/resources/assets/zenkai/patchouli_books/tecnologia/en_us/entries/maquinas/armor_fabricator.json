@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.armor_fabricator",
+  "icon": "zenkai:armor_fabricator",
+  "category": "zenkai:maquinas",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:armor_fabricator",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.armor_fabricator"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:armor_fabricator",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.armor_fabricator"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:armor_fabricator": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

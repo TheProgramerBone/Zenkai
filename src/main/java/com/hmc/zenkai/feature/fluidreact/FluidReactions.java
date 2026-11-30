@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -65,6 +65,35 @@ public final class FluidReactions {
     /** Un cambio posible: bloque resultante, tiempo medio en segundos (0 = inmediato) y desde qué lado. */
     private record Rule(BlockState to, double seconds, Predicate<Direction> side) {}
 
+    /** Desde qué lado tiene que estar el fluido para que la regla se cumpla (solo para enseñarla). */
+    public enum Placement { ANY, ONLY_ABOVE, NOT_ABOVE }
+
+    /** Una regla vista desde fuera: bloque de partida, resultado, tiempo medio en segundos (0 = inmediato) y lado. */
+    public record BlockReaction(Block from, Block to, double seconds, Placement placement) {}
+
+    /**
+     * Lista de solo lectura de las reglas de una familia, en el orden en que se dan de alta. La lee el Manual técnico
+     * (compat opcional con Patchouli) para no copiar la tabla a mano: si una regla cambia aquí, el libro cambia con ella.
+     */
+    public static List<BlockReaction> blockReactions(Family family) {
+        List<BlockReaction> out = new ArrayList<>();
+        for (Map.Entry<Block, List<Rule>> e : table().get(family).entrySet()) {
+            for (Rule r : e.getValue()) {
+                // El lado se deduce probando la regla: «d» es la cara del bloque sólido donde está el fluido.
+                boolean down = r.side().test(Direction.DOWN);
+                boolean others = r.side().test(Direction.UP) || r.side().test(Direction.NORTH);
+                Placement p = down && !others ? Placement.ONLY_ABOVE : (!down && others ? Placement.NOT_ABOVE : Placement.ANY);
+                out.add(new BlockReaction(e.getKey(), r.to().getBlock(), r.seconds(), p));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** Probabilidad de que un bloque de ki se gaste tras transformar (para enseñarla en el libro). */
+    public static double kiSpentChance() {
+        return KI_SPENT_CHANCE;
+    }
+
     /** Segundos entre tics de una transformación activa. */
     private static final int PERIOD = 20;
     /** Probabilidad de que un fluido de ki se gaste (desaparezca) tras transformar un bloque: sin esto un
@@ -85,7 +114,8 @@ public final class FluidReactions {
 
     private static Map<Family, Map<Block, List<Rule>>> build() {
         Map<Family, Map<Block, List<Rule>>> t = new EnumMap<>(Family.class);
-        for (Family f : Family.values()) t.put(f, new HashMap<>());
+        // LinkedHashMap: el orden de alta es el orden en que el Manual técnico (compat con Patchouli) enseña las reglas.
+        for (Family f : Family.values()) t.put(f, new LinkedHashMap<>());
         Predicate<Direction> any = d -> true;
 
         // ── AGUA HIRVIENTE: deteriora ──

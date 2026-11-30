@@ -1,0 +1,21 @@
+{
+  "name": "fluid.zenkai.healing_water",
+  "icon": "zenkai:healing_water_bucket",
+  "category": "zenkai:fluidos",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "zenkai:fluid",
+      "fluid": "healing",
+      "side": "fluids",
+      "title": "fluid.zenkai.healing_water"
+    },
+    {
+      "type": "zenkai:fluid",
+      "fluid": "healing",
+      "side": "blocks",
+      "title": "fluid.zenkai.healing_water"
+    }
+  ],
+  "advancement": "zenkai:guide/got_healing_water"
+}

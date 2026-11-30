@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.crusher",
+  "icon": "zenkai:crusher",
+  "category": "zenkai:maquinas",
+  "sortnum": 10,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:crusher",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.crusher"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:crusher",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.crusher"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:crusher": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

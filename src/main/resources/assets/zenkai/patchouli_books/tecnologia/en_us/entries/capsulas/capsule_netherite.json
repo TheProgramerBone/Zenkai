@@ -1,0 +1,26 @@
+{
+  "name": "item.zenkai.capsule_netherite",
+  "icon": "zenkai:capsule_netherite",
+  "category": "zenkai:capsulas",
+  "sortnum": 20,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_netherite",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.capsule_netherite"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_netherite",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.capsule_netherite"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:capsule_netherite": 0
+  },
+  "advancement": "zenkai:guide/got_ender_pearl"
+}

@@ -1,0 +1,26 @@
+{
+  "name": "item.zenkai.gravity_upgrade_katchin",
+  "icon": "zenkai:gravity_upgrade_katchin",
+  "category": "zenkai:gravedad",
+  "sortnum": 25,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:gravity_upgrade_katchin",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.gravity_upgrade_katchin"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:gravity_upgrade_katchin",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.gravity_upgrade_katchin"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:gravity_upgrade_katchin": 0
+  },
+  "advancement": "zenkai:guide/got_energy_crystal"
+}

@@ -307,6 +307,10 @@ public class Zenkai {
             // No hace nada si el jugador no tiene Ponder instalado.
             PonderCompat.register();
 
+            // Manual técnico de Patchouli (compat opcional, ver compat/patchouli/PatchouliCompat.java): vacía la caché de
+            // cadenas al llegar recetas nuevas. No hace nada sin Patchouli.
+            com.hmc.zenkai.compat.patchouli.PatchouliCompat.registerClient();
+
             ScouterBenchBlockEntity.clientTickHook = ScouterBenchSounds::tick;
 
             // Icono del scouter roto: propiedad 0/1 que dispara el override del modelo.

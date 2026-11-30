@@ -1,0 +1,26 @@
+{
+  "name": "item.zenkai.capsule_copper",
+  "icon": "zenkai:capsule_copper",
+  "category": "zenkai:capsulas",
+  "sortnum": 15,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_copper",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.capsule_copper"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_copper",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.capsule_copper"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:capsule_copper": 0
+  },
+  "advancement": "zenkai:guide/got_ender_pearl"
+}

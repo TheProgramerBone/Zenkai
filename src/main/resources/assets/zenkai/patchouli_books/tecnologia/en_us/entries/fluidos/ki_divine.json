@@ -1,0 +1,21 @@
+{
+  "name": "fluid.zenkai.ki_divine",
+  "icon": "zenkai:ki_divine_bucket",
+  "category": "zenkai:fluidos",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "zenkai:fluid",
+      "fluid": "ki_divine",
+      "side": "fluids",
+      "title": "fluid.zenkai.ki_divine"
+    },
+    {
+      "type": "zenkai:fluid",
+      "fluid": "ki_divine",
+      "side": "blocks",
+      "title": "fluid.zenkai.ki_divine"
+    }
+  ],
+  "advancement": "zenkai:guide/got_ki_divine"
+}

@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.ki_containment_chamber",
+  "icon": "zenkai:ki_containment_chamber",
+  "category": "zenkai:ki_liquido",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:ki_containment_chamber",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.ki_containment_chamber"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:ki_containment_chamber",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.ki_containment_chamber"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:ki_containment_chamber": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

@@ -1,0 +1,25 @@
+{
+  "name": "block.zenkai.energy_tank",
+  "icon": "zenkai:energy_tank",
+  "category": "zenkai:energia",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:energy_tank",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.energy_tank"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:energy_tank",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.energy_tank"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:energy_tank": 0
+  }
+}

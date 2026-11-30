@@ -1,0 +1,26 @@
+{
+  "name": "item.zenkai.capsule_iron",
+  "icon": "zenkai:capsule_iron",
+  "category": "zenkai:capsulas",
+  "sortnum": 16,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_iron",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.capsule_iron"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_iron",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.capsule_iron"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:capsule_iron": 0
+  },
+  "advancement": "zenkai:guide/got_ender_pearl"
+}

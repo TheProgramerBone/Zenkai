@@ -1,0 +1,14 @@
+{
+  "components": [
+    {
+      "type": "patchouli:custom",
+      "class": "com.hmc.zenkai.compat.patchouli.ChainComponent",
+      "x": 0,
+      "y": 0,
+      "target": "#target",
+      "imbue": "#imbue",
+      "part": "#part",
+      "title": "#title"
+    }
+  ]
+}

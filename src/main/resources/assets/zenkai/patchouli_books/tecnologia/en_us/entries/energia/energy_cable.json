@@ -1,0 +1,25 @@
+{
+  "name": "block.zenkai.energy_cable",
+  "icon": "zenkai:energy_cable",
+  "category": "zenkai:energia",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:energy_cable",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.energy_cable"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:energy_cable",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.energy_cable"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:energy_cable": 0
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "block.zenkai.scouter_bench",
+  "icon": "zenkai:scouter_bench",
+  "category": "zenkai:energia",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:scouter_bench",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.scouter_bench"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:scouter_bench",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.scouter_bench"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:scouter_bench": 0
+  }
+}

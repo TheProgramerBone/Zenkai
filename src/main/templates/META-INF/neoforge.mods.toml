@@ -81,6 +81,16 @@ versionRange="[1.0.82,)"
 ordering="AFTER"
 side="CLIENT"
 
+# Patchouli (opcional): libro «Manual técnico» con las cadenas de recetas de la línea tecnológica (compat/patchouli/).
+# Sin Patchouli el libro, su receta y su ítem no existen y el mod arranca igual.
+[[dependencies.${mod_id}]]
+modId="patchouli"
+type="optional"
+reason="Manual técnico: cadenas de máquinas y recetas de la línea tecnológica e interacciones de los fluidos"
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
+
 # Create (opcional) — Motor de Ki (compat/create/): convierte FE y fluido de Ki en rotación (y al revés).
 # Sin Create ese bloque, su ítem, su receta y su entrada del creativo no existen y el mod arranca igual.
 [[dependencies.${mod_id}]]

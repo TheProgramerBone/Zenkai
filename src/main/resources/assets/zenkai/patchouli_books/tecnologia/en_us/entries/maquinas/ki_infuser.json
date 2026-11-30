@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.ki_infuser",
+  "icon": "zenkai:ki_infuser",
+  "category": "zenkai:maquinas",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:ki_infuser",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.ki_infuser"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:ki_infuser",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.ki_infuser"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:ki_infuser": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

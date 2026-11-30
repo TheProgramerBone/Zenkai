@@ -1,0 +1,26 @@
+{
+  "name": "book.zenkai.tecnologia.meta.fabricated_armor",
+  "icon": "zenkai:saiyan_armor_chestplate",
+  "category": "zenkai:armaduras",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:saiyan_armor_chestplate",
+      "imbue": "false",
+      "part": "0",
+      "title": "book.zenkai.tecnologia.meta.fabricated_armor"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:saiyan_armor_chestplate",
+      "imbue": "false",
+      "part": "1",
+      "title": "book.zenkai.tecnologia.meta.fabricated_armor"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:saiyan_armor_chestplate": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

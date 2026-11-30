@@ -1,0 +1,25 @@
+{
+  "name": "block.zenkai.energy_generator",
+  "icon": "zenkai:energy_generator",
+  "category": "zenkai:energia",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:energy_generator",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.energy_generator"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:energy_generator",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.energy_generator"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:energy_generator": 0
+  }
+}

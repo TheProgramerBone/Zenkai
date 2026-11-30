@@ -186,6 +186,22 @@ public class JeiCompat implements IModPlugin {
         });
     }
 
+    /**
+     * Propiedades de una pantalla del Manual técnico: el área declarada es la ventana ENTERA, así el panel de ingredientes de JEI
+     * no se pinta encima del libro (no queda sitio a los lados) y aun así JEI atiende R / U.
+     */
+    private static <T extends net.minecraft.client.gui.screens.Screen> void patchouliScreen(IGuiHandlerRegistration r, Class<T> cls) {
+        r.addGuiScreenHandler(cls, screen -> new mezz.jei.api.gui.handlers.IGuiProperties() {
+            @Override public @NotNull Class<? extends net.minecraft.client.gui.screens.Screen> screenClass() { return cls; }
+            @Override public int guiLeft() { return 0; }
+            @Override public int guiTop() { return 0; }
+            @Override public int guiXSize() { return screen.width; }
+            @Override public int guiYSize() { return screen.height; }
+            @Override public int screenWidth() { return screen.width; }
+            @Override public int screenHeight() { return screen.height; }
+        });
+    }
+
     @Override
     public void registerGuiHandlers(@NotNull IGuiHandlerRegistration registration) {
         // Triturador, Infusora y Estación de imbuido (barra de carga, solo en la pestaña Atributos): como la Fabricadora.
@@ -205,6 +221,31 @@ public class JeiCompat implements IModPlugin {
                                                                                double mouseX, double mouseY) {
                 return List.of(IGuiClickableArea.createBasic(ArmorFabricatorScreen.PROG_X, ArmorFabricatorScreen.PROG_Y - 3,
                         ArmorFabricatorScreen.PROG_W, ArmorFabricatorScreen.PROG_H + 6, ArmorFabricationCategory.TYPE));
+            }
+        });
+        // Manual técnico (compat con Patchouli, P6.7): R / U sobre un objeto de sus páginas propias abre JEI. El libro no es
+        // un contenedor, así que JEI no sabe qué hay bajo el ratón: lo apunta GuideHover (clase neutra, sin tipos de Patchouli).
+        // JEI solo atiende teclas (R / U) en pantallas de las que conoce sus propiedades (ClientInputHandler mira
+        // getGuiProperties antes de nada; comprobado con javap en jei 19.27): sin esto el manejador global de abajo nunca se
+        // consulta en el libro. Clases por NOMBRE (busca la clase exacta) y solo con Patchouli: esta clase no las importa.
+        if (net.neoforged.fml.ModList.get().isLoaded("patchouli")) {
+            for (String n : List.of("GuiBookEntry", "GuiBookLanding", "GuiBookCategory", "GuiBookIndex")) {
+                try {
+                    patchouliScreen(registration, Class.forName("vazkii.patchouli.client.book.gui." + n)
+                            .asSubclass(net.minecraft.client.gui.screens.Screen.class));
+                } catch (ClassNotFoundException | ClassCastException ignored) {
+                    // Otra versión de Patchouli sin esa pantalla: solo se pierde R / U en ella.
+                }
+            }
+        }
+        registration.addGlobalGuiHandler(new mezz.jei.api.gui.handlers.IGlobalGuiHandler() {
+            @Override
+            public java.util.Optional<mezz.jei.api.runtime.IClickableIngredient<?>> getClickableIngredientUnderMouse(
+                    mezz.jei.api.gui.builder.IClickableIngredientFactory factory, double mouseX, double mouseY) {
+                ItemStack s = com.hmc.zenkai.client.guide.GuideHover.current();
+                if (s.isEmpty()) return java.util.Optional.empty();
+                return factory.createBuilder(s).buildWithArea((int) mouseX - 8, (int) mouseY - 8, 16, 16)
+                        .map(c -> (mezz.jei.api.runtime.IClickableIngredient<?>) c);
             }
         });
     }
