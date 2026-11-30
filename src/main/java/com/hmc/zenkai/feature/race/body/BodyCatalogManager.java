@@ -20,6 +20,8 @@ import java.io.BufferedReader;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga las opciones de cuerpo desde datapack y las sincroniza al cliente (login y /reload).
@@ -30,6 +32,10 @@ public final class BodyCatalogManager {
     private BodyCatalogManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-BodyCatalog");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_body_options";
     private static final String FOLDER = "zenkai_body_options";
 
     @SubscribeEvent
@@ -46,22 +52,23 @@ public final class BodyCatalogManager {
         @Override
         protected @NotNull Map<ResourceLocation, BodyOptionDef> prepare(@NotNull ResourceManager rm,
                                                                         @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<ResourceLocation, BodyOptionDef> out = new LinkedHashMap<>();
             for (var entry : rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json")).entrySet()) {
                 ResourceLocation file = entry.getKey();
                 String rel = file.getPath().substring(FOLDER.length() + 1, file.getPath().length() - ".json".length());
                 int slash = rel.indexOf('/');
                 if (slash <= 0) {
-                    LOGGER.warn("[Zenkai] Opción de cuerpo fuera de una categoría, ignorada: {}", file);
+                    DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.outside_category"));
                     continue;
                 }
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(file.getNamespace(), rel);
                 try (BufferedReader reader = entry.getValue().openAsReader()) {
                     JsonObject o = JsonParser.parseReader(reader).getAsJsonObject();
                     out.put(id, BodyOptionDef.parse(id, rel.substring(0, slash), o,
-                            msg -> LOGGER.warn("[Zenkai] Opción de cuerpo {}: {}", file, msg)));
+                            msg -> DataLoadReport.warn(LOGGER, SRC, file, msg)));
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer la opción de cuerpo {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             return out;

@@ -37,7 +37,7 @@ public final class FluidDebugCommands {
                                 me.getServer().tell(new net.minecraft.server.TickTask(me.getServer().getTickCount() + delay,
                                         () -> send(me)));
                             }
-                            c.getSource().sendSuccess(() -> Component.literal("Muestreando cada segundo durante " + ticks / 20 + " s…"), false);
+                            c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.fluid.sampling", ticks / 20), false);
                             return 1;
                         }));
     }

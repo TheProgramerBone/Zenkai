@@ -553,7 +553,7 @@ public final class StrandCodecGameTests {
 
             ResourceLocation packId = ResourceLocation.fromNamespaceAndPath("prueba", "mixto");
             List<String> warns = new ArrayList<>();
-            HairPacks.Parsed p = HairPacks.parse(packId, pack, warns::add);
+            HairPacks.Parsed p = HairPacks.parse(packId, pack, w -> warns.add(w.getString()));
             helper.assertTrue("Pack mixto".equals(p.folder().name()), "nombre de la carpeta");
             helper.assertTrue(p.styles().size() == 4, "a, b, auto y cubos entran; mala y rara no: " + p.styles().size());
             HairStyleDef geo = p.styles().get(3);

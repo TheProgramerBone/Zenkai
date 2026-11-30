@@ -22,6 +22,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga las firmas de aura por aura_type desde datapack y las sincroniza al cliente (login y
@@ -38,6 +40,10 @@ public final class AuraSignatureManager {
     private AuraSignatureManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-AuraSignatures");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_aura_signatures";
     private static final String FOLDER = "zenkai_aura_signatures";
 
     @SubscribeEvent
@@ -71,6 +77,7 @@ public final class AuraSignatureManager {
         @Override
         protected @NotNull Map<String, AuraModifier> prepare(@NotNull ResourceManager rm,
                                                               @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<String, AuraModifier> out = new LinkedHashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
 
@@ -83,8 +90,7 @@ public final class AuraSignatureManager {
                 // AuraSignatureSyncPacket.MAX_TYPE_LEN, se valida aquí antes de que llegue
                 // a un writeUtf en el próximo /reload para todos los jugadores conectados.
                 if (auraType.length() > AuraSignatureSyncPacket.MAX_TYPE_LEN) {
-                    LOGGER.warn("[Zenkai] aura_type demasiado largo, ignorado ({} > {}): {}",
-                            auraType.length(), AuraSignatureSyncPacket.MAX_TYPE_LEN, file);
+                    DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.too_long", "aura_type", auraType.length(), AuraSignatureSyncPacket.MAX_TYPE_LEN));
                     continue;
                 }
 
@@ -106,7 +112,7 @@ public final class AuraSignatureManager {
                             readBool(o, "electric_sparks", false),
                             readBool(o, "fire_embers", false)));
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer la firma de aura en {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             return out;

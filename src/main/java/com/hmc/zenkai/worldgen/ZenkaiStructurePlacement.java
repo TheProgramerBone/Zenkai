@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -117,7 +118,7 @@ public final class ZenkaiStructurePlacement {
     private static void placeOnce(MinecraftServer server, ServerLevel level,
                                   String key, BlockPos base, List<Segment> segments) {
         if (isPlaced(server, level, key)) return;
-        boolean ok = StaticStructurePlacer.place(level, base, segments, true);
+        boolean ok = FixedStructureRepair.whilePlacing(() -> StaticStructurePlacer.place(level, base, segments, true));
         if (ok) {
             DimensionStructureData.get(level).markPlaced(key);
         } else {
@@ -146,9 +147,9 @@ public final class ZenkaiStructurePlacement {
     }
 
     /** Una estructura colocada a mano: clave de la marca, nombre corto (comando), dimensión, base y segmentos. */
-    private record StaticSpec(String key, String name, ResourceKey<Level> dim, BlockPos base, List<Segment> segments) {}
+    record StaticSpec(String key, String name, ResourceKey<Level> dim, BlockPos base, List<Segment> segments) {}
 
-    private static List<StaticSpec> specs() {
+    static List<StaticSpec> specs() {
         return List.of(
                 new StaticSpec(KEY_OTHERWORLD, "otherworld", ModDimensions.OTHERWORLD_LEVEL,
                         ModStructureSegments.OTHERWORLD_BASE, ModStructureSegments.OTHERWORLD_PALACE),
@@ -163,8 +164,9 @@ public final class ZenkaiStructurePlacement {
         List<Component> out = new ArrayList<>();
         for (StaticSpec s : specs()) {
             ServerLevel level = server.getLevel(s.dim());
-            out.add(Component.literal("[Zenkai] " + s.name() + ": " + (level == null ? "dimensión no disponible"
-                    : isPlaced(server, level, s.key()) ? "marcada como colocada" : "NO colocada (se pondrá al arrancar o al viajar)")));
+            out.add(Component.translatable(level == null ? "command.zenkai.struct.status.no_dim"
+                    : isPlaced(server, level, s.key()) ? "command.zenkai.struct.status.placed" : "command.zenkai.struct.status.missing",
+                    s.name()));
         }
         return out;
     }
@@ -182,42 +184,52 @@ public final class ZenkaiStructurePlacement {
             if (!which.equals("all") && !which.equals(s.name())) continue;
             any = true;
             ServerLevel level = server.getLevel(s.dim());
-            if (level == null) { out.add(Component.literal("[Zenkai] " + s.name() + ": dimensión no disponible")); continue; }
+            if (level == null) { out.add(Component.translatable("command.zenkai.struct.status.no_dim", s.name())); continue; }
             if (!force && isPlaced(server, level, s.key())) {
-                out.add(Component.literal("[Zenkai] " + s.name() + ": ya está marcada como colocada. Usa «/zenkai struct restore "
-                        + s.name() + " force» para recolocarla ENTERA, pisando lo que haya encima."));
+                out.add(Component.translatable("command.zenkai.struct.restore.already", s.name()));
                 continue;
             }
             int npcs = force ? discardStructureNpcs(level, s) : 0;
-            boolean ok = StaticStructurePlacer.place(level, s.base(), s.segments(), true);
+            boolean ok = FixedStructureRepair.whilePlacing(() -> StaticStructurePlacer.place(level, s.base(), s.segments(), true));
             if (ok) {
                 DimensionStructureData.get(level).markPlaced(s.key());
                 ProtectedZones.invalidateAll();
             }
-            out.add(Component.literal("[Zenkai] " + s.name() + (ok ? ": recolocada" + (force ? " (forzado, " + npcs + " NPC descartados)" : "")
-                    : ": falló (revisa el log)")));
+            out.add(!ok ? Component.translatable("command.zenkai.struct.restore.fail", s.name())
+                    : force ? Component.translatable("command.zenkai.struct.restore.forced", s.name(), npcs)
+                    : Component.translatable("command.zenkai.struct.restore.ok", s.name()));
         }
-        if (!any) out.add(Component.literal("[Zenkai] Estructura desconocida: usa otherworld, kaiosama, htc o all"));
+        if (!any) out.add(Component.translatable("command.zenkai.struct.unknown"));
         return out;
     }
 
     /** Descarta los NPC de estructura (ZenkaiDefaultNPC) cargados dentro de la caja de la estructura. */
     private static int discardStructureNpcs(ServerLevel level, StaticSpec s) {
+        BoundingBox box = structureBox(level, s);
+        if (box == null) return 0;
+        var npcs = level.getEntitiesOfClass(com.hmc.zenkai.content.entity.ZenkaiDefaultNPC.class, AABB.of(box));
+        npcs.forEach(net.minecraft.world.entity.Entity::discard);
+        return npcs.size();
+    }
+
+    /**
+     * Caja que ocupa la estructura entera (unión de las plantillas de sus segmentos en base + offset), o null si no se
+     * encontró ninguna plantilla. La comparten el descarte de NPC de {@code restore force} y la reposición automática de
+     * chunks regenerados ({@link FixedStructureRepair}, P8.5).
+     */
+    static @org.jetbrains.annotations.Nullable BoundingBox structureBox(ServerLevel level, StaticSpec s) {
         var mgr = level.getStructureManager();
-        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
+        BoundingBox box = null;
         for (Segment seg : s.segments()) {
             var tpl = mgr.get(seg.nbt());
             if (tpl.isEmpty()) continue;
             BlockPos p = s.base().offset(seg.offset());
             var size = tpl.get().getSize();
-            minX = Math.min(minX, p.getX()); minY = Math.min(minY, p.getY()); minZ = Math.min(minZ, p.getZ());
-            maxX = Math.max(maxX, p.getX() + size.getX()); maxY = Math.max(maxY, p.getY() + size.getY()); maxZ = Math.max(maxZ, p.getZ() + size.getZ());
+            BoundingBox b = BoundingBox.fromCorners(p, p.offset(Math.max(0, size.getX() - 1),
+                    Math.max(0, size.getY() - 1), Math.max(0, size.getZ() - 1)));
+            box = box == null ? b : BoundingBox.encapsulatingBoxes(List.of(box, b)).orElse(box);
         }
-        if (minX == Double.MAX_VALUE) return 0;
-        var npcs = level.getEntitiesOfClass(com.hmc.zenkai.content.entity.ZenkaiDefaultNPC.class, new AABB(minX, minY, minZ, maxX, maxY, maxZ));
-        npcs.forEach(net.minecraft.world.entity.Entity::discard);
-        return npcs.size();
+        return box;
     }
 
     /** Colocación forzada (para pruebas de offsets): ignora el flag de "ya colocada" e ilumina el aire. */

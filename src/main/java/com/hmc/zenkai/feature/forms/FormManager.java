@@ -25,6 +25,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga las transformaciones desde datapack y las sincroniza al cliente (login y /reload).
@@ -38,6 +40,10 @@ public final class FormManager {
     private FormManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-Forms");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_forms";
     private static final String FOLDER = "zenkai_forms";
     /**
      * Formas baneadas (data/zenkai/banned_forms.json): no se cargan. Sirve para tener definida una
@@ -72,7 +78,7 @@ public final class FormManager {
             try {
                 out.add(Race.valueOf(s));
             } catch (IllegalArgumentException e) {
-                LOGGER.warn("[Zenkai] Raza desconocida en una forma: {}", s);
+                DataLoadReport.warn(LOGGER, SRC, null, Component.translatable("datareport.zenkai.unknown_race", s));
             }
         }
         return out;
@@ -95,7 +101,7 @@ public final class FormManager {
                 }
             }
         } catch (Exception ex) {
-            LOGGER.error("[Zenkai] No se pudo leer banned_forms.json (se ignora): {}", ex.toString());
+            DataLoadReport.fail(LOGGER, SRC, BANNED_FILE, res.get().sourcePackId(), ex);
         }
         return out;
     }
@@ -155,6 +161,7 @@ public final class FormManager {
         @Override
         protected @NotNull Map<ResourceLocation, FormDef> prepare(@NotNull ResourceManager rm,
                                                                   @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<ResourceLocation, FormDef> out = new LinkedHashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
             java.util.Set<ResourceLocation> banned = readBanned(rm);
@@ -171,6 +178,7 @@ public final class FormManager {
                 String category = slash >= 0 ? rel.substring(0, slash) : "";
                 String name = slash >= 0 ? rel.substring(slash + 1) : rel;
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(file.getNamespace(), name);
+                DataLoadReport.at(file);
 
                 if (FormIds.BASE.equals(id)) {
                     LOGGER.warn("[Zenkai] 'base' no se define en datapack (es el estado neutro): ignorada.");
@@ -229,7 +237,7 @@ public final class FormManager {
                             longScenePose(o),
                             GsonHelper.getAsString(o, "transform_face", "").trim()));
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer la forma en {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             // Banear una forma banea también cuanto cuelga de ella (su parent ya no existe):
@@ -256,8 +264,7 @@ public final class FormManager {
             // Un parent que no existe rompería la cadena en silencio: mejor avisar.
             for (FormDef d : defs.values()) {
                 if (d.parent() != null && !defs.containsKey(d.parent())) {
-                    LOGGER.error("[Zenkai] La forma '{}' apunta a un parent inexistente: {}",
-                            d.id(), d.parent());
+                    DataLoadReport.error(LOGGER, SRC, null, Component.translatable("datareport.zenkai.missing_parent", d.id().toString(), d.parent().toString()));
                 }
             }
             FormDef.replaceAll(defs);

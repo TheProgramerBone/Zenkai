@@ -149,12 +149,10 @@ public class ModCommands {
                                         .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetStats))))
                         // Borra el personaje entero: pide confirmación en dos pasos (P8.2, ConfirmCommands).
                         .then(Commands.literal("full")
-                                .executes(ctx -> ConfirmCommands.request(ctx, Component.literal("Borrar el personaje de "
-                                                + ctx.getSource().getTextName() + " (raza, stats, TP y apariencia)"),
+                                .executes(ctx -> ConfirmCommands.request(ctx, Component.translatable("command.zenkai.reset.full.confirm_self", ctx.getSource().getTextName()),
                                         () -> PlayerCommands.resetFull(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("player", EntityArgument.players())
-                                        .executes(ctx -> ConfirmCommands.request(ctx, Component.literal(
-                                                        "Borrar el personaje de " + targets(ctx).size() + " jugador(es) (raza, stats, TP y apariencia)"),
+                                        .executes(ctx -> ConfirmCommands.request(ctx, Component.translatable("command.zenkai.reset.full.confirm_many", targets(ctx).size()),
                                                 () -> forEach(ctx, targets(ctx), PlayerCommands::resetFull)))))
                         .then(Commands.literal("training_fatigue")
                                 .executes(ctx -> PlayerCommands.resetTrainingFatigue(ctx, ctx.getSource().getPlayerOrException()))
@@ -178,11 +176,10 @@ public class ModCommands {
                 // Uso: /zenkai pets clear [objetivos]
                 .then(Commands.literal("pets")
                         .then(Commands.literal("clear")
-                                .executes(ctx -> ConfirmCommands.request(ctx, Component.literal("Borrar el historial de mascotas muertas"),
+                                .executes(ctx -> ConfirmCommands.request(ctx, Component.translatable("command.zenkai.pets.clear.confirm_self"),
                                         () -> PlayerCommands.clearPets(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("player", EntityArgument.players())
-                                        .executes(ctx -> ConfirmCommands.request(ctx, Component.literal(
-                                                        "Borrar el historial de mascotas muertas de " + targets(ctx).size() + " jugador(es)"),
+                                        .executes(ctx -> ConfirmCommands.request(ctx, Component.translatable("command.zenkai.pets.clear.confirm_many", targets(ctx).size()),
                                                 () -> forEach(ctx, targets(ctx), PlayerCommands::clearPets))))))
 
                 // ── /zenkai rage chronicle clear [objetivos] ──────────────────────
@@ -223,8 +220,7 @@ public class ModCommands {
                                         })
                                         // «force» pisa lo construido encima: confirmación en dos pasos (P8.2).
                                         .then(Commands.literal("force")
-                                                .executes(ctx -> ConfirmCommands.request(ctx, Component.literal("Recolocar ENTERA la estructura «"
-                                                                + StringArgumentType.getString(ctx, "which") + "» pisando lo que haya"),
+                                                .executes(ctx -> ConfirmCommands.request(ctx, Component.translatable("command.zenkai.struct.restore.confirm", StringArgumentType.getString(ctx, "which")),
                                                         () -> {
                                                             var lines = com.hmc.zenkai.worldgen.ZenkaiStructurePlacement.restore(ctx.getSource().getServer(),
                                                                     StringArgumentType.getString(ctx, "which"), true);
@@ -240,8 +236,7 @@ public class ModCommands {
                                                     String which = StringArgumentType.getString(ctx, "which");
                                                     boolean ok = com.hmc.zenkai.worldgen.ZenkaiStructurePlacement.forcePlace(lvl, which, pos);
                                                     ProtectedZones.invalidateAll();
-                                                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
-                                                            ok ? "[Zenkai] Colocado " + which : "[Zenkai] Falló (revisa NBT/offsets)"), true);
+                                                    ctx.getSource().sendSuccess(() -> ok ? Component.translatable("command.zenkai.struct.place.ok", which) : Component.translatable("command.zenkai.struct.place.fail"), true);
                                                     return ok ? 1 : 0;
                                                 })))))
 
@@ -249,7 +244,7 @@ public class ModCommands {
                         .executes(ctx -> {
                             var src = ctx.getSource();
                             var zones = com.hmc.zenkai.worldgen.NoHostileSpawnZones.getZones();
-                            if (zones.isEmpty()) { src.sendSuccess(() -> Component.literal("[Zenkai] No hay estructuras registradas."), false); return 0; }
+                            if (zones.isEmpty()) { src.sendSuccess(() -> Component.translatable("command.zenkai.struct.locate.none"), false); return 0; }
                             for (var z : zones) {
                                 var c = z.box().getCenter();
                                 src.sendSuccess(() -> Component.translatable(z.protector())
@@ -379,16 +374,18 @@ public class ModCommands {
                 // Elimina todos los cuerpos de jugador (solo cuerpos). Con "spill" sueltan sus objetos al suelo.
                 .then(Commands.literal("body")
                         .then(Commands.literal("killall")
-                                .executes(c -> ConfirmCommands.request(c, Component.literal("Eliminar TODOS los cuerpos de jugador (y lo que llevan)"),
+                                .executes(c -> ConfirmCommands.request(c, Component.translatable("command.zenkai.body.killall.confirm"),
                                         () -> DebugCommands.bodyKillAll(c, false)))
                                 .then(Commands.literal("spill").executes(c -> ConfirmCommands.request(c,
-                                        Component.literal("Eliminar TODOS los cuerpos de jugador (sueltan sus objetos)"),
+                                        Component.translatable("command.zenkai.body.killall.confirm_spill"),
                                         () -> DebugCommands.bodyKillAll(c, true))))))
                 // /zenkai confirm [clave]: segundo paso de los comandos que borran (P8.2).
                 .then(ConfirmCommands.node())
                 .then(Commands.literal("debug")
                         // /zenkai debug dump <jugador> [alcance]: estado del jugador a zenkai_debug/<jugador>.log (P8.1).
                         .then(DebugDump.node())
+                        // /zenkai debug datareport: errores y avisos de la última carga de datapacks (P8.3).
+                        .then(com.hmc.zenkai.feature.datareport.DataReportEvents.node())
                         // /zenkai debug rage fire|down|reset|status|pet: pruebas de Rage Forms en un solo jugador.
                         .then(com.hmc.zenkai.registry.commands.RageDebugCommands.node())
                         // /zenkai debug fluid [ticks]: lo que el servidor sabe del jugador dentro de un fluido (atasco en fosos de agua curativa).
@@ -416,7 +413,7 @@ public class ModCommands {
                                 .then(Commands.literal("ritual")
                                         .executes(com.hmc.zenkai.feature.skilltree.SkillTreeDebug::ritual))
                                 .then(Commands.literal("reset")
-                                        .executes(c -> ConfirmCommands.request(c, Component.literal("Vaciar tu árbol de transformaciones"),
+                                        .executes(c -> ConfirmCommands.request(c, Component.translatable("command.zenkai.tree.reset.confirm"),
                                                 () -> com.hmc.zenkai.feature.skilltree.SkillTreeDebug.reset(c)))))
                         // Todas las ramas "set a flag" de abajo (divine/legendary/immortal/
                         // majin) aceptan ahora un <player> opcional, MISMO patrón que el resto de
@@ -609,8 +606,7 @@ public class ModCommands {
         }
         if (targets.size() > 1) {
             final int n = ok, total = targets.size();
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[Zenkai] " + n + "/" + total + " jugador(es) afectados"), true);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.players_affected", n, total), true);
         }
         return ok;
     }

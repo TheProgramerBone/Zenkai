@@ -20,6 +20,8 @@ import java.io.BufferedReader;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga el catálogo de peinados desde datapack y lo sincroniza al cliente (login y /reload).
@@ -35,6 +37,10 @@ public final class HairCatalogManager {
     private HairCatalogManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-HairCatalog");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_hair_styles";
     private static final String FOLDER = "zenkai_hair_styles";
     private static final String PACKS = "zenkai_hair_packs";
 
@@ -62,6 +68,7 @@ public final class HairCatalogManager {
         @Override
         protected @NotNull Loaded prepare(@NotNull ResourceManager rm,
                                                                        @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<ResourceLocation, HairStyleDef> out = new LinkedHashMap<>();
             Map<ResourceLocation, HairFolderDef> folders = new LinkedHashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
@@ -73,9 +80,9 @@ public final class HairCatalogManager {
                 try (BufferedReader reader = entry.getValue().openAsReader()) {
                     JsonObject o = JsonParser.parseReader(reader).getAsJsonObject();
                     out.put(id, HairStyleDef.parse(id, o,
-                            msg -> LOGGER.warn("[Zenkai] Peinado {}: {}", file, msg)));
+                            msg -> DataLoadReport.warn(LOGGER, SRC, file, msg)));
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer el peinado {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             readPacks(rm, out, folders);
@@ -97,15 +104,15 @@ public final class HairCatalogManager {
                 try (BufferedReader reader = entry.getValue().openAsReader()) {
                     JsonObject o = JsonParser.parseReader(reader).getAsJsonObject();
                     HairPacks.Parsed parsed = HairPacks.parse(packId, o,
-                            msg -> LOGGER.warn("[Zenkai] Pack de peinados {}: {}", file, msg));
+                            msg -> DataLoadReport.warn(LOGGER, SRC, file, msg));
                     folders.put(packId, parsed.folder());
                     for (HairStyleDef d : parsed.styles()) {
                         if (out.putIfAbsent(d.id(), d) != null) {
-                            LOGGER.warn("[Zenkai] Pack de peinados {}: el id {} ya existe, se ignora", file, d.id());
+                            DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.duplicate", d.id().toString(), file.toString()));
                         }
                     }
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer el pack de peinados {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
         }
@@ -117,8 +124,7 @@ public final class HairCatalogManager {
             for (HairStyleDef d : styles.values()) {
                 for (var e : d.formOverrides().entrySet()) {
                     if (!styles.containsKey(e.getValue())) {
-                        LOGGER.error("[Zenkai] El peinado '{}' manda a '{}' en la forma {}, que no existe",
-                                d.id(), e.getValue(), e.getKey());
+                        DataLoadReport.error(LOGGER, SRC, null, Component.translatable("datareport.zenkai.hair_missing_target", d.id().toString(), e.getValue().toString(), e.getKey().toString()));
                     }
                 }
             }

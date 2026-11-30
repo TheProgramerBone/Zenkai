@@ -95,16 +95,15 @@ public final class ConfirmCommands {
         }
         Pending p = STORE.put(issuerKey(src), what, action, Util.getMillis());
         String cmd = "/zenkai confirm " + p.token();
-        Component button = Component.literal("[Confirmar]").withStyle(s -> s
+        Component button = Component.translatable("command.zenkai.confirm.button").withStyle(s -> s
                 .withColor(ChatFormatting.RED).withBold(true)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, cmd))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(cmd))));
         src.sendSuccess(() -> Component.literal("[Zenkai] ").withStyle(ChatFormatting.GOLD)
                 .append(what.copy().withStyle(ChatFormatting.YELLOW))
-                .append(Component.literal(" no se puede deshacer. ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(" ")).append(Component.translatable("command.zenkai.confirm.irreversible").withStyle(ChatFormatting.GRAY)).append(" ")
                 .append(button)
-                .append(Component.literal(" (caduca en " + TTL_MS / 1000 + " s; desde la consola: «zenkai confirm "
-                        + p.token() + "»)").withStyle(ChatFormatting.DARK_GRAY)), false);
+                .append(" ").append(Component.translatable("command.zenkai.confirm.expires", TTL_MS / 1000, p.token()).withStyle(ChatFormatting.DARK_GRAY)), false);
         return 0;
     }
 
@@ -120,10 +119,9 @@ public final class ConfirmCommands {
         Pending[] out = new Pending[1];
         Outcome o = STORE.take(issuerKey(ctx.getSource()), token, Util.getMillis(), out);
         switch (o) {
-            case NONE -> ctx.getSource().sendFailure(Component.literal("[Zenkai] No tienes nada pendiente de confirmar."));
-            case EXPIRED -> ctx.getSource().sendFailure(Component.literal("[Zenkai] La petición caducó: vuelve a lanzar el comando."));
-            case WRONG_TOKEN -> ctx.getSource().sendFailure(Component.literal(
-                    "[Zenkai] Esa clave no es la de tu última petición (se pidió otra cosa después)."));
+            case NONE -> ctx.getSource().sendFailure(Component.translatable("command.zenkai.confirm.none"));
+            case EXPIRED -> ctx.getSource().sendFailure(Component.translatable("command.zenkai.confirm.expired"));
+            case WRONG_TOKEN -> ctx.getSource().sendFailure(Component.translatable("command.zenkai.confirm.wrong_token"));
             case OK -> { return out[0].action().run(); }
         }
         return 0;

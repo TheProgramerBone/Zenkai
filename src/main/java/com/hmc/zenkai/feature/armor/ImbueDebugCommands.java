@@ -53,12 +53,12 @@ public final class ImbueDebugCommands {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();
         ZenkaiAttributes attr = parse(StringArgumentType.getString(ctx, "attribute"));
         if (attr == null) {
-            ctx.getSource().sendFailure(Component.literal("Atributo no imbuible. Usa str, con, dex, wil o spi."));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.imbue.bad_attribute"));
             return 0;
         }
         ItemStack stack = sp.getMainHandItem();
         if (stack.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("Necesitas una pieza en la mano principal."));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.imbue.need_item"));
             return 0;
         }
         int amount = IntegerArgumentType.getInteger(ctx, "amount");
@@ -69,9 +69,7 @@ public final class ImbueDebugCommands {
         store(stack, after);
         if (ArmorAttributeBonus.refresh(sp)) PlayerLifeCycle.sync(sp);
         int now = after.get(attr);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "%s: %d -> %d en la pieza. La máquina habría cobrado %,d FE (punto siguiente: %.0f FE).",
-                attr.name(), cur, now, cost, ImbueCost.pointCost(now))), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.imbue.added", attr.name(), cur, now, com.hmc.zenkai.util.ZenkaiNumbers.exact(cost), com.hmc.zenkai.util.ZenkaiNumbers.exact(Math.round(ImbueCost.pointCost(now)))), false);
         return 1;
     }
 
@@ -80,7 +78,7 @@ public final class ImbueDebugCommands {
         ItemStack stack = sp.getMainHandItem();
         stack.remove(ModDataComponents.IMBUED.get());
         if (ArmorAttributeBonus.refresh(sp)) PlayerLifeCycle.sync(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal("Atributos imbuidos borrados de la pieza."), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.imbue.cleared"), false);
         return 1;
     }
 

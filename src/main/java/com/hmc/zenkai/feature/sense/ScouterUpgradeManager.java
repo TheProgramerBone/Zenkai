@@ -19,6 +19,8 @@ import org.slf4j.LoggerFactory;
 
 import java.io.BufferedReader;
 import java.util.*;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga desde datapack los COSTES del scouter y los sincroniza al cliente, igual que
@@ -54,6 +56,10 @@ public final class ScouterUpgradeManager {
     private ScouterUpgradeManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-ScouterUpgrades");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_scouter_upgrades";
     private static final String FOLDER = "zenkai_scouter_upgrades";
     private static final String REPAIR_FILE = "zenkai_scouter_repair.json";
     private static final String TINT_FILE = "zenkai_scouter_tint.json";
@@ -83,6 +89,7 @@ public final class ScouterUpgradeManager {
         @Override
         protected @NotNull Loaded prepare(@NotNull ResourceManager rm,
                                           @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             return new Loaded(prepareUpgrades(rm), prepareRepair(rm), prepareTint(rm));
         }
 
@@ -101,8 +108,7 @@ public final class ScouterUpgradeManager {
                         GsonHelper.getAsInt(o, "max_materials", 4),
                         GsonHelper.getAsFloat(o, "material_scale", 1.0f));
             } catch (Exception ex) {
-                LOGGER.error("[Zenkai] No se pudo leer {}: {}. Coste de tinte por defecto.",
-                        file, ex.toString());
+                DataLoadReport.fail(LOGGER, SRC, file, ex);
                 return ScouterTintCost.DEFAULT;
             }
         }
@@ -120,7 +126,7 @@ public final class ScouterUpgradeManager {
 
                 ScouterUpgrade upgrade = ScouterUpgrade.byId(id);
                 if (upgrade == null) {
-                    LOGGER.warn("[Zenkai] {} no corresponde a ninguna mejora de scouter conocida; ignorado.", file);
+                    DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.scouter_unknown"));
                     continue;
                 }
 
@@ -136,13 +142,12 @@ public final class ScouterUpgradeManager {
                     }
 
                     if (levels.size() < upgrade.maxLevel()) {
-                        LOGGER.warn("[Zenkai] '{}' define {} nivel(es) pero la mejora tiene {}: el resto sale gratis.",
-                                id, levels.size(), upgrade.maxLevel());
+                        DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.scouter_levels", levels.size(), upgrade.maxLevel()));
                     }
                     out.put(upgrade, List.copyOf(levels));
 
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer la mejora de scouter en {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             return out;
@@ -168,8 +173,7 @@ public final class ScouterUpgradeManager {
                         GsonHelper.getAsInt(o, "energy", 0),
                         GsonHelper.getAsInt(o, "anvil_levels", 0));
             } catch (Exception ex) {
-                LOGGER.error("[Zenkai] No se pudo leer {}: {}. Se usa el coste por defecto.",
-                        file, ex.toString());
+                DataLoadReport.fail(LOGGER, SRC, file, ex);
                 return ScouterRepairCost.DEFAULT;
             }
         }

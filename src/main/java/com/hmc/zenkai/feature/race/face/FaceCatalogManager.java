@@ -20,6 +20,8 @@ import java.io.BufferedReader;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga el catálogo de rasgos faciales desde datapack y lo sincroniza al cliente (login y
@@ -44,6 +46,10 @@ public final class FaceCatalogManager {
     private FaceCatalogManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-FaceCatalog");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_face_parts";
     private static final String FOLDER = "zenkai_face_parts";
 
     @SubscribeEvent
@@ -66,6 +72,7 @@ public final class FaceCatalogManager {
         @Override
         protected @NotNull Map<ResourceLocation, FacePartDef> prepare(@NotNull ResourceManager rm,
                                                                       @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<ResourceLocation, FacePartDef> out = new LinkedHashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
 
@@ -76,7 +83,7 @@ public final class FaceCatalogManager {
                 int slash = rel.indexOf('/');
                 FaceCategory category = slash > 0 ? FaceCategory.byKey(rel.substring(0, slash)) : null;
                 if (category == null) {
-                    LOGGER.warn("[Zenkai] Rasgo facial fuera de una categoría conocida, ignorado: {}", file);
+                    DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.outside_category"));
                     continue;
                 }
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(file.getNamespace(), rel);
@@ -84,9 +91,9 @@ public final class FaceCatalogManager {
                 try (BufferedReader reader = entry.getValue().openAsReader()) {
                     JsonObject o = JsonParser.parseReader(reader).getAsJsonObject();
                     out.put(id, FacePartDef.parse(id, category, o,
-                            msg -> LOGGER.warn("[Zenkai] Rasgo facial {}: {}", file, msg)));
+                            msg -> DataLoadReport.warn(LOGGER, SRC, file, msg)));
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer el rasgo facial {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             return out;

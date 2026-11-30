@@ -36,7 +36,7 @@ public final class SkillCommands {
                                  String id, int requested) {
         SkillDef def = SkillDef.get(id);
         if (def == null) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] Unknown skill: " + id));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.skill.unknown", id));
             return 0;
         }
         var att = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
@@ -44,8 +44,7 @@ public final class SkillCommands {
         // Mismo techo que SkillBuyPacket y giveAll (FormDrivenSkills: las skills exclusivas de una raza).
         int max = FormDrivenSkills.maxLevel(def, sp);
         if (max <= 0) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] '" + id
-                    + "' no está disponible para la raza de " + sp.getGameProfile().getName()));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.skill.not_for_race", id, sp.getGameProfile().getName()));
             return 0;
         }
 
@@ -53,9 +52,7 @@ public final class SkillCommands {
         int target = Math.min(requested < 0 ? cur + 1 : requested, max);
 
         if (target <= cur) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] "
-                    + sp.getGameProfile().getName() + " ya está en lvl " + cur + " de " + id
-                    + " (máx " + max + ")"));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.skill.already", sp.getGameProfile().getName(), cur, id, max));
             return 0;
         }
 
@@ -67,9 +64,7 @@ public final class SkillCommands {
 
         final int t = target;
         final boolean capped = requested > max;
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] Skill '" + id + "' lvl " + t + " → " + sp.getGameProfile().getName()
-                        + (capped ? " (recortado desde " + requested + ")" : "")), true);
+        ctx.getSource().sendSuccess(() -> (capped ? Component.translatable("command.zenkai.skill.given_capped", id, t, sp.getGameProfile().getName(), requested) : Component.translatable("command.zenkai.skill.given", id, t, sp.getGameProfile().getName())), true);
         return 1;
     }
 
@@ -77,13 +72,11 @@ public final class SkillCommands {
     public static int skillRevoke(CommandContext<CommandSourceStack> ctx, ServerPlayer sp, String id) {
         var att = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
         if (!att.skills().revoke(id)) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] "
-                    + sp.getGameProfile().getName() + " doesn't have: " + id));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.skill.not_owned", sp.getGameProfile().getName(), id));
             return 0;
         }
         PlayerLifeCycle.sync(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] Skill '" + id + "' revoked ← " + sp.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.skill.revoked", id, sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -97,8 +90,7 @@ public final class SkillCommands {
      */
     public static int skillGiveAll(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
         if (SkillDef.all().isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[Zenkai] No skills loaded (¿datapack sin cargar? prueba /reload)"));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.skill.none_loaded_hint"));
             return 0;
         }
         var att = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
@@ -112,9 +104,7 @@ public final class SkillCommands {
         }
         PlayerLifeCycle.sync(sp);
         final int g = granted, c = capped;
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] " + g + " skill(s) maxed → " + sp.getGameProfile().getName()
-                        + (c > 0 ? " (" + c + " N/A para su raza)" : "")), true);
+        ctx.getSource().sendSuccess(() -> (c > 0 ? Component.translatable("command.zenkai.skill.maxed_na", g, sp.getGameProfile().getName(), c) : Component.translatable("command.zenkai.skill.maxed", g, sp.getGameProfile().getName())), true);
         return 1;
     }
 
@@ -145,7 +135,7 @@ public final class SkillCommands {
 
     /** Qué le falta a una forma, aparte de poseer su nodo, para poder usarse (texto corto) o "" si nada. */
     private static String extraNeed(PlayerStatsAttachment att, com.hmc.zenkai.feature.forms.FormDef d) {
-        if (com.hmc.zenkai.feature.forms.LegendaryForms.ownerOf(d.id()) != null && !att.isLegendary()) return "requiere estado Legendario";
+        if (com.hmc.zenkai.feature.forms.LegendaryForms.ownerOf(d.id()) != null && !att.isLegendary()) return "legendary";
         return "";
     }
 
@@ -195,12 +185,11 @@ public final class SkillCommands {
     public static int formsList(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen() || att.getRace() == null) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] " + sp.getGameProfile().getName() + " no ha elegido raza."));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.no_race", sp.getGameProfile().getName()));
             return 0;
         }
         var forms = grantableForms(att.getRace());
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] Transformaciones de " + sp.getGameProfile().getName() + " ("
-                + att.getRace().name() + "): ✔ ya disponible · ○ se puede desbloquear · ⚠ se puede, pero falta algo")
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.forms.list.header", sp.getGameProfile().getName(), att.getRace().name())
                 .withStyle(ChatFormatting.GOLD), false);
         int pending = 0;
         for (var d : forms) {
@@ -209,12 +198,11 @@ public final class SkillCommands {
             if (!have) pending++;
             ChatFormatting color = have ? ChatFormatting.GREEN : need.isEmpty() ? ChatFormatting.YELLOW : ChatFormatting.RED;
             String mark = have ? "✔ " : need.isEmpty() ? "○ " : "⚠ ";
-            String text = mark + d.id() + (need.isEmpty() ? "" : "  (" + need + ")");
-            ctx.getSource().sendSuccess(() -> Component.literal("  ").append(Component.literal(text).withStyle(color)), false);
+            Component text = Component.literal(mark + d.id()).append(need.isEmpty() ? Component.empty() : Component.literal("  (").append(Component.translatable("command.zenkai.forms.need_legendary")).append(")"));
+            ctx.getSource().sendSuccess(() -> Component.literal("  ").append(text.copy().withStyle(color)), false);
         }
         final int pend = pending;
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] " + pend + " pendiente(s). Una concreta: /zenkai skill unlockforms give "
-                + sp.getGameProfile().getName() + " <forma>; todas: /zenkai skill unlockforms all").withStyle(ChatFormatting.GRAY), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.forms.list.footer", pend, sp.getGameProfile().getName()).withStyle(ChatFormatting.GRAY), false);
         return forms.size();
     }
 
@@ -222,13 +210,12 @@ public final class SkillCommands {
     public static int formsGive(CommandContext<CommandSourceStack> ctx, ServerPlayer sp, ResourceLocation form) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen() || att.getRace() == null) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] " + sp.getGameProfile().getName() + " no ha elegido raza."));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.no_race", sp.getGameProfile().getName()));
             return 0;
         }
         var d = com.hmc.zenkai.feature.forms.FormDef.get(form);
         if (d == null || !grantableForms(att.getRace()).contains(d)) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] '" + form + "' no es una transformación concedible de "
-                    + att.getRace().name() + ". Mira la lista con /zenkai skill unlockforms"));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.forms.not_grantable", form.toString(), att.getRace().name()));
             return 0;
         }
         java.util.List<String> granted = new java.util.ArrayList<>();
@@ -236,9 +223,8 @@ public final class SkillCommands {
         PlayerLifeCycle.sync(sp);
         boolean usable = com.hmc.zenkai.feature.skilltree.FormAccess.unlocked(sp, d.id());
         String need = usable ? "" : extraNeed(att, d);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] " + sp.getGameProfile().getName() + ": "
-                + (granted.isEmpty() ? "ya la tenía (" + d.id() + ")" : "concedidas " + granted)
-                + (usable ? " → desbloqueada." : " → concedida, pero todavía no se puede usar" + (need.isEmpty() ? "." : ": " + need + "."))), true);
+        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] " + sp.getGameProfile().getName() + ": ").append(granted.isEmpty() ? Component.translatable("command.zenkai.forms.give.had", d.id().toString()) : Component.translatable("command.zenkai.forms.give.granted", String.valueOf(granted)))
+                .append(" ").append(usable ? Component.translatable("command.zenkai.forms.give.usable") : need.isEmpty() ? Component.translatable("command.zenkai.forms.give.not_usable") : Component.translatable("command.zenkai.forms.give.not_usable_legendary")), true);
         return 1;
     }
 
@@ -249,7 +235,7 @@ public final class SkillCommands {
     public static int formsUnlockAll(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen() || att.getRace() == null) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] " + sp.getGameProfile().getName() + " no ha elegido raza."));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.no_race", sp.getGameProfile().getName()));
             return 0;
         }
         java.util.List<String> granted = new java.util.ArrayList<>();
@@ -257,8 +243,7 @@ public final class SkillCommands {
         PlayerLifeCycle.sync(sp);
         long skipped = grantableForms(att.getRace()).stream()
                 .filter(d -> !com.hmc.zenkai.feature.skilltree.FormAccess.unlocked(sp, d.id())).count();
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] Transformaciones para " + sp.getGameProfile().getName() + ": "
-                + granted.size() + " concedida(s)" + (skipped > 0 ? ", " + skipped + " sin poder usarse aún (estado Legendario): ver /zenkai skill unlockforms" : ".")), true);
+        ctx.getSource().sendSuccess(() -> (skipped > 0 ? Component.translatable("command.zenkai.forms.all.skipped", sp.getGameProfile().getName(), granted.size(), skipped) : Component.translatable("command.zenkai.forms.all.done", sp.getGameProfile().getName(), granted.size())), true);
         return 1;
     }
 
@@ -266,18 +251,17 @@ public final class SkillCommands {
     public static int skillList(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
         var all = SkillDef.all();
         if (all.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] No skills loaded."));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.skill.none_loaded"));
             return 0;
         }
         var att = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                        "[Zenkai] " + all.size() + " skill(s) — " + sp.getGameProfile().getName())
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.skill.list.header", all.size(), sp.getGameProfile().getName())
                 .withStyle(ChatFormatting.GOLD), false);
         for (SkillDef def : all) {
             int max = FormDrivenSkills.maxLevel(def, sp);
             int lvl = att.skills().level(def.id());
             String extra = (def.hasMaster() ? " §8master:" + String.join(",", def.masters()) : "")
-                    + (def.purchasable() ? "" : " §8[no comprable]");
+                    + (def.purchasable() ? "" : " §8[-TP]");
             ctx.getSource().sendSuccess(() -> Component.literal(
                     String.format("§7- §f%s §7%d/%d §8· §7%d TP%s",
                             def.id(), lvl, max, def.tpCost(), extra)), false);
@@ -290,8 +274,7 @@ public final class SkillCommands {
         var t = PhysicalTechnique.byName(
                 name.toUpperCase(java.util.Locale.ROOT));
         if (t == null) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] Unknown: " + name
-                    + " (dash_punch|heavy_blow|barrage|kiai|rising_slash|cross_slash|piercing_thrust|spin_slash|sky_cleave|light_blade|dive|grab|evade)"));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.phys.unknown", name));
             return 0;
         }
         PlayerStatsAttachment.get(sp).techniques().unlock(t);
@@ -327,8 +310,7 @@ public final class SkillCommands {
         // syncForm y NO sync: la maestría vive en PLAYER_FORM. Con sync() el cliente seguiría
         // mostrando el valor viejo en la pantalla de stats.
         PlayerLifeCycle.syncForm(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] " + id + " mastery = " + value + "% → " + sp.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.mastery.set", id.toString(), value, sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -337,12 +319,10 @@ public final class SkillCommands {
         var form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         var view = form.masteryView();
         if (view.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[Zenkai] " + sp.getGameProfile().getName() + " no tiene maestría en nada."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.mastery.none", sp.getGameProfile().getName()), false);
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                        "[Zenkai] " + view.size() + " entrada(s) — " + sp.getGameProfile().getName())
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.mastery.list.header", view.size(), sp.getGameProfile().getName())
                 .withStyle(ChatFormatting.GOLD), false);
         view.entrySet().stream()
                 .sorted(java.util.Map.Entry.comparingByKey())

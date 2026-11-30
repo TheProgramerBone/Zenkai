@@ -35,7 +35,7 @@ public final class FaceLayerGameTests {
 
     private static FacePartDef parse(FaceCategory category, String json, List<String> warnings) {
         JsonObject o = JsonParser.parseString(json).getAsJsonObject();
-        return FacePartDef.parse(PART_ID, category, o, warnings::add);
+        return FacePartDef.parse(PART_ID, category, o, w -> warnings.add(w.getString()));
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")

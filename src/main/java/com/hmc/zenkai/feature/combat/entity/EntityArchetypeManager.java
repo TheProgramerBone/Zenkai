@@ -22,6 +22,8 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga los arquetipos de entidad desde datapack (data/&lt;ns&gt;/zenkai_archetypes/*.json,
@@ -35,6 +37,10 @@ public final class EntityArchetypeManager {
     private EntityArchetypeManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-EntityArchetypes");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_archetypes";
     private static final String FOLDER = "zenkai_archetypes";
     private static final String FALLBACK_NAME = "balanced";
 
@@ -66,6 +72,7 @@ public final class EntityArchetypeManager {
         @Override
         protected @NotNull Map<String, EntityArchetype> prepare(@NotNull ResourceManager rm,
                                                                  @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<String, EntityArchetype> out = new HashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
             for (var entry : found.entrySet()) {
@@ -77,9 +84,9 @@ public final class EntityArchetypeManager {
                 try (BufferedReader reader = resource.openAsReader()) {
                     JsonElement root = JsonParser.parseReader(reader);
                     EntityArchetype prev = out.put(name, parse(name, root.getAsJsonObject()));
-                    if (prev != null) LOGGER.warn("[Zenkai] Arquetipo duplicado '{}': gana {}", name, file);
+                    if (prev != null) DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.duplicate", name, file.toString()));
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer el arquetipo {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, resource.sourcePackId(), ex);
                 }
             }
             return out;

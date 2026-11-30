@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import net.minecraft.network.chat.Component;
 
 /**
  * Una opción de cuerpo elegible en la pestaña correspondiente de Body &amp; Colors (apéndice de cabeza del
@@ -59,9 +60,9 @@ public record BodyOptionDef(ResourceLocation id, String category, int sort, List
         return races.isEmpty() || (race != null && races.contains(race.name().toLowerCase(Locale.ROOT)));
     }
 
-    public static BodyOptionDef parse(ResourceLocation id, String category, JsonObject o, Consumer<String> warn) {
+    public static BodyOptionDef parse(ResourceLocation id, String category, JsonObject o, Consumer<Component> warn) {
         List<String> bones = strings(o, "bones", false);
-        if (!o.has("bones")) warn.accept("sin \"bones\" (usa [] si la opción no añade huesos)");
+        if (!o.has("bones")) warn.accept(Component.translatable("datareport.zenkai.no_bones"));
         return new BodyOptionDef(id, category, o.has("sort") ? o.get("sort").getAsInt() : 1000,
                 strings(o, "races", true), bones, o.has("default") && o.get("default").getAsBoolean(),
                 o.has("coming_soon") && o.get("coming_soon").getAsBoolean());

@@ -26,6 +26,8 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga los planos de stats de entidad desde datapack (data/&lt;ns&gt;/zenkai_entities/*.json)
@@ -38,6 +40,10 @@ public final class EntityStatsManager {
     private EntityStatsManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-EntityStats");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_entities";
     private static final String FOLDER = "zenkai_entities";
 
     /** entityType id -> definición. Inmutable tras cada recarga. */
@@ -94,6 +100,7 @@ public final class EntityStatsManager {
 
         @Override
         protected @NotNull Map<ResourceLocation, EntityStatDef> prepare(ResourceManager rm, @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<ResourceLocation, EntityStatDef> out = new HashMap<>();
             PENDING_AIR.clear();
             PENDING_COMBAT_FLYERS.clear();
@@ -102,12 +109,13 @@ public final class EntityStatsManager {
             for (var entry : found.entrySet()) {
                 ResourceLocation file = entry.getKey();
                 Resource resource = entry.getValue();
+                DataLoadReport.at(file);
                 try (BufferedReader reader = resource.openAsReader()) {
                     JsonElement root = JsonParser.parseReader(reader);
                     EntityStatDef def = parse(root.getAsJsonObject());
                     out.put(def.entity(), def);
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer stats de entidad en {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, resource.sourcePackId(), ex);
                 }
             }
             return out;
@@ -148,7 +156,7 @@ public final class EntityStatsManager {
                     try {
                         key = ZenkaiAttributes.fromString(e.getKey());
                     } catch (Exception ex) {
-                        LOGGER.warn("[Zenkai] Atributo desconocido '{}' en {}", e.getKey(), entity);
+                        DataLoadReport.warn(LOGGER, SRC, null, Component.translatable("datareport.zenkai.unknown_value", "overrides.attributes", e.getKey()));
                         continue;
                     }
                     attrOv.put(key, parseOverride(e.getValue().getAsString()));
@@ -247,7 +255,7 @@ public final class EntityStatsManager {
         String typeName = a.has("type") ? a.get("type").getAsString() : "";
         KiTechniqueType type = KiTechniqueType.byName(typeName.toUpperCase(java.util.Locale.ROOT));
         if (type == null) {
-            LOGGER.warn("[Zenkai] Tipo de ki '{}' desconocido en {}", typeName, entity);
+            DataLoadReport.warn(LOGGER, SRC, null, Component.translatable("datareport.zenkai.unknown_value", "ki_attacks", typeName));
             return null;
         }
         int size = a.has("size") ? a.get("size").getAsInt() : 1;
@@ -277,7 +285,7 @@ public final class EntityStatsManager {
         String typeName = a.has("type") ? a.get("type").getAsString() : "";
         PhysicalTechnique type = PhysicalTechnique.byName(typeName);
         if (type == null) {
-            LOGGER.warn("[Zenkai] Técnica física '{}' desconocida en {}", typeName, entity);
+            DataLoadReport.warn(LOGGER, SRC, null, Component.translatable("datareport.zenkai.unknown_value", "physical_attacks", typeName));
             return null;
         }
         NpcTier tier = parseTier(a, entity);

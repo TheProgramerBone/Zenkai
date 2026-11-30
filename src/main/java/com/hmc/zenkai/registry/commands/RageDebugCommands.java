@@ -92,7 +92,7 @@ public final class RageDebugCommands {
         try {
             online = playersByUuid(server);
         } catch (ReflectiveOperationException ex) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] No pude registrar al aliado de prueba: " + ex));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.rage.ally_failed", String.valueOf(ex)));
             return 0;
         }
         online.put(ally.getUUID(), ally);
@@ -157,23 +157,23 @@ public final class RageDebugCommands {
         int before = RageChronicle.get(sp).entries().size();
         // Sin causante (lava) NO cuenta; con un enemigo como causante sí. Va por el oyente real (LivingDeathEvent).
         wolf.die(env ? wolf.damageSources().lava() : wolf.damageSources().mobAttack(EntityType.ZOMBIE.create(sl)));
-        report(ctx, sp, before, env ? "pet (por lava: no debe contar)" : "pet (por un zombi: debe contar)");
+        report(ctx, sp, before, env ? "pet (lava)" : "pet (zombie)");
         return 1;
     }
 
     private static void report(CommandContext<CommandSourceStack> ctx, ServerPlayer me, int before, String name) {
         var list = RageChronicle.get(me).entries();
-        String msg = list.size() > before
-                ? "→ " + fmt(list.get(list.size() - 1))
-                : "→ el detector NO anotó nada (condición no cumplida o hecho repetido)";
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] " + name + " " + msg), false);
+        Component line = list.size() > before
+                ? Component.translatable("command.zenkai.rage.report.logged", name, fmt(list.get(list.size() - 1)))
+                : Component.translatable("command.zenkai.rage.report.nothing", name);
+        ctx.getSource().sendSuccess(() -> line, false);
     }
 
     private static int reset(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(ctx.getSource().getPlayerOrException());
         att.flags().setRageAllyEventTick(-1L);
         att.flags().setRageMinorEventTick(-1L);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] Enfriamientos de furia borrados (aliados y hechos menores)"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.rage.reset"), false);
         return 1;
     }
 
@@ -181,24 +181,24 @@ public final class RageDebugCommands {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         long now = sp.level().getGameTime();
-        String ally = left(now, att.flags().getRageAllyEventTick(), ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.get());
-        String minor = left(now, att.flags().getRageMinorEventTick(), ServerConfig.RAGE_MINOR_EVENT_COOLDOWN.get());
+        Component ally = left(now, att.flags().getRageAllyEventTick(), ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.get());
+        Component minor = left(now, att.flags().getRageMinorEventTick(), ServerConfig.RAGE_MINOR_EVENT_COOLDOWN.get());
         var list = RageChronicle.get(sp).entries();
-        String last = list.isEmpty() ? "(crónica vacía)" : fmt(list.get(list.size() - 1));
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] Enfriamiento de aliados: " + ally
-                + " | de hechos menores: " + minor + "\n  Último hecho: " + last), false);
+        Component last = list.isEmpty() ? Component.translatable("command.zenkai.rage.status.empty") : Component.literal(fmt(list.get(list.size() - 1)));
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.rage.status", ally, minor, last), false);
         return 1;
     }
 
-    private static String left(long now, long last, int cooldown) {
-        if (last < 0) return "libre";
+    private static Component left(long now, long last, int cooldown) {
+        if (last < 0) return Component.translatable("command.zenkai.rage.status.free");
         long rest = cooldown - (now - last);
-        return rest <= 0 ? "libre" : "faltan " + rest / 20 + " s";
+        return rest <= 0 ? Component.translatable("command.zenkai.rage.status.free")
+                : Component.translatable("command.zenkai.rage.status.left", rest / 20);
     }
 
     private static String fmt(RageChronicle.Entry e) {
         return e.trigger() + " → " + e.result() + (e.targetForm().isEmpty() ? "" : " " + e.targetForm()
-                + String.format(" (maestría %.1f→%.1f)", e.masteryBefore(), e.masteryAfter()))
+                + String.format(java.util.Locale.ROOT, " (%.1f→%.1f)", e.masteryBefore(), e.masteryAfter()))
                 + (e.ignoredByCooldown() ? " [ignorado por enfriamiento]" : "");
     }
 

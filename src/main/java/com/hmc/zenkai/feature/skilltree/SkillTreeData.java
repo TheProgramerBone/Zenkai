@@ -82,6 +82,15 @@ public record SkillTreeData(ResourceLocation node,
 
     /** Sustituye el registro entero desde el JSON crudo (servidor tras /reload, cliente al sync). */
     public static void replaceAllFromRaw(Map<ResourceLocation, String> raw) {
+        replaceAllFromRaw(raw, false);
+    }
+
+    /**
+     * {@code report} solo desde el servidor: en una partida local el cliente comparte el {@code DataLoadReport} estático
+     * y su re-parseo del sync duplicaría cada entrada.
+     */
+    public static void replaceAllFromRaw(Map<ResourceLocation, String> raw, boolean report) {
+        if (report) com.hmc.zenkai.feature.datareport.DataLoadReport.begin("zenkai_skill_tree/nodes");
         Map<ResourceLocation, SkillTreeData> out = new LinkedHashMap<>();
         Map<ResourceLocation, String> kept = new LinkedHashMap<>();
         raw.forEach((file, json) -> {
@@ -90,7 +99,8 @@ public record SkillTreeData(ResourceLocation node,
                 out.put(d.node(), d);
                 kept.put(file, json);
             } catch (Exception ex) {
-                LOGGER.error("[Zenkai] Nodo del árbol inválido en {}: {}", file, ex.toString());
+                if (report) com.hmc.zenkai.feature.datareport.DataLoadReport.fail(LOGGER, "zenkai_skill_tree/nodes", file, ex);
+                else LOGGER.error("[Zenkai] Nodo del árbol inválido en {}: {}", file, ex.toString());
             }
         });
         ALL = Collections.unmodifiableMap(out);

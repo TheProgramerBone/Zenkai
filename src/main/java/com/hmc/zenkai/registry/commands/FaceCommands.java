@@ -56,17 +56,16 @@ public final class FaceCommands {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         ResourceLocation id = id(raw);
         if (id == null) {
-            c.getSource().sendFailure(Component.literal("[Zenkai] id de marca inválido: " + raw));
+            c.getSource().sendFailure(Component.translatable("command.zenkai.face.mark.bad_id", raw));
             return 0;
         }
         PlayerVisualAttachment vis = sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
         if (!vis.addMarking(id)) {
-            c.getSource().sendFailure(Component.literal("[Zenkai] ya la tienes o llegaste al máximo de "
-                    + PlayerVisualAttachment.MAX_MARKINGS + " marcas"));
+            c.getSource().sendFailure(Component.translatable("command.zenkai.face.mark.full", PlayerVisualAttachment.MAX_MARKINGS));
             return 0;
         }
         PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);
-        c.getSource().sendSuccess(() -> Component.literal("[Zenkai] marca añadida: " + id), false);
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.face.mark.added", id.toString()), false);
         return 1;
     }
 
@@ -75,11 +74,11 @@ public final class FaceCommands {
         ResourceLocation id = id(raw);
         PlayerVisualAttachment vis = sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
         if (id == null || !vis.removeMarking(id)) {
-            c.getSource().sendFailure(Component.literal("[Zenkai] no tienes esa marca"));
+            c.getSource().sendFailure(Component.translatable("command.zenkai.face.mark.not_owned"));
             return 0;
         }
         PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);
-        c.getSource().sendSuccess(() -> Component.literal("[Zenkai] marca quitada: " + id), false);
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.face.mark.removed", id.toString()), false);
         return 1;
     }
 
@@ -87,15 +86,14 @@ public final class FaceCommands {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).clearMarkings();
         PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);
-        c.getSource().sendSuccess(() -> Component.literal("[Zenkai] marcas borradas"), false);
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.face.mark.cleared"), false);
         return 1;
     }
 
     private static int list(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         List<ResourceLocation> m = sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).getMarkings();
-        c.getSource().sendSuccess(() -> Component.literal("[Zenkai] tus marcas: " + (m.isEmpty() ? "(ninguna)" : m)
-                + " | disponibles: " + SHIPPED), false);
+        c.getSource().sendSuccess(() -> (m.isEmpty() ? Component.translatable("command.zenkai.face.mark.list_none", String.valueOf(SHIPPED)) : Component.translatable("command.zenkai.face.mark.list", String.valueOf(m), String.valueOf(SHIPPED))), false);
         return m.size();
     }
 }

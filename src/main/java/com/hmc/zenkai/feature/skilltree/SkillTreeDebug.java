@@ -42,19 +42,16 @@ public final class SkillTreeDebug {
             else if (owned && !usable) info.add(d.id().getPath());
         }
         final int n = checked;
-        ctx.getSource().sendSuccess(() -> Component.literal("[tree] raza " + race + ": " + n
-                + " formas por compra comprobadas, " + att.skillTree().all().size() + " nodos, versión "
-                + att.skillTree().version()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.tree.verify.header", String.valueOf(race), n, att.skillTree().all().size(), att.skillTree().version()), false);
         if (!errors.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[tree] ERROR usables sin nodo: " + errors)
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.tree.verify.errors", String.valueOf(errors))
                     .withStyle(ChatFormatting.RED), false);
         }
         if (!info.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[tree] poseídas pero aún no usables (condición pendiente): "
-                    + info).withStyle(ChatFormatting.GRAY), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.tree.verify.pending", String.valueOf(info)).withStyle(ChatFormatting.GRAY), false);
         }
         if (errors.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[tree] OK: cada forma usable por compra tiene su nodo")
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.tree.verify.ok")
                     .withStyle(ChatFormatting.GREEN), false);
         }
         return errors.isEmpty() ? 1 : 0;
@@ -63,7 +60,7 @@ public final class SkillTreeDebug {
     public static int nodes(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();
         var all = PlayerStatsAttachment.get(sp).skillTree().all();
-        ctx.getSource().sendSuccess(() -> Component.literal("[tree] nodos: " + all), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.tree.nodes", String.valueOf(all)), false);
         return all.size();
     }
 
@@ -80,14 +77,14 @@ public final class SkillTreeDebug {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         att.setGodKiAudience(!att.hasGodKiAudience());
         com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal("[tree] audiencia divina: " + att.hasGodKiAudience()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.tree.audience", String.valueOf(att.hasGodKiAudience())), false);
         return 1;
     }
 
     public static int trial(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();
         boolean ok = GodKi.startTrial(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal("[tree] prueba de God Ki: " + (ok ? "en marcha" : "no se pudo (¿ya hay una sombra?)")), false);
+        ctx.getSource().sendSuccess(() -> (ok ? Component.translatable("command.zenkai.tree.trial.started") : Component.translatable("command.zenkai.tree.trial.failed")), false);
         return ok ? 1 : 0;
     }
 
@@ -96,9 +93,7 @@ public final class SkillTreeDebug {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();
         int n = GodKi.debugSpawnRitualDummies(sp);
         boolean cand = GodKi.ritualCandidate(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal("[tree] ritual: " + n + " muñecos creados. "
-                + (cand ? "Mantén la carga de ki hasta que termine."
-                : "Aún NO eres candidato (cadena mortal/requisitos de la primera forma divina, o ya tienes God Ki).")), false);
+        ctx.getSource().sendSuccess(() -> (cand ? Component.translatable("command.zenkai.tree.ritual.dummies", n) : Component.translatable("command.zenkai.tree.ritual.dummies_not_candidate", n)), false);
         return n;
     }
 
@@ -106,15 +101,14 @@ public final class SkillTreeDebug {
     public static int ritual(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();
         boolean ok = GodKi.debugCompleteRitual(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal("[tree] ritual: " + (ok ? "completado"
-                : "no es candidato (ya tiene God Ki, le falta la cadena mortal o un requisito)")), false);
+        ctx.getSource().sendSuccess(() -> (ok ? Component.translatable("command.zenkai.tree.ritual.done") : Component.translatable("command.zenkai.tree.ritual.not_candidate")), false);
         return ok ? 1 : 0;
     }
 
     public static int reset(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();
         SkillTree.resetTree(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal("[tree] árbol reiniciado (sin reembolso)"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.tree.reset.done"), false);
         return 1;
     }
 }

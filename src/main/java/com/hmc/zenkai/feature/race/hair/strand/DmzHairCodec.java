@@ -401,57 +401,30 @@ public final class DmzHairCodec {
     // ── Base N y deflate ─────────────────────────────────────────────────────
 
     static byte[] fromBase(String digits, String alphabet) throws HairCodeException {
-        BigInteger radix = BigInteger.valueOf(alphabet.length());
-        BigInteger value = BigInteger.ZERO;
-        for (int i = 0; i < digits.length(); i++) {
-            int v = alphabet.indexOf(digits.charAt(i));
-            if (v < 0) throw new HairCodeException("bad_char", String.valueOf(digits.charAt(i)));
-            value = value.multiply(radix).add(BigInteger.valueOf(v));
+        try {
+            return com.hmc.zenkai.util.CompactCode.fromBase(digits, alphabet);
+        } catch (com.hmc.zenkai.util.CompactCode.Failure f) {
+            throw wrap(f);
         }
-        byte[] b = value.toByteArray();
-        // toByteArray añade un 0 de signo cuando el bit alto está puesto: no es parte de los datos.
-        if (b.length > 1 && b[0] == 0) {
-            byte[] t = new byte[b.length - 1];
-            System.arraycopy(b, 1, t, 0, t.length);
-            return t;
-        }
-        return b;
     }
 
     /** Bytes -> dígitos (inverso de fromBase). Público para los gametests. */
     public static String toBase(byte[] bytes, String alphabet) {
-        BigInteger value = new BigInteger(1, bytes);
-        if (value.signum() == 0) return String.valueOf(alphabet.charAt(0));
-        BigInteger radix = BigInteger.valueOf(alphabet.length());
-        StringBuilder sb = new StringBuilder();
-        while (value.signum() > 0) {
-            BigInteger[] qr = value.divideAndRemainder(radix);
-            sb.append(alphabet.charAt(qr[1].intValue()));
-            value = qr[0];
-        }
-        return sb.reverse().toString();
+        return com.hmc.zenkai.util.CompactCode.toBase(bytes, alphabet);
     }
 
     static byte[] inflate(byte[] data) throws HairCodeException {
-        Inflater inf = new Inflater(true);
         try {
-            inf.setInput(data);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            while (!inf.finished()) {
-                int n = inf.inflate(buf);
-                if (n == 0 && (inf.needsInput() || inf.needsDictionary())) {
-                    throw new HairCodeException("truncated");
-                }
-                out.write(buf, 0, n);
-                if (out.size() > MAX_INFLATED_BYTES) throw new HairCodeException("too_big");
-            }
-            return out.toByteArray();
-        } catch (DataFormatException e) {
-            throw new HairCodeException("corrupt").withCause(e);
-        } finally {
-            inf.end();
+            return com.hmc.zenkai.util.CompactCode.inflate(data, MAX_INFLATED_BYTES);
+        } catch (com.hmc.zenkai.util.CompactCode.Failure f) {
+            throw wrap(f);
         }
+    }
+
+    /** El fallo común ({@code CompactCode}, P8.4) con la misma clave y argumento que antes de extraerlo. */
+    private static HairCodeException wrap(com.hmc.zenkai.util.CompactCode.Failure f) {
+        HairCodeException e = f.detail == null ? new HairCodeException(f.reason) : new HairCodeException(f.reason, f.detail);
+        return f.getCause() != null ? e.withCause(f.getCause()) : e;
     }
 
     // ── Escritura (solo para generar códigos sintéticos propios en los gametests) ───
@@ -487,12 +460,6 @@ public final class DmzHairCodec {
     }
 
     static String stripWhitespace(String s) {
-        if (s == null) return "";
-        StringBuilder sb = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (!Character.isWhitespace(c)) sb.append(c);
-        }
-        return sb.toString();
+        return com.hmc.zenkai.util.CompactCode.stripWhitespace(s);
     }
 }

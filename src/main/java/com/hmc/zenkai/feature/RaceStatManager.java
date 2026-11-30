@@ -25,6 +25,8 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga los coeficientes de stat por raza desde datapack
@@ -72,6 +74,10 @@ public final class RaceStatManager {
     private RaceStatManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-RaceStats");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_race_stats";
     private static final String FOLDER = "zenkai_race_stats";
 
     @SubscribeEvent
@@ -99,6 +105,7 @@ public final class RaceStatManager {
         @Override
         protected @NotNull Loaded prepare(
                 @NotNull ResourceManager rm, @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<Race, Map<Style, double[]>> out = new EnumMap<>(Race.class);
             Map<Race, int[]> bases = new EnumMap<>(Race.class);
             Map<Race, Double> scales = new EnumMap<>(Race.class);
@@ -119,7 +126,7 @@ public final class RaceStatManager {
                 } catch (IllegalArgumentException ex) {
                     // Un archivo con nombre desconocido SÍ se ignora con aviso: es un datapack
                     // ajeno añadiendo una raza que este mod no tiene, no un dato corrupto.
-                    LOGGER.warn("[Zenkai] {} no corresponde a ninguna raza: ignorado.", file);
+                    DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.not_a_race"));
                     continue;
                 }
 
@@ -147,6 +154,8 @@ public final class RaceStatManager {
                             byStyle.put(style, readRow(o.getAsJsonObject(key), byStyle.get(style)));
                         }
                     } catch (Exception ex) {
+                        // Se apunta en el informe antes de abortar: el op ve QUÉ archivo tumbó la recarga.
+                        DataLoadReport.fail(LOGGER, SRC, file, resource.sourcePackId(), ex);
                         // Se lanza en vez de loguear y seguir: si este archivo era el único que
                         // definía una raza, seguir significaba arrancar con esa raza a cero.
                         throw new RaceStatTable.MissingRaceStatsException(

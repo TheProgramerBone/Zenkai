@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga la lista de dimensiones bloqueadas para Transmisión Instantánea desde datapack y la
@@ -39,6 +41,10 @@ public final class InstantTransmissionBlocklistManager {
     private InstantTransmissionBlocklistManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-ITBlocklist");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_instant_transmission_blocklist";
     private static final String FOLDER = "zenkai_instant_transmission_blocklist";
 
     @SubscribeEvent
@@ -63,6 +69,7 @@ public final class InstantTransmissionBlocklistManager {
         @Override
         protected @NotNull Set<ResourceLocation> prepare(@NotNull ResourceManager rm,
                                                            @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Set<ResourceLocation> out = new HashSet<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
 
@@ -78,13 +85,13 @@ public final class InstantTransmissionBlocklistManager {
                     for (String id : raw) {
                         ResourceLocation loc = ResourceLocation.tryParse(id);
                         if (loc == null) {
-                            LOGGER.warn("[Zenkai] id de dimensión inválido en {}: {}", file, id);
+                            DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.invalid_id", "dimensions", String.valueOf(id)));
                             continue;
                         }
                         out.add(loc);
                     }
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer la lista de bloqueo en {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             return out;

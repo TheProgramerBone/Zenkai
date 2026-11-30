@@ -116,7 +116,7 @@ public record HairStyleDef(ResourceLocation id, int sort, Set<Race> races, Set<R
      * "name":   "Goku"                              (nombre literal; sin él, lang o el nombre del id)
      * </pre>
      */
-    public static HairStyleDef parse(ResourceLocation id, JsonObject o, Consumer<String> warn) {
+    public static HairStyleDef parse(ResourceLocation id, JsonObject o, Consumer<Component> warn) {
         Set<Race> races = readRaceList(o, "races", true, warn);
         races.removeAll(readRaceList(o, "exclude_races", false, warn));
         Set<Race> defaultFor = readRaceList(o, "default_for", false, warn);
@@ -150,7 +150,7 @@ public record HairStyleDef(ResourceLocation id, int sort, Set<Race> races, Set<R
                 o.has("name") ? GsonHelper.getAsString(o, "name") : null);
     }
 
-    static Set<Race> readRaceList(JsonObject o, String key, boolean absentMeansAll, Consumer<String> warn) {
+    static Set<Race> readRaceList(JsonObject o, String key, boolean absentMeansAll, Consumer<Component> warn) {
         if (!o.has(key)) return absentMeansAll ? EnumSet.allOf(Race.class) : EnumSet.noneOf(Race.class);
         EnumSet<Race> out = EnumSet.noneOf(Race.class);
         JsonArray arr = GsonHelper.getAsJsonArray(o, key);
@@ -159,7 +159,7 @@ public record HairStyleDef(ResourceLocation id, int sort, Set<Race> races, Set<R
             try {
                 out.add(Race.valueOf(s));
             } catch (IllegalArgumentException e) {
-                warn.accept("raza desconocida '" + s + "' en \"" + key + "\"");
+                warn.accept(Component.translatable("datareport.zenkai.unknown_race_in", s, key));
             }
         }
         return out;

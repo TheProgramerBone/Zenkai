@@ -140,7 +140,7 @@ public final class DebugDump {
     private static int dump(CommandContext<CommandSourceStack> ctx, String scope) throws CommandSyntaxException {
         CommandSourceStack src = ctx.getSource();
         if (!scope.equals("all") && !SCOPES.containsKey(scope)) {
-            src.sendFailure(Component.literal("[Zenkai] Alcance desconocido «" + scope + "». Opciones: " + String.join(", ", scopeIds())));
+            src.sendFailure(Component.translatable("command.zenkai.dump.bad_scope", scope, String.join(", ", scopeIds())));
             return 0;
         }
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
@@ -158,11 +158,10 @@ public final class DebugDump {
         }, Util.ioPool()).whenComplete((ok, err) -> server.execute(() -> {
             if (err != null) {
                 Zenkai.LOGGER.error("[Zenkai] No se pudo escribir el volcado {}", file, err);
-                src.sendFailure(Component.literal("[Zenkai] No se pudo escribir " + file + ": " + err.getCause()));
+                src.sendFailure(Component.translatable("command.zenkai.dump.write_failed", file.toString(), String.valueOf(err.getCause())));
                 return;
             }
-            src.sendSuccess(() -> Component.literal("[Zenkai] Volcado de " + target.getGameProfile().getName()
-                    + " (" + scope + ", " + text.length() + " caracteres): ").withStyle(ChatFormatting.GOLD)
+            src.sendSuccess(() -> Component.translatable("command.zenkai.dump.done", target.getGameProfile().getName(), scope, text.length()).append(" ").withStyle(ChatFormatting.GOLD)
                     .append(pathLink(src, dir, file)), false);
         }));
         return 1;
@@ -180,12 +179,12 @@ public final class DebugDump {
         if (localHost) {
             return Component.literal(shown).withStyle(s -> s.withUnderlined(true).withColor(ChatFormatting.AQUA)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, dir.toString()))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Abrir la carpeta"))));
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("command.zenkai.dump.open_folder"))));
         }
         if (src.getEntity() instanceof ServerPlayer) {
             return Component.literal(shown).withStyle(s -> s.withUnderlined(true).withColor(ChatFormatting.AQUA)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, shown))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Copiar la ruta (está en el servidor)"))));
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("command.zenkai.dump.copy_path"))));
         }
         return Component.literal(shown);
     }

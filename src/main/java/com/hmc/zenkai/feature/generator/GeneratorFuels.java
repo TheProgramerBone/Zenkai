@@ -23,6 +23,8 @@ import org.slf4j.LoggerFactory;
 import java.io.BufferedReader;
 import java.util.ArrayList;
 import java.util.List;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga los combustibles del generador y resuelve, en un solo sitio, cuánto rinde un ítem.
@@ -40,6 +42,10 @@ public final class GeneratorFuels {
     private GeneratorFuels() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-GeneratorFuels");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_generator_fuels";
     private static final String FOLDER = "zenkai_generator_fuels";
 
     private static volatile List<GeneratorFuel.Entry> ENTRIES = List.of();
@@ -92,6 +98,7 @@ public final class GeneratorFuels {
         @Override
         protected @NotNull List<GeneratorFuel.Entry> prepare(@NotNull ResourceManager rm,
                                                              @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             List<GeneratorFuel.Entry> out = new ArrayList<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
 
@@ -103,14 +110,14 @@ public final class GeneratorFuels {
                     boolean hasItem = json.has("item");
                     boolean hasTag  = json.has("tag");
                     if (hasItem == hasTag) {
-                        LOGGER.warn("Combustible {}: hay que dar 'item' O 'tag', no los dos ni ninguno.", file);
+                        DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.fuel_item_or_tag"));
                         continue;
                     }
 
                     String raw = GsonHelper.getAsString(json, hasTag ? "tag" : "item");
                     ResourceLocation key = ResourceLocation.tryParse(raw);
                     if (key == null) {
-                        LOGGER.warn("Combustible {}: id no válido '{}'.", file, raw);
+                        DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.invalid_id", "item/tag", raw));
                         continue;
                     }
 
@@ -119,7 +126,7 @@ public final class GeneratorFuels {
                     if (fePerTick <= 0 || ticks <= 0) {
                         // Un combustible de 0 se dejaría meter y no ardería nunca: la máquina
                         // se quedaría con el hueco ocupado y parada, sin decir por qué.
-                        LOGGER.warn("Combustible {}: fe_per_tick y ticks deben ser > 0.", file);
+                        DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.fuel_positive"));
                         continue;
                     }
 
@@ -130,7 +137,7 @@ public final class GeneratorFuels {
                     out.add(new GeneratorFuel.Entry(key, hasTag, new GeneratorFuel(fePerTick, ticks)));
 
                 } catch (Exception e) {
-                    LOGGER.error("No se pudo leer el combustible {}", file, e);
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), e);
                 }
             }
             return out;

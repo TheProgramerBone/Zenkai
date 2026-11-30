@@ -80,10 +80,10 @@ public final class DebugCommands {
         var body = com.hmc.zenkai.feature.player.death.PlayerBodyManager.spawnFor(sp, sp.serverLevel(), items,
                 fill ? com.hmc.zenkai.feature.player.death.PlayerBodyManager.Snapshot.capture(sp) : null);
         if (body == null) {
-            c.getSource().sendFailure(Component.literal("No se pudo crear el cuerpo."));
+            c.getSource().sendFailure(Component.translatable("command.zenkai.debug.body.failed"));
             return 0;
         }
-        c.getSource().sendSuccess(() -> Component.literal("Cuerpo creado" + (fill ? " con una copia de tu inventario." : " vacío.")), false);
+        c.getSource().sendSuccess(() -> (fill ? Component.translatable("command.zenkai.debug.body.created_full") : Component.translatable("command.zenkai.debug.body.created_empty")), false);
         return 1;
     }
 
@@ -99,15 +99,14 @@ public final class DebugCommands {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         if (ticks <= 0) {
             if (!com.hmc.zenkai.feature.player.EarthVisit.isOnVisit(sp)) {
-                c.getSource().sendFailure(Component.literal("No estás en una visita."));
+                c.getSource().sendFailure(Component.translatable("command.zenkai.debug.visit.none"));
                 return 0;
             }
             com.hmc.zenkai.feature.player.EarthVisit.end(sp, false);
             return 1;
         }
         com.hmc.zenkai.feature.player.EarthVisit.forceStart(sp, ticks);
-        c.getSource().sendSuccess(() -> Component.literal("Visita a la Tierra: " + ticks + " ticks ("
-                + com.hmc.zenkai.feature.player.EarthVisit.remainingLabel(ticks) + ")."), false);
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.visit.set", ticks, com.hmc.zenkai.feature.player.EarthVisit.remainingLabel(ticks)), false);
         return 1;
     }
 
@@ -124,22 +123,21 @@ public final class DebugCommands {
             reg.remove(e.bodyId());
         }
         int removed = n;
-        c.getSource().sendSuccess(() -> Component.literal("Cuerpos borrados: " + removed + " (sin soltar su contenido)."), false);
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.body.removed", removed), false);
         return removed;
     }
 
     public static int debugParty(CommandContext<CommandSourceStack> c, int n) throws CommandSyntaxException {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         int added = com.hmc.zenkai.feature.party.PartyService.debugFill(c.getSource().getServer(), sp, n);
-        c.getSource().sendSuccess(() -> Component.literal("Party de prueba: +" + added
-                + " compañeros falsos. Elígelos con el diamante en la pestaña Party."), false);
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.party.added", added), false);
         return added;
     }
 
     public static int debugPartyClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         int removed = com.hmc.zenkai.feature.party.PartyService.debugClear(c.getSource().getServer(), sp);
-        c.getSource().sendSuccess(() -> Component.literal("Quitados " + removed + " compañeros falsos."), false);
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.party.removed", removed), false);
         return removed;
     }
 
@@ -153,8 +151,7 @@ public final class DebugCommands {
         var att = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
         setter.accept(att, value);
         PlayerLifeCycle.sync(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] " + label + " = " + value + " → " + sp.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.flag_set", label, String.valueOf(value), sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -166,8 +163,7 @@ public final class DebugCommands {
         // y sync visual. No basta con tocar solo el flag (ver el javadoc de esa función para la
         // condición de carrera exacta que eso produce con el propio tick del efecto).
         MajinEffect.setControlled(sp, value);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] isMajinControlled = " + value + " → " + sp.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.flag_set", "isMajinControlled", String.valueOf(value), sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -181,13 +177,13 @@ public final class DebugCommands {
                 x -> x instanceof LivingEntity le && le.isAlive() && x != sp);
 
         if (hit == null || !(hit.getEntity() instanceof LivingEntity le)) {
-            ctx.getSource().sendFailure(Component.literal("Sin entidad en el punto de mira (64 bloques)."));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.debug.entity.none"));
             return 0;
         }
 
         EntityStats st = ZenkaiStats.entityStats(le);
         String body = (st == null)
-                ? "SIN STATS ZENKAI (fuera del pipeline)"
+                ? "NO ZENKAI STATS"
                 : st.getBody() + " / " + st.getBodyMax()
                 + " (" + String.format("%.2f", 100.0 * st.getBody() / Math.max(1, st.getBodyMax())) + "%)"
                 + " | PL " + st.getPowerLevel()
@@ -198,7 +194,7 @@ public final class DebugCommands {
 
         ctx.getSource().sendSuccess(() -> Component.literal(
                 le.getName().getString()
-                        + "\n  vida  : " + String.format("%.2f", le.getHealth())
+                        + "\n  hp    : " + String.format("%.2f", le.getHealth())
                         + " / " + String.format("%.2f", le.getMaxHealth())
                         + " (" + String.format("%.2f", 100.0 * le.getHealth() / Math.max(1f, le.getMaxHealth())) + "%)"
                         + "\n  body  : " + body
@@ -214,18 +210,16 @@ public final class DebugCommands {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();
         HitResult hit = sp.pick(sp.blockInteractionRange() + 1.0, 1.0F, false);
         if (hit.getType() != HitResult.Type.BLOCK || !(hit instanceof BlockHitResult blockHit)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[Zenkai] Sin piece_connector en el punto de mira."));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.debug.connector.none"));
             return 0;
         }
         BlockPos pos = blockHit.getBlockPos();
         if (!(sp.level().getBlockEntity(pos) instanceof PieceConnectorBlockEntity be)) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] Eso no es un piece_connector."));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.debug.connector.not_one"));
             return 0;
         }
         be.setSocket(socket);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] Socket de " + pos.toShortString() + " -> " + socket), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.connector.set", pos.toShortString(), String.valueOf(socket)), true);
         return 1;
     }
 
@@ -276,8 +270,7 @@ public final class DebugCommands {
         if (mode == com.hmc.zenkai.content.entity.misc.ShadowDebugMode.SPAM_KI) {
             type = KiTechniqueType.byName(typeId);
             if (type == null) {
-                ctx.getSource().sendFailure(Component.literal(
-                        "[Zenkai] Tipo de técnica desconocido: " + typeId));
+                ctx.getSource().sendFailure(Component.translatable("command.zenkai.debug.dummy.bad_type", typeId));
                 return 0;
             }
         }
@@ -296,9 +289,7 @@ public final class DebugCommands {
             shadow.setFlightAllowed(false);
             shadow.setDebugScript(mode, type, size, interval);
             sl.addFreshEntity(shadow);
-            ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] Muñeco creado: "
-                    + mode.id() + ". \"/zenkai debug dummy set <modo>\" lo cambia, "
-                    + "\"/zenkai debug dummy clear\" los borra."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.dummy.created", mode.id()), false);
             return 1;
         }
 
@@ -309,8 +300,7 @@ public final class DebugCommands {
                         com.hmc.zenkai.content.entity.misc.ShadowCloneEntity.DEBUG_DUMMY_TAG));
         for (var d : dummies) d.setDebugScript(mode, type, size, interval);
         final int n = dummies.size();
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] " + n
-                + " muñeco(s) ahora en modo " + mode.id()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.dummy.mode_set", n, mode.id()), false);
         return n;
     }
 
@@ -326,8 +316,7 @@ public final class DebugCommands {
         if (!(sp.level() instanceof ServerLevel sl)) return 0;
         KiTechniqueType type = KiTechniqueType.byName(typeId);
         if (type == null || !type.travels() || type.defensive() || type == KiTechniqueType.DISK) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[Zenkai] Tipo no válido para un choque (tiene que viajar y no ser DISK): " + typeId));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.debug.clash.bad_type", typeId));
             return 0;
         }
         Vec3 look = sp.getLookAngle();
@@ -354,9 +343,7 @@ public final class DebugCommands {
         double dmg = Math.max(10.0, com.hmc.zenkai.config.ServerConfig.clashMinDamage() + 5.0);
         fireDebugBeam(sl, a, b, type, 0x3FA9FF, dmg);
         fireDebugBeam(sl, b, a, type, 0xFF5533, dmg);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] Choque entre muñecos ("
-                + type.name().toLowerCase(java.util.Locale.ROOT) + "). Apunta a uno y haz clic derecho "
-                + "para ayudarle; \"/zenkai debug dummy join ally|rival\" mete más muñecos."), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.clash.started", type.name().toLowerCase(java.util.Locale.ROOT)), false);
         return 1;
     }
 
@@ -387,22 +374,16 @@ public final class DebugCommands {
                         com.hmc.zenkai.content.entity.misc.ShadowCloneEntity.DEBUG_DUMMY_TAG)
                         && !com.hmc.zenkai.feature.technique.clash.ClashManager.inClash(s.getUUID()));
         if (dummies.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[Zenkai] No hay ningún muñeco libre cerca (crea otro con /zenkai debug dummy)"));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.debug.clash.no_dummy"));
             return 0;
         }
         dummies.sort(java.util.Comparator.comparingDouble(d -> d.distanceToSqr(sp)));
         String why = com.hmc.zenkai.feature.technique.clash.ClashManager.debugJoinMob(sp, dummies.get(0), ally);
         if (why != null) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] No se pudo: " + switch (why) {
-                case "no_clash" -> "no estás en un choque de haces (o ya se resolvió)";
-                case "full" -> "ese equipo está lleno (clash.team_max_size)";
-                default -> "ese muñeco ya está en un choque";
-            }));
+            ctx.getSource().sendFailure(Component.translatable(switch (why) { case "no_clash" -> "command.zenkai.debug.clash.join_no_clash"; case "full" -> "command.zenkai.debug.clash.join_full"; default -> "command.zenkai.debug.clash.join_busy"; }));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] Muñeco unido al choque ("
-                + (ally ? "tu equipo" : "equipo rival") + ")"), false);
+        ctx.getSource().sendSuccess(() -> (ally ? Component.translatable("command.zenkai.debug.clash.joined_ally") : Component.translatable("command.zenkai.debug.clash.joined_rival")), false);
         return 1;
     }
 
@@ -423,8 +404,7 @@ public final class DebugCommands {
                 DUMMY_DEFAULT_SIZE, DUMMY_DEFAULT_INTERVAL);
         sl.addFreshEntity(shadow);
         com.hmc.zenkai.feature.technique.PhysicalCombatServer.startDebugGrab(shadow, sp);
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] Un muñeco te ha agarrado: acierta la barra "
-                + "(ESPACIO), usa Evasiva o Instant Transmission. \"/zenkai debug dummy clear\" lo borra."), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.grab.started"), false);
         return 1;
     }
 
@@ -441,8 +421,7 @@ public final class DebugCommands {
         }
         final int s = self;
         final int m = mobs;
-        ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
-                "Stun: tú " + s + " ticks, " + m + " muñecos"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.stun", s, m), false);
         return 1;
     }
 
@@ -457,8 +436,7 @@ public final class DebugCommands {
                         com.hmc.zenkai.content.entity.misc.ShadowCloneEntity.DEBUG_DUMMY_TAG));
         for (var d : dummies) d.discard();
         final int n = dummies.size();
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] " + n
-                + " muñeco(s) borrado(s)"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.dummy.cleared", n), false);
         return n;
     }
 }

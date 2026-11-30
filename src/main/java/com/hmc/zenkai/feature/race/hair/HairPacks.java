@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.network.chat.Component;
 
 /**
  * Manifiesto de pack de peinados: UN json que declara una carpeta de la biblioteca de pelo y los
@@ -44,7 +45,7 @@ public final class HairPacks {
 
     public record Parsed(HairFolderDef folder, List<HairStyleDef> styles) {}
 
-    public static Parsed parse(ResourceLocation packId, JsonObject o, Consumer<String> warn) {
+    public static Parsed parse(ResourceLocation packId, JsonObject o, Consumer<Component> warn) {
         String packFormat = GsonHelper.getAsString(o, "format", "auto");
         checkFormatName(packFormat);
         ResourceLocation icon = o.has("icon")
@@ -62,7 +63,7 @@ public final class HairPacks {
                 JsonObject s = GsonHelper.convertToJsonObject(el, "styles[" + index + "]");
                 out.add(parseStyle(packId, o, s, packFormat));
             } catch (Exception ex) {
-                warn.accept("peinado #" + index + ": " + ex.getMessage());
+                warn.accept(Component.translatable("datareport.zenkai.style_entry", index, String.valueOf(ex.getMessage())));
             }
         }
         return new Parsed(folder, out);
@@ -106,7 +107,7 @@ public final class HairPacks {
             }
             d.add("form_overrides", fo);
         }
-        return HairStyleDef.parse(id, d, w -> { throw new IllegalArgumentException(w); });
+        return HairStyleDef.parse(id, d, w -> { throw new IllegalArgumentException(w.getString()); });
     }
 
 
@@ -134,7 +135,7 @@ public final class HairPacks {
             }
             d.add("form_overrides", fo);
         }
-        return HairStyleDef.parse(id, d, w -> { throw new IllegalArgumentException(w); });
+        return HairStyleDef.parse(id, d, w -> { throw new IllegalArgumentException(w.getString()); });
     }
 
     /** Un id de override sin ":" pertenece al mismo pack. */

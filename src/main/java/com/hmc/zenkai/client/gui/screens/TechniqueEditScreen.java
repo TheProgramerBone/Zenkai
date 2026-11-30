@@ -72,6 +72,11 @@ public class TechniqueEditScreen extends Screen {
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/buttons/btn_trash.png");
     private static final ResourceLocation TEX_TRASH_HL =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/buttons/btn_trash_highlight.png");
+    /** Copiar el código ZK1: (P8.4); tools/gen_share_icons.py. */
+    private static final ResourceLocation TEX_COPY =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/buttons/btn_copy.png");
+    private static final ResourceLocation TEX_COPY_HL =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/buttons/btn_copy_highlight.png");
 
     private static final int BG_W = CommonPanel.IDEAL;
     private static final int BG_H = CommonPanel.IDEAL;
@@ -97,11 +102,15 @@ public class TechniqueEditScreen extends Screen {
     private static final int Y_UNLOCK = 214;
     private static final int Y_BUTTONS = BG_H + 4; // FUERA del panel
     private static final int TRASH_SIZE = 16;  // 32px de textura / 2 → reducción limpia
+    private static final int COPY_SIZE = 12;   // btn_copy.png, a su tamaño (familia de btn_pencil)
+    private static final int COPY_GAP = 8;
 
     private enum Tab { COMBAT, STYLE }
 
     private final Minecraft mc = Minecraft.getInstance();
     private final int slot; // -1 = crear
+    /** Nombre de un borrador pegado (P8.4): el editor se abre en modo crear con los valores del código. */
+    @Nullable private final String draftName;
 
     // ── Borrador ─────────────────────────────────────────────────────────────
     private KiTechniqueType type;
@@ -128,9 +137,28 @@ public class TechniqueEditScreen extends Screen {
     private boolean pickerInner = false;
     private int leftPos, topPos;
 
+    /**
+     * Modo crear relleno con una técnica pegada como código ZK1: (P8.4). Nada se guarda hasta pulsar Guardar, que va por el
+     * SAVE de siempre: el servidor valida el tipo, los huecos y los rangos igual que con una técnica hecha a mano.
+     */
+    public TechniqueEditScreen(KiTechnique draft) {
+        super(Component.translatable("screen.zenkai.technique.edit_title"));
+        this.slot = -1;
+        this.draftName = draft.name();
+        type = draft.type();
+        rgb = draft.rgb();
+        rgb2 = draft.rgb2();
+        size = draft.size();
+        effect = draft.effect();
+        chargeIdx = indexOf(soundList(true), draft.chargeSound());
+        releaseIdx = indexOf(soundList(false), draft.releaseSound());
+        animSet = TechniqueAnimSets.clamp(draft.animSet());
+    }
+
     public TechniqueEditScreen(int slot) {
         super(Component.translatable("screen.zenkai.technique.edit_title"));
         this.slot = slot;
+        this.draftName = null;
 
         PlayerStatsAttachment att = att();
         KiTechnique existing = (att != null && slot >= 0) ? att.techniques().slot(slot) : null;
@@ -438,8 +466,21 @@ public class TechniqueEditScreen extends Screen {
                 Component.translatable("gui.cancel"), TEX_BTN, null, this::close));
 
         if (slot >= 0) {
+            // Copiar (P8.4) a la izquierda de la papelera y la pareja centrada en el panel; una técnica de maestro no
+            // se comparte (no se puede crear en el editor), así que ahí la papelera sigue sola en el centro.
+            boolean canCopy = type.master().isEmpty();
+            int groupW = canCopy ? COPY_SIZE + COPY_GAP + TRASH_SIZE : TRASH_SIZE;
+            int gx = leftPos + (BG_W - groupW) / 2;
+            if (canCopy) {
+                TextOnlyButton[] copy = new TextOnlyButton[1];
+                copy[0] = new TextOnlyButton(gx, y + (BTN_H - COPY_SIZE) / 2, COPY_SIZE, COPY_SIZE,
+                        Component.empty(), TEX_COPY, TEX_COPY_HL, () -> copyCode(copy[0]));
+                copy[0].setTooltip(Tooltip.create(Component.translatable("gui.zenkai.technique.share.copy")));
+                addRenderableWidget(copy[0]);
+                gx += COPY_SIZE + COPY_GAP;
+            }
             addRenderableWidget(new TextOnlyButton(
-                    leftPos + (BG_W - TRASH_SIZE) / 2, y + (BTN_H - TRASH_SIZE) / 2,
+                    gx, y + (BTN_H - TRASH_SIZE) / 2,
                     TRASH_SIZE, TRASH_SIZE,
                     Component.empty(), TEX_TRASH, TEX_TRASH_HL, this::confirmDelete));
         }
@@ -448,6 +489,24 @@ public class TechniqueEditScreen extends Screen {
                 leftPos + BG_W - MARGIN - BTN_W, y, BTN_W, BTN_H,
                 Component.translatable("screen.zenkai.technique.save"), TEX_BTN, null, this::save);
         addRenderableWidget(saveButton);
+    }
+
+    /**
+     * Copia al portapapeles el código del BORRADOR (lo que se ve, aunque no esté guardado). La confirmación va en el
+     * tooltip del propio botón, que el ratón ya tiene encima: ZenkaiNotice es para rechazos.
+     */
+    private void copyCode(TextOnlyButton button) {
+        KiTechnique t = new KiTechnique(KiTechnique.sanitizeName(nameBox.getValue()), type, rgb, size, effect,
+                currentSound(true), currentSound(false), animSet);
+        t.setRgb2(rgb2);
+        mc.keyboardHandler.setClipboard(TechniqueShareCode.encode(t));
+        button.setTooltip(Tooltip.create(Component.translatable("gui.zenkai.technique.share.copied")));
+    }
+
+    @Nullable
+    private ResourceLocation currentSound(boolean charge) {
+        List<ResourceLocation> list = soundList(charge);
+        return list.get(Math.floorMod(charge ? chargeIdx : releaseIdx, list.size()));
     }
 
     private void confirmDelete() {
@@ -610,6 +669,7 @@ public class TechniqueEditScreen extends Screen {
     }
 
     private String initialName() {
+        if (draftName != null) return draftName;
         PlayerStatsAttachment att = att();
         KiTechnique existing = (att != null && slot >= 0) ? att.techniques().slot(slot) : null;
         return existing != null ? existing.name() : "";

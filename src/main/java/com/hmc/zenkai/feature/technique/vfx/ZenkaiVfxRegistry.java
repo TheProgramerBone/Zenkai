@@ -24,6 +24,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Registro data-driven de {@link ZenkaiVfxEffect}, mismo patrón que
@@ -40,6 +42,10 @@ public final class ZenkaiVfxRegistry {
     private ZenkaiVfxRegistry() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-VfxEffects");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_vfx_effects";
     private static final String FOLDER = "zenkai_vfx_effects";
 
     private static volatile Map<ResourceLocation, ZenkaiVfxEffect> EFFECTS = Map.of();
@@ -63,11 +69,13 @@ public final class ZenkaiVfxRegistry {
         @Override
         protected @NotNull Map<ResourceLocation, ZenkaiVfxEffect> prepare(@NotNull ResourceManager rm,
                                                                           @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<ResourceLocation, ZenkaiVfxEffect> out = new HashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
             for (var entry : found.entrySet()) {
                 ResourceLocation file = entry.getKey();
                 Resource resource = entry.getValue();
+                DataLoadReport.at(file);
                 String rel = file.getPath().substring(FOLDER.length() + 1,
                         file.getPath().length() - ".json".length());
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(file.getNamespace(), rel);
@@ -75,7 +83,7 @@ public final class ZenkaiVfxRegistry {
                     JsonObject o = JsonParser.parseReader(reader).getAsJsonObject();
                     out.put(id, parse(o, id));
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer el efecto VFX {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, resource.sourcePackId(), ex);
                 }
             }
             return out;
@@ -107,12 +115,12 @@ public final class ZenkaiVfxRegistry {
                 try {
                     primitives.add(PixelPrimSpec.parse(el.getAsJsonObject()));
                 } catch (RuntimeException ex) {
-                    LOGGER.warn("[Zenkai] Primitiva VFX no válida en {}: {}", id, ex.toString());
+                    DataLoadReport.warn(LOGGER, SRC, null, Component.translatable("datareport.zenkai.vfx_primitive", String.valueOf(ex.getMessage())));
                 }
             }
         }
         if (particles.isEmpty() && primitives.isEmpty()) {
-            LOGGER.warn("[Zenkai] Efecto VFX '{}' sin ninguna partícula ni primitiva válida.", id);
+            DataLoadReport.warn(LOGGER, SRC, null, Component.translatable("datareport.zenkai.vfx_empty", id.toString()));
         }
 
         ZenkaiVfxEffect.SoundSpec sound = null;
@@ -151,7 +159,7 @@ public final class ZenkaiVfxRegistry {
         try {
             kind = ZenkaiVfxEffect.ParticleSpec.Kind.valueOf(typeName.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            LOGGER.warn("[Zenkai] Tipo de partícula VFX '{}' desconocido en {}", typeName, ownerId);
+            DataLoadReport.warn(LOGGER, SRC, null, Component.translatable("datareport.zenkai.unknown_value", "particles", typeName));
             return null;
         }
         int count = p.has("count") ? p.get("count").getAsInt() : 1;

@@ -10,6 +10,7 @@ import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -138,7 +139,13 @@ public record TechniquePacket(byte op, int slot, String typeName, String name,
 
             boolean changed = switch (pkt.op()) {
                 case OP_UNLOCK -> handleUnlock(sp, att, pkt);
-                case OP_SAVE -> handleSave(att, pkt);
+                case OP_SAVE -> {
+                    boolean ok = handleSave(sp, att, pkt);
+                    // El editor ya aplicó el guardado en su copia (optimista): si el servidor lo rechaza, se resincroniza
+                    // para que la técnica fantasma desaparezca, y handleSave ya dijo por qué (P8.4).
+                    if (!ok) PlayerLifeCycle.syncIfServer(sp);
+                    yield ok;
+                }
                 case OP_DELETE -> {
                     boolean ok = att.techniques().slot(pkt.slot()) != null;
                     if (ok) att.techniques().removeSlot(pkt.slot());
@@ -228,9 +235,16 @@ public record TechniquePacket(byte op, int slot, String typeName, String name,
         return true;
     }
 
-    private static boolean handleSave(PlayerStatsAttachment att, TechniquePacket pkt) {
+    private static boolean handleSave(ServerPlayer sp, PlayerStatsAttachment att, TechniquePacket pkt) {
         KiTechniqueType type = KiTechniqueType.byName(pkt.typeName());
-        if (type == null || !type.enabled() || !att.techniques().isUnlocked(type)) return false;
+        if (type == null || !type.enabled()) return false;
+        if (!att.techniques().isUnlocked(type)) {
+            // Lo normal es que el editor no deje guardar un tipo bloqueado; con una técnica pegada (P8.4) o un cliente
+            // desfasado puede llegar igual, y antes se perdía en silencio.
+            com.hmc.zenkai.feature.notice.NoticePacket.send(sp, "notice.zenkai.technique.locked",
+                    Component.translatable(type.nameKey()));
+            return false;
+        }
 
         // TÉCNICA FIRMA: no se edita, punto. El maestro te la enseña ENTERA — ni nombre, ni
         // tamaño, ni color, ni sonidos, ni animación. Antes solo se forzaba el color (su
@@ -262,6 +276,8 @@ public record TechniquePacket(byte op, int slot, String typeName, String name,
             // PlayerTechniques.customSlotCount().
             if (type.master().isEmpty()
                     && att.techniques().customSlotCount() >= ServerConfig.techniqueMaxSlots()) {
+                com.hmc.zenkai.feature.notice.NoticePacket.send(sp, "notice.zenkai.technique.slots_full",
+                        ServerConfig.techniqueMaxSlots());
                 return false;
             }
             KiTechnique created = new KiTechnique(name, type, rgb, size,

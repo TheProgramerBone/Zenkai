@@ -220,6 +220,13 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/buttons/btn_trash.png");
     private static final ResourceLocation TEX_TRASH_HL =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/buttons/btn_trash_highlight.png");
+    /** Pegar un código ZK1: (P8.4); tools/gen_share_icons.py. */
+    private static final ResourceLocation TEX_PASTE =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/buttons/btn_paste.png");
+    private static final ResourceLocation TEX_PASTE_HL =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/buttons/btn_paste_highlight.png");
+    /** Hueco entre el "+" y el botón de pegar; la pareja va centrada donde antes iba el "+" solo. */
+    private static final int PLUS_GAP = 6;
 
     // ── Estado ───────────────────────────────────────────────────────────────
 
@@ -279,7 +286,9 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
      *  canalón del scroll deja el contenido 2 px a la izquierda del centro del panel. */
     private int barLeft()      { return (frameL() + frameR() - BindBar.WIDTH) / 2; }
     /** Esquina del "+" de nueva técnica: centrado y pegado al último píxel de beige. */
-    private int xPlus()      { return panelLeft + (BG_W - PLUS) / 2; }
+    private int xPlus()      { return panelLeft + (BG_W - (PLUS + PLUS_GAP + PLUS)) / 2; }
+    /** Pegar técnica (P8.4), a la derecha del "+". */
+    private int xPaste()     { return xPlus() + PLUS + PLUS_GAP; }
     /** Con la lista de ki vacía el "+" sube bajo el mensaje, que es donde se mira; con técnicas vuelve al pie. */
     private int yPlus() {
         return category == Category.KI && rows.isEmpty()
@@ -371,6 +380,10 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
             add.setTooltip(Tooltip.create(
                     Component.translatable("screen.zenkai.technique.create")));
             addRenderableWidget(add);
+            TextOnlyButton paste = new TextOnlyButton(xPaste(), yPlus(), PLUS, PLUS, Component.empty(),
+                    TEX_PASTE, TEX_PASTE_HL, this::pasteTechnique);
+            paste.setTooltip(Tooltip.create(Component.translatable("gui.zenkai.technique.share.paste")));
+            addRenderableWidget(paste);
         }
     }
 
@@ -744,6 +757,19 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
     /** Icono de acción no destructiva (lápiz o aspa). El aspa es la del mod, no el glifo
      *  Unicode: ese dependía de la fuente instalada y a GUI Scale bajo salía de otro tamaño
      *  que el resto de iconos. */
+    /**
+     * Pegar técnica (P8.4): lee el portapapeles, decodifica el código ZK1: y abre el editor RELLENO en modo crear. Nada
+     * llega al servidor hasta Guardar (que valida como siempre); un código malo o de otra versión solo saca su aviso.
+     */
+    private void pasteTechnique() {
+        try {
+            KiTechnique draft = com.hmc.zenkai.feature.technique.TechniqueShareCode.decode(mc.keyboardHandler.getClipboard());
+            mc.setScreen(new TechniqueEditScreen(draft));
+        } catch (com.hmc.zenkai.feature.technique.TechniqueShareCode.InvalidCode e) {
+            com.hmc.zenkai.client.overlay.ZenkaiNotice.show(e.component());
+        }
+    }
+
     private TextOnlyButton iconButton(int x, ResourceLocation tex, ResourceLocation hl,
                                       int size, String tooltipKey, Runnable onClick) {
         TextOnlyButton b = new TextOnlyButton(x, 0, size, size, Component.empty(), tex, hl, onClick);

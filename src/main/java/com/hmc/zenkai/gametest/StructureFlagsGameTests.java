@@ -62,12 +62,12 @@ public final class StructureFlagsGameTests {
     public static void restoreWithoutForceNeverOverwrites(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var unknown = ZenkaiStructurePlacement.restore(server, "no_existe", false);
-        helper.assertTrue(unknown.size() == 1 && unknown.get(0).getString().contains("desconocida"), "estructura desconocida: " + unknown);
+        helper.assertTrue(unknown.size() == 1 && key(unknown.get(0)).equals("command.zenkai.struct.unknown"), "estructura desconocida: " + unknown);
 
         ServerLevel ow = server.getLevel(ModDimensions.OTHERWORLD_LEVEL);
         if (ow == null) {
             var lines = ZenkaiStructurePlacement.restore(server, "otherworld", false);
-            helper.assertTrue(lines.size() == 1 && lines.get(0).getString().contains("no disponible"),
+            helper.assertTrue(lines.size() == 1 && key(lines.get(0)).equals("command.zenkai.struct.status.no_dim"),
                     "sin dimensión cargada avisa y no hace nada: " + lines);
         } else {
             var data = DimensionStructureData.get(ow);
@@ -75,12 +75,17 @@ public final class StructureFlagsGameTests {
             data.markPlaced(ZenkaiStructurePlacement.KEY_OTHERWORLD);
             try {
                 var lines = ZenkaiStructurePlacement.restore(server, "otherworld", false);
-                helper.assertTrue(lines.size() == 1 && lines.get(0).getString().contains("force"),
+                helper.assertTrue(lines.size() == 1 && key(lines.get(0)).equals("command.zenkai.struct.restore.already"),
                         "sin force y con la marca puesta solo avisa de que hace falta force: " + lines);
             } finally {
                 if (!already) data.unmarkPlaced(ZenkaiStructurePlacement.KEY_OTHERWORLD);
             }
         }
         helper.succeed();
+    }
+
+    /** Clave de traducción de un mensaje (los comandos responden con claves desde 2026-11-30; el texto depende del idioma). */
+    private static String key(net.minecraft.network.chat.Component c) {
+        return c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc ? tc.getKey() : c.getString();
     }
 }

@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 import java.io.BufferedReader;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
 
 /**
  * Carga los maestros desde datapack (data/&lt;ns&gt;/zenkai_masters/*.json) y decide, en un
@@ -42,6 +43,10 @@ public final class MasterManager {
     private MasterManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-Masters");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_masters";
     private static final String FOLDER = "zenkai_masters";
 
     /** Distancia máxima para hablar y para comprar. Al cuadrado en las comparaciones. */
@@ -156,6 +161,7 @@ public final class MasterManager {
         @Override
         protected @NotNull Map<String, MasterDef> prepare(@NotNull ResourceManager rm,
                                                           @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<String, MasterDef> out = new LinkedHashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
 
@@ -173,16 +179,15 @@ public final class MasterManager {
                     int noRaceLines = Math.max(0, GsonHelper.getAsInt(json, "no_race_lines", 0));
 
                     if (min > max) {
-                        LOGGER.warn("Maestro {}: alignment_min ({}) > alignment_max ({}). " +
-                                "No admitiría a nadie; se ignora el rango.", id, min, max);
+                        DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.alignment_range", min, max));
                         min = -100; max = 100;
                     }
 
                     MasterDef prev = out.put(id, new MasterDef(id, plReq, min, max, noRaceLines));
-                    if (prev != null) LOGGER.warn("Maestro duplicado '{}': gana {}", id, file);
+                    if (prev != null) DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.duplicate", id, file.toString()));
 
                 } catch (Exception e) {
-                    LOGGER.error("No se pudo leer el maestro {}", file, e);
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), e);
                 }
             }
             return out;

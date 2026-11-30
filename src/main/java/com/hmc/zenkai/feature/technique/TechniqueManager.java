@@ -28,6 +28,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga los números de las técnicas desde datapack, les aplica los overrides en caliente y
@@ -52,6 +54,11 @@ public final class TechniqueManager {
     private TechniqueManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-Techniques");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_techniques";
+    private static final String SRC_REBUILD = "zenkai_techniques/rebuild";
     private static final String FOLDER = "zenkai_techniques";
 
     /** Capa datapack: el def con los defaults ya rellenados y qué campos venían del JSON. */
@@ -112,6 +119,8 @@ public final class TechniqueManager {
     }
 
     private static void rebuild(MinecraftServer server) {
+        // Fuente propia: rebuild corre también fuera de /reload (arranque, /zenkai technique ...).
+        DataLoadReport.begin(SRC_REBUILD);
         Map<String, Base> base = BASE;
         TechniqueOverrides ov = TechniqueOverrides.get(server);
 
@@ -147,10 +156,10 @@ public final class TechniqueManager {
         TechniqueDef.replaceAll(out);
 
         for (KiTechniqueType t : KiTechniqueType.values()) {
-            if (!t.enabled()) LOGGER.error("[Zenkai] Técnica ki '{}' SIN JSON: desactivada.", t.id());
+            if (!t.enabled()) DataLoadReport.error(LOGGER, SRC_REBUILD, null, Component.translatable("datareport.zenkai.technique_no_json", t.id()));
         }
         for (PhysicalTechnique t : PhysicalTechnique.values()) {
-            if (!t.enabled()) LOGGER.error("[Zenkai] Técnica física '{}' SIN JSON: desactivada.", t.id());
+            if (!t.enabled()) DataLoadReport.error(LOGGER, SRC_REBUILD, null, Component.translatable("datareport.zenkai.technique_no_json", t.id()));
         }
         LOGGER.info("[Zenkai] Técnicas activas: {} ({} con override).", out.size(), ov.all().size());
     }
@@ -162,6 +171,7 @@ public final class TechniqueManager {
         @Override
         protected @NotNull Map<String, Base> prepare(@NotNull ResourceManager rm,
                                                      @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<String, Base> out = new LinkedHashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
             for (var entry : found.entrySet()) {
@@ -171,18 +181,18 @@ public final class TechniqueManager {
                         file.getPath().length() - ".json".length());
                 int slash = rel.indexOf('/');
                 if (slash <= 0) {
-                    LOGGER.warn("[Zenkai] Técnica sin subcarpeta ki/ o physical/: {}", file);
+                    DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.technique_folder"));
                     continue;
                 }
                 TechniqueDef.Kind kind = TechniqueDef.Kind.byFolder(rel.substring(0, slash));
                 String id = rel.substring(slash + 1).toLowerCase(Locale.ROOT);
                 if (kind == null) {
-                    LOGGER.warn("[Zenkai] Subcarpeta de técnica desconocida en {}", file);
+                    DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.technique_folder"));
                     continue;
                 }
                 // El enum es la identidad: un JSON sin enum no sirve para nada.
                 if (!exists(kind, id)) {
-                    LOGGER.warn("[Zenkai] Técnica '{}' ({}) no existe en el enum: ignorada.", id, kind);
+                    DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.technique_unknown", id));
                     continue;
                 }
 
@@ -198,10 +208,10 @@ public final class TechniqueManager {
                     }
                     Base def = new Base(TechniqueField.build(id, kind, values), declared);
                     if (out.put(key(kind, id), def) != null) {
-                        LOGGER.warn("[Zenkai] Técnica duplicada '{}/{}': gana {}.", kind.folder(), id, file);
+                        DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.duplicate", kind.folder() + "/" + id, file.toString()));
                     }
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer la técnica en {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             return out;

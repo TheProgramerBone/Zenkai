@@ -69,8 +69,7 @@ public final class TechniqueCommands {
                                 .executes(ctx -> {
                                     String raw = StringArgumentType.getString(ctx, "scope");
                                     Set<Kind> kinds = TechniqueDump.scope(raw);
-                                    if (kinds == null) return fail(ctx, "ámbito desconocido: " + raw
-                                            + " (ki|physical|all)");
+                                    if (kinds == null) return fail(ctx, Component.translatable("command.zenkai.technique.bad_scope", raw));
                                     return dump(ctx, kinds);
                                 })))
                 .then(Commands.argument("kind", StringArgumentType.word()).suggests(KINDS)
@@ -136,11 +135,10 @@ public final class TechniqueCommands {
             PhysicalTechnique ph = PhysicalTechnique.byName(w);
             if (k != null && k.enabled()) ki.add(k);
             else if (ph != null && ph.enabled()) phys.add(ph);
-            else return fail(ctx, "técnica desconocida o sin JSON: " + what
-                    + " (all|ki|physical|<id>)");
+            else return fail(ctx, Component.translatable("command.zenkai.technique.unknown_or_disabled", what));
         }
         if (ki.isEmpty() && phys.isEmpty()) {
-            return fail(ctx, "no hay ninguna técnica activa en ese ámbito: " + what);
+            return fail(ctx, Component.translatable("command.zenkai.technique.none_active", what));
         }
 
         int total = 0;
@@ -157,9 +155,7 @@ public final class TechniqueCommands {
             total += n;
             final int shown = n;
             final String who = sp.getGameProfile().getName();
-            ctx.getSource().sendSuccess(() -> Component.literal(shown > 0
-                    ? "§6[Zenkai] §f" + shown + " técnica(s) §7→ §b" + who
-                    : "§8[Zenkai] " + who + " ya las tenía cada una."), true);
+            ctx.getSource().sendSuccess(() -> (shown > 0 ? Component.translatable("command.zenkai.technique.unlock.done", shown, who) : Component.translatable("command.zenkai.technique.unlock.had", who)), true);
         }
         return total;
     }
@@ -168,9 +164,9 @@ public final class TechniqueCommands {
 
     private static int info(CommandContext<CommandSourceStack> ctx) {
         Kind kind = kind(ctx);
-        if (kind == null) return fail(ctx, "kind desconocido (ki|physical)");
+        if (kind == null) return fail(ctx, Component.translatable("command.zenkai.technique.bad_kind"));
         String id = id(ctx);
-        if (!TechniqueManager.exists(kind, id)) return fail(ctx, "técnica desconocida: " + kind.folder() + "/" + id);
+        if (!TechniqueManager.exists(kind, id)) return fail(ctx, Component.translatable("command.zenkai.technique.unknown", kind.folder() + "/" + id));
 
         MinecraftServer server = ctx.getSource().getServer();
         TechniqueOverrides ov = TechniqueOverrides.get(server);
@@ -178,10 +174,10 @@ public final class TechniqueCommands {
         TechniqueManager.Base base = TechniqueManager.base(kind, id);
         TechniqueDef eff = TechniqueDef.get(kind, id);
 
-        final String head = "§6=== " + kind.folder() + "/" + id + " ===  "
-                + (eff != null ? "§aactiva" : "§cdesactivada (sin JSON ni overrides)")
-                + (overrides.isEmpty() ? "" : "  §e" + overrides.size() + " override(s)");
-        ctx.getSource().sendSuccess(() -> Component.literal(head), false);
+        final Component head = Component.literal("§6=== " + kind.folder() + "/" + id + " ===  ")
+                .append(eff != null ? Component.translatable("command.zenkai.technique.info.active") : Component.translatable("command.zenkai.technique.info.disabled"))
+                .append(overrides.isEmpty() ? Component.empty() : Component.literal("  ").append(Component.translatable("command.zenkai.technique.info.overrides", overrides.size())));
+        ctx.getSource().sendSuccess(() -> head, false);
 
         for (TechniqueField f : TechniqueField.of(kind)) {
             final Object value = eff != null ? f.get(eff) : f.factoryDefault();
@@ -199,9 +195,9 @@ public final class TechniqueCommands {
                 if (over && fromPack) {
                     sb.append("datapack: ").append(f.format(f.get(base.def()))).append(" · ");
                 } else if (over) {
-                    sb.append("datapack: (no lo declara) · ");
+                    sb.append("datapack: - · ");
                 }
-                sb.append("fábrica: ").append(f.format(f.factoryDefault()));
+                sb.append("default: ").append(f.format(f.factoryDefault()));
                 final String sub = sb.toString();
                 ctx.getSource().sendSuccess(() -> Component.literal(sub), false);
             }
@@ -213,21 +209,20 @@ public final class TechniqueCommands {
 
     private static int set(CommandContext<CommandSourceStack> ctx) {
         Kind kind = kind(ctx);
-        if (kind == null) return fail(ctx, "kind desconocido (ki|physical)");
+        if (kind == null) return fail(ctx, Component.translatable("command.zenkai.technique.bad_kind"));
         String id = id(ctx);
-        if (!TechniqueManager.exists(kind, id)) return fail(ctx, "técnica desconocida: " + kind.folder() + "/" + id);
+        if (!TechniqueManager.exists(kind, id)) return fail(ctx, Component.translatable("command.zenkai.technique.unknown", kind.folder() + "/" + id));
 
         String fieldRaw = StringArgumentType.getString(ctx, "field");
         TechniqueField f = TechniqueField.byKey(fieldRaw);
-        if (f == null || !f.applies(kind)) return fail(ctx, "campo desconocido para "
-                + kind.folder() + ": " + fieldRaw + " (" + fieldNames(kind) + ")");
+        if (f == null || !f.applies(kind)) return fail(ctx, Component.translatable("command.zenkai.technique.bad_field", kind.folder(), fieldRaw, fieldNames(kind)));
 
         String valueRaw = StringArgumentType.getString(ctx, "value");
         Object parsed;
         try {
             parsed = f.parse(valueRaw);
         } catch (IllegalArgumentException ex) {
-            return fail(ctx, "valor inválido para " + f.key() + " (" + f.type() + "): " + valueRaw);
+            return fail(ctx, Component.translatable("command.zenkai.technique.bad_value", f.key(), String.valueOf(f.type()), valueRaw));
         }
 
         MinecraftServer server = ctx.getSource().getServer();
@@ -244,13 +239,10 @@ public final class TechniqueCommands {
         ctx.getSource().sendSuccess(() -> Component.literal(line), true);
 
         if (!f.format(stored).equals(f.format(parsed))) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[Zenkai] El valor se ajustó al rango legal del campo."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.technique.set.clamped"), false);
         }
         if (wasDisabled) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§a[Zenkai] La técnica no tenía JSON: queda ACTIVADA con los valores de "
-                            + "fábrica más este override."), true);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.technique.set.enabled"), true);
         }
         return 1;
     }
@@ -259,9 +251,9 @@ public final class TechniqueCommands {
 
     private static int reset(CommandContext<CommandSourceStack> ctx) {
         Kind kind = kind(ctx);
-        if (kind == null) return fail(ctx, "kind desconocido (ki|physical)");
+        if (kind == null) return fail(ctx, Component.translatable("command.zenkai.technique.bad_kind"));
         String id = id(ctx);
-        if (!TechniqueManager.exists(kind, id)) return fail(ctx, "técnica desconocida: " + kind.folder() + "/" + id);
+        if (!TechniqueManager.exists(kind, id)) return fail(ctx, Component.translatable("command.zenkai.technique.unknown", kind.folder() + "/" + id));
 
         String fieldRaw = StringArgumentType.getString(ctx, "field");
         MinecraftServer server = ctx.getSource().getServer();
@@ -269,26 +261,23 @@ public final class TechniqueCommands {
 
         if (fieldRaw.equalsIgnoreCase(ALL)) {
             int n = ov.clearAll(kind, id);
-            if (n == 0) return fail(ctx, kind.folder() + "/" + id + " no tenía overrides.");
+            if (n == 0) return fail(ctx, Component.translatable("command.zenkai.technique.no_overrides", kind.folder() + "/" + id));
             TechniqueManager.rebuildAndSync(server);
-            final String line = "§6[Zenkai] §f" + kind.folder() + "/" + id
-                    + " §7— " + n + " override(s) descartado(s).";
-            ctx.getSource().sendSuccess(() -> Component.literal(line), true);
+            final Component line = Component.translatable("command.zenkai.technique.reset.all", kind.folder() + "/" + id, n);
+            ctx.getSource().sendSuccess(() -> line, true);
             warnIfDisabled(ctx, kind, id);
             return 1;
         }
 
         TechniqueField f = TechniqueField.byKey(fieldRaw);
-        if (f == null || !f.applies(kind)) return fail(ctx, "campo desconocido para "
-                + kind.folder() + ": " + fieldRaw + " (" + fieldNames(kind) + "|all)");
-        if (!ov.clear(kind, id, f)) return fail(ctx, f.key() + " no tenía override en "
-                + kind.folder() + "/" + id + ".");
+        if (f == null || !f.applies(kind)) return fail(ctx, Component.translatable("command.zenkai.technique.bad_field", kind.folder(), fieldRaw, fieldNames(kind) + "|all"));
+        if (!ov.clear(kind, id, f)) return fail(ctx, Component.translatable("command.zenkai.technique.no_override_field", f.key(), kind.folder() + "/" + id));
 
         TechniqueManager.rebuildAndSync(server);
         TechniqueDef after = TechniqueDef.get(kind, id);
         TechniqueManager.Base base = TechniqueManager.base(kind, id);
         final String value = f.format(after != null ? f.get(after) : f.factoryDefault());
-        final String origin = (base != null && base.declared().contains(f)) ? "datapack" : "fábrica";
+        final String origin = (base != null && base.declared().contains(f)) ? "datapack" : "default";
         final String line = "§6[Zenkai] §f" + kind.folder() + "/" + id + " §7" + f.key()
                 + " §7→ §b" + value + " §8(" + origin + ")";
         ctx.getSource().sendSuccess(() -> Component.literal(line), true);
@@ -300,9 +289,7 @@ public final class TechniqueCommands {
      *  desactiva en cualquier parte, así que no puede pasar en silencio. */
     private static void warnIfDisabled(CommandContext<CommandSourceStack> ctx, Kind kind, String id) {
         if (TechniqueDef.get(kind, id) == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§c[Zenkai] " + kind.folder() + "/" + id + " se queda SIN JSON: DESACTIVADA "
-                            + "(no se puede desbloquear, guardar ni disparar)."), true);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.technique.reset.disabled", kind.folder() + "/" + id), true);
         }
     }
 
@@ -313,24 +300,19 @@ public final class TechniqueCommands {
         TechniqueDump.Result r = TechniqueDump.run(server, kinds);
 
         if (r.error() != null) {
-            return fail(ctx, "el volcado falló tras " + r.written() + " archivo(s): " + r.error());
+            return fail(ctx, Component.translatable("command.zenkai.technique.dump.failed", r.written(), String.valueOf(r.error())));
         }
         if (r.written() == 0) {
-            return fail(ctx, "no hay overrides que volcar en ese ámbito.");
+            return fail(ctx, Component.translatable("command.zenkai.technique.dump.nothing"));
         }
 
         final String path = TechniqueDump.prettyPath(server, r.packRoot());
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§6[Zenkai] §f" + r.written() + " técnica(s) volcada(s) a §b" + path), true);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§7Actívalo con §f/datapack enable \"file/" + TechniqueDump.PACK_NAME
-                        + "\"§7 y luego §f/reload§7. Los overrides se conservan."), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.technique.dump.done", r.written(), path), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.technique.dump.hint", TechniqueDump.PACK_NAME), false);
         if (r.mirror() != null && r.mirrorError() == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§8Copia de desarrollo en " + r.mirror()), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.technique.dump.mirror", String.valueOf(r.mirror())), false);
         } else if (r.mirrorError() != null) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[Zenkai] La copia de desarrollo falló: " + r.mirrorError()), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.technique.dump.mirror_failed", String.valueOf(r.mirrorError())), false);
         }
         return r.written();
     }
@@ -351,8 +333,8 @@ public final class TechniqueCommands {
         return String.join("|", names);
     }
 
-    private static int fail(CommandContext<CommandSourceStack> ctx, String msg) {
-        ctx.getSource().sendFailure(Component.literal("[Zenkai] " + msg));
+    private static int fail(CommandContext<CommandSourceStack> ctx, Component msg) {
+        ctx.getSource().sendFailure(Component.literal("[Zenkai] ").append(msg));
         return 0;
     }
 

@@ -44,6 +44,17 @@ public final class StaticStructurePlacer {
      * flags = 2 (Block.UPDATE_CLIENTS) para no disparar updates costosos de vecinos.
      */
     public static boolean place(ServerLevel level, BlockPos base, List<Segment> segments, boolean airToLight) {
+        return place(level, base, segments, airToLight, null);
+    }
+
+    /**
+     * Como {@link #place(ServerLevel, BlockPos, List, boolean)} pero, con {@code clip}, cada segmento solo escribe DENTRO
+     * de esa caja (bloques y entidades: vainilla filtra las dos por la caja de los ajustes) y los segmentos que no la
+     * cruzan ni se intentan. Lo usa la reposición de un chunk regenerado (P8.5): pega la parte de la estructura que cae en
+     * ese chunk y nunca toca los chunks vecinos, que pueden tener construcciones del jugador.
+     */
+    public static boolean place(ServerLevel level, BlockPos base, List<Segment> segments, boolean airToLight,
+                                @org.jetbrains.annotations.Nullable net.minecraft.world.level.levelgen.structure.BoundingBox clip) {
         StructureTemplateManager mgr = level.getStructureManager();
         boolean placedAny = false;
 
@@ -69,6 +80,10 @@ public final class StaticStructurePlacer {
                     // exactamente lo que tira pétalos, flores y antorchas sin soporte. El flag
                     // de colocación NO la evita: es una pasada aparte al final de placeInWorld.
                     .setKnownShape(true);
+            if (clip != null) {
+                if (!tpl.getBoundingBox(settings, pos).intersects(clip)) continue;
+                settings.setBoundingBox(clip);
+            }
 
             // UPDATE_SUPPRESS_DROPS: red de seguridad. Si aun así algo se rompe, que
             // desaparezca en vez de convertirse en una entidad de ítem que nadie recogerá.

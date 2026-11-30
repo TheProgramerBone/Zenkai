@@ -32,7 +32,7 @@ public final class PlayerCommands {
         att.addTP(amount);
         PlayerLifeCycle.sync(sp);
         ctx.getSource().sendSuccess(
-                () -> Component.literal("[Zenkai] +" + amount + " TP → " + sp.getGameProfile().getName()), true);
+                () -> Component.translatable("command.zenkai.player.tp_added", amount, sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -41,14 +41,13 @@ public final class PlayerCommands {
         var att = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
         ZenkaiAttributes a = parseAttr(attrName);
         if (a == null) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] Unknown attribute: " + attrName
-                    + ". Valid: strength, constitution, dexterity, willpower, spirit, mind (or STR, CON, DEX, WIL, SPI, MND)"));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.player.unknown_attribute", attrName));
             return 0;
         }
         att.setAttribute(a, value);
         PlayerLifeCycle.sync(sp);
         ctx.getSource().sendSuccess(
-                () -> Component.literal("[Zenkai] " + a + " = " + value + " → " + sp.getGameProfile().getName()), true);
+                () -> Component.translatable("command.zenkai.player.attribute_set", a.toString(), value, sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -61,7 +60,7 @@ public final class PlayerCommands {
         PlayerLifeCycle.sync(sp);
         int applied = att.getAlignment();
         ctx.getSource().sendSuccess(
-                () -> Component.literal("[Zenkai] Alignment = " + applied + " → " + sp.getGameProfile().getName()), true);
+                () -> Component.translatable("command.zenkai.player.alignment_set", applied, sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -71,7 +70,7 @@ public final class PlayerCommands {
         for (ZenkaiAttributes a : ZenkaiAttributes.values()) att.setAttribute(a, v);
         PlayerLifeCycle.sync(sp);
         ctx.getSource().sendSuccess(
-                () -> Component.literal("[Zenkai] All attributes = " + v + " → " + sp.getGameProfile().getName()), true);
+                () -> Component.translatable("command.zenkai.player.all_attributes_set", v, sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -83,7 +82,7 @@ public final class PlayerCommands {
         Race r;
         try { r = Race.valueOf(raceName.toUpperCase()); }
         catch (IllegalArgumentException ex) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] Unknown race: " + raceName));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.player.unknown_race", raceName));
             return 0;
         }
         sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).setRace(r);
@@ -91,7 +90,7 @@ public final class PlayerCommands {
         PlayerLifeCycle.sync(sp);
         PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);
         ctx.getSource().sendSuccess(
-                () -> Component.literal("[Zenkai] Race = " + r + " → " + sp.getGameProfile().getName()), true);
+                () -> Component.translatable("command.zenkai.player.race_set", r.toString(), sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -99,13 +98,13 @@ public final class PlayerCommands {
         Style s;
         try { s = Style.valueOf(styleName.toUpperCase()); }
         catch (IllegalArgumentException ex) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] Unknown style: " + styleName));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.player.unknown_style", styleName));
             return 0;
         }
         sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).setStyle(s);
         PlayerLifeCycle.sync(sp);
         ctx.getSource().sendSuccess(
-                () -> Component.literal("[Zenkai] Style = " + s + " → " + sp.getGameProfile().getName()), true);
+                () -> Component.translatable("command.zenkai.player.style_set", s.toString(), sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -123,7 +122,7 @@ public final class PlayerCommands {
         // sigue renderizando la transformación anterior encima del respec.
         PlayerLifeCycle.syncForm(sp);
         ctx.getSource().sendSuccess(
-                () -> Component.literal("[Zenkai] Stats respec done → " + sp.getGameProfile().getName()), true);
+                () -> Component.translatable("command.zenkai.player.respec_done", sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -229,7 +228,7 @@ public final class PlayerCommands {
         sp.removeEffect(ModEffects.MAJIN);
 
         ctx.getSource().sendSuccess(
-                () -> Component.literal("[Zenkai] Full reset done → " + sp.getGameProfile().getName()), true);
+                () -> Component.translatable("command.zenkai.player.full_reset_done", sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -248,8 +247,7 @@ public final class PlayerCommands {
             td.setCarry(cat, 0.0);
             td.setLastDecayTime(cat, now);
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] Training fatigue reset → " + sp.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.fatigue_reset", sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -261,8 +259,7 @@ public final class PlayerCommands {
      */
     public static int resetSummon(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
         sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).setLastSummonTick(Long.MIN_VALUE);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] Dragon summon cooldown reset → " + sp.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.summon_reset", sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -271,8 +268,7 @@ public final class PlayerCommands {
         var flags = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).flags();
         flags.setEarthVisitCooldownTicks(0L);
         PlayerLifeCycle.sync(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] Earth visit cooldown reset → " + sp.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.visit_reset", sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -282,7 +278,7 @@ public final class PlayerCommands {
         att.clearDeadPets();
         PlayerLifeCycle.sync(sp);
         ctx.getSource().sendSuccess(
-                () -> Component.literal("[Zenkai] Cleared " + n + " dead pet(s) → " + sp.getGameProfile().getName()), true);
+                () -> Component.translatable("command.zenkai.player.pets_cleared", n, sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -293,8 +289,7 @@ public final class PlayerCommands {
         chronicle.clear();
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
                 new com.hmc.zenkai.feature.rage.RageChronicleSyncPacket(chronicle.entries()));
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] Cleared " + n + " rage chronicle entr" + (n == 1 ? "y" : "ies") + " → " + sp.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.chronicle_cleared", n, sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -307,18 +302,17 @@ public final class PlayerCommands {
         int n = flags.longCinematicSeen().size();
         flags.clearLongCinematicSeen();
         com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] Forgot " + n + " seen form(s): the next transformation into each plays the long scene → " + sp.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.cinematics_forgotten", n, sp.getGameProfile().getName()), true);
         return 1;
     }
 
     public static int revivePlayer(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
         boolean ok = com.hmc.zenkai.feature.player.OtherworldManager.revive(target);
         if (!ok) {
-            ctx.getSource().sendFailure(Component.literal("[Zenkai] " + target.getGameProfile().getName() + " is not in the otherworld."));
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.player.not_dead", target.getGameProfile().getName()));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("[Zenkai] Revived " + target.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.revived", target.getGameProfile().getName()), true);
         return 1;
     }
 

@@ -19,6 +19,8 @@ import org.slf4j.LoggerFactory;
 
 import java.io.BufferedReader;
 import java.util.*;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Carga las habilidades desde datapack (data/&lt;ns&gt;/zenkai_skills/*.json) y las
@@ -34,6 +36,10 @@ public final class SkillManager {
     private SkillManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-Skills");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_skills";
     private static final String FOLDER = "zenkai_skills";
 
     @SubscribeEvent
@@ -56,6 +62,7 @@ public final class SkillManager {
 
         @Override
         protected @NotNull Map<String, SkillDef> prepare(@NotNull ResourceManager rm, @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<String, SkillDef> out = new LinkedHashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
             for (var entry : found.entrySet()) {
@@ -102,10 +109,10 @@ public final class SkillManager {
                             Collections.unmodifiableMap(values),
                             GsonHelper.getAsBoolean(o, "race_innate", false));
                     if (out.put(id, def) != null) {
-                        LOGGER.warn("[Zenkai] Skill duplicada '{}': dos namespaces definen el mismo path (gana {}).", id, file);
+                        DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.duplicate", id, file.toString()));
                     }
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer la skill en {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             return out;

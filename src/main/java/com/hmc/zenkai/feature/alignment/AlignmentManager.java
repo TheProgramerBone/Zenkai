@@ -25,6 +25,8 @@ import org.slf4j.LoggerFactory;
 import java.io.BufferedReader;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Alineamiento (-100..+100). Los deltas por kill vienen de datapack (recargable con /reload):
@@ -41,6 +43,10 @@ public final class AlignmentManager {
     private AlignmentManager() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-Alignment");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_alignment";
     private static final String FOLDER = "zenkai_alignment";
     public  static final String PLAYER_KEY = "player";
 
@@ -95,6 +101,7 @@ public final class AlignmentManager {
 
         @Override
         protected @NotNull Map<String, Integer> prepare(@NotNull ResourceManager rm, @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<String, Integer> out = new LinkedHashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
             for (var entry : found.entrySet()) {
@@ -106,11 +113,11 @@ public final class AlignmentManager {
                     for (var e : deltas.entrySet()) {
                         Integer prev = out.put(e.getKey(), e.getValue().getAsInt());
                         if (prev != null) {
-                            LOGGER.warn("[Zenkai] Delta de alineamiento duplicado '{}' (gana {}).", e.getKey(), file);
+                            DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.duplicate", e.getKey(), file.toString()));
                         }
                     }
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer alineamiento en {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             return out;

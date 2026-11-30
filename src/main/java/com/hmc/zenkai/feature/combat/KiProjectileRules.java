@@ -25,6 +25,8 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
+import net.minecraft.network.chat.Component;
 
 /**
  * Qué proyectiles admiten Ki Infuse y con qué trato. Datapack recargable:
@@ -49,6 +51,10 @@ public final class KiProjectileRules {
     private KiProjectileRules() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-KiProjectiles");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_ki_projectiles";
     private static final String FOLDER = "zenkai_ki_projectiles";
 
     public enum Mode { NONE, REPLACE, SCALED }
@@ -78,6 +84,7 @@ public final class KiProjectileRules {
 
         @Override
         protected @NotNull Data prepare(@NotNull ResourceManager rm, @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<ResourceLocation, ResourceLocation> replace = new LinkedHashMap<>();
             Set<ResourceLocation> scaled  = new LinkedHashSet<>();
             Set<ResourceLocation> blocked = new LinkedHashSet<>();
@@ -93,7 +100,7 @@ public final class KiProjectileRules {
                             ResourceLocation from = ResourceLocation.tryParse(e.getKey());
                             ResourceLocation to = ResourceLocation.tryParse(e.getValue().getAsString());
                             if (from == null || to == null) {
-                                LOGGER.warn("[Zenkai] Entrada 'replace' inválida en {}: {}", file, e.getKey());
+                                DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.invalid_id", "replace", e.getKey()));
                                 continue;
                             }
                             replace.put(from, to);
@@ -102,7 +109,7 @@ public final class KiProjectileRules {
                     readList(o, "scaled",  scaled,  file);
                     readList(o, "blocked", blocked, file);
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             return new Data(replace, scaled, blocked);
@@ -115,7 +122,7 @@ public final class KiProjectileRules {
             for (int i = 0; i < arr.size(); i++) {
                 ResourceLocation id = ResourceLocation.tryParse(arr.get(i).getAsString());
                 if (id == null) {
-                    LOGGER.warn("[Zenkai] Id inválido en '{}' de {}: {}", key, file, arr.get(i));
+                    DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.invalid_id", key, String.valueOf(arr.get(i))));
                     continue;
                 }
                 out.add(id);

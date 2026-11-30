@@ -102,7 +102,7 @@ public record FacePartDef(ResourceLocation id, FaceCategory category, int sort,
      * Lanza excepción si el JSON no es válido (el cargador la registra y salta el archivo).
      */
     public static FacePartDef parse(ResourceLocation id, FaceCategory category, JsonObject o,
-                                    Consumer<String> warn) {
+                                    Consumer<Component> warn) {
         Set<Race> races = readRaceList(o, "races", true, warn);
         races.removeAll(readRaceList(o, "exclude_races", false, warn));
         Set<Race> defaultFor = readRaceList(o, "default_for", false, warn);
@@ -127,7 +127,7 @@ public record FacePartDef(ResourceLocation id, FaceCategory category, int sort,
                 try {
                     race = Race.valueOf(key.toUpperCase(Locale.ROOT));
                 } catch (IllegalArgumentException e) {
-                    warn.accept("raza desconocida '" + key + "' en \"race_layers\"");
+                    warn.accept(Component.translatable("datareport.zenkai.unknown_race_in", key, "race_layers"));
                     continue;
                 }
                 List<FaceLayer> alt = readLayers(GsonHelper.getAsJsonArray(rl, key), category, id, warn);
@@ -149,7 +149,7 @@ public record FacePartDef(ResourceLocation id, FaceCategory category, int sort,
     }
 
     private static List<FaceLayer> readLayers(JsonArray arr, FaceCategory category, ResourceLocation id,
-                                              Consumer<String> warn) {
+                                              Consumer<Component> warn) {
         List<FaceLayer> layers = new ArrayList<>();
         for (JsonElement el : arr) {
             JsonObject l = el.getAsJsonObject();
@@ -158,14 +158,14 @@ public record FacePartDef(ResourceLocation id, FaceCategory category, int sort,
                     category.defaultColor()).withEyebrow(GsonHelper.getAsBoolean(l, "eyebrow", false)));
         }
         if (layers.size() > MAX_LAYERS) {
-            warn.accept(id + ": " + layers.size() + " capas, se usan las primeras " + MAX_LAYERS);
+            warn.accept(Component.translatable("datareport.zenkai.layers_cut", id.toString(), layers.size(), MAX_LAYERS));
             layers = layers.subList(0, MAX_LAYERS);
         }
         return List.copyOf(layers);
     }
 
     private static Set<Race> readRaceList(JsonObject o, String key, boolean absentMeansAll,
-                                          Consumer<String> warn) {
+                                          Consumer<Component> warn) {
         if (!o.has(key)) return absentMeansAll ? EnumSet.allOf(Race.class) : EnumSet.noneOf(Race.class);
         EnumSet<Race> out = EnumSet.noneOf(Race.class);
         JsonArray arr = GsonHelper.getAsJsonArray(o, key);
@@ -174,7 +174,7 @@ public record FacePartDef(ResourceLocation id, FaceCategory category, int sort,
             try {
                 out.add(Race.valueOf(s));
             } catch (IllegalArgumentException e) {
-                warn.accept("raza desconocida '" + s + "' en \"" + key + "\"");
+                warn.accept(Component.translatable("datareport.zenkai.unknown_race_in", s, key));
             }
         }
         return out;

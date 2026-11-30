@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import java.io.BufferedReader;
 import java.util.HashMap;
 import java.util.Map;
+import com.hmc.zenkai.feature.datareport.DataLoadReport;
 
 /**
  * Números de las armas de ki, recargables con /reload.
@@ -33,6 +34,10 @@ public final class KiWeaponRegistry {
     private KiWeaponRegistry() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-KiWeapons");
+
+    /** Fuente en el informe de errores de datos (P8.3). */
+
+    private static final String SRC = "zenkai_ki_weapons";
     private static final String FOLDER = "zenkai_ki_weapons";
 
     private static volatile Map<String, KiWeaponDef> DEFS = Map.of();
@@ -77,7 +82,7 @@ public final class KiWeaponRegistry {
                 }
             }
         } catch (Exception ex) {
-            LOGGER.error("[Zenkai] No se pudo leer banned_ki_weapons.json (se ignora): {}", ex.toString());
+            DataLoadReport.fail(LOGGER, SRC, BANNED_FILE, ex);
         }
         return out;
     }
@@ -89,6 +94,7 @@ public final class KiWeaponRegistry {
         @Override
         protected @NotNull Loaded prepare(@NotNull ResourceManager rm,
                                                             @NotNull ProfilerFiller profiler) {
+            DataLoadReport.begin(SRC);
             Map<String, KiWeaponDef> out = new HashMap<>();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
 
@@ -111,7 +117,7 @@ public final class KiWeaponRegistry {
                             GsonHelper.getAsDouble(o, "block_bonus", 0.0),
                             GsonHelper.getAsDouble(o, "block_ki_pct", 0.0)));
                 } catch (Exception ex) {
-                    LOGGER.error("[Zenkai] No se pudo leer {}: {}", file, ex.toString());
+                    DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }
             }
             return new Loaded(out, readBanned(rm));
