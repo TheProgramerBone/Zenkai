@@ -602,6 +602,12 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.machinelock.MachineLockCyclePacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.machinelock.MachineLockCyclePacket::handle);
 
+        // Gráfica histórica de la pantalla de máquina abierta (P6.4): al abrir y cada segundo, solo a quien la mira.
+        registrar.playToClient(
+                com.hmc.zenkai.feature.telemetry.MachineHistoryPacket.TYPE,
+                com.hmc.zenkai.feature.telemetry.MachineHistoryPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.telemetry.MachineHistoryPacket::handle);
+
         // Telemetría del scouter (P6.3): lectura de la máquina que se mira (petición y respuesta) y avisos al dueño.
         registrar.playToServer(
                 com.hmc.zenkai.feature.telemetry.MachineReadoutRequestPacket.TYPE,
@@ -903,6 +909,11 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.capsule.OpenCapsuleScreenPayload.TYPE,
                 com.hmc.zenkai.feature.capsule.OpenCapsuleScreenPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openCapsuleScreen(payload)));
+        // P6.6: escaneo por capas al abrir una cápsula (a cada jugador que sigue el chunk; solo presentación).
+        registrar.playToClient(
+                com.hmc.zenkai.feature.capsule.CapsuleRevealPayload.TYPE,
+                com.hmc.zenkai.feature.capsule.CapsuleRevealPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> com.hmc.zenkai.client.capsule.CapsuleRevealClient.start(payload)));
         registrar.playToServer(
                 com.hmc.zenkai.feature.capsule.CapsuleArmPayload.TYPE,
                 com.hmc.zenkai.feature.capsule.CapsuleArmPayload.STREAM_CODEC,

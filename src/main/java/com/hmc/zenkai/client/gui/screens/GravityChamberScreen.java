@@ -63,15 +63,28 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
     // modo + ronda, fila de dificultad a lo ancho y dos líneas de lectura. Botones de 13 px para que quepa todo.
     private static final int DR_HEAD_Y = 32, DR_BTN_Y = 82, DR_BTN_W = 54, DR_BTN_H = 13, DR_DIFF_Y = 97, DR_LINE_Y = 114;
     /**
-     * Vista Drones. La recuerda la CONSOLA (2026-11-22, pedido del usuario): llega en el buffer de apertura, el botón
-     * la cambia aquí al momento y avisa al servidor (BTN_VIEW_*) para que la guarde. Antes era un static de la
+     * Vista (GravityChamberBlockEntity.VIEW_*: Gravedad, Drones y, desde P6.4, Gráfica; el botón de la cabecera las
+     * recorre en ese orden). La recuerda la CONSOLA (2026-11-22, pedido del usuario): llega en el buffer de apertura, el
+     * botón la cambia aquí al momento y avisa al servidor (BTN_VIEW_*) para que la guarde. Antes era un static de la
      * pantalla: se compartía entre consolas y se perdía al cerrar el juego.
      */
-    private boolean droneView;
-    /** Solo para las capturas automáticas (ScreenShots modo «drones»): fuerza la vista en el próximo refresco. */
-    @org.jetbrains.annotations.Nullable private static Boolean devView;
+    private int view;
+    /** Solo para las capturas automáticas (ScreenShots): fuerza la vista en el próximo refresco. */
+    @org.jetbrains.annotations.Nullable private static Integer devView;
 
-    public static void devSetDroneView(boolean v) { devView = v; }
+    public static void devSetDroneView(boolean v) { devView = v ? GravityChamberBlockEntity.VIEW_DRONES : GravityChamberBlockEntity.VIEW_GRAVITY; }
+
+    public static void devSetView(int v) { devView = v; }
+
+    private boolean drones() { return view == GravityChamberBlockEntity.VIEW_DRONES; }
+
+    /**
+     * Vista Gráfica (P6.4, maqueta aprobada): FE/t gastados de verdad en grande, con el valor del último segundo arriba,
+     * la ventana y el tope abajo y la línea de estado de siempre al pie. Consumo = cian, como la barra de FE en reposo.
+     */
+    private static final int GR_HEAD_Y = 32, GR_X = 131, GR_Y = 43, GR_H = 66, GR_FOOT_Y = 112, GR_STATUS_Y = 125;
+    private static final int GR_W = com.hmc.zenkai.feature.telemetry.MachineHistory.SAMPLES;
+    private static final int GR_FLOOR = 10;
 
     private TechButton hologramButton;
     private TechButton powerButton;
@@ -82,7 +95,7 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
 
     public GravityChamberScreen(GravityChamberMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        this.droneView = menu.droneView();
+        this.view = menu.view();
     }
 
     @Override
@@ -108,8 +121,12 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
         addRenderableWidget(powerButton);
         viewButton = new TechButton(leftPos + VIEW_X, topPos + VIEW_Y, VIEW_W, VIEW_H,
                 Component.empty(), TechButton.Kind.SECONDARY, () -> {
-                    droneView = !droneView;
-                    press(droneView ? GravityChamberMenu.BTN_VIEW_DRONES : GravityChamberMenu.BTN_VIEW_GRAVITY);
+                    view = (view + 1) % GravityChamberBlockEntity.VIEW_COUNT;
+                    press(switch (view) {
+                        case GravityChamberBlockEntity.VIEW_DRONES -> GravityChamberMenu.BTN_VIEW_DRONES;
+                        case GravityChamberBlockEntity.VIEW_GRAPH -> GravityChamberMenu.BTN_VIEW_GRAPH;
+                        default -> GravityChamberMenu.BTN_VIEW_GRAVITY;
+                    });
                     refresh();
                 });
         addRenderableWidget(viewButton);
@@ -143,17 +160,21 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
 
     private void refresh() {
         if (devView != null) {
-            droneView = devView;
+            view = devView;
             devView = null;
         }
-        menu.setDroneView(droneView);
-        viewButton.setMessage(Component.translatable(droneView
-                ? "screen.zenkai.gravity_chamber.view_gravity" : "screen.zenkai.gravity_chamber.view_drones"));
-        modeButton.visible = droneView;
-        roundButton.visible = droneView;
+        menu.setView(view);
+        // El botón dice adónde lleva: Gravedad → Drones → Gráfica → Gravedad.
+        viewButton.setMessage(Component.translatable(switch (view) {
+            case GravityChamberBlockEntity.VIEW_DRONES -> "screen.zenkai.gravity_chamber.view_graph";
+            case GravityChamberBlockEntity.VIEW_GRAPH -> "screen.zenkai.gravity_chamber.view_gravity";
+            default -> "screen.zenkai.gravity_chamber.view_drones";
+        }));
+        modeButton.visible = drones();
+        roundButton.visible = drones();
         modeButton.active = !menu.roundRunning() && !(minecraft != null && minecraft.level != null
                 && minecraft.level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL);
-        difficultyButton.visible = droneView;
+        difficultyButton.visible = drones();
         difficultyButton.active = !menu.roundRunning();
         difficultyButton.setMessage(Component.translatable("screen.zenkai.gravity_chamber.difficulty",
                 Component.translatable(menu.difficulty().langKey())));
@@ -178,7 +199,7 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
     @Override
     protected void renderBg(@NotNull GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         super.renderBg(g, partialTick, mouseX, mouseY);
-        if (!droneView) return;
+        if (!drones()) return;
         for (int i = GravityChamberMenu.DRONE_FIRST; i < GravityChamberMenu.DRONE_END; i++) {
             var slot = menu.slots.get(i);
             g.blit(BG, leftPos + slot.x - 1, topPos + slot.y - 1, WELL_U, WELL_V, 18, 18, PANEL_W, PANEL_H);
@@ -205,7 +226,8 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
         Component rText = Component.translatable("screen.zenkai.gravity_chamber.radius_short", menu.radius());
         PanelText.onPanel(g, font, rText, COL_CX - font.width(rText) / 2, R_ROW_Y + 3, ZenkaiTechPalette.MUTED_ON_CHASSIS);
 
-        if (droneView) { renderDronePanel(g); return; }
+        if (drones()) { renderDronePanel(g); return; }
+        if (view == GravityChamberBlockEntity.VIEW_GRAPH) { renderGraphPanel(g); return; }
 
         int y = INFO_Y;
         int max = menu.maxGravity();
@@ -238,6 +260,18 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
                 Component.literal(ZenkaiNumbers.screen((long) menu.ports())), ZenkaiTechPalette.TEXT_ON_SCREEN);
         y += INFO_GAP_2;
         fittedOnDark(g, statusLine(), INFO_X, y, INFO_W, statusColor());
+    }
+
+    /** Vista Gráfica: consumo real de los últimos MachineHistory.SAMPLES segundos y la línea de estado. */
+    private void renderGraphPanel(GuiGraphics g) {
+        int[] hist = menu.history();
+        int scale = com.hmc.zenkai.feature.telemetry.MachineHistory.niceScale(historyMax(hist), GR_FLOOR);
+        int now = hist[hist.length - 1];
+        drawHistoryFrame(g, INFO_X, INFO_RIGHT, GR_HEAD_Y, GR_FOOT_Y, Component.translatable("screen.zenkai.gravity_chamber.graph_used"),
+                Component.literal(now > 0 ? ZenkaiNumbers.screen((long) now) + " FE/t" : "—"),
+                now > 0 ? ZenkaiTechPalette.MAXED_ON_SCREEN : ZenkaiTechPalette.DIM_ON_SCREEN, scale);
+        drawHistory(g, GR_X, GR_Y, GR_W, GR_H, hist, scale, ZenkaiTechPalette.CYAN_DARK, ZenkaiTechPalette.CYAN_HI);
+        fittedOnDark(g, statusLine(), INFO_X, GR_STATUS_Y, INFO_W, statusColor());
     }
 
     /** Vista Drones: cabecera con cuántos caben, ranuras (las pinta vanilla), botones y una línea de estado. */
@@ -403,9 +437,11 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
                             + ZenkaiNumbers.exact((long) menu.energyCapacity()) + " FE"))));
             return;
         }
-        if (droneView && droneTooltips(g, mouseX, mouseY)) return;
+        if (drones() && droneTooltips(g, mouseX, mouseY)) return;
+        if (view == GravityChamberBlockEntity.VIEW_GRAPH && historyTooltip(g, mouseX, mouseY, GR_X, GR_Y, GR_W, GR_H,
+                menu.history(), "FE/t", ZenkaiTechPalette.CYAN_HI)) return;
         // Convención de ZenkaiNumbers: toneladas compactadas (filas 2 y 3 de la info) -> exacto en tooltip.
-        if (!droneView && lmx >= INFO_X && lmx < INFO_RIGHT && lmy >= INFO_Y + INFO_LH && lmy < INFO_Y + 3 * INFO_LH) {
+        if (view == GravityChamberBlockEntity.VIEW_GRAVITY && lmx >= INFO_X && lmx < INFO_RIGHT && lmy >= INFO_Y + INFO_LH && lmy < INFO_Y + 3 * INFO_LH) {
             boolean tonsRow = lmy < INFO_Y + 2 * INFO_LH;
             int max = menu.maxGravity();
             double v = tonsRow

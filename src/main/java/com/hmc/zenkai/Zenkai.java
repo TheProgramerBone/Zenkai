@@ -348,6 +348,10 @@ public class Zenkai {
             BlockEntityRenderers.register(ModBlockEntities.FLUID_TRANSPORT.get(),
                     com.hmc.zenkai.client.render_and_model_entities.blockentity.TankFillRenderer::new);
 
+            // Monitor del atril de la consola de gravedad: la g de verdad sobre su pantalla (P6.5).
+            BlockEntityRenderers.register(ModBlockEntities.GRAVITY_CHAMBER.get(),
+                    com.hmc.zenkai.client.render_and_model_entities.blockentity.GravityConsoleMonitorRenderer::new);
+
             BlockEntityRenderers.register(
                     ModBlockEntities.KI_CONTAINMENT_CHAMBER.get(),
                     com.hmc.zenkai.client.render_and_model_entities.blockentity.KiChamberRenderer::new

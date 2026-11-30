@@ -235,6 +235,69 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     /** Lecturas del último tick para la pantalla. */
     private int lastMbPerSecond, lastFePerTick;
 
+    /** Canales de la gráfica de la pantalla (P6.4). */
+    public static final int HISTORY_KI = 0, HISTORY_FE = 1;
+    /**
+     * Gráfica: mB de Ki que entraron al tanque por la carga (suma de cada segundo) y FE del conversor (media por tick).
+     * El Ki se mide como diferencia del tanque alrededor de la carga, así cuentan las tres vías (jugador, forzado con
+     * la vida y mobs) y no cuenta lo que llega por tubería, que no es producción de esta cámara.
+     */
+    private final com.hmc.zenkai.feature.telemetry.MachineHistory history = new com.hmc.zenkai.feature.telemetry.MachineHistory(
+            com.hmc.zenkai.feature.telemetry.MachineHistory.Mode.PER_SECOND,
+            com.hmc.zenkai.feature.telemetry.MachineHistory.Mode.PER_TICK);
+
+    public com.hmc.zenkai.feature.telemetry.MachineHistory history() { return history; }
+
+    // ── Monitor del bloque (P6.5): % del tanque en la pantalla trasera y en la tira del frente ──
+    /** Mínimo de ticks entre dos envíos del % (como mucho dos por segundo); 0 % y 100 % salen siempre al momento. */
+    private static final int MONITOR_SYNC_TICKS = 10;
+    /** Lo último que se mandó (servidor) o se recibió (cliente). -1 = nada todavía. */
+    private int monitorPct = -1, monitorType = -1;
+    private long monitorSentAt;
+
+    /**
+     * % del tanque para el monitor: 0 solo si está vacío y 100 solo si está lleno (un tanque con 3 mB enseña 1 %, uno
+     * al que le falta 1 mB enseña 99 %), así el número nunca miente sobre «vacío» o «lleno».
+     */
+    public static int monitorPercent(int amount, int capacity) {
+        if (amount <= 0 || capacity <= 0) return 0;
+        if (amount >= capacity) return 100;
+        return Math.max(1, Math.min(99, (int) ((long) amount * 100 / capacity)));
+    }
+
+    /** Cliente: % recibido (0 si aún no llegó nada). */
+    public int displayPercent() { return Math.max(0, monitorPct); }
+
+    /** Cliente: tipo del fluido del tanque, o null si está vacío. */
+    @Nullable
+    public KiEnergyType displayType() { return KiEnergyType.byOrdinal(monitorType); }
+
+    /** Servidor, cada tick: manda el paquete de bloque si el % o el tipo cambiaron, con el tope de ritmo de arriba. */
+    private void tickMonitor(Level level) {
+        int pct = monitorPercent(tank.getFluidAmount(), tank.getCapacity());
+        KiEnergyType t = tankType();
+        int type = t == null ? -1 : t.ordinal();
+        if (pct == monitorPct && type == monitorType) return;
+        long now = level.getGameTime();
+        boolean edge = pct == 0 || pct == 100 || type != monitorType;
+        if (!edge && now - monitorSentAt < MONITOR_SYNC_TICKS) return;
+        monitorPct = pct;
+        monitorType = type;
+        monitorSentAt = now;
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    /** Última vista de la pantalla (true = Gráfica, P6.4). Guardada: la cámara reabre en la vista en que se dejó. */
+    private boolean graphView;
+
+    public boolean graphView() { return graphView; }
+
+    public void setGraphView(boolean v) {
+        if (graphView == v) return;
+        graphView = v;
+        setChanged();
+    }
+
     // ── Estado guardado ──────────────────────────────────────────────────────
     private boolean convert = true;
     /** Ajuste «Forzar» de la máquina: con él, quien entra en cooldown o sin reserva carga pagando vida. */
@@ -365,7 +428,10 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
      */
     public void openMenuFor(ServerPlayer sp) {
         if (!com.hmc.zenkai.feature.machinelock.MachineLocks.tryOpen(sp, this)) return;
-        sp.openMenu(this, buf -> buf.writeBlockPos(worldPosition));
+        sp.openMenu(this, buf -> {
+            buf.writeBlockPos(worldPosition);
+            buf.writeBoolean(graphView);   // KiChamberMenu la lee para reabrir en la misma vista
+        });
     }
 
     /** Clic derecho, o el botón de la pantalla: con alguien dentro lo libera; si no, abre o cierra. */
@@ -628,6 +694,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         be.upgrades.dropSpill(level, pos);   // lo que no encajó al cargar una cámara con la distribución vieja
         be.applyUpgradeLimits();
 
+        int tankBefore = be.tank.getFluidAmount();
         ServerPlayer sp = null;
         if (be.occupant != null) {
             LivingEntity e = be.occupantEntity();
@@ -647,9 +714,14 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         }
         be.tickHeat(be.occupant == null ? null : sp);
 
+        be.history.add(HISTORY_KI, be.tank.getFluidAmount() - tankBefore);
+
         be.tickConvert();
+        be.history.add(HISTORY_FE, be.lastFePerTick);
+        be.history.tick();
         be.chargeBattery();
         be.pushToNeighbours(level, pos);
+        be.tickMonitor(level);
         com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
@@ -944,9 +1016,14 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (tag.contains("Energy")) energy.load(tag);
         if (tag.contains("Convert")) convert = tag.getBoolean("Convert");
         if (tag.contains("Force")) forceSetting = tag.getBoolean("Force");
+        graphView = tag.getBoolean("GraphView");
         if (tag.contains("Upgrades")) upgrades.deserializeNBT(reg, tag.getCompound("Upgrades"));
         if (tag.contains("Heat")) heat = tag.getDouble("Heat");
         glowType = tag.contains("GlowType") ? tag.getInt("GlowType") : -1;
+        if (tag.contains("MonPct")) {   // solo en el paquete de bloque (cliente)
+            monitorPct = tag.getInt("MonPct");
+            monitorType = tag.getInt("MonType");
+        }
     }
 
     @Override
@@ -957,6 +1034,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         energy.save(tag);
         tag.putBoolean("Convert", convert);
         tag.putBoolean("Force", forceSetting);
+        tag.putBoolean("GraphView", graphView);
         tag.put("Upgrades", upgrades.serializeNBT(reg));
         tag.putDouble("Heat", heat);
         // GlowType NO se guarda: al recargar no hay sesión, así que la cámara arranca apagada.
@@ -966,6 +1044,11 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider reg) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("GlowType", glowType);
+        // Monitor (P6.5): el % se calcula aquí y no se lee de monitorPct, para que un jugador que carga el chunk lo vea
+        // aunque el servidor aún no haya mandado nada.
+        tag.putInt("MonPct", monitorPercent(tank.getFluidAmount(), tank.getCapacity()));
+        KiEnergyType t = tankType();
+        tag.putInt("MonType", t == null ? -1 : t.ordinal());
         return tag;
     }
 

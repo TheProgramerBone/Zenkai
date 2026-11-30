@@ -117,7 +117,7 @@ public class GravityChamberBlock extends BaseEntityBlock {
             be.revalidateNow();
             sp.openMenu(be, buf -> {
                 buf.writeBlockPos(pos);
-                buf.writeBoolean(be.droneView());   // GravityChamberMenu la lee para reabrir en la misma vista
+                buf.writeVarInt(be.screenView());   // GravityChamberMenu la lee para reabrir en la misma vista
             });
         }
         return InteractionResult.CONSUME;

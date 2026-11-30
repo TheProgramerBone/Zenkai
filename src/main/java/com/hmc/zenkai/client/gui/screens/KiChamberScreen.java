@@ -69,6 +69,19 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
 
     private static final int INV_LABEL_X = 47, INV_LABEL_Y = 157;
 
+    /** Botón de vista en la cabecera: mismo sitio y tamaño que el de Drones de la consola de gravedad. */
+    private static final int VIEW_X = 164, VIEW_Y = 4, VIEW_W = 80, VIEW_H = 13;
+
+    /**
+     * Vista Gráfica (P6.4, maqueta «B» aprobada): el panel de lectura cambia por dos gráficas apiladas, Ki producido en
+     * mB/s y FE del conversor en FE/t (dos unidades: no comparten eje). Cada una con cabecera (etiqueta y valor del
+     * último segundo), 1 px por muestra y pie con la ventana y el tope.
+     */
+    private static final int GRAPH_X = 131, GRAPH_W = com.hmc.zenkai.feature.telemetry.MachineHistory.SAMPLES, GRAPH_H = 24;
+    private static final int KI_HEAD_Y = 32, KI_GRAPH_Y = 43, KI_FOOT_Y = 70;
+    private static final int FE_HEAD_Y = 85, FE_GRAPH_Y = 96, FE_FOOT_Y = 123;
+    private static final int KI_FLOOR = 100, FE_FLOOR = 10;
+
     /** Clave de lang de cada ranura de máquina, en el orden de KiContainmentChamberBlockEntity.SLOT_*. */
     private static final String[] SLOT_KEYS = {
             "screen.zenkai.ki_chamber.slot.tolerance",
@@ -81,10 +94,19 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
     private TechButton forceButton;
     private TechButton convertButton;
     private ConfirmIconButton dumpButton;
+    private TechButton viewButton;
+    /** Vista Gráfica; la recuerda la cámara (llega al abrir y el botón avisa al servidor), como la consola de gravedad. */
+    private boolean graphView;
 
     public KiChamberScreen(KiChamberMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
+        this.graphView = menu.graphView();
     }
+
+    /** Solo para las capturas automáticas: fuerza la vista en el próximo refresco. */
+    @Nullable private static Boolean devView;
+
+    public static void devSetGraphView(boolean v) { devView = v; }
 
     @Override
     protected ResourceLocation background() { return BG; }
@@ -118,6 +140,13 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
                 Component.translatable("screen.zenkai.ki_chamber.dump.confirm"),
                 () -> press(KiChamberMenu.BTN_DUMP));
         addRenderableWidget(dumpButton);
+        viewButton = new TechButton(leftPos + VIEW_X, topPos + VIEW_Y, VIEW_W, VIEW_H,
+                Component.empty(), TechButton.Kind.SECONDARY, () -> {
+                    graphView = !graphView;
+                    press(graphView ? KiChamberMenu.BTN_VIEW_GRAPH : KiChamberMenu.BTN_VIEW_READING);
+                    refresh();
+                });
+        addRenderableWidget(viewButton);
         refresh();
     }
 
@@ -158,6 +187,14 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
 
     /** Único sitio que decide qué dice cada botón. Se recalcula cada tick. */
     private void refresh() {
+        if (devView != null) {
+            graphView = devView;
+            devView = null;
+        }
+        viewButton.setMessage(Component.translatable(graphView
+                ? "screen.zenkai.ki_chamber.view_reading" : "screen.zenkai.ki_chamber.view_graph"));
+        // La papelera vive en el panel de lectura: en la vista Gráfica no se ve ni se pulsa.
+        dumpButton.visible = !graphView;
         dumpButton.active = menu.tankAmount() > 0;
         doorButton.setMessage(Component.translatable(menu.isOccupied() ? "screen.zenkai.ki_chamber.door_release"
                 : menu.isOpen() ? "screen.zenkai.ki_chamber.door_close" : "screen.zenkai.ki_chamber.door_open"));
@@ -182,6 +219,7 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
                 inTank == null ? null : sprite(inTank));
 
         KiEnergyType mine = playerType();
+        if (graphView) { renderGraphs(g, inTank != null ? inTank : mine); return; }
         int y = INFO_Y;
         y = infoRow(g, y, "screen.zenkai.ki_chamber.energy_type",
                 mine == null ? Component.literal("—") : Component.translatable(mine.langKey()),
@@ -200,7 +238,7 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
                 Component.literal(ZenkaiNumbers.screen((long) menu.energy()) + " FE"),
                 ZenkaiTechPalette.TEXT_ON_SCREEN);
         y = infoRow(g, y, "screen.zenkai.ki_chamber.fe_rate",
-                Component.literal(menu.fePerTick() > 0 ? menu.fePerTick() + " FE/t" : "—"),
+                Component.literal(menu.fePerTick() > 0 ? ZenkaiNumbers.screen((long) menu.fePerTick()) + " FE/t" : "—"),
                 menu.fePerTick() > 0 ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DIM_ON_SCREEN);
 
         y += 6;
@@ -217,6 +255,37 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
             PanelText.onDark(g, font, Component.translatable("screen.zenkai.ki_chamber.no_tolerance"),
                     INFO_X, y, ZenkaiTechPalette.DENIED_ON_SCREEN);
         }
+    }
+
+    /** Vista Gráfica: Ki producido (color del tipo del tanque o, vacío, el de quien mira) y FE del conversor. */
+    private void renderGraphs(GuiGraphics g, @Nullable KiEnergyType type) {
+        int[] ki = menu.history(KiContainmentChamberBlockEntity.HISTORY_KI);
+        int[] fe = menu.history(KiContainmentChamberBlockEntity.HISTORY_FE);
+        int kiScale = com.hmc.zenkai.feature.telemetry.MachineHistory.niceScale(historyMax(ki), KI_FLOOR);
+        int feScale = com.hmc.zenkai.feature.telemetry.MachineHistory.niceScale(historyMax(fe), FE_FLOOR);
+        int kiNow = ki[ki.length - 1], feNow = fe[fe.length - 1];
+        int[] c = kiColors(type);
+
+        drawHistoryFrame(g, INFO_X, INFO_RIGHT, KI_HEAD_Y, KI_FOOT_Y, Component.translatable("screen.zenkai.ki_chamber.output"),
+                Component.literal(kiNow > 0 ? ZenkaiNumbers.screen((long) kiNow) + " mB/s" : "—"),
+                kiNow > 0 ? c[0] : ZenkaiTechPalette.DIM_ON_SCREEN, kiScale);
+        drawHistory(g, GRAPH_X, KI_GRAPH_Y, GRAPH_W, GRAPH_H, ki, kiScale, c[1], c[0]);
+
+        drawHistoryFrame(g, INFO_X, INFO_RIGHT, FE_HEAD_Y, FE_FOOT_Y, Component.translatable("screen.zenkai.ki_chamber.fe_rate"),
+                Component.literal(feNow > 0 ? ZenkaiNumbers.screen((long) feNow) + " FE/t" : "—"),
+                feNow > 0 ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DIM_ON_SCREEN, feScale);
+        drawHistory(g, GRAPH_X, FE_GRAPH_Y, GRAPH_W, GRAPH_H, fe, feScale, HISTORY_GREEN_BODY, ZenkaiTechPalette.LED_GREEN);
+    }
+
+    /** {claro, oscuro} del tipo de Ki (rampas de la regla R8); sin tipo, el Base. */
+    private static int[] kiColors(@Nullable KiEnergyType type) {
+        if (type == null) return new int[]{ZenkaiTechPalette.KI_BASE_HI, ZenkaiTechPalette.KI_BASE_DARK};
+        return switch (type) {
+            case BASE -> new int[]{ZenkaiTechPalette.KI_BASE_HI, ZenkaiTechPalette.KI_BASE_DARK};
+            case SUPER -> new int[]{ZenkaiTechPalette.KI_SUPER_HI, ZenkaiTechPalette.KI_SUPER_DARK};
+            case DIVINE -> new int[]{ZenkaiTechPalette.KI_DIVINE_HI, ZenkaiTechPalette.KI_DIVINE_DARK};
+            case LEGENDARY -> new int[]{ZenkaiTechPalette.KI_LEGENDARY_HI, ZenkaiTechPalette.KI_LEGENDARY_DARK};
+        };
     }
 
     private static ResourceLocation sprite(KiEnergyType type) {
@@ -256,10 +325,19 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
     protected void renderFloating(GuiGraphics g, int mouseX, int mouseY) {
         int lmx = localMouseX(mouseX), lmy = localMouseY(mouseY);
 
+        if (graphView) {
+            KiEnergyType t = menu.tankType() != null ? menu.tankType() : playerType();
+            if (historyTooltip(g, mouseX, mouseY, GRAPH_X, KI_GRAPH_Y, GRAPH_W, GRAPH_H,
+                    menu.history(KiContainmentChamberBlockEntity.HISTORY_KI), "mB/s", kiColors(t)[0])) return;
+            if (historyTooltip(g, mouseX, mouseY, GRAPH_X, FE_GRAPH_Y, GRAPH_W, GRAPH_H,
+                    menu.history(KiContainmentChamberBlockEntity.HISTORY_FE), "FE/t", ZenkaiTechPalette.LED_GREEN)) return;
+        }
+
         if (inside(lmx, lmy, BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_H + 2)) {
             drawTooltip(g, mouseX, mouseY, List.of(
                     TipLine.of(Component.translatable("screen.zenkai.ki_chamber.fe").withStyle(ChatFormatting.BOLD)),
-                    TipLine.of(Component.literal(menu.energy() + " / " + menu.energyCapacity() + " FE"))));
+                    TipLine.of(Component.literal(ZenkaiNumbers.exact((long) menu.energy()) + " / "
+                            + ZenkaiNumbers.exact((long) menu.energyCapacity()) + " FE"))));
             return;
         }
 
@@ -270,7 +348,8 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
                     : Component.translatable(t.langKey()).withStyle(s -> s.withColor(t.argb() & 0xFFFFFF));
             drawTooltip(g, mouseX, mouseY, List.of(
                     TipLine.of(name.copy().withStyle(ChatFormatting.BOLD)),
-                    TipLine.of(Component.literal(menu.tankAmount() + " / " + menu.tankCapacity() + " mB"))));
+                    TipLine.of(Component.literal(ZenkaiNumbers.exact((long) menu.tankAmount()) + " / "
+                            + ZenkaiNumbers.exact((long) menu.tankCapacity()) + " mB"))));
             return;
         }
 
@@ -301,7 +380,7 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
                     TipLine.of(Component.translatable("screen.zenkai.ki_chamber.convert.tip1")
                             .withStyle(ChatFormatting.GRAY)),
                     TipLine.of(Component.translatable("screen.zenkai.ki_chamber.convert.tip2",
-                            t == null ? "—" : String.valueOf(t.fePerMb())).withStyle(ChatFormatting.AQUA))));
+                            t == null ? "—" : ZenkaiNumbers.screen((long) t.fePerMb())).withStyle(ChatFormatting.AQUA))));
         }
     }
 

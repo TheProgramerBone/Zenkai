@@ -8,14 +8,14 @@ import java.util.function.Consumer;
 
 /**
  * Topes duros de un peinado importado. El peor preset medido de DragonMineZ son 62 mechones y
- * 250 cubos; un .geo.json de 256 cubos por jugador visible es asumible, uno de miles no. Un
+ * 250 cubos; un .geo.json de 1024 cubos por jugador visible es asumible, uno de miles no. Un
  * código que se pasa se RECORTA con aviso (nunca se escribe un archivo gigante ni se lanza).
  */
 public final class StrandLimits {
     private StrandLimits() {}
 
     public static final int MAX_STRANDS = 80;
-    public static final int MAX_CUBES = 256;
+    public static final int MAX_CUBES = 1024;
     public static final int MAX_SEGMENTS = 32;
     /** Medida máxima de un cubo o de un desplazamiento, en px (la cabeza mide 8). */
     public static final float MAX_EXTENT = 64f;

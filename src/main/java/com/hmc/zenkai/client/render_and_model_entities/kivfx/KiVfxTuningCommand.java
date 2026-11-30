@@ -111,6 +111,14 @@ public final class KiVfxTuningCommand {
                                 .then(Commands.argument("seconds", FloatArgumentType.floatArg(0.1f, 600f))
                                         .executes(ctx -> presence(ctx, FloatArgumentType.getFloat(ctx, "level"),
                                                 FloatArgumentType.getFloat(ctx, "seconds"))))))
+                // /zkvfx capsule <radio> [lento]: escaneo por capas de la cápsula (P6.6) sobre lo YA construido en la zona de una
+                // cápsula soltada en el bloque mirado (solo cliente).
+                .then(Commands.literal("capsule")
+                        .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 31))
+                                .executes(ctx -> capsule(ctx, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"), 1f))
+                                .then(Commands.argument("slow", FloatArgumentType.floatArg(1f, 20f))
+                                        .executes(ctx -> capsule(ctx, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"),
+                                                FloatArgumentType.getFloat(ctx, "slow"))))))
                 // /zkvfx sigcam <spirit_bomb|final_flash> [segundos]: cámara de técnica firma (P4.3) sin cargar nada.
                 .then(Commands.literal("sigcam")
                         .then(Commands.literal("spirit_bomb")
@@ -173,6 +181,24 @@ public final class KiVfxTuningCommand {
     }
 
     /** {@code /zkvfx sigcam}: plano de carga de la técnica durante {@code seconds} y luego 1,5 s de salida siguiendo un punto. */
+    private static int capsule(CommandContext<CommandSourceStack> ctx, int radius, float slow) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return fail(ctx, "Sin mundo.");
+        // Ancla = encima del bloque mirado (como una cápsula soltada ahí); sin bloque mirado, los pies del jugador.
+        net.minecraft.core.BlockPos anchor = mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bh
+                && bh.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? bh.getBlockPos().above() : mc.player.blockPosition();
+        return capsuleAt(ctx, anchor, radius, slow);
+    }
+
+    /** También lo usa el puente (operación {@code capsule}, acción {@code replay}) con un ancla fija. */
+    public static int capsuleAt(CommandContext<CommandSourceStack> ctx, net.minecraft.core.BlockPos anchor, int radius, float slow) {
+        int n = com.hmc.zenkai.client.capsule.CapsuleRevealClient.startDebug(anchor, radius);
+        if (n == 0) return ctx == null ? 0 : fail(ctx, "No hay bloques en la zona de radio " + radius + " sobre " + anchor.toShortString() + ".");
+        if (slow > 1f) com.hmc.zenkai.client.fx.PostFx.slowMotion(slow, 4.0);
+        return ctx == null ? n : say(ctx, n + " bloques"
+                + (slow > 1f ? ", ×" + slow + " más lento" : "") + ". El servidor no se entera: si algo queda raro, recargar el chunk.");
+    }
+
     private static int sigcam(CommandContext<CommandSourceStack> ctx, KiTechniqueType t, float seconds) {
         // El comando se ejecuta con el chat abierto, que cortaría el plano: se lanza en el siguiente tick, ya cerrado.
         net.minecraft.client.Minecraft.getInstance().tell(() ->

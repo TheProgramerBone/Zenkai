@@ -31,7 +31,7 @@ import java.util.Objects;
  * energy_generator.png, en (x-1, y-1) y de 18x18. Mover un número de aquí obliga a repintar la
  * textura. Es la misma regla que en ScouterBenchMenu y por el mismo motivo.
  */
-public class EnergyGeneratorMenu extends AbstractContainerMenu {
+public class EnergyGeneratorMenu extends AbstractContainerMenu implements com.hmc.zenkai.feature.telemetry.MachineHistory.Viewer {
 
     /** Huecos del ContainerData: energía, capacidad, ticks restantes, ticks totales, FE/tick,
      *  y las mitades ALTAS de energía (5) y capacidad (6): ver wide().
@@ -56,6 +56,10 @@ public class EnergyGeneratorMenu extends AbstractContainerMenu {
 
     private final ContainerData data;
     private final ContainerLevelAccess access;
+    /** Servidor: manda la gráfica (P6.4) a quien tiene la pantalla abierta. Null en el cliente. */
+    @org.jetbrains.annotations.Nullable private com.hmc.zenkai.feature.telemetry.MachineHistory.Sender historySender;
+    /** Cliente: la última gráfica recibida (FE/t producidos, de la más vieja a la más nueva). */
+    private int[] history = new int[com.hmc.zenkai.feature.telemetry.MachineHistory.SAMPLES];
 
     /** Cliente: el BE todavía no existe cuando se construye el menú, así que se levanta un
      *  handler vacío del mismo tamaño. Los ítems llegan por la sincronización normal del
@@ -69,6 +73,9 @@ public class EnergyGeneratorMenu extends AbstractContainerMenu {
     public EnergyGeneratorMenu(int id, Inventory inv, EnergyGeneratorBlockEntity be) {
         this(id, inv, be.fuelHandler(), be.chargeHandler(), be.containerData(),
                 ContainerLevelAccess.create(Objects.requireNonNull(be.getLevel()), be.getBlockPos()), be.getBlockPos());
+        if (inv.player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            historySender = new com.hmc.zenkai.feature.telemetry.MachineHistory.Sender(be.history(), sp);
+        }
     }
 
     private EnergyGeneratorMenu(int id, Inventory inv, IItemHandler fuel, IItemHandler charge, ContainerData data,
@@ -132,6 +139,20 @@ public class EnergyGeneratorMenu extends AbstractContainerMenu {
     public int fePerTick()   { return data.get(4); }
 
     public boolean isBurning() { return burnTicks() > 0; }
+
+    /** Cliente: FE/t producidos en los últimos MachineHistory.SAMPLES segundos. */
+    public int[] history() { return history; }
+
+    @Override
+    public void acceptHistory(int[][] series) {
+        if (series.length > 0) history = series[0];
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (historySender != null) historySender.broadcast(containerId);
+    }
 
     public float energyFraction() {
         int cap = capacity();

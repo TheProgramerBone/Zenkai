@@ -14,7 +14,9 @@
     "client.DamageEventMarkMixin",
     "client.SyncHurtFlashMixin",
     "client.ServerImpulseMixin",
-    "client.SoundPitchMixin"
+    "client.SoundPitchMixin",
+    "client.ClientLevelRevealMixin",
+    "client.BlockEntityDataRevealMixin"
   ],
   "mixins": [
     "EndGatewayBlockMixin",

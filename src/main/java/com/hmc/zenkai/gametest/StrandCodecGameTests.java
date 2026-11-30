@@ -382,7 +382,7 @@ public final class StrandCodecGameTests {
         helper.assertTrue(clamped.strands().size() == StrandLimits.MAX_STRANDS && !warns.isEmpty(), "300 mechones -> 80 con aviso");
 
         List<Strand> longOnes = new ArrayList<>();
-        for (int i = 0; i < 20; i++) longOnes.add(plain(20, 5f));
+        for (int i = 0; i < 60; i++) longOnes.add(plain(20, 5f));
         StrandSet cut = StrandLimits.clamp(new StrandSet(null, longOnes), w -> {});
         helper.assertTrue(cut.cubeCount() == StrandLimits.MAX_CUBES, "tope de cubos, hay " + cut.cubeCount());
         for (Strand s : cut.strands()) helper.assertTrue(s.segments().size() <= StrandLimits.MAX_SEGMENTS, "tope por mechón");

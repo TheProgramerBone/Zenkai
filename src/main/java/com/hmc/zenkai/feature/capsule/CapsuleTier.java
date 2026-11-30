@@ -18,10 +18,15 @@ public enum CapsuleTier implements StringRepresentable {
     GOLD("gold", 0xF2CC3A),
     DIAMOND("diamond", 0x6FF2DC),
     KATCHIN("katchin", 0xA2B4D2),
-    NETHERITE("netherite", 0xC9B4B6);
+    NETHERITE("netherite", 0x7A7070);
 
     private final String id;
-    /** Color del contorno y del holograma de la zona: el tono «luz» de la rampa del metal de tools/gen_capsules.py. */
+    /**
+     * Color del contorno, del holograma y del escaneo por capas de la zona: el tono «luz» de la rampa del metal de
+     * tools/gen_capsules.py, SALVO la netherita (decisión del usuario 2026-11-29): su tono luz salía rosado y no se leía
+     * como netherita; ahora es un gris grafito cálido, más oscuro que el hierro (gris claro) y sin el azul del katchin.
+     * El arte del ítem no cambia.
+     */
     public final int rgb;
 
     CapsuleTier(String id, int rgb) {

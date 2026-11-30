@@ -479,6 +479,7 @@ public final class DevBridge {
             case "vfx_scene" -> vfxScene(mc, name, op);
             case "ki_lineup" -> kiLineup(mc, name, op);
             case "ki_freeze" -> wrap(name, VfxBenchScene.freezeAll(mc));
+            case "capsule" -> capsuleOp(mc, name, op);
             case "self_form" -> selfForm(mc, name, str(op, "form", ""));
             case "combat_bind" -> combatBind(mc, name, str(op, "tech", "heavy_blow"), op.has("slot") ? op.get("slot").getAsInt() : 0);
             case "gpu_profile" -> gpuProfile(mc, name, op);
@@ -699,6 +700,67 @@ public final class DevBridge {
                 if (!com.hmc.zenkai.client.CombatModeClientState.isActive()) com.hmc.zenkai.client.CombatModeClientState.toggle(mc);
                 f.complete(ok(name));
             });
+        });
+        return f;
+    }
+
+    /**
+     * Cápsula por capas (P6.6), con el código REAL del servidor integrado:
+     * {@code {"op":"capsule","action":"capture","pos":[x,y,z],"tier":"netherite"}} captura la zona de una cápsula apoyada en
+     * {@code pos} y deja la LLENA colocada un bloque más abajo (donde estaba el suelo guardado, como el control remoto);
+     * {@code {"op":"capsule","action":"open","pos":[x,y,z]}} la abre como un clic del jugador (pegado y escaneo de verdad);
+     * {@code {"op":"capsule","action":"replay","pos":[x,y,z],"radius":5,"slow":4}} repite solo en el cliente el escaneo
+     * sobre lo construido (ancla = {@code pos}, como {@code /zkvfx capsule}).
+     */
+    private static CompletableFuture<JsonObject> capsuleOp(Minecraft mc, String name, JsonObject op) {
+        String action = str(op, "action", "");
+        if (action.isEmpty()) return CompletableFuture.completedFuture(ok(name));
+        if (!op.has("pos")) return CompletableFuture.completedFuture(fail(name, "falta pos"));
+        JsonArray p = op.getAsJsonArray("pos");
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+        if ("replay".equals(action)) {
+            int radius = op.has("radius") ? op.get("radius").getAsInt() : 3;
+            float slow = op.has("slow") ? op.get("slow").getAsFloat() : 1f;
+            int n = com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxTuningCommand.capsuleAt(null, pos, radius, slow);
+            JsonObject r = n > 0 ? ok(name) : fail(name, "zona vacía");
+            r.addProperty("blocks", n);
+            return CompletableFuture.completedFuture(r);
+        }
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
+        java.util.UUID uuid = mc.player.getUUID();
+        String tierName = str(op, "tier", "copper").toUpperCase(Locale.ROOT);
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        server.execute(() -> {
+            net.minecraft.server.level.ServerPlayer sp = server.getPlayerList().getPlayer(uuid);
+            if (sp == null) { f.complete(fail(name, "jugador no está en el servidor")); return; }
+            net.minecraft.server.level.ServerLevel sl = sp.serverLevel();
+            if ("capture".equals(action)) {
+                com.hmc.zenkai.feature.capsule.CapsuleTier tier = com.hmc.zenkai.feature.capsule.CapsuleTier.valueOf(tierName);
+                var res = com.hmc.zenkai.feature.capsule.CapsuleCapture.capture(sl, pos, tier.radius(), sp);
+                if (res.outcome() != com.hmc.zenkai.feature.capsule.CapsuleCapture.Outcome.OK) {
+                    f.complete(fail(name, "captura: " + res.outcome())); return;
+                }
+                net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.capsule(tier));
+                stack.set(com.hmc.zenkai.registry.ModDataComponents.CAPSULE_CONTENT.get(), res.content());
+                net.minecraft.core.BlockPos at = pos.below();
+                sl.setBlock(at, com.hmc.zenkai.registry.ModBlocks.CAPSULE.get().defaultBlockState()
+                        .setValue(com.hmc.zenkai.content.block.CapsuleBlock.TIER, tier)
+                        .setValue(com.hmc.zenkai.content.block.CapsuleBlock.FULL, true), 3);
+                if (sl.getBlockEntity(at) instanceof com.hmc.zenkai.content.blockentity.CapsuleBlockEntity be) be.setCapsule(stack);
+                JsonObject r = ok(name);
+                r.addProperty("blocks", res.content().blocks());
+                r.addProperty("placed", at.toShortString());
+                f.complete(r);
+            } else if ("open".equals(action)) {
+                if (!(sl.getBlockEntity(pos) instanceof com.hmc.zenkai.content.blockentity.CapsuleBlockEntity be)) {
+                    f.complete(fail(name, "no hay cápsula en " + pos.toShortString())); return;
+                }
+                be.onUse(sp);
+                f.complete(ok(name));
+            } else {
+                f.complete(fail(name, "acción desconocida: " + action));
+            }
         });
         return f;
     }

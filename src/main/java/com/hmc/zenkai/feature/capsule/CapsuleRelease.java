@@ -94,6 +94,8 @@ public final class CapsuleRelease {
         }
         JOBS.add(new PasteJob(level, data, min, box, content.id(), onFinish));
         CapsuleCapture.effects(level, min, data.radius);
+        // Escaneo por capas en los clientes cercanos (P6.6): solo presentación, el pegado de arriba no depende de esto.
+        CapsuleReveal.send(level, min, data);
         return Outcome.OK;
     }
 

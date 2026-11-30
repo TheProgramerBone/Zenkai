@@ -18,6 +18,7 @@ public class KiChamberRenderer extends GeoBlockRenderer<KiContainmentChamberBloc
     public KiChamberRenderer(Context context) {
         super(new KiChamberModel());
         addRenderLayer(new KiChamberGlowLayer(this));
+        addRenderLayer(new KiChamberMonitorLayer(this));   // % del tanque en la espalda y en la tira del frente (P6.5)
         addRenderLayer(new KiChamberGlassLayer(this));   // el cristal, siempre el último
     }
 

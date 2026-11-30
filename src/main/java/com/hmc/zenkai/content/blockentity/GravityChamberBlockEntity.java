@@ -180,8 +180,16 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
     private boolean hologram;
     /** Interruptor de la gravedad (botón de la pantalla): apagada no genera ni gasta, la sala se sigue validando. */
     private boolean enabled = true;
-    /** Última vista de la pantalla (true = Drones). Guardada: la consola reabre en la vista en que se dejó. */
-    private boolean droneView;
+    /** Vistas de la pantalla: lectura de la gravedad, drones (Fase 4) y gráfica (P6.4). El orden es el del botón. */
+    public static final int VIEW_GRAVITY = 0, VIEW_DRONES = 1, VIEW_GRAPH = 2, VIEW_COUNT = 3;
+    /** Última vista de la pantalla. Guardada: la consola reabre en la vista en que se dejó. */
+    private int screenView = VIEW_GRAVITY;
+
+    /** Gráfica de la pantalla (P6.4): FE gastados de verdad (lastCost), media por tick de cada segundo. */
+    private final com.hmc.zenkai.feature.telemetry.MachineHistory history =
+            new com.hmc.zenkai.feature.telemetry.MachineHistory(com.hmc.zenkai.feature.telemetry.MachineHistory.Mode.PER_TICK);
+
+    public com.hmc.zenkai.feature.telemetry.MachineHistory history() { return history; }
 
     // Resultado de la validación (servidor) y lo que de él se sincroniza.
     private boolean formed;
@@ -246,6 +254,19 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
 
     /** g que se aplicaría ahora (la elegida, recortada al máximo de la mejora). */
     public int effectiveGravity() { return Math.max(1, Math.min(targetG, maxGravity())); }
+
+    // ── Monitor del atril (P6.5) ─────────────────────────────────────────────
+    /** Tope de la mejora tal como lo vio el cliente (las ranuras no viajan sin menú: va en el paquete de bloque). */
+    private int syncedMaxG = 1;
+    /** Servidor: firma de lo que enseña el monitor; si cambia, se manda el paquete de bloque (ver serverTick). */
+    private int monitorSig = Integer.MIN_VALUE;
+
+    /** g elegida (la que enseña el monitor con la cámara parada). */
+    public int monitorTargetG() { return targetG; }
+    /** Tope de la mejora, en los dos lados. */
+    public int monitorMaxG() { return level != null && level.isClientSide ? syncedMaxG : maxGravity(); }
+    /** g que genera de verdad con la cámara activa. */
+    public int monitorEffectiveG() { return Math.max(1, Math.min(targetG, monitorMaxG())); }
     public int targetGravity() { return targetG; }
 
     /** g que está generando de verdad (1 si está apagada). */
@@ -355,6 +376,15 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         int cost = wants ? costPerTick(be.effectiveGravity(), be.radius) : 0;
         boolean nowActive = wants && be.energy.spend(cost);
         be.lastCost = nowActive ? cost : 0;
+        // Monitor del atril (P6.5): g elegida, tope de la mejora y encendido. Solo viaja cuando cambia (los botones y la
+        // ranura no mandaban nada: la consola enseñaba un «×10» pintado en la textura fuera cual fuera la g).
+        int sig = (be.targetG * 1009 + be.maxGravity()) * 2 + (nowActive ? 1 : 0);
+        if (sig != be.monitorSig) {
+            be.monitorSig = sig;
+            if (nowActive == be.active) be.syncToClient();   // si cambia el encendido, lo manda el bloque de abajo
+        }
+        be.history.add(0, be.lastCost);
+        be.history.tick();
         if (nowActive != be.active) {
             be.active = nowActive;
             if (state.getValue(GravityChamberBlock.ACTIVE) != nowActive) {
@@ -686,11 +716,12 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
     };
 
     public ContainerData containerData() { return data; }
-    public boolean droneView() { return droneView; }
+    public int screenView() { return screenView; }
 
-    public void setDroneView(boolean v) {
-        if (droneView == v) return;
-        droneView = v;
+    public void setScreenView(int v) {
+        v = Math.floorMod(v, VIEW_COUNT);
+        if (screenView == v) return;
+        screenView = v;
         setChanged();
     }
 
@@ -710,7 +741,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         tag.put("Drones", drones.serializeNBT(reg));
         tag.putBoolean("DroneAggressive", aggressiveMode);
         tag.putInt("DroneDifficulty", droneDifficulty.ordinal());
-        tag.putBoolean("DroneView", droneView);
+        tag.putInt("ScreenView", screenView);
     }
 
     @Override
@@ -725,7 +756,9 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         if (tag.contains("Enabled")) enabled = tag.getBoolean("Enabled");
         if (tag.contains("Drones")) ItemHandlers.loadKeepingSize(drones, reg, tag.getCompound("Drones"));
         aggressiveMode = tag.getBoolean("DroneAggressive");
-        droneView = tag.getBoolean("DroneView");
+        // «DroneView» (booleano) es de antes de la vista Gráfica: una consola vieja reabre en la vista que tenía.
+        screenView = tag.contains("ScreenView") ? Math.floorMod(tag.getInt("ScreenView"), VIEW_COUNT)
+                : tag.getBoolean("DroneView") ? VIEW_DRONES : VIEW_GRAVITY;
         droneDifficulty = com.hmc.zenkai.feature.gravity.DroneDifficulty.byId(
                 tag.contains("DroneDifficulty") ? tag.getInt("DroneDifficulty") : com.hmc.zenkai.feature.gravity.DroneDifficulty.NORMAL.ordinal());
         ports.clear();
@@ -737,6 +770,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
             interiorCount = tag.getInt("SyncInterior");
             leaks.clear();
             for (long l : tag.getLongArray("SyncLeaks")) leaks.add(l);
+            syncedMaxG = Math.max(1, tag.getInt("SyncMaxG"));
             shellRadius = -1;   // el radio pudo cambiar: la corteza se recalcula
         }
         needsValidate = true;
@@ -752,6 +786,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         tag.putBoolean("SyncActive", active);
         tag.putInt("SyncInterior", interiorCount);
         tag.putLongArray("SyncLeaks", leaks.toLongArray());
+        tag.putInt("SyncMaxG", maxGravity());
         return tag;
     }
 

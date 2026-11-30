@@ -55,6 +55,16 @@ public class EnergyGeneratorScreen extends TechPanelScreen<EnergyGeneratorMenu> 
 
     private static final int INV_LABEL_X = 47, INV_LABEL_Y = 157;
 
+    /**
+     * Gráfica histórica (P6.4, maqueta aprobada): siempre visible en el hueco del panel bajo «Restante». 1 px por
+     * muestra (MachineHistory.SAMPLES = 100 px) centrada en el panel; su cabecera solo lleva el tope, porque la cifra
+     * actual ya la da la fila «Salida» (regla de no repetir datos).
+     */
+    private static final int GRAPH_HEAD_Y = 92, GRAPH_X = 131, GRAPH_Y = 103, GRAPH_H = 29;
+    private static final int GRAPH_W = com.hmc.zenkai.feature.telemetry.MachineHistory.SAMPLES;
+    /** Tope mínimo del eje: un generador parado no enseña una escala de «1 FE/t». */
+    private static final int GRAPH_FLOOR = 10;
+
     public EnergyGeneratorScreen(EnergyGeneratorMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
     }
@@ -85,7 +95,7 @@ public class EnergyGeneratorScreen extends TechPanelScreen<EnergyGeneratorMenu> 
         y += 4;
         boolean burning = menu.isBurning();
         y = infoRow(g, y, "screen.zenkai.generator.output",
-                burning ? menu.fePerTick() + " FE/t" : "—",
+                burning ? com.hmc.zenkai.util.ZenkaiNumbers.screen((long) menu.fePerTick()) + " FE/t" : "—",
                 burning ? ZenkaiTechPalette.MAXED_ON_SCREEN : ZenkaiTechPalette.DIM_ON_SCREEN);
 
         // Segundos restantes del ítem actual. En segundos y no en ticks: nadie sabe cuánto
@@ -93,6 +103,14 @@ public class EnergyGeneratorScreen extends TechPanelScreen<EnergyGeneratorMenu> 
         infoRow(g, y, "screen.zenkai.generator.remaining",
                 burning ? fmtTime(menu.burnTicks()) : "—",
                 burning ? ZenkaiTechPalette.TEXT_ON_SCREEN : ZenkaiTechPalette.DIM_ON_SCREEN);
+
+        int[] hist = menu.history();
+        int scale = com.hmc.zenkai.feature.telemetry.MachineHistory.niceScale(historyMax(hist), GRAPH_FLOOR);
+        drawHistoryFrame(g, INFO_X, INFO_RIGHT, GRAPH_HEAD_Y, -1, Component.translatable("screen.zenkai.history.title"),
+                Component.translatable("screen.zenkai.history.max",
+                        com.hmc.zenkai.util.ZenkaiNumbers.screen((long) scale) + " FE/t"), ZenkaiTechPalette.DIM_ON_SCREEN, scale);
+        drawHistory(g, GRAPH_X, GRAPH_Y, GRAPH_W, GRAPH_H, hist, scale,
+                HISTORY_GREEN_BODY, ZenkaiTechPalette.LED_GREEN);
     }
 
     /** Etiqueta a la izquierda, valor pegado al borde derecho del panel. */
@@ -141,11 +159,15 @@ public class EnergyGeneratorScreen extends TechPanelScreen<EnergyGeneratorMenu> 
     protected void renderFloating(GuiGraphics g, int mouseX, int mouseY) {
         int lmx = localMouseX(mouseX), lmy = localMouseY(mouseY);
 
+        if (historyTooltip(g, mouseX, mouseY, GRAPH_X, GRAPH_Y, GRAPH_W, GRAPH_H, menu.history(), "FE/t",
+                ZenkaiTechPalette.LED_GREEN)) return;
+
         if (inside(lmx, lmy, BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_H + 2)) {
             drawTooltip(g, mouseX, mouseY, List.of(
                     TipLine.of(Component.translatable("screen.zenkai.generator.stored")
                             .withStyle(ChatFormatting.BOLD)),
-                    TipLine.of(Component.literal(menu.energy() + " / " + menu.capacity() + " FE"))));
+                    TipLine.of(Component.literal(com.hmc.zenkai.util.ZenkaiNumbers.exact((long) menu.energy()) + " / "
+                            + com.hmc.zenkai.util.ZenkaiNumbers.exact((long) menu.capacity()) + " FE"))));
             return;
         }
 

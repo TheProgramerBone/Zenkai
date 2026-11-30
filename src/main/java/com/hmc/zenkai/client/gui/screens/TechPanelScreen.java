@@ -97,6 +97,7 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
 
     @Override
     public void render(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        cutLabels.clear();
         renderBackground(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
         // Tooltip del ÍTEM bajo el cursor. Sin esta línea los slots no dicen ni el nombre.
@@ -104,6 +105,7 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
         // cayeran en el mismo punto.
         renderTooltip(g, mouseX, mouseY);
         renderFloating(g, mouseX, mouseY);
+        drawCutLabelTooltip(g, mouseX, mouseY);
         drawLockButton(g, mouseX, mouseY);
     }
 
@@ -292,6 +294,102 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
                     ? (dim ? ZenkaiTechPalette.DIM_ON_SCREEN : ZenkaiTechPalette.SEG_ON)
                     : ZenkaiTechPalette.SEG_OFF;
             g.fill(sx + 1, y + 1, sx + segW - 1, y + segH - 1, color);
+        }
+    }
+
+    // ── Gráfica histórica (P6.4) ─────────────────────────────────────────────
+
+    /** Verde oscuro del cuerpo de una gráfica de producción (el de la etiqueta OK sobre carcasa: ya está en la paleta). */
+    protected static final int HISTORY_GREEN_BODY = ZenkaiTechPalette.OK_ON_CHASSIS;
+
+    /**
+     * Gráfica de columnas de 1 px por muestra, la más nueva a la DERECHA. Mismo marco y fondo que drawVBar (la familia
+     * de las barras); línea de puntos a media altura para leer «la mitad del tope»; cada columna con su cuerpo oscuro y
+     * un píxel claro arriba, como el borde de un fluido. Si hay menos muestras que ancho, lo que falta queda vacío a la
+     * izquierda. La altura sale de MachineHistory.barHeight, la misma regla que comprueban los gametests: un valor > 0
+     * se ve siempre (1 px), así «parada» y «casi parada» no se confunden.
+     */
+    protected void drawHistory(GuiGraphics g, int x, int y, int w, int h, int[] samples, int scale, int body, int top) {
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, ZenkaiTechPalette.BAR_FRAME);
+        g.fill(x, y, x + w, y + h, ZenkaiTechPalette.BAR_BG);
+        for (int gx = x; gx < x + w; gx += 2) g.fill(gx, y + h / 2, gx + 1, y + h / 2 + 1, ZenkaiTechPalette.SEG_OFF);
+        int n = Math.min(w, samples.length);
+        int x0 = x + w - n;
+        for (int i = 0; i < n; i++) {
+            int bh = com.hmc.zenkai.feature.telemetry.MachineHistory.barHeight(samples[samples.length - n + i], scale, h);
+            if (bh <= 0) continue;
+            int cx = x0 + i;
+            if (bh > 1) g.fill(cx, y + h - bh + 1, cx + 1, y + h, body);
+            g.fill(cx, y + h - bh, cx + 1, y + h - bh + 1, top);
+        }
+    }
+
+    /** Máximo de una serie (para la escala). */
+    protected static int historyMax(int[] samples) {
+        int m = 0;
+        for (int v : samples) m = Math.max(m, v);
+        return m;
+    }
+
+    /**
+     * Tooltip de la columna bajo el ratón (coordenadas absolutas del ratón, rectángulo LOCAL de la gráfica): cuánto hace
+     * y el valor EXACTO con su unidad. Devuelve false si el ratón no está sobre la gráfica.
+     */
+    protected boolean historyTooltip(GuiGraphics g, int mouseX, int mouseY, int x, int y, int w, int h,
+                                     int[] samples, String unit, int color) {
+        int lmx = localMouseX(mouseX), lmy = localMouseY(mouseY);
+        if (lmx < x || lmx >= x + w || lmy < y - 1 || lmy > y + h) return false;
+        int n = Math.min(w, samples.length);
+        int i = lmx - (x + w - n);
+        if (i < 0) return false;
+        int ago = n - 1 - i;
+        int v = samples[samples.length - n + i];
+        Component when = ago == 0 ? Component.translatable("screen.zenkai.history.now")
+                : Component.translatable("screen.zenkai.history.ago", com.hmc.zenkai.util.ZenkaiNumbers.screen((long) ago + 1));
+        drawTooltip(g, mouseX, mouseY, List.of(
+                TipLine.of(when.copy().withStyle(ChatFormatting.GRAY)),
+                TipLine.of(Component.literal(com.hmc.zenkai.util.ZenkaiNumbers.exact((long) v) + " " + unit)
+                        .withStyle(s -> s.withColor(color & 0xFFFFFF)))));
+        return true;
+    }
+
+    /**
+     * Cabecera y pie de una gráfica dentro del panel oscuro: etiqueta a la izquierda y valor actual a la derecha encima;
+     * debajo, la ventana («100 s») y el tope del eje («máx 2 000»). Cada cifra por ZenkaiNumbers.screen (compacta desde
+     * 20 000; el exacto sale en el tooltip de la columna).
+     */
+    protected void drawHistoryFrame(GuiGraphics g, int left, int right, int headY, int footY,
+                                    Component label, @Nullable Component current, int currentColor, int scale) {
+        // Con cifras de 5 dígitos «Ki producido 19999 mB/s» no cabe en los 110 px del panel: la etiqueta se recorta ante
+        // la cifra (la cifra manda) y el texto entero sale al pasar el ratón (regla «texto recortado = tooltip»).
+        int avail = right - left - (current == null ? 0 : font.width(current) + 4);
+        if (PanelText.overflows(font, label, avail)) {
+            cutLabels.add(new CutLabel(left, headY, avail, label));
+            PanelText.onDark(g, font, PanelText.fit(font, label, avail), left, headY, ZenkaiTechPalette.DIM_ON_SCREEN);
+        } else {
+            PanelText.onDark(g, font, label, left, headY, ZenkaiTechPalette.DIM_ON_SCREEN);
+        }
+        if (current != null) PanelText.rightOnDark(g, font, current, right, headY, currentColor);
+        if (footY >= 0) {
+            PanelText.onDark(g, font, Component.translatable("screen.zenkai.history.span",
+                    com.hmc.zenkai.util.ZenkaiNumbers.screen((long) com.hmc.zenkai.feature.telemetry.MachineHistory.SAMPLES)),
+                    left, footY, ZenkaiTechPalette.DIM_ON_SCREEN);
+            PanelText.rightOnDark(g, font, Component.translatable("screen.zenkai.history.max",
+                    com.hmc.zenkai.util.ZenkaiNumbers.screen((long) scale)), right, footY, ZenkaiTechPalette.DIM_ON_SCREEN);
+        }
+    }
+
+    /** Etiqueta de gráfica recortada en este fotograma (local al panel), para su tooltip. */
+    private record CutLabel(int x, int y, int w, Component full) {}
+    private final java.util.List<CutLabel> cutLabels = new java.util.ArrayList<>();
+
+    private void drawCutLabelTooltip(GuiGraphics g, int mouseX, int mouseY) {
+        int lmx = localMouseX(mouseX), lmy = localMouseY(mouseY);
+        for (CutLabel c : cutLabels) {
+            if (lmx >= c.x() && lmx < c.x() + c.w() && lmy >= c.y() - 1 && lmy < c.y() + font.lineHeight) {
+                drawTooltip(g, mouseX, mouseY, List.of(TipLine.of(c.full())));
+                return;
+            }
         }
     }
 

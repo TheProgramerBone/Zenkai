@@ -248,4 +248,79 @@ public final class CapsuleGameTests {
                 "escalera girada al este: " + stair);
         h.succeed();
     }
+    // ------------------------------------------------------------------ P6.6: escaneo por capas (solo presentación)
+
+    /** Cubo macizo de lado {@code side} en el orden del escaneo de captura (Y por fuera), como lo guarda {@code CapsuleData}. */
+    private static int[] solidCube(int side, int layers) {
+        int[] pos = new int[side * side * layers];
+        int i = 0;
+        for (int y = 0; y < layers; y++)
+            for (int x = 0; x < side; x++)
+                for (int z = 0; z < side; z++) pos[i++] = com.hmc.zenkai.feature.capsule.CapsuleZone.pack(x, y, z);
+        return pos;
+    }
+
+    /** Ningún bloque de una capa aparece antes de que el pegado la haya mandado entera (+ margen de red), con cualquier ritmo. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void revealNeverOutrunsPaste(GameTestHelper h) {
+        for (int perTick : new int[]{512, 128, 64, 16}) {
+            int[] pos = solidCube(23, 23);   // netherita llena: 12 167 bloques
+            var plan = com.hmc.zenkai.feature.capsule.CapsuleReveal.plan(pos, perTick);
+            h.assertTrue(plan != null && plan.yFrom() == 0 && plan.yTo() == 22, "capas 0..22: " + plan);
+            boolean capped = plan.duration() >= com.hmc.zenkai.feature.capsule.CapsuleReveal.HARD_MAX_TICKS;
+            for (int y = 0; y < 23; y++) {
+                int lastIndex = (y + 1) * 23 * 23 - 1;
+                double arrival = lastIndex / perTick + com.hmc.zenkai.feature.capsule.CapsuleReveal.ARRIVAL_MARGIN;
+                // El primer bloque de la capa (el del centro) aparece en layerStart: ni ese puede adelantarse.
+                h.assertTrue(capped || plan.layerStart(y) >= arrival - 1e-9,
+                        "porTick " + perTick + ", capa " + y + ": empieza en " + plan.layerStart(y) + " y llega en " + arrival);
+                h.assertTrue(plan.blockTick(y, 0.0) == plan.layerStart(y) && plan.blockTick(y, 1.0) == plan.revealTick(y),
+                        "anillos dentro del paso por la capa " + y);
+            }
+        }
+        h.succeed();
+    }
+
+    /** Duraciones de diseño: cobre lleno = mínimo; netherita llena a 512 = tope de diseño sin estirar; planta baja sola; anillos. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void revealDurationsAndLayers(GameTestHelper h) {
+        var copper = com.hmc.zenkai.feature.capsule.CapsuleReveal.plan(solidCube(5, 5), 512);
+        h.assertTrue(copper.duration() == com.hmc.zenkai.feature.capsule.CapsuleReveal.MIN_TICKS, "cobre: " + copper);
+        var neth = com.hmc.zenkai.feature.capsule.CapsuleReveal.plan(solidCube(23, 23), 512);
+        h.assertTrue(neth.duration() == com.hmc.zenkai.feature.capsule.CapsuleReveal.MAX_TICKS, "netherita: " + neth);
+        var floor = com.hmc.zenkai.feature.capsule.CapsuleReveal.plan(solidCube(23, 4), 512);
+        h.assertTrue(floor.yFrom() == 0 && floor.yTo() == 3, "planta baja: " + floor);
+        h.assertTrue(com.hmc.zenkai.feature.capsule.CapsuleReveal.plan(new int[0], 512) == null, "sin bloques: sin escaneo");
+        // El plano empieza abajo, sube sin saltos y acaba justo encima de la última capa.
+        h.assertTrue(neth.planeAt(0) == 0 && neth.planeAt(neth.totalTicks()) == 23, "recorrido del plano");
+        h.assertTrue(com.hmc.zenkai.feature.capsule.CapsuleReveal.ring(11, 11, 23) == 0.0
+                && com.hmc.zenkai.feature.capsule.CapsuleReveal.ring(0, 5, 23) == 1.0
+                && com.hmc.zenkai.feature.capsule.CapsuleReveal.ring(22, 22, 23) == 1.0, "anillos: centro 0, borde 1");
+        h.succeed();
+    }
+
+    /**
+     * El escaneo da por hecho que el pegado va DE ABAJO ARRIBA: lo guardado por la captura (y girado) tiene Y no decreciente.
+     * Si alguien cambia el orden de CapsuleScan o de rotated, este test avisa antes de que la animación deje de coincidir.
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void capturedOrderIsBottomUp(GameTestHelper h) {
+        for (int y = 1; y <= 4; y++) {
+            h.setBlock(new BlockPos(6 + (y % 3), y, 7), Blocks.STONE);
+            h.setBlock(new BlockPos(10 - (y % 2), y, 9), Blocks.OAK_PLANKS);
+        }
+        CapsuleCapture.Result r = capture(h);
+        h.assertTrue(r.outcome() == CapsuleCapture.Outcome.OK, "captura: " + r.outcome());
+        var tag = CapsuleStorage.read(h.getLevel().getServer(), r.content().id());
+        var data = com.hmc.zenkai.feature.capsule.CapsuleData.load(tag, h.getLevel());
+        for (var rot : net.minecraft.world.level.block.Rotation.values()) {
+            int[] pos = data.rotated(rot).pos;
+            for (int i = 1; i < pos.length; i++) {
+                h.assertTrue(com.hmc.zenkai.feature.capsule.CapsuleZone.unpackY(pos[i])
+                        >= com.hmc.zenkai.feature.capsule.CapsuleZone.unpackY(pos[i - 1]), "orden " + rot + " en " + i);
+            }
+        }
+        CapsuleStorage.delete(h.getLevel().getServer(), r.content().id());
+        h.succeed();
+    }
 }

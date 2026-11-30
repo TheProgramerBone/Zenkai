@@ -1090,7 +1090,7 @@ public final class ScreenShots {
                 var level = sp.serverLevel();
                 BlockPos pos = at[0].offset(0, 0, 2);
                 level.setBlock(pos, com.hmc.zenkai.registry.ModBlocks.GRAVITY_CHAMBER.get().defaultBlockState(), 3);
-                if (level.getBlockEntity(pos) instanceof com.hmc.zenkai.content.blockentity.GravityChamberBlockEntity be) be.setDroneView(true);
+                if (level.getBlockEntity(pos) instanceof com.hmc.zenkai.content.blockentity.GravityChamberBlockEntity be) be.setScreenView(com.hmc.zenkai.content.blockentity.GravityChamberBlockEntity.VIEW_DRONES);
                 level.getBlockState(pos).useWithoutItem(level, sp, new net.minecraft.world.phys.BlockHitResult(
                         pos.getCenter(), net.minecraft.core.Direction.UP, pos, false));
             });

@@ -33,7 +33,7 @@ import java.util.Objects;
  * Los FE viajan partidos en dos mitades de 16 bits (ContainerData manda shorts, ver config-y-red.md).
  * Botones por clickMenuButton (red vanilla del menú, ya valida que el jugador tenga ESTE menú abierto).
  */
-public class GravityChamberMenu extends AbstractContainerMenu {
+public class GravityChamberMenu extends AbstractContainerMenu implements com.hmc.zenkai.feature.telemetry.MachineHistory.Viewer {
 
     public static final int D_FE_LO = 0, D_FE_HI = 1, D_CAP_LO = 2, D_CAP_HI = 3;
     public static final int D_TARGET_G = 4, D_MAX_G = 5, D_STATUS = 6, D_INTERIOR = 7, D_LEAKS = 8;
@@ -47,7 +47,7 @@ public class GravityChamberMenu extends AbstractContainerMenu {
     public static final int BTN_RADIUS_MINUS = 4, BTN_RADIUS_PLUS = 5, BTN_HOLOGRAM = 6, BTN_REVALIDATE = 7;
     public static final int BTN_POWER = 8, BTN_DRONE_MODE = 9, BTN_ROUND = 10, BTN_DIFFICULTY = 11;
     /** Cambio de vista: solo para que la consola la recuerde (las ranuras del servidor están siempre activas). */
-    public static final int BTN_VIEW_GRAVITY = 12, BTN_VIEW_DRONES = 13;
+    public static final int BTN_VIEW_GRAVITY = 12, BTN_VIEW_DRONES = 13, BTN_VIEW_GRAPH = 14;
 
     /** == SLOT_X/SLOT_Y de gen_gravity_chamber_screen.py. */
     public static final int SLOT_X = 100, SLOT_Y = 117;
@@ -56,8 +56,12 @@ public class GravityChamberMenu extends AbstractContainerMenu {
     public static final int DRONE_X = 146, DRONE_Y = 43;
     public static final int DRONE_FIRST = 1, DRONE_END = 1 + GravityDroneRound.MAX_DRONES;
     public static final int INV_FIRST = DRONE_END, INV_END = DRONE_END + 36;
-    /** Vista de la pantalla (solo cliente; en el servidor las ranuras siempre están activas). */
-    private boolean droneView;
+    /** Vista de la pantalla (GravityChamberBlockEntity.VIEW_*; solo cliente: en el servidor las ranuras siempre están activas). */
+    private int view;
+    /** Servidor: manda la gráfica (P6.4) a quien tiene la pantalla abierta. Null en el cliente. */
+    @Nullable private final com.hmc.zenkai.feature.telemetry.MachineHistory.Sender historySender;
+    /** Cliente: la última gráfica recibida (FE/t gastados, de la más vieja a la más nueva). */
+    private int[] history = new int[com.hmc.zenkai.feature.telemetry.MachineHistory.SAMPLES];
 
     private final ContainerData data;
     private final ContainerLevelAccess access;
@@ -67,13 +71,12 @@ public class GravityChamberMenu extends AbstractContainerMenu {
     public GravityChamberMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
         this(id, inv, null, new ItemStackHandler(1), new ItemStackHandler(GravityDroneRound.MAX_DRONES),
                 new SimpleContainerData(DATA_SLOTS), ContainerLevelAccess.NULL, buf.readBlockPos());
-        this.droneView = buf.readBoolean();   // vista guardada en la consola (GravityChamberBlock la escribe tras la posición)
+        this.view = buf.readVarInt();   // vista guardada en la consola (GravityChamberBlock la escribe tras la posición)
     }
 
     public GravityChamberMenu(int id, Inventory inv, GravityChamberBlockEntity be) {
         this(id, inv, be, be.upgradeHandler(), be.droneHandler(), be.containerData(),
                 ContainerLevelAccess.create(Objects.requireNonNull(be.getLevel()), be.getBlockPos()), be.getBlockPos());
-        this.droneView = true;
     }
 
     private GravityChamberMenu(int id, Inventory inv, @Nullable GravityChamberBlockEntity be, IItemHandler machine,
@@ -83,6 +86,8 @@ public class GravityChamberMenu extends AbstractContainerMenu {
         this.data = data;
         this.access = access;
         this.pos = pos;
+        this.historySender = be != null && inv.player instanceof net.minecraft.server.level.ServerPlayer sp
+                ? new com.hmc.zenkai.feature.telemetry.MachineHistory.Sender(be.history(), sp) : null;
 
         // Filtro en el Slot además de en el handler: en cliente el handler es uno vacío sin reglas.
         addSlot(new SlotItemHandler(machine, 0, SLOT_X, SLOT_Y) {
@@ -99,7 +104,7 @@ public class GravityChamberMenu extends AbstractContainerMenu {
                 @Override public boolean mayPickup(@NotNull Player player) { return !roundRunning() && super.mayPickup(player); }
                 @Override public int getMaxStackSize() { return 1; }
                 @Override public int getMaxStackSize(@NotNull ItemStack stack) { return 1; }
-                @Override public boolean isActive() { return droneView; }
+                @Override public boolean isActive() { return GravityChamberMenu.this.be != null || droneView(); }
             });
         }
         for (int row = 0; row < 3; row++) {
@@ -140,8 +145,23 @@ public class GravityChamberMenu extends AbstractContainerMenu {
     public com.hmc.zenkai.feature.gravity.DroneDifficulty difficulty() {
         return com.hmc.zenkai.feature.gravity.DroneDifficulty.byId(data.get(D_DIFFICULTY));
     }
-    public boolean droneView() { return droneView; }
-    public void setDroneView(boolean v) { droneView = v; }
+    public int view() { return view; }
+    public boolean droneView() { return view == GravityChamberBlockEntity.VIEW_DRONES; }
+    public void setView(int v) { view = v; }
+
+    /** Cliente: FE/t gastados en los últimos MachineHistory.SAMPLES segundos. */
+    public int[] history() { return history; }
+
+    @Override
+    public void acceptHistory(int[][] series) {
+        if (series.length > 0) history = series[0];
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (historySender != null) historySender.broadcast(containerId);
+    }
 
     /** Drones con usos en las ranuras (lectura del cliente: las ranuras se sincronizan solas). */
     public int usableDrones() {
@@ -169,8 +189,9 @@ public class GravityChamberMenu extends AbstractContainerMenu {
             case BTN_DRONE_MODE -> be.toggleDroneMode();
             case BTN_ROUND -> be.pressRound(player);
             case BTN_DIFFICULTY -> be.cycleDroneDifficulty();
-            case BTN_VIEW_GRAVITY -> be.setDroneView(false);
-            case BTN_VIEW_DRONES -> be.setDroneView(true);
+            case BTN_VIEW_GRAVITY -> be.setScreenView(GravityChamberBlockEntity.VIEW_GRAVITY);
+            case BTN_VIEW_DRONES -> be.setScreenView(GravityChamberBlockEntity.VIEW_DRONES);
+            case BTN_VIEW_GRAPH -> be.setScreenView(GravityChamberBlockEntity.VIEW_GRAPH);
             default -> { return false; }
         }
         return true;

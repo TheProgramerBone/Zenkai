@@ -40,7 +40,7 @@ import java.util.Objects;
  * Los botones van por clickMenuButton, que es red vanilla del menú y ya valida que el jugador
  * tenga ESTE contenedor abierto: no hace falta packet propio (mismo criterio que ScouterBenchMenu).
  */
-public class KiChamberMenu extends AbstractContainerMenu {
+public class KiChamberMenu extends AbstractContainerMenu implements com.hmc.zenkai.feature.telemetry.MachineHistory.Viewer {
 
     // ── Huecos del ContainerData (un solo sitio para los dos lados) ──────────
     public static final int D_TANK_LO = 0, D_TANK_HI = 1;
@@ -61,6 +61,8 @@ public class KiChamberMenu extends AbstractContainerMenu {
     public static final int F_OPEN = 8, F_FORCE_SET = 16, F_OCCUPIED = 32;
 
     public static final int BTN_DOOR = 0, BTN_FORCE = 1, BTN_CONVERT = 2, BTN_DUMP = 3;
+    /** Vista de la pantalla (P6.4): solo para que la cámara la recuerde al reabrir, como la consola de gravedad. */
+    public static final int BTN_VIEW_READING = 4, BTN_VIEW_GRAPH = 5;
 
     public static final int MACHINE_SLOTS = KiContainmentChamberBlockEntity.UPGRADE_SLOTS;
     public static final int INV_FIRST = MACHINE_SLOTS, INV_END = MACHINE_SLOTS + 36;
@@ -77,11 +79,18 @@ public class KiChamberMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
     private final BlockPos pos;
     @Nullable private final KiContainmentChamberBlockEntity be;
+    /** Servidor: manda la gráfica (P6.4) a quien tiene la pantalla abierta. Null en el cliente. */
+    @Nullable private final com.hmc.zenkai.feature.telemetry.MachineHistory.Sender historySender;
+    /** Cliente: la última gráfica recibida, un array por canal (KiContainmentChamberBlockEntity.HISTORY_*). */
+    private int[][] history = new int[2][com.hmc.zenkai.feature.telemetry.MachineHistory.SAMPLES];
+    /** Cliente: vista con que se abrió (la guarda la cámara). */
+    private boolean graphView;
 
     /** Cliente: el block entity no se usa; las lecturas llegan por ContainerData. */
     public KiChamberMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
         this(id, inv, null, new ItemStackHandler(MACHINE_SLOTS), new SimpleContainerData(DATA_SLOTS),
                 ContainerLevelAccess.NULL, buf.readBlockPos());
+        this.graphView = buf.readBoolean();   // KiContainmentChamberBlockEntity.openMenuFor la escribe tras la posición
     }
 
     public KiChamberMenu(int id, Inventory inv, KiContainmentChamberBlockEntity be) {
@@ -97,6 +106,8 @@ public class KiChamberMenu extends AbstractContainerMenu {
         this.data = data;
         this.access = access;
         this.pos = pos;
+        this.historySender = be != null && inv.player instanceof ServerPlayer sp
+                ? new com.hmc.zenkai.feature.telemetry.MachineHistory.Sender(be.history(), sp) : null;
 
         // El filtro y el tope van en el Slot y no solo en el handler: en cliente el handler es
         // uno vacío sin reglas, y sin esto la pantalla dejaría soltar cualquier ítem (el servidor
@@ -170,6 +181,22 @@ public class KiChamberMenu extends AbstractContainerMenu {
     public float tankFraction()   { return Math.min(1f, tankAmount() / (float) tankCapacity()); }
     public float energyFraction() { return Math.min(1f, energy() / (float) energyCapacity()); }
 
+    public boolean graphView() { return graphView; }
+
+    /** Cliente: un canal de la gráfica (mB/s de Ki o FE/t del conversor) de los últimos MachineHistory.SAMPLES segundos. */
+    public int[] history(int channel) { return history[channel]; }
+
+    @Override
+    public void acceptHistory(int[][] series) {
+        if (series.length >= 2) history = series;
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (historySender != null) historySender.broadcast(containerId);
+    }
+
     // ── Red ──────────────────────────────────────────────────────────────────
 
     @Override
@@ -180,6 +207,8 @@ public class KiChamberMenu extends AbstractContainerMenu {
             case BTN_FORCE -> be.toggleForce();
             case BTN_CONVERT -> be.toggleConvert();
             case BTN_DUMP -> be.dumpTank();
+            case BTN_VIEW_READING -> be.setGraphView(false);
+            case BTN_VIEW_GRAPH -> be.setGraphView(true);
             default -> { return false; }
         }
         return true;

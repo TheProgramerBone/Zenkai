@@ -78,6 +78,12 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
 
     public static final int FUEL_SLOTS = 6;
 
+    /** Gráfica de la pantalla (P6.4): FE que entraron de verdad al búfer, media por tick de cada segundo. */
+    private final com.hmc.zenkai.feature.telemetry.MachineHistory history =
+            new com.hmc.zenkai.feature.telemetry.MachineHistory(com.hmc.zenkai.feature.telemetry.MachineHistory.Mode.PER_TICK);
+
+    public com.hmc.zenkai.feature.telemetry.MachineHistory history() { return history; }
+
     private final GeneratorEnergy energy = new GeneratorEnergy();
 
     /** Ticks que le quedan al ítem que arde, sus totales, y su potencia. Los tres van a NBT:
@@ -220,7 +226,7 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
 
         if (be.burnTicks > 0) {
             be.burnTicks--;
-            be.energy.generate(be.burnFePerTick);
+            be.history.add(0, be.energy.generate(be.burnFePerTick));
             if (be.burnTicks == 0) be.burnFePerTick = 0;
         }
 
@@ -230,6 +236,7 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
 
         be.chargeItem();
         be.pushToNeighbours(level, pos);
+        be.history.tick();
 
         if (wasBurning != be.isBurning()) {
             level.setBlock(pos, state.setValue(EnergyGeneratorBlock.LIT, be.isBurning()), 3);
