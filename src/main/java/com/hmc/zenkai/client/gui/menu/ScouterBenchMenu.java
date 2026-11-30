@@ -64,9 +64,9 @@ public class ScouterBenchMenu extends AbstractContainerMenu {
     // Sin Curios no hay hueco de curio: el casco va centrado bajo el scouter (pedido del usuario, 2026-11-29). La decisión
     // sale de si Curios está cargado, igual en los dos lados, para que las posiciones de cliente y servidor coincidan.
     private static final int BENCH_X = 63, BENCH_Y = 33;
-    private static final int CURIOS_X = 50, CURIOS_Y = 75;
-    private static final int HELMET_X = 76, HELMET_X_ALONE = 63, HELMET_Y = 75;
-    public static final int DYE_X0 = 45, DYE_STEP = 18, DYE_Y = 75;
+    private static final int CURIOS_X = 50, CURIOS_Y = 69;
+    private static final int HELMET_X = 76, HELMET_X_ALONE = 63, HELMET_Y = 69;
+    public static final int DYE_X0 = 45, DYE_STEP = 18, DYE_Y = 69;
     private static final int INV_X = 47, INV_Y = 170, HOTBAR_Y = 229;
 
     /** Primer y último+1 índice del inventario del jugador dentro de this.slots. */

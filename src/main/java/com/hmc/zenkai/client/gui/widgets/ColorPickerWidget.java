@@ -96,6 +96,20 @@ public class ColorPickerWidget extends AbstractWidget {
     public ColorPickerWidget noFrame() { this.drawFrame = false; return this; }
     private boolean drawFrame = true;
 
+    /**
+     * Sin la muestra propia de la derecha: para quien pinta su propia comparación (el banco de scouter pone ANTES/NUEVO
+     * en una columna aparte, 2026-11-29). La caja del widget se estrecha a SV + barra de matiz.
+     */
+    public ColorPickerWidget noPreview() {
+        this.drawPreview = false;
+        setWidth(SV_SIZE + HUE_GAP + HUE_W);
+        return this;
+    }
+    private boolean drawPreview = true;
+
+    /** Ancho del campo HEX (por defecto, el del SV más la barra de matiz). «#RRGGBB» cabe holgado en 56. */
+    public ColorPickerWidget hexWidth(int w) { hexInput.setWidth(w); return this; }
+
     public ColorPickerWidget(int x, int y, int initialArgb, String label, Consumer<Integer> onChange) {
         super(x, y, TOTAL_W, TOTAL_H, Component.empty());
         this.label    = label;
@@ -173,8 +187,10 @@ public class ColorPickerWidget extends AbstractWidget {
         int prevX = hueX + HUE_W + HUE_GAP;
         int prevY = y;
         int currentRgb = hsvToRgb(hue, saturation, value);
-        g.fill(prevX - 1, prevY - 1, prevX + PREVIEW_W + 1, prevY + PREVIEW_H + 1, style.frame);
-        g.fill(prevX, prevY, prevX + PREVIEW_W, prevY + PREVIEW_H, 0xFF000000 | currentRgb);
+        if (drawPreview) {
+            g.fill(prevX - 1, prevY - 1, prevX + PREVIEW_W + 1, prevY + PREVIEW_H + 1, style.frame);
+            g.fill(prevX, prevY, prevX + PREVIEW_W, prevY + PREVIEW_H, 0xFF000000 | currentRgb);
+        }
 
         // ── HEX input ────────────────────────────────────────────────────────
         hexInput.render(g, mouseX, mouseY, partialTick);

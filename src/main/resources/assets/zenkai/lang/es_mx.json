@@ -1952,6 +1952,8 @@
   "screen.zenkai.scouter_bench.broken_hint": "Rastreador dañado: repáralo primero",
   "screen.zenkai.scouter_bench.idle_hint": "Pulsa + para mejorar",
   "screen.zenkai.scouter_bench.dyes": "TINTES",
+  "screen.zenkai.scouter_bench.tint_before": "ANTES",
+  "screen.zenkai.scouter_bench.tint_new": "NUEVO",
   "screen.zenkai.scouter_bench.creative_free": "Creativo: gratis",
   "screen.zenkai.scouter_bench.dye_slot.desc": "Este color pide %s. El tinte se toma de este hueco al aplicarlo.",
 

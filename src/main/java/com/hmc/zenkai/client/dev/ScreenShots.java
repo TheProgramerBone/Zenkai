@@ -1179,6 +1179,40 @@ public final class ScreenShots {
     }
 
     /**
+     * Banco de scouter (modo «scouterbench», con mundo «new:»; 2026-11-29, columna sin barra de avance y pestaña de color
+     * «A · columna lateral»): S0 la pantalla con un scouter puesto; S1 el panel del tinte abierto por clic real en su botón,
+     * con 4 tintes verdes en su hueco y los otros dos vacíos (siluetas). Prefijo S.
+     */
+    private static void scouterBenchPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        PLAN.add(() -> {
+            mc.setScreen(null);
+            onServer(mc, sp -> {
+                var level = sp.serverLevel();
+                BlockPos pos = sp.blockPosition().offset(2, 0, 0);
+                level.setBlock(pos, com.hmc.zenkai.registry.ModBlocks.SCOUTER_BENCH.get().defaultBlockState(), 3);
+                if (level.getBlockEntity(pos) instanceof com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity be) {
+                    be.setItem(com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity.SLOT_SCOUTER,
+                            new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SCOUTER.get()));
+                    be.setItem(com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity.SLOT_DYE_GREEN,
+                            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GREEN_DYE, 4));
+                }
+                level.getBlockState(pos).useWithoutItem(level, sp, new net.minecraft.world.phys.BlockHitResult(
+                        pos.getCenter(), net.minecraft.core.Direction.WEST, pos, false));
+            });
+            wait = 40;
+        });
+        PLAN.add(() -> { capture(mc, "S0_scouter_bench"); wait = 5; });
+        PLAN.add(() -> {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs) {
+                cs.mouseClicked(cs.getGuiLeft() + 71, cs.getGuiTop() + 101, 0);
+            }
+            wait = 20;
+        });
+        PLAN.add(() -> { capture(mc, "S1_scouter_bench_tint"); if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10; });
+    }
+
+    /**
      * Cápsulas Hoi-Poi (modo «capsule», con mundo «new:»; 2026-11-24, arte de pie y pantalla tecnológica con visor 3D).
      * K0: las seis cápsulas colocadas de pie en fila (una llena) con los seis ítems en la barra. K1–K3: pantalla de una
      * cápsula de oro en medio de una casita (cofre, puerta, cama, antorcha y una vaca) abierta por el flujo REAL
@@ -1369,6 +1403,7 @@ public final class ScreenShots {
             else if ("fabricator".equals(mode)) fabricatorPlan(mc);
             else if ("machines".equals(mode)) machinesPlan(mc);
             else if ("capsule".equals(mode)) capsulePlan(mc);
+            else if ("scouterbench".equals(mode)) scouterBenchPlan(mc);
             else containersPlan(mc);
             return;
         }

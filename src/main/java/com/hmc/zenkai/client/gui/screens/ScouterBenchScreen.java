@@ -40,12 +40,14 @@ import java.util.Locale;
  *
  * TRES ZONAS, de izquierda a derecha:
  *   - barra de FE ancha (x=18), como el generador y el Triturador: verde trabajando, roja si el trabajo espera corriente;
- *   - columna de mando: el scouter que se trabaja, su barra de avance, «EQUIPAR» con los huecos de curio y casco, el botón
+ *   - columna de mando: el scouter que se trabaja, «EQUIPAR» con los huecos de curio y casco, el botón
  *     de tinte y UN botón de acción que cambia según el momento («Reparar» con el scouter roto, «Cancelar» con un trabajo
  *     en marcha, oculto si no hace falta). Antes había dos botones fijos y uno siempre estaba apagado;
  *   - pantalla oscura de mejoras: una fila por mejora con su VALOR actual (48 m, 50K, SÍ/NO), sus segmentos y su «+»; la
  *     fila que se instala se resalta y cambia sus segmentos por la barra del trabajo. Al pie, una tira de estado.
- * La placa clara de resumen del diseño viejo desaparece: repetía lo que ahora dice cada fila.
+ * La placa clara de resumen del diseño viejo desaparece: repetía lo que ahora dice cada fila. La barra de avance que iba
+ * bajo el scouter también (2026-11-29, decisión del usuario): repetía la FE de la izquierda y el avance de la fila que se
+ * instala; la columna subió 6 px y quedó más aireada.
  *
  * El panel del tinte ocupa la pantalla de mejoras (como antes) y sus dos botones toman el sitio del botón de acción. Desde el
  * 2026-11-29 el tinte es RGB con tres tintes (rojo, verde, azul) en tres huecos que sustituyen a los de equipar mientras el
@@ -72,9 +74,8 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
 
     /** Columna de mando. */
     private static final int BENCH_SLOT_X = 63, BENCH_SLOT_Y = 33;
-    private static final int PROG_X = 45, PROG_Y = 55, PROG_W = 52, PROG_H = 4;
-    private static final int EQUIP_CX = 71, EQUIP_Y = 64;
-    private static final int TINT_BTN_X = 63, TINT_BTN_Y = 98;
+    private static final int EQUIP_CX = 71, EQUIP_Y = 58;
+    private static final int TINT_BTN_X = 63, TINT_BTN_Y = 93;
     private static final int ACT_X = 42, ACT_W = 58, ACT_H = 16;
     private static final int ACT_Y = 120, TINT_APPLY_Y = 103, TINT_RESET_Y = 121;
 
@@ -92,10 +93,24 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
 
     // ── Popup de tinte (dentro de la pantalla de mejoras) ────────────────────
     private static final int TINT_X0 = 106, TINT_Y0 = 31, TINT_X1 = 244, TINT_Y1 = 139;
-    /** El picker mide 118x98 fijos: de 32 a 130, y el precio va debajo en una línea. */
-    private static final int PICKER_X = 107, PICKER_Y = 32;
-    private static final int PRESET_X = 229, PRESET_Y = 34, PRESET_SZ = 12, PRESET_GAP = 14;
-    private static final int PRICE_Y = 131;
+    /**
+     * Distribución «A · columna lateral» (maqueta elegida por el usuario, 2026-11-29). Antes las muestras iban pegadas al
+     * borde y el precio repetía «R 1 G 4 B 2», que ya sale bajo los huecos de tinte; el usuario pidió margen y mejor reparto.
+     *   - margen de 4 px a los bordes del panel (106,31)-(244,139) y entre bloques;
+     *   - izquierda: el picker SIN su muestra (SV 80 + matiz = 94 de ancho) y el HEX debajo, estrecho;
+     *   - derecha, columna de 32 px: ANTES (el color que el scouter tiene) sobre NUEVO (el del picker) en una muestra
+     *     partida, las cuatro muestras en 2x2 y, en la línea del HEX, la FE (los tintes ya se leen bajo sus huecos).
+     */
+    private static final int PAD = 4;
+    private static final int PICKER_X = TINT_X0 + PAD, PICKER_Y = TINT_Y0 + PAD;
+    private static final int HEX_W = 56;
+    private static final int COL_X = TINT_X1 - PAD - 32, COL_W = 32;
+    private static final int CMP_LABEL_Y = PICKER_Y, CMP_Y = CMP_LABEL_Y + 10, CMP_HALF = 14;
+    private static final int CMP_NEW_LABEL_Y = CMP_Y + 2 * CMP_HALF + 3;
+    private static final int PRESET_SZ = 12, PRESET_STEP_X = 18, PRESET_STEP_Y = 16;
+    private static final int PRESET_X = COL_X + 1, PRESET_Y = CMP_NEW_LABEL_Y + 12;
+    /** Línea del HEX (y+84 en el picker): la FE va centrada en su alto. */
+    private static final int PRICE_Y = PICKER_Y + ColorPickerWidget.SV_SIZE + ColorPickerWidget.HEX_GAP + 3;
 
     /** Presets: verde clásico, rojo, azul y morado. Solo COLOCAN el color en el picker;
      *  aplicarlo al pulsarlos convertiría un vistazo en una compra accidental. */
@@ -114,12 +129,16 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
 
     /** Molde del pozo de ranura: el primer hueco del inventario del propio fondo (mismo bisel que los horneados). */
     private static final int WELL_U = 46, WELL_V = 169;
-    /** Siluetas de los huecos de tinte vacíos (los tintes vanilla, apagados). */
+    /** Siluetas de los huecos de tinte vacíos: contorno de la textura vanilla de cada tinte (tools/gen_slot_icons.py). */
+    private static final ResourceLocation[] DYE_SLOT_BG = {
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/slot/empty_red_dye.png"),
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/slot/empty_green_dye.png"),
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/slot/empty_blue_dye.png") };
+    /** El tinte de cada hueco, para su tooltip. */
     private static final ItemStack[] DYE_GHOSTS = {
             new ItemStack(net.minecraft.world.item.Items.RED_DYE),
             new ItemStack(net.minecraft.world.item.Items.GREEN_DYE),
             new ItemStack(net.minecraft.world.item.Items.BLUE_DYE) };
-    private static final String[] DYE_LETTERS = { "R", "G", "B" };
     private ColorPickerWidget picker;
     private TechButton tintConfirm, tintReset;
 
@@ -172,8 +191,8 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         }
         if (tintOpen) {
             for (int i = 0; i < PRESETS.length; i++) {
-                int py = PRESET_Y + i * PRESET_GAP;
-                if (inside(lmx, lmy, PRESET_X, py, PRESET_SZ, PRESET_SZ)) {
+                int px = presetX(i), py = presetY(i);
+                if (inside(lmx, lmy, px, py, PRESET_SZ, PRESET_SZ)) {
                     tintColor = PRESETS[i];
                     lastPicked = tintColor;
                     picker.setColor(0xFF000000 | tintColor);
@@ -279,12 +298,9 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
             for (int c = 0; c < 3; c++) {
                 Slot sl = menu.slots.get(ScouterBenchMenu.SLOT_DYE_FIRST + c);
                 if (!sl.getItem().isEmpty()) continue;
-                int x = leftPos + sl.x, y = topPos + sl.y;
-                g.renderFakeItem(DYE_GHOSTS[c], x, y);
-                g.pose().pushPose();
-                g.pose().translate(0, 0, 200);   // el ítem falso se pinta adelantado: el velo va delante de él
-                g.fill(x, y, x + 16, y + 16, 0x80D9D7D0);
-                g.pose().popPose();
+                // Contorno gris del tinte (tools/gen_slot_icons.py), como cualquier otra ranura vacía. Antes era el tinte
+                // vanilla con un velo gris encima, y el usuario lo rechazó (2026-11-29): los objetos van sin color.
+                g.blit(DYE_SLOT_BG[c], leftPos + sl.x, topPos + sl.y, 0, 0, 16, 16, 16, 16);
             }
         }
 
@@ -324,7 +340,6 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
                 : menu.isWorking() ? ZenkaiTechPalette.LED_GREEN_MID : ZenkaiTechPalette.BAR_FILL;
         drawVBar(g, EN_X, EN_Y, EN_W, EN_H, menu.energyFraction(), feColor);
 
-        drawBar(g, PROG_X, PROG_Y, PROG_W, PROG_H, menu.progressFraction());
         PanelText.centeredOnPanel(g, font, Component.translatable(
                         tintOpen ? "screen.zenkai.scouter_bench.dyes" : "screen.zenkai.scouter_bench.equip"),
                 EQUIP_CX, EQUIP_Y, ZenkaiTechPalette.MUTED_ON_CHASSIS);
@@ -463,7 +478,6 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         int lmy = localMouseY(mouseY);
 
         if (com.hmc.zenkai.client.gui.TechHeader.overLed(font, title, lmx, lmy)
-                || inside(lmx, lmy, PROG_X - 1, PROG_Y - 1, PROG_W + 2, PROG_H + 2)
                 || inside(lmx, lmy, EN_X - 1, EN_Y - 1, EN_W + 2, EN_H + 2)) {
             drawTooltip(g, mouseX, mouseY, statusTip());
             return;
@@ -667,7 +681,9 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         picker = new ColorPickerWidget(leftPos + PICKER_X, topPos + PICKER_Y,
                 0xFF000000 | tintColor, "", c -> { tintColor = c & 0xFFFFFF; lastPicked = tintColor; })
                 .style(ColorPickerWidget.Style.TECH)
-                .noFrame();
+                .noFrame()
+                .noPreview()
+                .hexWidth(HEX_W);
         addRenderableWidget(picker);
 
         // Toman el sitio del botón de acción y del botón de tinte, ocultos mientras: dos flujos que nunca coexisten.
@@ -719,31 +735,38 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
     }
 
     /**
-     * Presets y precio. El FONDO no está aquí: lo pinta renderBg, o taparía al picker.
-     * Los presets van en COLUMNA a la derecha del picker; el precio, en una línea debajo.
+     * Columna lateral (ANTES/NUEVO y muestras) y FE. El FONDO no está aquí: lo pinta renderBg, o taparía al picker.
      */
     private void drawTintPanel(GuiGraphics g) {
+        // Comparación: arriba el color que el scouter lleva puesto, abajo el del picker. Se ve el cambio antes de pagarlo.
+        PanelText.onDark(g, font, PanelText.fit(font, Component.translatable("screen.zenkai.scouter_bench.tint_before"), COL_W),
+                COL_X, CMP_LABEL_Y, ZenkaiTechPalette.DIM_ON_SCREEN);
+        g.fill(COL_X, CMP_Y - 1, COL_X + COL_W, CMP_Y + 2 * CMP_HALF + 1, ZenkaiTechPalette.STEEL_DARK);
+        g.fill(COL_X + 1, CMP_Y, COL_X + COL_W - 1, CMP_Y + CMP_HALF, 0xFF000000 | currentTint());
+        g.fill(COL_X + 1, CMP_Y + CMP_HALF, COL_X + COL_W - 1, CMP_Y + 2 * CMP_HALF, 0xFF000000 | tintColor);
+        PanelText.onDark(g, font, PanelText.fit(font, Component.translatable("screen.zenkai.scouter_bench.tint_new"), COL_W),
+                COL_X, CMP_NEW_LABEL_Y, ZenkaiTechPalette.CYAN_HI);
+
         for (int i = 0; i < PRESETS.length; i++) {
-            int py = PRESET_Y + i * PRESET_GAP;
-            g.fill(PRESET_X - 1, py - 1, PRESET_X + PRESET_SZ + 1, py + PRESET_SZ + 1, ZenkaiTechPalette.STEEL_DARK);
-            g.fill(PRESET_X, py, PRESET_X + PRESET_SZ, py + PRESET_SZ, 0xFF000000 | PRESETS[i]);
+            int px = presetX(i), py = presetY(i);
+            g.fill(px - 1, py - 1, px + PRESET_SZ + 1, py + PRESET_SZ + 1, ZenkaiTechPalette.STEEL_DARK);
+            g.fill(px, py, px + PRESET_SZ, py + PRESET_SZ, 0xFF000000 | PRESETS[i]);
         }
 
-        // Precio en vivo, en una sola línea: un trozo por canal (R, G, B) y la FE, cada uno en verde si llega y en rojo si
-        // no. Los tintes salen de los tres huecos del banco, no del inventario.
+        // Solo la FE: lo que pide cada tinte ya se lee bajo su hueco (×N), y repetirlo aquí era el mismo dato dos veces.
         ScouterTintCost.Quote q = ScouterTintCost.get().quote(tintColor);
-        boolean free = creative();
-        int x = TINT_X0 + 3;
-        for (int c = 0; c < 3; c++) {
-            boolean ok = free || q.hasChannel(menu.benchContainer(), c);
-            Component part = Component.literal(DYE_LETTERS[c] + " " + ZenkaiNumbers.screen((long) q.need(c)));
-            PanelText.onDark(g, font, part, x, PRICE_Y, q.need(c) == 0 ? ZenkaiTechPalette.DIM_ON_SCREEN
-                    : ok ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DENIED_ON_SCREEN);
-            x += font.width(part) + 8;
-        }
-        boolean power = free || menu.energy() >= q.energy();
+        boolean power = creative() || menu.energy() >= q.energy();
         PanelText.rightOnDark(g, font, Component.literal(ZenkaiNumbers.screen((long) q.energy()) + " FE"),
-                TINT_X1 - 3, PRICE_Y, power ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DENIED_ON_SCREEN);
+                TINT_X1 - PAD, PRICE_Y, power ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DENIED_ON_SCREEN);
+    }
+
+    /** Muestras en 2x2 dentro de la columna lateral. */
+    private static int presetX(int i) { return PRESET_X + (i % 2) * PRESET_STEP_X; }
+    private static int presetY(int i) { return PRESET_Y + (i / 2) * PRESET_STEP_Y; }
+
+    /** Color que el scouter del banco lleva ahora (el de fábrica si no está teñido). */
+    private int currentTint() {
+        return DyedItemColor.getOrDefault(menu.scouter(), ScouterItem.DEFAULT_TINT) & 0xFFFFFF;
     }
 
     /** «×N» bajo cada hueco de tinte: cuántos pide el color elegido; verde si el hueco llega, rojo si no, gris si ninguno. */

@@ -1936,6 +1936,8 @@
   "screen.zenkai.scouter_bench.broken_hint": "Damaged scouter: repair it first",
   "screen.zenkai.scouter_bench.idle_hint": "Press + to upgrade",
   "screen.zenkai.scouter_bench.dyes": "DYES",
+  "screen.zenkai.scouter_bench.tint_before": "OLD",
+  "screen.zenkai.scouter_bench.tint_new": "NEW",
   "screen.zenkai.scouter_bench.creative_free": "Creative: free",
   "screen.zenkai.scouter_bench.dye_slot.desc": "This colour needs %s. The dye is taken from this slot when you apply it.",
 
