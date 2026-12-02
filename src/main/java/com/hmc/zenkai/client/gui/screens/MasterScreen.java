@@ -110,7 +110,7 @@ public class MasterScreen extends Screen {
     // los rellenos a mano con g.fill() (ver historial), con los colores ya de ZenkaiPalette,
     // para no bloquear a que existiera el asset. Ahora existe: master_screen.png, generado por
     // tools/gen_master_screen.py (ÚNICA fuente, no editar el PNG a mano), con el mismo marco de
-    // tres anillos IN/MID/OUT + brillo de esquina y el panel del retrato ya horneados dentro,
+    // tres anillos IN/MID/OUT + luz arriba-izquierda y el panel del retrato ya horneados dentro,
     // esta vez con la paleta fría/azulada de ZenkaiPalette.MASTER_* (ver su comentario): un
     // diálogo con un NPC se lee distinto del naranja/dorado de los paneles del jugador.
     // Es UN solo archivo para el conjunto de maestros —Kami, Kaio, Korin y los que añada el

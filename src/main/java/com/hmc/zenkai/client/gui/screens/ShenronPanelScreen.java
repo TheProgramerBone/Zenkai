@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
  * Base de las pantallas de deseos de Shenlong/Porunga: la misma estructura que ZenkaiPanelScreen (título
  * encima, pie Atrás/Confirmar, mismo tamaño y posición que cualquier panel) con la familia VISUAL
  * divina — verde dragón sobre negro-noche y una serpiente de dragón de marca de agua en vez del
- * sello de Goku. Ver ZenkaiPalette.SHENRON_* y tools/gen_shenron_screen.py.
+ * sello de Goku. Ver ZenkaiPalette.SHENRON_* y tools/import_shenron_screen.py (gen_shenron_screen.py es el respaldo obsoleto).
  *
  * Cada deseo se identifica con un ÍTEM vanilla (cofre, tótem, estrella del Nether…) en lugar de un número
  * o de estrellas: escala con deseos nuevos (cada uno trae su icono) y no necesita arte propio.

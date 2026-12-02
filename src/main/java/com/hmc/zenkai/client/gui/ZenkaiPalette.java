@@ -10,7 +10,10 @@ package com.hmc.zenkai.client.gui;
  * Los nombres lo dicen: lo que acaba en _ON_PANEL va sin sombra, el resto con ella. Si
  * hay que elegir a ojo entre dos colores, es que uno de los dos está en el grupo equivocado.
  * Los tonos del panel salen de common_screen.png, no están inventados: BEIGE/BEIGE_DEEP son el
- * relleno y su sombreado, y BORDER_* son los tres anillos del marco.
+ * relleno y su sombreado, y BORDER_* son los tres anillos del marco. Desde 2026-12-02 la textura
+ * sale de tools/gen_common_screen.py y BORDER_* son EXACTAMENTE sus RED/ORA/YEL/YEL_HI (antes se
+ * habían muestreado del PNG viejo de 2292 colores y diferían en unos pocos puntos por canal).
+ * Si se cambia un tono, cambiarlo en los dos sitios y regenerar.
  * La escala tierra sustituye a los pasteles que había antes (0xFFFFD966, 0xFF7CFC7C…). Aquellos
  * estaban pensados para leerse sobre negro, y sobre el beige un amarillo claro con un TP de diez
  * cifras al lado era prácticamente invisible.
@@ -40,10 +43,10 @@ public final class ZenkaiPalette {
     public static final int BEIGE       = 0xFFE1C8A9;
     public static final int BEIGE_DARK  = 0xFFD7BC9B;
     public static final int BEIGE_DEEP  = 0xFFC4A885;
-    public static final int BORDER_IN   = 0xFFAC421B;   // anillo interior
-    public static final int BORDER_MID  = 0xFFF06500;   // anillo medio
-    public static final int BORDER_OUT  = 0xFFF1D839;   // anillo exterior
-    public static final int BORDER_HI   = 0xFFFDF099;   // brillo de esquina
+    public static final int BORDER_IN   = 0xFFB3400F;   // anillo interior (RED de gen_common_screen.py)
+    public static final int BORDER_MID  = 0xFFEE680E;   // anillo medio (ORA)
+    public static final int BORDER_OUT  = 0xFFFACC17;   // anillo exterior (YEL)
+    public static final int BORDER_HI   = 0xFFFDE46A;   // brillo (YEL_HI)
 
     // ── Texto sobre el beige — ESCALA TIERRA, SIEMPRE SIN SOMBRA ─────────────
     /** Etiquetas de campo: "Race:", "Alignment", "Attributes". */
@@ -218,7 +221,7 @@ public final class ZenkaiPalette {
     public static final int MASTER_BORDER_IN  = 0xFF3A1B4A;   // anillo interior: ciruela oscuro
     public static final int MASTER_BORDER_MID = 0xFF6B3A78;   // == SPECIAL_ON_PANEL, mismo "ciruela"
     public static final int MASTER_BORDER_OUT = 0xFFAF7FC4;   // anillo exterior: violeta claro
-    public static final int MASTER_BORDER_HI  = 0xFFE8D0F0;   // brillo de esquina: lila pálido
+    public static final int MASTER_BORDER_HI  = 0xFFE8D0F0;   // brillo (luz arriba-izquierda del marco): lila pálido
     public static final int MASTER_DIALOG_BG    = 0xFF160F1A;
     public static final int MASTER_DIALOG_PANEL = 0xFF1F1723;
 
@@ -241,11 +244,12 @@ public final class ZenkaiPalette {
     // Familia propia para las pantallas de Shenlong/Porunga: VERDE DRAGÓN sobre negro-noche, con una
     // serpiente de dragón de marca de agua. Un deseo no es un menú del jugador (beige) ni un NPC
     // (ciruela) ni una máquina (cian): es lo divino. El verde reutiliza SHENLONG, el color que ya
-    // tiñe el título de estas pantallas. La textura sale de tools/gen_shenron_screen.py, que repite
-    // a mano los valores del marco (no puede leer Java): si cambian aquí, regenerar.
+    // tiñe el título de estas pantallas. La textura sale de tools/import_shenron_screen.py (paso
+    // polish): desde 2026-12-02 SHENRON_BORDER_MID/OUT son EXACTAMENTE sus bandas M y L; si cambian
+    // aquí, cambiarlas allí y regenerar. IN y HI no están en el marco (contorno y brillo de botones).
     public static final int SHENRON_BORDER_IN  = 0xFF0B2E1A;
-    public static final int SHENRON_BORDER_MID = 0xFF1F9E48;
-    public static final int SHENRON_BORDER_OUT = 0xFF7FDC9E;
+    public static final int SHENRON_BORDER_MID = 0xFF299548;   // banda M del marco
+    public static final int SHENRON_BORDER_OUT = 0xFF85D694;   // banda L del marco
     public static final int SHENRON_BORDER_HI  = 0xFFE6FFEE;
     public static final int SHENRON_BG    = 0xFF0A1410;
     public static final int SHENRON_PANEL = 0xFF0F211A;

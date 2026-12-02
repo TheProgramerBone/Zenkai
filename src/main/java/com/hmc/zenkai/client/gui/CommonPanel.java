@@ -24,8 +24,9 @@ import net.minecraft.resources.ResourceLocation;
  * ventana ni superpuesto.
  *
  * blit() escala la textura ENTERA (un solo blit, destino distinto al origen) en vez de trocearla
- * en 9 recortes: common_screen.png tiene un degradado de luz pintado a mano en el anillo, así que
- * un recorte que se estira por separado se notaría como una costura — con un único blit el aspecto
+ * en 9 recortes: el anillo de common_screen.png tiene luz arriba-izquierda y piezas de esquina que
+ * sobresalen (tools/gen_common_screen.py), así que un recorte que se estira por separado se
+ * notaría como una costura — con un único blit el aspecto
  * es idéntico al de siempre en el caso normal (IDEAL x IDEAL, sin ningún cambio visual) y solo se
  * ve el anillo un poco más grueso/fino en el caso raro de panel encogido.
  */
