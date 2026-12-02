@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "H",
+    "A"
+  ],
+  "key": {
+    "H": { "item": "minecraft:hay_block" },
+    "A": { "item": "minecraft:armor_stand" }
+  },
+  "result": { "id": "zenkai:training_dummy", "count": 1 }
+}

@@ -94,6 +94,9 @@ public final class VfxBenchScene {
     }
 
     /** Paso 2 (cliente + servidor): cámara, límites de FPS, muñecos, técnicas congeladas y la bola de carga. */
+    /** ki-power del tirador de las técnicas de prueba (0 = sin escala por PL, ×1,0). 1000 ≈ ×1,5 y 30000 = ×2,0 (KiCombatServer.powerVisualScale). Lo fija el puente con {@code "power"}. */
+    static double kiPower = 0.0;
+
     static CompletableFuture<JsonObject> populate(Minecraft mc, Vec3 feet) {
         return populate(mc, feet, false, 7.0);
     }
@@ -127,7 +130,7 @@ public final class VfxBenchScene {
             RemotePlayer first = players.get(0);
             KiChargeClientState.forget(first.getId());
             KiChargeClientState.accept(new KiChargeStatePacket(first.getId(), true, CHARGE.defaultRgb(), SIZE,
-                    CHARGE.ordinal(), 1, -1));
+                    CHARGE.ordinal(), 1, -1, kiPower > 0 ? com.hmc.zenkai.feature.technique.KiCombatServer.powerVisualPct(kiPower) : 100));
         }
 
         MinecraftServer server = mc.getSingleplayerServer();
@@ -150,6 +153,7 @@ public final class VfxBenchScene {
                 Vec3 pos = center.add(right.scale(x));
                 KiProjectileEntity proj = new KiProjectileEntity(ModEntities.KI_PROJECTILE.get(), sl);
                 proj.configure(sp, t, t.defaultRgb(), SIZE, 0.0, Integer.MAX_VALUE, TechniqueEffect.NONE);
+                if (kiPower > 0) proj.setPowerScale(kiPower);
                 proj.setPos(pos.x, pos.y, pos.z);
                 // De lado a la cámara (hacia la derecha): los haces congelados enseñan su largo, no solo la cabeza.
                 proj.freeze(right);
@@ -254,6 +258,7 @@ public final class VfxBenchScene {
                 Vec3 pos = center.add(right.scale(fly ? x - dist * 0.9 : x));
                 KiProjectileEntity proj = new KiProjectileEntity(ModEntities.KI_PROJECTILE.get(), sl);
                 proj.configure(sp, t, t.defaultRgb(), size, 0.0, Integer.MAX_VALUE, TechniqueEffect.NONE);
+                if (kiPower > 0) proj.setPowerScale(kiPower);
                 proj.setRgb2(t.defaultRgb2());
                 proj.setPos(pos.x, pos.y, pos.z);
                 if (fly) {

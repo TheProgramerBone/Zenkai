@@ -80,14 +80,18 @@ public class StatsScreen extends ZenkaiMenuScreen {
     private static final int KI_BAR_Y    = PL_Y + 10;          // 48
     private static final int DIV_Y       = PL_Y + 20;          // 58
     private static final int ATTR_LABEL_Y= DIV_Y + 4;          // 62
-    private static final int ATTR_Y0     = DIV_Y + 16;         // 74
-    private static final int ATTR_STEP   = 17;
+    // Maqueta 2026-11-30 (aprobada): paso 19 y arranque en 76, así la lista (acaba en 183) cierra a la altura de
+    // los botones Stats/Progress (184) en vez de quedarse 12 px corta contra el retrato.
+    private static final int ATTR_Y0     = DIV_Y + 18;         // 76
+    private static final int ATTR_STEP   = 19;
     private static final int BTN_W       = 12;
 
     // El retrato acaba 4 px antes del final del contenido (244), no EN él. En la versión
     // anterior llegaba justo a 244 y además el marco se dibujaba hacia fuera, así que los
     // anillos invadían el borde del panel y el personaje parecía pegado a la pared.
-    private static final int PREVIEW_X1  = 143, PREVIEW_X2 = 237;
+    // Columna derecha 145..241 (96 de ancho): sale del mismo margen (15) que la columna izquierda, y retrato,
+    // botones Stats/Progress (46+4+46) y barra de Ki Control comparten borde izquierdo Y derecho.
+    private static final int PREVIEW_X1  = 145, PREVIEW_X2 = 241;
     private static final int PREVIEW_Y1  = DIV_Y + 6;          // 64
     private static final int PREVIEW_Y2  = PREVIEW_Y1 + 104;   // 168
     private static final int POPUP_BTN_Y = PREVIEW_Y2 + 3;     // 171
@@ -99,7 +103,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
     private static final int FOOT_DIV_Y  = 226;
     private static final int FOOT_Y      = 231;
 
-    private static final int KI_BAR_W    = 88;
+    private static final int KI_BAR_W    = PREVIEW_X2 - PREVIEW_X1;   // 96: la misma columna que el retrato
     /** Escalón del arrastre de Ki Control. Coincide con el de la tecla de carga. */
     private static final int KI_STEP     = 5;
     /**

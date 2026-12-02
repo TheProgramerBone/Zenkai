@@ -306,6 +306,15 @@ public final class KiVfxRenderTypes extends RenderType {
      *                  propia superficie.
      */
     public static void setupEnergy(KiVfxProfile p, boolean frozenAnim, float proximity) {
+        setupEnergy(p, frozenAnim, proximity, false);
+    }
+
+    /**
+     * @param round la malla es una ESFERA (cabeza o bola del origen de un haz, bola de carga): se sombrea como esfera aunque
+     *              la técnica tenga eje (ver KiVfxTuning ki.round_axial). Sin esto, el fresnel de tubo dibujaba en la
+     *              envolvente de la cabeza del Final Flash un disco con arco y en la bola de carga una media luna.
+     */
+    public static void setupEnergy(KiVfxProfile p, boolean frozenAnim, float proximity, boolean round) {
         ShaderInstance s = energyShader;
         if (s == null) return;
         KiVfxDebugMode dbg = KiVfxDebugMode.current();
@@ -335,7 +344,8 @@ public final class KiVfxRenderTypes extends RenderType {
         }
         s.safeGetUniform("ZenkaiFrozenTime").set(frozenAnim || dbg.forceFlatBands() ? 0f : -1f);
         s.safeGetUniform("ZenkaiProximity").set(proximity);
-        s.safeGetUniform("ZenkaiAxial").set(p.axial() ? 1f : 0f);
+        boolean axial = p.axial() && (!round || KiVfxTuning.get(KiVfxTuning.Param.KI_ROUND_AXIAL, type) > 0.5f);
+        s.safeGetUniform("ZenkaiAxial").set(axial ? 1f : 0f);
         s.safeGetUniform("ZenkaiAxisWorld").set(axisX, axisY, axisZ);
         s.safeGetUniform("ZenkaiDebugMode").set(dbg.shaderMode());
         s.safeGetUniform("ZenkaiBloomMode").set(KiVfxFrameQueue.bloomPass() ? 1f : 0f);
@@ -343,7 +353,6 @@ public final class KiVfxRenderTypes extends RenderType {
                 KiVfxTuning.get(KiVfxTuning.Param.KI_SWIRL, type), KiVfxTuning.get(KiVfxTuning.Param.KI_FLOW_SPEED, type),
                 KiVfxTuning.get(KiVfxTuning.Param.KI_DIAMONDS, type));
         // Borde y capa caliente de P4.11 solo en formas con eje: el usuario los aprobó para los haces, no para las esferas.
-        boolean axial = p.axial();
         s.safeGetUniform("ZenkaiFlow2").set(KiVfxTuning.get(KiVfxTuning.Param.KI_DIAMOND_GAP, type),
                 axial ? KiVfxTuning.get(KiVfxTuning.Param.KI_EDGE_JAG, type) : 1f,
                 axial ? KiVfxTuning.get(KiVfxTuning.Param.KI_HOT_WIDE, type) : 0f);

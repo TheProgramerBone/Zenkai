@@ -101,9 +101,10 @@ public final class WheelMenu {
         Map<String, List<WheelNode>> categories = new LinkedHashMap<>();
         for (SkillToggles.Toggle t : SkillToggles.all()) {
             if (SkillEffects.ULTRA_INSTINCT.equals(t.id()) || SkillEffects.ULTRA_EGO.equals(t.id())) continue;
-            // Las armas de ki solo salen en la rueda si están ENCENDIDAS (el usuario, 2026-11-01): encenderlas y
-            // apagarlas se hace desde el árbol («Mis habilidades»); aquí servirían para cambiar o apagar la activa.
-            if (SkillToggles.CAT_KI_WEAPONS.equals(t.category()) && !SkillToggles.isOn(p, t.id())) continue;
+            // Las armas de ki salen si están EN LA RUEDA (2026-12-01; se eligen en el árbol, «Mis habilidades», hasta dos
+            // de mano principal más el escudo), encendidas o no: apagarlas aquí ya no las saca de la rueda. Antes solo
+            // salían las encendidas y, al apagar una, había que volver al árbol para encenderla otra vez.
+            if (SkillToggles.CAT_KI_WEAPONS.equals(t.category()) && !SkillToggles.inWheel(p, t.id())) continue;
             WheelNode n = toggleNode(p, t.id());
             if (n == null) continue;
             if (t.category() == null) roots.add(n);

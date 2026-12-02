@@ -69,6 +69,12 @@ public final class ZenkaiNumbers {
         return String.format(Locale.ROOT, v == Math.floor(v) ? "%.0f" : "%.1f", v);
     }
 
+    /** Porcentaje entero de una fracción (0,75 → "75%"; la sobrecarga pasa de 100). Mismo criterio que
+     *  {@link #screen(long)}, así que nada del HUD concatena el número a pelo. */
+    public static String percent(double ratio) {
+        return screen(Math.round(ratio * 100.0)) + "%";
+    }
+
     /** ¿Se enseñaría compactado? Quien lo use añade el tooltip con {@link #exact(long)}. */
     public static boolean isCompacted(double v) {
         return Math.abs(v) >= COMPACT_FROM;

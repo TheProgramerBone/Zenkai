@@ -79,6 +79,15 @@ public final class ClientConfig {
             implements Entry {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
+    /** Carpeta de cada opción en la pantalla: el primer tramo de su ruta en el toml ("fx.smoke" -> "fx"). */
+    private static final java.util.Map<Entry, String> CATEGORIES = new java.util.IdentityHashMap<>();
+
+    private static <E extends Entry> E track(E entry, String path) {
+        ENTRIES.add(entry);
+        int dot = path.indexOf('.');
+        CATEGORIES.put(entry, dot < 0 ? path : path.substring(0, dot));
+        return entry;
+    }
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     /**
@@ -89,15 +98,15 @@ public final class ClientConfig {
     private static ModConfigSpec.BooleanValue defineBool(String path, String key,
                                                          String comment, boolean def) {
         ModConfigSpec.BooleanValue v = BUILDER.comment(comment).define(path, def);
-        ENTRIES.add(new BoolEntry(v, "config.zenkai." + key, "config.zenkai." + key + ".desc"));
+        track(new BoolEntry(v, "config.zenkai." + key, "config.zenkai." + key + ".desc"), path);
         return v;
     }
 
     private static <T extends Enum<T>> ModConfigSpec.EnumValue<T> defineEnum(
             String path, String key, String comment, T def, Class<T> type) {
         ModConfigSpec.EnumValue<T> v = BUILDER.comment(comment).defineEnum(path, def);
-        ENTRIES.add(new EnumEntry<>(v, type,
-                "config.zenkai." + key, "config.zenkai." + key + ".desc"));
+        track(new EnumEntry<>(v, type,
+                "config.zenkai." + key, "config.zenkai." + key + ".desc"), path);
         return v;
     }
 
@@ -108,15 +117,15 @@ public final class ClientConfig {
     private static ModConfigSpec.IntValue defineInt(String path, String key, String comment,
                                                     int def, int min, int max, int step) {
         ModConfigSpec.IntValue v = BUILDER.comment(comment).defineInRange(path, def, min, max);
-        ENTRIES.add(new IntEntry(v, min, max, step,
-                "config.zenkai." + key, "config.zenkai." + key + ".desc"));
+        track(new IntEntry(v, min, max, step,
+                "config.zenkai." + key, "config.zenkai." + key + ".desc"), path);
         return v;
     }
 
     /** Color 0xRRGGBB con fila de selector de color en la pantalla. */
     private static ModConfigSpec.IntValue defineColor(String path, String key, String comment, int def) {
         ModConfigSpec.IntValue v = BUILDER.comment(comment).defineInRange(path, def, 0x000000, 0xFFFFFF);
-        ENTRIES.add(new ColorEntry(v, "config.zenkai." + key, "config.zenkai." + key + ".desc"));
+        track(new ColorEntry(v, "config.zenkai." + key, "config.zenkai." + key + ".desc"), path);
         return v;
     }
 
@@ -159,7 +168,7 @@ public final class ClientConfig {
 
     private static final ModConfigSpec.BooleanValue KI_SENSE_CAMERA_SHAKE =
             defineBool("sense.ki_sense_camera_shake", "ki_sense_camera_shake",
-                    "Shake the camera when your ki sense warns you of a nearby threat", true);
+                    "Shake the camera when your ki sense warns you of a nearby threat. Off by default (it is a strong effect)", false);
 
     private static final ModConfigSpec.BooleanValue FLIGHT_FX_DUST =
             defineBool("flight_fx.ground_dust", "flight_fx_dust",
@@ -811,6 +820,9 @@ public final class ClientConfig {
 
     /** Lista inmutable para la pantalla. */
     public static List<Entry> entries() { return Collections.unmodifiableList(ENTRIES); }
+
+    /** Carpeta (primer tramo de la ruta del toml) de una opción registrada; "other" si no consta. */
+    public static String categoryOf(Entry entry) { return CATEGORIES.getOrDefault(entry, "other"); }
 
     /** Código de tecla GLFW del carril `lane` (0..3, mismo índice que MeditationScreen.KEYS). */
     public static int meditationLaneKey(int lane) {

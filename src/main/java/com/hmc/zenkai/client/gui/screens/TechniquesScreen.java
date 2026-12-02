@@ -1403,8 +1403,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
             return Component.translatable("screen.zenkai.technique.row_ki_barrier",
                     num(KiCombatServer.barrierPool(kiPower, t.size(), 1.0), exact), num(cost, exact));
         }
-        double dmg = KiCombatServer.computePlayerDamage(kiPower, t.type(), t.size())
-                * Math.max(1, t.type().count());
+        double dmg = KiCombatServer.volleyDamage(kiPower, t.type(), t.size());
         return Component.translatable("screen.zenkai.technique.row_ki", num(dmg, exact), num(cost, exact));
     }
 
@@ -1492,7 +1491,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
         double kiPower = att.computeKiPowerFinal();
         double shown = t.type().defensive()
                 ? KiCombatServer.barrierPool(kiPower, t.size(), 1.0)
-                : KiCombatServer.computePlayerDamage(kiPower, t.type(), t.size()) * Math.max(1, t.type().count());
+                : KiCombatServer.volleyDamage(kiPower, t.type(), t.size());
         addExactLine(lines, ZenkaiNumbers.isCompacted(shown)
                         || ZenkaiNumbers.isCompacted(KiCombatServer.computeCost(att, t.type(), t.size(), t.effect())),
                 kiRowStats(t, true));

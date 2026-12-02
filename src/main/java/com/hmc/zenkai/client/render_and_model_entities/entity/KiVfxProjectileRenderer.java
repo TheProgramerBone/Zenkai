@@ -111,7 +111,7 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
                 KiBeamAfterglow.track(entity, v, columnPts);
                 // Polvo donde el haz roza el suelo (P4.9); KiSmoke lo limita a 12 veces por segundo por haz.
                 com.hmc.zenkai.client.fx.KiSmoke.beamGraze(entity.getId(), columnPts,
-                        (float) entity.techniqueType().visualDiameter(entity.size()));
+                        (float) entity.techniqueType().visualDiameter(entity.size()) * entity.visualScale());
             }
             emitLight(entity, columnPts != null ? columnPts.get(0) : head, head);
             Vec3 fromCamera = center.subtract(this.entityRenderDispatcher.camera.getPosition());
@@ -136,7 +136,7 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
      * Dama ilumina un claro entero). Se declara cada frame: al desaparecer la entidad, su luz se va con ella.
      */
     private static void emitLight(KiProjectileEntity e, Vec3 from, Vec3 to) {
-        float d = (float) e.techniqueType().visualDiameter(e.size());
+        float d = (float) e.techniqueType().visualDiameter(e.size()) * e.visualScale();
         float radius = Math.min(24f, 3f + d * 2.5f);
         float intensity = Math.min(1.6f, 0.6f + d * 0.15f);
         com.hmc.zenkai.client.fx.KiLights.add(from, to, e.rgb(), radius, intensity);
@@ -182,7 +182,8 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
         float breathe = 1f + 0.028f * Mth.sin(animT * 0.31f) + 0.014f * Mth.sin(animT * 0.87f + 1.3f);
         float popT = Mth.clamp((entity.tickCount + partialTick) / POP_TICKS, 0f, 1f);
         float popScale = popT * popT * (3f - 2f * popT);
-        float size = (float) entity.techniqueType().visualDiameter(entity.size()) * breathe * popScale;
+        // Escala visual por PL del tirador (×1,0-×1,5): solo pinta, el hitbox y el choque no la leen.
+        float size = (float) entity.techniqueType().visualDiameter(entity.size()) * entity.visualScale() * breathe * popScale;
         // La mecha de la EXPLOSION sigue donde acabó la esfera de carga (mismo radio, sin el «pop» de nacimiento): antes
         // encogía de golpe al soltar, justo antes de la detonación.
         if (entity.techniqueType() == com.hmc.zenkai.feature.technique.KiTechniqueType.EXPLOSION) {
@@ -233,9 +234,12 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
                             visualFeet(entity, partialTick).add(0, entity.getBbHeight() * 0.5, 0)),
                     v.worldRadius(size));
             KiVfxMesh coreMesh = v.column() ? KiVfxGeometry.headCore(v) : KiVfxGeometry.core(v, true);
+            // Cabeza de un haz: envolvente más ceñida (ki.head_envelope). En el Final Flash, 1,75 × una cabeza ya ×1,3 dibujaba
+            // un disco translúcido del doble del haz alrededor de la cabeza (el «arco» de las capturas de noche, 2026-11-30).
             KiVfxCompositeRenderer.render(buffer, v, mesh, coreMesh, pose,
                     v.column() ? size * beamPulse(v, animT) * KiVfxTuning.get(KiVfxTuning.Param.KI_HEAD_SCALE, v) : size, r, g, b,
-                    1f, entity.isFrozen(), proximity);
+                    1f, entity.isFrozen(), proximity, 1f,
+                    v.column() ? KiVfxTuning.get(KiVfxTuning.Param.KI_HEAD_ENVELOPE, v) : 1f);
         }
 
         pose.popPose();
@@ -358,10 +362,23 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
         pose.popPose();
 
         // Sin rotar: los vértices del tubo ya van en las coordenadas de la trayectoria.
+        // Radio de la envolvente de la CABEZA, el mismo que pone drawTechnique (cabeza × ki.head_scale, envolvente × ki.head_envelope,
+        // suelo de 1,05): el cono de la envolvente del cuerpo acaba exactamente ahí (ver KiVfxCompositeRenderer.renderColumn).
+        float envTip = v.envelope().enabled()
+                ? headR * pulse * KiVfxTuning.get(KiVfxTuning.Param.KI_HEAD_SCALE, v)
+                        * Math.max(1.05f, v.envelope().scale() * KiVfxTuning.get(KiVfxTuning.Param.KI_HEAD_ENVELOPE, v))
+                : 0f;
         KiVfxCompositeRenderer.renderColumn(buffer, v, pose, path, radius, COLUMN_ROOT_MUL,
-                r, g, b, alphaMul, frozen, proximity);
+                r, g, b, alphaMul, frozen, proximity, envTip);
         if (beamHelix(v)) {
-            renderBeamHelix(v, pose, buffer, path, radius, animT, r, g, b, alphaMul);
+            // Borde suave de las hebras (ki.helix_soft): la cámara en las coordenadas de la trayectoria (relativas a la cabeza).
+            float soft = KiVfxTuning.get(KiVfxTuning.Param.KI_HELIX_SOFT, v);
+            if (soft > 0f) KiVfxGeometry.softEdgeOn(cam.x - headWorld.x, cam.y - headWorld.y, cam.z - headWorld.z, soft);
+            try {
+                renderBeamHelix(v, pose, buffer, path, radius, animT, r, g, b, alphaMul);
+            } finally {
+                KiVfxGeometry.softEdgeOff();
+            }
         }
         pose.popPose();
     }

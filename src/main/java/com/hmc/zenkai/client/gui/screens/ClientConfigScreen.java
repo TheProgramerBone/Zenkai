@@ -11,6 +11,7 @@ import com.hmc.zenkai.client.gui.widgets.ColorPickerWidget;
 import com.hmc.zenkai.config.ClientConfig;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -21,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Pestaña de configuración de cliente.
@@ -74,6 +76,27 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
     private int scroll = 0;
     private PanelButton saveButton;
 
+    // ── Buscador y carpetas ──────────────────────────────────────────────────
+    // Había ya demasiadas opciones en una sola lista. Arriba van un buscador (título y descripción
+    // traducidos) y un selector de carpeta; con "Todas" las opciones salen agrupadas bajo una
+    // cabecera por carpeta. Una carpeta = el primer tramo de la ruta de la opción en el toml
+    // (ClientConfig.categoryOf), así que una opción nueva cae sola en su carpeta.
+    /** Valor de la vista: la fila de acción (colocar el HUD). Las cabeceras de carpeta valen -(2 + índice). */
+    private static final int ACTION = -1;
+    private static final int HEADER_H = 24;
+    /** Carpetas en el orden en que se muestran. "other" recoge lo que no encaje en ninguna. */
+    private static final List<String> GROUPS = List.of("combat", "transformation", "ki", "aura", "fx",
+            "flight_fx", "face", "hud", "lock_on", "sense", "skill_tree", "meditation", "other");
+
+    /** Carpeta elegida ("" = todas) y texto buscado. Sobreviven a rehacer los widgets. */
+    private String groupFilter = "";
+    private String searchText = "";
+    @Nullable private EditBox search;
+    private boolean searchFocused;
+    private boolean pendingRebuild;
+    /** Lo que se ve ahora, en orden: índice de opción (>= 0), ACTION o cabecera de carpeta (<= -2). */
+    private final List<Integer> view = new ArrayList<>();
+
     /** Selector de color abierto (flota junto al panel, como en BodyColorsScreen) y la fila a la
      *  que pertenece, o -1. El índice sobrevive a rebuild(): clearWidgets() se lleva el widget,
      *  así que initContent() lo vuelve a crear si sigue abierto. */
@@ -86,6 +109,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         super(Component.translatable("screen.zenkai.client_config.title"));
         this.returnTo = returnTo;
         for (var e : ClientConfig.entries()) staged.add(currentValueOf(e));
+        refreshView();
     }
 
     @Override
@@ -93,17 +117,17 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
 
     // ── Geometría ────────────────────────────────────────────────────────────
 
-    private int listTop()    { return panelTop + CONTENT_TOP; }
+    private int headerTop() { return panelTop + CONTENT_TOP; }
+    private int listTop()    { return headerTop() + HEADER_H; }
     /** -14 y no -24: el aviso de "sin guardar" va a footY-12 y solo necesita su línea. Con -24
      *  quedaba un hueco de casi dos filas antes de Save (2026-10-09) y cabía una fila menos. */
-    private int listHeight() { return BG_H - CONTENT_TOP - MARGIN - SAVE_H - 14; }
+    private int listHeight() { return BG_H - CONTENT_TOP - HEADER_H - MARGIN - SAVE_H - 14; }
     private int visibleRows(){ return Math.max(1, listHeight() / ROW_H); }
     /** Filas de la pantalla = opciones + UNA fila de acción al final (colocar el HUD).
      *  La fila de acción NO está en ClientConfig.entries(): ese modelo es de valores con buffer
      *  y guardado, y una acción no tiene ninguna de las dos cosas. La lista visual es cosa de
      *  la pantalla; el modelo de configuración se queda limpio. */
-    private int rowCount()   { return ClientConfig.entries().size() + 1; }
-    private int actionRow()  { return ClientConfig.entries().size(); }
+    private int rowCount()   { return view.size(); }
     private int maxScroll()  { return Math.max(0, rowCount() - visibleRows()); }
     private int rowRight()   { return panelLeft + BG_W - MARGIN; }
     private int textRight()  { return rowRight() - CONTROL_W - 8; }
@@ -116,12 +140,14 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         var entries = ClientConfig.entries();
         scroll = Mth.clamp(scroll, 0, maxScroll());
 
+        addSearchHeader();
+
         int shown = Math.min(visibleRows(), rowCount() - scroll);
         for (int i = 0; i < shown; i++) {
-            final int index = scroll + i;
+            final int item = view.get(scroll + i);
             int rowY = listTop() + i * ROW_H;
-            if (index == actionRow()) addActionRow(rowY);
-            else addControlFor(entries.get(index), index, rowY);
+            if (item == ACTION) addActionRow(rowY);
+            else if (item >= 0) addControlFor(entries.get(item), item, rowY);
         }
 
         if (pickerIndex >= 0) openPicker(pickerIndex);
@@ -131,6 +157,118 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
                 Component.translatable("screen.zenkai.gui.save"), this::save);
         addRenderableWidget(saveButton);
         addCreditsButton(footY);
+    }
+
+    // ── Carpetas y búsqueda ──────────────────────────────────────────────────
+
+    /** Carpeta de una opción: las rutas afines se juntan en una sola. */
+    private static String groupOf(ClientConfig.Entry e) {
+        String c = ClientConfig.categoryOf(e);
+        c = switch (c) {
+            case "clash", "parry" -> "combat";
+            case "party_hud", "ui" -> "hud";
+            case "sense_ki", "scouter" -> "sense";
+            default -> c;
+        };
+        return GROUPS.contains(c) ? c : "other";
+    }
+
+    private static String groupKey(String group) { return "config.zenkai.group." + group; }
+
+    /** Texto en el que busca el filtro: título, descripción y nombre de la carpeta, ya traducidos. */
+    private static String haystack(String titleKey, String group) {
+        StringBuilder sb = new StringBuilder(net.minecraft.client.resources.language.I18n.get(titleKey));
+        String descKey = titleKey + ".desc";
+        if (net.minecraft.client.resources.language.I18n.exists(descKey)) {
+            sb.append(' ').append(net.minecraft.client.resources.language.I18n.get(descKey));
+        }
+        sb.append(' ').append(net.minecraft.client.resources.language.I18n.get(groupKey(group)));
+        return sb.toString().toLowerCase(Locale.ROOT);
+    }
+
+    /** Todas las palabras buscadas deben aparecer (en cualquier orden). */
+    private static boolean matches(String query, String hay) {
+        if (query.isEmpty()) return true;
+        for (String token : query.split("\\s+")) {
+            if (!token.isEmpty() && !hay.contains(token)) return false;
+        }
+        return true;
+    }
+
+    /** Recalcula la vista según la carpeta y el texto. Con "Todas", una cabecera por carpeta. */
+    private void refreshView() {
+        view.clear();
+        var entries = ClientConfig.entries();
+        String q = searchText.trim().toLowerCase(Locale.ROOT);
+        for (int g = 0; g < GROUPS.size(); g++) {
+            String group = GROUPS.get(g);
+            if (!groupFilter.isEmpty() && !groupFilter.equals(group)) continue;
+            List<Integer> rows = new ArrayList<>();
+            for (int i = 0; i < entries.size(); i++) {
+                var e = entries.get(i);
+                if (groupOf(e).equals(group) && matches(q, haystack(e.titleKey(), group))) rows.add(i);
+            }
+            if (group.equals("hud") && matches(q, haystack("screen.zenkai.client_config.hud_layout", group))) {
+                rows.add(ACTION);
+            }
+            if (rows.isEmpty()) continue;
+            if (groupFilter.isEmpty()) view.add(-(2 + g));
+            view.addAll(rows);
+        }
+        scroll = 0;
+    }
+
+    /** Buscador a la izquierda y selector de carpeta [<] nombre [>] en la columna de controles. */
+    private void addSearchHeader() {
+        int y = headerTop() + (HEADER_H - 14) / 2;
+        int x = rowRight() - CONTROL_W;
+        int boxW = textRight() - (panelLeft + MARGIN) + 4;
+        if (search == null) {
+            search = new EditBox(this.font, panelLeft + MARGIN, y, boxW, 14,
+                    Component.translatable("screen.zenkai.client_config.search"));
+            search.setMaxLength(32);
+            search.setHint(Component.translatable("screen.zenkai.client_config.search")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+            search.setResponder(text -> {
+                searchText = text;
+                refreshView();
+                searchFocused = true;
+                pendingRebuild = true;
+            });
+        } else {
+            search.setX(panelLeft + MARGIN);
+            search.setY(y);
+            search.setWidth(boxW);
+        }
+        addRenderableWidget(search);
+        if (searchFocused) {
+            setFocused(search);
+            search.setFocused(true);
+        }
+
+        int labelW = CONTROL_W - (ARROW_W + ARROW_GAP) * 2;
+        addRenderableWidget(new ArrowIconButton(x, y + 1, ArrowIconButton.Dir.LEFT, () -> cycleGroup(-1)));
+        addRenderableWidget(new TextOnlyButton(x + ARROW_W + ARROW_GAP, y, labelW, 14,
+                Component.empty(), () -> cycleGroup(1)) {
+            @Override
+            public @NotNull Component getMessage() {
+                Component name = Component.translatable(groupFilter.isEmpty()
+                        ? "config.zenkai.group.all" : groupKey(groupFilter));
+                return PanelText.fit(ClientConfigScreen.this.font, name, labelW - 2);
+            }
+        }.onPanel());
+        addRenderableWidget(new ArrowIconButton(rowRight() - ARROW_W, y + 1,
+                ArrowIconButton.Dir.RIGHT, () -> cycleGroup(1)));
+    }
+
+    /** "Todas" y luego cada carpeta, con vuelta. Rehacer los widgets se aplaza al siguiente render. */
+    private void cycleGroup(int dir) {
+        int at = groupFilter.isEmpty() ? 0 : GROUPS.indexOf(groupFilter) + 1;
+        at = Math.floorMod(at + dir, GROUPS.size() + 1);
+        groupFilter = at == 0 ? "" : GROUPS.get(at - 1);
+        searchFocused = false;
+        refreshView();
+        pendingRebuild = true;
     }
 
     /** Celda de icons.png de la estrella de créditos (tools/gen_credits_icon.py). */
@@ -394,6 +532,10 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
 
     @Override
     public void render(@NotNull GuiGraphics g, int mx, int my, float pt) {
+        if (pendingRebuild) {
+            pendingRebuild = false;
+            rebuild();
+        }
         if (saveButton != null) saveButton.active = isDirty();
 
         super.render(g, mx, my, pt);
@@ -403,21 +545,36 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         int shown = Math.min(visibleRows(), rowCount() - scroll);
         rowAreas.clear();
 
+        if (view.isEmpty()) {
+            PanelText.centeredOnPanel(g, this.font,
+                    Component.translatable("screen.zenkai.client_config.no_results"),
+                    panelLeft + BG_W / 2, listTop() + 12, ZenkaiPalette.MUTED_ON_PANEL);
+        }
+
         for (int i = 0; i < shown; i++) {
-            int index = scroll + i;
+            int index = view.get(scroll + i);
             int rowY = listTop() + i * ROW_H;
+
+            if (index <= -2) { // cabecera de carpeta
+                Component name = Component.translatable(groupKey(GROUPS.get(-2 - index)));
+                g.fill(panelLeft + MARGIN - 4, rowY + ROW_H - 6, panelLeft + BG_W - MARGIN + 4,
+                        rowY + ROW_H - 5, ZenkaiPalette.BAR_BG);
+                PanelText.onPanel(g, this.font, name, panelLeft + MARGIN, rowY + ROW_H - 17,
+                        ZenkaiPalette.VALUE_ON_PANEL);
+                continue;
+            }
             rowAreas.add(new RowArea(index, rowY));
 
             // Banda alterna: con filas de 30 px y sin fondo, el ojo pierde qué control
             // pertenece a qué texto en cuanto hay más de tres opciones.
-            if ((index & 1) == 0) {
+            if (((scroll + i) & 1) == 0) {
                 g.fill(panelLeft + MARGIN - 4, rowY, panelLeft + BG_W - MARGIN + 4,
                         rowY + ROW_H - 2, ZenkaiPalette.ROW_BAND);
             }
 
             String titleKey;
             String descKey;
-            if (index == actionRow()) {
+            if (index == ACTION) {
                 titleKey = "screen.zenkai.client_config.hud_layout";
                 descKey = "screen.zenkai.client_config.hud_layout.desc";
             } else {
@@ -477,7 +634,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
 
             String titleKey;
             String descKey;
-            if (area.index() == actionRow()) {
+            if (area.index() == ACTION) {
                 titleKey = "screen.zenkai.client_config.hud_layout";
                 descKey = "screen.zenkai.client_config.hud_layout.desc";
             } else {
@@ -509,7 +666,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         int labelW = CONTROL_W - (ARROW_W + ARROW_GAP) * 2;
         for (RowArea area : rowAreas) {
             if (my < area.y() || my >= area.y() + ROW_H - 2) continue;
-            if (area.index() == actionRow()) return;
+            if (area.index() == ACTION) return;
             if (!(entries.get(area.index()) instanceof ClientConfig.EnumEntry<?>)) return;
             Component full = Component.translatable(enumNameKey((Enum<?>) staged.get(area.index())));
             if (this.font.width(full) > labelW - 2) com.hmc.zenkai.client.gui.TooltipText.render(g, this.font, full, mx, my);

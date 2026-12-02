@@ -24,7 +24,7 @@ public final class NpcKiFire {
 
     /** Dispara hacia {@code aim} (punto del mundo). Solo servidor. Devuelve el proyectil ya añadido al mundo. */
     public static KiProjectileEntity fire(Mob mob, KiTechniqueType type, int size, int rgb, int rgb2, double damage, int life,
-                                          TechniquePosition position, Vec3 aim) {
+                                          TechniquePosition position, Vec3 aim, double kiPower) {
         double scale = mob.getBbHeight() / 1.8;
         // Mirada horizontal hacia el objetivo para orientar mano derecha/izquierda: el cuerpo ya está encarado (lookAt).
         Vec3 flat = new Vec3(aim.x - mob.getX(), 0, aim.z - mob.getZ());
@@ -38,6 +38,7 @@ public final class NpcKiFire {
         KiProjectileEntity proj = new KiProjectileEntity(ModEntities.KI_PROJECTILE.get(), mob.level());
         proj.configure(mob, type, rgb, size, damage, life, TechniqueEffect.NONE); // los mobs no rompen terreno (por ahora)
         if (rgb2 >= 0) proj.setRgb2(rgb2);
+        proj.setPowerScale(kiPower);   // mismo tamaño visual por PL que el jugador
         // setPos coloca los PIES: el centro de la técnica queda en `center`.
         proj.setPos(center.x, center.y - proj.getBbHeight() * 0.5, center.z);
         proj.setDeltaMovement(dir.scale(type.speed()));

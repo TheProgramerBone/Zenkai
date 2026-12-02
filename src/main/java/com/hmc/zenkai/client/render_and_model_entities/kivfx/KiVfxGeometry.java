@@ -547,6 +547,25 @@ public final class KiVfxGeometry {
         return t * t * (3f - 2f * t);
     }
 
+    // ── Borde suave por cámara (hebras del Spiral, 2026-12-01) ─────────────
+    // Con softEdge activo, el alfa de cada vértice del tubo baja cuanto más de PERFIL lo ve la cámara (normal casi
+    // perpendicular a la vista): la silueta se funde en vez de cortar en seco. Las hebras de la hélice son tubos de color
+    // plano (render glow, sin el shader del ki, que el usuario descartó en la maqueta por blanquecino); con 6 sectores la
+    // interpolación entre vértices ya da un degradado limpio. Estado de hilo de render, como el eje de KiVfxRenderTypes:
+    // quien lo enciende lo apaga en el mismo dibujo.
+    private static boolean softEdge;
+    private static float softCx, softCy, softCz, softWidth;
+
+    /** Enciende el borde suave. {@code cam} en las MISMAS coordenadas que los puntos del tubo; {@code width} = fracción de
+     *  encare (0..1) a partir de la cual el vértice va a alfa completo. */
+    public static void softEdgeOn(double camX, double camY, double camZ, float width) {
+        softEdge = true;
+        softCx = (float) camX; softCy = (float) camY; softCz = (float) camZ;
+        softWidth = Math.max(0.05f, width);
+    }
+
+    public static void softEdgeOff() { softEdge = false; }
+
     private static void pathVertex(com.mojang.blaze3d.vertex.VertexConsumer vc,
                                    com.mojang.blaze3d.vertex.PoseStack.Pose pose, TubePath tp, int k,
                                    float around, float radius, float rootMul, float slope, float nl,
@@ -559,6 +578,15 @@ public final class KiVfxGeometry {
         float fromTip = tp.length - tp.s[k];
         float f = fromTip / tp.length; // 0 = punta, 1 = raíz
         float rr = tp.radiusMul != null ? radius * tp.radiusMul[k] : radius * (1f + (rootMul - 1f) * f);
+        if (softEdge) {
+            float vx = softCx - (tp.px[k] + dx * rr), vy = softCy - (tp.py[k] + dy * rr), vz = softCz - (tp.pz[k] + dz * rr);
+            float vl = (float) Math.sqrt(vx * vx + vy * vy + vz * vz);
+            if (vl > 1.0e-5f) {
+                float facing = Math.abs(dx * vx + dy * vy + dz * vz) / vl;
+                float t = Math.min(1f, facing / softWidth);
+                alpha *= t * t * (3f - 2f * t);
+            }
+        }
         vc.addVertex(pose, tp.px[k] + dx * rr, tp.py[k] + dy * rr, tp.pz[k] + dz * rr)
                 .setColor(r, g, b, alpha)
                 .setUv(flatUv ? 0.5f : around, flatUv ? 0.5f : fromTip / radius)
@@ -582,6 +610,10 @@ public final class KiVfxGeometry {
     /** ¿Es {@code mesh} una de las esferas de este cache? El núcleo en dos capas la encoge entera;
      *  un hilo de haz, solo en sección. */
     public static boolean isRound(KiVfxMesh mesh) { return ROUND.contains(mesh); }
+
+    /** ¿Es {@code mesh} una esfera de las que se sombrean como esfera aunque la técnica tenga eje? Las de {@link #isRound}
+     *  más la bola de carga ({@link #chargeSphere}, fuera de ese conjunto porque se crea antes que él). */
+    public static boolean isSphere(KiVfxMesh mesh) { return mesh == CHARGE_SPHERE || ROUND.contains(mesh); }
 
     private static KiVfxMesh sphereOfRadius(float radius) {
         String key = lodKey() + "CORE_SPHERE|" + radius;

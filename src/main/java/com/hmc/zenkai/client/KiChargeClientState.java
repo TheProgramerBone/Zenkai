@@ -21,7 +21,7 @@ public final class KiChargeClientState {
     /** @param rgb2 segundo color (interior) o -1, ver KiVfxColors. */
     public record Charge(int rgb, int size, KiTechniqueType type,
                          TechniquePosition position, long startTick, int rgb2,
-                         TechniqueAnimSet.ChargeClearance clearance) {}
+                         TechniqueAnimSet.ChargeClearance clearance, float plScale) {}
 
     private static final Map<Integer, Charge> ACTIVE = new ConcurrentHashMap<>();
 
@@ -116,10 +116,21 @@ public final class KiChargeClientState {
                 : TechniqueAnimSet.byNumber(Math.max(1, pkt.animSet())).chargeClearance();
 
         ACTIVE.put(pkt.playerId(), new Charge(pkt.rgb(), pkt.size(), type, pos, now, pkt.rgb2(),
-                clearance));
+                clearance, Math.max(100, pkt.plPct()) / 100f));
     }
 
     public static Charge of(Player p) { return ACTIVE.get(p.getId()); }
+
+    /** Ids de entidad con carga activa: jugadores y, desde 2026-12-01, NPC (KiChargeServer.beginNpc). Copia, para poder
+     *  olvidar entradas mientras se recorre. */
+    public static java.util.List<Integer> activeIds() { return java.util.List.copyOf(ACTIVE.keySet()); }
+
+    public static Charge of(int entityId) { return ACTIVE.get(entityId); }
+
+    /** Ids de entidad con una esfera apagándose (ver {@link #activeIds}). */
+    public static java.util.List<Integer> fadingIds() { return java.util.List.copyOf(FADING.keySet()); }
+
+    public static Fade fadeOf(int entityId) { return FADING.get(entityId); }
 
     /** 0..1. Se queda en 1 cuando ya está a tope: la bola deja de crecer, no desaparece. */
     public static float progress(Charge c, long now) {

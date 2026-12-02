@@ -638,10 +638,11 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
         }
         if (n.kind() != Kind.SKILL) { confirming = null; return; }
         View v = view(n);
-        // Un arma de ki ya comprada se ENCIENDE y APAGA con un clic (no gasta nada; olvidarla es el clic derecho).
+        // Un arma de ki ya comprada se MUESTRA u OCULTA en la rueda con un clic (2026-12-01; no gasta nada; olvidarla es el
+        // clic derecho). Encenderla y apagarla es cosa de la rueda: apagarla allí ya no la saca de la rueda.
         if (mineMode && isWeapon(n.skillId()) && v.owned()) {
             confirming = null;
-            PacketDistributor.sendToServer(new SkillTogglePacket(n.skillId()));
+            PacketDistributor.sendToServer(new SkillTogglePacket(SkillToggles.WHEEL_PREFIX + n.skillId()));
             return;
         }
         long now = Util.getMillis();
@@ -957,7 +958,8 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
         } else if (v.affordable()) {
             ring(g, x - 2, y - 2, NODE + 4, fx ? pulse(ZenkaiPalette.OK, 1200L) : ZenkaiPalette.OK);
         }
-        boolean weaponOff = mineMode && isWeapon(def.id()) && v.owned() && mc.player != null && !SkillToggles.isOn(mc.player, def.id());
+        // «Apagada» en el árbol = fuera de la rueda (2026-12-01): lo que se elige aquí es qué armas salen en la rueda.
+        boolean weaponOff = mineMode && isWeapon(def.id()) && v.owned() && mc.player != null && !SkillToggles.inWheel(mc.player, def.id());
         boolean weaponOn = mineMode && isWeapon(def.id()) && v.owned() && !weaponOff;
         if (weaponOn) ring(g, x - 2, y - 2, NODE + 4, fx ? pulse(ZenkaiPalette.OK, 1400L) : ZenkaiPalette.OK);
         frame(g, x, y, v.maxed() && !isWeapon(def.id()), v.owned() ? (weaponOff ? 0.5f : 1f) : 0.55f);
@@ -1183,7 +1185,7 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
             lines.add(new TipLine(Component.translatable("screen.zenkai.skills_tree.also_taught", names), TIP_MUTED));
         }
         if (mineMode && isWeapon(def.id()) && v.owned()) {
-            boolean on = mc.player != null && SkillToggles.isOn(mc.player, def.id());
+            boolean on = mc.player != null && SkillToggles.inWheel(mc.player, def.id());
             lines.add(new TipLine(Component.translatable(on ? "screen.zenkai.skills_tree.weapon_on" : "screen.zenkai.skills_tree.weapon_off"),
                     on ? ZenkaiPalette.OK : TIP_MUTED));
             lines.add(new TipLine(Component.translatable("screen.zenkai.skills_tree.weapon_toggle_hint"), TIP_HINT));
@@ -1263,7 +1265,11 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
         }
     }
 
-    private void drawTipBox(GuiGraphics g, List<TipLine> lines, int mx, int my) {
+    private void drawTipBox(GuiGraphics g, List<TipLine> rawLines, int mx, int my) {
+        List<TipLine> lines = new ArrayList<>();
+        for (int i = 0; i < rawLines.size(); i++) {
+            if (i == 0) lines.add(rawLines.get(0)); else lines.addAll(splitTip(rawLines.get(i), TIP_WRAP));
+        }
         int w = 0;
         for (TipLine l : lines) w = Math.max(w, this.font.width(l.text()));
         w = Math.max(w, 90) + 8;

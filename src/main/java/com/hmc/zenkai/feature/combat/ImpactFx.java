@@ -20,6 +20,18 @@ public final class ImpactFx {
 
     /** Radio de detonación de ki desde el que hay onda de choque. */
     public static final double SHOCK_MIN_RADIUS = 3.5;
+    /** Radio mínimo para la onda de un ki que la gana POR PODER (ver {@code KiCombatServer.PL_SHOCK_KI_POWER}): sin él, un láser de tamaño 1 lanzaría
+     *  una onda minúscula y ridícula. */
+    public static final double SHOCK_MIN_RADIUS_BY_POWER = 1.5;
+
+    /** ¿Lleva onda de choque un impacto de ki de radio de efectos {@code fxRadius} lanzado con la escala visual {@code visualScale}? Dos puertas:
+     *  radio (técnica o tamaño grandes) O poder (tirador fuerte, con el radio mínimo). Función pura, con gametest. */
+    public static boolean hasShock(double fxRadius, double visualScale) {
+        if (fxRadius >= SHOCK_MIN_RADIUS) return true;
+        return fxRadius >= SHOCK_MIN_RADIUS_BY_POWER
+                && visualScale >= com.hmc.zenkai.feature.technique.KiCombatServer.powerVisualScale(
+                        com.hmc.zenkai.feature.technique.KiCombatServer.PL_SHOCK_KI_POWER) - 0.005;
+    }
     // El fotograma de impacto ya NO sale del ki (ni detonación enorme ni fin del choque de haces): solo del HEAVY_BLOW cargado
     // al máximo (decisión del usuario, 2026-11-27). La onda de choque del ki se queda.
 

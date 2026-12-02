@@ -121,6 +121,6 @@ public class ShadowScriptGoal extends Goal {
         if (sig > 0) set = com.hmc.zenkai.feature.technique.TechniqueAnimSet.clamp(sig);
         mob.triggerAnim("KiAttack", com.hmc.zenkai.content.entity.ZenkaiDefaultMob.kiShootAnim(set));
         NpcKiFire.fire(mob, type, size, type.defaultRgb(), type.defaultRgb2(), damage, 100,
-                com.hmc.zenkai.feature.technique.TechniqueAnimSet.positionOf(set), target.getBoundingBox().getCenter());
+                com.hmc.zenkai.feature.technique.TechniqueAnimSet.positionOf(set), target.getBoundingBox().getCenter(), kiPower);
     }
 }

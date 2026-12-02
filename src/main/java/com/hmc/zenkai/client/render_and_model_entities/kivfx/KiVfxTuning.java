@@ -73,12 +73,12 @@ public final class KiVfxTuning {
         FX_SMOKE_SIZE("fx.smoke_size", 1f, false, "humo/polvo: multiplicador del tamaño de cada nube"),
         FX_SMOKE_LIFE("fx.smoke_life", 1f, false, "humo/polvo: multiplicador de la vida de cada nube"),
         FX_SMOKE_SOFT("fx.smoke_soft", 0.8f, false, "humo/polvo: bloques de fundido contra la geometría (0 = corte duro)"),
-        FX_SMOKE_TEXEL("fx.smoke_texel", 0.125f, false, "humo/polvo: lado de cada píxel en bloques (0,125 = dos texels de bloque)"),
+        FX_SMOKE_TEXEL("fx.smoke_texel", 0.0156f, false, "humo/polvo: lado de cada píxel en bloques (0,0156 = 1/64, nítido sin cajas; 0,125 = las cajas de antes)"),
         PX_TEXEL("px.texel", 1f, false, "primitivas pixeladas (P4.1): MUL sobre el tamaño de celda del JSON (2 = píxeles el doble)"),
         PX_ALPHA("px.alpha", 1f, false, "primitivas pixeladas: MUL sobre el alfa del JSON"),
         PX_CORE("px.core", 0.55f, false, "primitivas pixeladas: cuánto se aclara hacia blanco la franja interior (core)"),
         PX_BLOOM("px.bloom", 0.7f, false, "primitivas pixeladas: peso en la pasada de bloom"),
-        FX_SMOKE_EDGE("fx.smoke_edge", 0.6f, false, "humo/polvo: brillo del borde (1 = sin borde oscuro)"),
+        FX_SMOKE_EDGE("fx.smoke_edge", 1.0f, false, "humo/polvo: brillo del borde (1 = sin borde oscuro)"),
         FX_SMOKE_TINT("fx.smoke_tint", 1f, false, "humo/polvo: fuerza del tinte de la luz del ki cercano"),
         // Aura (P4.10, 2026-11-27): contorno de silueta compartido, calor pegado al cuerpo, brasas y luz en el suelo.
         FX_OUTLINE_FAR_START("fx.outline_far_start", 20f, false, "contorno de silueta: bloques desde los que se funde (con fx.aura_outline_lod)"),
@@ -92,16 +92,16 @@ public final class KiVfxTuning {
         // color, borde más limpio y sin la línea dura junto a la cabeza). Solo afectan a formas con eje (haces, hélice);
         // las esferas siguen como estaban. Valores de antes: streak 0,22, swirl/diamonds/hot_wide/tip_fade 0, edge_jag y
         // core_scale 1. Se descartó el alfa en escalones (pixel art): el borde quedaba escalonado y tosco.
-        KI_STREAK("ki.streak", 0.55f, true, "fuerza de las vetas de flujo del haz"),
-        KI_SWIRL("ki.swirl", 0.4f, true, "bandas en espiral del haz (0 = sin espiral)"),
+        KI_STREAK("ki.streak", 0.25f, true, "fuerza de las vetas de flujo del haz"),
+        KI_SWIRL("ki.swirl", 0.15f, true, "bandas en espiral del haz (0 = sin espiral)"),
         KI_FLOW_SPEED("ki.flow_speed", 1f, true, "velocidad de vetas, espiral y diamantes"),
-        KI_DIAMONDS("ki.diamonds", 0.3f, true, "diamantes de choque a lo largo del haz (0 = sin diamantes)"),
+        KI_DIAMONDS("ki.diamonds", 0f, true, "diamantes de choque a lo largo del haz (0 = sin diamantes)"),
         KI_DIAMOND_GAP("ki.diamond_gap", 3f, true, "separación de los diamantes, en radios del haz"),
-        KI_EDGE_JAG("ki.edge_jag", 0.6f, true, "MUL del dentado del borde de los haces (menos = borde más limpio)"),
+        KI_EDGE_JAG("ki.edge_jag", 0.15f, true, "MUL del dentado del borde de los haces (menos = borde más limpio)"),
         KI_HOT_WIDE("ki.hot_wide", 0.7f, true, "anchura de la capa de color caliente antes del blanco en los haces (0 = la de antes)"),
         KI_CORE_SCALE("ki.core_scale", 0.65f, true, "MUL del grosor del núcleo blanco del haz (menos = se ve más el flujo)"),
         KI_TIP_FADE("ki.tip_fade", 1.2f, true, "fundido del extremo del tubo dentro de la cabeza, en radios (0 = corte seco)"),
-        KI_ROOT_FLARE("ki.root_flare", 2.0f, true, "apertura de la envolvente desde el origen del haz, en radios de la envolvente (0 = boca recta)"),
+        KI_ROOT_FLARE("ki.root_flare", 0.6f, true, "apertura de la envolvente desde el origen del haz, en radios de la envolvente (0 = boca recta)"),
         // Extras de P4.11 aprobados por el usuario (2026-11-28): cabeza de los haces más grande y chorro de chispas hacia
         // atrás, como en los juegos 3D de Dragon Ball. Antes 1 y 0.
         KI_HEAD_SCALE("ki.head_scale", 1.3f, true, "MUL del tamaño de la cabeza de los haces"),
@@ -118,7 +118,21 @@ public final class KiVfxTuning {
         KI_HELIX_PITCH("ki.helix_pitch", 2.2f, true, "avance de la hélice por vuelta, en radios de la hélice"),
         KI_HELIX_TUBE("ki.helix_tube", 0.24f, true, "grosor de cada hebra de la hélice, en radios de la hélice"),
         KI_HELIX_SPIN("ki.helix_spin", 1.2f, true, "vueltas por segundo que gira la hélice (taladro)"),
-        KI_ORIGIN_ENVELOPE("ki.origin_envelope", 0f, true, "MUL del alfa de la envolvente de la bola del origen del haz");
+        // 2026-12-01 (Spiral «de luz»): las hebras eran tubos de borde duro. Fracción de encare a partir de la cual un vértice de
+        // la hebra va a alfa completo; por debajo se funde hacia la silueta. 0 = borde duro de antes.
+        KI_HELIX_SOFT("ki.helix_soft", 0.6f, true, "borde suave de las hebras de la hélice (0 = borde duro de antes)"),
+        KI_ORIGIN_ENVELOPE("ki.origin_envelope", 0f, true, "MUL del alfa de la envolvente de la bola del origen del haz"),
+        // 2026-12-01 (arco de la cabeza del Final Flash y media luna de la bola de carga de los haces): las ESFERAS de una técnica
+        // con eje (cabeza, bola del origen, bola de carga) se sombreaban con el fresnel de tubo (V sin su componente a lo largo
+        // del eje), pensado para el cuerpo del haz. En una esfera eso deja franjas transparentes donde la normal mira por el eje
+        // y la envolvente se leía como un disco con un arco; en la carga el eje ni siquiera era el suyo (el último que fijó otro
+        // haz). 0 = esferas como esferas; 1 = como antes, para comparar.
+        KI_ROUND_AXIAL("ki.round_axial", 0f, false, "1 = las esferas de los haces (cabeza, carga) con el sombreado de tubo de antes"),
+        KI_HEAD_ENVELOPE("ki.head_envelope", 0.7f, true, "MUL del tamaño de la envolvente de la cabeza de los haces (1 = la de antes)"),
+        // 2026-12-01 (el «cuadrado transparente» con hueco antes de la cabeza): la envolvente del cuerpo de un haz es un cono que
+        // va de `cone` veces la cáscara en las manos al radio de la envolvente de la cabeza. 0 = el tubo recto de antes.
+        KI_ENVELOPE_CONE("ki.envelope_cone", 1.15f, true, "envolvente del haz en cono: ancho en las manos, en veces la cáscara (0 = tubo recto de antes)"),
+        KI_ENVELOPE_TIP_FADE("ki.envelope_tip_fade", 0.6f, true, "fundido de la punta del cono de la envolvente, en radios del haz");
 
         public final String key;
         public final float def;

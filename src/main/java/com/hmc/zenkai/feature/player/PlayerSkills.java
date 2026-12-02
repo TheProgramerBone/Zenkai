@@ -115,6 +115,7 @@ public final class PlayerSkills {
         grantedFloor.remove(id);
         mindWaivedUpTo.remove(id);
         toggles.remove(id);
+        toggles.remove(com.hmc.zenkai.feature.skills.SkillToggles.WHEEL_PREFIX + id);   // y su marca «en la rueda»
         boolean had = levels.remove(id) != null;
         onChange.run();
         return had;
@@ -268,6 +269,7 @@ public final class PlayerSkills {
         if (cur == 1) {
             levels.remove(id);
             toggles.remove(id);   // sin habilidad no hay interruptor que valga
+            toggles.remove(com.hmc.zenkai.feature.skills.SkillToggles.WHEEL_PREFIX + id);
         } else {
             levels.put(id, cur - 1);
         }

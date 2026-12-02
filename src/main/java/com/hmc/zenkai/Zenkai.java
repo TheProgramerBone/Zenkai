@@ -366,6 +366,8 @@ public class Zenkai {
             // Cápsula Hoi-Poi lanzada (Fase 6): se ve como el propio ítem, igual que una bola de nieve.
             EntityRenderers.register(ModEntities.THROWN_CAPSULE.get(),
                     net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+            EntityRenderers.register(ModEntities.TRAINING_DUMMY.get(),
+                    com.hmc.zenkai.client.render_and_model_entities.entity.TrainingDummyRenderer::new);
             EntityRenderers.register(ModEntities.TRAINING_DRONE.get(),
                     com.hmc.zenkai.client.render_and_model_entities.entity.TrainingDroneRenderer::new);
 

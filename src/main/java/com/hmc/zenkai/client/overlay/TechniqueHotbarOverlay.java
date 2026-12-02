@@ -55,9 +55,6 @@ public final class TechniqueHotbarOverlay {
     private static final int BLOCK_ICON_U = 3 * 20;
     private static final int BLOCK_ICON_V = 20;
 
-    private static final int CHARGE_W = 62;
-    private static final int CHARGE_H = 5;
-
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
@@ -214,6 +211,12 @@ public final class TechniqueHotbarOverlay {
 
     // ── Carga: FIJA bajo la mira ─────────────────────────────────────────────
 
+    /**
+     * Carga FIJA bajo la mira (rediseño 2026-12-01, maqueta S elegida por el usuario): la barra simétrica
+     * {@link ChargeBar} en el lenguaje de las barras del HUD y, debajo, dos filas: % a la izquierda y ◆coste a la
+     * derecha (a los extremos de la barra) y, centrado, el daño en el color de la técnica. Cada dato aparece una sola
+     * vez; el texto lleva la sombra vanilla y no hay placa detrás, así que se lee igual sobre cielo claro y sobre arena.
+     */
     private static void renderCharge(GuiGraphics g, Minecraft mc, PlayerStatsAttachment att) {
         if (!CombatModeClientState.isCharging()) return;
 
@@ -221,60 +224,59 @@ public final class TechniqueHotbarOverlay {
         double ratio = CombatModeClientState.chargeRatio(mc);
         int rgb = t != null ? com.hmc.zenkai.feature.technique.EvilSpiritBomb.rgb(mc.player, t) : 0xFFFFFF;
 
-        int bx = g.guiWidth() / 2 - CHARGE_W / 2;
+        int bx = g.guiWidth() / 2 - ChargeBar.W / 2;
         int by = g.guiHeight() / 2 + 12;
+        ChargeBar.render(g, bx, by, ratio, KiTechniqueType.MIN_CHARGE, rgb);
 
-        boolean releasable = ratio >= KiTechniqueType.MIN_CHARGE;
+        Font font = mc.font;
         boolean over = ratio > 1.0;
-        g.fill(bx - 1, by - 1, bx + CHARGE_W + 1, by + CHARGE_H + 1,
-                over ? 0xFFFFD24A                                 // dorado: estás sobrecargando
-                        : releasable ? 0xFFFFFFFF : 0x80FFFFFF);  // blanco pleno al pasar el 25%
-        g.fill(bx, by, bx + CHARGE_W, by + CHARGE_H, 0xC0000000);
+        boolean releasable = ratio >= KiTechniqueType.MIN_CHARGE;
+        int ty = by + ChargeBar.H + 2;
+        int pad = 2;
 
-        int fill = (int) Math.round(CHARGE_W * Math.min(ratio, 1.0));
-        if (fill > 0) g.fill(bx, by, bx + fill, by + CHARGE_H, 0xFF000000 | rgb);
+        String pct = ZenkaiNumbers.percent(ratio);
+        g.drawString(font, pct, bx + pad, ty, over ? ChargeBar.GOLD : 0xFFFFFFFF);
 
-        // Sobrecarga: SEGUNDA pasada clara sobre la barra ya llena, en vez de estirar la escala
-        // a 0-200%. Así el tramo normal no pierde la mitad de resolución y la marca del 25%
-        // sigue donde el jugador la tiene memorizada.
-        if (over) {
-            int oFill = (int) Math.round(CHARGE_W * (ratio - 1.0));
-            if (oFill > 0) g.fill(bx, by, bx + oFill, by + CHARGE_H, 0xB0FFFFFF);
-        }
-
-        int minX = bx + (int) (CHARGE_W * KiTechniqueType.MIN_CHARGE);
-        g.fill(minX, by, minX + 1, by + CHARGE_H, 0xFFFFFFFF);
-
-        g.drawCenteredString(mc.font, Component.literal((int) Math.round(ratio * 100) + "%"),
-                g.guiWidth() / 2, by + CHARGE_H + 3, over ? 0xFFFFD24A : 0xFFFFFFFF);
-
+        String costTxt = null;
+        boolean affordable = true;
         if (t != null) {
-            // BARRIER no hace daño: en vez de dejar este hueco vacío (como antes), muestra su
-            // vida/absorción real EN VIVO — escala con `ratio` igual que el daño de las técnicas
-            // ofensivas (ver KiCombatServer.chargeSplitFactor: la carga se reparte entre pool y
-            // duración, así que este número sí sube mientras sigues cargando/sobrecargando).
-            boolean isBarrier = t.type().defensive();
-            double value = isBarrier
-                    ? KiCombatServer.barrierPool(att.computeKiPowerFinal(), t.size(), ratio)
-                    : previewDamage(mc, att, t, ratio);
-            String txt = ZenkaiNumbers.screen(value);
-            if (!isBarrier && t.type().count() > 1) txt = txt + " x" + t.type().count();
-            g.drawCenteredString(mc.font, Component.literal(txt),
-                    g.guiWidth() / 2, by + CHARGE_H + 13,
-                    releasable ? (0xFF000000 | rgb) : 0xA0FFFFFF);
-        }
-
-        // Coste de ki EN VIVO (azul): crece con la carga igual que el daño, así el jugador no
-        // adivina cuánto le va a costar soltar ahora mismo.
-        if (t != null) {
+            // Coste de ki EN VIVO: crece con la carga igual que el daño, así el jugador no adivina
+            // cuánto le va a costar soltar ahora mismo.
             int fullCost = KiCombatServer.computeCost(att, t.type(), t.size(), t.effect());
             int cost = (int) Math.max(1, Math.ceil(
                     fullCost * KiCombatServer.chargeCostFactor(ratio) * att.powerFraction()
                             * KiCombatServer.ueImbueCostMult(mc.player)));
-            boolean affordable = att.getEnergy() >= cost;
-            g.drawCenteredString(mc.font, Component.literal("◆ " + ZenkaiNumbers.screen(cost)),
-                    g.guiWidth() / 2, by + CHARGE_H + 23,
-                    affordable ? 0xFF40A0FF : 0xFFFF5050);        // azul ki / rojo si no llega
+            affordable = att.getEnergy() >= cost;
+            costTxt = "◆" + ZenkaiNumbers.screen(cost);
+            g.drawString(font, costTxt, bx + ChargeBar.W - pad - font.width(costTxt), ty,
+                    affordable ? 0xFF40A0FF : 0xFFFF5050);
+        }
+
+        if (t != null) {
+            // BARRIER no hace daño: en vez de dejar este hueco vacío muestra su vida/absorción real EN
+            // VIVO — escala con `ratio` igual que el daño de las ofensivas (ver
+            // KiCombatServer.chargeSplitFactor), así que este número sube mientras sigues cargando.
+            boolean isBarrier = t.type().defensive();
+            double value = isBarrier
+                    ? KiCombatServer.barrierPool(att.computeKiPowerFinal(), t.size(), ratio)
+                    : previewDamage(mc, att, t, ratio);
+            // Con un objetivo fijado y su DEF conocida (LockTargetInfoPacket), el número es lo que le HARÍA a ÉL, no el bruto:
+            // «→ 1240» (con «≈» si está guardando, que el cálculo no cuenta). Es una estimación a propósito: sin armadura
+            // vanilla ni perforaciones. Un dato por sitio: con lock no se enseña además el bruto.
+            String prefix = "";
+            int lockId = com.hmc.zenkai.client.LockOnClientState.targetId();
+            if (!isBarrier && com.hmc.zenkai.client.LockOnClientState.target(mc) != null
+                    && com.hmc.zenkai.client.LockTargetInfoClientState.has(lockId)) {
+                value = KiCombatServer.kiDamageVsTarget(value, att.computeKiPowerFinal(),
+                        com.hmc.zenkai.client.LockTargetInfoClientState.defense());
+                prefix = (com.hmc.zenkai.client.LockTargetInfoClientState.blocking() ? "≈" : "") + "→ ";
+            }
+            String txt = prefix + ZenkaiNumbers.screen(value);
+            if (!isBarrier && t.type().count() > 1) txt = txt + " x" + t.type().count();
+            int dmgColor = releasable ? (0xFF000000 | rgb) : 0xA0FFFFFF;
+            // Fila propia, siempre: con cifras de 4+ dígitos no cabe entre el % y el coste, y alternar entre una y dos
+            // filas según el número hacía saltar el layout mientras se carga (captura con el puente, 2026-12-01).
+            g.drawString(font, txt, g.guiWidth() / 2 - font.width(txt) / 2, ty + 10, dmgColor);
         }
     }
 
@@ -289,6 +291,12 @@ public final class TechniqueHotbarOverlay {
                                         KiTechnique t, double ratio) {
         if (mc.player == null || t == null || t.type().defensive()) return 0;
         double kiPower = att.computeKiPowerFinal();
-        return KiCombatServer.computePlayerDamage(kiPower, t.type(), t.size()) * ratio;
+        double dmg = KiCombatServer.shotDamage(kiPower, t.type(), t.size(), ratio);
+        if (t.type() == KiTechniqueType.EXPLOSION) {
+            // Mismo sacrificio que cobra KiFirePacket.execute (ratio ya congelado por ki, = rawRatio).
+            dmg += KiCombatServer.explosionSacrificeDamage(
+                    KiCombatServer.explosionBodySpent(att.getBody(), att.getBodyMax(), ratio));
+        }
+        return dmg;
     }
 }

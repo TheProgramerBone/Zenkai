@@ -164,6 +164,14 @@ public enum KiTechniqueType {
         return cap > 0.0 ? Math.min(radius, cap) : radius;
     }
 
+    /** Radio de los EFECTOS del impacto (destello, chispas, onda y humo): el del área por la escala visual por PL, SIN pasar del techo global
+     *  {@code technique.explosion_radius_cap} (si no, un PL alto saltaría el techo que el servidor fijó para las explosiones). */
+    public double effectRadius(int size, double visualScale) {
+        double radius = explosionRadius(size) * Math.max(1.0, visualScale);
+        double cap = ServerConfig.techniqueExplosionRadiusCap();
+        return cap > 0.0 ? Math.min(radius, cap) : radius;
+    }
+
     private double explosionRadiusMult() {
         TechniqueDef d = def();
         return d == null ? 1.20 : d.explosionRadiusMult();

@@ -144,6 +144,15 @@ public class ModEntities {
                     .noSave()
                     .build("training_drone"));
 
+    /** Muñeco de entrenamiento colocable: herramienta para probar el daño. Se guarda con el mundo. */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.misc.TrainingDummyEntity>> TRAINING_DUMMY =
+            ENTITY_TYPES.register("training_dummy", () -> EntityType.Builder
+                    .<com.hmc.zenkai.content.entity.misc.TrainingDummyEntity>of(
+                            com.hmc.zenkai.content.entity.misc.TrainingDummyEntity::new, MobCategory.MISC)
+                    .sized(0.7f, 1.95f)
+                    .clientTrackingRange(10)
+                    .build("training_dummy"));
+
     public static final Supplier<EntityType<YemmaEntity>> YEMMA =
             ENTITY_TYPES.register("yemma", () -> EntityType.Builder.of(YemmaEntity::new, MobCategory.MISC)
                     .sized(4, 10.0f).build("yemma"));

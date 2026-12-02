@@ -110,6 +110,17 @@ const float WOBBLE_CORE    = 0.15;
 // circunferencia con textura y pasa a tener picos/muescas reales, el "diente de llama"/cristal
 // de las referencias (kamehameha_1-3, finalflash_1/3, deathball_1-4) en vez de un círculo suave.
 const float WOBBLE_OUTLINE = 0.42;
+// Cuánto del contorno oscuro de un haz se sustituye por la capa caliente (0 = como antes, 1 = sin contorno oscuro).
+const float OUTLINE_LIFT = 0.80;
+// Igual para las esferas (0 = como antes). Menos que en los haces: el limbo rojo de la Supernova es de la referencia.
+const float SPHERE_LIFT = 0.55;
+// Amplitud del dentado de la silueta de una esfera SURFACE (antes 0.4): con 0.4 salían lóbulos de engranaje.
+const float SPHERE_JAG = 0.15;
+// Burbuja RIM SIN relleno (BARRIER, 2026-12-01): por dentro g≈0 y el color es el contorno oscurecido; el dentado del borde lo
+// dejaba asomar en manchas oscuras redondas sobre el jugador. Contorno hacia la capa caliente y dentado acotado. La Death
+// Ball (RIM CON relleno) no cambia: su interior oscuro y moteado es la «materia oscura» de la referencia.
+const float RIM_LIFT = 0.70;
+const float RIM_JAG = 0.30;
 
 /** Campo de llama SUAVE: cuatro senos con frecuencias primas entre sí. Reservado para el
  *  parpadeo del NÚCLEO — en todas las referencias (Kamehameha, Final Flash...) el centro blanco
@@ -216,6 +227,13 @@ void main() {
     if (ZenkaiHot.w > 0.5) hot = ZenkaiHot.rgb;
     vec3 core    = mix(hot, vec3(1.0), ZenkaiTone.x);
     vec3 outline = tint * ZenkaiTone.y;
+    // CONTORNO LUMINOSO en formas con eje (2026-11-30, «las manchas» del haz, capturas del usuario): el contorno oscurecido
+    // (tinte x 0.42) se mezcla con alfa sobre cielo y suelo y se lee como una mancha gris azulada en el borde y dentro de la
+    // cabeza. En los haces el borde tiene que ser luz de color, no tinta: se sube hacia la capa caliente (OUTLINE_LIFT).
+    if (ZenkaiAxial > 0.5) outline = mix(outline, hot * 0.8, OUTLINE_LIFT);
+    // Lo mismo en las esferas SURFACE (bolas de ki, Supernova, Spirit Bomb, cabezas de los haces): media luna oscura en el limbo.
+    else if (ZenkaiShape < 0.5) outline = mix(outline, hot * 0.8, SPHERE_LIFT);
+    else if (ZenkaiShape > 1.5 && ZenkaiFill < 0.01) outline = mix(outline, hot * 0.8, RIM_LIFT);
 
     float gCore = g + flameCore * WOBBLE_CORE * ZenkaiWobble;
     // ZenkaiFlow2.z > 0 retrasa el paso a blanco: más capa caliente saturada antes del centro (de día el haz se lavaba a
@@ -296,7 +314,8 @@ void main() {
     // cuando las seis referencias piden silueta NÍTIDA. Se acota a 0.4 para esas formas; los
     // haces/hélices (astillas), el disco y la burbuja RIM conservan la amplitud completa.
     float edgeAmp = WOBBLE_OUTLINE * ZenkaiWobble * ZenkaiFlow2.y;
-    if (ZenkaiShape < 0.5 && ZenkaiAxial < 0.5) edgeAmp *= 0.4;
+    if (ZenkaiShape < 0.5 && ZenkaiAxial < 0.5) edgeAmp *= SPHERE_JAG;
+    else if (ZenkaiShape > 1.5 && ZenkaiFill < 0.01) edgeAmp *= RIM_JAG;
     float edge = g + flameOutline * edgeAmp;
     float alpha = smoothstep(0.0, max(1.0e-3, ZenkaiTone.z), edge);
     // RELLENO (ZenkaiFill): suelo de cobertura para el interior de una forma RIM. Sin él una

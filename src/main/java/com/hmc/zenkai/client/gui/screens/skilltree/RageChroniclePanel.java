@@ -185,6 +185,25 @@ final class RageChroniclePanel {
         if (e.interrupted()) { lines.add(Component.translatable("screen.zenkai.rage.tip.interrupted")); colors.add(ZenkaiPalette.TEXT_DIM); }
         lines.add(dateText(e.worldTime())); colors.add(ZenkaiPalette.TEXT_DIM);
 
+        // Regla del usuario: nada de renglones larguísimos. Cada línea se parte a 200 px (conserva color y estilo).
+        List<Component> wrapped = new ArrayList<>();
+        List<Integer> wrappedColors = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            if (font.width(lines.get(i)) <= 200) { wrapped.add(lines.get(i)); wrappedColors.add(colors.get(i)); continue; }
+            for (var seq : font.split(lines.get(i), 200)) {
+                net.minecraft.network.chat.MutableComponent part = Component.empty();
+                StringBuilder run = new StringBuilder();
+                net.minecraft.network.chat.Style[] cur = {null};
+                seq.accept((k, style, cp) -> {
+                    if (cur[0] != null && !cur[0].equals(style)) { part.append(Component.literal(run.toString()).withStyle(cur[0])); run.setLength(0); }
+                    cur[0] = style; run.appendCodePoint(cp); return true;
+                });
+                if (cur[0] != null) part.append(Component.literal(run.toString()).withStyle(cur[0]));
+                wrapped.add(part); wrappedColors.add(colors.get(i));
+            }
+        }
+        lines = wrapped; colors = wrappedColors;
+
         int w = 12;
         for (Component c : lines) w = Math.max(w, font.width(c) + 12);
         int h = 10 + lines.size() * 10;

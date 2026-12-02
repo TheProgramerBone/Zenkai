@@ -271,7 +271,13 @@ public final class PixelPrims {
             }
             case DISC -> {
                 ring(p, r, -1f, col, out);
-                if (s.core() > 0f) ring(p, r * s.core(), -1f, core, out);
+                // El disco interior es lo que más se lee de noche: blanco con alfa de escalón salía gris. Un poco más blanco y
+                // más opaco que el resto de franjas interiores (2026-12-01, pedido del usuario: «aclaralo un poco»).
+                if (s.core() > 0f) {
+                    float hot = Mth.lerp(0.5f, lift, 1f);
+                    float[] discCore = {Mth.lerp(hot, cr, 1f), Mth.lerp(hot, cg, 1f), Mth.lerp(hot, cb, 1f), Math.min(1f, alpha + 0.2f)};
+                    ring(p, r * s.core(), -1f, discCore, out);
+                }
             }
             case STREAK -> {
                 float a = l.angle + (float) (s.spin() * Mth.DEG_TO_RAD * age);

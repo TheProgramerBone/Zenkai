@@ -168,6 +168,9 @@ public final class SkillToggles {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         Toggle t = REGISTRY.get(id);
         boolean now = !rawState(att, t);
+        // Un arma de ki que se alterna (rueda o tecla) queda en la rueda: apagarla ya no la hace desaparecer. Cubre los
+        // guardados de antes del 2026-12-01, que solo tenían el interruptor (ver inWheel).
+        if (usesWheelList(id)) att.skills().setToggle(WHEEL_PREFIX + id, true);
         writeState(att, t, now);
 
         // Al encender, apagar lo que no puede convivir con esto.
@@ -182,6 +185,62 @@ public final class SkillToggles {
 
         sp.displayClientMessage(Component.translatable(
                 now ? "message.zenkai.toggle_on" : "message.zenkai.toggle_off",
+                Component.translatable("skill.zenkai." + id)), true);
+        return true;
+    }
+
+    // ── Armas de ki en la RUEDA (2026-12-01) ─────────────────────────────────
+    // Pedido del usuario: apagar un arma desde la rueda la hacía DESAPARECER de la rueda (solo salían las encendidas) y
+    // había que volver al árbol para encenderla otra vez. Ahora hay dos cosas separadas, como ocultar transformaciones:
+    //  - EN LA RUEDA (se elige en el árbol, «Mis habilidades»): hasta MAX_WHEEL_MAIN armas de mano principal más el escudo.
+    //    Ocultar no bloquea nada: el arma sigue siendo tuya.
+    //  - ENCENDIDA (se alterna en la rueda o con tecla): la de siempre, con sus conflictos de mano.
+    // La marca vive en el MISMO conjunto de interruptores de PlayerSkills con el prefijo WHEEL_PREFIX: persiste, se copia al
+    // morir y viaja con el sync de stats sin packet nuevo. SkillTogglePacket con "wheel/<id>" la alterna.
+
+    /** Prefijo de la marca «en la rueda» dentro del conjunto de interruptores. */
+    public static final String WHEEL_PREFIX = "wheel/";
+    /** Armas de mano principal que caben a la vez en la rueda (el escudo va aparte). */
+    public static final int MAX_WHEEL_MAIN = 2;
+
+    /** ¿Este interruptor se elige para la rueda desde el árbol? Hoy, las armas de ki. */
+    public static boolean usesWheelList(String id) {
+        Toggle t = REGISTRY.get(id);
+        return t != null && CAT_KI_WEAPONS.equals(t.category());
+    }
+
+    /**
+     * ¿Sale en la rueda? Marcada en el árbol, o encendida sin marca (guardados de antes del 2026-12-01: quien la tenía
+     * encendida la sigue viendo, y al apagarla desde la rueda la marca se pone, ver {@link #flip}).
+     */
+    public static boolean inWheel(Player p, String id) {
+        if (!available(p, id)) return false;
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
+        return att.skills().isToggleOn(WHEEL_PREFIX + id) || rawState(att, REGISTRY.get(id));
+    }
+
+    /**
+     * Servidor: mete o saca un arma de la rueda (clic en el árbol). Sacarla también la APAGA: un arma oculta y encendida
+     * no se podría apagar desde ningún sitio. Con la rueda llena de armas de mano principal no entra otra: aviso.
+     * @return true si cambió.
+     */
+    public static boolean flipWheel(ServerPlayer sp, String id) {
+        if (!usesWheelList(id) || !available(sp, id)) return false;
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        boolean show = !inWheel(sp, id);
+        if (show && KI_MAIN_WEAPONS.contains(id)) {
+            int shown = 0;
+            for (String w : KI_MAIN_WEAPONS) if (inWheel(sp, w)) shown++;
+            if (shown >= MAX_WHEEL_MAIN) {
+                sp.displayClientMessage(Component.translatable("message.zenkai.ki_weapon_wheel_full", MAX_WHEEL_MAIN), true);
+                return false;
+            }
+        }
+        att.skills().setToggle(WHEEL_PREFIX + id, show);
+        if (!show) writeState(att, REGISTRY.get(id), false);
+        PlayerLifeCycle.sync(sp);
+        sp.displayClientMessage(Component.translatable(
+                show ? "message.zenkai.ki_weapon_wheel_shown" : "message.zenkai.ki_weapon_wheel_hidden",
                 Component.translatable("skill.zenkai." + id)), true);
         return true;
     }

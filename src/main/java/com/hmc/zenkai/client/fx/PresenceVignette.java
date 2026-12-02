@@ -62,8 +62,21 @@ public final class PresenceVignette {
     /** Objetivo 0..1 calculado cada tick y valor suavizado por frame. */
     private static float target, value;
     private static int latchedId = -1;
+    /** Ticks que lleva oscureciendo la presencia actual: la viñeta es un PULSO, no un estado (ver {@link #pulse}). */
+    private static int pulseTicks;
     private static double lastClock = -1;
     private static final double[] DIST = new double[1];
+
+    /** Pleno durante 4 s, baja en 3 s hasta un residuo y ahí se queda: las esquinas (y la HUD de vida, que vive en la
+     *  esquina) vuelven a verse aunque el fuerte siga cerca. Pedido del usuario, 2026-12-02. */
+    private static final int HOLD_TICKS = 80, FADE_TICKS = 60;
+    private static final float RESIDUAL = 0.25f;
+
+    private static float pulse(int ticks) {
+        if (ticks <= HOLD_TICKS) return 1f;
+        float k = Mth.clamp((ticks - HOLD_TICKS) / (float) FADE_TICKS, 0f, 1f);
+        return 1f - (1f - RESIDUAL) * k * k * (3f - 2f * k);
+    }
 
     /** {@code /zkvfx presence}: valor forzado hasta {@link #debugUntil} (reloj de PostFx); < 0 = sin forzar. */
     private static float debugLevel = -1f;
@@ -87,18 +100,21 @@ public final class PresenceVignette {
             if (PostFx.clock() < debugUntil) { target = debugLevel; return; }
             debugLevel = -1f;
         }
-        if (mc.player == null || mc.level == null || !enabled()) { latchedId = -1; return; }
+        if (mc.player == null || mc.level == null || !enabled()) { latchedId = -1; pulseTicks = 0; return; }
         boolean sense = SenseKiClientState.mode() != SenseKiMode.OFF
                 && SkillEffects.senseLevel(mc.player) > 0 && SenseKiClientState.level() > 0;
-        if (!sense) { latchedId = -1; return; }
+        if (!sense) { latchedId = -1; pulseTicks = 0; return; }
         var eye = mc.player.getEyePosition();
         int id = SenseKiClientState.nearestAtLeast(eye.x, eye.y, eye.z, SenseKiDataPacket.STRENGTH_OVERWHELMING,
                 latchedId, SenseKiDataPacket.STRENGTH_SUPERIOR, DIST);
+        // Presencia nueva (o ninguna): el pulso vuelve a empezar. Mientras sea la misma, solo avanza.
+        if (id < 0 || id != latchedId) pulseTicks = 0;
         latchedId = id;
         if (id < 0) return;
+        pulseTicks++;
         double d = Math.sqrt(DIST[0]);
         float t = (float) Mth.clamp((NONE_AT - d) / (NONE_AT - FULL_AT), 0.0, 1.0);
-        target = t * t * (3f - 2f * t);
+        target = t * t * (3f - 2f * t) * pulse(pulseTicks);
     }
 
     private static boolean enabled() {

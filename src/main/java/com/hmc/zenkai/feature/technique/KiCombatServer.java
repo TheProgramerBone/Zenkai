@@ -103,6 +103,77 @@ public final class KiCombatServer {
         return computeDamage(kiPower, type, size);
     }
 
+    /** UNA sola fórmula del daño POR PROYECTIL de un disparo con carga {@code ratio}. La usan
+     *  {@code KiFirePacket.execute} (servidor, lo que de verdad se hace) y el HUD de carga (cliente,
+     *  lo que se promete): antes cada lado repetía {@code computePlayerDamage * ratio} y bastaba tocar
+     *  uno para que el número de la barra mintiera. No incluye lo que solo conoce el servidor
+     *  (bonus de donación de la Genki Dama); sí el sacrificio de la Explosión vía {@link #explosionBodySpent}. */
+    public static double shotDamage(double kiPower, KiTechniqueType type, int size, double ratio) {
+        return computeDamage(kiPower, type, size) * ratio;
+    }
+
+    /** Tope de la escala VISUAL por PL: ×2,0 (subido desde ×1,5 el 2026-12-01: «no se nota mucha diferencia»; cabe en el byte
+     *  del proyectil, que guarda el % menos 100). */
+    public static final double PL_VISUAL_MAX = 2.0;
+    /** log10 del ki-power que da ×1,0 (30) y el que da el tope (30 000). Entre medias, lineal en el log. Un personaje de «PL 8,6K»
+     *  tiene ki-power ≈ 1000 (medido con el puente), que con este rango sale ×1,5: el cambio se nota desde el principio. */
+    private static final double PL_LOG_LO = 1.5, PL_LOG_HI = 4.5;
+
+    /** Escala VISUAL (1,0..{@link #PL_VISUAL_MAX}) del haz y la bola de carga según el PL del tirador, en log10: duplicar el
+     *  PL no duplica el tamaño. Solo pinta: hitbox, choque de haces y daño NO la leen. Una sola fórmula para jugador y NPC. */
+    public static double powerVisualScale(double kiPower) {
+        if (!(kiPower > 1.0)) return 1.0;
+        double t = (Math.log10(kiPower) - PL_LOG_LO) / (PL_LOG_HI - PL_LOG_LO);
+        return 1.0 + (PL_VISUAL_MAX - 1.0) * Math.min(1.0, Math.max(0.0, t));
+    }
+
+    /** Ki-power a partir del cual el impacto de ki lleva onda de choque aunque su radio no llegue a {@code ImpactFx.SHOCK_MIN_RADIUS}
+     *  (decisión del usuario, 2026-12-01: umbral por PL además del de radio). ≈ ×1,83 de escala visual; a ojo, a ajustar en juego. */
+    public static final double PL_SHOCK_KI_POWER = 10_000.0;
+
+    /** Fracción del exceso visual que sigue el HITBOX (decisión del usuario, 2026-12-01: «la mitad del exceso»). */
+    public static final double PL_HITBOX_FOLLOW = 0.5;
+
+    /** Escala del HITBOX de un proyectil cuyo render va a {@code visualScale}: 1 + la mitad del exceso (×1,0-×1,5 con el tope visual de ×2,0). */
+    public static double powerHitboxScale(double visualScale) {
+        return 1.0 + (Math.max(1.0, visualScale) - 1.0) * PL_HITBOX_FOLLOW;
+    }
+
+    /** La misma escala como entero (100..150), que es como viaja por red (paquete de carga, byte del proyectil). */
+    public static int powerVisualPct(double kiPower) {
+        return (int) Math.round(powerVisualScale(kiPower) * 100.0);
+    }
+
+    /** Defensa → daño que llega: {@code dmg · (1 − d/(d + dmg))}, o {@code dmg} sin defensa. UNA función para el golpe real
+     *  ({@code CombatZenkaiHooks.mitigate}) y para el daño previsto contra el objetivo fijado. */
+    public static double afterDefense(double dmg, double defense) {
+        return defense <= 0.0 ? dmg : dmg * (1.0 - defense / (defense + dmg));
+    }
+
+    /** Daño que una técnica de ki de poder {@code kiPower} y daño {@code shotDmg} haría a un objetivo de DEF
+     *  {@code targetDefense}, como lo resuelve {@code CombatZenkaiHooks.computeDefense} para un proyectil de ki: la DEF se escala por
+     *  lo cargado que viene el disparo (shotDmg / kiPower) y por {@code combat.ki_defense_factor}, con el suelo
+     *  {@code combat.min_damage_percent}. NO incluye armadura vanilla, perforación de Ultra Ego ni la guardia (el HUD lo marca con «≈»). */
+    public static double kiDamageVsTarget(double shotDmg, double kiPower, double targetDefense) {
+        if (shotDmg <= 0.0) return 0.0;
+        double d = targetDefense;
+        if (kiPower > 1.0e-6) d *= shotDmg / kiPower;
+        d *= ServerConfig.kiDefenseFactor();
+        return Math.max(afterDefense(shotDmg, d), shotDmg * ServerConfig.minDamagePercent());
+    }
+
+    /** Daño de la SALVA entera a carga normal (100 %): por proyectil × {@code type.count()}. Es el número
+     *  que enseñan las pantallas de técnicas, que no tienen ratio. */
+    public static double volleyDamage(double kiPower, KiTechniqueType type, int size) {
+        return shotDamage(kiPower, type, size, 1.0) * Math.max(1, type.count());
+    }
+
+    /** Cuerpo que cuesta autodetonar una EXPLOSION con la carga {@code rawRatio}. Compartido: el servidor lo
+     *  cobra y el cliente lo suma al daño previsto. */
+    public static int explosionBodySpent(int body, int bodyMax, double rawRatio) {
+        return Math.min(body, (int) Math.ceil(bodyMax * selfDamageFraction(rawRatio)));
+    }
+
     /** Recargo de ki de una técnica de ki IMBUIDA por Ultra Ego (aura morada, perfora la mitad que una física, ver
      *  CombatZenkaiHooks.computeDefense): +20 %. 1.0 sin Ultra Ego. Lado común: lo usan el servidor al cobrar y el
      *  cliente al predecir, para que la barra y el cobro no discrepen. */

@@ -60,10 +60,19 @@ public final class KiVfxCompositeRenderer {
     public static void render(MultiBufferSource buffer, KiVfxProfile p, KiVfxMesh mesh, @Nullable KiVfxMesh coreMesh,
                               PoseStack pose, float size, float r, float g, float b,
                               float alphaMul, boolean frozenAnim, float proximity, float envelopeMul) {
+        render(buffer, p, mesh, coreMesh, pose, size, r, g, b, alphaMul, frozenAnim, proximity, envelopeMul, 1f);
+    }
+
+    /** @param envelopeScaleMul MUL del TAMAÑO de la envolvente (la cabeza de un haz la lleva más ceñida, ver KiVfxTuning
+     *                          ki.head_envelope). */
+    public static void render(MultiBufferSource buffer, KiVfxProfile p, KiVfxMesh mesh, @Nullable KiVfxMesh coreMesh,
+                              PoseStack pose, float size, float r, float g, float b,
+                              float alphaMul, boolean frozenAnim, float proximity, float envelopeMul,
+                              float envelopeScaleMul) {
         boolean shaded = KiVfxRenderTypes.available() && buffer instanceof MultiBufferSource.BufferSource;
         if (shaded) {
             renderShaded((MultiBufferSource.BufferSource) buffer, p, mesh, coreMesh, pose, size, r, g, b,
-                    alphaMul, frozenAnim, proximity, envelopeMul);
+                    alphaMul, frozenAnim, proximity, envelopeMul, envelopeScaleMul);
         } else {
             renderFallback(buffer, p, mesh, pose, size, r, g, b, alphaMul);
         }
@@ -72,17 +81,19 @@ public final class KiVfxCompositeRenderer {
     private static void renderShaded(MultiBufferSource.BufferSource buffer, KiVfxProfile p, KiVfxMesh mesh,
                                      @Nullable KiVfxMesh coreMesh, PoseStack pose, float size,
                                      float r, float g, float b,
-                                     float alphaMul, boolean frozenAnim, float proximity, float envelopeMul) {
+                                     float alphaMul, boolean frozenAnim, float proximity, float envelopeMul,
+                                     float envelopeScaleMul) {
         KiVfxDebugMode dbg = KiVfxDebugMode.current();
 
         if (dbg.wireframe()) {
             KiVfxRenderTypes.withWireframe(() -> drawShellAndEnvelope(buffer, p, mesh, pose, size, r, g, b,
-                    alphaMul, frozenAnim, proximity, dbg, envelopeMul));
+                    alphaMul, frozenAnim, proximity, dbg, envelopeMul, envelopeScaleMul));
             return;
         }
 
         if (dbg.showsShell()) {
-            drawShellAndEnvelope(buffer, p, mesh, pose, size, r, g, b, alphaMul, frozenAnim, proximity, dbg, envelopeMul);
+            drawShellAndEnvelope(buffer, p, mesh, pose, size, r, g, b, alphaMul, frozenAnim, proximity, dbg, envelopeMul,
+                    envelopeScaleMul);
         }
 
         if (dbg.showsCore() && coreMesh != null && p.hasExplicitCore()) {
@@ -93,14 +104,15 @@ public final class KiVfxCompositeRenderer {
     private static void drawShellAndEnvelope(MultiBufferSource.BufferSource buffer, KiVfxProfile p, KiVfxMesh mesh,
                                              PoseStack pose, float size, float r, float g, float b,
                                              float alphaMul, boolean frozenAnim, float proximity,
-                                             KiVfxDebugMode dbg, float envelopeMul) {
+                                             KiVfxDebugMode dbg, float envelopeMul, float envelopeScaleMul) {
         RenderType type = KiVfxRenderTypes.energy(p);
-        KiVfxRenderTypes.setupEnergy(p, frozenAnim, proximity);
+        KiVfxRenderTypes.setupEnergy(p, frozenAnim, proximity, KiVfxGeometry.isSphere(mesh));
         VertexConsumer vc = buffer.getBuffer(type);
 
         if (dbg.showsEnvelope() && p.envelope().enabled() && envelopeMul > 0f) {
             pose.pushPose();
-            float es = size * p.envelope().scale();
+            // La envolvente nunca más pequeña que la cáscara: con el MUL por debajo quedaría DENTRO de ella.
+            float es = size * Math.max(1.05f, p.envelope().scale() * envelopeScaleMul);
             pose.scale(es, es, es);
             mesh.emit(vc, pose.last(), r, g, b, p.envelope().alpha() * alphaMul * envelopeMul, 0f, false);
             pose.popPose();
@@ -188,6 +200,22 @@ public final class KiVfxCompositeRenderer {
                                     KiVfxGeometry.TubePath path, float radius, float rootMul,
                                     float r, float g, float b, float alphaMul,
                                     boolean frozenAnim, float proximity) {
+        renderColumn(buffer, p, pose, path, radius, rootMul, r, g, b, alphaMul, frozenAnim, proximity, 0f);
+    }
+
+    /**
+     * @param envTipRadius radio, en bloques, de la envolvente de la CABEZA del haz (lo que dibuja KiVfxProjectileRenderer con
+     *                     ki.head_envelope), o 0 para la envolvente recta de siempre (armas de ki, puño). Con él, la envolvente
+     *                     del cuerpo es un CONO (2026-12-01, pedido del usuario con capturas del Final Flash y la onda): nace
+     *                     ceñida a la cáscara en las manos y se abre hasta llegar a la cabeza con su mismo radio, sin fundirse
+     *                     antes. El tubo recto de antes era más ancho que la envolvente de la cabeza y se apagaba a ~2 radios
+     *                     de ella: se leía como un «cuadrado transparente» con un hueco antes de la cabeza. Referencias
+     *                     kamehameha_1/2: el chorro se ensancha desde las manos.
+     */
+    public static void renderColumn(MultiBufferSource.BufferSource buffer, KiVfxProfile p, PoseStack pose,
+                                    KiVfxGeometry.TubePath path, float radius, float rootMul,
+                                    float r, float g, float b, float alphaMul,
+                                    boolean frozenAnim, float proximity, float envTipRadius) {
         if (!KiVfxRenderTypes.available() || path == null) return;
         KiVfxDebugMode dbg = KiVfxDebugMode.current();
 
@@ -196,13 +224,26 @@ public final class KiVfxCompositeRenderer {
             KiVfxRenderTypes.setupEnergy(p, frozenAnim, proximity);
             VertexConsumer vc = buffer.getBuffer(type);
             float tipFade = radius * KiVfxTuning.get(KiVfxTuning.Param.KI_TIP_FADE, p);
-            // La envolvente nace estrecha y se abre desde la bola del origen (ver emitSweptTube con rootFlare).
-            float envR = radius * p.envelope().scale();
-            float flare = envR * KiVfxTuning.get(KiVfxTuning.Param.KI_ROOT_FLARE, p);
             if (dbg.showsEnvelope() && p.envelope().enabled()) {
-                KiVfxGeometry.emitSweptTube(vc, pose.last(), path, envR, rootMul,
-                        r, g, b, p.envelope().alpha() * alphaMul, false, tipFade * p.envelope().scale(),
-                        flare, ROOT_FLARE_START);
+                float cone = KiVfxTuning.get(KiVfxTuning.Param.KI_ENVELOPE_CONE, p);
+                if (envTipRadius > 0f && cone > 0f) {
+                    // CONO: radio de la cabeza en la punta; en la raíz, `cone` veces más ancho que la cáscara de allí (que ya
+                    // lleva COLUMN_ROOT_MUL). La punta se funde poco (el tramo final ya queda DENTRO de la envolvente esférica
+                    // de la cabeza) y la boca entra con la apertura de siempre.
+                    float rootR = radius * rootMul * cone;
+                    float tipR = Math.max(envTipRadius, rootR);
+                    float tipFadeCone = radius * KiVfxTuning.get(KiVfxTuning.Param.KI_ENVELOPE_TIP_FADE, p);
+                    KiVfxGeometry.emitSweptTube(vc, pose.last(), path, tipR, rootR / tipR,
+                            r, g, b, p.envelope().alpha() * alphaMul, false, tipFadeCone,
+                            rootR * KiVfxTuning.get(KiVfxTuning.Param.KI_ROOT_FLARE, p) * 2f, ROOT_FLARE_START);
+                } else {
+                    // La envolvente nace estrecha y se abre desde la bola del origen (ver emitSweptTube con rootFlare).
+                    float envR = radius * p.envelope().scale();
+                    float flare = envR * KiVfxTuning.get(KiVfxTuning.Param.KI_ROOT_FLARE, p);
+                    KiVfxGeometry.emitSweptTube(vc, pose.last(), path, envR, rootMul,
+                            r, g, b, p.envelope().alpha() * alphaMul, false, tipFade * p.envelope().scale(),
+                            flare, ROOT_FLARE_START);
+                }
             }
             KiVfxGeometry.emitSweptTube(vc, pose.last(), path, radius, rootMul,
                     r, g, b, p.shell().alpha() * alphaMul, false, tipFade);

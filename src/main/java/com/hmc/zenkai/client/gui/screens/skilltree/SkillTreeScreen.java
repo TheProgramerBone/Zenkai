@@ -1479,7 +1479,14 @@ public class SkillTreeScreen extends TreeCanvasScreen {
     }
 
     /** Caja del tooltip; {@code mastery} >= 0 pinta su barra antes de la línea {@code barAfter}. */
-    private void drawTipBox(GuiGraphics g, List<TipLine> lines, float mastery, int barAfter, int mx, int my) {
+    private void drawTipBox(GuiGraphics g, List<TipLine> rawLines, float mastery, int rawBarAfter, int mx, int my) {
+        List<TipLine> lines = new ArrayList<>();
+        int barAfter = rawBarAfter;
+        for (int i = 0; i < rawLines.size(); i++) {
+            if (i == rawBarAfter) barAfter = lines.size(); // la barra de maestría sigue yendo tras las mismas líneas
+            if (i == 0) lines.add(rawLines.get(0)); else lines.addAll(splitTip(rawLines.get(i), TIP_WRAP));
+        }
+        if (rawBarAfter >= rawLines.size()) barAfter = lines.size();
         int w = 0;
         for (TipLine l : lines) w = Math.max(w, this.font.width(l.text()));
         w = Math.max(w, 90) + 8;

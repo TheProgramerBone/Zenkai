@@ -36,7 +36,12 @@ public record SkillTogglePacket(String skillId) implements CustomPacketPayload {
     public static void handle(SkillTogglePacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) {
-                SkillToggles.flip(sp, pkt.skillId());
+                // "wheel/<id>" (árbol, 2026-12-01): meter o sacar un arma de ki de la rueda, no encenderla.
+                if (pkt.skillId().startsWith(SkillToggles.WHEEL_PREFIX)) {
+                    SkillToggles.flipWheel(sp, pkt.skillId().substring(SkillToggles.WHEEL_PREFIX.length()));
+                } else {
+                    SkillToggles.flip(sp, pkt.skillId());
+                }
             }
         });
     }

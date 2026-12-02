@@ -113,11 +113,11 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
             // El sacrificio se cobra PRIMERO porque es parte de la munición: el daño no se
             // puede calcular hasta saber cuánta vida se ha quemado.
             int spent = selfDamage(sp, att, rawRatio);
-            double damage = KiCombatServer.computePlayerDamage(kiPower, type, tech.size()) * ratio
+            double damage = KiCombatServer.shotDamage(kiPower, type, tech.size(), ratio)
                     + KiCombatServer.explosionSacrificeDamage(spent);
             spawnAttached(sp, tech, damage, effect);
         } else {
-            double damage = KiCombatServer.computePlayerDamage(kiPower, type, tech.size()) * ratio;
+            double damage = KiCombatServer.shotDamage(kiPower, type, tech.size(), ratio);
             if (type == KiTechniqueType.SPIRIT_BOMB) {
                 // Genki Dama viva: energía donada por las criaturas (SpiritBombGatherer) y un
                 // breve windup antes de que salga de las manos. El cobro, el cooldown y el
@@ -182,8 +182,7 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
      * @return puntos de cuerpo realmente gastados, que alimentan el daño del estallido. */
     private static int selfDamage(ServerPlayer sp, PlayerStatsAttachment att, double rawRatio) {
         int max = att.getBodyMax();
-        int loss = Math.min(att.getBody(),
-                (int) Math.ceil(max * KiCombatServer.selfDamageFraction(rawRatio)));
+        int loss = KiCombatServer.explosionBodySpent(att.getBody(), max, rawRatio);
         att.addBody(-loss);
 
         if (att.getBody() <= 0) {
@@ -269,6 +268,7 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
         proj.configure(sp, type, EvilSpiritBomb.rgb(sp, tech), tech.size(), damage,
                 ServerConfig.kiProjectileLifeTicks(), effect);
         proj.setRgb2(EvilSpiritBomb.rgb2(sp, tech));
+        proj.setPowerScale(PlayerStatsAttachment.get(sp).computeKiPowerFinal());
         Vec3 spawn = spawnCenter(sp, tech, dir);
         // `spawn` es el CENTRO de la técnica; setPos coloca los PIES de la entidad. Antes se
         // pasaba el punto tal cual, así que el cuerpo nacía media altura por ENCIMA del punto de

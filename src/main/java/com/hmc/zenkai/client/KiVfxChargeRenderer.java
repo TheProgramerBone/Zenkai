@@ -25,6 +25,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -74,10 +75,12 @@ public final class KiVfxChargeRenderer {
         if (c.type() == KiTechniqueType.BARRIER) {
             return BARRIER_CHARGE_RADIUS;
         }
+        // Escala visual por PL del tirador (×1,0-×1,5), la MISMA que lleva su proyectil (KiProjectileEntity.visualScale):
+        // la bola y el haz coinciden al soltar, también en los NPC. La explosión va por explosionRadius y no la usa.
         if (c.type().chargeShowsRealSize()) {
-            return (float) (c.type().projectileSize(c.size()) * 1.5 * 0.5);
+            return (float) (c.type().projectileSize(c.size()) * 1.5 * 0.5) * c.plScale();
         }
-        return BASE_RADIUS + SIZE_RADIUS * c.size();
+        return (BASE_RADIUS + SIZE_RADIUS * c.size()) * c.plScale();
     }
 
     /** Radio con el que la esfera de la EXPLOSION envuelve al jugador nada más empezar a cargar. */
@@ -113,6 +116,9 @@ public final class KiVfxChargeRenderer {
     /** Aire mínimo, en bloques, entre la superficie de una bola de tamaño real y el cuerpo de
      *  quien la carga (ver {@link #pushOutOfBody}). */
     private static final double BODY_CLEARANCE = 0.15;
+    /** Empujón hacia delante de la bola de un NPC, en bloques de jugador: el mismo que {@code NpcKiFire.FORWARD_PUSH}, para que
+     *  el proyectil nazca donde estaba la bola. */
+    private static final double NPC_FORWARD_PUSH = 0.45;
 
     /**
      * ¿Esta técnica se OCULTA POR COMPLETO en primera persona propia, en TODAS sus fases (carga,
@@ -145,9 +151,16 @@ public final class KiVfxChargeRenderer {
         // DIBUJADO DIFERIDO (ver KiVfxFrameQueue): aquí se calcula el anclaje y se encola;
         // KiVfxBloomPipeline (prioridad LOWEST en este mismo stage) lo reproduce para el mundo y
         // para el bloom. rememberDrawn y las partículas se quedan fuera: pasan una vez por frame.
-        for (Player p : mc.level.players()) {
-            KiChargeClientState.Charge c = KiChargeClientState.of(p);
+        // Jugadores y NPC (2026-12-01): la carga se guarda por id de entidad; KiChargeServer.beginNpc la manda también para los
+        // NPC que cargan ki (KiAttackGoal), que antes solo hacían el clip, sin bola.
+        for (int id : KiChargeClientState.activeIds()) {
+            KiChargeClientState.Charge c = KiChargeClientState.of(id);
             if (c == null) continue;
+            if (!(mc.level.getEntity(id) instanceof LivingEntity p) || !p.isAlive()) {
+                // Un NPC que muere o sale de la vista a mitad de carga no manda el fin: se olvida aquí.
+                if (!(mc.level.getEntity(id) instanceof Player)) KiChargeClientState.forget(id);
+                continue;
+            }
 
             KiVfxProfile v = KiVfxProfile.of(c.type());
             boolean selfFirstPerson = p == mc.player && mc.options.getCameraType().isFirstPerson();
@@ -176,8 +189,15 @@ public final class KiVfxChargeRenderer {
                             .add(right.scale(FP_SIDE))
                             .subtract(0.0, FP_DOWN, 0.0);
                 }
+            } else if (p instanceof Player pl) {
+                origin = c.position().origin(pl, pl.getPosition(pt));
             } else {
-                origin = c.position().origin(p, p.getPosition(pt));
+                // NPC: el mismo punto del que sale su proyectil (NpcKiFire.fire): la posición del set escalada a su altura y
+                // un empujón hacia delante, con la mirada del CUERPO (ya encarado al objetivo).
+                double rad = Math.toRadians(Mth.lerp(pt, p.yBodyRotO, p.yBodyRot));
+                Vec3 look = new Vec3(-Math.sin(rad), 0.0, Math.cos(rad));
+                origin = c.position().origin(p, p.getPosition(pt), look)
+                        .add(look.scale(NPC_FORWARD_PUSH * p.getBbHeight() / 1.8));
             }
 
             float radius = chargeRadius(c, progress)
@@ -223,15 +243,15 @@ public final class KiVfxChargeRenderer {
             }
         }
         // Esferas apagándose: sitio y tamaño congelados, alfa bajando.
-        for (Player p : mc.level.players()) {
-            var f = KiChargeClientState.fadeOf(p);
+        for (int id : KiChargeClientState.fadingIds()) {
+            var f = KiChargeClientState.fadeOf(id);
             if (f == null) continue;
 
             float a = KiChargeClientState.fadeAlpha(f, now, pt);
-            if (a <= 0f) { KiChargeClientState.dropFade(p.getId()); continue; }
+            if (a <= 0f) { KiChargeClientState.dropFade(id); continue; }
 
             KiVfxProfile v = KiVfxProfile.of(f.type());
-            boolean selfFirstPerson = p == mc.player && mc.options.getCameraType().isFirstPerson();
+            boolean selfFirstPerson = mc.player != null && id == mc.player.getId() && mc.options.getCameraType().isFirstPerson();
             float alpha = (selfFirstPerson && hidesFullyInFirstPerson(f.type())) ? 0f
                     : a * (selfFirstPerson
                             ? v.firstPersonOpacity(ClientConfig.kiFirstPersonOpacityFrac()) : 1f);
@@ -314,7 +334,7 @@ public final class KiVfxChargeRenderer {
      * El proyectil sale de este mismo centro (`KiFirePacket.spawnCenter` vía rememberDrawn), y
      * el alcance que valida el servidor (`HINT_REACH` + tamaño) cubre el desplazamiento.
      */
-    private static Vec3 pushOutOfBody(Player p, Vec3 origin, float radius, float pt,
+    private static Vec3 pushOutOfBody(LivingEntity p, Vec3 origin, float radius, float pt,
                                       TechniqueAnimSet.ChargeClearance mode) {
         if (mode == TechniqueAnimSet.ChargeClearance.NONE) return origin;
         Vec3 feet = p.getPosition(pt);
@@ -380,7 +400,11 @@ public final class KiVfxChargeRenderer {
         float proximity = KiVfxRenderTypes.proximity(camPos.distanceTo(origin), radius);
         KiVfxMesh coreMesh = KiVfxGeometry.core(v, asDisk);
         if (KiVfxDebugMode.current().showsShell() || KiVfxDebugMode.current().showsCore()) {
-            KiVfxCompositeRenderer.render(buffers, v, mesh, coreMesh, pose, size, r, g, b, alphaMul, proximity);
+            // La bola de carga de un haz es su futura cabeza: misma envolvente ceñida (ki.head_envelope). Con la de 1,6-1,75 de
+            // la tabla, en 1.ª persona se leía como una nube ancha que sobre el suelo quedaba gris azulada (2026-12-01).
+            float envScale = v.column() ? KiVfxTuning.get(KiVfxTuning.Param.KI_HEAD_ENVELOPE, v) : 1f;
+            KiVfxCompositeRenderer.render(buffers, v, mesh, coreMesh, pose, size, r, g, b, alphaMul, false, proximity, 1f,
+                    envScale);
         }
         pose.popPose();
 

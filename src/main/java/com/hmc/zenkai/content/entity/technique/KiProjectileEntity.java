@@ -8,6 +8,7 @@ import com.hmc.zenkai.registry.ModDamageTypes;
 import com.hmc.zenkai.registry.ModEntities;
 import com.hmc.zenkai.registry.ModGameRules;
 import com.hmc.zenkai.registry.ModParticles;
+import com.hmc.zenkai.feature.technique.KiCombatServer;
 import com.hmc.zenkai.feature.technique.KiTechniqueType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -74,6 +75,9 @@ public class KiProjectileEntity extends Projectile {
     private static final EntityDataAccessor<Integer> DATA_RGB2 =
             SynchedEntityData.defineId(KiProjectileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_SIZE =
+            SynchedEntityData.defineId(KiProjectileEntity.class, EntityDataSerializers.BYTE);
+    /** Escala VISUAL por PL del tirador, en % menos 100 (0..50): solo la lee el render. Ver KiCombatServer.powerVisualScale. */
+    private static final EntityDataAccessor<Byte> DATA_PL_SCALE =
             SynchedEntityData.defineId(KiProjectileEntity.class, EntityDataSerializers.BYTE);
     /** Ver {@link #freeze(Vec3)} — "/zenkai debug kivfx" congela una copia en el aire para
      *  comparar contra las referencias sin tener que dispararla ni perseguirla en vuelo. */
@@ -268,12 +272,21 @@ public class KiProjectileEntity extends Projectile {
     public void setRgb2(int v) { this.entityData.set(DATA_RGB2, v < 0 ? -1 : (v & 0xFFFFFF)); }
     public int size() { return this.entityData.get(DATA_SIZE); }
 
+    /** Tras configure(): fija la escala visual por PL del tirador (ver KiCombatServer.powerVisualScale); el hitbox la sigue a la mitad. */
+    public void setPowerScale(double kiPower) {
+        this.entityData.set(DATA_PL_SCALE, (byte) (KiCombatServer.powerVisualPct(kiPower) - 100));
+    }
+
+    /** 1,0..2,0: multiplicador del tamaño VISUAL del haz/bola; el hitbox solo sigue la mitad del exceso ({@link KiCombatServer#powerHitboxScale}). */
+    public float visualScale() { return 1f + this.entityData.get(DATA_PL_SCALE) / 100f; }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_TYPE, (byte) KiTechniqueType.BLAST.ordinal());
         builder.define(DATA_RGB, 0xFFFFFF);
         builder.define(DATA_RGB2, -1);
         builder.define(DATA_SIZE, (byte) 1);
+        builder.define(DATA_PL_SCALE, (byte) 0);
         builder.define(DATA_FROZEN, false);
         builder.define(DATA_CLASH_HELD, false);
     }
@@ -410,14 +423,16 @@ public class KiProjectileEntity extends Projectile {
     @Override
     public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_SIZE.equals(key) || DATA_TYPE.equals(key)) refreshDimensions();
+        if (DATA_SIZE.equals(key) || DATA_TYPE.equals(key) || DATA_PL_SCALE.equals(key)) refreshDimensions();
     }
 
     @Override
     public @NotNull EntityDimensions getDimensions(@NotNull Pose pose) {
         // Un tamaño 5 no significa lo mismo en un láser que en un big blast: la escala vive en
         // el tipo, que es quien conoce su propia proporción.
-        float d = (float) techniqueType().projectileSize(size());
+        // El hitbox sigue al render por PL SOLO a la mitad del exceso (KiCombatServer.powerHitboxScale): el PL ya sube el daño, y un
+        // hitbox igual de grande que el visual sería una segunda ventaja por lo mismo. El choque de haces y la Explosión no lo leen.
+        float d = (float) (techniqueType().projectileSize(size()) * KiCombatServer.powerHitboxScale(visualScale()));
         return EntityDimensions.scalable(d, d);
     }
 
@@ -619,6 +634,9 @@ public class KiProjectileEntity extends Projectile {
         double radius = techniqueType().explosionRadius(size());
         if (radius <= 0.0) return;
 
+        // Radio de los EFECTOS del impacto (destello, chispas, onda de choque y, en el cliente, el humo que sale de ella): el del área
+        // por el tamaño visual del tirador (×1,0-×2,0, solo pinta). El área que hace DAÑO sigue siendo `radius`.
+        double fxRadius = techniqueType().effectRadius(size(), visualScale());
         double aoe = techniqueType().aoeFactor();
         double edge = techniqueType().aoeEdgeFalloff();
         LivingEntity owner = getOwner() instanceof LivingEntity le ? le : null;
@@ -666,22 +684,22 @@ public class KiProjectileEntity extends Projectile {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(sl, null, center.x, center.y, center.z,
                     Math.max(96.0, radius * 6.0),
                     new com.hmc.zenkai.feature.technique.KiExplosionFxPacket(center.x, center.y, center.z, (float) radius, rgb()));
-        } else if (radius >= com.hmc.zenkai.feature.combat.ImpactFx.SHOCK_MIN_RADIUS) {
+        } else if (com.hmc.zenkai.feature.combat.ImpactFx.hasShock(fxRadius, visualScale())) {
             // Ki grande (P4.6): onda de choque para los de alrededor. SIN fotograma de impacto (decisión del usuario, 2026-11-27:
             // el fotograma queda solo para el HEAVY_BLOW cargado al máximo; en el ki sobraba).
             // EXPLOSION no pasa por aquí: su onda la lanza el cliente al recibir KiExplosionFxPacket.
             Entity ownerEntity = getOwner();
             Vec3 dir = ownerEntity != null && ownerEntity != directHit && center.distanceToSqr(ownerEntity.position()) > 1.0e-4
                     ? center.subtract(ownerEntity.position()).normalize() : Vec3.ZERO;
-            com.hmc.zenkai.feature.combat.ImpactFx.send(sl, center, (float) radius,
+            com.hmc.zenkai.feature.combat.ImpactFx.send(sl, center, (float) fxRadius,
                     com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_NORMAL, true, false, ownerEntity, directHit, dir);
         }
-        float flashScale = Math.min(4.5f, 1.0f + (float) radius * 0.18f);
+        float flashScale = Math.min(4.5f, 1.0f + (float) fxRadius * 0.18f);
         sl.sendParticles(ModParticles.impact(rgb(), flashScale),
                 center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
         sl.sendParticles(ModParticles.spark(rgb(), 1.0f),
-                center.x, center.y, center.z, 6 + (int) Math.round(radius * 2.0),
-                radius * 0.3, radius * 0.3, radius * 0.3, 0.15);
+                center.x, center.y, center.z, 6 + (int) Math.round(fxRadius * 2.0),
+                fxRadius * 0.3, fxRadius * 0.3, fxRadius * 0.3, 0.15);
 
         // Van ANTES del branch de grief (que puede cortar con `return`) porque EXPLOSIVE,
         // FRAGMENTATION y LINGERING son efectos MUTUAMENTE EXCLUYENTES (uno solo por técnica,
@@ -820,6 +838,7 @@ public class KiProjectileEntity extends Projectile {
         tag.putByte("ktype", this.entityData.get(DATA_TYPE));
         tag.putInt("rgb", rgb());
         tag.putByte("size", (byte) size());
+        tag.putByte("plScale", this.entityData.get(DATA_PL_SCALE));
         tag.putBoolean("frozen", isFrozen());
     }
 
@@ -833,6 +852,7 @@ public class KiProjectileEntity extends Projectile {
         this.entityData.set(DATA_TYPE, tag.getByte("ktype"));
         this.entityData.set(DATA_RGB, tag.getInt("rgb"));
         this.entityData.set(DATA_SIZE, tag.getByte("size"));
+        this.entityData.set(DATA_PL_SCALE, tag.getByte("plScale"));
         // Sin esto, recargar el mundo con una copia congelada dentro reactivaría su
         // getDeltaMovement() guardado (ver freeze()) como vuelo NORMAL en la siguiente carga.
         if (tag.getBoolean("frozen")) this.entityData.set(DATA_FROZEN, true);

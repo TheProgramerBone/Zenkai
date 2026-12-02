@@ -200,6 +200,10 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         // trigger sin clip y la Sombra estiraba un brazo fijo (PosedAttacker.POSE_KI_*): esa pose fija se pintaba ENCIMA del
         // clip, así que ya no se pone aquí.
         triggerSafe(ZenkaiDefaultMob.kiChargeAnim(chosen.resolvedAnimSet()));
+        // Bola de carga a la vista de los jugadores cercanos, con el mismo cuerpo que la del jugador (2026-12-01). El origen lo
+        // deriva el cliente del set; una `position` propia del kit no viaja (el paquete es el del jugador): ver npcs-de-combate.md.
+        com.hmc.zenkai.feature.technique.KiChargeServer.beginNpc(mob, chosen.type(), chosen.size(), chosen.rgb(),
+                chosen.type().defaultRgb2(), chosen.resolvedAnimSet(), kiPowerOf(mob));
     }
 
     @Override
@@ -210,6 +214,8 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         if (windup > 0) {
             LOGGER.info("[Zenkai] {} (ki) INTERRUMPIDO a mitad de carga (quedaban {} ticks)", mob, windup);
         }
+        // Completa o interrumpida, la bola se apaga (en el cliente se desvanece en su último sitio, como la del jugador).
+        if (chosen != null) com.hmc.zenkai.feature.technique.KiChargeServer.endNpc(mob);
         chosen = null;
         target = null;
         windup = 0;
@@ -258,7 +264,7 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
 
         // Sale de la mano/boca/frente del ataque, escalada al tamaño del NPC (ver NpcKiFire), con su segundo color de serie.
         NpcKiFire.fire(mob, chosen.type(), chosen.size(), chosen.rgb(), chosen.type().defaultRgb2(), damage, 100,
-                chosen.resolvedPosition(), target.getBoundingBox().getCenter());
+                chosen.resolvedPosition(), target.getBoundingBox().getCenter(), kiPower);
     }
 
     /** WIL del mob si tiene stats resueltos; si no, 0 (el daño saldrá mínimo pero no revienta). */

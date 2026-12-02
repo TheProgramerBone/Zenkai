@@ -165,6 +165,11 @@ public class CombatZenkaiHooks {
         MinecraftServer server = e.getEntity().getServer();
         if (server == null) return;
         if (!ModGameRules.enableRaceBoosts(server)) {
+            // Sin el sistema de combate Zenkai no hay daño que medir: el muñeco no se rompe.
+            if (e.getEntity() instanceof com.hmc.zenkai.content.entity.misc.TrainingDummyEntity) {
+                e.setNewDamage(0.0F);
+                return;
+            }
             scaleKiToVanilla(e);
             return;
         }
@@ -187,6 +192,12 @@ public class CombatZenkaiHooks {
         // repartir a applyToZenkaiVictim/applyToVanillaVictim — así nunca sobrevive de un golpe
         // a otro. Ver BlackFlash.consumeProc.
         boolean blackFlash = BlackFlash.consumeProc(e.getEntity().getUUID());
+
+        // Muñeco de entrenamiento: misma tubería, DEF fija, y el daño real se anula (solo mide).
+        if (e.getEntity() instanceof com.hmc.zenkai.content.entity.misc.TrainingDummyEntity dummy) {
+            applyToDummy(e, dummy, atkStats, dmg, blackFlash);
+            return;
+        }
 
         ZenkaiCombatStats defStats = UnracedBaseline.combatStatsOf(e.getEntity());
         if (UnracedBaseline.is(defStats)) {
@@ -617,9 +628,7 @@ public class CombatZenkaiHooks {
             finalDamage = pct * defStats.getBodyMax();
         } else {
             double defense = computeDefense(e, atkStats, defStats, dmg);
-            finalDamage = (defense <= 0.0)
-                    ? dmg
-                    : dmg * (1.0 - defense / (defense + dmg));
+            finalDamage = KiCombatServer.afterDefense(dmg, defense);
 
             finalDamage *= armorMult;
             finalDamage = Math.max(finalDamage, dmg * ServerConfig.minDamagePercent());
@@ -745,6 +754,20 @@ public class CombatZenkaiHooks {
             defense *= 1.0 - totalPierce(OverlayMetersSystem.uePenetration(src));
         }
         return defense;
+    }
+
+    /**
+     * Muñeco de entrenamiento: el golpe se mitiga con {@code mitigate} (defensa única, mínimo de daño) usando la DEF fija
+     * del muñeco, sin armadura vanilla (no lleva), y el daño REAL se anula: el muñeco nunca se rompe. Lo que habría llegado
+     * se anota en el muñeco, que lo muestra sobre su cabeza. No da TP de entrenamiento (sería una fuente gratis ilimitada) ni
+     * manda el número a Ki Sense (el dato vive en un único sitio).
+     */
+    private static void applyToDummy(LivingDamageEvent.Pre e,
+                                     com.hmc.zenkai.content.entity.misc.TrainingDummyEntity dummy,
+                                     ZenkaiCombatStats atkStats, float dmg, boolean blackFlash) {
+        e.setNewDamage(0.0F);
+        if (dmg <= 0f) return;
+        dummy.recordHit(mitigate(e, atkStats, dummy.combatStats(), dmg, 1.0, false, blackFlash));
     }
 
     /** Víctima SIN stats (mob vanilla): recibe el daño recalculado, con SU armadura contando.

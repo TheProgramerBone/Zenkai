@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.util.Mth;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -161,8 +162,19 @@ public final class PostFx {
         if (mc.gameRenderer == null) return;
         double maxDist = 32.0 + radius * 6.0;
         if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(pos) > maxDist * maxDist) return;
-        double secs = Math.max(0.1, tune(KiVfxTuning.Param.FX_SHOCK_SECONDS));
-        push(new Effect(Kind.SHOCKWAVE, clock, secs, 1f, pos, Math.max(0.5f, radius), 0));
+        double secs = Math.max(0.1, tune(KiVfxTuning.Param.FX_SHOCK_SECONDS)) * shockDurationScale(radius);
+        push(new Effect(Kind.SHOCKWAVE, clock, secs, shockStrengthScale(radius), pos, Math.max(0.5f, radius), 0));
+    }
+
+    /** Fuerza de la distorsión según el radio: ×0,75 en una onda pequeña, ×1,0 hacia radio 3,5 y TOPE FIJO de ×1,35 (a propósito sin opción de
+     *  config: es la red de seguridad contra marear; una onda enorme se ve más ancha y más lejos, no más violenta de lo que ya es). */
+    static float shockStrengthScale(float radius) {
+        return Mth.clamp(0.55f + 0.13f * radius, 0.75f, 1.35f);
+    }
+
+    /** Duración según el radio: ×0,9 a ×1,25 (tope fijo, mismo motivo que {@link #shockStrengthScale}). */
+    static float shockDurationScale(float radius) {
+        return Mth.clamp(0.8f + 0.06f * radius, 0.9f, 1.25f);
     }
 
     /**

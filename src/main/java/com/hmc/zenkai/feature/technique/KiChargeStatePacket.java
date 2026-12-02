@@ -13,10 +13,11 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * Lleva el ASPECTO, no una referencia al slot: los demás clientes no tienen las técnicas
  * ajenas, así que sin color/tamaño/tipo/set de animación no podrían dibujar nada. Es el mismo
  * criterio que el aura: lo derivado viaja resuelto.
+ * plPct: escala visual por PL del tirador en % (100..150, KiCombatServer.powerVisualPct); solo la lee el render de la bola.
  * El animSet es la representación común entre ActionState.visual, la animación de PAL y el origen de la bola; el cliente resuelve el origen con TechniqueAnimSet.
  */
 public record KiChargeStatePacket(int playerId, boolean charging, int rgb, int size,
-                                  int typeOrdinal, int animSet, int rgb2)
+                                  int typeOrdinal, int animSet, int rgb2, int plPct)
         implements CustomPacketPayload {
 
     public static final Type<KiChargeStatePacket> TYPE =
@@ -32,10 +33,11 @@ public record KiChargeStatePacket(int playerId, boolean charging, int rgb, int s
                         buf.writeVarInt(pkt.typeOrdinal());
                         buf.writeVarInt(pkt.animSet());
                         buf.writeInt(pkt.rgb2());
+                        buf.writeVarInt(pkt.plPct());
                     },
                     buf -> new KiChargeStatePacket(buf.readVarInt(), buf.readBoolean(),
                             buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                            buf.readInt()));
+                            buf.readInt(), buf.readVarInt()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

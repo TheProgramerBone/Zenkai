@@ -62,7 +62,7 @@ public final class KiBeamAfterglow {
         l.entity = e;
         l.profile = v;
         l.points = points;
-        l.size = (float) e.techniqueType().visualDiameter(e.size());
+        l.size = (float) e.techniqueType().visualDiameter(e.size()) * e.visualScale();
         l.lastSeen = mc.level.getGameTime();
     }
 

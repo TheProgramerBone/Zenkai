@@ -513,6 +513,10 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.sense.LockOnAlertPacket.TYPE,
                 com.hmc.zenkai.feature.sense.LockOnAlertPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.sense.LockOnAlertPacket::handle);
+        registrar.playToClient(
+                com.hmc.zenkai.feature.sense.LockTargetInfoPacket.TYPE,
+                com.hmc.zenkai.feature.sense.LockTargetInfoPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.sense.LockTargetInfoPacket::handle);
 
         registrar.playToClient(
                 FormSyncPacket.TYPE,

@@ -8,6 +8,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Lienzo común de los dos skill trees ({@link SkillTreeScreen}: formas; {@link SkillsTreeScreen}: skills por maestro).
  *
@@ -165,4 +168,31 @@ public abstract class TreeCanvasScreen extends ZenkaiMenuScreen {
 
     /** Línea de tooltip: texto y color. */
     protected record TipLine(Component text, int color) {}
+
+    /**
+     * Parte en renglones (a {@code maxW} px) una línea de tooltip que no cabe, conservando el color y el estilo
+     * (cursiva de las pistas). Regla del usuario: un texto largo NUNCA se sale de la pantalla ni va en un solo
+     * renglón; las líneas sueltas (estado, coste, pista de armas, «aprendida también con…») no se partían a mano.
+     */
+    protected final List<TipLine> splitTip(TipLine line, int maxW) {
+        if (this.font.width(line.text()) <= maxW) return List.of(line);
+        List<TipLine> out = new ArrayList<>();
+        for (var seq : this.font.split(line.text(), maxW)) {
+            net.minecraft.network.chat.MutableComponent part = Component.empty();
+            StringBuilder run = new StringBuilder();
+            net.minecraft.network.chat.Style[] cur = {null};
+            seq.accept((i, style, cp) -> {
+                if (cur[0] != null && !cur[0].equals(style)) {
+                    part.append(Component.literal(run.toString()).withStyle(cur[0]));
+                    run.setLength(0);
+                }
+                cur[0] = style;
+                run.appendCodePoint(cp);
+                return true;
+            });
+            if (cur[0] != null) part.append(Component.literal(run.toString()).withStyle(cur[0]));
+            out.add(new TipLine(part, line.color()));
+        }
+        return out;
+    }
 }

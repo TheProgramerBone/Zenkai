@@ -479,6 +479,7 @@ public final class DevBridge {
             case "vfx_scene" -> vfxScene(mc, name, op);
             case "ki_lineup" -> kiLineup(mc, name, op);
             case "ki_freeze" -> wrap(name, VfxBenchScene.freezeAll(mc));
+            case "ki_charge" -> kiCharge(mc, name, op);
             case "capsule" -> capsuleOp(mc, name, op);
             case "self_form" -> selfForm(mc, name, str(op, "form", ""));
             case "combat_bind" -> combatBind(mc, name, str(op, "tech", "heavy_blow"), op.has("slot") ? op.get("slot").getAsInt() : 0);
@@ -813,7 +814,37 @@ public final class DevBridge {
         boolean fly = op.has("fly") && op.get("fly").getAsBoolean();
         // "turn" (P4.13): grados por tick que gira el vuelo, como un HOMING sin lock-on.
         float turn = op.has("turn") ? op.get("turn").getAsFloat() : 0f;
+        VfxBenchScene.kiPower = op.has("power") ? op.get("power").getAsDouble() : 0.0;
         return wrap(name, VfxBenchScene.lineup(mc, types, size, dist, height, fly, turn));
+    }
+
+    /**
+     * {@code {"op":"ki_charge","type":"FINAL_FLASH","size":5,"set":1}}: bola de carga FALSA en el jugador local, solo en este
+     * cliente (no gasta ki ni dispara), para capturar la carga en 1.ª y 3.ª persona. {@code "type":"none"} la quita. Con
+     * {@code "entity"} (id) la pone en otra entidad viva, p. ej. un NPC. Sin {@code "set"}, el de firma del tipo o el 1.
+     */
+    private static CompletableFuture<JsonObject> kiCharge(Minecraft mc, String name, JsonObject op) {
+        if (mc.player == null || mc.level == null) return CompletableFuture.completedFuture(fail(name, "sin jugador"));
+        int id = op.has("entity") ? op.get("entity").getAsInt() : mc.player.getId();
+        String t = str(op, "type", "none");
+        if (t.equalsIgnoreCase("none")) {
+            com.hmc.zenkai.client.KiChargeClientState.forget(id);
+            return CompletableFuture.completedFuture(ok(name));
+        }
+        com.hmc.zenkai.feature.technique.KiTechniqueType type;
+        try {
+            type = com.hmc.zenkai.feature.technique.KiTechniqueType.valueOf(t.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return CompletableFuture.completedFuture(fail(name, "tipo de técnica desconocido: " + t));
+        }
+        int size = op.has("size") ? op.get("size").getAsInt() : 5;
+        int set = op.has("set") ? op.get("set").getAsInt() : Math.max(1, type.signatureAnimSet());
+        com.hmc.zenkai.client.KiChargeClientState.forget(id);
+        com.hmc.zenkai.client.KiChargeClientState.accept(new com.hmc.zenkai.feature.technique.KiChargeStatePacket(
+                id, true, type.defaultRgb(), size, type.ordinal(), set, type.defaultRgb2(), 100));
+        JsonObject res = ok(name);
+        res.addProperty("entity", id);
+        return CompletableFuture.completedFuture(res);
     }
 
     private static CompletableFuture<JsonObject> wrap(String name, CompletableFuture<JsonObject> src) {
@@ -829,6 +860,8 @@ public final class DevBridge {
 
     private static CompletableFuture<JsonObject> vfxScene(Minecraft mc, String name, JsonObject op) {
         String preset = str(op, "preset", "p40");
+        // "power": ki-power de las técnicas de prueba (escala visual por PL; 1000 ≈ ×1,5, 30000 = ×2,0). Sin él, ×1,0.
+        VfxBenchScene.kiPower = op.has("power") ? op.get("power").getAsDouble() : 0.0;
         if (preset.equals("clear")) {
             VfxBenchScene.clear(mc);
             return CompletableFuture.completedFuture(ok(name));

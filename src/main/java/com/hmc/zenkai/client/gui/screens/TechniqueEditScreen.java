@@ -97,8 +97,17 @@ public class TechniqueEditScreen extends Screen {
     // Y_PREVIEW/Y_UNLOCK +10; al pasar a 20 px (regla: iconos de icons.png a su celda) van en la
     // fila del selector y esos dos vuelven a sus valores originales (140 y 214).
     private static final int PLAY_SIZE = 20;
-    private static final int Y_PREVIEW = 140; // caja de animación (STYLE)
-    private static final int PREVIEW_H = 58;
+    // Maqueta 2026-11-30 (aprobada): filas de 20 px con paso de 24 (4 px de aire entre iconos, antes 2 y el icono de
+    // la técnica pisaba el ▶ de abajo), color/icono/color en espejo alrededor del centro y las tres flechas
+    // derechas en la misma columna. Las y de las filas cuelgan de Y_ROWS (58): color 58, carga 83, disparo 107,
+    // animación 134; la caja de animación baja a 156 y se queda en 50 de alto (acaba en 206, el candado sigue en 214).
+    private static final int STYLE_ROW_CHARGE = 25;
+    private static final int STYLE_ROW_RELEASE = 49;
+    private static final int STYLE_ROW_ANIM = 76;
+    private static final int COLOR_BTN_W = 62;
+    private static final int SWATCH_W = 14;
+    private static final int Y_PREVIEW = 156; // caja de animación (STYLE)
+    private static final int PREVIEW_H = 50;
     private static final int Y_UNLOCK = 214;
     private static final int Y_BUTTONS = BG_H + 4; // FUERA del panel
     private static final int TRASH_SIZE = 16;  // 32px de textura / 2 → reducción limpia
@@ -127,6 +136,8 @@ public class TechniqueEditScreen extends Screen {
 
     private Tab tab = Tab.COMBAT;
     private boolean deleteArmed = false;
+    /** Centro X de la papelera, para centrar sobre ella el aviso de confirmación (no sobre el panel: la papelera va a la derecha del botón de copiar). */
+    private int trashCenterX;
 
     private EditBox nameBox;
     private LockIconButton unlockButton;
@@ -370,20 +381,23 @@ public class TechniqueEditScreen extends Screen {
     private void initStyleTab(int x, int contentW) {
         int y = topPos + Y_ROWS;
 
-        // Color: botón a la izquierda, swatch + icono a la derecha. El picker se abre fuera.
-        addRenderableWidget(new TextOnlyButton(x, y, 60, 14,
+        // Fila de color en ESPEJO alrededor del centro del panel: [Color] ■ · icono · ■ [Inner]. El icono de la
+        // técnica (resultado de los dos colores) queda en medio; la × de quitar el interior solo existe con
+        // segundo color y cae en el hueco libre a la derecha del icono.
+        int cx = leftPos + BG_W / 2;
+        addRenderableWidget(new TextOnlyButton(x, y, COLOR_BTN_W, 14,
                 Component.translatable("screen.zenkai.technique.color"), () -> togglePicker(false))
                 .onPanel());
         // Segundo color (interior de la energía). Abre el MISMO picker apuntando a rgb2; la
         // primera vez parte del interior que se vería sin él (el derivado del principal), así
         // que abrirlo y cerrarlo sin tocar nada no cambia el aspecto. La X lo quita.
-        TextOnlyButton inner = new TextOnlyButton(x + 64, y, 60, 14,
+        TextOnlyButton inner = new TextOnlyButton(x + contentW - COLOR_BTN_W, y, COLOR_BTN_W, 14,
                 Component.translatable("screen.zenkai.technique.color2"), () -> togglePicker(true))
                 .onPanel();
         inner.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.technique.color2.desc")));
         addRenderableWidget(inner);
         if (rgb2 >= 0) {
-            TextOnlyButton clear = new TextOnlyButton(x + 126, y, 12, 14, Component.literal("\u00D7"), () -> {
+            TextOnlyButton clear = new TextOnlyButton(cx + 15, y, 12, 14, Component.literal("×"), () -> {
                 rgb2 = -1;
                 if (pickerInner) closePicker();
                 rebuildWidgets();
@@ -391,19 +405,19 @@ public class TechniqueEditScreen extends Screen {
             clear.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.technique.color2.clear")));
             addRenderableWidget(clear);
         }
-        y += ROW_H;
 
         // El ▶ (20 px, la celda entera) va AL FINAL DE LA PROPIA FILA del selector y no en una fila
         // aparte: a 20 px no cabe una fila extra sin pisar la caja de animación, y así la lista de
         // sonidos se queda en dos filas en vez de cuatro.
         int cyclerW = contentW - PLAY_SIZE - 4;
+        y = topPos + Y_ROWS + STYLE_ROW_CHARGE;
         List<ResourceLocation> charges = soundList(true);
         cyclerRow(x, y, cyclerW,
                 Component.translatable("screen.zenkai.technique.sound_charge").append(": ")
                         .append(soundLabel(charges.get(Math.floorMod(chargeIdx, charges.size())))),
                 dir -> { chargeIdx = Math.floorMod(chargeIdx + dir, charges.size()); rebuildWidgets(); });
         playButton(x + contentW - PLAY_SIZE, y, charges.get(Math.floorMod(chargeIdx, charges.size())));
-        y += ROW_H + 4;
+        y = topPos + Y_ROWS + STYLE_ROW_RELEASE;
 
         List<ResourceLocation> releases = soundList(false);
         cyclerRow(x, y, cyclerW,
@@ -411,15 +425,17 @@ public class TechniqueEditScreen extends Screen {
                         .append(soundLabel(releases.get(Math.floorMod(releaseIdx, releases.size())))),
                 dir -> { releaseIdx = Math.floorMod(releaseIdx + dir, releases.size()); rebuildWidgets(); });
         playButton(x + contentW - PLAY_SIZE, y, releases.get(Math.floorMod(releaseIdx, releases.size())));
-        y += ROW_H + 4;
+        y = topPos + Y_ROWS + STYLE_ROW_ANIM;
 
         List<Integer> sets = TechniqueAnimSets.available();
 
         // El ORIGEN va en la misma fila que el set, no en una línea aparte: son el mismo dato.
         // Desde que la posición dejó de ser elegible es una consecuencia del set, y enseñarla
         // justo donde se cicla hace visible esa relación — cambias de animación y ves cambiar
-        // de dónde sale. Además no hay hueco: entre esta fila (acaba en 142) y la caja del
-        // preview (Y_PREVIEW = 150) quedan 8 px, y por debajo de la caja está Y_UNLOCK.
+        // de dónde sale. Además no hay hueco para una línea aparte (fila en 134..148, caja del
+        // preview en Y_PREVIEW = 156, y por debajo de la caja está Y_UNLOCK).
+        // Mismo ancho que las filas de sonido (cyclerW): así las flechas de las tres filas caen en las
+        // MISMAS dos columnas y la derecha de esta fila queda libre en vez de desalinear la flecha.
         // BARRIER no tiene set (su visual es 0), así que su origen sale de la constante.
         // El tipo puede IMPONER su animación (barrera, explosión). En ese caso no hay nada que
         // ciclar: en vez de una fila muerta con flechas que no hacen nada, se enseña el nombre
@@ -440,14 +456,14 @@ public class TechniqueEditScreen extends Screen {
 
         // El botón central mide contentW - (ARROW_W + 2) * 2. Con nombres largos el texto se
         // sale de la fila, así que se recorta con el mismo criterio que el resto del mod.
-        Component fitted = PanelText.fit(this.font, animLabel, contentW - (ARROW_W + 2) * 2 - 6);
+        Component fitted = PanelText.fit(this.font, animLabel, cyclerW - (ARROW_W + 2) * 2 - 6);
 
         if (ov != null) {
             // Sin flechas y sin acción: la fila queda como etiqueta.
             addRenderableWidget(new TextOnlyButton(x + ARROW_W + 2, y,
-                    contentW - (ARROW_W + 2) * 2, 14, fitted, () -> {}).onPanel());
+                    cyclerW - (ARROW_W + 2) * 2, 14, fitted, () -> {}).onPanel());
         } else {
-            cyclerRow(x, y, contentW, fitted,
+            cyclerRow(x, y, cyclerW, fitted,
                     dir -> {
                         int i = sets.indexOf(animSet);
                         if (i < 0) i = 0;
@@ -460,6 +476,7 @@ public class TechniqueEditScreen extends Screen {
     /** Cancelar | papelera | Guardar, FUERA del panel. */
     private void initBottomBar() {
         int y = topPos + Y_BUTTONS;
+        trashCenterX = leftPos + BG_W / 2;
 
         addRenderableWidget(new TextOnlyButton(
                 leftPos + MARGIN, y, BTN_W, BTN_H,
@@ -479,6 +496,7 @@ public class TechniqueEditScreen extends Screen {
                 addRenderableWidget(copy[0]);
                 gx += COPY_SIZE + COPY_GAP;
             }
+            trashCenterX = gx + TRASH_SIZE / 2;
             addRenderableWidget(new TextOnlyButton(
                     gx, y + (BTN_H - TRASH_SIZE) / 2,
                     TRASH_SIZE, TRASH_SIZE,
@@ -709,7 +727,7 @@ public class TechniqueEditScreen extends Screen {
         if (deleteArmed && slot >= 0) {
             PanelText.centeredOnDark(g, this.font,
                     Component.translatable("screen.zenkai.technique.delete_confirm"),
-                    leftPos + BG_W / 2, topPos + Y_BUTTONS - 11, ZenkaiPalette.ERROR);
+                    trashCenterX, topPos + Y_BUTTONS - 10, ZenkaiPalette.ERROR);
         }
 
         for (InfoTip t : infoTips) {
@@ -777,7 +795,7 @@ public class TechniqueEditScreen extends Screen {
         // speedLabel() ya usa (type.defensive(), no una comparación literal al tipo).
         boolean isBarrier = type.defensive();
         double dmg = isBarrier ? 0
-                : KiCombatServer.computePlayerDamage(kiPower, type, size) * Math.max(1, type.count());
+                : KiCombatServer.volleyDamage(kiPower, type, size);
         // 1.0 = referencia a carga normal (100%, sin sobrecarga), mismo criterio que dmg de
         // arriba (computeDamage sin multiplicar por ratio): el editor enseña el número base,
         // no una sobrecarga que el jugador aún no ha elegido.
@@ -814,15 +832,18 @@ public class TechniqueEditScreen extends Screen {
         int sy = topPos + Y_ROWS;
         int right = leftPos + BG_W - MARGIN;
         KiTechnique previewTech = new KiTechnique(" ", type, rgb, size, effect);
-        g.fill(right - 40, sy + 1, right - 26, sy + 13, ZenkaiPalette.BORDER_IN);
-        g.fill(right - 39, sy + 2, right - 27, sy + 12, 0xFF000000 | rgb);
-        // Swatch del interior, a la izquierda del principal; hueco (solo marco) sin segundo color.
-        g.fill(right - 58, sy + 1, right - 44, sy + 13, ZenkaiPalette.BORDER_IN);
-        g.fill(right - 57, sy + 2, right - 45, sy + 12,
-                rgb2 >= 0 ? 0xFF000000 | rgb2 : ZenkaiPalette.BEIGE_DEEP);
-        TechniqueIcons.draw(g, right - 18, sy - 3, previewTech);
-
         int cx = leftPos + BG_W / 2;
+        // Espejo exacto alrededor de cx: [Color] ■ · icono · ■ [Inner]. Cada swatch pegado a su botón (4 px).
+        int sxMain = leftPos + MARGIN + COLOR_BTN_W + 4;
+        int sxInner = right - COLOR_BTN_W - 4 - SWATCH_W;
+        g.fill(sxMain, sy + 1, sxMain + SWATCH_W, sy + 13, ZenkaiPalette.BORDER_IN);
+        g.fill(sxMain + 1, sy + 2, sxMain + SWATCH_W - 1, sy + 12, 0xFF000000 | rgb);
+        // Swatch del interior; hueco (solo marco) sin segundo color.
+        g.fill(sxInner, sy + 1, sxInner + SWATCH_W, sy + 13, ZenkaiPalette.BORDER_IN);
+        g.fill(sxInner + 1, sy + 2, sxInner + SWATCH_W - 1, sy + 12,
+                rgb2 >= 0 ? 0xFF000000 | rgb2 : ZenkaiPalette.BEIGE_DEEP);
+        TechniqueIcons.draw(g, cx - 10, sy - 3, previewTech);
+
         int top = topPos + Y_PREVIEW;
         g.fill(cx - 44, top, cx + 44, top + PREVIEW_H, ZenkaiPalette.BEIGE_DEEP);
         // Borde de la placa de TP/MND del skill tree (2 px), por FUERA del interior.

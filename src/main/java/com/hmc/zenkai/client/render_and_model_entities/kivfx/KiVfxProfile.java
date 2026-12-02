@@ -215,7 +215,7 @@ public record KiVfxProfile(
         // con 0.72 el blanco cubría ~2/3 del radio y se tragaba el filo amarillo.
         put(KiTechniqueType.DISK, b(KiVfxShape.DISK)
                 .band(Band.RADIAL).shell(0.78f).envelope(1.12f, 0.16f).core(0.62f, 0.90f)
-                .bands(0.80f, 0.30f, 0.06f).tone(0.80f, 0.50f).edge(0.10f).wobble(0.45f)
+                .bands(0.80f, 0.30f, 0.06f).tone(0.80f, 0.50f).edge(0.30f).wobble(0.45f)
                 .halo(0f, 0f).trail(0, 0f, 0f, 0f, 0f).sparks(0.30f));
 
         put(KiTechniqueType.BARRIER, b(KiVfxShape.SPHERE)
@@ -229,10 +229,14 @@ public record KiVfxProfile(
         // salir" que daba el culling. EXPLOSION sí lo conserva: es SURFACE, y desde dentro f≈1
         // significa NÚCLEO BLANCO en toda la pantalla.
 
+        // Núcleo 0.85 → 0.20 y halo 0.30 → 0.08 (2026-12-01, criterio «haz de luz»): la esfera ENVUELVE al jugador, así que su
+        // «centro» es el propio cuerpo; el núcleo blanco explícito (0.31 del diámetro, ~0.8 bloques de radio) más el halo de
+        // 3 radios formaban, con el bloom, una bola blanca opaca que lo tapaba entero en 3.ª persona. Medido con el puente: sin
+        // núcleo ni halo la cáscara deja ver el cuerpo dentro; con estos valores conserva el centro caliente y se le ve.
         put(KiTechniqueType.EXPLOSION, b(KiVfxShape.SPHERE)
-                .shell(0.48f).envelope(1.50f, 0.18f).core(0.62f, 0.85f)
+                .shell(0.48f).envelope(1.50f, 0.18f).core(0.62f, 0.20f)
                 .bands(0.76f, 0.32f, 0.04f).tone(0.86f, 0.45f).edge(0.38f).wobble(1.10f)
-                .halo(3.0f, 0.30f).trail(0, 0f, 0f, 0f, 0f).sparks(1.20f)
+                .halo(3.0f, 0.08f).trail(0, 0f, 0f, 0f, 0f).sparks(1.20f)
                 .backfaceCull());
 
         // SPIRIT_BOMB: bandCore 0.85 → 0.72 y coreWhite 0.96 → 0.82: antes el blanco cubría ~85 %
@@ -251,7 +255,7 @@ public record KiVfxProfile(
                 .halo(0f, 0f).sparks(0.70f));
 
         put(KiTechniqueType.FINAL_FLASH, b(KiVfxShape.BEAM)
-                .mesh(4.6f, 0.42f, 0.46f).anchored().column().shell(0.66f).envelope(1.75f, 0.22f).core(0.66f, 0.90f)
+                .mesh(4.6f, 0.42f, 0.46f).anchored().column().shell(0.66f).envelope(1.75f, 0.14f).core(0.66f, 0.90f)
                 .bands(0.74f, 0.32f, 0.05f).tone(0.94f, 0.40f).edge(0.32f).wobble(1.00f)
                 .halo(0f, 0f).chargeSparks(0.50f).sparks(0.65f));
 
@@ -273,8 +277,8 @@ public record KiVfxProfile(
         // alrededor — el resplandor exterior lo dan halo + bloom.
         put(KiTechniqueType.DEATH_BALL, b(KiVfxShape.SPHERE)
                 .band(Band.RIM).shell(0.78f).envelope(0f, 0f).core(0f, 0f).fill(0.82f)
-                .bands(0.58f, 0.22f, 0.04f).tone(0.25f, 0.28f).edge(0.30f).wobble(1.80f)
-                .detail(0.60f).spin(1.2f)
+                .bands(0.58f, 0.22f, 0.04f).tone(0.25f, 0.28f).edge(0.45f).wobble(1.00f)
+                .detail(0.30f).spin(1.2f)
                 .halo(2.4f, 0.24f).trail(0, 0f, 0f, 0f, 0f)
                 .rays(8, 2.6f, 0.18f).chargeSparks(0.60f).sparks(1.40f));
 
@@ -287,7 +291,7 @@ public record KiVfxProfile(
                 .shell(0.95f).envelope(1.10f, 0.10f).core(0f, 0f)
                 .bands(0.92f, 0.40f, 0.06f).tone(0.20f, 0.55f).edge(0.24f).wobble(0.45f)
                 .halo(2.0f, 0.20f).trail(0, 0f, 0f, 0f, 0f)
-                .detail(0.75f).lavaDetail().spin(0.8f).rays(6, 1.8f, 0.12f).sparks(0.25f));
+                .detail(0.45f).lavaDetail().spin(0.8f).rays(6, 1.8f, 0.12f).sparks(0.25f));
 
         // Red de seguridad: un tipo nuevo sin entrada se dibuja como una bola estándar en vez de
         // reventar con un null.

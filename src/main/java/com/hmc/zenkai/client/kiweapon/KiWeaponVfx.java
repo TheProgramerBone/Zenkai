@@ -177,6 +177,12 @@ public final class KiWeaponVfx {
         return new Part(weaponPath(new ArrayList<>(List.of(a, b)), 0F), radius, 1.0F, 1.0F);
     }
 
+    /** Tramo que se abre (o cierra) de {@code rA} en {@code a} a {@code rB} en {@code b}: la raíz va en {@code a}, así que
+     *  empalma sin escalón con la pieza que acaba allí con radio {@code rA}. */
+    private static Part flare(Vec3 a, Vec3 b, float rA, float rB) {
+        return new Part(weaponPath(new ArrayList<>(List.of(a, b)), 0F), rB, rA / rB, 1.0F);
+    }
+
     /** Púa: tubo que se afila de {@code rRoot} en {@code a} a punta en {@code b}. */
     private static Part spike(Vec3 a, Vec3 b, float rRoot) {
         return new Part(weaponPath(new ArrayList<>(List.of(a, b)), 0F), 0.008F, rRoot / 0.008F, 1.0F);
@@ -306,10 +312,15 @@ public final class KiWeaponVfx {
                 ring(new Vec3(0, 0.34F, 0), 0.06F, 1, 0.014F),
                 ring(new Vec3(0, 0.58F, 0), 0.06F, 1, 0.014F),
                 span(new Vec3(0, yh, -0.30), new Vec3(0, yh, 0.30), 0.13F),
-                span(new Vec3(0, yh, 0.30), new Vec3(0, yh, 0.37), 0.17F),
-                span(new Vec3(0, yh, -0.37), new Vec3(0, yh, -0.30), 0.17F),
-                ring(new Vec3(0, yh, 0.20), 0.15F, 2, 0.012F),
-                ring(new Vec3(0, yh, -0.20), 0.15F, 2, 0.012F),
+                // Bridas en CAMPANA (2026-12-01): nacen con el radio del cuerpo y se abren hacia fuera. Antes eran tubos
+                // cortos de 0,17 pegados en escalón al cuerpo de 0,13: de lado su pared se leía como un aro duro y la
+                // cabeza como un cilindro hueco de cristal.
+                flare(new Vec3(0, yh, 0.30), new Vec3(0, yh, 0.37), 0.13F, 0.17F),
+                flare(new Vec3(0, yh, -0.30), new Vec3(0, yh, -0.37), 0.13F, 0.17F),
+                // Bandas en relieve PEGADAS al cuerpo (2026-12-01): antes radio 0,15 y tubo 0,012 sobre un cuerpo de 0,13,
+                // así que flotaban separadas y de día se leían como dos aros de alambre duros alrededor de la cabeza.
+                ring(new Vec3(0, yh, 0.20), 0.134F, 2, 0.02F),
+                ring(new Vec3(0, yh, -0.20), 0.134F, 2, 0.02F),
                 spike(new Vec3(0, yh + 0.10, 0), new Vec3(0, yh + 0.40, 0), 0.05F)),
                 Mode.HELD, new Vec3(0, yh, 0.37), new Vec3(0, yh, -0.37));
     }
@@ -845,13 +856,22 @@ public final class KiWeaponVfx {
         // Halo plano a la cámara por debajo de cada pieza, ANTES que el arma para que ella quede encima.
         if (fp && handHaloEnabled) handHalo(ps, buf, parts, r, g, b);
         if (fp) handCaps(ps, buf, parts, r, g, b);
+        if (fp) depthCores(ps, parts);
         for (Part part : parts) {
             if (part.path() == null) continue;
             ps.pushPose();
             ps.scale(part.flat(), 1F, 1F);
             setPartAxis(ps, part);
-            KiVfxCompositeRenderer.renderColumn(buf, fp ? KiVfxProfile.hand(part.profile()) : part.profile(), ps,
-                    part.path(), part.tipRadius(), part.rootMul(), r, g, b, 1F, false, 1F);
+            // Piezas finas (aros, bandas): borde suave por cámara (2026-12-01, criterio «haz de luz»). A su grosor el
+            // fresnel del shader no llega a fundir la silueta y salían como líneas duras de 1-2 px (aros del martillo).
+            boolean thin = part.tipRadius() < THIN_PART_RADIUS;
+            if (thin) softEdgeFromCamera(ps);
+            try {
+                KiVfxCompositeRenderer.renderColumn(buf, fp ? KiVfxProfile.hand(part.profile()) : part.profile(), ps,
+                        part.path(), part.tipRadius(), part.rootMul(), r, g, b, 1F, false, 1F);
+            } finally {
+                if (thin) KiVfxGeometry.softEdgeOff();
+            }
             ps.popPose();
         }
         // Ki Infuse: segunda pasada, la misma silueta más gruesa y translúcida (el aura del jugador pegada al arma).
@@ -892,6 +912,65 @@ public final class KiWeaponVfx {
         KiVfxRenderTypes.setAxis(axis.x(), axis.y(), axis.z());
     }
 
+    /** Radio de tubo a partir del cual una pieza es «maciza» en la mano y escribe su alma en el depth (ver depthCores). */
+    private static final float DEPTH_CORE_MIN_RADIUS = 0.08F;
+    /** Fracción del radio de la pieza que ocupa su alma: por debajo de la cáscara, para que esta siga viéndose entera. */
+    private static final float DEPTH_CORE_SCALE = 0.85F;
+
+    /**
+     * Mano de 1.ª persona (2026-12-01): escribe SOLO en el depth un tubo al {@link #DEPTH_CORE_SCALE} del radio de cada pieza
+     * gruesa (cabeza y bridas del martillo, núcleo de la maza). Las cáscaras de la mano son translúcidas y no escriben
+     * profundidad, así que a través de la cabeza del martillo se veía la mitad TRASERA de sus aros y su interior: aros
+     * completos y duros, cabeza de cristal hueca. Con el alma en el depth lo que queda detrás ya no asoma. Mismo truco que
+     * {@link #drawArmOccluder}. Solo en la mano: en el mundo hay bloom y cola diferida, y la envoltura ya lo disimula.
+     */
+    private static void depthCores(PoseStack ps, List<Part> parts) {
+        boolean any = false;
+        for (Part part : parts) if (part.path() != null && part.tipRadius() >= DEPTH_CORE_MIN_RADIUS && part.flat() >= 0.5F) any = true;
+        if (!any) return;
+        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionShader);
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+        com.mojang.blaze3d.systems.RenderSystem.disableCull();
+        com.mojang.blaze3d.systems.RenderSystem.colorMask(false, false, false, false);
+        try {
+            for (Part part : parts) {
+                if (part.path() == null || part.tipRadius() < DEPTH_CORE_MIN_RADIUS || part.flat() < 0.5F) continue;
+                ps.pushPose();
+                ps.scale(part.flat(), 1F, 1F);
+                com.mojang.blaze3d.vertex.BufferBuilder b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(
+                        com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION);
+                // El formato solo lleva posición: BufferBuilder descarta color, UV y normal que emite el tubo.
+                KiVfxGeometry.emitSweptTube(b, ps.last(), part.path(), part.tipRadius() * DEPTH_CORE_SCALE,
+                        part.rootMul(), 1F, 1F, 1F, 1F, true);
+                com.mojang.blaze3d.vertex.MeshData mesh = b.build();
+                if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+                ps.popPose();
+            }
+        } finally {
+            com.mojang.blaze3d.systems.RenderSystem.colorMask(true, true, true, true);
+            com.mojang.blaze3d.systems.RenderSystem.enableCull();
+        }
+    }
+
+    /** Por debajo de este radio de tubo una pieza lleva borde suave por cámara (aros y bandas decorativas). */
+    private static final float THIN_PART_RADIUS = 0.025F;
+    /** Fracción de encare a partir de la cual el vértice de una pieza fina va a alfa completo (ver KiVfxGeometry.softEdgeOn). */
+    private static final float THIN_PART_SOFT = 0.5F;
+
+    /**
+     * Enciende el borde suave con la cámara en las coordenadas LOCALES de la pieza. En las dos pasadas (mundo y mano) la
+     * pila sale relativa a la cámara (en la mano, en espacio de vista con ModelViewMat identidad, ver drawNow), así que la
+     * cámara es el origen del espacio de salida: basta con invertir la matriz de la pieza.
+     */
+    private static void softEdgeFromCamera(PoseStack ps) {
+        org.joml.Matrix4f inv = new org.joml.Matrix4f(ps.last().pose()).invert();
+        org.joml.Vector3f cam = inv.transformPosition(new org.joml.Vector3f(0F, 0F, 0F));
+        KiVfxGeometry.softEdgeOn(cam.x(), cam.y(), cam.z(), THIN_PART_SOFT);
+    }
+
     /** Radio de extremo a partir del cual una pieza se tapa en la mano (por debajo el hueco no se ve). */
     private static final float CAP_MIN_RADIUS = 0.035F;
 
@@ -925,12 +1004,20 @@ public final class KiWeaponVfx {
     /** ¿Ese extremo de la pieza coincide con un extremo de otra (están empalmadas)? */
     private static boolean joined(List<Part> parts, Part self, boolean tipEnd) {
         Vec3 p = self.path().end(tipEnd);
+        // El extremo solo cuenta como empalmado si la pieza vecina es al menos (casi) igual de ancha ahí (2026-12-01): las
+        // bridas del martillo (0,17) empalman con un cuerpo más fino (0,13), su boca interior quedaba abierta sin tapa y la
+        // cabeza se leía como un cilindro hueco con aros duros.
+        float selfR = tipEnd ? self.tipRadius() : self.tipRadius() * self.rootMul();
         for (Part o : parts) {
             if (o == self || o.path() == null) continue;
-            if (o.path().end(false).distanceToSqr(p) < 4.0e-4 || o.path().end(true).distanceToSqr(p) < 4.0e-4) return true;
+            if (o.path().end(false).distanceToSqr(p) < 4.0e-4 && o.tipRadius() * o.rootMul() >= selfR * JOIN_COVER) return true;
+            if (o.path().end(true).distanceToSqr(p) < 4.0e-4 && o.tipRadius() >= selfR * JOIN_COVER) return true;
         }
         return false;
     }
+
+    /** Fracción del radio propio que tiene que tener la pieza vecina para tapar un extremo empalmado. */
+    private static final float JOIN_COVER = 0.9F;
 
     /** Solo para comparar en las capturas de client/dev/FpWeaponShots (con y sin halo). */
     public static boolean handHaloEnabled = true;

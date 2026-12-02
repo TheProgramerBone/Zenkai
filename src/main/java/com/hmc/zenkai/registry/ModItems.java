@@ -120,6 +120,10 @@ public class ModItems {
             p -> new com.hmc.zenkai.content.item.GravityUpgradeItem(250, p), new Item.Properties().rarity(Rarity.RARE));
     public static final DeferredItem<Item> GRAVITY_UPGRADE_NETHERITE = ITEMS.registerItem("gravity_upgrade_netherite",
             p -> new com.hmc.zenkai.content.item.GravityUpgradeItem(500, p), new Item.Properties().rarity(Rarity.EPIC).fireResistant());
+    /** Muñeco de entrenamiento colocable (receta vanilla: heno sobre armor stand). */
+    public static final DeferredItem<Item> TRAINING_DUMMY = ITEMS.registerItem("training_dummy",
+            com.hmc.zenkai.content.item.TrainingDummyItem::new, new Item.Properties());
+
     /** Dron de entrenamiento (Fase 4): va en la consola de la cámara de gravedad; 10 usos. */
     public static final DeferredItem<Item> TRAINING_DRONE = ITEMS.registerItem("training_drone",
             com.hmc.zenkai.content.item.TrainingDroneItem::new, new Item.Properties().rarity(Rarity.UNCOMMON));
