@@ -4,6 +4,7 @@ import com.hmc.zenkai.util.ZenkaiNumbers;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.PhysicalIcons;
 import com.hmc.zenkai.client.TechniqueIcons;
+import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.client.gui.PanelSizing;
 import com.hmc.zenkai.client.gui.ScreenTitle;
 import com.hmc.zenkai.feature.player.MindBudget;
@@ -26,7 +27,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -97,7 +97,7 @@ public class MasterScreen extends Screen {
     /** Separación entre los dos botones grandes del hub. */
     private static final int HUB_GAP = 8;
 
-    private static final int SCROLLBAR_W   = 4;
+    private static final int SCROLLBAR_W   = ScrollBar.W;
     /** Aire entre el texto de coste y la barra: sin esto el número roza el thumb. */
     private static final int SCROLLBAR_GAP = 6;
     private static final int TOOLTIP_W     = 200;
@@ -145,7 +145,8 @@ public class MasterScreen extends Screen {
     private final List<SkillDef> skillRows = new ArrayList<>();
     private final List<TechEntry> techRows = new ArrayList<>();
     private final List<OpenMasterPayload.ServiceEntry> serviceRows = new ArrayList<>();
-    private int scroll = 0;
+    /** Scroll por filas con la barra común (estilo DARK: la pantalla es un diálogo oscuro). */
+    private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.DARK);
 
     private int left, top;
 
@@ -242,7 +243,7 @@ public class MasterScreen extends Screen {
             }
         }
 
-        scroll = Mth.clamp(scroll, 0, maxScroll());
+        syncScrollBar();
     }
 
     // ── Geometría ────────────────────────────────────────────────────────────
@@ -273,13 +274,12 @@ public class MasterScreen extends Screen {
         };
     }
 
-    private int maxScroll()  { return Math.max(0, rowCount() - visibleRows()); }
-    private int rowTop(int i){ return rowsTop() + (i - scroll) * ROW_H; }
+    private int rowTop(int i){ return rowsTop() + (i - scrollBar.value()) * ROW_H; }
     /** Y del texto de una fila, centrado verticalmente en ROW_H (fuente ≈ 9px de alto). */
     private int rowTextY(int y) { return y + (ROW_H - 9) / 2; }
 
     private boolean onScreen(int i) {
-        int rel = i - scroll;
+        int rel = i - scrollBar.value();
         return rel >= 0 && rel < visibleRows();
     }
 
@@ -447,7 +447,7 @@ public class MasterScreen extends Screen {
             }
         }
         g.disableScissor();
-        drawScrollbar(g);
+        drawScrollbar(g, mouseX, mouseY);
 
         // El tooltip va fuera del scissor (y al final) o se recortaría o quedaría
         // tapado por la siguiente fila.
@@ -521,7 +521,7 @@ public class MasterScreen extends Screen {
             }
         }
         g.disableScissor();
-        drawScrollbar(g);
+        drawScrollbar(g, mouseX, mouseY);
 
         if (hovered != null) {
             g.renderTooltip(this.font, this.font.split(hovered.tooltip(), TOOLTIP_W), mouseX, mouseY);
@@ -593,7 +593,7 @@ public class MasterScreen extends Screen {
             }
         }
         g.disableScissor();
-        drawScrollbar(g);
+        drawScrollbar(g, mouseX, mouseY);
 
         // Mismo criterio que renderSkillsList/renderTechniquesList: el tooltip va fuera del
         // scissor (y al final) o se recortaría o quedaría tapado por la siguiente fila.
@@ -659,27 +659,24 @@ public class MasterScreen extends Screen {
                 ZenkaiPalette.TEXT);
     }
 
-    /** Barra de scroll a la derecha de la lista; oculta si cabe sin desplazar. Mismo
-     *  patrón que SkillsScreen.drawScrollbar, con colores de fondo oscuro (BAR_BG_DARK/
-     *  TP_ON_DARK) en vez de los de panel beige que usa aquella pantalla. */
-    private void drawScrollbar(GuiGraphics g) {
-        int max = maxScroll();
-        if (max <= 0) return;
+    /** Ajusta la barra común al modo actual (cambia el número de filas). */
+    private void syncScrollBar() {
+        scrollBar.setBounds(scrollbarX(), rowsTop(), visibleRows() * ROW_H);
+        scrollBar.setRange(rowCount(), visibleRows());
+    }
 
-        int x = scrollbarX();
-        int trackTop = rowsTop(), trackH = visibleRows() * ROW_H;
-        g.fill(x, trackTop, x + SCROLLBAR_W, trackTop + trackH, ZenkaiPalette.BAR_BG_DARK);
-
-        int count = rowCount();
-        int thumbH = Math.max(12, trackH * visibleRows() / count);
-        int thumbY = trackTop + (trackH - thumbH) * scroll / max;
-        g.fill(x, thumbY, x + SCROLLBAR_W, thumbY + thumbH, ZenkaiPalette.TP_ON_DARK);
+    /** Barra de scroll a la derecha de la lista; oculta si cabe sin desplazar. */
+    private void drawScrollbar(GuiGraphics g, int mx, int my) {
+        syncScrollBar();
+        scrollBar.render(g, mx, my);
     }
 
     // ── Entrada ──────────────────────────────────────────────────────────────
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        syncScrollBar();
+        if (scrollBar.mouseClicked(mouseX, mouseY, button)) return true;
         if (button == 0) {
             if (mode != Mode.HUB && backHovered((int) mouseX, (int) mouseY)) {
                 mode = Mode.HUB;
@@ -702,17 +699,17 @@ public class MasterScreen extends Screen {
         if (mouseY < cTop || mouseY >= cBottom) return false;
 
         if (mouseX >= cLeft && mouseX < cLeft + btnW) {
-            if (!skillRows.isEmpty()) { mode = Mode.SKILLS; scroll = 0; }
+            if (!skillRows.isEmpty()) { mode = Mode.SKILLS; scrollBar.setValue(0); }
             return true;
         }
         int techX = cLeft + btnW + HUB_GAP;
         if (mouseX >= techX && mouseX < techX + btnW) {
-            if (!techRows.isEmpty()) { mode = Mode.TECHNIQUES; scroll = 0; }
+            if (!techRows.isEmpty()) { mode = Mode.TECHNIQUES; scrollBar.setValue(0); }
             return true;
         }
         int servicesX = cLeft + 2 * (btnW + HUB_GAP);
         if (mouseX >= servicesX && mouseX < servicesX + btnW) {
-            if (!serviceRows.isEmpty()) { mode = Mode.SERVICES; scroll = 0; }
+            if (!serviceRows.isEmpty()) { mode = Mode.SERVICES; scrollBar.setValue(0); }
             return true;
         }
         return false;
@@ -780,11 +777,21 @@ public class MasterScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
-        if (maxScroll() > 0) {
-            scroll = Mth.clamp(scroll - (int) Math.signum(dy), 0, maxScroll());
-            return true;
-        }
+        syncScrollBar();
+        if (scrollBar.mouseScrolled(dy, 1)) return true;
         return super.mouseScrolled(mouseX, mouseY, dx, dy);
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (scrollBar.mouseDragged(mx, my, button)) return true;
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (scrollBar.mouseReleased(button)) return true;
+        return super.mouseReleased(mx, my, button);
     }
 
     @Override

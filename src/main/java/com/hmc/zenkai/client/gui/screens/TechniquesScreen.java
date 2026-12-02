@@ -15,6 +15,7 @@ import com.hmc.zenkai.client.gui.buttons.PlusIconButton;
 import com.hmc.zenkai.client.gui.buttons.TextOnlyButton;
 import com.hmc.zenkai.client.gui.buttons.VArrowButton;
 import com.hmc.zenkai.client.gui.widgets.BindBar;
+import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.client.gui.widgets.SlotCell;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.util.ZenkaiNumbers;
@@ -35,7 +36,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -159,7 +159,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
      * El aviso se dibuja DESPUÉS de super.render(), así que en el solape gana el texto.
      */
     private static final int LIST_BOTTOM = 22;
-    private static final int SCROLLBAR_W = 4;
+    private static final int SCROLLBAR_W = ScrollBar.W;
 
     private static final int ICON = 18;
     private static final int ARROW = 12;
@@ -242,7 +242,13 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
     /** Técnica física armada para asignar, o null. Nunca hay las dos a la vez. */
     private PhysicalTechnique armedPhys = null;
 
-    private int scrollRow = 0;
+    /** Fila superior visible (barra común). Moverla con el ratón cancela un arrastre del BindBar
+     *  en curso: las filas se mueven bajo el cursor y el destino dejaría de ser el que el jugador
+     *  estaba mirando. layoutRows() recoloca los widgets en cada render, así que no hay que
+     *  rehacer nada al desplazarse. */
+    private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.PANEL).onChange(v -> {
+        if (this.bindBar != null) this.bindBar.cancelDrag();
+    });
     /** Huella del estado con el que se construyeron los widgets: si cambia, hay que
      *  reconstruir (llegó un sync con más o menos técnicas, o cambió el TP y con él qué se
      *  puede pagar). */
@@ -304,13 +310,12 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
     private int listHeight() { return BG_H - LIST_Y_OFF - LIST_BOTTOM; }
     private int visibleRows(){ return Math.max(1, listHeight() / ROW_H); }
     private int viewHeight() { return visibleRows() * ROW_H; }
-    private int rowTop(int i){ return listTop() + (i - scrollRow) * ROW_H; }
+    private int rowTop(int i){ return listTop() + (i - scrollBar.value()) * ROW_H; }
     /** Y del aviso de asignación, lo único que queda en la banda de pie. Pegado a la lista y
      *  no centrado en la banda: los 9 px útiles no dan para centrar 8 px de texto sin que los
      *  trazos de abajo (la 'p' de "press") se coman el marco. */
     private int footerY()    { return listTop() - LIST_PAD + viewHeight() + 1; }
-    private int maxScroll()  { return Math.max(0, rows.size() - visibleRows()); }
-    private boolean onScreen(int i) { int r = i - scrollRow; return r >= 0 && r < visibleRows(); }
+    private boolean onScreen(int i) { int r = i - scrollBar.value(); return r >= 0 && r < visibleRows(); }
 
     /**
      * Canalón de las flechas verticales. Solo ki lo usa, así que las demás categorías empiezan
@@ -351,7 +356,8 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
 
         buildRows();
         builtSignature = signature();
-        scrollRow = Mth.clamp(scrollRow, 0, maxScroll());
+        scrollBar.setBounds(scrollbarX(), listTop(), viewHeight());
+        scrollBar.setRange(rows.size(), visibleRows());
 
         bindBar = BindBar.create(
                 barLeft(), panelTop + BAR_Y_OFF,
@@ -558,7 +564,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
     private void cycleSort() {
         Sort[] all = Sort.values();
         SORTS.put(category, all[(sort().ordinal() + 1) % all.length]);
-        scrollRow = 0;
+        scrollBar.setValue(0);
         rebuildWidgets();
     }
 
@@ -566,7 +572,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
         Category[] all = Category.values();
         category = all[Math.floorMod(category.ordinal() + dir, all.length)];
         clearArmed();
-        scrollRow = 0;
+        scrollBar.setValue(0);
         rebuildWidgets();
     }
 
@@ -858,8 +864,9 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
         // Se razona en FILAS y no en slots: desde que las técnicas firma no se listan aquí,
         // el índice de slot y el de fila dejaron de ser el mismo número.
         int destRow = rowIndex + dir;
-        if (destRow < scrollRow) scrollRow = destRow;
-        else if (destRow >= scrollRow + visibleRows()) scrollRow = destRow - visibleRows() + 1;
+        int first = scrollBar.value();
+        if (destRow < first) scrollBar.setValue(destRow);
+        else if (destRow >= first + visibleRows()) scrollBar.setValue(destRow - visibleRows() + 1);
         rebuildWidgets();
     }
 
@@ -938,12 +945,14 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (scrollBar.mouseClicked(mouseX, mouseY, button)) return true;
         if (bindBar != null && bindBar.mouseClicked(att, mouseX, mouseY, button)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        if (scrollBar.mouseDragged(mouseX, mouseY, button)) return true;
         if (bindBar != null && bindBar.mouseDragged(att, mouseX, mouseY)) return true;
         return super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
@@ -952,19 +961,15 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         // true = era un arrastre y ya está resuelto. false = era un clic simple, y entonces se
         // deja pasar a super para que la celda ejecute su acción normal.
+        if (scrollBar.mouseReleased(button)) return true;
         if (bindBar != null && bindBar.mouseReleased(att, mouseX, mouseY)) return true;
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (maxScroll() > 0 && scrollY != 0) {
-            // Un arrastre en curso se cancela: las filas se mueven bajo el cursor y el destino
-            // dejaría de ser el que el jugador estaba mirando.
-            if (bindBar != null) bindBar.cancelDrag();
-            scrollRow = Mth.clamp(scrollRow - (int) Math.signum(scrollY), 0, maxScroll());
-            return true;
-        }
+        // Un arrastre del BindBar en curso se cancela en el onChange de la barra.
+        if (scrollBar.mouseScrolled(scrollY, 1)) return true;
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
@@ -1025,7 +1030,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
         }
 
         Component hovered = drawRows(g, mouseX, mouseY);
-        drawScrollbar(g);
+        scrollBar.render(g, mouseX, mouseY);
 
         if (armedKi >= 0 || armedPhys != null) {
             // Centrado en el ancho ENTERO del contenido, sin esquivar el "+": los dos comparten
@@ -1199,8 +1204,9 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
         Component hovered = null;
         g.enableScissor(panelLeft + 4, listTop(), panelLeft + BG_W - 4, listTop() + viewHeight());
 
-        int last = Math.min(rows.size(), scrollRow + visibleRows());
-        for (int i = scrollRow; i < last; i++) {
+        int first = scrollBar.value();
+        int last = Math.min(rows.size(), first + visibleRows());
+        for (int i = first; i < last; i++) {
             int y = rowTop(i);
             Component tip = drawRow(g, i, rows.get(i), y + ROW_PAD);
 
@@ -1573,17 +1579,6 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
             return true;
         }
         return false;
-    }
-
-    private void drawScrollbar(GuiGraphics g) {
-        int max = maxScroll();
-        if (max <= 0) return;
-        int x = scrollbarX();
-        int top = listTop(), h = viewHeight();
-        g.fill(x, top, x + SCROLLBAR_W, top + h, ZenkaiPalette.BAR_BG);
-        int thumbH = Math.max(12, h * visibleRows() / rows.size());
-        int thumbY = top + (h - thumbH) * scrollRow / max;
-        g.fill(x, thumbY, x + SCROLLBAR_W, thumbY + thumbH, ZenkaiPalette.VALUE_ON_PANEL);
     }
 
     private static String fmt(double v) {

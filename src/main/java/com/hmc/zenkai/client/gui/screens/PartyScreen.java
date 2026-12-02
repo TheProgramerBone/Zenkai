@@ -1,6 +1,7 @@
 package com.hmc.zenkai.client.gui.screens;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.client.gui.NineSlice;
 import com.hmc.zenkai.client.gui.PanelText;
 import com.hmc.zenkai.client.gui.ScreenTitle;
@@ -70,8 +71,8 @@ import org.jetbrains.annotations.NotNull;
  * para que la party por defecto (4) siga cabiendo sin scroll — ver visibleRows().
  * SCROLL de la lista: existe porque el tamaño máximo de una party ya no es una constante de
  * 4 (ver PartyConfig más abajo), puede llegar a 32 y el panel nunca tuvo sitio para eso.
- * Mismo patrón que SkillsScreen (scrollRow + rueda del ratón + una barra de scroll DIBUJADA,
- * sin arrastre) — no hacía falta reinventarlo. El hint de "/zparty chat" solo se dibuja
+ * Usa la barra común ScrollBar (rueda, arrastre y clic en el canal; antes era una barra dibujada
+ * sin arrastre, copia de la de SkillsScreen). El hint de "/zparty chat" solo se dibuja
  * cuando NO hace falta scroll (maxScroll()==0): con la lista llena no hay hueco para él y de
  * cualquier caso el comando sigue funcionando sin el recordatorio visual.
  * PARTYCONFIG (ícono de engranaje, solo líder): abre un popup pequeño y oscuro FUERA del
@@ -154,7 +155,7 @@ public class PartyScreen extends ZenkaiMenuScreen {
      *  de instancia y no constante: BG_H puede encoger por debajo de CommonPanel.IDEAL en
      *  ventanas pequeñas (ver CommonPanel), así que no puede resolverse en tiempo de compilación. */
     private int listBottom() { return BG_H - MARGIN - ICON_CELL - 6; }
-    private static final int SCROLLBAR_W = 4;
+    private static final int SCROLLBAR_W = ScrollBar.W;
     /** Columna reservada SIEMPRE (haga falta scroll o no) para que el texto de la fila (PL,
      *  "actual/máximo" de la barra) no salte de sitio en cuanto una party cruza el umbral de
      *  necesitar scroll. */
@@ -174,10 +175,10 @@ public class PartyScreen extends ZenkaiMenuScreen {
      *  sin comparar campo a campo — cada paquete es un objeto nuevo (ver PartySyncPacket). */
     private PartySyncPacket lastSeenState;
 
-    /** Desplazamiento (en filas) de la lista de miembros. Se clampa en initContent() cada vez
-     *  que se reconstruyen los widgets, así que un kick/leave ajeno que encoge la lista no lo
-     *  deja apuntando a filas que ya no existen. */
-    private int scrollRow = 0;
+    /** Desplazamiento (en filas) de la lista de miembros, con la barra común. Se recorta en
+     *  initContent() y en cada render (syncScrollBar), así que un kick/leave ajeno que encoge la
+     *  lista no lo deja apuntando a filas que ya no existen. */
+    private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.PANEL);
 
     /** ¿Está abierto el popup de PartyConfig? Vive en la instancia, no en un campo estático:
      *  rebuildWidgets() (tick(), cualquier click) recrea el conjunto de widgets desde cero, así
@@ -230,7 +231,7 @@ public class PartyScreen extends ZenkaiMenuScreen {
             return;
         }
 
-        scrollRow = Mth.clamp(scrollRow, 0, maxScroll(state.members().size()));
+        syncScrollBar(state.members().size());
         boolean selfLeader = isSelfLeader(state);
         int rowRight = panelLeft + BG_W - MARGIN;
 
@@ -389,12 +390,12 @@ public class PartyScreen extends ZenkaiMenuScreen {
     /** Fila i-ésima de la lista, en coordenadas de pantalla, YA con el scroll aplicado. UNA
      *  sola fuente para initContent (nada la usa hoy, pero drawMemberRow y mouseClicked la
      *  comparten) — dos cálculos por separado son dos sitios que desincronizar en cuanto
-     *  cambie ROW_H, LIST_Y o scrollRow. */
-    private int rowY(int index) { return panelTop + LIST_Y + (index - scrollRow) * ROW_H; }
+     *  cambie ROW_H, LIST_Y o el scroll. */
+    private int rowY(int index) { return panelTop + LIST_Y + (index - scrollBar.value()) * ROW_H; }
 
     /** ¿La fila index cae dentro del hueco visible ahora mismo? */
     private boolean rowVisible(int index) {
-        int rel = index - scrollRow;
+        int rel = index - scrollBar.value();
         return rel >= 0 && rel < visibleRows();
     }
 
@@ -426,11 +427,8 @@ public class PartyScreen extends ZenkaiMenuScreen {
             return true;
         }
 
-        int max = maxScroll(state.members().size());
-        if (max > 0) {
-            scrollRow = Mth.clamp(scrollRow - (int) Math.signum(scrollY), 0, max);
-            return true;
-        }
+        syncScrollBar(state.members().size());
+        if (scrollBar.mouseScrolled(scrollY, 1)) return true;
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
@@ -493,7 +491,8 @@ public class PartyScreen extends ZenkaiMenuScreen {
         g.disableScissor();
         if (kickTooltip != null) com.hmc.zenkai.client.gui.TooltipText.render(g, this.font, kickTooltip, mouseX, mouseY);
 
-        drawListScrollbar(g, state.members().size());
+        syncScrollBar(state.members().size());
+        scrollBar.render(g, mouseX, mouseY);
 
         if (maxScroll(state.members().size()) == 0) {
             PanelText.centeredOnPanel(g, this.font,
@@ -504,18 +503,9 @@ public class PartyScreen extends ZenkaiMenuScreen {
         if (configOpen && selfLeader) drawMaxSizePopupContent(g, state);
     }
 
-    private void drawListScrollbar(GuiGraphics g, int total) {
-        int max = maxScroll(total);
-        if (max <= 0) return;
-
-        int x = panelLeft + BG_W - MARGIN - SCROLLBAR_W;
-        int top = panelTop + LIST_Y;
-        int h = visibleRows() * ROW_H;
-        g.fill(x, top, x + SCROLLBAR_W, top + h, ZenkaiPalette.BAR_BG);
-
-        int thumbH = Math.max(12, h * visibleRows() / total);
-        int thumbY = top + (h - thumbH) * scrollRow / max;
-        g.fill(x, thumbY, x + SCROLLBAR_W, thumbY + thumbH, ZenkaiPalette.VALUE_ON_PANEL);
+    private void syncScrollBar(int total) {
+        scrollBar.setBounds(panelLeft + BG_W - MARGIN - SCROLLBAR_W, panelTop + LIST_Y, visibleRows() * ROW_H);
+        scrollBar.setRange(total, visibleRows());
     }
 
     /** Hueco que se roba al texto de la fila para el diamante del panel de party. */
@@ -695,6 +685,7 @@ public class PartyScreen extends ZenkaiMenuScreen {
             setPendingFromMouse(mouseX);
             return true;
         }
+        if (scrollBar.mouseDragged(mouseX, mouseY, button)) return true;
         return super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 
@@ -704,6 +695,7 @@ public class PartyScreen extends ZenkaiMenuScreen {
             sliderDragging = false;
             return true;
         }
+        if (scrollBar.mouseReleased(button)) return true;
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
@@ -715,6 +707,8 @@ public class PartyScreen extends ZenkaiMenuScreen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        // Con el popup abierto la barra queda debajo de él: un clic ahí es "clic fuera".
+        if (!configOpen && scrollBar.mouseClicked(mouseX, mouseY, button)) return true;
         if (button != 0) return false;
 
         if (configOpen) {

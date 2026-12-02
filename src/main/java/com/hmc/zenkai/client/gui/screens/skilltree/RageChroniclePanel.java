@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client.gui.screens.skilltree;
 
+import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.client.gui.NineSlice;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
 import com.hmc.zenkai.feature.forms.FormDef;
@@ -32,10 +33,11 @@ final class RageChroniclePanel {
     private static final int SIDE = 6;               // margen del visor a la placa de la lista
     private static final int ROW_INSET = 4;          // de la placa a cada fila
     private static final int ICON = 16;              // icono de la forma: 32 texeles a 16 px, 1:1 con el árbol
-    private static final int SCROLLBAR_W = 3;
+    private static final int SCROLLBAR_W = ScrollBar.W;
     private static final int ROW_BG = 0xFF201C2E, ROW_BG_HOVER = 0xFF2A263C;
 
-    private int scroll;                              // px desplazados desde arriba
+    /** px desplazados desde arriba, con la barra común (estilo DARK: la placa de la lista es oscura). */
+    private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.DARK);
     private int listX1, listY1, listX2, listY2;      // rectángulo de CONTENIDO de la placa
 
     // ── Geometría ────────────────────────────────────────────────────────────
@@ -58,20 +60,35 @@ final class RageChroniclePanel {
         return out;
     }
 
-    private int maxScroll(int rows) { return Math.max(0, rows * ROW_H - (listY2 - listY1 - 2 * ROW_INSET) + ROW_INSET); }
-
-    void scrollBy(double notches) {
-        int rows = RageChronicleClientState.entries().size();
-        scroll = Math.max(0, Math.min(maxScroll(rows), scroll - (int) Math.round(notches * ROW_H / 2.0)));
+    /** Canal dentro de la placa, con el mismo margen que las filas (ROW_INSET) arriba, abajo y a la derecha. */
+    private void syncScrollBar(int rows) {
+        int viewH = listY2 - listY1 - 2 * ROW_INSET;
+        scrollBar.setBounds(listX2 - ROW_INSET - SCROLLBAR_W, listY1 + ROW_INSET, viewH);
+        scrollBar.setRange(rows * ROW_H + ROW_INSET, viewH);
     }
+
+    /** Media fila por muesca de rueda, como antes. */
+    void scrollBy(double notches) {
+        syncScrollBar(RageChronicleClientState.entries().size());
+        scrollBar.mouseScrolled(notches, ROW_H / 2);
+    }
+
+    boolean mouseClicked(double mx, double my, int button) {
+        syncScrollBar(RageChronicleClientState.entries().size());
+        return scrollBar.mouseClicked(mx, my, button);
+    }
+
+    boolean mouseDragged(double mx, double my, int button) { return scrollBar.mouseDragged(mx, my, button); }
+
+    boolean mouseReleased(int button) { return scrollBar.mouseReleased(button); }
 
     /** Solo SkillTreeShots: centro en pantalla de la fila {@code i} (0 = la más reciente) para simular el ratón encima. */
     int[] devRowCenter(int i) {
-        return new int[]{(listX1 + listX2) / 2 - 20, listY1 + ROW_INSET + i * ROW_H - scroll + 12};
+        return new int[]{(listX1 + listX2) / 2 - 20, listY1 + ROW_INSET + i * ROW_H - scrollBar.value() + 12};
     }
 
     /** Vuelve arriba (al abrir la vista). */
-    void resetScroll() { scroll = 0; }
+    void resetScroll() { scrollBar.setValue(0); }
 
     // ── Dibujo ───────────────────────────────────────────────────────────────
 
@@ -93,19 +110,20 @@ final class RageChroniclePanel {
             drawEmpty(g, font);
             return;
         }
-        scroll = Math.min(scroll, maxScroll(list.size()));
+        syncScrollBar(list.size());
 
         RageChronicle.Entry hovered = null;
         g.enableScissor(listX1, listY1, listX2, listY2);
-        int y = listY1 + ROW_INSET - scroll;
+        int y = listY1 + ROW_INSET - scrollBar.value();
         for (int i = 0; i < list.size(); i++, y += ROW_H) {
             if (y + ROW_H < listY1 || y > listY2) continue;
-            boolean over = inList(mx, my) && my >= y && my < y + ROW_H - 2;
+            boolean over = inList(mx, my) && !scrollBar.isOver(mx, my) && !scrollBar.dragging()
+                    && my >= y && my < y + ROW_H - 2;
             if (over) { hovered = list.get(i); }
             drawRow(g, font, list.get(i), y, over);
         }
-        drawScrollbar(g, list.size());
         g.disableScissor();
+        scrollBar.render(g, mx, my);
         if (hovered != null) drawTooltip(g, font, hovered, mx, my, screenW, screenH);
     }
 
@@ -153,17 +171,6 @@ final class RageChroniclePanel {
         }
         g.fill(x, y, x + ICON, y + ICON, 0xFF161224);
         g.fill(x + 2, y + 2, x + ICON - 2, y + ICON - 2, 0xFF6A6A72);
-    }
-
-    private void drawScrollbar(GuiGraphics g, int rows) {
-        int max = maxScroll(rows);
-        if (max <= 0) return;
-        int trackTop = listY1 + 6, trackH = listY2 - listY1 - 12;
-        int x = listX2 - 7;
-        g.fill(x, trackTop, x + SCROLLBAR_W, trackTop + trackH, 0xFF14121F);
-        int thumbH = Math.max(12, trackH * (listY2 - listY1) / (rows * ROW_H));
-        int thumbY = trackTop + (trackH - thumbH) * scroll / max;
-        g.fill(x, thumbY, x + SCROLLBAR_W, thumbY + thumbH, ZenkaiPalette.MUTED_ON_PANEL);
     }
 
     private void drawTooltip(GuiGraphics g, Font font, RageChronicle.Entry e, int mx, int my, int screenW, int screenH) {

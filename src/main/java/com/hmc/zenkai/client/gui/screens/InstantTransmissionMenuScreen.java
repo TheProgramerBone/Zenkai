@@ -2,6 +2,7 @@ package com.hmc.zenkai.client.gui.screens;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.InstantTransmissionClientState;
+import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.client.gui.PanelSizing;
 import com.hmc.zenkai.client.gui.PanelText;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
@@ -24,7 +25,6 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
@@ -68,7 +68,7 @@ import java.util.UUID;
  *    tuviera que ir después — ese placeholder se retiró al generalizar el sistema: ahora
  *    cualquier dimensión de un mod de terceros aparece como una fila GENÉRICA real, con ícono de
  *    reserva si no se reconoce, en vez de una fila fija "sin implementar todavía").
- * Scroll (los cuatro modos): MISMO patrón que MasterScreen (scroll/rowCount/maxScroll/onScreen +
+ * Scroll (los cuatro modos): MISMO patrón que MasterScreen (ScrollBar/rowCount/onScreen +
  * scissor + drawScrollbar) — con más de una dimensión modeada visitada, o una party grande, la
  * lista se desplaza en vez de salirse del marco del diálogo.
  */
@@ -95,7 +95,7 @@ public class InstantTransmissionMenuScreen extends Screen {
 
     /** Mismos valores que MasterScreen.SCROLLBAR_W/GAP — no hay razón para que la barra de
      *  scroll de este diálogo se vea distinta a la del resto del mod. */
-    private static final int SCROLLBAR_W = 4;
+    private static final int SCROLLBAR_W = ScrollBar.W;
     private static final int SCROLLBAR_GAP = 6;
 
     /** Tamaño de la cara del jugador en la fila de compañeros de party. Un icono DISTINTO al
@@ -238,10 +238,10 @@ public class InstantTransmissionMenuScreen extends Screen {
     private ResourceLocation selectedGenericDim;
     private List<GenericSubDestination> genericDestRows = List.of();
 
-    /** Fila superior visible de la lista ACTUAL (unidad: filas, no píxeles) — un solo campo
-     *  compartido por los tres modos, igual que MasterScreen.scroll; se resetea a 0 en cada
-     *  transición de modo (ver clickRealms/mouseClicked), nunca se arrastra de una lista a otra. */
-    private int scroll = 0;
+    /** Fila superior visible de la lista ACTUAL (unidad: filas, no píxeles) — una sola barra
+     *  compartida por los modos, igual que MasterScreen; se resetea a 0 en cada transición de
+     *  modo (ver clickRealms/mouseClicked), nunca se arrastra de una lista a otra. */
+    private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.DARK);
 
     private int left, top;
 
@@ -257,7 +257,7 @@ public class InstantTransmissionMenuScreen extends Screen {
         BG_H = h.size();
         left = w.pos();
         top = h.pos();
-        scroll = Mth.clamp(scroll, 0, maxScroll());
+        syncScrollBar();
     }
 
     // ── Geometría ────────────────────────────────────────────────────────────
@@ -274,10 +274,10 @@ public class InstantTransmissionMenuScreen extends Screen {
     private int rowsTop()      { return listTop() + (mode != Mode.REALMS ? BACK_ROW_H : 0); }
     private int listHeight()   { return BG_H - CONTENT_TOP - PADDING - (mode != Mode.REALMS ? BACK_ROW_H : 0); }
     private int visibleRows()  { return Math.max(1, listHeight() / ROW_H); }
-    private int rowTop(int i)  { return rowsTop() + (i - scroll) * ROW_H; }
+    private int rowTop(int i)  { return rowsTop() + (i - scrollBar.value()) * ROW_H; }
 
     private boolean onScreen(int i) {
-        int rel = i - scroll;
+        int rel = i - scrollBar.value();
         return rel >= 0 && rel < visibleRows();
     }
 
@@ -294,7 +294,6 @@ public class InstantTransmissionMenuScreen extends Screen {
         };
     }
 
-    private int maxScroll() { return Math.max(0, rowCount() - visibleRows()); }
 
     private boolean backHovered(int mouseX, int mouseY) {
         return mode != Mode.REALMS && mouseX >= contentLeft() - 2 && mouseX <= contentRight()
@@ -406,7 +405,7 @@ public class InstantTransmissionMenuScreen extends Screen {
             }
         }
         g.disableScissor();
-        drawScrollbar(g);
+        drawScrollbar(g, mouseX, mouseY);
 
         if (tooltip != null) {
             Component tip = tooltip.args() == null
@@ -541,7 +540,7 @@ public class InstantTransmissionMenuScreen extends Screen {
             }
         }
         g.disableScissor();
-        drawScrollbar(g);
+        drawScrollbar(g, mouseX, mouseY);
 
         if (hoveredTooltip != null) {
             g.renderTooltip(this.font, this.font.split(hoveredTooltip, TOOLTIP_W), mouseX, mouseY);
@@ -613,7 +612,7 @@ public class InstantTransmissionMenuScreen extends Screen {
             }
         }
         g.disableScissor();
-        drawScrollbar(g);
+        drawScrollbar(g, mouseX, mouseY);
 
         if (hoveredTooltip != null) {
             g.renderTooltip(this.font, this.font.split(hoveredTooltip, TOOLTIP_W), mouseX, mouseY);
@@ -677,7 +676,7 @@ public class InstantTransmissionMenuScreen extends Screen {
             }
         }
         g.disableScissor();
-        drawScrollbar(g);
+        drawScrollbar(g, mouseX, mouseY);
 
         if (hoveredTooltip != null) {
             g.renderTooltip(this.font, this.font.split(hoveredTooltip, TOOLTIP_W), mouseX, mouseY);
@@ -749,31 +748,29 @@ public class InstantTransmissionMenuScreen extends Screen {
         return LockState.AVAILABLE;
     }
 
-    /** Barra de scroll a la derecha de la lista; oculta si cabe sin desplazar. MISMO patrón que
-     *  MasterScreen.drawScrollbar (mismos colores oscuros: la pantalla entera es un diálogo
-     *  flotante sobre el mundo, nunca beige de panel). */
-    private void drawScrollbar(GuiGraphics g) {
-        int max = maxScroll();
-        if (max <= 0) return;
+    /** Ajusta la barra común al modo actual (cada modo tiene su número de filas y su techo). */
+    private void syncScrollBar() {
+        scrollBar.setBounds(scrollbarX(), rowsTop(), visibleRows() * ROW_H);
+        scrollBar.setRange(rowCount(), visibleRows());
+    }
 
-        int x = scrollbarX();
-        int trackTop = rowsTop(), trackH = visibleRows() * ROW_H;
-        g.fill(x, trackTop, x + SCROLLBAR_W, trackTop + trackH, ZenkaiPalette.BAR_BG_DARK);
-
-        int count = rowCount();
-        int thumbH = Math.max(12, trackH * visibleRows() / count);
-        int thumbY = trackTop + (trackH - thumbH) * scroll / max;
-        g.fill(x, thumbY, x + SCROLLBAR_W, thumbY + thumbH, ZenkaiPalette.TP_ON_DARK);
+    /** Barra de scroll a la derecha de la lista (estilo DARK, como MasterScreen: la pantalla
+     *  entera es un diálogo flotante sobre el mundo, nunca beige de panel). */
+    private void drawScrollbar(GuiGraphics g, int mx, int my) {
+        syncScrollBar();
+        scrollBar.render(g, mx, my);
     }
 
     // ── Entrada ──────────────────────────────────────────────────────────────
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        syncScrollBar();
+        if (scrollBar.mouseClicked(mouseX, mouseY, button)) return true;
         if (button == 0) {
             if (mode != Mode.REALMS && backHovered((int) mouseX, (int) mouseY)) {
                 mode = Mode.REALMS;
-                scroll = 0;
+                scrollBar.setValue(0);
                 return true;
             }
             boolean handled = switch (mode) {
@@ -789,12 +786,21 @@ public class InstantTransmissionMenuScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        int max = maxScroll();
-        if (max > 0) {
-            scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, max);
-            return true;
-        }
+        syncScrollBar();
+        if (scrollBar.mouseScrolled(scrollY, 1)) return true;
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (scrollBar.mouseDragged(mx, my, button)) return true;
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (scrollBar.mouseReleased(button)) return true;
+        return super.mouseReleased(mx, my, button);
     }
 
     private boolean clickRealms(double mouseX, double mouseY) {
@@ -811,7 +817,7 @@ public class InstantTransmissionMenuScreen extends Screen {
                     if (dests.isEmpty()) return true; // por si acaso; hoy ningún curado llega vacío
                     destRows = dests;
                     mode = Mode.DESTINATIONS;
-                    scroll = 0;
+                    scrollBar.setValue(0);
                 }
                 case GenericRow(ResourceLocation dim) -> {
                     if (!crossDimensionOk(dim)) return true; // bloqueada: absorbe el clic
@@ -820,7 +826,7 @@ public class InstantTransmissionMenuScreen extends Screen {
                         selectedGenericDim = dim;
                         genericDestRows = subs;
                         mode = Mode.GENERIC_DESTINATIONS;
-                        scroll = 0;
+                        scrollBar.setValue(0);
                     } else {
                         PacketDistributor.sendToServer(GenericDimensionTeleportPacket.lastEntry(dim.toString()));
                         onClose();
@@ -829,7 +835,7 @@ public class InstantTransmissionMenuScreen extends Screen {
                 case PartyRow ignored -> {
                     if (partyRowLock() != PartyRowLock.AVAILABLE) return true; // bloqueada: absorbe el clic
                     mode = Mode.PARTY_MEMBERS;
-                    scroll = 0;
+                    scrollBar.setValue(0);
                 }
             }
             return true;

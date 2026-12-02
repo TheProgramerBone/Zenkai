@@ -7,6 +7,7 @@ import com.hmc.zenkai.client.gui.buttons.AtlasIconButton;
 import com.hmc.zenkai.client.gui.buttons.TextOnlyButton;
 import com.hmc.zenkai.client.gui.widgets.ColorBoxButton;
 import com.hmc.zenkai.client.gui.widgets.ColorPickerWidget;
+import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.feature.Race;
 import com.hmc.zenkai.feature.race.layer.GeoLayerArmorItem;
 import com.hmc.zenkai.feature.race.layer.RaceLayerDiscovery;
@@ -40,9 +41,9 @@ import org.jetbrains.annotations.Nullable;
  * {@link RaceLayerDiscovery} no pone ningún tope al número de capas (es puramente
  * convención de archivo, `_layer_0.png`, `_layer_1.png`... hasta el primer hueco) — la zona de
  * filas está dimensionada para que las 6 filas de Arcosiano quepan HOY sin scroll, pero lleva
- * además una scrollbar de seguridad estilo MasterScreen (aparece solo si maxScroll() > 0) por si
- * una raza futura trae más capas. Human/Saiyan/Majin (0 filas de capa) hace que maxScroll()
- * sea 0 y la scrollbar simplemente no se dibuje, sin caso especial en el código de scroll.
+ * además una scrollbar de seguridad estilo MasterScreen (aparece solo si hay algo que desplazar) por si
+ * una raza futura trae más capas. Human/Saiyan/Majin (0 filas de capa) deja la barra
+ * inactiva y simplemente no se dibuja, sin caso especial en el código de scroll.
  *
  * PREVIEW Y DIVISOR DINÁMICOS: un primer intento reservaba un hueco fijo y pequeño para el
  * preview (pensado para el peor caso, Arcosiano) — pero cualquier raza con menos contenido
@@ -88,7 +89,7 @@ public class BodyColorsScreen extends Screen {
     private static final int PRESET_BOX_W = 12;
     private static final int PRESET_BOX_H = 10;
 
-    private static final int SCROLLBAR_W   = 4;
+    private static final int SCROLLBAR_W   = ScrollBar.W;
     private static final int SCROLLBAR_GAP = 6;
 
     // ── Franja de color, ancho completo (Namek/Arcosian: una fila por capa) ────
@@ -218,7 +219,14 @@ public class BodyColorsScreen extends Screen {
     private final java.util.List<RaceLayerDiscovery.Layer> tintLayers = new java.util.ArrayList<>();
     private final java.util.Map<Integer, Integer> layerArgb = new java.util.HashMap<>();
     private int activeLayerIndex = -1;
-    private int scroll = 0;
+    /** Scroll por filas (barra común): mover la barra rehace los widgets de las filas visibles.
+     *  rebuildWidgets() -> init() hace clearWidgets(), que se llevaría el ColorPickerWidget por
+     *  delante sin avisar (el campo picker quedaría apuntando a un widget ya no registrado):
+     *  cerrarlo primero, mismo cuidado que AppearanceScreen.switchMode() ya tenía. */
+    private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.PANEL).onChange(v -> {
+        closePicker();
+        this.rebuildWidgets();
+    });
 
     private boolean skinPickerActive = false;
     @Nullable private ColorPickerWidget picker = null;
@@ -395,10 +403,9 @@ public class BodyColorsScreen extends Screen {
     // ── Namek/Arcosian: una fila por capa, ancho completo, con scrollbar de seguridad ──
 
     private int visibleRows() { return Math.max(1, (ROWS_BOTTOM_MAX - ROWS_TOP) / ROW_H); }
-    private int maxScroll()   { return Math.max(0, tintLayers.size() - visibleRows()); }
-    private int rowTop(int i) { return rowsTop() + (i - scroll) * ROW_H; }
+    private int rowTop(int i) { return rowsTop() + (i - scrollBar.value()) * ROW_H; }
     private boolean onScreen(int i) {
-        int rel = i - scroll;
+        int rel = i - scrollBar.value();
         return rel >= 0 && rel < visibleRows();
     }
 
@@ -430,7 +437,8 @@ public class BodyColorsScreen extends Screen {
             tintLayers.add(L);
         }
 
-        scroll = Mth.clamp(scroll, 0, maxScroll());
+        scrollBar.setBounds(scrollbarX(), rowsTop(), visibleRows() * ROW_H);
+        scrollBar.setRange(tintLayers.size(), visibleRows());
 
         for (int i = 0; i < tintLayers.size(); i++) {
             if (!onScreen(i)) continue;
@@ -492,7 +500,7 @@ public class BodyColorsScreen extends Screen {
         addRenderableWidget(picker);
     }
 
-    private void renderLayerRows(GuiGraphics g) {
+    private void renderLayerRows(GuiGraphics g, int mx, int my) {
         if (tintLayers.isEmpty()) return;
 
         g.enableScissor(panelLeft, rowsTop(), panelLeft + BG_W, rowsTop() + visibleRows() * ROW_H);
@@ -503,21 +511,7 @@ public class BodyColorsScreen extends Screen {
             PanelText.onPanel(g, this.font, L.labelComponent(), listLeft(), y + (ROW_H - 8) / 2, COLOR_SWATCH);
         }
         g.disableScissor();
-        drawScrollbar(g);
-    }
-
-    private void drawScrollbar(GuiGraphics g) {
-        int max = maxScroll();
-        if (max <= 0) return;
-
-        int x = scrollbarX();
-        int trackTop = rowsTop(), trackH = visibleRows() * ROW_H;
-        g.fill(x, trackTop, x + SCROLLBAR_W, trackTop + trackH, ZenkaiPalette.BAR_BG);
-
-        int count = tintLayers.size();
-        int thumbH = Math.max(12, trackH * visibleRows() / count);
-        int thumbY = trackTop + (trackH - thumbH) * scroll / max;
-        g.fill(x, thumbY, x + SCROLLBAR_W, thumbY + thumbH, ZenkaiPalette.VALUE_ON_PANEL);
+        scrollBar.render(g, mx, my);
     }
 
     @Override
@@ -527,17 +521,20 @@ public class BodyColorsScreen extends Screen {
             zoomMult = Mth.clamp(zoomMult + (dy > 0 ? ZOOM_STEP : -ZOOM_STEP), ZOOM_MIN, ZOOM_MAX);
             return true;
         }
-        if (maxScroll() > 0) {
-            // rebuildWidgets() -> init() hace clearWidgets(), que se llevaría el
-            // ColorPickerWidget por delante sin avisar (el campo picker quedaría apuntando a
-            // un widget ya no registrado) — cerrarlo primero, mismo cuidado que
-            // AppearanceScreen.switchMode() ya tenía para el mismo problema.
-            closePicker();
-            scroll = Mth.clamp(scroll - (int) Math.signum(dy), 0, maxScroll());
-            this.rebuildWidgets();
-            return true;
-        }
+        if (tab == Tab.COLORS && scrollBar.mouseScrolled(dy, 1)) return true;
         return super.mouseScrolled(mouseX, mouseY, dx, dy);
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (scrollBar.mouseDragged(mx, my, button)) return true;
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (scrollBar.mouseReleased(button)) return true;
+        return super.mouseReleased(mx, my, button);
     }
 
     // ── Human/Saiyan/Majin: rejilla de tonos, centrada en el área de filas ──
@@ -734,7 +731,7 @@ public class BodyColorsScreen extends Screen {
 
         ScreenTitle.drawAbovePanel(g, mc.font, this.title, pl + BG_W / 2, pt);
 
-        if (tab == Tab.COLORS)    renderLayerRows(g);
+        if (tab == Tab.COLORS)    renderLayerRows(g, mouseX, mouseY);
         else if (tab == Tab.SKIN) renderSkinToneLabel(g);
 
         // Divisor y preview DINÁMICOS: contentBottom es dónde termina el contenido real de
@@ -799,6 +796,7 @@ public class BodyColorsScreen extends Screen {
                     && my >= picker.getY() && my < picker.getY() + ColorPickerWidget.TOTAL_H;
             if (!inside) closePicker();
         }
+        if (tab == Tab.COLORS && scrollBar.mouseClicked(mx, my, button)) return true;
         return super.mouseClicked(mx, my, button);
     }
 

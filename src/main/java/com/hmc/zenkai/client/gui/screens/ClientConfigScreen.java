@@ -8,6 +8,7 @@ import com.hmc.zenkai.client.gui.buttons.PanelButton;
 import com.hmc.zenkai.client.gui.buttons.TextOnlyButton;
 import com.hmc.zenkai.client.gui.buttons.ToggleButton;
 import com.hmc.zenkai.client.gui.widgets.ColorPickerWidget;
+import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.config.ClientConfig;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -40,14 +41,28 @@ import java.util.Locale;
  * texture…"). El texto entero aparece al pasar el ratón por la fila, reutilizando la MISMA
  * clave: una segunda clave para la versión larga se desincronizaría de la corta al primer
  * retoque, y además obligaría a traducir dos veces lo mismo.
+ * ═══ LISTA POR PÍXELES (2026-12-02) ═══
+ * Antes la lista saltaba de fila en fila con filas de 30 px, y como el alto no era múltiplo de
+ * la fila quedaba un hueco de casi dos filas antes de Save; además la barra de scroll caía encima
+ * del marco naranja. Ahora la lista llega hasta Save y se desplaza por píxeles con ScrollBar: los
+ * widgets de cada fila se crean una vez, se recolocan al moverse (layoutRows) y se dibujan a mano
+ * dentro de un scissor, así que la última fila asoma cortada en vez de dejar hueco. Un clic fuera
+ * de la ventana de la lista nunca llega a un widget de fila (ver mouseClicked).
  */
 public class ClientConfigScreen extends ZenkaiMenuScreen {
 
-    /** 20 y no 16: deja hueco para la barra de scroll sin que pise los controles. */
     private static final int MARGIN = 15; // = StatsScreen/PartyScreen (era 20: el contenido quedaba más metido que en las demás pestañas)
-    private static final int ROW_H = 30;
+    /** 24 y no 30: título (y+3) y descripción (y+13) caben con 3 px de aire; a 30 sobraba media fila. */
+    private static final int ROW_H = 24;
+    /** Cabecera de carpeta: su texto y la regla de debajo. */
+    private static final int GROUP_H = 16;
+    /** Franja del buscador encima de la lista. */
+    private static final int SEARCH_H = 20;
     private static final int SAVE_W = 84, SAVE_H = 20;
-    private static final int SCROLLBAR_W = 4;
+    /** Hueco entre la lista y Save. */
+    private static final int FOOT_GAP = 4;
+    /** Separación entre la columna de texto y el control de la fila. */
+    private static final int TEXT_GAP = 6;
     /** Ancho reservado al control de la derecha. Era 64 y el valor de un ciclador tenía 32 px:
      *  "Modern"/"Numbers" salían como "Mode…"/"Numb…" (visto en juego, 2026-10-09). A 88 caben
      *  enteros; el título pierde ese ancho, pero su texto completo ya está en el tooltip. */
@@ -73,8 +88,17 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
     private record RowArea(int index, int y) {}
     private final List<RowArea> rowAreas = new ArrayList<>();
 
-    private int scroll = 0;
+    /** Widget de una fila y su Y sin desplazar: layoutRows() lo recoloca restando el scroll. */
+    private record RowWidget(AbstractWidget widget, int baseY) {}
+    private final List<RowWidget> rowWidgets = new ArrayList<>();
+    /** Y (relativa al principio de la lista) de cada elemento de view, y el alto total. */
+    private int[] tops = new int[0];
+    private int contentHeight;
+
+    /** Sobrevive a rehacer los widgets: el scroll en píxeles es su value(). */
+    private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.PANEL).onChange(v -> layoutRows());
     private PanelButton saveButton;
+    @Nullable private net.minecraft.client.gui.components.Tooltip unsavedTip;
 
     // ── Buscador y carpetas ──────────────────────────────────────────────────
     // Había ya demasiadas opciones en una sola lista. Arriba van un buscador (título y descripción
@@ -83,7 +107,6 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
     // (ClientConfig.categoryOf), así que una opción nueva cae sola en su carpeta.
     /** Valor de la vista: la fila de acción (colocar el HUD). Las cabeceras de carpeta valen -(2 + índice). */
     private static final int ACTION = -1;
-    private static final int HEADER_H = 24;
     /** Carpetas en el orden en que se muestran. "other" recoge lo que no encaje en ninguna. */
     private static final List<String> GROUPS = List.of("combat", "transformation", "ki", "aura", "fx",
             "flight_fx", "face", "hud", "lock_on", "sense", "skill_tree", "meditation", "other");
@@ -118,45 +141,88 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
     // ── Geometría ────────────────────────────────────────────────────────────
 
     private int headerTop() { return panelTop + CONTENT_TOP; }
-    private int listTop()    { return headerTop() + HEADER_H; }
-    /** -14 y no -24: el aviso de "sin guardar" va a footY-12 y solo necesita su línea. Con -24
-     *  quedaba un hueco de casi dos filas antes de Save (2026-10-09) y cabía una fila menos. */
-    private int listHeight() { return BG_H - CONTENT_TOP - HEADER_H - MARGIN - SAVE_H - 14; }
-    private int visibleRows(){ return Math.max(1, listHeight() / ROW_H); }
+    private int listTop()    { return headerTop() + SEARCH_H; }
+    private int footY()      { return panelTop + BG_H - MARGIN - SAVE_H; }
+    private int listBottom() { return footY() - FOOT_GAP; }
+    private int listHeight() { return listBottom() - listTop(); }
+    /** Barra DENTRO del beige (12..243 en el PNG de 256): 3 px de beige a su derecha, igual que el
+     *  texto a la izquierda (MARGIN 15). Antes iba a BG_W - 10 y pisaba el marco naranja. */
+    private int scrollX()    { return panelLeft + BG_W - 21; }
+    private int rowRight()   { return scrollX() - 3; }
+    private int bandLeft()   { return panelLeft + 13; }
+    private int bandRight()  { return scrollX() - 2; }
+    /** Ancho del control de la fila: el interruptor es más estrecho que un ciclador, y esas filas
+     *  aprovechan la diferencia para la descripción. */
+    private int controlWidth(int item) {
+        if (item >= 0 && ClientConfig.entries().get(item) instanceof ClientConfig.BoolEntry) return ToggleButton.W;
+        return CONTROL_W;
+    }
+    private int textWidth(int item) { return rowRight() - controlWidth(item) - TEXT_GAP - (panelLeft + MARGIN); }
     /** Filas de la pantalla = opciones + UNA fila de acción al final (colocar el HUD).
      *  La fila de acción NO está en ClientConfig.entries(): ese modelo es de valores con buffer
      *  y guardado, y una acción no tiene ninguna de las dos cosas. La lista visual es cosa de
      *  la pantalla; el modelo de configuración se queda limpio. */
     private int rowCount()   { return view.size(); }
-    private int maxScroll()  { return Math.max(0, rowCount() - visibleRows()); }
-    private int rowRight()   { return panelLeft + BG_W - MARGIN; }
-    private int textRight()  { return rowRight() - CONTROL_W - 8; }
-    private int textWidth()  { return textRight() - (panelLeft + MARGIN); }
+    private static int itemHeight(int item) { return item <= -2 ? GROUP_H : ROW_H; }
+
+    private void computeTops() {
+        tops = new int[view.size()];
+        int y = 0;
+        for (int k = 0; k < view.size(); k++) {
+            tops[k] = y;
+            y += itemHeight(view.get(k));
+        }
+        contentHeight = y;
+    }
 
     // ── Construcción ─────────────────────────────────────────────────────────
 
     @Override
     protected void initContent() {
         var entries = ClientConfig.entries();
-        scroll = Mth.clamp(scroll, 0, maxScroll());
+        computeTops();
+        scrollBar.setBounds(scrollX(), listTop(), listHeight());
+        scrollBar.setRange(contentHeight, listHeight());
 
         addSearchHeader();
 
-        int shown = Math.min(visibleRows(), rowCount() - scroll);
-        for (int i = 0; i < shown; i++) {
-            final int item = view.get(scroll + i);
-            int rowY = listTop() + i * ROW_H;
-            if (item == ACTION) addActionRow(rowY);
-            else if (item >= 0) addControlFor(entries.get(item), item, rowY);
-        }
-
-        if (pickerIndex >= 0) openPicker(pickerIndex);
-
-        int footY = panelTop + BG_H - MARGIN - SAVE_H;
+        // Save y créditos ANTES que las filas: los hijos se recorren en orden al hacer clic, así
+        // que con una fila asomando bajo la lista manda el botón.
+        int footY = footY();
         saveButton = PanelButton.primary(panelLeft + (BG_W - SAVE_W) / 2, footY,
                 Component.translatable("screen.zenkai.gui.save"), this::save);
         addRenderableWidget(saveButton);
         addCreditsButton(footY);
+
+        rowWidgets.clear();
+        for (int k = 0; k < rowCount(); k++) {
+            final int item = view.get(k);
+            int rowY = listTop() + tops[k];
+            if (item == ACTION) addActionRow(rowY);
+            else if (item >= 0) addControlFor(entries.get(item), item, rowY);
+        }
+        layoutRows();
+
+        if (pickerIndex >= 0) openPicker(pickerIndex);
+    }
+
+    /** Registra un widget de fila: recibe eventos (addWidget) pero NO va a renderables, porque se
+     *  dibuja a mano dentro del scissor de la lista. */
+    private <T extends AbstractWidget> void addRow(T widget) {
+        addWidget(widget);
+        rowWidgets.add(new RowWidget(widget, widget.getY()));
+    }
+
+    /** Recoloca los widgets de fila según el scroll; los que quedan fuera de la ventana se ocultan
+     *  (un widget invisible no recibe clics ni hover). */
+    private void layoutRows() {
+        int off = scrollBar.value();
+        int top = listTop(), bottom = listBottom();
+        for (RowWidget r : rowWidgets) {
+            int y = r.baseY() - off;
+            r.widget().setY(y);
+            r.widget().visible = y + r.widget().getHeight() > top && y < bottom;
+        }
     }
 
     // ── Carpetas y búsqueda ──────────────────────────────────────────────────
@@ -215,14 +281,14 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
             if (groupFilter.isEmpty()) view.add(-(2 + g));
             view.addAll(rows);
         }
-        scroll = 0;
+        scrollBar.setValue(0);
     }
 
     /** Buscador a la izquierda y selector de carpeta [<] nombre [>] en la columna de controles. */
     private void addSearchHeader() {
-        int y = headerTop() + (HEADER_H - 14) / 2;
+        int y = headerTop() + (SEARCH_H - 14) / 2;
         int x = rowRight() - CONTROL_W;
-        int boxW = textRight() - (panelLeft + MARGIN) + 4;
+        int boxW = rowRight() - CONTROL_W - TEXT_GAP - (panelLeft + MARGIN);
         if (search == null) {
             search = new EditBox(this.font, panelLeft + MARGIN, y, boxW, 14,
                     Component.translatable("screen.zenkai.client_config.search"));
@@ -306,7 +372,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
                 Component.translatable("screen.zenkai.client_config.hud_layout.open"),
                 () -> mc.setScreen(new HudPlacementScreen(this)));
         actionBtn.setWidth(CONTROL_W);
-        addRenderableWidget(actionBtn);
+        addRow(actionBtn);
     }
 
     /** Crea el control de una fila según su tipo. */
@@ -316,7 +382,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
                 int y = rowY + (ROW_H - ToggleButton.H) / 2;
                 // El interruptor se alinea a la DERECHA del hueco de control, no lo llena: es
                 // más estrecho que un ciclador y estirarlo lo haría parecer otra cosa.
-                addRenderableWidget(new ToggleButton(rowRight() - ToggleButton.W, y,
+                addRow(new ToggleButton(rowRight() - ToggleButton.W, y,
                         () -> (Boolean) staged.get(index),
                         v -> staged.set(index, v)));
             }
@@ -329,7 +395,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
     /** Fila de color: "#RRGGBB" + muestra; clic en cualquiera de los dos abre el selector. */
     private void addColorSwatch(int index, int rowY) {
         int y = rowY + (ROW_H - SWATCH_H) / 2;
-        addRenderableWidget(new ColorSwatch(rowRight() - CONTROL_W, y, CONTROL_W, SWATCH_H,
+        addRow(new ColorSwatch(rowRight() - CONTROL_W, y, CONTROL_W, SWATCH_H,
                 () -> (Integer) staged.get(index), () -> openPicker(index)));
     }
 
@@ -402,10 +468,10 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         int x = rowRight() - CONTROL_W;
         int labelW = CONTROL_W - (ARROW_W + ARROW_GAP) * 2;
 
-        addRenderableWidget(new ArrowIconButton(x, y + 1, ArrowIconButton.Dir.LEFT,
+        addRow(new ArrowIconButton(x, y + 1, ArrowIconButton.Dir.LEFT,
                 () -> cycleStaged(entry, index, -1)));
 
-        addRenderableWidget(new TextOnlyButton(x + ARROW_W + ARROW_GAP, y, labelW, 14,
+        addRow(new TextOnlyButton(x + ARROW_W + ARROW_GAP, y, labelW, 14,
                 Component.empty(), () -> cycleStaged(entry, index, 1)) {
             @Override
             public @NotNull Component getMessage() {
@@ -414,7 +480,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
             }
         }.onPanel());
 
-        addRenderableWidget(new ArrowIconButton(rowRight() - ARROW_W, y + 1,
+        addRow(new ArrowIconButton(rowRight() - ARROW_W, y + 1,
                 ArrowIconButton.Dir.RIGHT, () -> cycleStaged(entry, index, 1)));
     }
 
@@ -424,10 +490,10 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         int x = rowRight() - CONTROL_W;
         int labelW = CONTROL_W - (ARROW_W + ARROW_GAP) * 2;
 
-        addRenderableWidget(new ArrowIconButton(x, y + 1, ArrowIconButton.Dir.LEFT,
+        addRow(new ArrowIconButton(x, y + 1, ArrowIconButton.Dir.LEFT,
                 () -> stepStaged(entry, index, -entry.step())));
 
-        addRenderableWidget(new TextOnlyButton(x + ARROW_W + ARROW_GAP, y, labelW, 14,
+        addRow(new TextOnlyButton(x + ARROW_W + ARROW_GAP, y, labelW, 14,
                 Component.empty(), () -> {}) {
             @Override
             public @NotNull Component getMessage() {
@@ -436,7 +502,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         }.textColors(ZenkaiPalette.LABEL_ON_PANEL, ZenkaiPalette.LABEL_ON_PANEL,
                 ZenkaiPalette.MUTED_ON_PANEL).noShadow());
 
-        addRenderableWidget(new ArrowIconButton(rowRight() - ARROW_W, y + 1,
+        addRow(new ArrowIconButton(rowRight() - ARROW_W, y + 1,
                 ArrowIconButton.Dir.RIGHT, () -> stepStaged(entry, index, entry.step())));
     }
 
@@ -491,16 +557,34 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
                     && my >= picker.getY() && my < picker.getY() + ColorPickerWidget.TOTAL_H;
             if (!inside) closePicker();
         }
-        return super.mouseClicked(mx, my, button);
+        if (scrollBar.mouseClicked(mx, my, button)) return true;
+        // Una fila que asoma cortada sigue teniendo su rect entero: fuera de la ventana de la
+        // lista se ocultan un instante para que el clic no la alcance por la parte recortada.
+        boolean inList = my >= listTop() && my < listBottom();
+        if (!inList) for (RowWidget r : rowWidgets) r.widget().visible = false;
+        try {
+            return super.mouseClicked(mx, my, button);
+        } finally {
+            if (!inList) layoutRows();
+        }
     }
 
     @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (scrollBar.mouseDragged(mx, my, button)) return true;
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (scrollBar.mouseReleased(button)) return true;
+        return super.mouseReleased(mx, my, button);
+    }
+
+    /** Una fila por muesca, como antes; pero ahora el resto de la lista se ve moverse. */
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (maxScroll() > 0 && scrollY != 0) {
-            scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, maxScroll());
-            rebuild();
-            return true;
-        }
+        if (scrollBar.mouseScrolled(scrollY, ROW_H)) return true;
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
@@ -536,13 +620,22 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
             pendingRebuild = false;
             rebuild();
         }
-        if (saveButton != null) saveButton.active = isDirty();
+        boolean dirty = isDirty();
+        if (saveButton != null) {
+            saveButton.active = dirty;
+            // El aviso de "sin guardar" tenía su propia línea roja sobre Save (14 px de lista).
+            // Save solo se activa con cambios, así que el aviso pasa a su tooltip.
+            if (dirty && unsavedTip == null) {
+                unsavedTip = net.minecraft.client.gui.components.Tooltip.create(
+                        Component.translatable("screen.zenkai.client_config.unsaved"));
+            }
+            saveButton.setTooltip(dirty ? unsavedTip : null);
+        }
 
         super.render(g, mx, my, pt);
         ScreenTitle.drawAbovePanel(g, this.font, this.title, panelLeft + BG_W / 2, panelTop);
 
         var entries = ClientConfig.entries();
-        int shown = Math.min(visibleRows(), rowCount() - scroll);
         rowAreas.clear();
 
         if (view.isEmpty()) {
@@ -551,25 +644,32 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
                     panelLeft + BG_W / 2, listTop() + 12, ZenkaiPalette.MUTED_ON_PANEL);
         }
 
-        for (int i = 0; i < shown; i++) {
-            int index = view.get(scroll + i);
-            int rowY = listTop() + i * ROW_H;
+        int top = listTop(), bottom = listBottom(), off = scrollBar.value();
+        boolean mouseInList = my >= top && my < bottom;
+        g.enableScissor(bandLeft(), top, bandRight(), bottom);
+        int band = 0;
+        for (int k = 0; k < rowCount(); k++) {
+            int index = view.get(k);
+            int rowY = top + tops[k] - off;
+            if (index <= -2) band = 0; // cada carpeta empieza su alternancia
+            if (rowY + itemHeight(index) <= top || rowY >= bottom) {
+                if (index > -2) band++;
+                continue;
+            }
 
             if (index <= -2) { // cabecera de carpeta
                 Component name = Component.translatable(groupKey(GROUPS.get(-2 - index)));
-                g.fill(panelLeft + MARGIN - 4, rowY + ROW_H - 6, panelLeft + BG_W - MARGIN + 4,
-                        rowY + ROW_H - 5, ZenkaiPalette.BAR_BG);
-                PanelText.onPanel(g, this.font, name, panelLeft + MARGIN, rowY + ROW_H - 17,
+                PanelText.onPanel(g, this.font, name, panelLeft + MARGIN, rowY + 4,
                         ZenkaiPalette.VALUE_ON_PANEL);
+                g.fill(bandLeft(), rowY + GROUP_H - 2, bandRight(), rowY + GROUP_H - 1, ZenkaiPalette.BAR_BG);
                 continue;
             }
             rowAreas.add(new RowArea(index, rowY));
 
-            // Banda alterna: con filas de 30 px y sin fondo, el ojo pierde qué control
-            // pertenece a qué texto en cuanto hay más de tres opciones.
-            if (((scroll + i) & 1) == 0) {
-                g.fill(panelLeft + MARGIN - 4, rowY, panelLeft + BG_W - MARGIN + 4,
-                        rowY + ROW_H - 2, ZenkaiPalette.ROW_BAND);
+            // Banda alterna: sin fondo, el ojo pierde qué control pertenece a qué texto en
+            // cuanto hay más de tres opciones.
+            if ((band++ & 1) == 0) {
+                g.fill(bandLeft(), rowY, bandRight(), rowY + ROW_H - 1, ZenkaiPalette.ROW_BAND);
             }
 
             String titleKey;
@@ -584,26 +684,27 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
             }
 
             // Título recortado si sobrepasa el ancho disponible antes de los controles
-            Component titleComp = PanelText.fit(this.font, Component.translatable(titleKey), textWidth());
+            int tw = textWidth(index);
+            Component titleComp = PanelText.fit(this.font, Component.translatable(titleKey), tw);
             PanelText.onPanel(g, this.font, titleComp,
-                    panelLeft + MARGIN, rowY + 5, ZenkaiPalette.LABEL_ON_PANEL);
+                    panelLeft + MARGIN, rowY + 3, ZenkaiPalette.LABEL_ON_PANEL);
 
             // Descripción: una línea recortada. La completa va en el tooltip de la fila.
             if (hasTranslation(descKey)) {
                 Component desc = Component.translatable(descKey);
-                PanelText.onPanel(g, this.font, PanelText.fit(this.font, desc, textWidth()),
-                        panelLeft + MARGIN, rowY + 16, ZenkaiPalette.MUTED_ON_PANEL);
+                PanelText.onPanel(g, this.font, PanelText.fit(this.font, desc, tw),
+                        panelLeft + MARGIN, rowY + 13, ZenkaiPalette.MUTED_ON_PANEL);
             }
         }
-
-        drawScrollbar(g);
-
-        if (isDirty()) {
-            PanelText.centeredOnPanel(g, this.font,
-                    Component.translatable("screen.zenkai.client_config.unsaved"),
-                    panelLeft + BG_W / 2, panelTop + BG_H - MARGIN - SAVE_H - 12,
-                    ZenkaiPalette.DENIED_ON_PANEL);
+        // Widgets de fila, recortados a la misma ventana. Con el ratón fuera de la lista se les
+        // pasa una posición imposible: si no, una fila cortada se resaltaría por su parte oculta.
+        int wmx = mouseInList ? mx : -1, wmy = mouseInList ? my : -1;
+        for (RowWidget r : rowWidgets) {
+            if (r.widget().visible) r.widget().render(g, wmx, wmy, pt);
         }
+        g.disableScissor();
+
+        scrollBar.render(g, mx, my);
 
         // Fuera del panel: aquí el fondo es el mundo, así que este SÍ lleva sombra.
         if (!ModList.get().isLoaded("configured")) {
@@ -612,7 +713,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
                     this.width / 2, panelTop + BG_H + 26, ZenkaiPalette.TEXT_OFF);
         }
 
-        renderRowTooltip(g, mx, my);
+        if (mouseInList && !scrollBar.dragging()) renderRowTooltip(g, mx, my);
     }
 
     /**
@@ -626,11 +727,12 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
             renderValueTooltip(g, mx, my);
             return;
         }
-        if (mx < panelLeft + MARGIN || mx > textRight()) return;
+        if (mx < panelLeft + MARGIN) return;
 
         var entries = ClientConfig.entries();
         for (RowArea area : rowAreas) {
-            if (my < area.y() || my >= area.y() + ROW_H - 2) continue;
+            if (my < area.y() || my >= area.y() + ROW_H - 1) continue;
+            if (mx > panelLeft + MARGIN + textWidth(area.index())) return;
 
             String titleKey;
             String descKey;
@@ -665,7 +767,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         var entries = ClientConfig.entries();
         int labelW = CONTROL_W - (ARROW_W + ARROW_GAP) * 2;
         for (RowArea area : rowAreas) {
-            if (my < area.y() || my >= area.y() + ROW_H - 2) continue;
+            if (my < area.y() || my >= area.y() + ROW_H - 1) continue;
             if (area.index() == ACTION) return;
             if (!(entries.get(area.index()) instanceof ClientConfig.EnumEntry<?>)) return;
             Component full = Component.translatable(enumNameKey((Enum<?>) staged.get(area.index())));
@@ -676,17 +778,6 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
 
     private boolean hasTranslation(String key) {
         return net.minecraft.client.resources.language.I18n.exists(key);
-    }
-
-    private void drawScrollbar(GuiGraphics g) {
-        int max = maxScroll();
-        if (max <= 0) return;
-        int x = panelLeft + BG_W - 10;
-        int top = listTop(), h = visibleRows() * ROW_H;
-        g.fill(x, top, x + SCROLLBAR_W, top + h, ZenkaiPalette.BAR_BG);
-        int thumbH = Math.max(12, h * visibleRows() / rowCount());
-        int thumbY = top + (h - thumbH) * scroll / max;
-        g.fill(x, thumbY, x + SCROLLBAR_W, thumbY + thumbH, ZenkaiPalette.VALUE_ON_PANEL);
     }
 
     @Override

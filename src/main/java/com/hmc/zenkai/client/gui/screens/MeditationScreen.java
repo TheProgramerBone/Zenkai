@@ -1,6 +1,7 @@
 package com.hmc.zenkai.client.gui.screens;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.client.gui.CommonPanel;
 import com.hmc.zenkai.client.gui.NineSlice;
 import com.hmc.zenkai.client.gui.widgets.TrainingWidgets;
@@ -70,7 +71,7 @@ import java.util.Random;
  *    duración fijas, ver renderOverview()), TP potencial + récord, y Back/Start — este es el
  *    ÚNICO sitio con Start, y el ÚNICO que pide TrainingInfoPacket (ver requestInfo()).
  *  - SONG_LIST (antes "SONG_SELECT") es SOLO la lista, con scroll (ver visibleRows()/
- *    maxScroll()) para que quepan tantos discos como se añadan sin reventar el layout — pulsar
+ *    ScrollBar) para que quepan tantos discos como se añadan sin reventar el layout — pulsar
  *    una fila selecciona Y VUELVE a OVERVIEW en el mismo clic (selectRow()), no hace falta un
  *    segundo botón de confirmar. Back aquí vuelve a OVERVIEW sin tocar la selección.
  * PLAYING es el minijuego a pantalla completa, con un único botón "Finish" (esquina superior
@@ -199,7 +200,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     /** SONG_LIST: canalón de scroll reservado SIEMPRE a la derecha de cada fila (con scroll o
      *  sin él, mismo criterio que TechniquesScreen.CONTENT_INSET/rightEdge() — así una fila no
      *  cambia de ancho el día que haya más discos de los que caben sin scroll). */
-    private static final int SCROLLBAR_W = 4;
+    private static final int SCROLLBAR_W = ScrollBar.W;
     private static final int SCROLLBAR_GUTTER = 8;
     private static final int LIST_TOP = 30;
     /** Función de instancia y no constante: panelH puede encoger por debajo de
@@ -287,8 +288,8 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     /** Alto interior de la ficha de canción (icono de 18 px + 2 de aire por lado). */
     private static final int SONG_CHIP_H = 22;
 
-    /** SONG_LIST: primera fila visible (0 = Free Practice, 1..N = songRows). */
-    private int scrollRow = 0;
+    /** SONG_LIST: primera fila visible (0 = Free Practice, 1..N = songRows), con la barra común. */
+    private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.PANEL);
 
     /** true = la sesión ya arrancó (beginPlaying) pero espera a que el jugador pulse una tecla
      *  para que empiecen a caer notas/sonar la canción — pedido explícito del usuario ("hasta
@@ -501,7 +502,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
      *  no hace falta un botón de confirmar aparte. */
     private void openSongList() {
         state = State.SONG_LIST;
-        scrollRow = 0;
+        scrollBar.setValue(0);
         this.clearWidgets();
         int y = panelTop + panelH - 12 - PanelButton.H;
         BackIconButton backBtn = new BackIconButton(
@@ -1048,7 +1049,12 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
 
     private int totalSongRows() { return 1 + songRows.size(); }
 
-    private int maxScroll() { return Math.max(0, totalSongRows() - visibleRows()); }
+    /** Canal pegado a la derecha de las filas, dentro del canalón reservado (SCROLLBAR_GUTTER). */
+    private void syncScrollBar() {
+        int barX = panelLeft + IN_X1 + songListRowWidth() + 1;
+        scrollBar.setBounds(barX, panelTop + LIST_TOP, listBottom() - LIST_TOP);
+        scrollBar.setRange(totalSongRows(), visibleRows());
+    }
 
     /** Ancho de fila en SONG_LIST: el ancho total del panel MENOS el canalón de scroll,
      *  reservado siempre haya o no scroll (ver SCROLLBAR_GUTTER) — para que las filas no cambien
@@ -1063,10 +1069,12 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         int w = songListRowWidth();
         int y = panelTop + LIST_TOP;
 
+        syncScrollBar();
         int total = totalSongRows();
         int visible = visibleRows();
-        int last = Math.min(total, scrollRow + visible);
-        for (int i = scrollRow; i < last; i++) {
+        int first = scrollBar.value();
+        int last = Math.min(total, first + visible);
+        for (int i = first; i < last; i++) {
             if (i == 0) {
                 y = renderSelectableRow(g, x, y, w, mouseX, mouseY, selectedSong == null,
                         ICON_FREE_PRACTICE_U, ICON_FREE_PRACTICE_V, null,
@@ -1084,15 +1092,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
                     x, y, ZenkaiPalette.MUTED_ON_PANEL);
         }
 
-        if (maxScroll() > 0) {
-            int barX = x + w + 2;
-            int trackTop = panelTop + LIST_TOP;
-            int trackH = listBottom() - LIST_TOP;
-            g.fill(barX, trackTop, barX + SCROLLBAR_W, trackTop + trackH, ZenkaiPalette.BAR_BG);
-            int thumbH = Math.max(10, trackH * visible / total);
-            int thumbY = trackTop + (trackH - thumbH) * scrollRow / maxScroll();
-            g.fill(barX, thumbY, barX + SCROLLBAR_W, thumbY + thumbH, ZenkaiPalette.VALUE_ON_PANEL);
-        }
+        scrollBar.render(g, mouseX, mouseY);
     }
 
     /** Una fila seleccionable (Free Practice o una canción curada) — ícono desde el atlas
@@ -1158,6 +1158,10 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
             openSongList();
             return true;
         }
+        if (state == State.SONG_LIST) {
+            syncScrollBar();
+            if (scrollBar.mouseClicked(mouseX, mouseY, button)) return true;
+        }
         if (state == State.SONG_LIST && button == 0 && clickSongRow(mouseX, mouseY)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
     }
@@ -1179,11 +1183,23 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (state == State.SONG_LIST && maxScroll() > 0 && scrollY != 0) {
-            scrollRow = Math.max(0, Math.min(maxScroll(), scrollRow - (int) Math.signum(scrollY)));
-            return true;
+        if (state == State.SONG_LIST) {
+            syncScrollBar();
+            if (scrollBar.mouseScrolled(scrollY, 1)) return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (scrollBar.mouseDragged(mx, my, button)) return true;
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (scrollBar.mouseReleased(button)) return true;
+        return super.mouseReleased(mx, my, button);
     }
 
     /** Hit-test de la fila-resumen clicable de OVERVIEW — misma disposición que renderOverview(). */
@@ -1194,7 +1210,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     }
 
     /** Hit-test de clic en SONG_LIST: misma disposición por coordenadas que renderSongList(),
-     *  acotada a las filas realmente visibles (scrollRow..scrollRow+visibleRows()). */
+     *  acotada a las filas realmente visibles (scroll..scroll+visibleRows()). */
     private boolean clickSongRow(double mouseX, double mouseY) {
         int x = panelLeft + IN_X1;
         int w = songListRowWidth();
@@ -1202,8 +1218,9 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
 
         int y = panelTop + LIST_TOP;
         int total = totalSongRows();
-        int last = Math.min(total, scrollRow + visibleRows());
-        for (int i = scrollRow; i < last; i++) {
+        int first = scrollBar.value();
+        int last = Math.min(total, first + visibleRows());
+        for (int i = first; i < last; i++) {
             if (mouseY >= y && mouseY < y + SONG_ROW_H) {
                 selectRow(i == 0 ? null : songRows.get(i - 1));
                 return true;

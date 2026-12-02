@@ -5,6 +5,7 @@ import com.hmc.zenkai.client.credits.ZenkaiUiCredits;
 import com.hmc.zenkai.client.gui.PanelText;
 import com.hmc.zenkai.client.gui.ScreenTitle;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
+import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.client.gui.buttons.TextOnlyButton;
 import com.hmc.zenkai.registry.ModDataMaps;
 import net.minecraft.ChatFormatting;
@@ -12,7 +13,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -37,7 +37,6 @@ public class CreditsScreen extends ZenkaiMenuScreen {
     private static final int CAT_BTN_H = 20;
     private static final int ROW_H = 26;
     private static final int ICON_SIZE = 16;
-    private static final int SCROLLBAR_W = 4;
 
     /** Mismo atlas que TabIconButton (icons.png, 256x256, grid 20px) — para pintar la miniatura
      *  real de una entrada de Category.ICONS, igual que Modelos pinta el ItemStack. */
@@ -67,7 +66,9 @@ public class CreditsScreen extends ZenkaiMenuScreen {
     private Category category = Category.MODELS;
     private final List<Row> rows = new ArrayList<>();
     private final List<RowArea> rowAreas = new ArrayList<>();
-    private int scroll = 0;
+    /** Scroll en píxeles (2026-12-02): las filas son solo dibujo, así que van recortadas a la
+     *  ventana de la lista y la última asoma en vez de dejar un hueco. */
+    private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.PANEL);
 
     public CreditsScreen() {
         super(Component.translatable("screen.zenkai.credits.title"));
@@ -83,17 +84,19 @@ public class CreditsScreen extends ZenkaiMenuScreen {
 
     private int listTop()    { return panelTop + CONTENT_TOP + CAT_BTN_H + 8; }
     private int listHeight() { return BG_H - (listTop() - panelTop) - MARGIN; }
-    private int visibleRows(){ return Math.max(1, listHeight() / ROW_H); }
-    private int maxScroll()  { return Math.max(0, rows.size() - visibleRows()); }
+    private int listBottom() { return listTop() + listHeight(); }
     private int rowLeft()    { return panelLeft + MARGIN; }
-    private int rowRight()   { return panelLeft + BG_W - MARGIN; }
+    /** Barra dentro del beige con 3 px a su derecha (= ClientConfigScreen). */
+    private int scrollX()    { return panelLeft + BG_W - 21; }
+    private int rowRight()   { return scrollX() - 3; }
 
     // ── Construcción ─────────────────────────────────────────────────────────
 
     @Override
     protected void initContent() {
         rebuildRows();
-        scroll = Mth.clamp(scroll, 0, maxScroll());
+        scrollBar.setBounds(scrollX(), listTop(), listHeight());
+        scrollBar.setRange(rows.size() * ROW_H, listHeight());
         addCategoryButtons();
     }
 
@@ -125,7 +128,7 @@ public class CreditsScreen extends ZenkaiMenuScreen {
     private void selectCategory(Category c) {
         if (category == c) return;
         category = c;
-        scroll = 0;
+        scrollBar.setValue(0);
         // init() es final en la base: refrescar los botones (para que el nuevo "selected"
         // se dibuje) pasa por rehacer los widgets, mismo patrón que ClientConfigScreen.rebuild().
         this.clearWidgets();
@@ -160,13 +163,27 @@ public class CreditsScreen extends ZenkaiMenuScreen {
     // ── Interacción ──────────────────────────────────────────────────────────
 
     @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (scrollBar.mouseClicked(mx, my, button)) return true;
+        return super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (scrollBar.mouseDragged(mx, my, button)) return true;
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (scrollBar.mouseReleased(button)) return true;
+        return super.mouseReleased(mx, my, button);
+    }
+
+    /** Las filas son solo dibujo (sin widget propio): el próximo render() ya lee el nuevo valor. */
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        // Las filas son solo dibujo (sin widget propio), así que desplazar el scroll no
-        // necesita rehacer nada: el próximo render() ya lee el campo actualizado.
-        if (maxScroll() > 0 && scrollY != 0) {
-            scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, maxScroll());
-            return true;
-        }
+        if (scrollBar.mouseScrolled(scrollY, ROW_H)) return true;
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
@@ -178,15 +195,16 @@ public class CreditsScreen extends ZenkaiMenuScreen {
         ScreenTitle.drawAbovePanel(g, this.font, this.title, panelLeft + BG_W / 2, panelTop);
 
         rowAreas.clear();
-        int shown = Math.min(visibleRows(), rows.size() - scroll);
-        for (int i = 0; i < shown; i++) {
-            int index = scroll + i;
-            int rowY = listTop() + i * ROW_H;
+        int top = listTop(), bottom = listBottom(), off = scrollBar.value();
+        g.enableScissor(panelLeft + 13, top, scrollX() - 2, bottom);
+        for (int index = Math.max(0, off / ROW_H); index < rows.size(); index++) {
+            int rowY = top + index * ROW_H - off;
+            if (rowY >= bottom) break;
             rowAreas.add(new RowArea(index, rowY));
             Row row = rows.get(index);
 
             if ((index & 1) == 0) {
-                g.fill(rowLeft() - 4, rowY, rowRight() + 4, rowY + ROW_H - 2, ZenkaiPalette.ROW_BAND);
+                g.fill(panelLeft + 13, rowY, scrollX() - 2, rowY + ROW_H - 2, ZenkaiPalette.ROW_BAND);
             }
 
             int textX = rowLeft();
@@ -206,14 +224,15 @@ public class CreditsScreen extends ZenkaiMenuScreen {
             Component author = PanelText.fit(this.font, Component.literal(authorLine(row)), textW);
             PanelText.onPanel(g, this.font, author, textX, rowY + 14, ZenkaiPalette.MUTED_ON_PANEL);
         }
+        g.disableScissor();
 
         if (rows.isEmpty()) {
             PanelText.centeredOnPanel(g, this.font, Component.translatable("screen.zenkai.credits.empty"),
                     panelLeft + BG_W / 2, listTop() + 10, ZenkaiPalette.MUTED_ON_PANEL);
         }
 
-        drawScrollbar(g);
-        renderRowTooltip(g, mx, my);
+        scrollBar.render(g, mx, my);
+        if (my >= top && my < bottom && !scrollBar.dragging()) renderRowTooltip(g, mx, my);
     }
 
     private static String authorLine(Row row) {
@@ -233,16 +252,5 @@ public class CreditsScreen extends ZenkaiMenuScreen {
             g.renderComponentTooltip(this.font, lines, mx, my);
             return;
         }
-    }
-
-    private void drawScrollbar(GuiGraphics g) {
-        int max = maxScroll();
-        if (max <= 0) return;
-        int x = panelLeft + BG_W - 10;
-        int top = listTop(), h = visibleRows() * ROW_H;
-        g.fill(x, top, x + SCROLLBAR_W, top + h, ZenkaiPalette.BAR_BG);
-        int thumbH = Math.max(12, h * visibleRows() / rows.size());
-        int thumbY = top + (h - thumbH) * scroll / max;
-        g.fill(x, thumbY, x + SCROLLBAR_W, thumbY + thumbH, ZenkaiPalette.VALUE_ON_PANEL);
     }
 }

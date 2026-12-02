@@ -636,7 +636,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         if (tutorial != null && tutorial.mouseClicked()) return true;
         if (super.mouseClicked(mx, my, button)) return true;
         // En la crónica el visor es solo lectura: se traga el clic (sin arrastre, sin rutas, sin compra).
-        if (chronicleOpen) return inViewport(mx, my);
+        if (chronicleOpen) return chronicle.mouseClicked(mx, my, button) || inViewport(mx, my);
         if (button == 0 && overLongPlate(mx, my)) {
             ClientConfig.setAlwaysLongTransform(!ClientConfig.alwaysLongTransform());
             return true;
@@ -658,6 +658,19 @@ public class SkillTreeScreen extends TreeCanvasScreen {
 
 
 
+
+    /** Arrastre de la barra de la crónica (la vista del árbol no pasa por aquí: no arma pressedInViewport). */
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (chronicleOpen && chronicle.mouseDragged(mx, my, button)) return true;
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (chronicleOpen && chronicle.mouseReleased(button)) return true;
+        return super.mouseReleased(mx, my, button);
+    }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
