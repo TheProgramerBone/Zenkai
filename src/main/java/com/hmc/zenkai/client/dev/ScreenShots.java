@@ -380,6 +380,89 @@ public final class ScreenShots {
      * esquinas y desde arriba. Sirve para ver que la textura conectada empalma y que el marco va por FUERA
      * del grupo en cada cara (si la izquierda y la derecha de una cara estuvieran cambiadas, saldría por dentro).
      */
+    /**
+     * Textura conectada (modo «ctm», con mundo «new:»): para cada bloque conectado, en fila cada 7 bloques,
+     * una pared en L con un hueco (esquinas interiores), delante un suelo 4x3 con un agujero y una fila de
+     * tres slabs inferiores; el primero (piedra sagrada) añade slabs superiores, dobles y dos inferiores
+     * apilados (no deben unirse en vertical). Una foto de frente por bloque (se ven pared, suelo y slabs),
+     * la trasera de los slabs de la piedra sagrada y una vista general ({@code E0_ctm_*}).
+     */
+    private static void ctmPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        final BlockPos[] at = new BlockPos[1];
+        final String[] names = { "sacred", "katchin", "pale", "scorched", "void", "flesh", "blue" };
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            BlockPos o = sp.blockPosition().offset(-4, 0, 6);
+            at[0] = o;
+            var type = net.minecraft.world.level.block.SlabBlock.TYPE;
+            java.util.List<net.minecraft.world.level.block.Block> blocks = new java.util.ArrayList<>();
+            java.util.List<net.minecraft.world.level.block.Block> slabs = new java.util.ArrayList<>();
+            blocks.add(com.hmc.zenkai.registry.ModBlocks.POLISHED_SACRED_STONE.get());
+            slabs.add(com.hmc.zenkai.registry.ModBlocks.POLISHED_SACRED_STONE_SLAB.get());
+            blocks.add(com.hmc.zenkai.registry.ModBlocks.CUT_KATCHIN.get());
+            slabs.add(com.hmc.zenkai.registry.ModBlocks.CUT_KATCHIN_SLAB.get());
+            for (var block : java.util.List.of(com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_PALE_STONE,
+                    com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_SCORCHED_STONE,
+                    com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_VOID_STONE,
+                    com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_CORRUPTED_FLESH,
+                    com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_JANEMBA_BLUE_MASS)) {
+                for (var fam : com.hmc.zenkai.registry.ModBlocks.buildingFamilies()) {
+                    if (fam.block() == block) { blocks.add(block.get()); slabs.add(fam.slab().get()); }
+                }
+            }
+            for (int i = 0; i < blocks.size(); i++) {
+                BlockPos c = o.offset(i * 7, 0, 0);
+                var block = blocks.get(i).defaultBlockState();
+                var slab = slabs.get(i).defaultBlockState();
+                // Pared en L (x 0..3, y 0..2) sin la esquina de arriba a la derecha y con un hueco en medio.
+                for (int x = 0; x < 4; x++) for (int y = 0; y < 3; y++) {
+                    if ((x >= 2 && y == 2) || (x == 1 && y == 1)) continue;
+                    level.setBlock(c.offset(x, y, 0), block, 3);
+                }
+                // Suelo 4x3 delante (al ras), con un agujero.
+                for (int x = 0; x < 4; x++) for (int z = 0; z < 3; z++) {
+                    if (x == 2 && z == 1) continue;
+                    level.setBlock(c.offset(x, -1, -2 - z), block, 3);
+                }
+                // Fila de tres slabs inferiores delante del suelo.
+                for (int x = 0; x < 3; x++) level.setBlock(c.offset(x, 0, -6), slab.setValue(type,
+                        net.minecraft.world.level.block.state.properties.SlabType.BOTTOM), 3);
+            }
+            // Solo la piedra sagrada: superiores, dobles y dos inferiores apilados, detrás de la pared.
+            var slab = slabs.get(0).defaultBlockState();
+            for (int x = 0; x < 3; x++) {
+                level.setBlock(o.offset(x, 1, 2), slab.setValue(type, net.minecraft.world.level.block.state.properties.SlabType.TOP), 3);
+                level.setBlock(o.offset(x, 0, 4), slab.setValue(type, net.minecraft.world.level.block.state.properties.SlabType.DOUBLE), 3);
+            }
+            level.setBlock(o.offset(4, 0, 2), slab.setValue(type, net.minecraft.world.level.block.state.properties.SlabType.BOTTOM), 3);
+            level.setBlock(o.offset(4, 1, 2), slab.setValue(type, net.minecraft.world.level.block.state.properties.SlabType.BOTTOM), 3);
+            sp.getAbilities().flying = true;
+            sp.onUpdateAbilities();
+            level.setDayTime(6000);
+        }));
+        PLAN.add(() -> wait = 40);
+        // dx, dy, dz desde la esquina de la primera pared, yaw (0 = mirando al sur, hacia la pared), pitch.
+        java.util.List<float[]> views = new java.util.ArrayList<>();
+        java.util.List<String> shots = new java.util.ArrayList<>();
+        for (int i = 0; i < names.length; i++) {
+            views.add(new float[]{ i * 7 + 2f, 2.2f, -9.5f, 0f, 12f });
+            shots.add("front_" + names[i]);
+        }
+        views.add(new float[]{ 2f, 2.5f, 8.5f, 180f, 12f }); shots.add("back_sacred_slabs");
+        views.add(new float[]{ -6f, 9f, -14f, -45f, 30f }); shots.add("overview");
+        for (int v = 0; v < views.size(); v++) {
+            final float[] view = views.get(v);
+            final String name = shots.get(v);
+            PLAN.add(() -> {
+                onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[0].getX() + view[0], at[0].getY() + view[1],
+                        at[0].getZ() + view[2], view[3], view[4]));
+                wait = 20;
+            });
+            PLAN.add(() -> { capture(mc, "E0_ctm_" + name); wait = 3; });
+        }
+    }
+
     private static void tanksPlan(Minecraft mc) {
         PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
         final BlockPos[] at = new BlockPos[1];
@@ -1394,6 +1477,7 @@ public final class ScreenShots {
         if (world.startsWith("new:")) {
             if ("chamber".equals(mode)) chamberPlan(mc);
             else if ("tanks".equals(mode)) tanksPlan(mc);
+            else if ("ctm".equals(mode)) ctmPlan(mc);
             else if ("motor".equals(mode)) motorPlan(mc);
             else if ("gravity".equals(mode)) gravityPlan(mc);
             else if ("drones".equals(mode)) dronesPlan(mc);
