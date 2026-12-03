@@ -30,7 +30,7 @@ import java.util.Optional;
  * BloodPondPiece}, reutilizando {@code HfilBloodPoolFeature.carve} a un tamaño fijo mayor) —
  * más simple y sin la dependencia de orden imposible.
  *
- * No usa jigsaw ni {@code SegmentPiece} (a diferencia de {@link KamiStructure}): la única pieza
+ * No usa jigsaw ni {@code SegmentPiece} (a diferencia de {@link SingleTemplateStructure}): la única pieza
  * necesita CAVAR terreno además de colocar bloques, algo que {@code SegmentPiece} (solo estampa
  * un NBT) no hace — ver {@link BloodPondPiece}.
  */
@@ -68,7 +68,7 @@ public class BloodPondStructure extends Structure {
      * puede usar {@code LocalGroundProbe} aquí de verdad — necesita un {@code WorldGenLevel} con
      * bloques ya colocados, y en {@link #findGenerationPoint} solo hay acceso al generador
      * (vía {@code getBaseColumn}, que lee la densidad cruda, igual que hace {@link
-     * KamiStructure#findGenerationPoint} con {@code getBaseHeight} — aquí hace falta la versión
+     * SingleTemplateStructure#findGenerationPoint} con {@code getBaseHeight} — aquí hace falta la versión
      * acotada por altura en vez de la del heightmap normal, por la misma razón de siempre: un
      * heightmap sin acotar encontraría la isla, no el suelo).
      */

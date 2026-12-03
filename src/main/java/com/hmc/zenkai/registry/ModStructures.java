@@ -5,8 +5,9 @@ import com.hmc.zenkai.worldgen.structure.BloodPondPiece;
 import com.hmc.zenkai.worldgen.structure.BloodPondStructure;
 import com.hmc.zenkai.worldgen.structure.FriezaCocoonPiece;
 import com.hmc.zenkai.worldgen.structure.FriezaCocoonStructure;
-import com.hmc.zenkai.worldgen.structure.KamiStructure;
 import com.hmc.zenkai.worldgen.structure.SegmentPiece;
+import com.hmc.zenkai.worldgen.structure.SingleTemplateStructure;
+import com.hmc.zenkai.worldgen.structure.TemplateTilePiece;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -23,11 +24,22 @@ public final class ModStructures {
     public static final DeferredRegister<StructurePieceType> PIECES =
             DeferredRegister.create(Registries.STRUCTURE_PIECE, Zenkai.MOD_ID);
 
-    public static final DeferredHolder<StructureType<?>, StructureType<KamiStructure>> KAMI_PALACE =
-            TYPES.register("kami_palace", () -> () -> KamiStructure.CODEC);
+    /** Estructura de UNA plantilla .nbt de cualquier tamaño, definida por JSON. Ver {@link SingleTemplateStructure}. */
+    public static final DeferredHolder<StructureType<?>, StructureType<SingleTemplateStructure>> SINGLE_TEMPLATE =
+            TYPES.register("single_template", () -> () -> SingleTemplateStructure.CODEC);
+
+    // Id histórico de la atalaya de Kami (antes KamiStructure, 22 segmentos de <=48). Desde 2026-12-03 Kami es una sola
+    // plantilla con el tipo genérico de arriba; el id se mantiene registrado con el mismo codec para que un datapack que
+    // aún lo nombre siga cargando (los ids de registro no se retiran).
+    public static final DeferredHolder<StructureType<?>, StructureType<SingleTemplateStructure>> KAMI_PALACE =
+            TYPES.register("kami_palace", () -> () -> SingleTemplateStructure.CODEC);
 
     public static final DeferredHolder<StructurePieceType, StructurePieceType> SEGMENT =
             PIECES.register("segment", () -> (StructurePieceType.StructureTemplateType) SegmentPiece::new);
+
+    /** Un trozo en memoria de una plantilla grande (ver TemplateTiles): lo que emite zenkai:single_template. */
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> TEMPLATE_TILE =
+            PIECES.register("template_tile", () -> (StructurePieceType.StructureTemplateType) TemplateTilePiece::new);
 
     // Landmark del Blood Pond, Fase 6 del rework del HFIL (ver
     // .claude/docs/worldgen.md). BloodPondPiece NO es un

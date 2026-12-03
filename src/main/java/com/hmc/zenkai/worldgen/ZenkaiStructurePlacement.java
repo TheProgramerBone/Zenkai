@@ -20,6 +20,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Colocación de estructuras únicas (no aleatorias), las TRES que se pegan a mano desde plantillas NBT:
@@ -221,15 +222,55 @@ public final class ZenkaiStructurePlacement {
         var mgr = level.getStructureManager();
         BoundingBox box = null;
         for (Segment seg : s.segments()) {
-            var tpl = mgr.get(seg.nbt());
-            if (tpl.isEmpty()) continue;
+            // El tamaño se pide a TemplateTiles, no al gestor: este volvería a cargar la plantilla entera en memoria.
+            var tiles = com.hmc.zenkai.worldgen.structure.TemplateTiles.get(mgr, seg.nbt());
+            if (tiles.isEmpty()) continue;
             BlockPos p = s.base().offset(seg.offset());
-            var size = tpl.get().getSize();
+            var size = tiles.get().size();
             BoundingBox b = BoundingBox.fromCorners(p, p.offset(Math.max(0, size.getX() - 1),
                     Math.max(0, size.getY() - 1), Math.max(0, size.getZ() - 1)));
             box = box == null ? b : BoundingBox.encapsulatingBoxes(List.of(box, b)).orElse(box);
         }
         return box;
+    }
+
+    /**
+     * La plantilla que pega {@code /zenkai struct place <which>} y la caja que ocupa con su esquina de referencia en
+     * {@code base}, o null si {@code which} no es una plantilla única (piecegraph) o no existe. Con ella el comando
+     * ofrece el {@code /zenkai struct save} exacto para volver a guardarla tras editarla en el mundo.
+     */
+    public static @org.jetbrains.annotations.Nullable Map.Entry<net.minecraft.resources.ResourceLocation, BoundingBox> placedBox(
+            ServerLevel level, String which, BlockPos base) {
+        Segment seg = switch (which) {
+            case "kami"       -> ModStructureSegments.KAMI.get(0);
+            case "otherworld" -> ModStructureSegments.OTHERWORLD_PALACE.get(0);
+            case "kaiosama"   -> ModStructureSegments.KAIOSAMA.get(0);
+            case "htc"        -> ModStructureSegments.HTC.get(0);
+            case "piecegraph" -> null;
+            default -> net.minecraft.resources.ResourceLocation.tryBuild(com.hmc.zenkai.Zenkai.MOD_ID, which) != null
+                    ? Segment.of(which, 0, 0, 0) : null;
+        };
+        if (seg == null) return null;
+        BoundingBox box = structureBox(level, new StaticSpec("", which, level.dimension(), base, List.of(seg)));
+        return box == null ? null : Map.entry(seg.nbt(), box);
+    }
+
+    /**
+     * {@code /zenkai struct resave <otherworld|kaiosama|htc>}: vuelve a guardar una estructura fija desde el mundo, con
+     * la caja exacta que ocupa en su dimensión (base + offset + tamaño de su plantilla). Para editarla en su sitio sin
+     * buscar coordenadas. Solo con plantilla única (una entrada en su lista de segmentos).
+     */
+    public static int resave(net.minecraft.commands.CommandSourceStack src, String which) {
+        for (StaticSpec s : specs()) {
+            if (!s.name().equals(which)) continue;
+            ServerLevel level = src.getServer().getLevel(s.dim());
+            if (level == null || s.segments().size() != 1) break;
+            BoundingBox box = structureBox(level, s);
+            if (box == null) break;
+            return com.hmc.zenkai.registry.commands.StructureSaveCommands.saveBox(src, level, s.segments().get(0).nbt(), box, false);
+        }
+        src.sendFailure(Component.translatable("command.zenkai.struct.resave.unknown"));
+        return 0;
     }
 
     /** Colocación forzada (para pruebas de offsets): ignora el flag de "ya colocada" e ilumina el aire. */
@@ -244,7 +285,10 @@ public final class ZenkaiStructurePlacement {
             // tools/gen_piecegraph_test_pieces.py, solo para confirmar en juego que
             // enganchar/rotar/colocar funciona antes de construir el contenido de verdad.
             case "piecegraph" -> com.hmc.zenkai.worldgen.piecegraph.PieceGraphDemo.place(level, base);
-            default -> false;
+            // Cualquier otro nombre: la plantilla zenkai:<nombre> tal cual, con su esquina mínima en base. Sirve para
+            // probar al momento lo guardado con /zenkai struct save (queda en la caché sin reiniciar).
+            default -> net.minecraft.resources.ResourceLocation.tryBuild(com.hmc.zenkai.Zenkai.MOD_ID, which) != null
+                    && StaticStructurePlacer.place(level, base, List.of(Segment.of(which, 0, 0, 0)), false);
         };
     }
 }

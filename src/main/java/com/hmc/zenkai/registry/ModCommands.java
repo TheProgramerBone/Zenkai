@@ -198,6 +198,16 @@ public class ModCommands {
                                                 .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetRageScene))))))
 
                 .then(Commands.literal("struct")
+                        // /zenkai struct save <nombre> <desde> <hasta> [entities]: guarda una caja como plantilla .nbt sin el tope de
+                        // 48 del bloque de estructura (en desarrollo, directo a src/main/resources). Ver StructureSaveCommands.
+                        .then(com.hmc.zenkai.registry.commands.StructureSaveCommands.node())
+                        // /zenkai struct resave <otherworld|kaiosama|htc>: vuelve a guardar una estructura fija desde su sitio
+                        // en su dimensión, con su caja exacta (para editarla en el mundo sin buscar coordenadas).
+                        .then(Commands.literal("resave")
+                                .then(Commands.argument("which", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.List.of("otherworld", "kaiosama", "htc"), b))
+                                        .executes(ctx -> com.hmc.zenkai.worldgen.ZenkaiStructurePlacement.resave(
+                                                ctx.getSource(), StringArgumentType.getString(ctx, "which")))))
                         // /zenkai struct status: ¿están marcadas como colocadas las estructuras fijas (palacio de Yemma,
                         // Kaiosama, Habitación del Tiempo)? La marca vive en los datos de cada dimensión.
                         .then(Commands.literal("status")
@@ -237,6 +247,17 @@ public class ModCommands {
                                                     boolean ok = com.hmc.zenkai.worldgen.ZenkaiStructurePlacement.forcePlace(lvl, which, pos);
                                                     ProtectedZones.invalidateAll();
                                                     ctx.getSource().sendSuccess(() -> ok ? Component.translatable("command.zenkai.struct.place.ok", which) : Component.translatable("command.zenkai.struct.place.fail"), true);
+                                                    // Tras pegarla, el comando exacto para volver a guardarla cuando se edite (clic = se escribe
+                                                    // en el chat; las coordenadas son la caja que acaba de ocupar).
+                                                    var placed = ok ? com.hmc.zenkai.worldgen.ZenkaiStructurePlacement.placedBox(lvl, which, pos) : null;
+                                                    if (placed != null) {
+                                                        String cmd = com.hmc.zenkai.registry.commands.StructureSaveCommands.saveCommandFor(placed.getKey(), placed.getValue());
+                                                        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.struct.place.resave_hint",
+                                                                Component.literal(cmd).withStyle(s -> s.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                                                                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, cmd))
+                                                                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                                                                                Component.translatable("command.zenkai.struct.place.resave_hover"))))), false);
+                                                    }
                                                     return ok ? 1 : 0;
                                                 })))))
 

@@ -1,5 +1,10 @@
 {
-  "type": "zenkai:kami_palace",
+  "type": "zenkai:single_template",
+  "template": "zenkai:kami",
+  "offset": [-46, 0, -46],
+  "foot_size": 15,
+  "max_slope": 2,
+  "min_base_y": 58,
   "biomes": "#zenkai:has_structure/kami_palace",
   "step": "surface_structures",
   "terrain_adaptation": "none",

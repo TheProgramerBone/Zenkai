@@ -63,33 +63,37 @@ public final class StaticStructurePlacer {
                 List.of(Blocks.STRUCTURE_VOID, Blocks.STRUCTURE_BLOCK, Blocks.JIGSAW));
 
         for (Segment seg : segments) {
-            var opt = mgr.get(seg.nbt());
+            // Por trozos en memoria (TemplateTiles): con clip (reposición de UN chunk, P8.5) solo se procesan los trozos
+            // que lo tocan, no la plantilla entera (el palacio de Yemma son 3,8 M de bloques).
+            var opt = com.hmc.zenkai.worldgen.structure.TemplateTiles.get(mgr, seg.nbt());
             if (opt.isEmpty()) {
                 LOGGER.error("[Zenkai] No se encontró el NBT de estructura: {}", seg.nbt());
                 continue;
             }
-            StructureTemplate tpl = opt.get();
-            BlockPos pos = base.offset(seg.offset());
+            for (var tile : opt.get().tiles()) {
+                StructureTemplate tpl = tile.template();
+                BlockPos pos = base.offset(seg.offset()).offset(tile.offset());
 
-            StructurePlaceSettings settings = new StructurePlaceSettings()
-                    .addProcessor(ignore)
-                    // Hojas persistentes: si no, decaen solas durante los minutos siguientes
-                    // y llenan el sitio de palos y retoños.
-                    .addProcessor(PersistentLeavesProcessor.INSTANCE)
-                    // knownShape corta la pasada de shape-update de los bordes, que es
-                    // exactamente lo que tira pétalos, flores y antorchas sin soporte. El flag
-                    // de colocación NO la evita: es una pasada aparte al final de placeInWorld.
-                    .setKnownShape(true);
-            if (clip != null) {
-                if (!tpl.getBoundingBox(settings, pos).intersects(clip)) continue;
-                settings.setBoundingBox(clip);
+                StructurePlaceSettings settings = new StructurePlaceSettings()
+                        .addProcessor(ignore)
+                        // Hojas persistentes: si no, decaen solas durante los minutos siguientes
+                        // y llenan el sitio de palos y retoños.
+                        .addProcessor(PersistentLeavesProcessor.INSTANCE)
+                        // knownShape corta la pasada de shape-update de los bordes, que es
+                        // exactamente lo que tira pétalos, flores y antorchas sin soporte. El flag
+                        // de colocación NO la evita: es una pasada aparte al final de placeInWorld.
+                        .setKnownShape(true);
+                if (clip != null) {
+                    if (!tpl.getBoundingBox(settings, pos).intersects(clip)) continue;
+                    settings.setBoundingBox(clip);
+                }
+
+                // UPDATE_SUPPRESS_DROPS: red de seguridad. Si aun así algo se rompe, que
+                // desaparezca en vez de convertirse en una entidad de ítem que nadie recogerá.
+                tpl.placeInWorld(level, pos, pos, settings, level.getRandom(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+                placedAny = true;
             }
-
-            // UPDATE_SUPPRESS_DROPS: red de seguridad. Si aun así algo se rompe, que
-            // desaparezca en vez de convertirse en una entidad de ítem que nadie recogerá.
-            tpl.placeInWorld(level, pos, pos, settings, level.getRandom(),
-                    Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
-            placedAny = true;
         }
         return placedAny;
     }

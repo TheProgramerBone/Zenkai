@@ -23,9 +23,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * 3. En el campo de texto del bloque escribe el nombre del ancla — ese texto ES la clave, tal
  *    cual, sensible a mayúsculas/espacios. Usa uno de la lista de abajo, o inventa uno nuevo si
  *    es un punto que todavía no consume ningún código.
- * 4. Vuelve a guardar la PIEZA (el .nbt de ese segmento, p. ej. kami_1) con un Structure Block
- *    en modo "Save" normal — el marcador Data viaja incluido dentro del NBT exportado, no hace
- *    falta nada más.
+ * 4. Vuelve a guardar la plantilla (p. ej. kami) con {@code /zenkai struct save} (sin tope de 48;
+ *    un Structure Block en modo "Save" vale para piezas pequeñas) — el marcador Data viaja
+ *    incluido dentro del NBT exportado, no hace falta nada más.
  * 5. La próxima vez que esa pieza se genere en un chunk NUEVO, el punto se fija solo, sin tocar
  *    ningún archivo Java. Un mundo donde la estructura YA se generó antes de añadir el marcador
  *    NO lo recibe retroactivamente — hace falta terreno nuevo (o borrar/regenerar ese chunk).
