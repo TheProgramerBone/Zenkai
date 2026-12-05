@@ -950,6 +950,11 @@ public class ModBlocks {
             () -> new com.hmc.zenkai.content.block.InvisibleLadderBlock(
                     com.hmc.zenkai.content.block.InvisibleLadderBlock.ladderProperties()));
 
+    /** Lámina imitadora: lámina de 1 px que copia la textura de un bloque (ver CopycatSheetBlock). */
+    public static final DeferredBlock<CopycatSheetBlock> COPYCAT_SHEET = registerBlock("copycat_sheet",
+            () -> new CopycatSheetBlock(CopycatSheetBlock.sheetProperties()),
+            b -> new com.hmc.zenkai.content.item.CopycatSheetItem(b.get(), new Item.Properties()));
+
     /** El "jigsaw" propio — ver el javadoc de PieceConnectorBlock y worldgen.piecegraph. */
     public static final DeferredBlock<Block> PIECE_CONNECTOR = registerBlock("piece_connector",
             () -> new PieceConnectorBlock(PieceConnectorBlock.connectorProperties()));

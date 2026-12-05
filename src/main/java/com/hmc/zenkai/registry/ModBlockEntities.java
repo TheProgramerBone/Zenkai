@@ -107,6 +107,12 @@ public class ModBlockEntities {
                     .of(com.hmc.zenkai.content.blockentity.CapsuleBlockEntity::new, ModBlocks.CAPSULE.get())
                     .build(null));
 
+    /** Lámina imitadora: guarda el bloque copiado. */
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.CopycatSheetBlockEntity>> COPYCAT_SHEET =
+            BLOCK_ENTITIES.register("copycat_sheet", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.CopycatSheetBlockEntity::new, ModBlocks.COPYCAT_SHEET.get())
+                    .build(null));
+
     public static void register(IEventBus eventBus) {
         BLOCK_ENTITIES.register(eventBus);
     }

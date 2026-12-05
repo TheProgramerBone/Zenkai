@@ -126,6 +126,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.KATCHIN_PILLAR.get());
         add(ModBlocks.CUT_KATCHIN_SLAB.get(), this::createSlabItemTable);
         dropSelf(ModBlocks.NAMEKIAN_LAMP.get());
+        dropSelf(ModBlocks.COPYCAT_SHEET.get());   // limpia: la copia no viaja en el ítem
         dropSelf(ModBlocks.ENERGY_GENERATOR.get());
         dropSelf(ModBlocks.GRAVITY_CHAMBER.get());
         dropSelf(ModBlocks.GRAVITY_CHAMBER_PORT.get());

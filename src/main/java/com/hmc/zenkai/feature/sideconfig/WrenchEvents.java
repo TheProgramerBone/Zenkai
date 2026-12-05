@@ -63,6 +63,16 @@ public final class WrenchEvents {
         boolean mekRotate = !ownWrench && !configurator && WrenchItem.mekanismMode(stack) == WrenchItem.Mode.ROTATE;
         boolean mekWrench = !ownWrench && !configurator && !stack.isEmpty()
                 && stack.canPerformAction(DISMANTLE) && !stack.canPerformAction(CONFIGURE);
+        // Lámina imitadora: CUALQUIER llave (la del mod o cualquier ítem del tag común c:tools/wrench: Create,
+        // Mekanism, Thermal…; pedido del usuario 2026-12-05) le quita la textura copiada, en cualquier modo. No se gira:
+        // su orientación es la cara a la que está pegada. Agachado sigue el camino normal (no hace nada).
+        if ((ownWrench || stack.is(net.neoforged.neoforge.common.Tags.Items.TOOLS_WRENCH))
+                && !event.getEntity().isShiftKeyDown()
+                && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof com.hmc.zenkai.content.block.CopycatSheetBlock) {
+            com.hmc.zenkai.content.block.CopycatSheetBlock.clear(event.getLevel(), event.getPos(), event.getEntity());
+            cancel(event, event.getLevel());   // también vacía: que ninguna llave la gire
+            return;
+        }
         if (!ownWrench && !configurator && !mekRotate && !mekWrench) return;
         Level level = event.getLevel();
         BlockPos pos = event.getPos();

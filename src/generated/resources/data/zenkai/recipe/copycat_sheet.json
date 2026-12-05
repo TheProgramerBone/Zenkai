@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "pattern": [
+    "II"
+  ],
+  "result": {
+    "count": 16,
+    "id": "zenkai:copycat_sheet"
+  }
+}
