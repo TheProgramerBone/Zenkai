@@ -194,6 +194,10 @@ public class ModItemTagProvider extends ItemTagsProvider {
             tag(ItemTags.SLABS).add(fam.slab().get().asItem());
             tag(ItemTags.WALLS).add(fam.wall().get().asItem());
         }
+        for (var v : com.hmc.zenkai.registry.VanillaColoredVariants.ALL) {
+            tag(ItemTags.STAIRS).add(v.stairs().get().asItem());
+            tag(ItemTags.SLABS).add(v.slab().get().asItem());
+        }
 
         // ==========================================
         // 5. TAGS PERSONALIZADOS DEL MOD (ZENKAI)

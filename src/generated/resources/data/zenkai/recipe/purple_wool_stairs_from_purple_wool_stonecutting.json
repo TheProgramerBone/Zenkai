@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "minecraft:purple_wool"
+  },
+  "result": {
+    "count": 1,
+    "id": "zenkai:purple_wool_stairs"
+  }
+}

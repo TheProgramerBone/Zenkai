@@ -103,6 +103,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 modLoc("block/hfil_cinder_sandstone_top")));
         blockWithItem(ModBlocks.HTC_BLOCK);
         blockWithItem(ModBlocks.HTC_PORTAL);
+        // Escaleras/losas de lana, terracota y concreto vanilla: texturas de Mojang tal cual, y el
+        // doble de la losa es el propio bloque vanilla (como hace vanilla con sus losas).
+        for (var v : com.hmc.zenkai.registry.VanillaColoredVariants.ALL) {
+            ResourceLocation tex = mcLoc("block/" + v.base());
+            stairsBlock(v.stairs().get(), tex);
+            slabBlock(v.slab().get(), tex, tex);
+        }
         for (var fam : ModBlocks.buildingFamilies()) {
             ResourceLocation tex = modLoc("block/" + fam.name());
             if (fam.block() == ModBlocks.CUT_HFIL_CINDER_SANDSTONE) {

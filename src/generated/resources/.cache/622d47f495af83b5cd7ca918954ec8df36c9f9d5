@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-25T18:16:14.8317579	Tags for minecraft:item mod id zenkai
+// 1.21.1	2026-12-04T22:54:33.2676499	Tags for minecraft:item mod id zenkai
 6e61aa80667ff185bfdbf13e9a6f50a5d047a030 data/c/tags/item/dusts.json
 94ed4157fe76b0bf0e1c6d0004ad67b6909ea553 data/c/tags/item/dusts/energy_crystal.json
 32cebea10c170d859c7c63eb98de18caa0674710 data/c/tags/item/dusts/katchin.json
@@ -25,9 +25,9 @@ cdd3617c7cf6df75b2afdcd664a01219e6b36a36 data/minecraft/tags/item/planks.json
 b16a219f61135f620f83b72309c3ba19633a7a42 data/minecraft/tags/item/redstone_ores.json
 5cf061924e11715c5dce759ca2eda50184f4d6db data/minecraft/tags/item/sand.json
 1f60c81073ae1365563f3cb183dd446e7e04b752 data/minecraft/tags/item/saplings.json
-0f1f0ae56a52853b957ec25341e2a9ec16a79b37 data/minecraft/tags/item/slabs.json
+7712ec9c569a0b854d3b2f06e10c9df8b1bf7bc2 data/minecraft/tags/item/slabs.json
 9dfac68a481565637dcfb2d36ac5275ada80f5e0 data/minecraft/tags/item/small_flowers.json
-59ba884fd8936707003607bab186db270f7e09bf data/minecraft/tags/item/stairs.json
+2dc6bfacccb2066116beb908363387877902deac data/minecraft/tags/item/stairs.json
 7f7b80423323f26fb5035f83e3286b6380279425 data/minecraft/tags/item/stone_crafting_materials.json
 7f7b80423323f26fb5035f83e3286b6380279425 data/minecraft/tags/item/stone_tool_materials.json
 652e8c424d5fc995d9d99eb6aeb6394748171847 data/minecraft/tags/item/villager_plantable_seeds.json

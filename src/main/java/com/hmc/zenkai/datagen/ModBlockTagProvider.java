@@ -268,6 +268,12 @@ public class ModBlockTagProvider extends BlockTagsProvider {
             tag(BlockTags.SLABS).add(fam.slab().get());
             tag(BlockTags.WALLS).add(fam.wall().get());
         }
+        // Escaleras/losas de bloques vanilla. La lana no lleva pico (como su base).
+        for (var v : com.hmc.zenkai.registry.VanillaColoredVariants.ALL) {
+            tag(BlockTags.STAIRS).add(v.stairs().get());
+            tag(BlockTags.SLABS).add(v.slab().get());
+            if (!v.wool()) tag(BlockTags.MINEABLE_WITH_PICKAXE).add(v.stairs().get(), v.slab().get());
+        }
 
         // ==========================================
         // 5. GENERACIÓN DE MUNDO Y ENTORNO

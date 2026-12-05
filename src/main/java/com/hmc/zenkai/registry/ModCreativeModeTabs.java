@@ -132,6 +132,7 @@ public class ModCreativeModeTabs {
 
     private static void fill(CreativeModeTab.Output output) {
         Set<Item> hidden = hidden();
+        Set<Item> vanillaVariants = VanillaColoredVariants.items();
         Set<Item> visibleArmor = visibleRaceArmor();
         boolean mekanism = ModList.get().isLoaded("mekanism");
         boolean createLoaded = ModList.get().isLoaded("create");
@@ -141,6 +142,8 @@ public class ModCreativeModeTabs {
         for (Supplier<? extends Item> supplier : ModItems.ITEMS.getEntries()) {
             Item item = supplier.get();
             if (hidden.contains(item)) continue;
+            // Escaleras/losas de bloques vanilla: van en «Bloques de colores» (VanillaColoredVariants).
+            if (vanillaVariants.contains(item)) continue;
 
             // Pieles de raza: decenas de piezas que solo existen para renderizarse puestas.
             if (isRaceArmor(item) && !visibleArmor.contains(item)) continue;

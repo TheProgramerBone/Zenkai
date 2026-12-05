@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "zenkai:block/magenta_wool_slab"
+    },
+    "type=double": {
+      "model": "minecraft:block/magenta_wool"
+    },
+    "type=top": {
+      "model": "zenkai:block/magenta_wool_slab_top"
+    }
+  }
+}

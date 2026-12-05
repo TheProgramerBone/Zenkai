@@ -711,6 +711,23 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
             sacredFamily(recipeOutput, fam.block().get(),
                     fam.stairs().get(), fam.slab().get(), fam.wall().get());
         }
+
+        // Escaleras/losas de lana, terracota y concreto vanilla: mesa (6 → 4, 3 → 6) y cortapiedras
+        // (1 → 1, 1 → 2). La lana también va al cortapiedras aunque vanilla no la corte: pedido
+        // del usuario (2026-12-04).
+        for (var v : com.hmc.zenkai.registry.VanillaColoredVariants.ALL) {
+            Block base = v.baseBlock();
+            ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, v.stairs().get(), 4)
+                    .pattern("B  ").pattern("BB ").pattern("BBB")
+                    .define('B', base)
+                    .unlockedBy("has_" + v.base(), has(base)).save(recipeOutput);
+            ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, v.slab().get(), 6)
+                    .pattern("BBB")
+                    .define('B', base)
+                    .unlockedBy("has_" + v.base(), has(base)).save(recipeOutput);
+            stonecut(recipeOutput, base, v.stairs().get(), 1);
+            stonecut(recipeOutput, base, v.slab().get(), 2);
+        }
     }
 
     protected static void oreSmelting(@NotNull RecipeOutput recipeOutput, List<ItemLike> pIngredients, @NotNull RecipeCategory pCategory, @NotNull ItemLike pResult,

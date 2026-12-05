@@ -77,6 +77,8 @@ public class Zenkai {
 
         // Registros en el mod bus
         modEventBus.addListener(this::commonSetup);
+        // Escaleras/losas de lana, terracota y concreto: en la pestaña vanilla, no en la de Zenkai.
+        modEventBus.addListener(com.hmc.zenkai.registry.VanillaColoredVariants::addToVanillaTab);
         modEventBus.addListener(ModNetworking::register);
         modEventBus.addListener(Zenkai::registerCapabilities);
         // NO añadir aquí un modEventBus.addListener(ClientModEvents::onKeyMappingRegister) (ni
@@ -153,6 +155,11 @@ public class Zenkai {
             fire.setFlammable(ModBlocks.AJISA_FENCE.get(), 5, 20);
             fire.setFlammable(ModBlocks.AJISA_FENCE_GATE.get(), 5, 20);
             fire.setFlammable(ModBlocks.AJISA_LEAVES.get(), 30, 60);
+            // Escaleras y losas de lana: mismos valores que la lana vanilla.
+            for (var v : com.hmc.zenkai.registry.VanillaColoredVariants.wool()) {
+                fire.setFlammable(v.stairs().get(), 30, 60);
+                fire.setFlammable(v.slab().get(), 30, 60);
+            }
         });
 
         // Worldgen (TerraBlender) — BUG real encontrado y arreglado el 2026-09-04: esto vivía

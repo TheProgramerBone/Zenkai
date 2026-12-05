@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "minecraft:orange_wool"
+  },
+  "result": {
+    "count": 2,
+    "id": "zenkai:orange_wool_slab"
+  }
+}

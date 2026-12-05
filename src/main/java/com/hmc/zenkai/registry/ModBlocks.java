@@ -996,6 +996,8 @@ public class ModBlocks {
     }
 
     public static void register(IEventBus eventBus) {
+        // Escaleras y losas de lana/terracota/concreto vanilla: viven en su propia clase.
+        VanillaColoredVariants.init();
         MOD_BLOCKS.register(eventBus);
     }
 

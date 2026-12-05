@@ -145,6 +145,10 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
             dropSelf(fam.wall().get());
             add(fam.slab().get(), this::createSlabItemTable);
         }
+        for (var v : com.hmc.zenkai.registry.VanillaColoredVariants.ALL) {
+            dropSelf(v.stairs().get());
+            add(v.slab().get(), this::createSlabItemTable);
+        }
 
         add(ModBlocks.NAMEKIAN_STONE.get(),
                 createSingleItemTableWithSilkTouch(ModBlocks.NAMEKIAN_STONE.get(), ModBlocks.NAMEKIAN_COBBLESTONE));

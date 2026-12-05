@@ -134,6 +134,12 @@ public class ModItemModelProvider extends ItemModelProvider {
                 .texture("wall", modLoc("block/polished_sacred_stone"));
         withExistingParent("sacred_stone_brick_wall", mcLoc("block/wall_inventory"))
                 .texture("wall", modLoc("block/sacred_stone_bricks"));
+        for (var v : com.hmc.zenkai.registry.VanillaColoredVariants.ALL) {
+            String stairs = v.stairs().getId().getPath();
+            String slab = v.slab().getId().getPath();
+            withExistingParent(stairs, modLoc("block/" + stairs));
+            withExistingParent(slab,   modLoc("block/" + slab));
+        }
         for (var fam : ModBlocks.buildingFamilies()) {
             // Ids reales de cada pieza: en los ladrillos no son <familia>_stairs sino
             // <..>_brick_stairs (singular, como en vanilla).
