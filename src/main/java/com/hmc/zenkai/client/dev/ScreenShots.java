@@ -507,6 +507,123 @@ public final class ScreenShots {
         }
     }
 
+    /**
+     * Escaleras con textura conectada y muros con marco (modo «ctmstairs», con mundo «new:»; 2026-12-05): fila de
+     * cuatro escaleras de piedra sagrada pulida, una suelta, fila de tres invertidas, una escalinata de dos de
+     * ancho; muro de piedra sagrada en línea con vuelta en esquina y otro encima (alto), un poste suelto, y una
+     * línea de muro de katchin cortado, vacío y pálida del HFIL ({@code E1_ctm_*}).
+     */
+    private static void ctmStairsPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        final BlockPos[] at = new BlockPos[1];
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            BlockPos o = sp.blockPosition().offset(-4, 0, 6);
+            at[0] = o;
+            var facing = net.minecraft.world.level.block.StairBlock.FACING;
+            var half = net.minecraft.world.level.block.StairBlock.HALF;
+            var stairs = com.hmc.zenkai.registry.ModBlocks.POLISHED_SACRED_STONE_STAIRS.get().defaultBlockState()
+                    .setValue(facing, net.minecraft.core.Direction.SOUTH);
+            java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> states = new java.util.LinkedHashMap<>();
+            for (int x = 0; x < 4; x++) states.put(o.offset(x, 0, 0), stairs);
+            states.put(o.offset(5, 0, 0), stairs);
+            var top = stairs.setValue(half, net.minecraft.world.level.block.state.properties.Half.TOP);
+            for (int x = 7; x < 10; x++) states.put(o.offset(x, 0, 0), top);
+            for (int x = 12; x < 14; x++) for (int k = 0; k < 3; k++) states.put(o.offset(x, k, k), stairs);
+            // Pirámide 3x3 (cada escalera mirando al centro; las esquinas salen exteriores) con otra encima en el centro.
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                if (x == 0 && z == 0) continue;
+                net.minecraft.core.Direction f = z == -1 ? net.minecraft.core.Direction.SOUTH : z == 1
+                        ? net.minecraft.core.Direction.NORTH : x == -1 ? net.minecraft.core.Direction.EAST
+                        : net.minecraft.core.Direction.WEST;
+                states.put(o.offset(45 + x, 0, 1 + z), stairs.setValue(facing, f));
+            }
+            states.put(o.offset(45, 0, 1), com.hmc.zenkai.registry.ModBlocks.POLISHED_SACRED_STONE.get().defaultBlockState());
+            states.put(o.offset(45, 1, 1), stairs);
+            // La misma pirámide con las escaleras de katchin cortado y de las cinco pulidas del HFIL (x 52, 57, ...).
+            java.util.List<net.minecraft.world.level.block.Block[]> others = new java.util.ArrayList<>();
+            others.add(new net.minecraft.world.level.block.Block[]{com.hmc.zenkai.registry.ModBlocks.CUT_KATCHIN_STAIRS.get(),
+                    com.hmc.zenkai.registry.ModBlocks.CUT_KATCHIN.get()});
+            for (var b : java.util.List.of(com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_PALE_STONE,
+                    com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_SCORCHED_STONE,
+                    com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_VOID_STONE,
+                    com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_CORRUPTED_FLESH,
+                    com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_JANEMBA_BLUE_MASS)) {
+                for (var fam : com.hmc.zenkai.registry.ModBlocks.buildingFamilies()) {
+                    if (fam.block() == b) others.add(new net.minecraft.world.level.block.Block[]{fam.stairs().get(), b.get()});
+                }
+            }
+            for (int i = 0; i < others.size(); i++) {
+                var st = others.get(i)[0].defaultBlockState().setValue(facing, net.minecraft.core.Direction.SOUTH);
+                int cx = 52 + i * 5;
+                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                    if (x == 0 && z == 0) continue;
+                    net.minecraft.core.Direction f = z == -1 ? net.minecraft.core.Direction.SOUTH : z == 1
+                            ? net.minecraft.core.Direction.NORTH : x == -1 ? net.minecraft.core.Direction.EAST
+                            : net.minecraft.core.Direction.WEST;
+                    states.put(o.offset(cx + x, 0, 1 + z), st.setValue(facing, f));
+                }
+                states.put(o.offset(cx, 0, 1), others.get(i)[1].defaultBlockState());
+                states.put(o.offset(cx, 1, 1), st);
+            }
+            var wall = com.hmc.zenkai.registry.ModBlocks.POLISHED_SACRED_STONE_WALL.get().defaultBlockState();
+            for (int x = 17; x < 21; x++) states.put(o.offset(x, 0, 0), wall);
+            states.put(o.offset(20, 0, 1), wall);
+            states.put(o.offset(20, 0, 2), wall);
+            states.put(o.offset(18, 1, 0), wall);
+            states.put(o.offset(22, 0, 0), wall);
+            int x0 = 25;
+            for (var fam : com.hmc.zenkai.registry.ModBlocks.buildingFamilies()) {
+                if (fam.block() != com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_VOID_STONE
+                        && fam.block() != com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_PALE_STONE) continue;
+                for (int x = 0; x < 4; x++) states.put(o.offset(x0 + 6 + x, 0, 0), fam.wall().get().defaultBlockState());
+                x0 += 6;
+            }
+            for (int x = 0; x < 4; x++) states.put(o.offset(25 + x, 0, 0),
+                    com.hmc.zenkai.registry.ModBlocks.CUT_KATCHIN_WALL.get().defaultBlockState());
+            states.forEach((q, st) -> level.setBlock(q, st, 3));
+            for (BlockPos q : states.keySet()) {
+                var st = level.getBlockState(q);
+                level.setBlock(q, net.minecraft.world.level.block.Block.updateFromNeighbourShapes(st, level, q), 3);
+            }
+            sp.getAbilities().flying = true;
+            sp.onUpdateAbilities();
+            level.setDayTime(6000);
+        }));
+        PLAN.add(() -> wait = 40);
+        // dx, dy, dz desde la primera escalera, yaw (0 = mirando al sur), pitch.
+        float[][] views = {
+                { 3f, 2.2f, -5f, 0f, 25f }, { -2.5f, 2.5f, -3.5f, -45f, 30f }, { 8f, 2.2f, -4f, 0f, 15f },
+                { 9f, 2.5f, 1f, -90f, 15f }, { 13f, 4.5f, -4f, -25f, 30f },
+                { 19.5f, 2.2f, -4.5f, 0f, 20f }, { 16f, 2.5f, -3f, -40f, 25f }, { 23.5f, 2.2f, 1.5f, 90f, 20f },
+                { 19.5f, 5f, -1.5f, 0f, 70f }, { 27f, 2.2f, -4.5f, 0f, 20f }, { 33f, 2.2f, -4.5f, 0f, 20f },
+                { 39f, 2.2f, -4.5f, 0f, 20f }, { 45.5f, 2f, -3.5f, 0f, 20f }, { 45.5f, 4.5f, 1.5f, 0f, 89f },
+                { 43f, 2.5f, -2f, -40f, 30f }, { 6.8f, 0.9f, 0.5f, 90f, 5f }, { 3.8f, 1.3f, -1.2f, -45f, 15f },
+                { 45.5f, 0.6f, -0.7f, 0f, 62f }, { 45.5f, 1.2f, 0.2f, 0f, 75f }, { 7.4f, 0.0f, 0.5f, 90f, 32f },
+                { 50.5f, 1.4f, -2.2f, -35f, 35f }, { 55.5f, 1.4f, -2.2f, -35f, 35f }, { 60.5f, 1.4f, -2.2f, -35f, 35f },
+                { 65.5f, 1.4f, -2.2f, -35f, 35f }, { 70.5f, 1.4f, -2.2f, -35f, 35f }, { 75.5f, 1.4f, -2.2f, -35f, 35f } };
+        String[] names = { "stairs_front", "stairs_diag", "stairs_top_half", "stairs_side", "staircase",
+                "wall_front", "wall_diag", "wall_side", "wall_top", "wall_katchin", "wall_hfil_a", "wall_hfil_b",
+                "pyramid_front", "pyramid_top", "pyramid_diag", "lone_side", "lone_diag",
+                "tread_close", "tread_top_close", "lone_side_close",
+                "pyr_katchin", "pyr_pale", "pyr_scorched", "pyr_void", "pyr_flesh", "pyr_blue" };
+        for (int v = 0; v < views.length; v++) {
+            final float[] view = views[v];
+            final String name = names[v];
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    sp.getAbilities().mayfly = true;
+                    sp.getAbilities().flying = true;
+                    sp.onUpdateAbilities();
+                    sp.teleportTo(sp.serverLevel(), at[0].getX() + view[0], at[0].getY() + view[1],
+                            at[0].getZ() + view[2], view[3], view[4]);
+                });
+                wait = 20;
+            });
+            PLAN.add(() -> { capture(mc, "E1_ctm_" + name); wait = 3; });
+        }
+    }
+
     private static void tanksPlan(Minecraft mc) {
         PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
         final BlockPos[] at = new BlockPos[1];
@@ -1522,6 +1639,7 @@ public final class ScreenShots {
             if ("chamber".equals(mode)) chamberPlan(mc);
             else if ("tanks".equals(mode)) tanksPlan(mc);
             else if ("ctm".equals(mode)) ctmPlan(mc);
+            else if ("ctmstairs".equals(mode)) ctmStairsPlan(mc);
             else if ("motor".equals(mode)) motorPlan(mc);
             else if ("gravity".equals(mode)) gravityPlan(mc);
             else if ("drones".equals(mode)) dronesPlan(mc);

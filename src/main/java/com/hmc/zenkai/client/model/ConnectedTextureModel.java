@@ -46,7 +46,7 @@ import java.util.function.BiPredicate;
 public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
 
     /** Por cara (índice {@code Direction.get3DDataValue()}): bits de vecinos unidos, índice = {@link #bit}. */
-    private static final ModelProperty<int[]> CONNECTIONS = new ModelProperty<>();
+    protected static final ModelProperty<int[]> CONNECTIONS = new ModelProperty<>();
 
     private final ResourceLocation base;
     /** h, v, corner, full y, opcional, none (marco completo con el interior redibujado; ver {@link #sprites}). */
@@ -56,12 +56,22 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
     /** ¿Puede unirse en esta dirección? (los slabs no se unen en vertical: entre dos hay medio bloque de hueco). */
     private final BiPredicate<BlockState, Direction> allowsDirection;
     /**
-     * Laterales de media altura con marco arriba Y abajo (slabs, petición del usuario 2026-12-03). El lateral de
-     * un slab vanilla recorta la mitad de la textura y el marco solo sale por un lado; con esto la mitad
-     * superior del lateral enseña el cuarto superior de la textura y la inferior el cuarto inferior, como el
-     * lateral del slab de piedra lisa: mismo tamaño de píxel, sin estirar, y el marco cierra por los dos lados.
+     * Caras parciales con su marco por los dos lados (slabs, petición del usuario 2026-12-03; escaleras y muros,
+     * 2026-12-05). El lateral de un slab vanilla recorta la mitad de la textura y el marco solo sale por un lado;
+     * con esto, en cada eje en que el quad cubre solo un tramo de la textura (ancho {@code s} menor que el
+     * bloque), su primera mitad enseña los {@code s/2} primeros de la textura y la segunda los {@code s/2}
+     * últimos: mismo tamaño de píxel, sin estirar, y el marco cierra por los dos lados. Para el lateral de un
+     * slab sale lo de siempre (v 0–0,25 arriba y 0,75–1 abajo); el poste de un muro (8 px) enseña 0–4 y 12–16.
      */
-    private final boolean framedHalfSides;
+    private final boolean framedParts;
+    /**
+     * Uniones por GEOMETRÍA en vez de por vecinos (muros): el borde horizontal de un quad que cae en el límite
+     * del bloque o en su centro se trata como unido (sin marco). Así el brazo del muro es una banda continua
+     * con marco solo arriba y abajo —sigue en el brazo del bloque de al lado y por detrás del poste, que nace
+     * en el centro— y el poste (4–12) y la cabeza del brazo (5–11) llevan su marco entero. En vertical nunca
+     * se une: un muro encima de otro conserva su marco, como dos bloques apilados.
+     */
+    private final boolean geometricJoins;
 
     /**
      * base, h, v, corner, full, none. «none» es la pieza de los cuadrantes sueltos de una cara que SÍ se une
@@ -73,9 +83,17 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
 
     public ConnectedTextureModel(BakedModel original, ResourceLocation base, ResourceLocation[] variants,
                                  BiPredicate<BlockState, BlockState> connects,
-                                 BiPredicate<BlockState, Direction> allowsDirection, boolean framedHalfSides) {
+                                 BiPredicate<BlockState, Direction> allowsDirection, boolean framedParts) {
+        this(original, base, variants, connects, allowsDirection, framedParts, false);
+    }
+
+    public ConnectedTextureModel(BakedModel original, ResourceLocation base, ResourceLocation[] variants,
+                                 BiPredicate<BlockState, BlockState> connects,
+                                 BiPredicate<BlockState, Direction> allowsDirection, boolean framedParts,
+                                 boolean geometricJoins) {
         super(original);
-        this.framedHalfSides = framedHalfSides;
+        this.framedParts = framedParts;
+        this.geometricJoins = geometricJoins;
         this.base = base;
         this.variants = variants;
         this.connects = connects;
@@ -131,15 +149,15 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
         int[] masks = data.get(CONNECTIONS);
         if (masks == null || state == null) return quads;
         TextureAtlasSprite[] s = sprites();
+        HalfBlockGrid grid = halfBlockGrid(data);
         List<BakedQuad> out = new ArrayList<>(quads.size() * 4);
         for (BakedQuad q : quads) {
             if (q.getSprite() != s[0]) { out.add(q); continue; }
             int mask = masks[q.getDirection().get3DDataValue()];
-            boolean halfSide = framedHalfSides && isHalfHeight(q, s[0]);
-            // Cara sin ningún vecino unido: el quad original tal cual (un bloque solo se ve como siempre),
-            // salvo el lateral de un slab, que siempre se rehace para llevar el marco por arriba y por abajo.
-            if (mask == 0 && !halfSide) { out.add(q); continue; }
-            split(q, mask, s, mask == 0 ? s[0] : s[5], halfSide, out);
+            // Cara sin ningún vecino unido: el quad original tal cual (un bloque solo se ve como siempre), salvo
+            // en los modelos con caras parciales enmarcadas o uniones por geometría, que lo decide split().
+            if (mask == 0 && !framedParts && !geometricJoins && grid == null) { out.add(q); continue; }
+            split(q, mask, s, grid, out);
         }
         return out;
     }
@@ -157,25 +175,22 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
         return s;
     }
 
-    /** ¿El quad cubre solo media textura en vertical (lateral de un slab: v de 0 a 0,5 o de 0,5 a 1)? */
-    private static boolean isHalfHeight(BakedQuad q, TextureAtlasSprite base) {
-        int[] v = q.getVertices();
-        float min = 1, max = 0;
-        for (int i = 0; i < 4; i++) {
-            float w = base.getVOffset(Float.intBitsToFloat(v[i * IQuadTransformer.STRIDE + IQuadTransformer.UV0 + 1]));
-            min = Math.min(min, w);
-            max = Math.max(max, w);
-        }
-        return Math.abs(max - min - 0.5f) < 1e-3f;
+    /**
+     * Parte el quad por los cuadrantes de textura que cubre y remapea cada trozo a su pieza según {@code mask}
+     * (vecinos unidos de su cara). Con {@link #framedParts}, cada eje en que el quad cubre solo un tramo de la
+     * textura se parte por su mitad geométrica y cada mitad enseña el extremo de la textura de su lado; con
+     * {@link #geometricJoins} se añaden a {@code mask} los bordes horizontales que caen en el límite o el centro
+     * del bloque. Si al final no hay nada que cambiar, va el quad original.
+     */
+    /**
+     * Rejilla de medios bloques alrededor del bloque, si el modelo une por la forma real ({@link StairsConnectedTextureModel});
+     * con ella cada trozo decide sus uniones mirando la celda de al lado en vez de la máscara por cara.
+     */
+    protected @Nullable HalfBlockGrid halfBlockGrid(ModelData data) {
+        return null;
     }
 
-    /**
-     * Parte el quad por los cuadrantes de textura que cubre y remapea cada trozo a su pieza. {@code alone} es la
-     * pieza de los cuadrantes sin vecinos unidos. Con {@code halfSide} la mitad superior del quad toma la v de
-     * 0 a 0,25 y la inferior de 0,75 a 1 (ver {@link #framedHalfSides}).
-     */
-    private static void split(BakedQuad q, int mask, TextureAtlasSprite[] s, TextureAtlasSprite alone,
-                              boolean halfSide, List<BakedQuad> out) {
+    private void split(BakedQuad q, int mask, TextureAtlasSprite[] s, @Nullable HalfBlockGrid grid, List<BakedQuad> out) {
         int[] v = q.getVertices();
         int stride = IQuadTransformer.STRIDE;
         float[][] p = new float[4][3];
@@ -207,48 +222,112 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
         float vMin = Math.min(Math.min(w[0], w[1]), Math.min(w[2], w[3]));
         float vMax = Math.max(Math.max(w[0], w[1]), Math.max(w[2], w[3]));
         final float eps = 1e-4f;
+
+        boolean joinedU = false, joinedV = false;
+        if (geometricJoins) {
+            int before = mask;
+            mask |= edgeJoin(uDir.getOpposite(), p, u, uMin, eps) | edgeJoin(uDir, p, u, uMax, eps);
+            joinedU = mask != before;
+            before = mask;
+            mask |= edgeJoin(vDir.getOpposite(), p, w, vMin, eps) | edgeJoin(vDir, p, w, vMax, eps);
+            joinedV = mask != before;
+        }
+        boolean remapU = framedParts && !joinedU && uMax - uMin < 1 - eps;
+        boolean remapV = framedParts && !joinedV && vMax - vMin < 1 - eps;
+        if (mask == 0 && !remapU && !remapV && grid == null) { out.add(q); return; }
+        Direction face = q.getDirection();
+        // Uniones de cada trozo (qu, qv): {ha, hb, hd}. Se calculan antes de pintar para saber si la cara se une por
+        // algún lado y elegir la pieza de los trozos sueltos.
+        boolean[][][] joins = new boolean[2][2][];
+        boolean any = mask != 0;
         for (int qu = 0; qu < 2; qu++) {
-            float su0 = Math.max(uMin, qu * 0.5f), su1 = Math.min(uMax, qu * 0.5f + 0.5f);
-            if (su1 - su0 < eps) continue;
+            float[] gu = range(qu, uMin, uMax, remapU);
             Direction a = qu == 0 ? uDir.getOpposite() : uDir;
             for (int qv = 0; qv < 2; qv++) {
-                // sv = tramo de la geometría (en v del quad); tv = tramo de textura que se pinta en él.
-                float sv0, sv1, tv0, tv1;
-                if (halfSide) {
-                    float mid = (vMin + vMax) * 0.5f;
-                    sv0 = qv == 0 ? vMin : mid;
-                    sv1 = qv == 0 ? mid : vMax;
-                    tv0 = qv == 0 ? 0f : 0.75f;
-                    tv1 = qv == 0 ? 0.25f : 1f;
-                } else {
-                    sv0 = Math.max(vMin, qv * 0.5f);
-                    sv1 = Math.min(vMax, qv * 0.5f + 0.5f);
-                    tv0 = sv0;
-                    tv1 = sv1;
-                }
-                if (sv1 - sv0 < eps) continue;
+                float[] gv = range(qv, vMin, vMax, remapV);
                 Direction b = qv == 0 ? vDir.getOpposite() : vDir;
-                boolean ha = (mask & (1 << bit(a.getStepX(), a.getStepY(), a.getStepZ()))) != 0;
-                boolean hb = (mask & (1 << bit(b.getStepX(), b.getStepY(), b.getStepZ()))) != 0;
-                boolean hd = (mask & (1 << bit(a.getStepX() + b.getStepX(), a.getStepY() + b.getStepY(),
-                        a.getStepZ() + b.getStepZ()))) != 0;
+                boolean ha, hb, hd;
+                if (grid != null) {
+                    // Celda de medio bloque de este trozo (en un eje remapeado, el quad entero en ese eje): se une hacia
+                    // a/b si la superficie sigue al otro lado del borde ({@link HalfBlockGrid#continues}).
+                    float cu = remapU ? (uMin + uMax) * 0.5f : (gu[0] + gu[1]) * 0.5f;
+                    float cv = remapV ? (vMin + vMax) * 0.5f : (gv[0] + gv[1]) * 0.5f;
+                    float[] c = new float[3];
+                    for (int k = 0; k < 3; k++) c[k] = p[0][k] + dPdu[k] * (cu - u[0]) + dPdv[k] * (cv - w[0]);
+                    ha = grid.continues(c, face, a, null);
+                    hb = grid.continues(c, face, b, null);
+                    hd = ha && hb && grid.continues(c, face, a, b);
+                } else {
+                    ha = (mask & (1 << bit(a.getStepX(), a.getStepY(), a.getStepZ()))) != 0;
+                    hb = (mask & (1 << bit(b.getStepX(), b.getStepY(), b.getStepZ()))) != 0;
+                    hd = (mask & (1 << bit(a.getStepX() + b.getStepX(), a.getStepY() + b.getStepY(),
+                            a.getStepZ() + b.getStepZ()))) != 0;
+                }
+                joins[qu][qv] = new boolean[]{ha, hb, hd};
+                any |= ha || hb;
+            }
+        }
+        // Pieza de los trozos sueltos: la base en una cara sin uniones; «none» si la cara sí se une por otro lado
+        // (en las texturas de brillo diagonal, para que el brillo no cambie a mitad de cara).
+        TextureAtlasSprite alone = any ? s[5] : s[0];
+
+        for (int qu = 0; qu < 2; qu++) {
+            // g = tramo de la geometría (en u del quad); t = tramo de textura que se pinta en él.
+            float[] gu = range(qu, uMin, uMax, remapU);
+            if (gu[1] - gu[0] < eps) continue;
+            for (int qv = 0; qv < 2; qv++) {
+                float[] gv = range(qv, vMin, vMax, remapV);
+                if (gv[1] - gv[0] < eps) continue;
+                boolean ha = joins[qu][qv][0], hb = joins[qu][qv][1], hd = joins[qu][qv][2];
                 TextureAtlasSprite target = !ha && !hb ? alone : ha && !hb ? s[1] : !ha ? s[2] : hd ? s[4] : s[3];
 
                 int[] nv = v.clone();
                 for (int i = 0; i < 4; i++) {
-                    float nu = u[i] <= uMin + eps ? su0 : su1;
+                    boolean lowU = u[i] <= uMin + eps;
                     boolean lowV = w[i] <= vMin + eps;
-                    float nw = lowV ? sv0 : sv1;
+                    float nu = lowU ? gu[0] : gu[1];
+                    float nw = lowV ? gv[0] : gv[1];
                     int o = i * stride;
                     for (int k = 0; k < 3; k++) {
                         float val = p[0][k] + dPdu[k] * (nu - u[0]) + dPdv[k] * (nw - w[0]);
                         nv[o + IQuadTransformer.POSITION + k] = Float.floatToRawIntBits(val);
                     }
-                    nv[o + IQuadTransformer.UV0] = Float.floatToRawIntBits(target.getU(nu));
-                    nv[o + IQuadTransformer.UV0 + 1] = Float.floatToRawIntBits(target.getV(lowV ? tv0 : tv1));
+                    nv[o + IQuadTransformer.UV0] = Float.floatToRawIntBits(target.getU(lowU ? gu[2] : gu[3]));
+                    nv[o + IQuadTransformer.UV0 + 1] = Float.floatToRawIntBits(target.getV(lowV ? gv[2] : gv[3]));
                 }
                 out.add(new BakedQuad(nv, q.getTintIndex(), q.getDirection(), target, q.isShade(), q.hasAmbientOcclusion()));
             }
         }
+    }
+
+    /**
+     * Tramo {@code half} (0 = primera mitad) de un eje del quad que cubre la textura de {@code min} a {@code max}:
+     * {geometría desde, hasta, textura desde, hasta}. Sin {@code remap}, los cuadrantes de textura (corte en 0,5)
+     * y la textura igual a la geometría; con él, la mitad geométrica y el extremo de la textura de su lado.
+     */
+    private static float[] range(int half, float min, float max, boolean remap) {
+        if (!remap) {
+            float g0 = Math.max(min, half * 0.5f), g1 = Math.min(max, half * 0.5f + 0.5f);
+            return new float[]{g0, g1, g0, g1};
+        }
+        float mid = (min + max) * 0.5f, len = (max - min) * 0.5f;
+        return half == 0 ? new float[]{min, mid, 0f, len} : new float[]{mid, max, 1f - len, 1f};
+    }
+
+    /**
+     * Bit de unión del borde del quad en {@code dir} (donde la coordenada de textura vale {@code edge}) si es
+     * horizontal y cae en el límite del bloque o en su centro; 0 si no ({@link #geometricJoins}).
+     */
+    private static int edgeJoin(Direction dir, float[][] p, float[] tex, float edge, float eps) {
+        if (dir.getAxis().isVertical()) return 0;
+        for (int i = 0; i < 4; i++) {
+            if (Math.abs(tex[i] - edge) > eps) continue;
+            float c = p[i][dir.getAxis().ordinal()];
+            if (Math.abs(c) < 1e-3f || Math.abs(c - 0.5f) < 1e-3f || Math.abs(c - 1f) < 1e-3f) {
+                return 1 << bit(dir.getStepX(), dir.getStepY(), dir.getStepZ());
+            }
+            return 0;
+        }
+        return 0;
     }
 }

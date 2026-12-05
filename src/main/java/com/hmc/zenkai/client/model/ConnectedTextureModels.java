@@ -27,7 +27,9 @@ import java.util.function.BiPredicate;
  * las cinco piedras pulidas del HFIL, cada una con su slab, y los cristales vanilla con sus paneles (elegidos por el usuario el 2026-12-03; los
  * bloques de cristal de energía y de Namek se probaron y se descartaron: ningún relleno convenció). Cada uno
  * se une SOLO consigo mismo: el bloque con el bloque; el slab con slabs del mismo tipo (inferior con
- * inferior, superior con superior, doble con doble). Escaleras y muros no se conectan.
+ * inferior, superior con superior, doble con doble). Las escaleras de estas texturas se unen con
+ * escaleras del mismo bloque por su forma real ({@link #connectStairs}); los muros de estas texturas no se unen,
+ * pero llevan el marco entero en el poste y en la cabeza de los brazos ({@link #frameWall}).
  *
  * <p>Las piezas de textura salen de {@code tools/gen_connected_textures.py} (un perfil por textura: ancho
  * del marco por lado y relleno). Para conectar otro bloque: añadir su perfil allí, ejecutarlo y añadir
@@ -41,7 +43,11 @@ public final class ConnectedTextureModels {
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
         connect(event, "polished_sacred_stone", ModBlocks.POLISHED_SACRED_STONE.get(),
                 ModBlocks.POLISHED_SACRED_STONE_SLAB.get(), false);
+        connectStairs(event, "polished_sacred_stone", ModBlocks.POLISHED_SACRED_STONE_STAIRS.get(), false);
+        frameWall(event, "polished_sacred_stone", ModBlocks.POLISHED_SACRED_STONE_WALL.get());
         connect(event, "cut_katchin", ModBlocks.CUT_KATCHIN.get(), ModBlocks.CUT_KATCHIN_SLAB.get(), false);
+        connectStairs(event, "cut_katchin", ModBlocks.CUT_KATCHIN_STAIRS.get(), false);
+        frameWall(event, "cut_katchin", ModBlocks.CUT_KATCHIN_WALL.get());
         // HFIL: las dos piedras con ruido rellenan repitiendo su interior; las tres brillantes redibujan el
         // brillo en diagonal y llevan además la pieza «none» (ver gen_connected_textures.py).
         connectFamily(event, ModBlocks.POLISHED_HFIL_PALE_STONE, false);
@@ -87,7 +93,7 @@ public final class ConnectedTextureModels {
             ResourceLocation base = id.withPrefix("block/");
             ResourceLocation[] variants = new ResourceLocation[ConnectedPieceSource.SUFFIXES.length];
             for (int i = 0; i < variants.length; i++) variants[i] = ConnectedPieceSource.pieceId(base, ConnectedPieceSource.SUFFIXES[i]);
-            wrap(event, block, base, variants, (self, other) -> other.is(block), (s, d) -> true, false);
+            wrap(event, block, base, variants, (self, other) -> other.is(block), (s, d) -> true, false, false);
         }
         // Paneles: cada uno con la textura del bloque de su color (el tintado no tiene panel).
         Block[][] panes = {{Blocks.GLASS_PANE, Blocks.GLASS},
@@ -126,37 +132,81 @@ public final class ConnectedTextureModels {
         for (ModBlocks.ConcreteFamily fam : ModBlocks.buildingFamilies()) {
             if (fam.block() == block) {
                 connect(event, fam.name(), block.get(), fam.slab().get(), redrawnInside);
+                connectStairs(event, fam.name(), fam.stairs().get(), redrawnInside);
+                frameWall(event, fam.name(), fam.wall().get());
                 return;
             }
         }
     }
 
-    /** El bloque se une con el bloque; el slab con slabs del mismo tipo (y sin unirse en vertical salvo el doble). */
-    private static void connect(ModelEvent.ModifyBakingResult event, String name, Block block, Block slab,
-                                boolean redrawnInside) {
-        ResourceLocation base = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "block/" + name);
+    private static ResourceLocation baseTexture(String name) {
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "block/" + name);
+    }
+
+    private static ResourceLocation[] pieces(ResourceLocation base, boolean redrawnInside) {
         String[] suffix = redrawnInside
                 ? new String[]{"_ct_h", "_ct_v", "_ct_corner", "_ct_full", "_ct_none"}
                 : new String[]{"_ct_h", "_ct_v", "_ct_corner", "_ct_full"};
         ResourceLocation[] variants = new ResourceLocation[suffix.length];
         for (int i = 0; i < suffix.length; i++) variants[i] = base.withSuffix(suffix[i]);
-        wrap(event, block, base, variants, (self, other) -> other.is(block), (s, d) -> true, false);
+        return variants;
+    }
+
+    /**
+     * Escaleras con textura conectada (piedra sagrada pulida, katchin cortado y las cinco pulidas del HFIL, peticiones
+     * del usuario 2026-12-05): el marco sigue la
+     * forma real de cada superficie, con cualquier escalera del mismo bloque (recta, de esquina, invertida) cuya cara
+     * quede en el mismo plano ({@link StairsConnectedTextureModel}).
+     */
+    private static void connectStairs(ModelEvent.ModifyBakingResult event, String name, Block stairs,
+                                      boolean redrawnInside) {
+        ResourceLocation base = baseTexture(name);
+        ResourceLocation[] variants = pieces(base, redrawnInside);
+        for (BlockState state : stairs.getStateDefinition().getPossibleStates()) {
+            ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
+            BakedModel baked = event.getModels().get(key);
+            if (baked != null && !(baked instanceof ConnectedTextureModel)) {
+                event.getModels().put(key, new StairsConnectedTextureModel(baked, base, variants, stairs));
+            }
+        }
+    }
+
+    /**
+     * Muro de una textura con marco (petición del usuario 2026-12-05: el muro vanilla recorta el centro de la
+     * textura y el marco salía cortado o no salía). No se une con vecinos: el poste y la cabeza de cada brazo
+     * llevan su marco entero y los brazos son una banda continua con marco arriba y abajo
+     * ({@link ConnectedTextureModel} con caras parciales enmarcadas y uniones por geometría).
+     */
+    private static void frameWall(ModelEvent.ModifyBakingResult event, String name, Block wall) {
+        ResourceLocation base = baseTexture(name);
+        // Sin piezas «none»: en una cara sin vecinos unidos los cuadrantes sueltos usan la base.
+        wrap(event, wall, base, pieces(base, false), (self, other) -> false, (s, d) -> false, true, true);
+    }
+
+    /** El bloque se une con el bloque; el slab con slabs del mismo tipo (y sin unirse en vertical salvo el doble). */
+    private static void connect(ModelEvent.ModifyBakingResult event, String name, Block block, Block slab,
+                                boolean redrawnInside) {
+        ResourceLocation base = baseTexture(name);
+        ResourceLocation[] variants = pieces(base, redrawnInside);
+        wrap(event, block, base, variants, (self, other) -> other.is(block), (s, d) -> true, false, false);
         wrap(event, slab, base, variants,
                 (self, other) -> other.is(slab) && other.getValue(SlabBlock.TYPE) == self.getValue(SlabBlock.TYPE),
                 // Un slab suelto no se une en vertical: entre dos slabs inferiores apilados queda medio bloque de hueco.
                 (s, d) -> d.getAxis() != Direction.Axis.Y || s.getValue(SlabBlock.TYPE) == SlabType.DOUBLE,
-                // Lateral con el marco arriba y abajo (ConnectedTextureModel#framedHalfSides).
-                true);
+                // Lateral con el marco arriba y abajo (ConnectedTextureModel#framedParts).
+                true, false);
     }
 
     private static void wrap(ModelEvent.ModifyBakingResult event, Block block, ResourceLocation base,
                              ResourceLocation[] variants, BiPredicate<BlockState, BlockState> connects,
-                             BiPredicate<BlockState, Direction> allowsDirection, boolean framedHalfSides) {
+                             BiPredicate<BlockState, Direction> allowsDirection, boolean framedParts,
+                             boolean geometricJoins) {
         for (BlockState state : block.getStateDefinition().getPossibleStates()) {
             ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
             BakedModel baked = event.getModels().get(key);
             if (baked != null && !(baked instanceof ConnectedTextureModel)) {
-                event.getModels().put(key, new ConnectedTextureModel(baked, base, variants, connects, allowsDirection, framedHalfSides));
+                event.getModels().put(key, new ConnectedTextureModel(baked, base, variants, connects, allowsDirection,
+                        framedParts, geometricJoins));
             }
         }
     }
