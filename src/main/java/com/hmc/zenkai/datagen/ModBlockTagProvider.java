@@ -273,6 +273,9 @@ public class ModBlockTagProvider extends BlockTagsProvider {
             tag(BlockTags.STAIRS).add(v.stairs().get());
             tag(BlockTags.SLABS).add(v.slab().get());
             if (!v.wool()) tag(BlockTags.MINEABLE_WITH_PICKAXE).add(v.stairs().get(), v.slab().get());
+            // Tag de BLOQUE minecraft:wool: la regla de las tijeras (×5, como la lana) y amortiguar
+            // vibraciones (dampens_vibrations la incluye). La tag de ÍTEM no: se colaría en recetas.
+            else tag(BlockTags.WOOL).add(v.stairs().get(), v.slab().get());
         }
 
         // ==========================================
