@@ -390,7 +390,8 @@ public final class ScreenShots {
     private static void ctmPlan(Minecraft mc) {
         PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
         final BlockPos[] at = new BlockPos[1];
-        final String[] names = { "sacred", "katchin", "pale", "scorched", "void", "flesh", "blue" };
+        final String[] names = { "sacred", "katchin", "pale", "scorched", "void", "flesh", "blue",
+                "glass", "red_glass", "tinted_glass", "glass_pane", "red_pane" };
         PLAN.add(() -> onServer(mc, sp -> {
             var level = sp.serverLevel();
             BlockPos o = sp.blockPosition().offset(-4, 0, 6);
@@ -411,10 +412,41 @@ public final class ScreenShots {
                     if (fam.block() == block) { blocks.add(block.get()); slabs.add(fam.slab().get()); }
                 }
             }
+            // Cristales vanilla (sin slab; el CTM lo pone ConnectedTextureModels#connectVanillaGlass).
+            for (var glass : java.util.List.of(net.minecraft.world.level.block.Blocks.GLASS,
+                    net.minecraft.world.level.block.Blocks.RED_STAINED_GLASS,
+                    net.minecraft.world.level.block.Blocks.TINTED_GLASS)) {
+                blocks.add(glass);
+                slabs.add(null);
+            }
+            int panesFrom = blocks.size();
+            blocks.add(net.minecraft.world.level.block.Blocks.GLASS_PANE);
+            slabs.add(null);
+            blocks.add(net.minecraft.world.level.block.Blocks.RED_STAINED_GLASS_PANE);
+            slabs.add(null);
             for (int i = 0; i < blocks.size(); i++) {
                 BlockPos c = o.offset(i * 7, 0, 0);
+                if (i >= panesFrom) {
+                    // Paneles (los brazos se recalculan con updateFromNeighbourShapes), con una vuelta en esquina hacia
+                    // atrás y, encima de la columna x=0, un poste suelto (no debe unirse: tiene otros brazos).
+                    var pane = blocks.get(i).defaultBlockState();
+                    java.util.List<BlockPos> put = new java.util.ArrayList<>();
+                    // Rojo: pared con hueco (filas con brazos distintos). Blanco: pared 4x3 entera (un solo marco).
+                    boolean hole = blocks.get(i) != net.minecraft.world.level.block.Blocks.GLASS_PANE;
+                    for (int x = 0; x < 4; x++) for (int y = 0; y < 3; y++) {
+                        if (hole && ((x >= 2 && y == 2) || (x == 1 && y == 1))) continue;
+                        put.add(c.offset(x, y, 0));
+                    }
+                    for (int y = 0; y < 2; y++) put.add(c.offset(3, y, 1));
+                    put.add(c.offset(0, 3, 0));
+                    for (BlockPos q : put) level.setBlock(q, pane, 3);
+                    for (BlockPos q : put) {
+                        var st = level.getBlockState(q);
+                        level.setBlock(q, net.minecraft.world.level.block.Block.updateFromNeighbourShapes(st, level, q), 3);
+                    }
+                    continue;
+                }
                 var block = blocks.get(i).defaultBlockState();
-                var slab = slabs.get(i).defaultBlockState();
                 // Pared en L (x 0..3, y 0..2) sin la esquina de arriba a la derecha y con un hueco en medio.
                 for (int x = 0; x < 4; x++) for (int y = 0; y < 3; y++) {
                     if ((x >= 2 && y == 2) || (x == 1 && y == 1)) continue;
@@ -426,6 +458,8 @@ public final class ScreenShots {
                     level.setBlock(c.offset(x, -1, -2 - z), block, 3);
                 }
                 // Fila de tres slabs inferiores delante del suelo.
+                if (slabs.get(i) == null) continue;
+                var slab = slabs.get(i).defaultBlockState();
                 for (int x = 0; x < 3; x++) level.setBlock(c.offset(x, 0, -6), slab.setValue(type,
                         net.minecraft.world.level.block.state.properties.SlabType.BOTTOM), 3);
             }
@@ -451,12 +485,22 @@ public final class ScreenShots {
         }
         views.add(new float[]{ 2f, 2.5f, 8.5f, 180f, 12f }); shots.add("back_sacred_slabs");
         views.add(new float[]{ -6f, 9f, -14f, -45f, 30f }); shots.add("overview");
+        // Paneles desde arriba (los dos últimos de names): canto superior y caras vistas en rasante.
+        for (int k = names.length - 2; k < names.length; k++) {
+            views.add(new float[]{ k * 7 + 1.5f, 5f, -2.5f, 0f, 45f }); shots.add("top_" + names[k]);
+        }
         for (int v = 0; v < views.size(); v++) {
             final float[] view = views.get(v);
             final String name = shots.get(v);
             PLAN.add(() -> {
-                onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[0].getX() + view[0], at[0].getY() + view[1],
-                        at[0].getZ() + view[2], view[3], view[4]));
+                onServer(mc, sp -> {
+                    // Volando en cada vista: si no, las fotos altas (vista general, paneles desde arriba) caen al suelo.
+                    sp.getAbilities().mayfly = true;
+                    sp.getAbilities().flying = true;
+                    sp.onUpdateAbilities();
+                    sp.teleportTo(sp.serverLevel(), at[0].getX() + view[0], at[0].getY() + view[1],
+                            at[0].getZ() + view[2], view[3], view[4]);
+                });
                 wait = 20;
             });
             PLAN.add(() -> { capture(mc, "E0_ctm_" + name); wait = 3; });

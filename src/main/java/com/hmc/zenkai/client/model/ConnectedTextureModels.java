@@ -8,20 +8,23 @@ import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 import java.util.function.BiPredicate;
 
 /**
  * Bloques con textura conectada ({@link ConnectedTextureModel}): piedra sagrada pulida, katchin cortado y
- * las cinco piedras pulidas del HFIL, cada una con su slab (elegidos por el usuario el 2026-12-03; los
+ * las cinco piedras pulidas del HFIL, cada una con su slab, y los cristales vanilla con sus paneles (elegidos por el usuario el 2026-12-03; los
  * bloques de cristal de energía y de Namek se probaron y se descartaron: ningún relleno convenció). Cada uno
  * se une SOLO consigo mismo: el bloque con el bloque; el slab con slabs del mismo tipo (inferior con
  * inferior, superior con superior, doble con doble). Escaleras y muros no se conectan.
@@ -46,6 +49,76 @@ public final class ConnectedTextureModels {
         connectFamily(event, ModBlocks.POLISHED_HFIL_VOID_STONE, true);
         connectFamily(event, ModBlocks.POLISHED_HFIL_CORRUPTED_FLESH, true);
         connectFamily(event, ModBlocks.POLISHED_HFIL_JANEMBA_BLUE_MASS, true);
+        connectVanillaGlass(event);
+    }
+
+    /** Tipo de fuente de atlas que genera las piezas de los cristales vanilla ({@link ConnectedPieceSource}). */
+    @SubscribeEvent
+    public static void onRegisterSpriteSources(RegisterSpriteSourceTypesEvent event) {
+        event.register(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "connected_pieces"), ConnectedPieceSource.TYPE);
+    }
+
+    /**
+     * Continuity ya une el cristal vanilla con su pack por defecto: con él instalado
+     * se lo dejamos a él (dos envoltorios sobre el mismo modelo pintarían el marco dos veces o a medias).
+     */
+    private static final String[] CTM_MODS = {"continuity"};
+
+    /**
+     * Cristal, cristal tintado y los 16 cristales teñidos (petición del usuario 2026-12-03). Cada uno se une solo
+     * consigo mismo, como los bloques de Zenkai. Las piezas NO están en el mod: las genera
+     * {@link ConnectedPieceSource} al cargar el atlas desde la textura vanilla (o la del resource pack); la
+     * lista de texturas está en {@code assets/minecraft/atlases/blocks.json} y debe coincidir con esta.
+     * Los paneles usan las piezas del bloque de su color con otra regla de unión ({@link PaneConnectedTextureModel}).
+     */
+    private static void connectVanillaGlass(ModelEvent.ModifyBakingResult event) {
+        for (String mod : CTM_MODS) {
+            if (ModList.get().isLoaded(mod)) return;
+        }
+        Block[] glass = {Blocks.GLASS, Blocks.TINTED_GLASS,
+                Blocks.WHITE_STAINED_GLASS, Blocks.ORANGE_STAINED_GLASS, Blocks.MAGENTA_STAINED_GLASS,
+                Blocks.LIGHT_BLUE_STAINED_GLASS, Blocks.YELLOW_STAINED_GLASS, Blocks.LIME_STAINED_GLASS,
+                Blocks.PINK_STAINED_GLASS, Blocks.GRAY_STAINED_GLASS, Blocks.LIGHT_GRAY_STAINED_GLASS,
+                Blocks.CYAN_STAINED_GLASS, Blocks.PURPLE_STAINED_GLASS, Blocks.BLUE_STAINED_GLASS,
+                Blocks.BROWN_STAINED_GLASS, Blocks.GREEN_STAINED_GLASS, Blocks.RED_STAINED_GLASS,
+                Blocks.BLACK_STAINED_GLASS};
+        for (Block block : glass) {
+            ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+            ResourceLocation base = id.withPrefix("block/");
+            ResourceLocation[] variants = new ResourceLocation[ConnectedPieceSource.SUFFIXES.length];
+            for (int i = 0; i < variants.length; i++) variants[i] = ConnectedPieceSource.pieceId(base, ConnectedPieceSource.SUFFIXES[i]);
+            wrap(event, block, base, variants, (self, other) -> other.is(block), (s, d) -> true, false);
+        }
+        // Paneles: cada uno con la textura del bloque de su color (el tintado no tiene panel).
+        Block[][] panes = {{Blocks.GLASS_PANE, Blocks.GLASS},
+                {Blocks.WHITE_STAINED_GLASS_PANE, Blocks.WHITE_STAINED_GLASS},
+                {Blocks.ORANGE_STAINED_GLASS_PANE, Blocks.ORANGE_STAINED_GLASS},
+                {Blocks.MAGENTA_STAINED_GLASS_PANE, Blocks.MAGENTA_STAINED_GLASS},
+                {Blocks.LIGHT_BLUE_STAINED_GLASS_PANE, Blocks.LIGHT_BLUE_STAINED_GLASS},
+                {Blocks.YELLOW_STAINED_GLASS_PANE, Blocks.YELLOW_STAINED_GLASS},
+                {Blocks.LIME_STAINED_GLASS_PANE, Blocks.LIME_STAINED_GLASS},
+                {Blocks.PINK_STAINED_GLASS_PANE, Blocks.PINK_STAINED_GLASS},
+                {Blocks.GRAY_STAINED_GLASS_PANE, Blocks.GRAY_STAINED_GLASS},
+                {Blocks.LIGHT_GRAY_STAINED_GLASS_PANE, Blocks.LIGHT_GRAY_STAINED_GLASS},
+                {Blocks.CYAN_STAINED_GLASS_PANE, Blocks.CYAN_STAINED_GLASS},
+                {Blocks.PURPLE_STAINED_GLASS_PANE, Blocks.PURPLE_STAINED_GLASS},
+                {Blocks.BLUE_STAINED_GLASS_PANE, Blocks.BLUE_STAINED_GLASS},
+                {Blocks.BROWN_STAINED_GLASS_PANE, Blocks.BROWN_STAINED_GLASS},
+                {Blocks.GREEN_STAINED_GLASS_PANE, Blocks.GREEN_STAINED_GLASS},
+                {Blocks.RED_STAINED_GLASS_PANE, Blocks.RED_STAINED_GLASS},
+                {Blocks.BLACK_STAINED_GLASS_PANE, Blocks.BLACK_STAINED_GLASS}};
+        for (Block[] pair : panes) {
+            ResourceLocation base = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(pair[1]).withPrefix("block/");
+            ResourceLocation[] variants = new ResourceLocation[ConnectedPieceSource.SUFFIXES.length];
+            for (int i = 0; i < variants.length; i++) variants[i] = ConnectedPieceSource.pieceId(base, ConnectedPieceSource.SUFFIXES[i]);
+            for (BlockState state : pair[0].getStateDefinition().getPossibleStates()) {
+                ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
+                BakedModel baked = event.getModels().get(key);
+                if (baked != null && !(baked instanceof ConnectedTextureModel)) {
+                    event.getModels().put(key, new PaneConnectedTextureModel(baked, base, variants));
+                }
+            }
+        }
     }
 
     /** Bloque de una familia de construcción ({@code buildingFamilies}) y su slab. */

@@ -90,20 +90,16 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
     public @NotNull ModelData getModelData(@NotNull BlockAndTintGetter level, @NotNull BlockPos pos,
                                            @NotNull BlockState state, @NotNull ModelData data) {
         int[] masks = new int[6];
-        BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
         for (Direction face : Direction.values()) {
             int mask = 0;
             for (Direction a : Direction.values()) {
-                if (a.getAxis() == face.getAxis() || !allowsDirection.test(state, a)) continue;
-                n.setWithOffset(pos, a);
-                if (!joins(level, state, n, face)) continue;
+                if (a.getAxis() == face.getAxis()) continue;
+                if (!joins(level, state, pos, face, a, null)) continue;
                 mask |= 1 << bit(a.getStepX(), a.getStepY(), a.getStepZ());
                 for (Direction b : Direction.values()) {
                     // Diagonales: cada par de ejes del plano una sola vez (a antes que b en el orden de Direction).
                     if (b.getAxis() == face.getAxis() || b.getAxis() == a.getAxis() || b.ordinal() < a.ordinal()) continue;
-                    if (!allowsDirection.test(state, b)) continue;
-                    n.setWithOffset(pos, a).move(b);
-                    if (joins(level, state, n, face)) {
+                    if (joins(level, state, pos, face, a, b)) {
                         mask |= 1 << bit(a.getStepX() + b.getStepX(), a.getStepY() + b.getStepY(), a.getStepZ() + b.getStepZ());
                     }
                 }
@@ -113,7 +109,15 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
         return data.derive().with(CONNECTIONS, masks).build();
     }
 
-    private boolean joins(BlockAndTintGetter level, BlockState self, BlockPos npos, Direction face) {
+    /**
+     * ¿La cara {@code face} de este bloque se une con el vecino del plano en {@code a} (o, con {@code b}, el diagonal
+     * {@code a + b})? Por defecto: mismo grupo ({@code connects}), dirección permitida y la cara del mismo lado del
+     * vecino visible. Los paneles de cristal lo cambian ({@link PaneConnectedTextureModel}).
+     */
+    protected boolean joins(BlockAndTintGetter level, BlockState self, BlockPos pos, Direction face,
+                            Direction a, @Nullable Direction b) {
+        if (!allowsDirection.test(self, a) || (b != null && !allowsDirection.test(self, b))) return false;
+        BlockPos npos = b == null ? pos.relative(a) : pos.relative(a).relative(b);
         BlockState other = level.getBlockState(npos);
         return connects.test(self, other)
                 && Block.shouldRenderFace(other, level, npos, face, npos.relative(face));
