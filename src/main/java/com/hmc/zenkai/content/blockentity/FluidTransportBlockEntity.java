@@ -65,7 +65,7 @@ public class FluidTransportBlockEntity extends TransportBlockEntity {
         return FluidUtil.getFluidHandler(stack).isPresent();
     }
 
-    public ItemStackHandler items() { return items; }
+    @Override public ItemStackHandler items() { return items; }
 
     /**
      * El grupo entero SIN límite de caudal: un cubo son 1000 mB de golpe y la cara del tanque solo deja
@@ -252,7 +252,8 @@ public class FluidTransportBlockEntity extends TransportBlockEntity {
         // Cables y tanques: la red (o el grupo) tickea una vez por tick y la mueve su primer miembro.
         FluidNetwork net = be.fluidNetwork();
         if (net != null && net.isLeader(be)) net.tick(level);
-        if (!be.isCable()) be.processSlots();
+        // Solo el líder del grupo: guarda el inventario compartido (los demás miembros lo tienen vacío).
+        if (!be.isCable() && be.inventoryHolder() == be) be.processSlots();
     }
 
     // ── Componentes del ítem ──

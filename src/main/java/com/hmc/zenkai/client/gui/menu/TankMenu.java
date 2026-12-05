@@ -4,6 +4,8 @@ import com.hmc.zenkai.client.gui.ModMenuTypes;
 import com.hmc.zenkai.content.block.TransportBlock;
 import com.hmc.zenkai.content.blockentity.EnergyTransportBlockEntity;
 import com.hmc.zenkai.content.blockentity.FluidTransportBlockEntity;
+import com.hmc.zenkai.content.blockentity.TransportBlockEntity;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -53,15 +55,25 @@ public class TankMenu extends AbstractContainerMenu {
         this(id, inv, buf.readBlockPos(), buf.readBoolean(), null, null, ContainerLevelAccess.NULL);
     }
 
-    public TankMenu(int id, Inventory inv, EnergyTransportBlockEntity be) {
-        this(id, inv, be.getBlockPos(), true, be.items(), be.containerData(),
-                ContainerLevelAccess.create(be.getLevel(), be.getBlockPos()));
+    /**
+     * Servidor. Las ranuras son las del inventario del GRUPO (las guarda su líder, ver
+     * TransportBlockEntity#inventoryHolder); las cifras y la distancia, las del bloque pulsado.
+     */
+    public TankMenu(int id, Inventory inv, TransportBlockEntity clicked) {
+        this(id, inv, clicked, clicked.inventoryHolder());
     }
 
-    public TankMenu(int id, Inventory inv, FluidTransportBlockEntity be) {
-        this(id, inv, be.getBlockPos(), false, be.items(), be.containerData(),
-                ContainerLevelAccess.create(be.getLevel(), be.getBlockPos()));
+    private TankMenu(int id, Inventory inv, TransportBlockEntity clicked, TransportBlockEntity holder) {
+        this(id, inv, clicked.getBlockPos(), clicked instanceof EnergyTransportBlockEntity, holder.items(),
+                clicked instanceof EnergyTransportBlockEntity e ? e.containerData()
+                        : ((FluidTransportBlockEntity) clicked).containerData(),
+                ContainerLevelAccess.create(clicked.getLevel(), clicked.getBlockPos()));
+        this.clicked = clicked;
+        this.holder = holder;
     }
+
+    /** Solo servidor: el bloque pulsado y el que guarda el inventario cuando se abrió. */
+    private @Nullable TransportBlockEntity clicked, holder;
 
     private TankMenu(int id, Inventory inv, BlockPos pos, boolean energy, IItemHandler items, ContainerData data,
                      ContainerLevelAccess access) {
@@ -123,6 +135,9 @@ public class TankMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(@NotNull Player player) {
+        // Si el grupo se rehízo con otro líder (se rompió o añadió un bloque), el inventario pasó a él:
+        // la pantalla abierta apuntaría a ranuras ya vacías y lo metido ahí quedaría escondido. Se cierra.
+        if (holder != null && clicked != null && (holder.isRemoved() || clicked.inventoryHolder() != holder)) return false;
         return access.evaluate((level, p) -> level.getBlockState(p).getBlock() instanceof TransportBlock tb
                 && !tb.isCable() && player.distanceToSqr(p.getCenter()) <= 64.0, true);
     }

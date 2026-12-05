@@ -59,4 +59,30 @@ public final class KiFluidAndTankGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * Un multibloque tiene UN inventario (aviso del usuario, 2026-12-05: cada bloque de un 2x2x3 tenía
+     * sus ranuras). Al unirse, el líder (el de abajo) junta las ranuras de los demás; al romper el líder,
+     * pasan al bloque que queda en vez de caer al suelo.
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void tankGroupSharesOneInventory(GameTestHelper helper) {
+        BlockPos low = new BlockPos(1, 1, 1), high = low.above();
+        helper.setBlock(low, ModBlocks.FLUID_TANK.get().defaultBlockState());
+        helper.setBlock(high, ModBlocks.FLUID_TANK.get().defaultBlockState());
+        FluidTransportBlockEntity a = helper.getBlockEntity(low), b = helper.getBlockEntity(high);
+        // Tanques vacíos: los cubos vacíos de la ranura de llenar se quedan quietos.
+        a.items().setStackInSlot(FluidTransportBlockEntity.SLOT_FILL_IN, new ItemStack(Items.BUCKET, 1));
+        b.items().setStackInSlot(FluidTransportBlockEntity.SLOT_FILL_IN, new ItemStack(Items.BUCKET, 2));
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(a.inventoryHolder() == a && b.inventoryHolder() == a, "El de abajo guarda el inventario del grupo");
+            helper.assertTrue(a.items().getStackInSlot(FluidTransportBlockEntity.SLOT_FILL_IN).getCount() == 3,
+                    "El líder junta los cubos de los dos; tiene " + a.items().getStackInSlot(FluidTransportBlockEntity.SLOT_FILL_IN));
+            helper.assertTrue(b.items().getStackInSlot(FluidTransportBlockEntity.SLOT_FILL_IN).isEmpty(), "El otro queda vacío");
+            helper.setBlock(low, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            helper.assertTrue(b.items().getStackInSlot(FluidTransportBlockEntity.SLOT_FILL_IN).getCount() == 3,
+                    "Al romper el líder, el inventario pasa al bloque que queda");
+            helper.succeed();
+        });
+    }
 }

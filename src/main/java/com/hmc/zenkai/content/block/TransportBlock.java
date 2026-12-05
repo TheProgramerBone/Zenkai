@@ -156,11 +156,9 @@ public class TransportBlock extends BaseEntityBlock {
         // cables y tuberías siguen enseñando su contenido en la action bar.
         if (!cable && player instanceof net.minecraft.server.level.ServerPlayer sp) {
             boolean energy = kind == Kind.ENERGY;
+            // Las ranuras son las del GRUPO (las guarda su líder), pulse el bloque que pulse.
             net.minecraft.world.MenuProvider provider = new net.minecraft.world.SimpleMenuProvider((id, inv, p) ->
-                    be instanceof EnergyTransportBlockEntity e
-                            ? new com.hmc.zenkai.client.gui.menu.TankMenu(id, inv, e)
-                            : new com.hmc.zenkai.client.gui.menu.TankMenu(id, inv, (FluidTransportBlockEntity) be),
-                    getName());
+                    new com.hmc.zenkai.client.gui.menu.TankMenu(id, inv, be), getName());
             sp.openMenu(provider, buf -> { buf.writeBlockPos(pos); buf.writeBoolean(energy); });
             return InteractionResult.CONSUME;
         }
@@ -168,19 +166,29 @@ public class TransportBlock extends BaseEntityBlock {
         return InteractionResult.CONSUME;
     }
 
-    /** Al quitar un tanque, lo que haya en sus ranuras cae al suelo (el contenido va en el ítem). */
+    /**
+     * Al quitar un tanque, lo que haya en sus ranuras cae al suelo (el contenido va en el ítem). Si es
+     * el líder de un grupo, el inventario es el del multibloque entero: pasa a otro miembro y el grupo
+     * que se rehaga lo junta en su nuevo líder. Solo cae al suelo al romper el último bloque.
+     */
     @Override
     protected void onRemove(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos,
                             @NotNull BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && !cable && !level.isClientSide) {
-            net.neoforged.neoforge.items.ItemStackHandler items =
-                    level.getBlockEntity(pos) instanceof EnergyTransportBlockEntity e ? e.items()
-                    : level.getBlockEntity(pos) instanceof FluidTransportBlockEntity f ? f.items() : null;
-            if (items != null) {
-                for (int i = 0; i < items.getSlots(); i++) {
-                    net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                            items.getStackInSlot(i));
+        if (!state.is(newState.getBlock()) && !cable && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof TransportBlockEntity be) {
+            net.neoforged.neoforge.items.ItemStackHandler items = be.items();
+            com.hmc.zenkai.feature.transport.TransportNetwork group = be.currentNetwork();
+            if (group != null && group.isTankGroup()) {
+                for (TransportBlockEntity other : group.members()) {
+                    if (other != be && !other.isRemoved()) {
+                        TransportBlockEntity.moveSlots(items, other.items(), level, pos);
+                        break;
+                    }
                 }
+            }
+            for (int i = 0; i < items.getSlots(); i++) {   // tanque suelto (o lo que no cupo: ya cayó)
+                net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                        items.getStackInSlot(i));
             }
         }
         super.onRemove(state, level, pos, newState, moved);

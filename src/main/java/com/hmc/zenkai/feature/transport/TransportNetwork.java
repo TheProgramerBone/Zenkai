@@ -79,6 +79,10 @@ public abstract class TransportNetwork {
     public long capacity() { return capacity; }
     public int size() { return members.size(); }
     public boolean isLeader(TransportBlockEntity be) { return !members.isEmpty() && members.get(0) == be; }
+    /** El primer miembro: tickea la red y, en un grupo de tanques, guarda el inventario compartido. */
+    public @org.jetbrains.annotations.Nullable TransportBlockEntity leader() { return members.isEmpty() ? null : members.get(0); }
+    /** Miembros, solo lectura. */
+    public List<TransportBlockEntity> members() { return java.util.Collections.unmodifiableList(members); }
 
     /** Llamar cada vez que el búfer cambia. */
     protected void markDirty() {

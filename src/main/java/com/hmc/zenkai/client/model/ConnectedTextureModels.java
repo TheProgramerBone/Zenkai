@@ -24,7 +24,8 @@ import java.util.function.BiPredicate;
 
 /**
  * Bloques con textura conectada ({@link ConnectedTextureModel}): piedra sagrada pulida, katchin cortado y
- * las cinco piedras pulidas del HFIL, cada una con su slab, y los cristales vanilla con sus paneles (elegidos por el usuario el 2026-12-03; los
+ * las cinco piedras pulidas del HFIL, cada una con su slab, el concreto estructural en sus 17 colores (2026-12-05)
+ * y los cristales vanilla con sus paneles (elegidos por el usuario el 2026-12-03; los
  * bloques de cristal de energía y de Namek se probaron y se descartaron: ningún relleno convenció). Cada uno
  * se une SOLO consigo mismo: el bloque con el bloque; el slab con slabs del mismo tipo (inferior con
  * inferior, superior con superior, doble con doble). Las escaleras de estas texturas se unen con
@@ -55,6 +56,13 @@ public final class ConnectedTextureModels {
         connectFamily(event, ModBlocks.POLISHED_HFIL_VOID_STONE, true);
         connectFamily(event, ModBlocks.POLISHED_HFIL_CORRUPTED_FLESH, true);
         connectFamily(event, ModBlocks.POLISHED_HFIL_JANEMBA_BLUE_MASS, true);
+        // Concreto estructural (2026-12-05): panel liso con marco de 2 px en los 17 colores; cada color se une
+        // solo consigo mismo, con sus escaleras, slabs y muros como las piedras pulidas.
+        for (ModBlocks.ConcreteFamily fam : ModBlocks.STRUCTURAL_CONCRETE_FAMILIES) {
+            connect(event, fam.name(), fam.block().get(), fam.slab().get(), false);
+            connectStairs(event, fam.name(), fam.stairs().get(), false);
+            frameWall(event, fam.name(), fam.wall().get());
+        }
         connectVanillaGlass(event);
     }
 

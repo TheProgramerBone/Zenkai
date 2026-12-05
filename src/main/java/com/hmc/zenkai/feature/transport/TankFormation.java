@@ -102,6 +102,15 @@ public final class TankFormation {
         }
         TransportNetwork net = acc.create(members, capacity);
         for (TransportBlockEntity m : members) m.attachNetwork(net);
+        // Un inventario por grupo: el líder guarda las ranuras de la pantalla y recibe lo que tuviera
+        // cada miembro (tanques que llevaban ítems antes de unirse, o el líder anterior del grupo).
+        TransportBlockEntity leader = members.get(0);
+        if (leader.getLevel() != null) {
+            for (int i = 1; i < members.size(); i++) {
+                TransportBlockEntity m = members.get(i);
+                TransportBlockEntity.moveSlots(m.items(), leader.items(), leader.getLevel(), m.getBlockPos());
+            }
+        }
         net.updateFillDisplay();   // el grupo nuevo enseña su nivel sin esperar al primer repaso
     }
 

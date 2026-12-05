@@ -92,7 +92,7 @@ public class EnergyTransportBlockEntity extends TransportBlockEntity {
         return stack.getCapability(Capabilities.EnergyStorage.ITEM) != null;
     }
 
-    public ItemStackHandler items() { return items; }
+    @Override public ItemStackHandler items() { return items; }
 
     /**
      * Carga y descarga de ítems, una vez por tick y con el caudal del tanque. Habla con el GRUPO
@@ -189,7 +189,8 @@ public class EnergyTransportBlockEntity extends TransportBlockEntity {
         be.housekeeping();
         EnergyNetwork net = be.energyNetwork();
         if (net != null && net.isLeader(be)) net.tick(level);
-        if (!be.isCable()) be.processSlots();
+        // Solo el líder del grupo: guarda el inventario compartido (los demás miembros lo tienen vacío).
+        if (!be.isCable() && be.inventoryHolder() == be) be.processSlots();
     }
 
     // ── Componentes del ítem ──

@@ -123,6 +123,53 @@ public abstract class TransportBlockEntity extends BlockEntity
         return network;
     }
 
+    /** Ranuras de la pantalla del tanque guardadas en ESTE bloque (los cables las tienen, pero vacías). */
+    public abstract net.neoforged.neoforge.items.ItemStackHandler items();
+
+    /**
+     * Bloque que guarda el inventario de la pantalla: en un grupo de tanques, su líder (un solo
+     * inventario para el multibloque entero, como el búfer); suelto, él mismo. Al formarse el grupo,
+     * {@link TankFormation} junta en el líder lo que hubiera en las ranuras de cada miembro; solo el
+     * líder procesa las ranuras. Antes cada bloque tenía las suyas y la pantalla de un 2x2x3 cambiaba
+     * según el bloque pulsado (aviso del usuario, 2026-12-05). Solo servidor.
+     */
+    public TransportBlockEntity inventoryHolder() {
+        TransportNetwork n = isCable() ? null : network();
+        TransportBlockEntity leader = n != null && n.isTankGroup() ? n.leader() : null;
+        return leader != null ? leader : this;
+    }
+
+    /**
+     * Pasa cada ranura de {@code from} a la MISMA ranura de {@code to} (misma función: entrada con
+     * entrada, salida con salida), apilando si es el mismo ítem. Se escribe a mano y no con insertItem
+     * porque las ranuras de salida rechazan cualquier ítem. Lo que no cabe cae al suelo en {@code dropAt}.
+     */
+    public static void moveSlots(net.neoforged.neoforge.items.ItemStackHandler from,
+                                 net.neoforged.neoforge.items.ItemStackHandler to,
+                                 net.minecraft.world.level.Level level, BlockPos dropAt) {
+        for (int i = 0; i < from.getSlots(); i++) {
+            net.minecraft.world.item.ItemStack src = from.getStackInSlot(i);
+            if (src.isEmpty()) continue;
+            from.setStackInSlot(i, net.minecraft.world.item.ItemStack.EMPTY);
+            if (i < to.getSlots()) {
+                net.minecraft.world.item.ItemStack cur = to.getStackInSlot(i);
+                int limit = Math.min(src.getMaxStackSize(), to.getSlotLimit(i));
+                if (cur.isEmpty()) {
+                    int n = Math.min(limit, src.getCount());
+                    to.setStackInSlot(i, src.copyWithCount(n));
+                    src = src.copyWithCount(src.getCount() - n);
+                } else if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(cur, src) && cur.getCount() < limit) {
+                    int n = Math.min(limit - cur.getCount(), src.getCount());
+                    to.setStackInSlot(i, cur.copyWithCount(cur.getCount() + n));
+                    src = src.copyWithCount(src.getCount() - n);
+                }
+            }
+            if (!src.isEmpty()) {
+                net.minecraft.world.Containers.dropItemStack(level, dropAt.getX() + 0.5, dropAt.getY() + 0.5, dropAt.getZ() + 0.5, src);
+            }
+        }
+    }
+
     public int ctBits() { return ctBits; }
     public int fillSteps() { return fill; }
     public String fillFluidId() { return fillFluid; }
