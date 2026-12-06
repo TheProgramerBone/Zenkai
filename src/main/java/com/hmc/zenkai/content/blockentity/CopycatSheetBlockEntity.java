@@ -41,6 +41,7 @@ public class CopycatSheetBlockEntity extends BlockEntity {
     public void setCopied(@Nullable BlockState state) {
         copied = state;
         setChanged();
+        updateLight();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
         }
@@ -50,6 +51,22 @@ public class CopycatSheetBlockEntity extends BlockEntity {
     public void onLoad() {
         super.onLoad();
         requestModelDataUpdate();   // no hace nada en el servidor
+        updateLight();
+    }
+
+    /**
+     * Luz del bloque copiado en el {@code AuxiliaryLightManager} de NeoForge (lo lee
+     * {@code CopycatSheetBlock#getLightEmission}), en los dos lados, como {@code CopycatBlockEntity} de Create. El gestor
+     * se guarda con el chunk y se borra solo al quitar el block entity.
+     */
+    private void updateLight() {
+        if (level == null) return;
+        var aux = level.getAuxLightManager(worldPosition);
+        if (aux == null) return;
+        int light = copied == null ? 0 : Math.min(15, copied.getLightEmission(level, worldPosition));
+        if (aux.getLightAt(worldPosition) == light) return;
+        aux.setLightAt(worldPosition, light);
+        level.getLightEngine().checkBlock(worldPosition);
     }
 
     @Override
@@ -90,6 +107,7 @@ public class CopycatSheetBlockEntity extends BlockEntity {
         // En el cliente llega aquí desde el paquete de actualización: requestModelDataUpdate() solo refresca el
         // dato, hay que pedir además que se vuelva a dibujar el trozo de mapa (misma trampa que los cables).
         requestModelDataUpdate();
+        updateLight();
         if (level != null && level.isClientSide && before != copied) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
         }

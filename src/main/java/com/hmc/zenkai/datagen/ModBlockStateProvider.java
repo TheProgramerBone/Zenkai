@@ -141,17 +141,20 @@ public class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.NAMEKIAN_LAMP.get(), lampOn);
         blockWithItem(ModBlocks.NPC_MARKER);
         // Lámina imitadora: la plantilla es una alfombra girada hacia FACING (la cara vista). Con un bloque copiado
-        // el modelo lo arma client/model/CopycatSheetModel; la luz, el agua y la oclusión no cambian el modelo.
+        // el modelo lo arma client/model/CopycatSheetModel; el fluido, la oclusión y la lana no cambian el modelo.
         var copycat = models().withExistingParent("copycat_sheet", mcLoc("block/carpet"))
                 .texture("wool", modLoc("block/copycat_sheet"));
-        getVariantBuilder(ModBlocks.COPYCAT_SHEET.get()).forAllStatesExcept(s -> {
-            net.minecraft.core.Direction dir = s.getValue(com.hmc.zenkai.content.block.CopycatSheetBlock.FACING);
-            return ConfiguredModel.builder().modelFile(copycat)
+        // Multipart: una alfombra girada por cada lado con lámina (la plantilla mira hacia fuera de ese lado).
+        var copycatParts = getMultipartBuilder(ModBlocks.COPYCAT_SHEET.get());
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            net.minecraft.core.Direction dir = side.getOpposite();   // hacia donde mira la cara vista
+            copycatParts.part().modelFile(copycat)
                     .rotationX(dir == net.minecraft.core.Direction.DOWN ? 180 : dir.getAxis().isHorizontal() ? 90 : 0)
                     .rotationY(dir.getAxis().isVertical() ? 0 : (((int) dir.toYRot()) + 180) % 360)
-                    .build();
-        }, com.hmc.zenkai.content.block.CopycatSheetBlock.WATERLOGGED, com.hmc.zenkai.content.block.CopycatSheetBlock.LIGHT,
-                com.hmc.zenkai.content.block.CopycatSheetBlock.OPAQUE);
+                    .addModel()
+                    .condition(com.hmc.zenkai.content.block.CopycatSheetBlock.FACES.get(side), true)
+                    .end();
+        }
         simpleBlockItem(ModBlocks.COPYCAT_SHEET.get(), copycat);
         makeCrop((CropBlock) ModBlocks.NAMEKIAN_HERB_CROP.get(), "namekian_herb_crop_stage", "namekian_herb_crop_stage");
         logBlock((RotatedPillarBlock) ModBlocks.AJISA_LOG.get());

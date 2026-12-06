@@ -30,11 +30,14 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Modelo de la lámina imitadora ({@link CopycatSheetBlock}). Sin bloque copiado es la plantilla (el JSON envuelto).
- * Con él, cada cara se arma con los quads del modelo del bloque copiado:
+ * Modelo de la lámina imitadora ({@link CopycatSheetBlock}). Sin bloque copiado es la plantilla (el JSON multipart
+ * envuelto). Con él, cada lámina del bloque (una por lado con cara, {@code CopycatSheetBlock#FACES}) se arma aparte con
+ * los quads del modelo del bloque copiado:
  * <ul>
  *   <li>cara vista ({@code FACING}): la cara del bloque copiado del mismo lado, llevada al plano de la lámina (a 1 px
  *       del soporte). Va sin cullface: el bloque de enfrente no la tapa;</li>
@@ -46,14 +49,16 @@ import java.util.List;
  * (decisión del usuario 2026-12-05: un tronco en el piso enseña sus anillos).
  *
  * <p><b>Textura conectada:</b> si el bloque copiado lleva {@link ConnectedTextureModel}, sus uniones no sirven (miran
- * vecinos de su propio bloque); se calculan aquí con las láminas vecinas del mismo plano —misma orientación y misma
- * copia— y se le pasan en su {@code CONNECTIONS}, así su propio {@code split} pinta el marco alrededor del grupo.
+ * vecinos de su propio bloque); se calculan aquí con las láminas vecinas del mismo plano —misma cara y misma copia— y
+ * se le pasan en su {@code CONNECTIONS}, así su propio {@code split} pinta el marco alrededor del grupo. Un dato POR
+ * LÁMINA: la del piso y la del techo de un mismo bloque usan las mismas direcciones de quad (arriba/abajo) con uniones
+ * distintas. En una esquina cada pared lleva su marco (no se une a la vuelta).
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)
 public class CopycatSheetModel extends BakedModelWrapper<BakedModel> {
 
-    /** Bloque copiado y el dato de su modelo (con las uniones si es CTM). */
-    private record Copy(BlockState state, ModelData data) {}
+    /** Bloque copiado y el dato de su modelo por lámina (lado al que va pegada → dato, con las uniones si es CTM). */
+    private record Copy(BlockState state, Map<Direction, ModelData> data) {}
 
     private static final ModelProperty<Copy> COPY = new ModelProperty<>();
 
@@ -94,22 +99,25 @@ public class CopycatSheetModel extends BakedModelWrapper<BakedModel> {
     public @NotNull ModelData getModelData(@NotNull BlockAndTintGetter level, @NotNull BlockPos pos,
                                            @NotNull BlockState state, @NotNull ModelData data) {
         BlockState copied = data.get(CopycatSheetBlockEntity.COPIED);
-        if (copied == null || !state.hasProperty(CopycatSheetBlock.FACING)) return data;
+        if (copied == null || !(state.getBlock() instanceof CopycatSheetBlock)) return data;
         BakedModel model = modelOf(copied);
-        ModelData copiedData = model.getModelData(level, pos, copied, ModelData.EMPTY);
-        if (model instanceof ConnectedTextureModel) {
-            copiedData = copiedData.derive()
-                    .with(ConnectedTextureModel.CONNECTIONS, connections(level, pos, state.getValue(CopycatSheetBlock.FACING), copied))
-                    .build();
+        ModelData base = model.getModelData(level, pos, copied, ModelData.EMPTY);
+        Map<Direction, ModelData> perFace = new EnumMap<>(Direction.class);
+        for (Direction side : Direction.values()) {
+            if (!CopycatSheetBlock.hasFace(state, side)) continue;
+            perFace.put(side, model instanceof ConnectedTextureModel
+                    ? base.derive().with(ConnectedTextureModel.CONNECTIONS, connections(level, pos, side, copied)).build()
+                    : base);
         }
-        return data.derive().with(COPY, new Copy(copied, copiedData)).build();
+        return data.derive().with(COPY, new Copy(copied, perFace)).build();
     }
 
     /**
-     * Máscaras de unión por cara al estilo de {@link ConnectedTextureModel}: solo la cara vista y la de atrás, y
-     * solo con láminas del mismo plano (misma orientación) que copian el mismo bloque.
+     * Máscaras de unión de la lámina pegada a {@code side}, al estilo de {@link ConnectedTextureModel}: solo su cara vista
+     * y su espalda, y solo con láminas vecinas del mismo plano (con lámina en ese mismo lado) que copian el mismo bloque.
      */
-    private static int[] connections(BlockAndTintGetter level, BlockPos pos, Direction facing, BlockState copied) {
+    private static int[] connections(BlockAndTintGetter level, BlockPos pos, Direction side, BlockState copied) {
+        Direction facing = side.getOpposite();
         int mask = 0;
         for (Direction a : Direction.values()) {
             if (a.getAxis() == facing.getAxis()) continue;
@@ -135,7 +143,7 @@ public class CopycatSheetModel extends BakedModelWrapper<BakedModel> {
 
     private static boolean sameSheet(BlockAndTintGetter level, BlockPos npos, Direction facing, BlockState copied) {
         BlockState other = level.getBlockState(npos);
-        if (!(other.getBlock() instanceof CopycatSheetBlock) || other.getValue(CopycatSheetBlock.FACING) != facing) return false;
+        if (!(other.getBlock() instanceof CopycatSheetBlock) || !CopycatSheetBlock.hasFace(other, facing.getOpposite())) return false;
         return level.getBlockEntity(npos) instanceof CopycatSheetBlockEntity be && be.copied() == copied;
     }
 
@@ -146,35 +154,43 @@ public class CopycatSheetModel extends BakedModelWrapper<BakedModel> {
                                              @NotNull RandomSource rand, @NotNull ModelData data,
                                              @Nullable RenderType renderType) {
         Copy copy = data.get(COPY);
-        if (copy == null || state == null || !state.hasProperty(CopycatSheetBlock.FACING)) {
+        if (copy == null || state == null || !(state.getBlock() instanceof CopycatSheetBlock)) {
             return super.getQuads(state, side, rand, data, renderType);
         }
-        Direction facing = state.getValue(CopycatSheetBlock.FACING);
         BakedModel model = modelOf(copy.state());
+        List<BakedQuad> out = new ArrayList<>();
+        for (Map.Entry<Direction, ModelData> e : copy.data().entrySet()) {
+            sheetQuads(model, copy.state(), e.getKey().getOpposite(), side, rand, e.getValue(), renderType, out);
+        }
+        return out;
+    }
+
+    /** Quads de UNA lámina (la que mira hacia {@code facing}) para la lista {@code side} (null = sin cullface). */
+    private static void sheetQuads(BakedModel model, BlockState copied, Direction facing, @Nullable Direction side,
+                                   RandomSource rand, ModelData data, @Nullable RenderType renderType, List<BakedQuad> out) {
         float t = (float) CopycatSheetBlock.THICKNESS;
         boolean positive = facing.getAxisDirection() == Direction.AxisDirection.POSITIVE;
         int axis = facing.getAxis().ordinal();
-
         if (side == null) {
             // Cara vista: la del bloque copiado de ese lado, llevada al plano de la lámina y sin cullface.
-            List<BakedQuad> out = new ArrayList<>();
             float plane = positive ? t : 1f - t;
-            for (BakedQuad q : model.getQuads(copy.state(), facing, rand, copy.data(), renderType)) {
-                out.add(moveToPlane(q, axis, plane));
-            }
-            return out;
+            for (BakedQuad q : model.getQuads(copied, facing, rand, data, renderType)) out.add(moveToPlane(q, axis, plane));
+            return;
         }
-        if (side == facing) return List.of();
-        List<BakedQuad> quads = model.getQuads(copy.state(), side, rand, copy.data(), renderType);
-        if (side == facing.getOpposite()) return quads;
+        if (side == facing) return;
+        List<BakedQuad> quads = model.getQuads(copied, side, rand, data, renderType);
+        if (side == facing.getOpposite()) { out.addAll(quads); return; }
         // Canto: recortar a la franja de 1 px pegada al soporte.
         float lo = positive ? 0f : 1f - t, hi = positive ? t : 1f;
-        List<BakedQuad> out = new ArrayList<>(quads.size());
         for (BakedQuad q : quads) {
             BakedQuad clipped = clip(q, axis, lo, hi);
             if (clipped != null) out.add(clipped);
         }
-        return out;
+    }
+
+    /** Dato del modelo copiado para render types y partícula: el de cualquier lámina (comparten copia). */
+    private static ModelData anyData(Copy copy) {
+        return copy.data().isEmpty() ? ModelData.EMPTY : copy.data().values().iterator().next();
     }
 
     @Override
@@ -182,13 +198,13 @@ public class CopycatSheetModel extends BakedModelWrapper<BakedModel> {
                                                       @NotNull ModelData data) {
         Copy copy = data.get(COPY);
         return copy == null ? super.getRenderTypes(state, rand, data)
-                : modelOf(copy.state()).getRenderTypes(copy.state(), rand, copy.data());
+                : modelOf(copy.state()).getRenderTypes(copy.state(), rand, anyData(copy));
     }
 
     @Override
     public @NotNull TextureAtlasSprite getParticleIcon(@NotNull ModelData data) {
         Copy copy = data.get(COPY);
-        return copy == null ? super.getParticleIcon(data) : modelOf(copy.state()).getParticleIcon(copy.data());
+        return copy == null ? super.getParticleIcon(data) : modelOf(copy.state()).getParticleIcon(anyData(copy));
     }
 
     private static BakedQuad moveToPlane(BakedQuad q, int axis, float plane) {

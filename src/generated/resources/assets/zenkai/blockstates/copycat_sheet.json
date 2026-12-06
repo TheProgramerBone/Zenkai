@@ -1,30 +1,60 @@
 {
-  "variants": {
-    "facing=down": {
-      "model": "zenkai:block/copycat_sheet",
-      "x": 180
+  "multipart": [
+    {
+      "apply": {
+        "model": "zenkai:block/copycat_sheet"
+      },
+      "when": {
+        "down": "true"
+      }
     },
-    "facing=east": {
-      "model": "zenkai:block/copycat_sheet",
-      "x": 90,
-      "y": 90
+    {
+      "apply": {
+        "model": "zenkai:block/copycat_sheet",
+        "x": 180
+      },
+      "when": {
+        "up": "true"
+      }
     },
-    "facing=north": {
-      "model": "zenkai:block/copycat_sheet",
-      "x": 90
+    {
+      "apply": {
+        "model": "zenkai:block/copycat_sheet",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "north": "true"
+      }
     },
-    "facing=south": {
-      "model": "zenkai:block/copycat_sheet",
-      "x": 90,
-      "y": 180
+    {
+      "apply": {
+        "model": "zenkai:block/copycat_sheet",
+        "x": 90
+      },
+      "when": {
+        "south": "true"
+      }
     },
-    "facing=up": {
-      "model": "zenkai:block/copycat_sheet"
+    {
+      "apply": {
+        "model": "zenkai:block/copycat_sheet",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "west": "true"
+      }
     },
-    "facing=west": {
-      "model": "zenkai:block/copycat_sheet",
-      "x": 90,
-      "y": 270
+    {
+      "apply": {
+        "model": "zenkai:block/copycat_sheet",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "east": "true"
+      }
     }
-  }
+  ]
 }

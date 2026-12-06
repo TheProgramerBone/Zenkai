@@ -16,10 +16,12 @@
     "client.ServerImpulseMixin",
     "client.SoundPitchMixin",
     "client.ClientLevelRevealMixin",
-    "client.BlockEntityDataRevealMixin"
+    "client.BlockEntityDataRevealMixin",
+    "client.CopycatSheetDripMixin"
   ],
   "mixins": [
     "EndGatewayBlockMixin",
+    "VibrationOcclusionMixin",
     "ZombieVillagerInvoker"
   ],
   "injectors": {

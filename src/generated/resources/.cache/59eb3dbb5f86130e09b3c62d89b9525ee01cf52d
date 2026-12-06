@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-05T16:14:03.6244658	Loot Tables
+// 1.21.1	2026-12-05T18:40:11.030577	Loot Tables
 ce23c9d992d0b026612247c98fab09e9a4c77d13 data/zenkai/loot_table/blocks/ajisa_button.json
 1c902309ab65853161114f52ae7b2f3a4f2a0bde data/zenkai/loot_table/blocks/ajisa_door.json
 71d1a278b29aa52b81445b0040480b6679e0148b data/zenkai/loot_table/blocks/ajisa_fence.json
@@ -34,7 +34,7 @@ a26a4ca1d15764422a6265f3a3b3283aa5c98c72 data/zenkai/loot_table/blocks/brown_ter
 035e438bcc4487f574c6606923f67886938625ce data/zenkai/loot_table/blocks/brown_wool_slab.json
 7a0d23ac27f89a8dc3e977417218ed97546e55e3 data/zenkai/loot_table/blocks/brown_wool_stairs.json
 859fc12a2230f8cbefe23ea580b7948974b8565f data/zenkai/loot_table/blocks/capsule.json
-87c940b59feefefa21835851464c3edaa084ae1e data/zenkai/loot_table/blocks/copycat_sheet.json
+4894eefd1ecdfdcf2d06153cc566a907cd809197 data/zenkai/loot_table/blocks/copycat_sheet.json
 80a0177fdb39dedf45e66cddc81cd4e489f97778 data/zenkai/loot_table/blocks/crusher.json
 7233c7a9c0e83f06b2da6fe12cb9dd69a1673690 data/zenkai/loot_table/blocks/cut_hfil_cinder_sandstone.json
 96294edffbed58f148d2b78a88026ed7e2b37940 data/zenkai/loot_table/blocks/cut_hfil_cinder_sandstone_slab.json

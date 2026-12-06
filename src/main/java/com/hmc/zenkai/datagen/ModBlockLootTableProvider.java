@@ -126,7 +126,9 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.KATCHIN_PILLAR.get());
         add(ModBlocks.CUT_KATCHIN_SLAB.get(), this::createSlabItemTable);
         dropSelf(ModBlocks.NAMEKIAN_LAMP.get());
-        dropSelf(ModBlocks.COPYCAT_SHEET.get());   // limpia: la copia no viaja en el ítem
+        // Una lámina limpia por cara (como el liquen); la copia no viaja en el ítem.
+        add(ModBlocks.COPYCAT_SHEET.get(), b -> createMultifaceBlockDrops(b,
+                net.minecraft.world.level.storage.loot.predicates.ExplosionCondition.survivesExplosion()));
         dropSelf(ModBlocks.ENERGY_GENERATOR.get());
         dropSelf(ModBlocks.GRAVITY_CHAMBER.get());
         dropSelf(ModBlocks.GRAVITY_CHAMBER_PORT.get());
