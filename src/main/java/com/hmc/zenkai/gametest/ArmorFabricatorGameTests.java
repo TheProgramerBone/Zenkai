@@ -213,8 +213,9 @@ public final class ArmorFabricatorGameTests {
     }
 
     /**
-     * Ningún set puede quedar inconseguible en supervivencia: los que no salen por receta (BASIC) necesitan su modificador de
-     * loot (data/zenkai/loot_modifiers/pattern_<set>_in_chests.json) y su entrada en la lista global de NeoForge.
+     * Cada patrón se puede encontrar en cofres, también los BASIC (que además tienen receta; usuario 2026-12-06): necesitan su
+     * modificador de loot (data/zenkai/loot_modifiers/pattern_<set>_in_chests.json) y su entrada en la lista global de NeoForge.
+     * El nombre del test se conserva por las citas de las guías.
      */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void everyNonBasicPatternHasLoot(GameTestHelper helper) {
@@ -228,7 +229,6 @@ public final class ArmorFabricatorGameTests {
         }
         var ids = ArmorSets.patternIconOrder();   // sets con armadura + los de solo patrón (Vegeta)
         for (var id : ids) {
-            if (ArmorSets.BASIC.contains(id)) continue;
             String name = "pattern_" + id.getPath() + "_in_chests";
             helper.assertTrue(rm.getResource(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
                             "loot_modifiers/" + name + ".json")).isPresent(),
