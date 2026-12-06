@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-04T22:54:33.2480751	Item Models: zenkai
+// 1.21.1	2026-12-06T11:54:35.3806017	Item Models: zenkai
 77eb047ab78af2a8197da88c4f68b7af9a3c4ba6 assets/zenkai/models/item/advanced_circuit.json
 ee6db3233b9bed1a5f064eed54c02de7959a2dd5 assets/zenkai/models/item/ajisa_button.json
 f88a5033436e79ec96a2dbd591295ac243e764a8 assets/zenkai/models/item/ajisa_door.json
@@ -47,7 +47,6 @@ cbcee1aa6bf34d91e0f1aa20f1a48c8d7bd8ff97 assets/zenkai/models/item/arcosian_seco
 124e3c1adc981c85365f4cee0ce3a6b77652da5c assets/zenkai/models/item/arcosian_third_form_chestplate.json
 f96129e0583ae0240b05de3b51b397520126f065 assets/zenkai/models/item/arcosian_third_form_helmet.json
 cbcee1aa6bf34d91e0f1aa20f1a48c8d7bd8ff97 assets/zenkai/models/item/arcosian_third_form_leggings.json
-7ea71cddd497289aacad4a322872bf0ffa4f12da assets/zenkai/models/item/armor_pattern.json
 8bb4e0a090b89e31b957b840f111c4ba4b7f660e assets/zenkai/models/item/augment_template.json
 e679a4c9273e0f8ec5861c5d4a448f2b69437bca assets/zenkai/models/item/basic_circuit.json
 54caaa1cf9b626c83dc156aa2494fdaf2436ef16 assets/zenkai/models/item/black_concrete_slab.json
@@ -366,6 +365,18 @@ c2cdd435b4c61958af13e9009c5438aaa5015261 assets/zenkai/models/item/terracotta_st
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/toribot_spawn_egg.json
 09bdd95be4e9c09d78d8c5ed2ecbe116d0b6a54c assets/zenkai/models/item/transfer_template.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/uranai_baba_spawn_egg.json
+65f2e852ba3e24f37023dabe104c3c94e790dabb assets/zenkai/models/item/vegeta_majin_saga_boots.json
+a584fcea56f75fa0480fed6a53fde7bb85c8316b assets/zenkai/models/item/vegeta_majin_saga_chestplate.json
+0fc87cd2adc7e867dce440a40b4a327ddf339aa5 assets/zenkai/models/item/vegeta_majin_saga_leggings.json
+f5b6355452cfa33168396126fff0e0c583961dac assets/zenkai/models/item/vegeta_namek_saga_boots.json
+a5ca008379fd94c2f8712fe663138fa9286d3a6e assets/zenkai/models/item/vegeta_namek_saga_chestplate.json
+a277db87d562f1325535cb599bcb52c4e50603a5 assets/zenkai/models/item/vegeta_namek_saga_leggings.json
+463cc889c4284d9369df9603e6626a6a316ea8ab assets/zenkai/models/item/vegeta_saiyan_saga_boots.json
+61d89c4edc6e9b63076afc8e197b30c05cea9f3a assets/zenkai/models/item/vegeta_saiyan_saga_chestplate.json
+181f82f72ee7ef982a8ba993d4ed24d37b802208 assets/zenkai/models/item/vegeta_saiyan_saga_leggings.json
+d781eab5bffc7b7bb768c83cafda35cdb67f15c4 assets/zenkai/models/item/vegeta_super_boots.json
+d542da68b65ce7407e3a496b2222ba74ac02c643 assets/zenkai/models/item/vegeta_super_chestplate.json
+20003c355e751f1cd79f418399e806b901ed8ee0 assets/zenkai/models/item/vegeta_super_leggings.json
 01c0eb62583cdb772e869b91869b3b935a522615 assets/zenkai/models/item/white_concrete_slab.json
 cd175609041c276e2b25952ffd7d248c02239fec assets/zenkai/models/item/white_concrete_stairs.json
 f3446dfb98b1ae6ff3820e6f2b463a8809f68573 assets/zenkai/models/item/white_terracotta_slab.json

@@ -1,0 +1,19 @@
+{
+  "type": "zenkai:crushing",
+  "ingredient": {
+    "item": "zenkai:vegeta_saiyan_saga_boots"
+  },
+  "time": 100,
+  "energy": 6000,
+  "results": [
+    {
+      "id": "zenkai:katchin_ingot",
+      "count": 1
+    },
+    {
+      "id": "zenkai:katchin_ingot",
+      "chance": 0.6
+    }
+  ],
+  "infusion_aware": true
+}

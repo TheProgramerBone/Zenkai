@@ -1,0 +1,19 @@
+{
+  "type": "zenkai:crushing",
+  "ingredient": {
+    "item": "zenkai:vegeta_namek_saga_leggings"
+  },
+  "time": 175,
+  "energy": 6000,
+  "results": [
+    {
+      "id": "zenkai:katchin_ingot",
+      "count": 2
+    },
+    {
+      "id": "zenkai:katchin_ingot",
+      "chance": 0.8
+    }
+  ],
+  "infusion_aware": true
+}

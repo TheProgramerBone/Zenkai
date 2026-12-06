@@ -239,4 +239,53 @@ public final class ArmorFabricatorGameTests {
         helper.succeed();
     }
 
+    /**
+     * Cada set con piezas (ALL) tiene, por pieza, su ítem, su receta de Fabricadora y su reciclaje en el triturador, y una
+     * receta de imbuido por set (2026-12-06, al pasar Vegeta 1–4 de solo patrón a set completo). Ningún set puede quedar en
+     * PATTERN_ONLY con piezas ni en ALL sin recetas.
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void everySetHasPiecesAndRecipes(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        for (ArmorSets.Def set : ArmorSets.ALL) {
+            helper.assertTrue(!ArmorSets.PATTERN_ONLY.contains(set.id()), set.id() + " está a la vez en ALL y en PATTERN_ONLY");
+            String sid = set.id().getPath();
+            for (var type : set.piezas()) {
+                String piece = sid + "_" + type.getName();
+                helper.assertTrue(ModItems.dbArmor(set, type) != null, "Falta el ítem " + piece);
+                helper.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
+                        "armor_fabrication/" + piece)).isPresent(), "Falta la receta de Fabricadora de " + piece);
+                helper.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
+                        "crushing/recycle_" + piece)).isPresent(), "Falta el reciclaje de " + piece);
+            }
+            helper.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
+                    "armor_imbuing/" + sid)).isPresent(), "Falta la receta de imbuido de " + sid);
+        }
+        helper.succeed();
+    }
+
+    /** Un set de loot de batalla (Vegeta de Super) se fabrica con lingotes igual que la Saiyan, y la ropa de Vegeta pide Ki Base. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void fabricatesVegetaPiece(GameTestHelper helper) {
+        ArmorFabricatorBlockEntity be = place(helper);
+        be.fillEnergyForTests(100_000);
+        be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_PATTERN, ArmorSets.pattern(ArmorSets.VEGETA_SUPER));
+        be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST, new ItemStack(ModItems.KATCHIN_INGOT.get(), 10));
+        be.selectPiece(1);
+        BlockPos abs = helper.absolutePos(POS);
+        for (int i = 0; i < 250; i++) {
+            ArmorFabricatorBlockEntity.serverTick(helper.getLevel(), abs, helper.getLevel().getBlockState(abs), be);
+        }
+        ItemStack out = be.items().getStackInSlot(ArmorFabricatorBlockEntity.SLOT_OUTPUT);
+        helper.assertTrue(out.is(ModItems.dbArmor(ArmorSets.VEGETA_SUPER, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)),
+                "Debería salir el peto de Vegeta (Super), sale " + out);
+        helper.assertTrue(ImbuingStationBlockEntity.requiredKiType(helper.getLevel(),
+                        new ItemStack(ModItems.dbArmor(ArmorSets.VEGETA_MAJIN_SAGA, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)))
+                == KiEnergyType.BASE, "El traje de la saga Buu es ropa: Ki Base");
+        helper.assertTrue(ImbuingStationBlockEntity.requiredKiType(helper.getLevel(),
+                        new ItemStack(ModItems.dbArmor(ArmorSets.VEGETA_SAIYAN_SAGA, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)))
+                == KiEnergyType.SUPER, "La armadura de la saga Saiyan es de batalla: Ki Súper");
+        helper.succeed();
+    }
+
 }

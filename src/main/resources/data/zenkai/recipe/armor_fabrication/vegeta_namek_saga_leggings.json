@@ -1,0 +1,14 @@
+{
+  "type": "zenkai:armor_fabrication",
+  "pattern": "zenkai:vegeta_namek_saga",
+  "piece": "leggings",
+  "material": {
+    "tag": "zenkai:katchin_ingots"
+  },
+  "count": 7,
+  "energy": 35000,
+  "time": 175,
+  "result": {
+    "id": "zenkai:vegeta_namek_saga_leggings"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "zenkai:armor_fabrication",
+  "pattern": "zenkai:vegeta_super",
+  "piece": "boots",
+  "material": {
+    "tag": "zenkai:katchin_ingots"
+  },
+  "count": 4,
+  "energy": 20000,
+  "time": 100,
+  "result": {
+    "id": "zenkai:vegeta_super_boots"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "zenkai:armor_fabrication",
+  "pattern": "zenkai:vegeta_saiyan_saga",
+  "piece": "leggings",
+  "material": {
+    "tag": "zenkai:katchin_ingots"
+  },
+  "count": 7,
+  "energy": 35000,
+  "time": 175,
+  "result": {
+    "id": "zenkai:vegeta_saiyan_saga_leggings"
+  }
+}

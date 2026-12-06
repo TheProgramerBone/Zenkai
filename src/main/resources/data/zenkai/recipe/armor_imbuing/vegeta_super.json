@@ -1,0 +1,15 @@
+{
+  "type": "zenkai:armor_imbuing",
+  "piece": [
+    {
+      "item": "zenkai:vegeta_super_chestplate"
+    },
+    {
+      "item": "zenkai:vegeta_super_leggings"
+    },
+    {
+      "item": "zenkai:vegeta_super_boots"
+    }
+  ],
+  "ki": "super"
+}

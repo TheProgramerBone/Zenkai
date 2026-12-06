@@ -31,7 +31,8 @@ import java.util.List;
  * {@link ArmorSets#ALL} y lo fotografía en 3ª persona de frente y de espalda sobre varios cuerpos (Saiyan ♂, Humano ♀,
  * Namekiano), para ver la armadura GeckoLib PUESTA sobre el cuerpo de raza real y no solo en el render de la skill.
  * Mismo patrón que FurShots: solo se activa si existe {@code <run>/zenkai_armorshots.txt} (primera línea = carpeta de una
- * COPIA del mundo; segunda línea opcional = id de un solo set, p. ej. {@code piccolo_gi}). Capturas en
+ * COPIA del mundo; segunda línea opcional = id de un solo set, p. ej. {@code piccolo_gi}, o de una pesa de entrenamiento,
+ * p. ej. {@code weighted_cape}, que se viste en el pecho). Capturas en
  * {@code zenkai_armorshots/<set>_<cuerpo>_<frente|espalda>.png}; al terminar escribe done.txt y cierra. BORRAR el .txt.
  * <p>
  * Tercera línea opcional {@code flotando} (2026-11-25, «oculta al jugador y deja la armadura flotando para ver que no se
@@ -117,11 +118,26 @@ public final class ArmorShots {
         return d;
     }
 
+    /**
+     * Pesa de entrenamiento que se fotografía en el PECHO en lugar de un set (2026-12-06, al rehacer la capa de Piccolo): la
+     * segunda línea del .txt puede ser el id de una {@code WeightArmorItem} (p. ej. {@code weighted_cape}). Vacía = sets.
+     */
+    private static ItemStack weight = ItemStack.EMPTY;
+
     private static void buildPlan(Minecraft mc) {
-        for (ArmorSets.Def set : ArmorSets.ALL) {
-            if (only != null && !set.id().getPath().equals(only)) continue;
+        weight = ItemStack.EMPTY;
+        if (only != null) {
+            var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, only));
+            if (it instanceof com.hmc.zenkai.content.item.WeightArmorItem) weight = new ItemStack(it);
+        }
+        // con una pesa, una sola pasada con set = null (piece() devuelve la pesa en el pecho y nada en el resto)
+        List<ArmorSets.Def> sets = weight.isEmpty() ? ArmorSets.ALL : java.util.Collections.singletonList(null);
+        for (ArmorSets.Def set : sets) {
+            String id = set == null ? only : set.id().getPath();
+            if (only != null && !id.equals(only)) continue;
             if (floating) {
-                String tag = set.id().getPath() + "_flotando";
+                String tag = id + "_flotando";
                 if (PLAN.isEmpty()) setupFloating(mc);
                 standScene(mc, set, tag + "_frente", 180F, 0F, false);
                 standScene(mc, set, tag + "_34", 145F, 0.8F, false);
@@ -135,7 +151,7 @@ public final class ArmorShots {
                 continue;
             }
             for (Body body : BODIES) {
-                String tag = set.id().getPath() + "_" + body.tag();
+                String tag = id + "_" + body.tag();
                 scene(mc, set, body, tag + "_frente", CameraType.THIRD_PERSON_FRONT, 0F, 10F, false);
                 scene(mc, set, body, tag + "_espalda", CameraType.THIRD_PERSON_BACK, 0F, 10F, false);
             }
@@ -250,6 +266,7 @@ public final class ArmorShots {
     }
 
     private static ItemStack piece(ArmorSets.Def set, ArmorItem.Type type) {
+        if (set == null) return type == ArmorItem.Type.CHESTPLATE ? weight.copy() : ItemStack.EMPTY;
         var item = ModItems.dbArmor(set, type);
         return item == null ? ItemStack.EMPTY : new ItemStack(item);
     }

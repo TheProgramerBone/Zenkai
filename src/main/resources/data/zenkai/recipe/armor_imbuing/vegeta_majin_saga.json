@@ -1,0 +1,15 @@
+{
+  "type": "zenkai:armor_imbuing",
+  "piece": [
+    {
+      "item": "zenkai:vegeta_majin_saga_chestplate"
+    },
+    {
+      "item": "zenkai:vegeta_majin_saga_leggings"
+    },
+    {
+      "item": "zenkai:vegeta_majin_saga_boots"
+    }
+  ],
+  "ki": "base"
+}

@@ -68,8 +68,22 @@ public final class ArmorSets {
     /** Final de GT: azul, faja blanca, muñequeras rosas, pantalón amarillo y vendas blancas. Loot. */
     public static final Def GOKU_GT_GI = new Def(id("goku_gt_gi"), Clase.ROPA, SIN_CASCO);
 
-    /** Todos los sets, en el orden del creativo. */
-    public static final List<Def> ALL = List.of(SAIYAN_ARMOR, PICCOLO_GI, GOKU_GI, GOKU_SUPER_GI, GOKU_YARDRAT_GI, GOKU_EOZ_GI, GOKU_GT_GI);
+    /** Armadura de Vegeta de la saga Saiyan: hombreras doradas rayadas, faldones, traje azul (Vegeta1.png). Loot. */
+    public static final Def VEGETA_SAIYAN_SAGA = new Def(id("vegeta_saiyan_saga"), Clase.BATALLA, SIN_CASCO);
+    /** Vegeta en Namek: arnés blanco sin hombreras con placa dorada y botas de punta dorada (Vegeta2.png). Loot. */
+    public static final Def VEGETA_NAMEK_SAGA = new Def(id("vegeta_namek_saga"), Clase.BATALLA, SIN_CASCO);
+    /** Vegeta de la saga Majin: traje azul sin mangas, sin armadura (Vegeta3.png). Loot. */
+    public static final Def VEGETA_MAJIN_SAGA = new Def(id("vegeta_majin_saga"), Clase.ROPA, SIN_CASCO);
+    /** Vegeta de Super: traje negro, armadura blanca con hombros dorados y su emblema en el pecho (Vegeta4.png). Loot. */
+    public static final Def VEGETA_SUPER = new Def(id("vegeta_super"), Clase.BATALLA, SIN_CASCO);
+
+    /**
+     * Todos los sets, en el orden del creativo. Los de Vegeta van al FINAL y en el orden en que estaban en
+     * {@link #PATTERN_ONLY}: así {@link #patternIconOrder()} no cambia y los números de {@code zenkai:pattern_set} de
+     * {@code models/item/armor_pattern.json} siguen valiendo.
+     */
+    public static final List<Def> ALL = List.of(SAIYAN_ARMOR, PICCOLO_GI, GOKU_GI, GOKU_SUPER_GI, GOKU_YARDRAT_GI, GOKU_EOZ_GI, GOKU_GT_GI,
+            VEGETA_SAIYAN_SAGA, VEGETA_NAMEK_SAGA, VEGETA_MAJIN_SAGA, VEGETA_SUPER);
 
     /**
      * Los que salen por receta (papel + tintes); el resto, de loot (decisión del usuario 2026-11-25: Saiyan, Piccolo 2 y
@@ -79,11 +93,11 @@ public final class ArmorSets {
 
     /**
      * Sets cuyo PATRÓN ya existe (loot, icono, nombre) pero cuya armadura todavía no: sus piezas se harán con la skill
-     * {@code armor-from-reference} desde {@code referencias_armaduras/Nuevas/} (Vegeta1–4). Cuando un set tenga sus piezas se
-     * convierte en un {@link Def} de {@link #ALL} y se quita de aquí; mientras tanto el patrón no fabrica nada.
+     * {@code armor-from-reference} desde {@code referencias_armaduras/Nuevas/}. Cuando un set tenga sus piezas se convierte
+     * en un {@link Def} de {@link #ALL} (añadido al FINAL) y se quita de aquí; mientras tanto el patrón no fabrica nada.
+     * Vacía desde 2026-12-06 (Vegeta 1–4 ya tienen piezas).
      */
-    public static final List<ResourceLocation> PATTERN_ONLY = List.of(
-            id("vegeta_saiyan_saga"), id("vegeta_namek_saga"), id("vegeta_majin_saga"), id("vegeta_super"));
+    public static final List<ResourceLocation> PATTERN_ONLY = List.of();
 
     /** Orden de los iconos del patrón (propiedad {@code zenkai:pattern_set}): los sets con armadura y luego los de solo patrón. */
     public static List<ResourceLocation> patternIconOrder() {
