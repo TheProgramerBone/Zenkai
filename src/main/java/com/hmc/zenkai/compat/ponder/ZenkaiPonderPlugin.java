@@ -7,6 +7,7 @@ import com.hmc.zenkai.compat.ponder.scenes.GravityChamberPonderScenes;
 import com.hmc.zenkai.compat.ponder.scenes.PieceConnectorPonderScenes;
 import com.hmc.zenkai.compat.ponder.scenes.ScouterBenchPonderScenes;
 import com.hmc.zenkai.compat.ponder.scenes.TechPonderScenes;
+import com.hmc.zenkai.compat.ponder.scenes.WorkshopPonderScenes;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -31,6 +32,7 @@ public final class ZenkaiPonderPlugin implements PonderPlugin {
         EnergyGeneratorPonderScenes.register(helper);
         DragonBallsPonderScenes.register(helper);
         TechPonderScenes.register(helper);   // cámara de ki, cables, tuberías, tanques, llave, motor (0.7.0)
+        WorkshopPonderScenes.register(helper);   // fabricadora, estación de imbuido, infusora y triturador
         GravityChamberPonderScenes.register(helper);   // consola y puerto de la cámara de gravedad (Fase 3)
     }
 }

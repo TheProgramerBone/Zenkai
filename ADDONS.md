@@ -5,7 +5,7 @@
 > 💬 ¿Dudas o quieres enseñar tu addon? Únete al [Discord de Zenkai](https://discord.com/invite/mKD2RCqqsP).
 
 Este documento describe el contrato de extensibilidad de Zenkai para Minecraft 1.21.1 (NeoForge
-`21.1.233`+) desde la versión **0.3.0** (al día con la 0.6.0). Es un contrato *soportado*: lo que aquí se describe no
+`21.1.233`+) desde la versión **0.3.0** (al día con la 0.7.0). Es un contrato *soportado*: lo que aquí se describe no
 cambia sin un bump de versión mayor. Lo que no aparece aquí (cualquier clase `public` que no sea
 uno de los puntos listados) es detalle interno y puede cambiar en cualquier versión, aunque
 compile contra ella hoy.
@@ -43,6 +43,7 @@ solos, sin que el addon toque ninguna clase de Zenkai:
 | `zenkai_instant_transmission_blocklist/` | Objetivos a los que la Transmisión Instantánea no puede fijarse | ver javadoc del cargador |
 | `zenkai_scouter_upgrades/`, `zenkai_generator_fuels/` | Costes de mejora del scouter y combustibles del generador | ver javadoc del cargador |
 | `zenkai_body_options/` | Opciones de cuerpo y cabeza de la pantalla de Apariencia | ver javadoc del cargador |
+| `zenkai_rage_awakenings/<nombre>.json` | Un despertar de Rage Forms: `form`, `race`, `triggers` (lista; `addon` lo dispara `RageApi`), `min_intensity`. Un archivo roto se ignora con aviso | `RageAwakening`/`RageAwakeningManager`, ver §2c |
 
 En todos los casos: el `id` del archivo tiene que coincidir con un valor **ya existente** del
 enum/cadena correspondiente (excepto `zenkai_forms`, `zenkai_archetypes`, `zenkai_masters`,
@@ -161,6 +162,34 @@ Para llevar un datapack así en tu propio mod: carpeta con `pack.mcmeta` en tus 
 `AddPackFindersEvent#addPackFinders(ResourceLocation, PackType.SERVER_DATA, nombre, PackSource.BUILT_IN, false, Pack.Position.TOP)`
 (`alwaysActive=false` = aparece apagado; el pack de assets con lang va aparte, `true`). Ver `BuiltinExamplePacks`.
 
+### 1d. Recetas, data map y tags de la 0.7.0 (todo en datapack, sin Java)
+
+La línea tecnológica de la 0.7.0 es data-driven y **cualquier namespace** puede añadirle contenido con JSON normales de recetas:
+
+| Tipo de receta | Qué hace | Ejemplos de serie |
+|---|---|---|
+| `zenkai:armor_fabrication` | Fabricadora: patrón (no se gasta) + material → pieza de armadura | `data/zenkai/recipe/armor_fabrication/` |
+| `zenkai:armor_imbuing` | Estación de imbuido: tipo de Ki que exige una pieza (manda la más alta que case) | `…/armor_imbuing/` |
+| `zenkai:ki_infusion` | Infusora: ítem + fluido de Ki + FE + tiempo → ítem infundido (formato del `metallurgic_infusing` de Mekanism) | `…/ki_infusion/` |
+| `zenkai:crushing` | Triturador: ingrediente (+ `count`) → hasta 4 salidas con `chance`, `time` y `energy`; `infusion_aware` para reciclar armaduras | `…/crushing/` |
+| `zenkai:template_duplication` | Duplicado de plantillas de atributos | `…/template_duplication/` |
+
+Los ejemplos de serie son la referencia de campos. Los cinco aparecen solos en JEI. Con Patchouli, el Manual técnico lee las
+recetas de tu mundo, así que un addon que las añada sale en él sin tocar nada.
+
+- **Sangre de los mobs** (`data/zenkai/data_maps/entity_type/blood_sources.json`, data map `zenkai:blood_sources`): entidad → lista de
+  `{blood, quality, chance}`; cada entrada tira aparte. Los data maps de NeoForge se fusionan entre packs: un addon añade las
+  entidades de su mod con su propio archivo en esa ruta.
+- **Tags** (fusión estándar de tags): `zenkai:capsule_blacklist` (entidades que la cápsula no captura), `zenkai:capsule_blacklist_blocks`
+  (bloques que se quedan en el mundo), `zenkai:gravity_immune` (entidades que ignoran la gravedad ambiental), `zenkai:ungrabbable` (la
+  técnica Agarre no puede con ellas), `zenkai:divine` (seres de ki divino: el Ki Sense sin God Ki los percibe como una firma
+  tenue), `zenkai:bosses` (escala de jefe), `zenkai:ki_indestructible` (bloques que el ki no rompe), `zenkai:wish_banned` (ítems
+  que el deseo «Quiero más de…» nunca duplica), `zenkai:no_armor_swap` (ítems que el intercambio de armadura nunca retira), y los
+  de cabeza `zenkai:keeps_hair` (el accesorio no cubre el cráneo) y `zenkai:covers_ear` (ocupa la oreja izquierda: la oculta en
+  razas que la tienen).
+- **Fluidos de Ki, energía y ranuras**: las máquinas, tanques, cables y tuberías exponen las capabilities estándar de NeoForge
+  (`IFluidHandler`, `IEnergyStorage`, `IItemHandler`), así que las tuberías, cables y tolvas de otros mods los mueven sin integración.
+
 ## 2. Bus de eventos (`com.hmc.zenkai.api.event`)
 
 Nuevo en 0.3.0 (ampliado en la 0.6.0 hasta diecinueve). Eventos NeoForge estándar (`NeoForge.EVENT_BUS`), pensados para que un
@@ -274,6 +303,7 @@ verdad es una pieza mayor, evaluada y aplazada.
 | `ZenkaiAttributes` (enum) | Diseño de sistema de stats (6 valores fijos), no lista de contenido. |
 | `KiTechniqueType`/`PhysicalTechnique` (enum) | Ver §3. |
 | `TechniqueDef.Kind`, `FormDef.Kind`, `AlignmentTier`, `MasterManager.Result` | Categorizan CÓMO funciona un sistema ya definido, no contenido en sí. |
+| Base de máquinas (`KiMachineBlockEntity`/`Menu`/`Screen`/`Block`), `MachineLock`, `MachineStatus`, `MachineHistory`, `TechPanelScreen`, `ZenkaiNumbers`, `ZenkaiNotice` | Contrato visual y de red aún en movimiento (la telemetría solo lee máquinas del namespace `zenkai`). Un addon que quiera una máquina propia hoy la hace con NeoForge estándar y las mismas capabilities de §1d; abrirla como API es un proyecto aparte, para una versión mayor. |
 
 ## 5. Estándar NeoForge, sin nada especial de Zenkai
 
@@ -298,7 +328,7 @@ fusión estándar de tags) para que el Majin lo trate como energía — cero Jav
 > 💬 Questions, or want to show off your addon? Join the [Zenkai Discord](https://discord.com/invite/mKD2RCqqsP).
 
 This document describes Zenkai's extensibility contract for Minecraft 1.21.1 (NeoForge
-`21.1.233`+) since version **0.3.0** (up to date with 0.6.0). It is a *supported* contract: what is described here does
+`21.1.233`+) since version **0.3.0** (up to date with 0.7.0). It is a *supported* contract: what is described here does
 not change without a major version bump. Anything not listed here (any `public` class that is not
 one of the points below) is an internal detail and may change in any version, even if it compiles
 against it today.
@@ -336,6 +366,7 @@ them up by itself, without the addon touching any Zenkai class:
 | `zenkai_instant_transmission_blocklist/` | Targets Instant Transmission cannot lock onto | see the loader's javadoc |
 | `zenkai_scouter_upgrades/`, `zenkai_generator_fuels/` | Scouter upgrade costs and generator fuel values | see the loader's javadoc |
 | `zenkai_body_options/` | Body and head options of the Appearance screen | see the loader's javadoc |
+| `zenkai_rage_awakenings/<name>.json` | A Rage Forms awakening: `form`, `race`, `triggers` (list; `addon` is fired by `RageApi`), `min_intensity`. A broken file is ignored with a warning | `RageAwakening`/`RageAwakeningManager`, see §2c |
 
 In every case the file's `id` must match an **already existing** value of the corresponding
 enum/chain (except `zenkai_forms`, `zenkai_archetypes`, `zenkai_masters`, `zenkai_face_parts`
@@ -382,6 +413,34 @@ its name, its icon and its styles. A full working example lives in
 **Datapack conflicts**: `FormRegistry` logs a warning (`Zenkai-Forms`) if two datapacks compete
 for the root of the same race — the first one to load wins, like any other Minecraft registry,
 but it is now logged instead of failing silently.
+
+### 1d. Recipes, data map and tags of 0.7.0 (all datapack, no Java)
+
+The 0.7.0 technology line is data-driven and **any namespace** can add content to it with ordinary recipe JSON:
+
+| Recipe type | What it does | Built-in examples |
+|---|---|---|
+| `zenkai:armor_fabrication` | Fabricator: pattern (not consumed) + material → armor piece | `data/zenkai/recipe/armor_fabrication/` |
+| `zenkai:armor_imbuing` | Imbuing station: the Ki tier a piece requires (the highest matching recipe wins) | `…/armor_imbuing/` |
+| `zenkai:ki_infusion` | Infuser: item + Ki fluid + FE + time → infused item (Mekanism's `metallurgic_infusing` format) | `…/ki_infusion/` |
+| `zenkai:crushing` | Crusher: ingredient (+ `count`) → up to 4 outputs with `chance`, `time` and `energy`; `infusion_aware` for armor recycling | `…/crushing/` |
+| `zenkai:template_duplication` | Attribute template duplication | `…/template_duplication/` |
+
+The built-in examples are the field reference. All five show up in JEI on their own. With Patchouli, the Technical Manual reads your
+world's recipes, so an addon that adds them shows up in it for free.
+
+- **Mob blood** (`data/zenkai/data_maps/entity_type/blood_sources.json`, data map `zenkai:blood_sources`): entity → list of
+  `{blood, quality, chance}`; each entry rolls separately. NeoForge data maps merge across packs: an addon adds its own mod's
+  entities with its own file on that path.
+- **Tags** (standard tag merging): `zenkai:capsule_blacklist` (entities a capsule cannot capture), `zenkai:capsule_blacklist_blocks`
+  (blocks that cannot go in), `zenkai:gravity_immune` (entities that ignore ambient gravity), `zenkai:ungrabbable` (the
+  Grab technique cannot hold them), `zenkai:divine` (divine-ki beings: Ki Sense without God Ki feels them as a faint signature),
+  `zenkai:bosses` (boss scaling), `zenkai:ki_indestructible` (blocks ki cannot break), `zenkai:wish_banned` (items the "I want
+  more of…" wish never duplicates), `zenkai:no_armor_swap` (items the armor swap never removes), and the head ones
+  `zenkai:keeps_hair` (the accessory does not cover the skull) and `zenkai:covers_ear` (takes the left ear: hides it on races
+  that have one).
+- **Ki fluids, energy and slots**: machines, tanks, cables and pipes expose the standard NeoForge capabilities (`IFluidHandler`,
+  `IEnergyStorage`, `IItemHandler`), so other mods' pipes, cables and hoppers move them with no integration.
 
 ## 2. Event bus (`com.hmc.zenkai.api.event`)
 
@@ -497,6 +556,7 @@ deferred.
 | `ZenkaiAttributes` (enum) | Stat system design (6 fixed values), not a content list. |
 | `KiTechniqueType`/`PhysicalTechnique` (enum) | See §3. |
 | `TechniqueDef.Kind`, `FormDef.Kind`, `AlignmentTier`, `MasterManager.Result` | They categorize HOW an already-defined system works, not content itself. |
+| Machine base (`KiMachineBlockEntity`/`Menu`/`Screen`/`Block`), `MachineLock`, `MachineStatus`, `MachineHistory`, `TechPanelScreen`, `ZenkaiNumbers`, `ZenkaiNotice` | Visual and network contract still in motion (telemetry only reads machines of the `zenkai` namespace). An addon that wants its own machine builds it today with standard NeoForge and the same capabilities as §1d; opening it as an API is a separate project, for a major version. |
 
 ## 5. Standard NeoForge, nothing Zenkai-specific
 
