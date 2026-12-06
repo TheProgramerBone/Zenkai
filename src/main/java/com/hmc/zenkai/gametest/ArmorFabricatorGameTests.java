@@ -212,4 +212,31 @@ public final class ArmorFabricatorGameTests {
         helper.succeed();
     }
 
+    /**
+     * Ningún set puede quedar inconseguible en supervivencia: los que no salen por receta (BASIC) necesitan su modificador de
+     * loot (data/zenkai/loot_modifiers/pattern_<set>_in_chests.json) y su entrada en la lista global de NeoForge.
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void everyNonBasicPatternHasLoot(GameTestHelper helper) {
+        var rm = helper.getLevel().getServer().getResourceManager();
+        var global = rm.getResource(net.minecraft.resources.ResourceLocation.parse("neoforge:loot_modifiers/global_loot_modifiers.json"));
+        String list;
+        try (var in = global.orElseThrow().open()) {
+            list = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("No se pudo leer global_loot_modifiers.json: " + e);
+        }
+        var ids = ArmorSets.patternIconOrder();   // sets con armadura + los de solo patrón (Vegeta)
+        for (var id : ids) {
+            if (ArmorSets.BASIC.contains(id)) continue;
+            String name = "pattern_" + id.getPath() + "_in_chests";
+            helper.assertTrue(rm.getResource(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
+                            "loot_modifiers/" + name + ".json")).isPresent(),
+                    "Falta el modificador de loot " + name + " del set " + id);
+            helper.assertTrue(list.contains("zenkai:" + name),
+                    name + " no está en global_loot_modifiers.json: el patrón no se conseguiría");
+        }
+        helper.succeed();
+    }
+
 }

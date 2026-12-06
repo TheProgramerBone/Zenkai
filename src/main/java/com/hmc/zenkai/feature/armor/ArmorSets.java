@@ -77,6 +77,22 @@ public final class ArmorSets {
      */
     public static final List<ResourceLocation> BASIC = List.of(SAIYAN_ARMOR.id(), PICCOLO_GI.id(), GOKU_YARDRAT_GI.id());
 
+    /**
+     * Sets cuyo PATRÓN ya existe (loot, icono, nombre) pero cuya armadura todavía no: sus piezas se harán con la skill
+     * {@code armor-from-reference} desde {@code referencias_armaduras/Nuevas/} (Vegeta1–4). Cuando un set tenga sus piezas se
+     * convierte en un {@link Def} de {@link #ALL} y se quita de aquí; mientras tanto el patrón no fabrica nada.
+     */
+    public static final List<ResourceLocation> PATTERN_ONLY = List.of(
+            id("vegeta_saiyan_saga"), id("vegeta_namek_saga"), id("vegeta_majin_saga"), id("vegeta_super"));
+
+    /** Orden de los iconos del patrón (propiedad {@code zenkai:pattern_set}): los sets con armadura y luego los de solo patrón. */
+    public static List<ResourceLocation> patternIconOrder() {
+        List<ResourceLocation> out = new java.util.ArrayList<>();
+        for (Def d : ALL) out.add(d.id());
+        out.addAll(PATTERN_ONLY);
+        return out;
+    }
+
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, path); }
 
     /** Patrón de ese set, listo para el creativo, el loot o un gametest. */

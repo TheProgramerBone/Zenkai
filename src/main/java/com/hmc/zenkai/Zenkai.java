@@ -330,6 +330,18 @@ public class Zenkai {
                     ResourceLocation.fromNamespaceAndPath(MOD_ID, "wear"),
                     (stack, lvl, ent, seed) -> com.hmc.zenkai.content.item.TrainingDroneItem.wearStage(stack));
 
+            // Patrón de armadura: un icono por set (0 = en blanco o sin icono propio; i+1 = posición en ArmorSets.patternIconOrder).
+            // Un set nuevo necesita su entrada en ArmorSets.ALL o PATTERN_ONLY, tools/gen_dragonball_armor.py (PATTERN_SETS) y un override en
+            // models/item/armor_pattern.json; sin ellas usa el icono en blanco.
+            ItemProperties.register(ModItems.ARMOR_PATTERN.get(),
+                    ResourceLocation.fromNamespaceAndPath(MOD_ID, "pattern_set"),
+                    (stack, lvl, ent, seed) -> {
+                        ResourceLocation set = com.hmc.zenkai.feature.armor.ArmorSets.setOf(stack);
+                        if (set == null) return 0.0F;
+                        int i = com.hmc.zenkai.feature.armor.ArmorSets.patternIconOrder().indexOf(set);
+                        return i < 0 ? 0.0F : i + 1.0F;
+                    });
+
             // Bolsa de senzu: 4 iconos según lo llena que esté (0..3).
             ItemProperties.register(ModItems.SENZU_BAG.get(),
                     ResourceLocation.fromNamespaceAndPath(MOD_ID, "fill"),

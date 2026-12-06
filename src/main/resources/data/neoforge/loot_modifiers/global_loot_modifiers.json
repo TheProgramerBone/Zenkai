@@ -1,6 +1,14 @@
 {
   "replace": false,
   "entries": [
-    "zenkai:attribute_templates_in_chests"
+    "zenkai:attribute_templates_in_chests",
+    "zenkai:pattern_goku_gi_in_chests",
+    "zenkai:pattern_goku_super_gi_in_chests",
+    "zenkai:pattern_goku_eoz_gi_in_chests",
+    "zenkai:pattern_goku_gt_gi_in_chests",
+    "zenkai:pattern_vegeta_saiyan_saga_in_chests",
+    "zenkai:pattern_vegeta_namek_saga_in_chests",
+    "zenkai:pattern_vegeta_majin_saga_in_chests",
+    "zenkai:pattern_vegeta_super_in_chests"
   ]
 }

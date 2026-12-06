@@ -13,7 +13,8 @@ import java.util.List;
 
 /**
  * Patrón de armadura (Fase 5b de la 0.7.0). El set va en el componente {@code zenkai:armor_pattern}; el nombre del ítem
- * lo lleva («Patrón: Armadura Saiyan»), así se distinguen en el inventario sin texturas distintas. Se pone en la
+ * lo lleva («Patrón: Armadura Saiyan») y el icono cambia por set (propiedad de modelo {@code zenkai:pattern_set}, registrada
+ * en {@code Zenkai}). Se pone en la
  * ranura de patrón de la máquina de fabricación y NO se gasta.
  */
 public class ArmorPatternItem extends Item {

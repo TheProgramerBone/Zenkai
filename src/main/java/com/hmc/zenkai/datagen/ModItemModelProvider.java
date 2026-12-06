@@ -59,7 +59,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         ModItems.INFUSED_KATCHIN_CLOTHS.values().forEach(i -> basicItem(i.get()));
         // armaduras de Zenkai: icono de tools/gen_armaduras.py (textures/item/<set>_<pieza>.png)
         ModItems.DB_ARMOR.values().forEach(m -> m.values().forEach(i -> basicItem(i.get())));
-        basicItem(ModItems.ARMOR_PATTERN.get());
+        // armor_pattern: modelo A MANO (models/item/armor_pattern.json) con un icono por set; no generarlo aquí.
         basicItem(ModItems.RESET_TEMPLATE.get());
         basicItem(ModItems.COPY_TEMPLATE.get());
         basicItem(ModItems.TRANSFER_TEMPLATE.get());
