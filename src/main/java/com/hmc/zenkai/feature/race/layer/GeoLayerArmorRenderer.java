@@ -171,6 +171,42 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
                 });
             }
         }
+        if (!isReRender) {
+            model.getBone(CAPE_BONE).ifPresent(b -> b.setRotX(b.getInitialSnapshot().getRotX()
+                    - (float) Math.toRadians(capeSwingDegrees(getCurrentEntity(), partialTick))));
+        }
+    }
+
+    /** Hueso que se mece como la capa vanilla (hoy la capa con peso, `weighted_cape`). Sus hijos lo siguen. */
+    static final String CAPE_BONE = "capa";
+    /**
+     * Fracción del vaivén de la capa vanilla (CapeLayer): la entera, ≈32° andando y ≈42° a la carrera. La capa quieta
+     * cuelga RECTA (pegada al cuerpo: pedido del usuario tras probarla dos veces, 2026-12-06), así que es el
+     * vaivén lo que aparta la tela de las piernas (que en vanilla se balancean hasta ±60-80°) y de la mano que va atrás al
+     * andar. Medido con `tools/visor_armadura.py` (poses andar/correr, que suman estos mismos grados): si cambia, cambiar
+     * también el visor.
+     */
+    private static final float CAPE_SWING = 1.0F;
+    /** Tope en grados: volando a toda velocidad la capa vanilla subiría 75° y se metería en la espalda al girar. */
+    private static final float CAPE_MAX = 45.0F;
+
+    /**
+     * Grados que la capa se va hacia atrás, con la fórmula de CapeLayer de vanilla (la capa queda rezagada de la posición
+     * del jugador: `xCloak` lo persigue a un 25 % por tick) sin su inclinación fija de 6°, que en Zenkai ya trae el modelo.
+     */
+    private static float capeSwingDegrees(@org.jetbrains.annotations.Nullable Entity entity, float pt) {
+        if (!(entity instanceof Player p)) return 0.0F;
+        double dx = net.minecraft.util.Mth.lerp(pt, p.xCloakO, p.xCloak) - net.minecraft.util.Mth.lerp(pt, p.xo, p.getX());
+        double dy = net.minecraft.util.Mth.lerp(pt, p.yCloakO, p.yCloak) - net.minecraft.util.Mth.lerp(pt, p.yo, p.getY());
+        double dz = net.minecraft.util.Mth.lerp(pt, p.zCloakO, p.zCloak) - net.minecraft.util.Mth.lerp(pt, p.zo, p.getZ());
+        float yaw = net.minecraft.util.Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot) * ((float) Math.PI / 180F);
+        double sin = net.minecraft.util.Mth.sin(yaw), cos = -net.minecraft.util.Mth.cos(yaw);
+        float vertical = net.minecraft.util.Mth.clamp((float) dy * 10.0F, -6.0F, 32.0F);
+        float forward = net.minecraft.util.Mth.clamp((float) (dx * sin + dz * cos) * 100.0F, 0.0F, 150.0F);
+        float bob = net.minecraft.util.Mth.lerp(pt, p.oBob, p.bob);
+        vertical += net.minecraft.util.Mth.sin(net.minecraft.util.Mth.lerp(pt, p.walkDistO, p.walkDist) * 6.0F) * 32.0F * bob;
+        if (p.isCrouching()) vertical += 25.0F;
+        return net.minecraft.util.Mth.clamp((forward / 2.0F + vertical) * CAPE_SWING, 0.0F, CAPE_MAX);
     }
 
     /** Textura efectiva según el stack que se pinta (embudo único, ver resolveTexture). */
