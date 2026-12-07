@@ -35,9 +35,12 @@ public class PlayerResourcePools {
     private boolean rebound = false;
     public static final double REBOUND_KI_MULT = 0.8;
     public static final double REBOUND_STAMINA_MULT = 0.9;
-    public static final double REBOUND_REGEN_MULT = 0.5;
+    public static final double REBOUND_REGEN_MULT = 0.25;
 
     public boolean isRebound() { return rebound; }
+    /** Máximos SIN el recorte del rebote: la HUD los usa para dibujar el tramo bloqueado. */
+    public int getRawEnergyMax() { return energyMax; }
+    public int getRawStaminaMax() { return staminaMax; }
     public void setRebound(boolean on) {
         if (rebound == on) return;
         rebound = on;

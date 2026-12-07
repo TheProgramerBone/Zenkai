@@ -93,6 +93,12 @@ public final class ZenkaiTriggers {
         public static final String GOD_KI_TRIAL  = "god_ki_trial";
         // Muerte permanente: empezar una visita temporal a la Tierra con Uranai Baba
         public static final String EARTH_VISIT   = "earth_visit";
+        // Rebote de genes (0.7.2): sufrirlo, llegar a su tope, vacunarse (o vacunar), curarse (o curar) y tratar a un animal
+        public static final String GENES_REBOUND    = "genes_rebound";
+        public static final String GENES_LIMIT      = "genes_limit";
+        public static final String GENES_VACCINATED = "genes_vaccinated";
+        public static final String GENES_CURED      = "genes_cured";
+        public static final String GENES_ANIMAL     = "genes_animal";
     }
 
     // =====================================================================

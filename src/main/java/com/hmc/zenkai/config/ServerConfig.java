@@ -578,12 +578,10 @@ public class ServerConfig {
 
 
     private static final ModConfigSpec.DoubleValue KI_CHAMBER_RESERVE_PERCENT =
-            BUILDER.comment("Charging stops by itself when the player's ki falls to this percent of the maximum, and the cooldown starts.")
+            BUILDER.comment("Charging stops by itself when the player's ki falls to this percent of the maximum (unless the chamber is set to Force).")
                     .defineInRange("ki_chamber.reserve_percent", 20.0, 0.0, 99.0);
 
-    private static final ModConfigSpec.IntValue KI_CHAMBER_COOLDOWN_SECONDS =
-            BUILDER.comment("Per-player cooldown after a charge reaches the ki reserve. Charging again before it ends is only possible with the chamber's Force setting, which drains health.")
-                    .defineInRange("ki_chamber.cooldown_seconds", 60, 0, 3600);
+
 
 
 
@@ -715,9 +713,7 @@ public class ServerConfig {
     public static double kiChamberMbPerMobHealth()   { return (10.0); }
     public static double kiChamberChargePercent()   { return (5.0); }
     public static double kiChamberReservePercent()  { return KI_CHAMBER_RESERVE_PERCENT.get(); }
-    public static int    kiChamberCooldownSeconds() { return KI_CHAMBER_COOLDOWN_SECONDS.get(); }
     public static double kiChamberForceBodyDrain()  { return (5.0); }
-    public static int    kiChamberForceExtraCooldownSeconds() { return (300); }
     public static int energyCableCapacity() { return techCap(4_000); }
     public static int energyCableRate()     { return techRate(2_000); }
     public static int energyTankCapacity()  { return techCap(2_000_000); }

@@ -308,6 +308,23 @@ public class ModAdvancementProvider extends AdvancementProvider {
                     .addCriterion("overdrive", milestone(ZenkaiTriggers.Kinds.OVERDRIVE))
                     .save(saver, id("overdrive"), efh);
 
+            // ── REBOTE DE GENES (cámara de contención de ki) ────────────────
+            AdvancementHolder genesRebound = child(saver, efh, chooseRace, "genes_rebound",
+                    ModBlocks.KI_CONTAINMENT_CHAMBER.get(), AdvancementType.TASK, false,
+                    "rebound", milestone(ZenkaiTriggers.Kinds.GENES_REBOUND));
+            AdvancementHolder genesVaccine = child(saver, efh, genesRebound, "genes_vaccine",
+                    ModItems.GENES_VACCINE.get(), AdvancementType.TASK, false,
+                    "vaccine", milestone(ZenkaiTriggers.Kinds.GENES_VACCINATED));
+            child(saver, efh, genesVaccine, "genes_antibiotic",
+                    ModItems.GENES_ANTIBIOTIC.get(), AdvancementType.TASK, false,
+                    "cure", milestone(ZenkaiTriggers.Kinds.GENES_CURED));
+            child(saver, efh, genesVaccine, "genes_animal",
+                    Items.HAY_BLOCK, AdvancementType.TASK, false,
+                    "animal", milestone(ZenkaiTriggers.Kinds.GENES_ANIMAL));
+            child(saver, efh, genesRebound, "genes_limit",
+                    Items.WITHER_ROSE, AdvancementType.GOAL, true,
+                    "limit", milestone(ZenkaiTriggers.Kinds.GENES_LIMIT));
+
             // ── ESFERAS DEL DRAGÓN ──────────────────────────────────────────
             AdvancementHolder firstBall = child(saver, efh, chooseRace, "first_ball",
                     ModBlocks.DRAGON_BALL_4.get(), AdvancementType.TASK, false,

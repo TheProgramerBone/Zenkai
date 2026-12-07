@@ -174,6 +174,15 @@ public final class ClientZenkaiHooks {
      * para leerse como un drenaje continuo (login, revivir, teletransporte) — sin esto un salto
      * de 0 a full tras reconectar tardaría segundos en "rellenarse" en vez de aparecer ya lleno.
      */
+    /** Máximo que representa la barra ENTERA: con «Genes rebrotando» es el de sin rebote, y lo que sobra se ve bloqueado. */
+    public static int barKiMax(PlayerStatsAttachment s) {
+        return s.pools().isRebound() ? Math.max(s.getEnergyMax(), s.pools().getRawEnergyMax()) : s.getEnergyMax();
+    }
+
+    public static int barStaminaMax(PlayerStatsAttachment s) {
+        return s.pools().isRebound() ? Math.max(s.getStaminaMax(), s.pools().getRawStaminaMax()) : s.getStaminaMax();
+    }
+
     public static float smoothTowards(float prevDisplayed, float target, float max, float prevMax) {
         if (prevDisplayed < 0f || max != prevMax || Math.abs(target - prevDisplayed) > max * 0.5f) {
             return target;
@@ -242,28 +251,30 @@ public final class ClientZenkaiHooks {
 
         dispBody = smoothTowards(dispBody, stats.getBody(), bodyMax, lastBodyMax);
         lastBodyMax = bodyMax;
-        dispStamina = smoothTowards(dispStamina, stats.getStamina(), stats.getStaminaMax(), lastStaminaMax);
-        lastStaminaMax = stats.getStaminaMax();
-        dispKi = smoothTowards(dispKi, stats.getEnergy(), stats.getEnergyMax(), lastKiMax);
-        lastKiMax = stats.getEnergyMax();
+        dispStamina = smoothTowards(dispStamina, stats.getStamina(), barStaminaMax(stats), lastStaminaMax);
+        lastStaminaMax = barStaminaMax(stats);
+        dispKi = smoothTowards(dispKi, stats.getEnergy(), barKiMax(stats), lastKiMax);
+        lastKiMax = barKiMax(stats);
 
         // ========================
         // 1) BODY
         // ========================
         drawStatBar(g, barBlockX, barBlockY, barsDestW, ROW_CONTENT_W_BODY, barsScale, textScale, ROW_V_BODY,
-                pctOf(dispBody, bodyMax), stats.getBody(), (int) bodyMax, "HP", bodyOverlay);
+                pctOf(dispBody, bodyMax), stats.getBody(), (int) bodyMax, "HP", bodyOverlay, 1f);
 
         // ========================
         // 2) STAMINA
         // ========================
         drawStatBar(g, barBlockX, barBlockY, barsDestW, ROW_CONTENT_W_STAMINA, barsScale, textScale, ROW_V_STAMINA,
-                pctOf(dispStamina, stats.getStaminaMax()), stats.getStamina(), stats.getStaminaMax(), "STM", 0);
+                pctOf(dispStamina, barStaminaMax(stats)), stats.getStamina(), stats.getStaminaMax(), "STM", 0,
+                stats.getStaminaMax() / (float) barStaminaMax(stats));
 
         // ========================
         // 3) KI
         // ========================
         drawStatBar(g, barBlockX, barBlockY, barsDestW, ROW_CONTENT_W_KI, barsScale, textScale, ROW_V_KI,
-                pctOf(dispKi, stats.getEnergyMax()), stats.getEnergy(), stats.getEnergyMax(), "KI", 0);
+                pctOf(dispKi, barKiMax(stats)), stats.getEnergy(), stats.getEnergyMax(), "KI", 0,
+                stats.getEnergyMax() / (float) barKiMax(stats));
 
         // El % de poder en uso ya lo enseña KiChargeGaugeOverlay (el anillo sobre la hotbar) —
         // aquí solo queda el PL, en el mismo sitio de siempre (mismo textScale que las barras).
@@ -482,8 +493,35 @@ public final class ClientZenkaiHooks {
      *                mientras la barra todavía está deslizándose hacia él.
      * @param overlayColor ARGB traslúcido a superponer sobre el relleno, o 0 para ninguno.
      */
+    private static ResourceLocation barsMask;
+
+    /**
+     * bars_full.png con los rellenos en blanco (el contorno oscuro se respeta): permite pintar un tramo de un color propio
+     * sin salirse de la silueta. Teñir la barra original solo la oscurecía (el tinte multiplica el azul y el verde).
+     */
+    private static ResourceLocation barsMask() {
+        if (barsMask != null) return barsMask;
+        Minecraft mc = Minecraft.getInstance();
+        try (var in = mc.getResourceManager().open(BARS_FULL_TEX)) {
+            var img = com.mojang.blaze3d.platform.NativeImage.read(in);
+            for (int x = 0; x < img.getWidth(); x++) {
+                for (int y = 0; y < img.getHeight(); y++) {
+                    int abgr = img.getPixelRGBA(x, y);
+                    int brightest = Math.max(abgr & 0xFF, Math.max((abgr >> 8) & 0xFF, (abgr >> 16) & 0xFF));
+                    if (brightest >= 90) img.setPixelRGBA(x, y, abgr | 0x00FFFFFF);
+                }
+            }
+            barsMask = mc.getTextureManager().register("zenkai_bars_mask",
+                    new net.minecraft.client.renderer.texture.DynamicTexture(img));
+        } catch (java.io.IOException e) {
+            barsMask = BARS_FULL_TEX;
+        }
+        return barsMask;
+    }
+
     private static void drawStatBar(GuiGraphics g, int blockX, int blockY, int destW, int rowContentW,
-            float scale, float textScale, int rowV, float fillPct, int cur, int max, String label, int overlayColor) {
+            float scale, float textScale, int rowV, float fillPct, int cur, int max, String label, int overlayColor,
+            float usable) {
         Minecraft mc = Minecraft.getInstance();
         int rowOffsetDest = Math.round((rowV - BARS_SRC_V) * scale);
         int rowDestH = Math.round(BAR_ROW_H * scale);
@@ -522,6 +560,20 @@ public final class ClientZenkaiHooks {
                         0f, (float) rowV, fillSrcW, BAR_ROW_H, BARS_TEX_W, BARS_TEX_H);
                 RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             }
+        }
+
+        // Tramo bloqueado por el rebote: la silueta de la barra en morado a rayas.
+        if (usable < 1f) {
+            int from = Math.round(rowContentW * usable);
+            for (int x = from; x < rowContentW; x += 2) {
+                int w = Math.min(2, rowContentW - x);
+                boolean light = ((x - from) / 2) % 2 == 0;
+                RenderSystem.setShaderColor(light ? 0.62f : 0.28f, light ? 0.34f : 0.12f, light ? 0.80f : 0.38f, 1f);
+                g.blit(barsMask(), blockX + Math.round(x * scale), rowY,
+                        Math.max(1, Math.round((x + w) * scale) - Math.round(x * scale)), rowDestH,
+                        (float) x, (float) rowV, w, BAR_ROW_H, BARS_TEX_W, BARS_TEX_H);
+            }
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         }
 
         // texto cur/max, CENTRADO sobre el ancho real de ESTA barra (rowContentW ya escalado) —

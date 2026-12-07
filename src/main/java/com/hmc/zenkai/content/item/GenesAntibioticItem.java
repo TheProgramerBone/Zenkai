@@ -15,10 +15,9 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Antibiótico de genes (rebote de la cámara de contención de ki, 0.7.2): se usa DURANTE «Genes rebrotando» y quita sus
- * debuffs (ki y stamina máximos, regeneración de ki) al instante. NO toca el SUELO de bloqueo: el jugador sigue sin poder
- * cargar en la cámara hasta que termine (PlayerStateFlags#kiChamberCooldownUntil), que es lo que sostiene el anti-exploit
- * (tools/ki_chamber_rebound_sim.py). Sin rebote no se gasta. Devuelve una botella vacía.
+ * Antibiótico de genes (rebote de la cámara de contención de ki, 0.7.2): se usa DURANTE «Genes rebrotando» y lo quita
+ * entero. En un mob, además, le devuelve la vida (GenesMedicine). Es el premio caro: con él se puede volver a rendir sin
+ * esperar, a cambio de agua curativa y sangre cada vez (decisión del usuario 2026-12-07).
  */
 public class GenesAntibioticItem extends Item {
     public GenesAntibioticItem(Properties properties) { super(properties); }
@@ -51,6 +50,13 @@ public class GenesAntibioticItem extends Item {
         if (!level.isClientSide && entity.hasEffect(ModEffects.GENES_REBROTANDO)) {
             entity.removeEffect(ModEffects.GENES_REBROTANDO);
             if (entity instanceof Player p) PlayerStatsAttachment.get(p).pools().setRebound(false);
+        }
+        if (entity instanceof net.minecraft.server.level.ServerPlayer sp) {
+            level.playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.BOTTLE_EMPTY,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.2f);
+            sp.displayClientMessage(Component.translatable("messages.zenkai.genes_antibiotic.done"), true);
+            com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp,
+                    com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.GENES_CURED);
         }
         if (entity instanceof Player p && p.hasInfiniteMaterials()) return stack;
         stack.shrink(1);

@@ -326,11 +326,11 @@ public class ModItems {
                             .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 200, 1), 1.0f)
                             .build()));
 
-    /** Vacuna de genes (0.7.2): la siguiente vez que la cámara de contención de ki aplique el rebote, su cola dura la mitad. */
+    /** Vacuna de genes (0.7.2): la siguiente vez que la cámara de contención de ki aplique el rebote, sumará la mitad de tiempo. */
     public static final DeferredItem<Item> GENES_VACCINE = ITEMS.registerItem("genes_vaccine",
             com.hmc.zenkai.content.item.GenesVaccineItem::new, new Item.Properties().stacksTo(8));
 
-    /** Antibiótico de genes (0.7.2): quita los debuffs del rebote al instante; el suelo de bloqueo de la cámara sigue. */
+    /** Antibiótico de genes (0.7.2): quita el rebote al instante, en jugadores y mobs. */
     public static final DeferredItem<Item> GENES_ANTIBIOTIC = ITEMS.registerItem("genes_antibiotic",
             com.hmc.zenkai.content.item.GenesAntibioticItem::new, new Item.Properties().stacksTo(8));
 

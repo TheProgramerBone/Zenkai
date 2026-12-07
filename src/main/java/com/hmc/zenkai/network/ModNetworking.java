@@ -141,6 +141,13 @@ public class ModNetworking {
         );
 
         // Arranque, fin y bucle sonoro de las máquinas (0.7.2): solo en cada transición de encendido.
+        // Medicina de genes aplicada a un animal: gesto en primera persona de quien la pone.
+        registrar.playToClient(
+                com.hmc.zenkai.feature.kichamber.GenesInjectionPacket.TYPE,
+                com.hmc.zenkai.feature.kichamber.GenesInjectionPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.kichamber.GenesInjectionPacket::handle
+        );
+
         registrar.playToClient(
                 com.hmc.zenkai.feature.machinesound.MachineSoundPacket.TYPE,
                 com.hmc.zenkai.feature.machinesound.MachineSoundPacket.STREAM_CODEC,

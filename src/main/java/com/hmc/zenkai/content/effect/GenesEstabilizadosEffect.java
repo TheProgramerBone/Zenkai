@@ -4,9 +4,8 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 
 /**
- * «Genes estabilizados»: lo deja la vacuna (GenesVaccineItem). MARCADOR sin tick: la cámara de contención de ki lo
- * consume al aplicar el siguiente «Genes rebrotando» y divide su COLA entre 2 (el suelo de bloqueo no se toca, ver
- * KiContainmentChamberBlockEntity#applyRebound y tools/ki_chamber_rebound_sim.py). Si no se usa, caduca solo.
+ * «Genes estabilizados»: lo deja la vacuna (en un jugador o en un mob). MARCADOR sin tick: la cámara de contención de ki
+ * lo consume al aplicar el siguiente «Genes rebrotando» y divide entre 2 el tiempo que ese suma. Si no se usa, caduca.
  */
 public class GenesEstabilizadosEffect extends MobEffect {
     public GenesEstabilizadosEffect() {

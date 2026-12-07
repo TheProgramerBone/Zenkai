@@ -1,0 +1,29 @@
+{
+  "parent": "zenkai:choose_race",
+  "criteria": {
+    "rebound": {
+      "conditions": {
+        "kind": "genes_rebound"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.genes_rebound.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "zenkai:ki_containment_chamber"
+    },
+    "title": {
+      "translate": "advancements.zenkai.genes_rebound.title"
+    }
+  },
+  "requirements": [
+    [
+      "rebound"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

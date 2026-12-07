@@ -328,7 +328,6 @@ public final class ScreenShots {
                     be.toggleDoor();                     // cerrada, para que no lo atrape antes de tiempo
                     be.tank().setFluid(net.neoforged.neoforge.fluids.FluidStack.EMPTY);
                     PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-                    att.flags().setKiChamberCooldownUntil(0L);
                     att.addKi(att.getKiPool());
                     sp.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get())
                             .setFormId(com.hmc.zenkai.feature.forms.FormIds.SSJ1);
@@ -349,6 +348,187 @@ public final class ScreenShots {
         });
         PLAN.add(() -> { capture(mc, "97_ki_chamber_gui_overload"); mc.player.closeContainer(); wait = 30; });
         PLAN.add(() -> { capture(mc, "95_ki_chamber_after_exit"); wait = 3; });
+    }
+
+    /**
+     * Rebote de genes (modo «genes», con mundo «new:»): pantalla de la cámara vacía y con cebo, cebo en el suelo,
+     * iconos de los efectos y los ítems, y unas sondas de comportamiento que escriben «GENES-PROBE» en el log.
+     */
+    /** Cambia el estilo de las barras (null = minimalista) y devuelve el que había. El ajuste es privado: reflexión. */
+    @SuppressWarnings("unchecked")
+    private static Object swapHudStyle(Object to) {
+        try {
+            var field = com.hmc.zenkai.config.ClientConfig.class.getDeclaredField("HUD_BARS_STYLE");
+            field.setAccessible(true);
+            var value = (net.neoforged.neoforge.common.ModConfigSpec.EnumValue<com.hmc.zenkai.client.overlay.hud.HudBarsStyle>) field.get(null);
+            var before = value.get();
+            value.set(to == null ? com.hmc.zenkai.client.overlay.hud.HudBarsStyle.MINIMALIST
+                    : (com.hmc.zenkai.client.overlay.hud.HudBarsStyle) to);
+            return before;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void genesPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        final BlockPos[] at = new BlockPos[1];
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            BlockPos pos = sp.blockPosition().offset(3, 0, 0);
+            at[0] = pos;
+            var lower = com.hmc.zenkai.registry.ModBlocks.KI_CONTAINMENT_CHAMBER.get().defaultBlockState()
+                    .setValue(com.hmc.zenkai.content.block.KiContainmentChamberBlock.FACING, net.minecraft.core.Direction.WEST);
+            level.setBlock(pos, lower, 3);
+            level.setBlock(pos.above(), lower.setValue(com.hmc.zenkai.content.block.KiContainmentChamberBlock.HALF,
+                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+            level.setDayTime(6000);
+            sp.teleportTo(level, pos.getX() - 1.5, pos.getY(), pos.getZ() + 0.5, -90f, 20f);
+            if (level.getBlockEntity(pos) instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity be) be.openMenuFor(sp);
+        }));
+        PLAN.add(() -> wait = 40);
+        PLAN.add(() -> { capture(mc, "G0_gui_empty"); mc.player.closeContainer(); wait = 15; });
+
+        // Sondas: clic derecho real (con sus eventos) sobre la cámara llevando distintas cosas.
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            if (!(level.getBlockEntity(at[0]) instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity be)) return;
+            var hit = new net.minecraft.world.phys.BlockHitResult(at[0].getCenter(), net.minecraft.core.Direction.WEST, at[0], false);
+            var slot = com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity.SLOT_BAIT;
+            for (var item : java.util.List.of(net.minecraft.world.item.Items.DIAMOND_SWORD,
+                    com.hmc.zenkai.registry.ModItems.WRENCH.get(), com.hmc.zenkai.registry.ModItems.ENERGY_BATTERY.get(),
+                    net.minecraft.world.item.Items.MILK_BUCKET)) {
+                be.upgradeHandler().setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+                boolean openBefore = be.isOpen();
+                var stack = new net.minecraft.world.item.ItemStack(item);
+                sp.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                sp.gameMode.useItemOn(sp, level, stack, InteractionHand.MAIN_HAND, hit);
+                Zenkai.LOGGER.info("GENES-PROBE clic con {}: cebo={} puertaCambio={}", item, be.bait(), openBefore != be.isOpen());
+            }
+
+            // Correa: un cerdo atado y el resto del montón de correas todavía en la mano.
+            be.upgradeHandler().setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+            var pig = net.minecraft.world.entity.EntityType.PIG.create(level);
+            pig.moveTo(sp.getX(), sp.getY(), sp.getZ() + 1.5);
+            level.addFreshEntity(pig);
+            pig.setLeashedTo(sp, true);
+            var leads = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEAD, 5);
+            sp.setItemInHand(InteractionHand.MAIN_HAND, leads);
+            sp.gameMode.useItemOn(sp, level, leads, InteractionHand.MAIN_HAND, hit);
+            Zenkai.LOGGER.info("GENES-PROBE correa: cebo={} cerdoDentro={} cerdoAtado={}", be.bait(), be.isOccupant(pig), pig.getLeashHolder() == sp);
+            if (!be.isFree()) be.release();
+            pig.discard();
+
+            // Leche y tótem sobre el rebote.
+            for (var cure : java.util.List.of(net.neoforged.neoforge.common.EffectCures.MILK,
+                    net.neoforged.neoforge.common.EffectCures.PROTECTED_BY_TOTEM)) {
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO, 1800));
+                sp.removeEffectsCuredBy(cure);
+                Zenkai.LOGGER.info("GENES-PROBE cura {}: sigueElRebote={}", cure.name(),
+                        sp.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO));
+                sp.removeEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
+            }
+
+            // Shift-clic de la cuarta mejora de velocidad (el tope de la ranura es 3).
+            be.upgradeHandler().setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+            be.upgradeHandler().setStackInSlot(com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity.SLOT_SPEED,
+                    new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.MACHINE_SPEED_UPGRADE.get(), 3));
+            sp.getInventory().clearContent();
+            sp.getInventory().setItem(9, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.MACHINE_SPEED_UPGRADE.get()));
+            be.openMenuFor(sp);
+            for (var s : sp.containerMenu.slots) {
+                if (s.container == sp.getInventory() && s.getContainerSlot() == 9) { sp.containerMenu.quickMoveStack(sp, s.index); break; }
+            }
+            Zenkai.LOGGER.info("GENES-PROBE shift-clic mejora de velocidad sobrante: cebo={}", be.bait());
+            sp.closeContainer();
+
+            be.upgradeHandler().setStackInSlot(slot, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CARROT, 64));
+            if (!be.isOpen()) be.toggleDoor();
+            sp.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.GENES_VACCINE.get()));
+            sp.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.GENES_ANTIBIOTIC.get()));
+            sp.getInventory().selected = 0;
+            sp.teleportTo(level, at[0].getX() - 0.9, at[0].getY(), at[0].getZ() + 0.5, -90f, 45f);
+        }));
+        PLAN.add(() -> wait = 40);
+        PLAN.add(() -> { capture(mc, "G1_bait_floor"); wait = 3; });
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                if (sp.serverLevel().getBlockEntity(at[0]) instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity be) be.openMenuFor(sp);
+            });
+            wait = 30;
+        });
+        PLAN.add(() -> { capture(mc, "G2_gui_bait"); mc.player.closeContainer(); wait = 15; });
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO, 1800));
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS, 12000));
+            });
+            wait = 30;
+        });
+        PLAN.add(() -> { capture(mc, "G3_hud_effects"); wait = 3; });
+        // El mismo tramo bloqueado con las barras minimalistas; se deja el estilo como estaba.
+        Object[] style = new Object[1];
+        PLAN.add(() -> { style[0] = swapHudStyle(null); wait = 20; });
+        PLAN.add(() -> { capture(mc, "G3b_hud_minimalist"); swapHudStyle(style[0]); wait = 10; });
+        shot(mc, "G4_inventory_effects", () -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        // Popup «Stats» con la fila del rebote: se abre por su bandera y se pasea el cursor hasta que salga su explicación.
+        PLAN.add(() -> {
+            try {
+                var f = StatsScreen.class.getDeclaredField("showStats");
+                f.setAccessible(true);
+                f.setBoolean(null, true);
+            } catch (Exception ex) { Zenkai.LOGGER.warn("ScreenShots: popup", ex); }
+            mc.setScreen(new StatsScreen());
+            wait = 20;
+        });
+        PLAN.add(() -> { capture(mc, "G5_stats_popup"); wait = 3; });
+        // El cursor se escribe en MouseHandler (mover el del sistema no cuenta sin foco) y se baja por el popup hasta que
+        // la fila del rebote reclame su explicación: su altura cambia con el tamaño real de la ventana.
+        final boolean[] found = new boolean[1];
+        for (int py = 300; py <= 480; py += 10) {
+            final int y = py;
+            PLAN.add(() -> {
+                if (found[0]) return;
+                try {
+                    var fx = net.minecraft.client.MouseHandler.class.getDeclaredField("xpos");
+                    var fy = net.minecraft.client.MouseHandler.class.getDeclaredField("ypos");
+                    fx.setAccessible(true);
+                    fy.setAccessible(true);
+                    fx.setDouble(mc.mouseHandler, 340);
+                    fy.setDouble(mc.mouseHandler, y);
+                } catch (Exception ex) { Zenkai.LOGGER.warn("ScreenShots: tooltip", ex); }
+                wait = 4;
+            });
+            PLAN.add(() -> {
+                if (found[0]) return;
+                try {
+                    var f = StatsScreen.class.getDeclaredField("pendingTip");
+                    f.setAccessible(true);
+                    if (f.get(mc.screen) != null) {
+                        found[0] = true;
+                        capture(mc, "G6_stats_tooltip");
+                    }
+                } catch (Exception ex) { Zenkai.LOGGER.warn("ScreenShots: tooltip", ex); }
+            });
+        }
+        PLAN.add(() -> { Zenkai.LOGGER.info("GENES-PROBE tooltip hallado={}", found[0]); mc.setScreen(null); wait = 5; });
+        // Gestos de la medicina en primera persona: clic mantenido sobre uno mismo y estocada hacia un animal.
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                sp.removeAllEffects();
+                sp.getInventory().selected = 0;
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+                        new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.GENES_VACCINE.get(), 3));
+            });
+            mc.player.getInventory().selected = 0;
+            mc.player.setXRot(0f);
+            wait = 30;
+        });
+        PLAN.add(() -> { capture(mc, "G7_vaccine_idle"); mc.options.keyUse.setDown(true); wait = 12; });
+        PLAN.add(() -> { capture(mc, "G8_vaccine_self_a"); wait = 14; });
+        PLAN.add(() -> { capture(mc, "G9_vaccine_self_b"); mc.options.keyUse.setDown(false); wait = 30; });
+        PLAN.add(() -> { com.hmc.zenkai.client.fx.GenesInjectionFx.jab(true, false); wait = 5; });
+        PLAN.add(() -> { capture(mc, "G10_vaccine_animal"); wait = 20; });
     }
 
     private static void onServer(Minecraft mc, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> action) {
@@ -1650,6 +1830,7 @@ public final class ScreenShots {
     private static void buildPlan(Minecraft mc) {
         if (world.startsWith("new:")) {
             if ("chamber".equals(mode)) chamberPlan(mc);
+            else if ("genes".equals(mode)) genesPlan(mc);
             else if ("tanks".equals(mode)) tanksPlan(mc);
             else if ("ctm".equals(mode)) ctmPlan(mc);
             else if ("ctmstairs".equals(mode)) ctmStairsPlan(mc);

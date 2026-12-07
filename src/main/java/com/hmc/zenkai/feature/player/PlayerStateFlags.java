@@ -166,11 +166,6 @@ public class PlayerStateFlags {
     /** gameTime en que expira el estado "en combate". Ver InCombatState: es un instante
      *  futuro y no un contador para no tener que decrementarlo cada tick. */
     private long inCombatUntil = 0L;
-    /** Game time hasta el que dura el cooldown de la cámara de contención de ki (ver
-     *  KiContainmentChamberBlockEntity). Es POR JUGADOR y no por máquina: si fuera de la cámara,
-     *  bastaría cambiar de cámara para saltárselo. Viaja en save()/load() porque la HUD del dueño
-     *  enseña los segundos que faltan (en esta clase «no persistir» y «no sincronizar» son lo mismo). */
-    private long kiChamberCooldownUntil = 0L;
 
     /** gameTime hasta el que el jugador está EN el ritual de God Ki (candidato o participante): el
      *  cliente oculta el gauge de carga de ki (el texto del ritual se solapaba con él). Instante futuro,
@@ -200,8 +195,6 @@ public class PlayerStateFlags {
     public void setGodKiRitualUntil(long t) { this.godKiRitualUntil = t; }
     public long getInCombatUntil()  { return inCombatUntil; }
     public void setInCombatUntil(long t) { this.inCombatUntil = t; }
-    public long getKiChamberCooldownUntil() { return kiChamberCooldownUntil; }
-    public void setKiChamberCooldownUntil(long t) { this.kiChamberCooldownUntil = Math.max(0L, t); }
     public boolean isHardcoreDeath() { return hardcoreDeath; }
     public void setHardcoreDeath(boolean v) { this.hardcoreDeath = v; }
     public boolean hasTail() { return hasTail; }
@@ -284,7 +277,6 @@ public class PlayerStateFlags {
         tag.putBoolean("downed", downed);
         tag.putLong("downedUntil", downedUntil);
         tag.putLong("inCombatUntil", inCombatUntil);
-        tag.putLong("kiChamberCooldownUntil", kiChamberCooldownUntil);
         tag.putLong("godKiRitualUntil", godKiRitualUntil);
         tag.putBoolean("hardcoreDeath", hardcoreDeath);
         tag.putBoolean("hasBrokenOverdriveOnce", hasBrokenOverdriveOnce);
@@ -358,7 +350,6 @@ public class PlayerStateFlags {
         this.downed = tag.getBoolean("downed");
         this.downedUntil = tag.getLong("downedUntil");
         this.inCombatUntil = tag.getLong("inCombatUntil");
-        this.kiChamberCooldownUntil = tag.getLong("kiChamberCooldownUntil");
         this.godKiRitualUntil = tag.getLong("godKiRitualUntil");
         this.hardcoreDeath = tag.getBoolean("hardcoreDeath");
         this.hasBrokenOverdriveOnce = tag.getBoolean("hasBrokenOverdriveOnce");

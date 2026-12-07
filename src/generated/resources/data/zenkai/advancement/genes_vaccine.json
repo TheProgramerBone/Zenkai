@@ -1,0 +1,29 @@
+{
+  "parent": "zenkai:genes_rebound",
+  "criteria": {
+    "vaccine": {
+      "conditions": {
+        "kind": "genes_vaccinated"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.genes_vaccine.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "zenkai:genes_vaccine"
+    },
+    "title": {
+      "translate": "advancements.zenkai.genes_vaccine.title"
+    }
+  },
+  "requirements": [
+    [
+      "vaccine"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

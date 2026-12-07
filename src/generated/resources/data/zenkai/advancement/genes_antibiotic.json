@@ -1,0 +1,29 @@
+{
+  "parent": "zenkai:genes_vaccine",
+  "criteria": {
+    "cure": {
+      "conditions": {
+        "kind": "genes_cured"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.genes_antibiotic.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "zenkai:genes_antibiotic"
+    },
+    "title": {
+      "translate": "advancements.zenkai.genes_antibiotic.title"
+    }
+  },
+  "requirements": [
+    [
+      "cure"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

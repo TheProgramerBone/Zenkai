@@ -191,7 +191,6 @@ public final class PlayerCommands {
         // el jugador quedaba bloqueado para invocar hasta que el mundo cumpliera esos días.)
         att.setLastSummonTick(Long.MIN_VALUE);
         // Cooldown de la cámara de contención de ki: un personaje nuevo no arrastra el enfriamiento.
-        att.flags().setKiChamberCooldownUntil(0L);
         sp.removeEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
         att.pools().setRebound(false);
         // No se queda cargando ki ni con el % de poder subido: vuelve al 50% base (el mismo

@@ -2,7 +2,9 @@ package com.hmc.zenkai.feature.kichamber;
 
 import net.minecraft.world.entity.player.Player;
 
-import java.util.Set;
+import com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity;
+
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,12 +25,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class KiChamberSessions {
     private KiChamberSessions() {}
 
-    private static final Set<UUID> INSIDE = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, KiContainmentChamberBlockEntity> INSIDE = new ConcurrentHashMap<>();
 
-    public static void enter(Player p) { INSIDE.add(p.getUUID()); }
+    public static void enter(Player p, KiContainmentChamberBlockEntity chamber) { INSIDE.put(p.getUUID(), chamber); }
     public static void leave(UUID id)  { INSIDE.remove(id); }
 
-    public static boolean isInside(Player p) { return INSIDE.contains(p.getUUID()); }
+    public static boolean isInside(Player p) { return INSIDE.containsKey(p.getUUID()); }
 
     @net.neoforged.bus.api.SubscribeEvent
     public static void onRightClickBlock(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
@@ -39,10 +41,16 @@ public final class KiChamberSessions {
         }
     }
 
-    /** Se desconecta sujeto: que no vuelva con la pose de cargar puesta ni figure dentro. */
+    /**
+     * Se desconecta sujeto: la sesión se cierra AQUÍ, con el jugador todavía cargado, para que se lleve su rebote (si no,
+     * desconectarse a media carga lo evitaba) y no vuelva con la pose de cargar puesta.
+     */
     @net.neoforged.bus.api.SubscribeEvent
     public static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {
-        if (INSIDE.remove(e.getEntity().getUUID())) {
+        KiContainmentChamberBlockEntity chamber = INSIDE.get(e.getEntity().getUUID());
+        if (chamber != null) {
+            chamber.endSession();
+            INSIDE.remove(e.getEntity().getUUID());
             com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(e.getEntity()).setChargingKi(false);
         }
     }

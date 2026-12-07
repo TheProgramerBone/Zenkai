@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "genes_vaccine",
+  "ingredients": [
+    {
+      "item": "zenkai:healing_water_bottle"
+    },
+    {
+      "type": "neoforge:components",
+      "items": "zenkai:constitution_blood",
+      "components": {
+        "zenkai:blood_quality": 5
+      }
+    }
+  ],
+  "result": {
+    "count": 5,
+    "id": "zenkai:genes_vaccine"
+  }
+}

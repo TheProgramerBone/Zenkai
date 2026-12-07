@@ -1,7 +1,11 @@
 {
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
+  "group": "genes_antibiotic",
   "ingredients": [
+    {
+      "item": "zenkai:healing_water_bottle"
+    },
     {
       "item": "zenkai:healing_water_bottle"
     },

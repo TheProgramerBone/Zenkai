@@ -27,7 +27,7 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, MobEffect> GENES_REBROTANDO =
             EFFECTS.register("genes_rebrotando", GenesRebrotandoEffect::new);
 
-    /** Marcador de la vacuna: el siguiente rebote tiene la mitad de cola (ver {@link GenesEstabilizadosEffect}). */
+    /** Marcador de la vacuna: el siguiente rebote suma la mitad de tiempo (ver {@link GenesEstabilizadosEffect}). */
     public static final DeferredHolder<MobEffect, MobEffect> GENES_ESTABILIZADOS =
             EFFECTS.register("genes_estabilizados", GenesEstabilizadosEffect::new);
 

@@ -1,0 +1,31 @@
+{
+  "parent": "zenkai:genes_rebound",
+  "criteria": {
+    "limit": {
+      "conditions": {
+        "kind": "genes_limit"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.genes_limit.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "count": 1,
+      "id": "minecraft:wither_rose"
+    },
+    "title": {
+      "translate": "advancements.zenkai.genes_limit.title"
+    }
+  },
+  "requirements": [
+    [
+      "limit"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

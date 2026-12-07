@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-25T12:54:03.7432166	Advancements
+// 1.21.1	2026-12-07T10:18:10.2621231	Advancements
 f9a5c0de397f24c185f402bcbc5d5ecb1b6aafa8 data/zenkai/advancement/all_skills.json
 1e4b0aa0238e933eb91f3567c473703ef287a782 data/zenkai/advancement/all_skills_max.json
 5c11b5aaa82f4098d857b7a660bd16cebe7f2b0a data/zenkai/advancement/all_wishes.json
@@ -19,6 +19,11 @@ e58b44fe8e725095c057b4ed44303f1520f54c36 data/zenkai/advancement/first_technique
 1b75f7198381e359f31d2052102f5c5c2f250d0e data/zenkai/advancement/first_wish.json
 cc9f5f009871b4de3cf13fc2b4fa8aaaf0dc4444 data/zenkai/advancement/fly.json
 06771dd28b1509e6c3229ef159705bb4bc1ae144 data/zenkai/advancement/full_charge.json
+8384370ff8aaf596b56373ce3410c522108e2dc1 data/zenkai/advancement/genes_animal.json
+9cbdc7c0764750032623493d0c5d4c9ce9f95a7b data/zenkai/advancement/genes_antibiotic.json
+627bec356a7fb7f022aa4f5f213bf51e5a717d1d data/zenkai/advancement/genes_limit.json
+7e48683aec13a579783e7a796b95c84bb8f28c81 data/zenkai/advancement/genes_rebound.json
+1132578acf25c315911cf96b38bf674826fa8e0d data/zenkai/advancement/genes_vaccine.json
 88489e2068ee364e3d5617283048ed59add8957e data/zenkai/advancement/god_ki_ritual.json
 8e3e9d7bdac63245fa22315e0d5af99a180a9ecc data/zenkai/advancement/god_ki_trial.json
 865f79e8f597ca52999913a28b87753a90a527c9 data/zenkai/advancement/guard_break.json

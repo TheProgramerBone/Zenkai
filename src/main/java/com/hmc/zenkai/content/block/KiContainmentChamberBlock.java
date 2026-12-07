@@ -248,13 +248,14 @@ public class KiContainmentChamberBlock extends BaseEntityBlock {
                 KiContainmentChamberBlockEntity::serverTick);
     }
 
-    /** Cebo: clic derecho con comida (o cualquier ítem que no sea un bloque de construcción) lo deja en el suelo de la máquina. */
+    /** Cebo: clic derecho con comida de animales lo deja en el suelo de la máquina. Con un mob atado manda la correa. */
     @Override
     protected @NotNull net.minecraft.world.ItemInteractionResult useItemOn(
             @NotNull net.minecraft.world.item.ItemStack stack, @NotNull BlockState state, @NotNull Level level,
             @NotNull BlockPos pos, @NotNull Player player, @NotNull net.minecraft.world.InteractionHand hand,
             @NotNull BlockHitResult hit) {
-        if (player.isShiftKeyDown() || !KiContainmentChamberBlockEntity.isBaitItem(stack)) {
+        if (player.isShiftKeyDown() || !KiContainmentChamberBlockEntity.isBaitItem(stack)
+                || !KiContainmentChamberBlockEntity.leashedBy(player).isEmpty()) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         // Con alguien dentro el clic es «abrir la puerta» (ver useWithoutItem): el cebo no se toca.

@@ -31,7 +31,7 @@ import java.util.List;
  *   dentro para abrirla), producción, FE y estado.
  *
  * QUÉ SALE DE DÓNDE. Lo de la máquina (tanque, FE, si carga) llega por el ContainerData del
- * menú. Lo del JUGADOR (su ki, su forma, su cooldown) se lee de sus attachments, que ya se
+ * menú. Lo del JUGADOR (su ki, su forma) se lee de sus attachments, que ya se
  * sincronizan solos cada tick: no se duplica en el menú. El tipo de energía sale de
  * KiEnergyType.of, el mismo embudo que usa el servidor, así la pantalla no puede anunciar un
  * tipo y la máquina producir otro.
@@ -175,13 +175,6 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
         return minecraft == null || minecraft.player == null ? null : KiEnergyType.of(minecraft.player);
     }
 
-    /** Ticks de cooldown que le quedan al jugador; 0 si puede cargar. */
-    private long cooldownTicks() {
-        PlayerStatsAttachment att = stats();
-        if (att == null || minecraft == null || minecraft.level == null) return 0L;
-        return KiContainmentChamberBlockEntity.cooldownLeft(att.flags(), minecraft.level.getGameTime());
-    }
-
     private float kiFraction() {
         PlayerStatsAttachment att = stats();
         return att == null || att.getKiPool() <= 0 ? 0f : att.getKiCurrent() / (float) att.getKiPool();
@@ -301,8 +294,6 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
         if (menu.tankAmount() >= menu.tankCapacity()) return Component.translatable("screen.zenkai.ki_chamber.status.full");
         if (mine == null) return Component.translatable("screen.zenkai.ki_chamber.status.no_energy");
         if (inTank != null && inTank != mine) return Component.translatable("screen.zenkai.ki_chamber.status.wrong_fluid");
-        long cd = cooldownTicks();
-        if (cd > 0L) return Component.translatable("screen.zenkai.ki_chamber.status.cooldown", (cd + 19L) / 20L);
         return Component.translatable(menu.isOpen()
                 ? "screen.zenkai.ki_chamber.status.open" : "screen.zenkai.ki_chamber.status.ready");
     }
@@ -310,7 +301,7 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
     private int statusColor(@Nullable KiEnergyType mine, @Nullable KiEnergyType inTank) {
         if (menu.isForcing()) return ZenkaiTechPalette.DENIED_ON_SCREEN;
         if (menu.isCharging()) return ZenkaiTechPalette.OK_ON_SCREEN;
-        if (mine == null || (inTank != null && inTank != mine) || cooldownTicks() > 0L) {
+        if (mine == null || (inTank != null && inTank != mine)) {
             return ZenkaiTechPalette.DENIED_ON_SCREEN;
         }
         return ZenkaiTechPalette.DIM_ON_SCREEN;

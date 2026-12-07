@@ -1,0 +1,29 @@
+{
+  "parent": "zenkai:genes_vaccine",
+  "criteria": {
+    "animal": {
+      "conditions": {
+        "kind": "genes_animal"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.genes_animal.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:hay_block"
+    },
+    "title": {
+      "translate": "advancements.zenkai.genes_animal.title"
+    }
+  },
+  "requirements": [
+    [
+      "animal"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -161,9 +161,11 @@ public final class ModernStatsHud {
         g.pose().translate(PANEL_X, PANEL_Y, 0);
         g.pose().scale(f, f, 1f);
 
-        drawRow(g, mc, HP, HP_STATE, stats.getBody(), bodyMax, "HP", bodyWash, frame, nowMs);
-        drawRow(g, mc, STM, STM_STATE, stats.getStamina(), stats.getStaminaMax(), "STM", 0, frame, nowMs);
-        drawRow(g, mc, KI, KI_STATE, stats.getEnergy(), stats.getEnergyMax(), "KI", 0, frame, nowMs);
+        drawRow(g, mc, HP, HP_STATE, stats.getBody(), bodyMax, bodyMax, "HP", bodyWash, frame, nowMs);
+        drawRow(g, mc, STM, STM_STATE, stats.getStamina(), stats.getStaminaMax(), ClientZenkaiHooks.barStaminaMax(stats),
+                "STM", 0, frame, nowMs);
+        drawRow(g, mc, KI, KI_STATE, stats.getEnergy(), stats.getEnergyMax(), ClientZenkaiHooks.barKiMax(stats),
+                "KI", 0, frame, nowMs);
         drawGuardBar(g, 58, 51, 104, 2);
 
         // Fondo del retrato (el jugador va encima, fuera de este pose: ver drawPortraitModel).
@@ -248,11 +250,15 @@ public final class ModernStatsHud {
         }
     }
 
-    private static void drawRow(GuiGraphics g, Minecraft mc, Row row, BarState st, float cur, float max,
+    /**
+     * {@code max} es el máximo que se puede usar (el que dice el texto); {@code fullMax} el que representa la barra entera.
+     * Solo difieren con «Genes rebrotando», y la diferencia se dibuja como tramo bloqueado al final.
+     */
+    private static void drawRow(GuiGraphics g, Minecraft mc, Row row, BarState st, float cur, float max, float fullMax,
                                 String label, int washArgb, int frame, long nowMs) {
-        updateState(st, cur, max, nowMs);
-        int fillW = visibleFill(row, ClientZenkaiHooks.pctOf(st.disp, max));
-        int trailW = visibleFill(row, ClientZenkaiHooks.pctOf(st.trail, max));
+        updateState(st, cur, fullMax, nowMs);
+        int fillW = visibleFill(row, ClientZenkaiHooks.pctOf(st.disp, fullMax));
+        int trailW = visibleFill(row, ClientZenkaiHooks.pctOf(st.trail, fullMax));
 
         // 1) Fondo vacío: la máscara en gris oscuro, SIN el tinte del marco.
         g.setColor(EMPTY_SHADE, EMPTY_SHADE, EMPTY_SHADE * 1.15f, 1f);
@@ -277,6 +283,8 @@ public final class ModernStatsHud {
             }
         }
 
+        if (fullMax > max) drawLocked(g, row, visibleFill(row, max / fullMax));
+
         // Sin segmentos en el ki: se probaron muescas (primero de lado a lado, luego en los bordes)
         // y el usuario prefirió quitarlas — "no tiene sentido que la de ki sí las tenga y las otras
         // no" (2026-10-09).
@@ -292,6 +300,20 @@ public final class ModernStatsHud {
         g.drawString(mc.font, label, PORTRAIT + TEXT_PAD_X, textY, 0xFFFFFFFF);
         String txt = ClientZenkaiHooks.barValueText(cur, max, " / ");
         g.drawString(mc.font, txt, row.x() + row.w() - row.tip() - TEXT_PAD_X - mc.font.width(txt), textY, 0xFFFFFFFF);
+    }
+
+    /** Tramo bloqueado por el rebote: morado con rayas diagonales, recortado a la silueta de la barra por la máscara. */
+    private static void drawLocked(GuiGraphics g, Row row, int from) {
+        int v = LAYER_V_MASK + row.v();
+        g.setColor(0.28f, 0.12f, 0.38f, 1f);
+        g.blit(TEX, row.x() + from, row.y(), from, v, row.w() - from, row.h(), TEX_W, TEX_H);
+        g.setColor(0.62f, 0.34f, 0.80f, 1f);
+        for (int y = 0; y < row.h(); y++) {
+            for (int x = from + Math.floorMod(-y - from, 4); x < row.w(); x += 4) {
+                g.blit(TEX, row.x() + x, row.y() + y, x, v + y, Math.min(2, row.w() - x), 1, TEX_W, TEX_H);
+            }
+        }
+        g.setColor(1f, 1f, 1f, 1f);
     }
 
     /** Ancho de recorte (desde el borde izquierdo de la barra, oculto incluido) para un %. */

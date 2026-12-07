@@ -17,7 +17,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Vacuna de genes (rebote de la cámara de contención de ki, 0.7.2): clic derecho sostenido para inyectarla. Da
  * «Genes estabilizados» durante {@link #DURATION_TICKS}; el siguiente rebote que aplique la cámara gasta ese efecto y
- * dura la mitad de COLA. No acorta el suelo de bloqueo. Si ya se está vacunado no se gasta otra.
+ * suma la mitad de tiempo. Si ya se está vacunado no se gasta otra. En mobs: GenesMedicine.
  * Devuelve una botella vacía, como el agua curativa de la que se hace.
  */
 public class GenesVaccineItem extends Item {
@@ -53,6 +53,13 @@ public class GenesVaccineItem extends Item {
     public @NotNull ItemStack finishUsingItem(@NotNull ItemStack stack, @NotNull Level level, @NotNull LivingEntity entity) {
         if (!level.isClientSide) {
             entity.addEffect(new MobEffectInstance(ModEffects.GENES_ESTABILIZADOS, DURATION_TICKS, 0, false, true, true));
+        }
+        if (entity instanceof net.minecraft.server.level.ServerPlayer sp) {
+            level.playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.BOTTLE_EMPTY,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.2f);
+            sp.displayClientMessage(Component.translatable("messages.zenkai.genes_vaccine.done"), true);
+            com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp,
+                    com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.GENES_VACCINATED);
         }
         if (entity instanceof Player p && p.hasInfiniteMaterials()) return stack;
         stack.shrink(1);

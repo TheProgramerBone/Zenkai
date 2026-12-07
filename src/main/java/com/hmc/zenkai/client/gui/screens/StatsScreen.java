@@ -747,12 +747,22 @@ public class StatsScreen extends ZenkaiMenuScreen {
         // sección de Carga solo aparece con pesas puestas — nada de una cabecera vacía.
         boolean divine = att.isDivine();
         boolean legendary = att.isLegendary();
-        if (divine || legendary || majin) {
+        // Rebote de genes: la explicación vive aquí, en el hover (decisión del usuario 2026-12-07). El tiempo que queda
+        // no se repite: ya lo da el icono del efecto en el inventario.
+        boolean rebound = mc.player.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
+        if (divine || legendary || majin || rebound) {
             out.add(Row.header("screen.zenkai.stats_screen.section.status", ZenkaiPalette.SECTION_STATUS));
             String active = Component.translatable("screen.zenkai.stats_screen.status.active").getString();
             if (divine) out.add(val("screen.zenkai.stats_screen.status.divine", active, ZenkaiPalette.MAXED));
             if (legendary) out.add(val("screen.zenkai.stats_screen.status.legendary", active, ZenkaiPalette.OK));
             if (majin) out.add(val("screen.zenkai.stats_screen.status.majin", active, ZenkaiPalette.ERROR));
+            if (rebound) out.add(Row.tip(
+                    Component.translatable("screen.zenkai.stats_screen.status.genes.label"),
+                    Component.translatable("screen.zenkai.stats_screen.status.genes.value"), ZenkaiPalette.ERROR,
+                    Component.translatable("screen.zenkai.stats_screen.status.genes.desc",
+                            ZenkaiNumbers.fmt2(com.hmc.zenkai.feature.player.PlayerResourcePools.REBOUND_KI_MULT),
+                            ZenkaiNumbers.fmt2(com.hmc.zenkai.feature.player.PlayerResourcePools.REBOUND_REGEN_MULT),
+                            ZenkaiNumbers.fmt2(com.hmc.zenkai.feature.player.PlayerResourcePools.REBOUND_STAMINA_MULT))));
         }
 
         out.add(Row.header("screen.zenkai.stats_screen.section.mobility", ZenkaiPalette.SECTION_MOBILITY));

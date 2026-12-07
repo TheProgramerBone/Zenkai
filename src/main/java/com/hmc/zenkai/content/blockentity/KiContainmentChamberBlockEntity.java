@@ -76,19 +76,17 @@ import java.util.UUID;
  * para que se vea la pose y el aura de cargar: es solo visual.
  *
  * UN MOB da Ki Base a cambio de VIDA (un % de su vida máxima por segundo) y se detiene en 1 de
- * vida, sin matarlo. Sin cooldown ni tolerancia: Base viene de serie.
+ * vida, sin matarlo. Al salir queda con «Genes rebrotando» MOB_REBOUND_TICKS: no cría ni se le vuelve a extraer, y
+ * recupera la vida poco a poco mientras dure (GenesRebrotandoEffect).
  *
  * LA CARGA drena un % por segundo del ki MÁXIMO (quien tiene más reserva da más fluido) y para
- * sola al llegar a la reserva (20 %). El COOLDOWN:
- *   - solo lo deja LLEGAR A LA RESERVA (decisión del usuario, 2026-11-16). Parar a mano, salir,
- *     cambiar de forma, el tanque lleno o la sobrecarga NO lo ponen. Se sabe que así se puede
- *     parar al 21 %, recuperar ki fuera y volver: es el precio aceptado de no castigar a quien
- *     para antes de tiempo;
- *   - es del JUGADOR (PlayerStateFlags), no de la máquina: cambiar de cámara no lo salta;
- *   - en cooldown (o por debajo de la reserva) solo se carga con el ajuste FORZAR encendido: sigue
- *     drenando ki y además vida, y al dejar de forzar el
- *     cooldown se renueva (ha seguido por debajo de la reserva). La vida se escribe directa en
- *     el pool y se detiene en 1: nunca pasa por un evento de daño ni por die() (regla dura de
+ * sola al llegar a la reserva (20 %). NO HAY BLOQUEO (rediseño del 2026-12-07; antes había un cooldown que solo ponía
+ * llegar a la reserva, así que saliendo al 21 % no costaba nada, y una carga en cooldown cobraba vida sin avisar):
+ *   - siempre se puede cargar; lo que frena es «Genes rebrotando» (ki y stamina máximos y regeneración reducidos);
+ *   - CUALQUIER corte de una carga que haya drenado algo (reserva, salir, cambiar de forma, tanque lleno, sobrecarga,
+ *     desconectarse) suma tiempo de rebote en proporción a lo entregado (ver applyRebound), acumulable con tope;
+ *   - el ajuste FORZAR solo actúa por debajo de la reserva: gasta el ki hasta 0 y DESPUÉS la vida, con aviso. La vida
+ *     se escribe directa en el pool y se detiene en 1: nunca pasa por un evento de daño ni por die() (regla dura de
  *     combate-y-muerte.md), así que forzar no puede matar.
  * El tipo de fluido se fija al EMPEZAR la carga; cambiar de forma a mitad la corta (decisión de
  * diseño del 2026-11-16), no la convierte.
@@ -226,17 +224,19 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     @Nullable private UUID ignored;
     private boolean charging;
     private boolean forcing;
-    /** ¿La carga en curso llegó a drenar algo? Decide si al cortarse deja cooldown. */
+    /** ¿La carga en curso llegó a drenar algo? Decide si al cortarse deja rebote. */
     private boolean drainedSomething;
 
-    /** El jugador entró en cooldown: la carga forzada va directa a la vida, sin gastar antes su ki. */
-    private boolean lifeOnly;
+    /** Ki entregado en esta sesión y lo que vale una carga entera (fijado al empezar): escalan el rebote. */
+    private double kiDelivered, fullDraw = 1.0;
+    /** ¿Ya se avisó en esta sesión de que ahora se paga con la vida? */
+    private boolean lifeWarned;
     @Nullable private KiEnergyType sessionType;
     @Nullable private ResourceLocation sessionForm;
     /** Restos fraccionales: el ki y el body son enteros y un 5 %/s repartido en 20 ticks casi
      *  nunca da un entero. Sin acumulador, una reserva pequeña no drenaría nada. */
     private double kiCarry, mbCarry, bodyCarry;
-    /** Puntos de body entregados en esta sesión (fase de vida del forzado): escalan el cooldown extra. */
+    /** Puntos de body entregados en esta sesión (fase de vida del forzado): alargan el rebote. */
     private int bodySpent;
     /** Lecturas del último tick para la pantalla. */
     private int lastMbPerSecond, lastFePerTick;
@@ -306,7 +306,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     // ── Estado guardado ──────────────────────────────────────────────────────
     private boolean convert = true;
-    /** Ajuste «Forzar» de la máquina: con él, quien entra en cooldown o sin reserva carga pagando vida. */
+    /** Ajuste «Forzar» de la máquina: con él se carga por debajo de la reserva: ki hasta 0 y después vida. */
     private boolean forceSetting;
     /**
      * CEBO (0.7.2): la ranura {@link #SLOT_BAIT} (hasta {@link #BAIT_MAX} de UN ítem), dibujado en el suelo de la máquina
@@ -504,12 +504,13 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     public ItemStack bait() { return upgrades.getStackInSlot(SLOT_BAIT); }
 
-    /** ¿Vale este ítem como cebo? Todo lo que no sea un bloque de construcción: comida, semillas, trigo, zanahorias… */
+    /**
+     * ¿Vale este ítem como cebo? Solo comida de animales (etiqueta {@code zenkai:ki_chamber_bait}). Antes valía lo que no
+     * fuera un bloque, y la espada, la llave o las correas acababan dentro en vez de abrir la puerta; con shift-clic, las
+     * mejoras sobrantes también.
+     */
     public static boolean isBaitItem(ItemStack s) {
-        if (s.isEmpty()) return false;
-        if (s.getItem() instanceof net.minecraft.world.item.BlockItem && !(s.getItem() instanceof net.minecraft.world.item.ItemNameBlockItem)
-                && !s.is(net.minecraft.world.item.Items.HAY_BLOCK)) return false;
-        return true;
+        return !s.isEmpty() && s.is(com.hmc.zenkai.registry.ModTags.Items.KI_CHAMBER_BAIT);
     }
 
     /**
@@ -548,12 +549,18 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     /** Hacia la puerta: a cada animal cercano que come el cebo se le manda al centro del hueco. */
     private void lureAnimals() {
-        if (level == null) return;
+        if (level == null || !canTakeMob()) return;
         Vec3 seat = seat();
         AABB box = new AABB(seat, seat).inflate(LURE_RADIUS, 2.0, LURE_RADIUS);
         for (Animal a : level.getEntitiesOfClass(Animal.class, box, this::lurable)) {
             a.getNavigation().moveTo(seat.x, seat.y, seat.z, 1.0);
         }
+    }
+
+    /** Un mob da Ki Base: sin hueco, o con otro tipo en el tanque, no tiene sentido llamarlo a la puerta. */
+    public boolean canTakeMob() {
+        KiEnergyType inTank = tankType();
+        return tank.getSpace() > 0 && (inTank == null || inTank == KiEnergyType.BASE);
     }
 
     private boolean lurable(Animal a) {
@@ -569,7 +576,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (level == null || occupant != null) return false;
         Mob best = null;
         double bestD = Double.MAX_VALUE;
-        for (Mob m : level.getEntitiesOfClass(Mob.class, sp.getBoundingBox().inflate(12.0), m -> m.getLeashHolder() == sp)) {
+        for (Mob m : leashedBy(sp)) {
             double d = m.distanceToSqr(seat());
             if (d < bestD) { bestD = d; best = m; }
         }
@@ -582,6 +589,11 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         ignored = null;
         capture(best, false);
         return true;
+    }
+
+    /** Los mobs que esta persona lleva atados cerca. Lo usan la correa y el bloque (la correa manda sobre el cebo). */
+    public static java.util.List<Mob> leashedBy(Player p) {
+        return p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(12.0), m -> m.getLeashHolder() == p);
     }
 
     /** Atrapa a quien entró: cierra, lo sujeta en el centro y arranca. Si no puede cargar, lo deja estar. */
@@ -605,7 +617,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         Direction facing = getBlockState().getValue(KiContainmentChamberBlock.FACING);
         Vec3 seat = seat();
         if (e instanceof ServerPlayer sp) {
-            KiChamberSessions.enter(sp);
+            KiChamberSessions.enter(sp, this);
             sp.teleportTo((ServerLevel) level, seat.x, seat.y, seat.z, facing.toYRot(), 0f);
         } else {
             e.moveTo(seat.x, seat.y, seat.z, facing.toYRot(), 0f);
@@ -636,13 +648,10 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (tank.getSpace() <= 0) return "messages.zenkai.ki_chamber.full";
         if (e instanceof ServerPlayer sp) {
             PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-            boolean cooling = cooldownLeft(att.flags(), level.getGameTime()) > 0L;
-            boolean low = att.getKiCurrent() <= reserve(att);
-            if (cooling || low) {
-                // Forzar existe para saltarse el cooldown y la reserva pagando vida.
-                if (!forceSetting) return cooling ? "messages.zenkai.ki_chamber.cooldown" : "messages.zenkai.ki_chamber.low_ki";
-                // Con ki 0 forzar sigue valiendo: la máquina pasa a funcionar con la vida.
-                if (att.getBody() <= 1 && (cooling || att.getKiCurrent() <= 0)) return "messages.zenkai.ki_chamber.exhausted";
+            if (att.getKiCurrent() <= reserve(att)) {
+                // Forzar existe para saltarse la reserva. Con ki 0 sigue valiendo: la máquina pasa a funcionar con la vida.
+                if (!forceSetting) return "messages.zenkai.ki_chamber.low_ki";
+                if (att.getBody() <= 1 && att.getKiCurrent() <= 0) return "messages.zenkai.ki_chamber.exhausted";
             }
             return null;
         }
@@ -654,13 +663,13 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     private void begin(LivingEntity e) {
         charging = true;
         forcing = false;
-        lifeOnly = false;
-        vaccineUsed = false;
+        lifeWarned = false;
+        kiDelivered = 0.0;
         sessionForm = null;
         if (e instanceof ServerPlayer sp && level != null) {
             PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-            lifeOnly = cooldownLeft(att.flags(), level.getGameTime()) > 0L;
-            forcing = lifeOnly || att.getKiCurrent() <= reserve(att);
+            forcing = att.getKiCurrent() <= reserve(att);
+            fullDraw = Math.max(1.0, att.pools().getRawEnergyMax() * (1.0 - ServerConfig.kiChamberReservePercent() / 100.0));
             sessionForm = formOf(sp);
         }
         drainedSomething = false;
@@ -683,10 +692,10 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         }
     }
 
-    /** Corta la carga (con o sin cooldown), avisa al jugador, lo libera y abre la puerta. */
-    private void finish(@Nullable LivingEntity e, @Nullable String key, boolean cooldown) {
+    /** Corta la carga, avisa al jugador, lo libera y abre la puerta. */
+    private void finish(@Nullable LivingEntity e, @Nullable String key) {
         ServerPlayer sp = e instanceof ServerPlayer p ? p : null;
-        stopCharge(sp, cooldown);
+        stopCharge(sp);
         if (sp != null && key != null) deny(sp, key);
         release();
     }
@@ -706,7 +715,10 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (occupant == null) return;
         LivingEntity e = occupantEntity();
         ServerPlayer sp = e instanceof ServerPlayer p ? p : null;
-        stopCharge(sp, forcing);
+        // Si se fue a otra dimensión ya no está en este nivel, pero el rebote le llega igual.
+        ServerPlayer away = sp == null && level instanceof ServerLevel sl
+                ? sl.getServer().getPlayerList().getPlayer(occupant) : null;
+        stopCharge(sp != null ? sp : away);
         if (e != null) StunState.release(e, false);
         if (sp != null) PlayerStatsAttachment.get(sp).setChargingKi(false);
         KiChamberSessions.leave(occupant);
@@ -746,77 +758,73 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         markDirty();
     }
 
-    /**
-     * Corta la carga. Con {@code cooldown} y si la carga llegó a drenar algo, el jugador queda
-     * en cooldown. Solo se pide al llegar a la reserva o al dejar de forzar (ver el javadoc de
-     * la clase); el resto de cortes pasan false.
-     */
-    private void stopCharge(@Nullable ServerPlayer sp, boolean cooldown) {
+    /** Segundos de rebote por una carga entera (del 100 % a la reserva). Proporcional a lo entregado. */
+    public static final int REBOUND_FULL_SECONDS = 90;
+    /** Segundos extra por entregar el 100 % de la vida forzando. */
+    public static final int REBOUND_LIFE_SECONDS = 300;
+    /** Tope acumulado: 10 min. */
+    public static final int REBOUND_MAX_TICKS = 12_000;
+
+    /** Corta la carga; si llegó a drenar algo, quien la daba se lleva su rebote. */
+    private void stopCharge(@Nullable ServerPlayer sp) {
         if (!charging) return;
         charging = false;
         forcing = false;
-        lifeOnly = false;
         lastMbPerSecond = 0;
-        if (sp == null && drainedSomething && occupantEntity() instanceof Mob m) {
-            // Rebote del MOB: durante MOB_REBOUND_TICKS no cría (ver KiChamberBreeding) ni se vuelve a extraer.
-            m.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO, MOB_REBOUND_TICKS, 0, false, true, true));
-            if (m instanceof Animal an) an.resetLove();
-        }
-        if (cooldown && drainedSomething && sp != null) {
-            // Cuanta más vida entregó, más largo el enfriamiento (100 % del body = el extra completo).
-            int bodyMax = Math.max(1, PlayerStatsAttachment.get(sp).getBodyMax());
-            int extra = (int) Math.round((double) bodySpent / bodyMax * ServerConfig.kiChamberForceExtraCooldownSeconds());
-            applyCooldown(sp, extra);
+        if (drainedSomething) {
+            if (sp != null) applyRebound(sp);
+            else if (occupantEntity() instanceof Mob m) applyMobRebound(m);
         }
         bodySpent = 0;
+        kiDelivered = 0.0;
         drainedSomething = false;
         sessionType = null;
         sessionForm = null;
         setGlow(null);
     }
 
-    private void applyCooldown(ServerPlayer sp) { applyCooldown(sp, 0); }
-
-    private void applyCooldown(ServerPlayer sp, int extraSeconds) {
-        if (level == null) return;
-        PlayerStateFlags flags = PlayerStatsAttachment.get(sp).flags();
-        long now = level.getGameTime();
-        long until = now + (ServerConfig.kiChamberCooldownSeconds() + (long) extraSeconds) * 20L;
-        flags.setKiChamberCooldownUntil(Math.max(flags.getKiChamberCooldownUntil(), until));
-        applyRebound(sp, now, extraSeconds);
-    }
-
-    /** Cola del rebote en segundos (30 s base; se suma la que da la vida entregada al forzar). */
-    public static final int REBOUND_TAIL_SECONDS = 30;
-
     /**
-     * «Genes rebrotando»: dura SUELO (el bloqueo, hasta kiChamberCooldownUntil) + COLA. Nunca se acorta
-     * aquí: si ya había uno más largo se conserva. Los debuffs de ki y stamina máximos se ponen al
-     * instante (no esperan al siguiente segundo de RegenSystem).
+     * «Genes rebrotando»: suma a lo que quede un tiempo proporcional al ki entregado, más el extra por la vida, con tope.
+     * Con «Genes estabilizados» (vacuna) lo que suma esta carga se divide entre 2. Los debuffs de ki y stamina máximos se
+     * ponen al instante, sin esperar al siguiente segundo de RegenSystem.
      */
-    private void applyRebound(ServerPlayer sp, long now, int extraSeconds) {
-        PlayerStateFlags flags = PlayerStatsAttachment.get(sp).flags();
-        long floorTicks = Math.max(0L, flags.getKiChamberCooldownUntil() - now);
-        long tailTicks = (REBOUND_TAIL_SECONDS + (long) extraSeconds) * 20L;
-        // Vacuna: el primer rebote de la sesión gasta «Genes estabilizados» y su COLA se divide entre 2; la segunda
-        // llamada de la misma sesión (al dejar de forzar) sigue con la mitad. El suelo no se toca nunca.
-        if (!vaccineUsed && sp.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS)) {
+    private void applyRebound(ServerPlayer sp) {
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        double seconds = REBOUND_FULL_SECONDS * (kiDelivered / fullDraw)
+                + REBOUND_LIFE_SECONDS * ((double) bodySpent / Math.max(1, att.getBodyMax()));
+        long ticks = Math.round(seconds * 20.0);
+        if (ticks <= 0) return;
+        if (sp.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS)) {
             sp.removeEffect(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS);
-            vaccineUsed = true;
+            ticks = Math.max(1, ticks / 2);
         }
-        if (vaccineUsed) tailTicks /= 2;
-        long ticks = floorTicks + tailTicks;
         var cur = sp.getEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
-        if (cur != null && cur.getDuration() > ticks) ticks = cur.getDuration();
+        long left = cur == null ? 0 : cur.getDuration();
+        long total = Math.max(left, Math.min(REBOUND_MAX_TICKS, left + ticks));
         sp.removeEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
         sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO, (int) Math.min(Integer.MAX_VALUE, ticks), 0, false, true, true));
-        PlayerStatsAttachment.get(sp).pools().setRebound(true);
+                com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO, (int) total, 0, false, true, true));
+        att.pools().setRebound(true);
+        com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp,
+                com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.GENES_REBOUND);
+        // Logro oculto: el tope no sale de un solo forzado (≈7 min como mucho); hay que curarse y volver a entrar.
+        if (total >= REBOUND_MAX_TICKS) {
+            com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp,
+                    com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.GENES_LIMIT);
+        }
     }
 
-    /** ¿Esta sesión ya gastó la vacuna del ocupante? Se reinicia en begin(). */
-    private boolean vaccineUsed;
+    /** Rebote del MOB: no cría (KiChamberBreeding) ni se vuelve a extraer, y se cura poco a poco. La vacuna lo acorta a la mitad. */
+    private void applyMobRebound(Mob m) {
+        int ticks = MOB_REBOUND_TICKS;
+        if (m.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS)) {
+            m.removeEffect(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS);
+            ticks /= 2;
+        }
+        m.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO, ticks, 0, false, true, true));
+        if (m instanceof Animal an) an.resetLove();
+    }
 
     /** Rechazo: aviso de error (P6.1), visible con la pantalla de la cámara abierta. */
     private static boolean deny(ServerPlayer sp, String key) {
@@ -825,11 +833,8 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     }
 
     private static double reserve(PlayerStatsAttachment att) {
-        return att.getKiPool() * ServerConfig.kiChamberReservePercent() / 100.0;
-    }
-
-    public static long cooldownLeft(PlayerStateFlags flags, long gameTime) {
-        return Math.max(0L, flags.getKiChamberCooldownUntil() - gameTime);
+        // Sobre el máximo SIN rebote: si bajara con él, recién llegado a la reserva se podría volver a entrar a sacar más.
+        return att.pools().getRawEnergyMax() * ServerConfig.kiChamberReservePercent() / 100.0;
     }
 
     private static ResourceLocation formOf(Player p) {
@@ -888,7 +893,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         float hp = e.getHealth();
         KiEnergyType inTank = tankType();
         if (space <= 0 || hp <= 1f || (inTank != null && inTank != KiEnergyType.BASE)) {
-            finish(e, null, false);
+            finish(e, null);
             return;
         }
         double perSecond = e.getMaxHealth() * ServerConfig.kiChamberMobHealthPercent() / 100.0;
@@ -911,33 +916,32 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (!charging || level == null || sessionType == null) return;
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
 
-        // Cambió de forma a mitad: se corta, no se convierte. Sin cooldown salvo que estuviera forzando.
+        // Cambió de forma a mitad: se corta, no se convierte.
         if (!formOf(sp).equals(sessionForm)) {
-            finish(sp, "messages.zenkai.ki_chamber.form_changed", forcing);
+            finish(sp, "messages.zenkai.ki_chamber.form_changed");
             return;
         }
 
         // Alguien metió por tubería otro tipo de Ki con el tanque vacío: no se mezclan.
         KiEnergyType inTank = tankType();
         if (inTank != null && inTank != sessionType) {
-            finish(sp, "messages.zenkai.ki_chamber.wrong_fluid", forcing);
+            finish(sp, "messages.zenkai.ki_chamber.wrong_fluid");
             return;
         }
 
         int space = tank.getSpace();
-        if (space <= 0) {                       // tanque lleno: sin cooldown (salvo forzando)
-            finish(sp, "messages.zenkai.ki_chamber.full", forcing);
+        if (space <= 0) {                       // tanque lleno
+            finish(sp, "messages.zenkai.ki_chamber.full");
             return;
         }
 
         double want = att.getKiPool() * ServerConfig.kiChamberChargePercent() / 100.0 / 20.0;
         if (!forcing && att.getKiCurrent() - reserve(att) <= 0) {
-            // Reserva alcanzada: cooldown. Con el ajuste Forzar la carga SIGUE, ya pagando vida.
-            applyCooldown(sp);
+            // Reserva alcanzada. Con el ajuste Forzar la carga SIGUE: primero el ki que queda y después la vida.
             if (forceSetting && (att.getBody() > 1 || att.getKiCurrent() > 0)) {
                 forcing = true;
             } else {
-                finish(sp, "messages.zenkai.ki_chamber.cooldown_started", false);
+                finish(sp, "messages.zenkai.ki_chamber.cooldown_started");
                 return;
             }
         }
@@ -947,12 +951,14 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             // el body, que se convierte en Ki y se detiene en 1 sin matar (con ki 0 la máquina pararía
             // igualmente, así que cobrar vida mientras queda ki no tenía sentido).
             available = att.getKiCurrent();
-            // Quien entró EN cooldown paga con vida desde el primer tick: el ki que le queda no se toca
-            // (si no, gastaría primero el ki «gratis» y el cooldown no costaría nada).
-            if (available <= 0 || lifeOnly) {
+            if (available <= 0) {
                 if (att.getBody() <= 1) {
-                    finish(sp, "messages.zenkai.ki_chamber.exhausted", true);
+                    finish(sp, "messages.zenkai.ki_chamber.exhausted");
                     return;
+                }
+                if (!lifeWarned) {
+                    lifeWarned = true;
+                    deny(sp, "messages.zenkai.ki_chamber.life");
                 }
                 int bodyMax = Math.max(1, att.getBodyMax());
                 bodyCarry += bodyMax * ServerConfig.kiChamberForceBodyDrain() / 100.0 / 20.0;
@@ -990,6 +996,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         mbCarry -= mb;
         kiCarry -= kiDrain;
         att.addKi(-kiDrain);
+        kiDelivered += kiDrain;
         drainedSomething = true;
         if (mb > 0) {
             int filled = tank.fill(new FluidStack(sessionType.fluid().source().get(), Math.min(mb, space)),
@@ -1081,7 +1088,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (level == null) return;
         heat = 0.0;
         tank.setFluid(FluidStack.EMPTY);
-        stopCharge(charger, false);   // la sobrecarga no es llegar a la reserva: sin cooldown
+        stopCharge(charger);          // lo entregado hasta aquí deja su rebote
         release();
 
         if (charger != null) {
