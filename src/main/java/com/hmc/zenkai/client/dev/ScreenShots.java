@@ -985,6 +985,20 @@ public final class ScreenShots {
     }
 
     /**
+     * Único sitio que nombra PonderUI. Va en una clase anidada aparte: la JVM verifica las lambdas de
+     * ScreenShots al cargarla y resolvería PonderUI aunque no se ejecutaran, rompiendo el arranque sin Create.
+     */
+    private static final class PonderBridge {
+        static void open(Minecraft mc, net.minecraft.world.item.ItemStack stack) {
+            mc.setScreen(net.createmod.ponder.foundation.ui.PonderUI.of(stack));
+        }
+
+        static void seek(Minecraft mc, int time) {
+            if (mc.screen instanceof net.createmod.ponder.foundation.ui.PonderUI ui) ui.seekToTime(time);
+        }
+    }
+
+    /**
      * Escenas Ponder de la tecnología (modo «ponder», con mundo «new:»): abre la escena de cada bloque como el
      * botón «?» de su tooltip y la captura dos veces, al poco de empezar y avanzada con seekToTime.
      * Nombra PonderUI solo dentro de las lambdas: sin Ponder este plan no se usa y la clase no se carga.
@@ -999,13 +1013,12 @@ public final class ScreenShots {
         for (int i = 0; i < items.size(); i++) {
             final int k = i;
             PLAN.add(() -> {
-                mc.setScreen(net.createmod.ponder.foundation.ui.PonderUI.of(
-                        new net.minecraft.world.item.ItemStack(items.get(k).get())));
+                PonderBridge.open(mc, new net.minecraft.world.item.ItemStack(items.get(k).get()));
                 wait = 80;
             });
             PLAN.add(() -> { capture(mc, "B" + k + "_ponder_" + names[k] + "_a"); wait = 2; });
             PLAN.add(() -> {
-                if (mc.screen instanceof net.createmod.ponder.foundation.ui.PonderUI ui) ui.seekToTime(260);
+                PonderBridge.seek(mc, 260);
                 wait = 40;
             });
             PLAN.add(() -> { capture(mc, "B" + k + "_ponder_" + names[k] + "_b"); mc.setScreen(null); wait = 10; });
