@@ -26,5 +26,8 @@ public class CrusherBlock extends KiMachineBlock<CrusherBlockEntity> {
     protected CrusherBlockEntity create(BlockPos pos, BlockState state) { return new CrusherBlockEntity(pos, state); }
 
     @Override
+    public com.hmc.zenkai.feature.machinesound.MachineSounds soundKind() { return com.hmc.zenkai.feature.machinesound.MachineSounds.CRUSHER; }
+
+    @Override
     protected BlockEntityTicker<CrusherBlockEntity> serverTicker() { return CrusherBlockEntity::serverTick; }
 }

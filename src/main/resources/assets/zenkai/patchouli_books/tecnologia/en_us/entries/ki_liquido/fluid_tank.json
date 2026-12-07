@@ -2,7 +2,7 @@
   "name": "block.zenkai.fluid_tank",
   "icon": "zenkai:fluid_tank",
   "category": "zenkai:ki_liquido",
-  "sortnum": 6,
+  "sortnum": 8,
   "pages": [
     {
       "type": "zenkai:chain",

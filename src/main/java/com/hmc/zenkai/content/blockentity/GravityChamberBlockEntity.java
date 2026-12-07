@@ -151,6 +151,18 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         protected void onContentsChanged(int slot) { setChanged(); }
     };
 
+    /** Hueco de batería (0.7.2): cualquier ítem de cualquier mod con FE sacable; alimenta el búfer como en las máquinas de Ki. */
+    private final ItemStackHandler battery = new ItemStackHandler(1) {
+        @Override
+        public boolean isItemValid(int slot, @NotNull ItemStack stack) { return KiMachineBlockEntity.isDrainableBattery(stack); }
+
+        @Override
+        public int getSlotLimit(int slot) { return 1; }
+
+        @Override
+        protected void onContentsChanged(int slot) { setChanged(); }
+    };
+
     /** Ranuras de drones (Fase 4). Bloqueadas durante una ronda, también para la automatización. */
     private final ItemStackHandler drones = new ItemStackHandler(GravityDroneRound.MAX_DRONES) {
         @Override
@@ -224,6 +236,20 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
     public IEnergyStorage energyHandler() { return energy; }
     public ItemStackHandler upgradeHandler() { return upgrade; }
     public ItemStackHandler droneHandler() { return drones; }
+    public ItemStackHandler batteryHandler() { return battery; }
+
+    /** ¿Vale como batería? Lo comparten el handler y el Slot del menú. */
+    public static boolean isBattery(ItemStack stack) { return KiMachineBlockEntity.isDrainableBattery(stack); }
+
+    /** Vacía la batería de la ranura en el búfer, al ritmo de entrada de la máquina (igual que KiMachineBlockEntity). */
+    private void drainBattery() {
+        ItemStack stack = battery.getStackInSlot(0);
+        if (stack.isEmpty() || energy.isFull()) return;
+        IEnergyStorage cell = stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
+        if (cell == null || !cell.canExtract()) return;
+        int got = cell.extractEnergy(Math.min(energy.space(), energy.rate()), false);
+        if (got > 0) { energy.generate(got); setChanged(); }
+    }
     public GravityDroneRound droneRound() { return droneRound; }
     public boolean aggressiveMode() { return aggressiveMode; }
     public com.hmc.zenkai.feature.gravity.DroneDifficulty droneDifficulty() { return droneDifficulty; }
@@ -372,6 +398,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
             be.validate();
         }
 
+        be.drainBattery();
         boolean wants = be.enabled && be.formed && be.effectiveGravity() > 1;
         int cost = wants ? costPerTick(be.effectiveGravity(), be.radius) : 0;
         boolean nowActive = wants && be.energy.spend(cost);
@@ -389,6 +416,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
             be.active = nowActive;
             if (state.getValue(GravityChamberBlock.ACTIVE) != nowActive) {
                 level.setBlock(pos, state.setValue(GravityChamberBlock.ACTIVE, nowActive), 3);
+                com.hmc.zenkai.feature.machinesound.MachineSounds.GRAVITY.notifyChange(level, pos, nowActive);
             }
             if (!nowActive) be.releaseMobs();
             be.syncToClient();
@@ -660,6 +688,12 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
                     worldPosition.getZ() + 0.5, s.copy());
             upgrade.setStackInSlot(0, ItemStack.EMPTY);
         }
+        ItemStack bat = battery.getStackInSlot(0);
+        if (!bat.isEmpty()) {
+            Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
+                    worldPosition.getZ() + 0.5, bat.copy());
+            battery.setStackInSlot(0, ItemStack.EMPTY);
+        }
         releaseMobs();
         for (long p : ports) {
             if (level.getBlockEntity(BlockPos.of(p)) instanceof GravityChamberPortBlockEntity port) port.link(null);
@@ -733,6 +767,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         machineLock.save(tag);
         energy.save(tag);
         tag.put("Upgrade", upgrade.serializeNBT(reg));
+        tag.put("Battery", battery.serializeNBT(reg));
         tag.putInt("TargetG", targetG);
         tag.putInt("Radius", radius);
         tag.putBoolean("Hologram", hologram);
@@ -750,6 +785,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         machineLock.load(tag);
         energy.load(tag);
         if (tag.contains("Upgrade")) ItemHandlers.loadKeepingSize(upgrade, reg, tag.getCompound("Upgrade"));
+        if (tag.contains("Battery")) ItemHandlers.loadKeepingSize(battery, reg, tag.getCompound("Battery"));
         targetG = Math.max(1, Math.min(500, tag.contains("TargetG") ? tag.getInt("TargetG") : 10));
         radius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, tag.contains("Radius") ? tag.getInt("Radius") : DEFAULT_RADIUS));
         hologram = tag.getBoolean("Hologram");

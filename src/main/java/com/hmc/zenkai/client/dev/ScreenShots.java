@@ -886,7 +886,7 @@ public final class ScreenShots {
             });
             wait = 30;
         });
-        PLAN.add(() -> { mc.setScreen(new com.hmc.zenkai.client.gui.screens.KiMotorScreen(at[0])); wait = 30; });
+        PLAN.add(() -> { mc.setScreen(com.hmc.zenkai.client.gui.screens.KiMotorScreen.forShots(at[0])); wait = 30; });
         PLAN.add(() -> { capture(mc, "99_ki_motor_gui_motor"); wait = 3; });
         PLAN.add(() -> {
             onServer(mc, sp -> {
@@ -979,7 +979,7 @@ public final class ScreenShots {
                 sp.teleportTo(level, m.getX() - 2.5, m.getY(), m.getZ() + 0.5, -90f, 0f);
             }));
             PLAN.add(() -> wait = 30);
-            PLAN.add(() -> { mc.setScreen(new com.hmc.zenkai.client.gui.screens.KiMotorScreen(motor[0])); wait = 25; });
+            PLAN.add(() -> { mc.setScreen(com.hmc.zenkai.client.gui.screens.KiMotorScreen.forShots(motor[0])); wait = 25; });
             PLAN.add(() -> { capture(mc, "A4_ki_motor_cross"); mc.setScreen(null); wait = 5; });
         }
     }
@@ -1423,7 +1423,7 @@ public final class ScreenShots {
                 motor[0] = sp.blockPosition().offset(-3, 0, 0);
                 sp.serverLevel().setBlock(motor[0], com.hmc.zenkai.registry.ModBlocks.KI_MOTOR.get().defaultBlockState(), 3);
             }));
-            PLAN.add(() -> { mc.setScreen(new com.hmc.zenkai.client.gui.screens.KiMotorScreen(motor[0])); wait = 30; });
+            PLAN.add(() -> { mc.setScreen(com.hmc.zenkai.client.gui.screens.KiMotorScreen.forShots(motor[0])); wait = 30; });
             PLAN.add(() -> { capture(mc, "MA_ki_motor"); mc.setScreen(null); wait = 5; });
         }
         if (net.neoforged.fml.ModList.get().isLoaded("jei")) {

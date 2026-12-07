@@ -2,7 +2,7 @@
   "name": "block.zenkai.ki_infuser",
   "icon": "zenkai:ki_infuser",
   "category": "zenkai:maquinas",
-  "sortnum": 9,
+  "sortnum": 11,
   "pages": [
     {
       "type": "zenkai:chain",

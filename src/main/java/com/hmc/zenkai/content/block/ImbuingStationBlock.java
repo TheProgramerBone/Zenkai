@@ -29,6 +29,9 @@ public class ImbuingStationBlock extends KiMachineBlock<ImbuingStationBlockEntit
     protected ImbuingStationBlockEntity create(BlockPos pos, BlockState state) { return new ImbuingStationBlockEntity(pos, state); }
 
     @Override
+    public com.hmc.zenkai.feature.machinesound.MachineSounds soundKind() { return com.hmc.zenkai.feature.machinesound.MachineSounds.IMBUING; }
+
+    @Override
     protected BlockEntityTicker<ImbuingStationBlockEntity> serverTicker() { return ImbuingStationBlockEntity::serverTick; }
 
     @Override

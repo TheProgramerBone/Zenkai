@@ -2,7 +2,7 @@
   "name": "block.zenkai.imbuing_station",
   "icon": "zenkai:imbuing_station",
   "category": "zenkai:maquinas",
-  "sortnum": 8,
+  "sortnum": 10,
   "pages": [
     {
       "type": "zenkai:chain",

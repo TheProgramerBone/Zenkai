@@ -2,7 +2,7 @@
   "name": "block.zenkai.fluid_pipe",
   "icon": "zenkai:fluid_pipe",
   "category": "zenkai:ki_liquido",
-  "sortnum": 5,
+  "sortnum": 7,
   "pages": [
     {
       "type": "zenkai:chain",

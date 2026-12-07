@@ -88,6 +88,7 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
             "screen.zenkai.ki_chamber.slot.speed",
             "screen.zenkai.ki_chamber.slot.storage",
             "screen.zenkai.ki_chamber.slot.battery",
+            "screen.zenkai.ki_chamber.slot.bait",
     };
 
     private TechButton doorButton;
@@ -114,7 +115,8 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
     /** Siluetas (estilo de los iconos de ranura de Curios) de las cuatro mejoras de la cámara (== SLOT_TOLERANCE..SLOT_BATTERY). */
     private static final ResourceLocation[] UPGRADE_GHOSTS = {
             ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_tolerance.png"), ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_speed.png"),
-            ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_storage.png"), ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_battery.png") };
+            ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_storage.png"), ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_battery.png"),
+            ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_bait.png") };
 
     @Override
     protected @org.jetbrains.annotations.Nullable ResourceLocation slotGhost(int handlerIndex) {

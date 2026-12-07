@@ -27,5 +27,8 @@ public class ArmorFabricatorBlock extends KiMachineBlock<ArmorFabricatorBlockEnt
     protected ArmorFabricatorBlockEntity create(BlockPos pos, BlockState state) { return new ArmorFabricatorBlockEntity(pos, state); }
 
     @Override
+    public com.hmc.zenkai.feature.machinesound.MachineSounds soundKind() { return com.hmc.zenkai.feature.machinesound.MachineSounds.FABRICATOR; }
+
+    @Override
     protected BlockEntityTicker<ArmorFabricatorBlockEntity> serverTicker() { return ArmorFabricatorBlockEntity::serverTick; }
 }

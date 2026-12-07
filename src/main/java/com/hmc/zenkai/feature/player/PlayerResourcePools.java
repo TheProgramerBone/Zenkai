@@ -24,6 +24,26 @@ public class PlayerResourcePools {
     private double speed    = 0;
     private double flySpeed = 0;
 
+    /**
+     * «Genes rebrotando» (rebote de la cámara de contención de ki, 0.7.2): mientras esté puesto el ki
+     * y la stamina máximos valen {@link #REBOUND_KI_MULT} y {@link #REBOUND_STAMINA_MULT} de lo
+     * calculado. Se GUARDA el máximo crudo y se aplica el factor al leer, así que quitar el efecto lo
+     * devuelve exacto (sin deriva por redondeos). Va en el NBT del attachment, que es lo que viaja
+     * al cliente: la HUD ve el máximo reducido sin packet propio. Lo pone {@code RegenSystem} cada
+     * segundo a partir del efecto, y la cámara al aplicarlo.
+     */
+    private boolean rebound = false;
+    public static final double REBOUND_KI_MULT = 0.8;
+    public static final double REBOUND_STAMINA_MULT = 0.9;
+    public static final double REBOUND_REGEN_MULT = 0.5;
+
+    public boolean isRebound() { return rebound; }
+    public void setRebound(boolean on) {
+        if (rebound == on) return;
+        rebound = on;
+        clampToCurrent();
+    }
+
     // ── Body ─────────────────────────────────────────────────────────────────
     public int getBody()    { return body; }
     public int getBodyMax() { return bodyMax; }
@@ -41,12 +61,12 @@ public class PlayerResourcePools {
 
     // ── Stamina ──────────────────────────────────────────────────────────────
     public int getStamina()    { return stamina; }
-    public int getStaminaMax() { return staminaMax; }
+    public int getStaminaMax() { return rebound ? Math.max(1, (int) Math.round(staminaMax * REBOUND_STAMINA_MULT)) : staminaMax; }
 
     public void setStaminaMax(int max) { this.staminaMax = Math.max(1, max); }
 
     public void addStamina(int delta) {
-        stamina = MathUtil.clamp(stamina + delta, 0, staminaMax);
+        stamina = MathUtil.clamp(stamina + delta, 0, getStaminaMax());
     }
 
     public void consumeStamina(int amount) {
@@ -56,15 +76,19 @@ public class PlayerResourcePools {
 
     // ── Energy / Ki ──────────────────────────────────────────────────────────
     public int getEnergy()    { return energy; }
-    public int getEnergyMax() { return energyMax; }
+    public int getEnergyMax() { return effectiveEnergyMax(); }
 
     public int getKiCurrent() { return energy; }
-    public int getKiPool()    { return energyMax; }
+    public int getKiPool()    { return effectiveEnergyMax(); }
+
+    private int effectiveEnergyMax() {
+        return rebound ? Math.max(1, (int) Math.round(energyMax * REBOUND_KI_MULT)) : energyMax;
+    }
 
     public void setEnergyMax(int max) { this.energyMax = Math.max(1, max); }
 
     /** Techo real del ki: el pool más la sobrecarga Legendaria que quede. */
-    private int energyCap() { return energyMax + overchargeRoom; }
+    private int energyCap() { return effectiveEnergyMax() + overchargeRoom; }
 
     public void addEnergy(int delta) {
         energy = MathUtil.clamp(energy + delta, 0, energyCap());
@@ -111,14 +135,14 @@ public class PlayerResourcePools {
     // ── Clamp y refill ───────────────────────────────────────────────────────
     public void clampToCurrent() {
         body    = Math.min(body,    bodyMax);
-        stamina = Math.min(stamina, staminaMax);
+        stamina = Math.min(stamina, getStaminaMax());
         energy  = Math.min(energy,  energyCap());
     }
 
     public void refillAll() {
         body    = bodyMax;
-        stamina = staminaMax;
-        energy  = energyMax;
+        stamina = getStaminaMax();
+        energy  = effectiveEnergyMax();
     }
 
     // ── NBT ──────────────────────────────────────────────────────────────────
@@ -135,6 +159,7 @@ public class PlayerResourcePools {
             tag.putInt("overchargePeak", overchargePeak);
             tag.putInt("overchargeFade", overchargeFadeLeft);
         }
+        if (rebound) tag.putBoolean("rebound", true);
         tag.putDouble("speed",    speed);
         tag.putDouble("flySpeed", flySpeed);
         return tag;
@@ -150,6 +175,7 @@ public class PlayerResourcePools {
         this.overchargeRoom     = tag.getInt("overchargeRoom");
         this.overchargePeak     = tag.getInt("overchargePeak");
         this.overchargeFadeLeft = tag.getInt("overchargeFade");
+        this.rebound    = tag.getBoolean("rebound");
         this.speed      = tag.getDouble("speed");
         this.flySpeed   = tag.getDouble("flySpeed");
     }

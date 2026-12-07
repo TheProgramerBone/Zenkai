@@ -229,12 +229,44 @@ public class KiContainmentChamberBlock extends BaseEntityBlock {
                 ? new KiContainmentChamberBlockEntity(pos, state) : null;
     }
 
+
+    @Override
+    public void animateTick(@org.jetbrains.annotations.NotNull net.minecraft.world.level.block.state.BlockState state,
+                            @org.jetbrains.annotations.NotNull net.minecraft.world.level.Level level,
+                            @org.jetbrains.annotations.NotNull net.minecraft.core.BlockPos pos,
+                            @org.jetbrains.annotations.NotNull net.minecraft.util.RandomSource random) {
+        // Quien llega con la máquina ya en marcha no recibió el paquete de arranque: aquí se le arranca el bucle.
+        if (state.getValue(KiContainmentChamberBlock.HALF) != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) return;
+        com.hmc.zenkai.client.sound.MachineLoops.ensure(level, pos, state, com.hmc.zenkai.feature.machinesound.MachineSounds.CONTAINMENT);
+    }
+
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(
             @NotNull Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
         if (level.isClientSide || state.getValue(HALF) != DoubleBlockHalf.LOWER) return null;
         return createTickerHelper(type, ModBlockEntities.KI_CONTAINMENT_CHAMBER.get(),
                 KiContainmentChamberBlockEntity::serverTick);
+    }
+
+    /** Cebo: clic derecho con comida (o cualquier ítem que no sea un bloque de construcción) lo deja en el suelo de la máquina. */
+    @Override
+    protected @NotNull net.minecraft.world.ItemInteractionResult useItemOn(
+            @NotNull net.minecraft.world.item.ItemStack stack, @NotNull BlockState state, @NotNull Level level,
+            @NotNull BlockPos pos, @NotNull Player player, @NotNull net.minecraft.world.InteractionHand hand,
+            @NotNull BlockHitResult hit) {
+        if (player.isShiftKeyDown() || !KiContainmentChamberBlockEntity.isBaitItem(stack)) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        // Con alguien dentro el clic es «abrir la puerta» (ver useWithoutItem): el cebo no se toca.
+        if (level.getBlockEntity(lowerPos(state, pos)) instanceof KiContainmentChamberBlockEntity be && !be.isFree()) {
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (level.isClientSide) return net.minecraft.world.ItemInteractionResult.SUCCESS;
+        if (level.getBlockEntity(lowerPos(state, pos)) instanceof KiContainmentChamberBlockEntity be
+                && player instanceof ServerPlayer sp && be.useBait(sp, stack)) {
+            return net.minecraft.world.ItemInteractionResult.CONSUME;
+        }
+        return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override
@@ -249,6 +281,7 @@ public class KiContainmentChamberBlock extends BaseEntityBlock {
             // (VoxelShape.clip devuelve impacto cuando el origen ya está en la forma), y como el
             // ocupante no puede agacharse (está sujeto), su clic siempre es «abrir la puerta».
             if (sp.isShiftKeyDown()) be.openMenuFor(sp);
+            else if (be.captureLeashed(sp)) { /* correa: metió a un mob atado */ }
             else be.toggleDoor();
         }
         return InteractionResult.CONSUME;

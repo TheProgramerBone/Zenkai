@@ -46,8 +46,8 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
     // cabían y el texto se salía del botón (captura del usuario, 2026-11-20). Los botones de radio son
     // estrechos para que «Radio 10» quepa centrado entre ellos sin pisarlos.
     private static final int COL_X = 42, COL_W = 75, COL_CX = COL_X + COL_W / 2;
-    private static final int G_VALUE_Y = 37, G_ROW1_Y = 48, G_ROW2_Y = 64, R_ROW_Y = 81, HOLO_Y = 98, POWER_Y = 117;
-    private static final int HALF_W = 36, BTN_H = 14, R_BTN_W = 12, POWER_W = 52;
+    private static final int G_VALUE_Y = 37, G_ROW1_Y = 48, G_ROW2_Y = 64, R_ROW_Y = 81, HOLO_Y = 98, POWER_Y = 117, POWER_X = 61;
+    private static final int HALF_W = 36, BTN_H = 14, R_BTN_W = 12, POWER_W = 37;
 
     // Panel oscuro y 28..137. Las dos vistas empiezan en y = 32 y la última línea cae en 125 (2026-11-22: antes la
     // vista Gravedad empezaba en 38 y dejaba aire arriba; ahora los grupos se separan con ese aire).
@@ -116,7 +116,7 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
         hologramButton = new TechButton(leftPos + COL_X, topPos + HOLO_Y, COL_W, BTN_H,
                 Component.empty(), TechButton.Kind.SECONDARY, () -> press(GravityChamberMenu.BTN_HOLOGRAM));
         addRenderableWidget(hologramButton);
-        powerButton = new TechButton(leftPos + COL_X, topPos + POWER_Y, POWER_W, 16,
+        powerButton = new TechButton(leftPos + POWER_X, topPos + POWER_Y, POWER_W, 16,
                 Component.empty(), TechButton.Kind.PRIMARY, () -> press(GravityChamberMenu.BTN_POWER));
         addRenderableWidget(powerButton);
         viewButton = new TechButton(leftPos + VIEW_X, topPos + VIEW_Y, VIEW_W, VIEW_H,
@@ -193,6 +193,7 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
     protected @org.jetbrains.annotations.Nullable ResourceLocation slotGhost(net.minecraft.world.inventory.Slot slot) {
         int i = menu.slots.indexOf(slot);
         if (i == 0) return ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_gravity.png");
+        if (i == GravityChamberMenu.BATTERY_SLOT) return ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_battery.png");
         return i > 0 && i <= com.hmc.zenkai.feature.gravity.GravityDroneRound.MAX_DRONES ? ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_drone.png") : null;
     }
 
@@ -457,6 +458,14 @@ public class GravityChamberScreen extends TechPanelScreen<GravityChamberMenu> {
             drawTooltip(g, mouseX, mouseY, List.of(
                     TipLine.of(Component.translatable("screen.zenkai.gravity_chamber.slot").withStyle(ChatFormatting.BOLD)),
                     TipLine.of(Component.translatable("screen.zenkai.gravity_chamber.slot.desc").withStyle(ChatFormatting.GRAY))));
+            return;
+        }
+        if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()
+                && menu.slots.indexOf(hoveredSlot) == GravityChamberMenu.BATTERY_SLOT) {
+            drawTooltip(g, mouseX, mouseY, List.of(
+                    TipLine.of(Component.translatable("screen.zenkai.gravity_chamber.slot.battery").withStyle(ChatFormatting.BOLD)),
+                    TipLine.of(Component.translatable("screen.zenkai.gravity_chamber.slot.battery.desc1").withStyle(ChatFormatting.GRAY)),
+                    TipLine.of(Component.translatable("screen.zenkai.gravity_chamber.slot.battery.desc2").withStyle(ChatFormatting.GRAY))));
             return;
         }
         if (hologramButton != null && hologramButton.isMouseOver(mouseX, mouseY)) {

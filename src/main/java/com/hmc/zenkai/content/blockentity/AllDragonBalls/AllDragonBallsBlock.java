@@ -86,7 +86,9 @@ public class AllDragonBallsBlock extends BaseEntityBlock implements SimpleWaterl
 
     @Override
     protected @NotNull InteractionResult useWithoutItem(@NotNull BlockState state, Level level, @NotNull BlockPos pos, Player player, @NotNull BlockHitResult hitResult) {
-        player.playNotifySound((ModSounds.DRAGON_BALL_USE.get()), SoundSource.BLOCKS,1f,1f);
+        // Desde el servidor y para el mundo (player = null), no solo para quien lo usa: el ritual lo oye cualquiera cerca y el
+        // sonido es mono, así que se atenúa con la distancia al bloque (antes playNotifySound: solo lo oía el que pulsaba).
+        if (!level.isClientSide) level.playSound(null, pos, ModSounds.DRAGON_BALL_USE.get(), SoundSource.BLOCKS, 1f, 1f);
         if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
             // (8) Gamerule: invocación deshabilitada por el admin
             if (!ModGameRules.enableShenlongSummon(serverLevel.getServer())) {

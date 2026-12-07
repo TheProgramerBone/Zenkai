@@ -26,5 +26,8 @@ public class KiInfuserBlock extends KiMachineBlock<KiInfuserBlockEntity> {
     protected KiInfuserBlockEntity create(BlockPos pos, BlockState state) { return new KiInfuserBlockEntity(pos, state); }
 
     @Override
+    public com.hmc.zenkai.feature.machinesound.MachineSounds soundKind() { return com.hmc.zenkai.feature.machinesound.MachineSounds.INFUSER; }
+
+    @Override
     protected BlockEntityTicker<KiInfuserBlockEntity> serverTicker() { return KiInfuserBlockEntity::serverTick; }
 }

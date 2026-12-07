@@ -1,0 +1,17 @@
+{
+  "name": "book.zenkai.tecnologia.meta.genes_rebound",
+  "icon": "zenkai:genes_vaccine",
+  "category": "zenkai:ki_liquido",
+  "sortnum": 50,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.genes_rebound.0"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.genes_rebound.1"
+    }
+  ],
+  "advancement": "zenkai:guide/got_katchin"
+}

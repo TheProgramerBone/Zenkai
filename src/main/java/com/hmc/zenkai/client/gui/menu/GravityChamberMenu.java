@@ -56,6 +56,11 @@ public class GravityChamberMenu extends AbstractContainerMenu implements com.hmc
     public static final int DRONE_X = 146, DRONE_Y = 43;
     public static final int DRONE_FIRST = 1, DRONE_END = 1 + GravityDroneRound.MAX_DRONES;
     public static final int INV_FIRST = DRONE_END, INV_END = DRONE_END + 36;
+    /**
+     * Ranura de batería (0.7.2): la ÚLTIMA del menú (no desplaza los índices de arriba). Espejo de la de mejora en la fila
+     * de abajo de la columna central: pozo en (BAT_X-1, BAT_Y-1) de gravity_chamber.png (tools/gen_gravity_chamber_screen.py).
+     */
+    public static final int BAT_X = 43, BAT_Y = SLOT_Y, BATTERY_SLOT = INV_END;
     /** Vista de la pantalla (GravityChamberBlockEntity.VIEW_*; solo cliente: en el servidor las ranuras siempre están activas). */
     private int view;
     /** Servidor: manda la gráfica (P6.4) a quien tiene la pantalla abierta. Null en el cliente. */
@@ -69,18 +74,18 @@ public class GravityChamberMenu extends AbstractContainerMenu implements com.hmc
     @Nullable private final GravityChamberBlockEntity be;
 
     public GravityChamberMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        this(id, inv, null, new ItemStackHandler(1), new ItemStackHandler(GravityDroneRound.MAX_DRONES),
+        this(id, inv, null, new ItemStackHandler(1), new ItemStackHandler(1), new ItemStackHandler(GravityDroneRound.MAX_DRONES),
                 new SimpleContainerData(DATA_SLOTS), ContainerLevelAccess.NULL, buf.readBlockPos());
         this.view = buf.readVarInt();   // vista guardada en la consola (GravityChamberBlock la escribe tras la posición)
     }
 
     public GravityChamberMenu(int id, Inventory inv, GravityChamberBlockEntity be) {
-        this(id, inv, be, be.upgradeHandler(), be.droneHandler(), be.containerData(),
+        this(id, inv, be, be.upgradeHandler(), be.batteryHandler(), be.droneHandler(), be.containerData(),
                 ContainerLevelAccess.create(Objects.requireNonNull(be.getLevel()), be.getBlockPos()), be.getBlockPos());
     }
 
     private GravityChamberMenu(int id, Inventory inv, @Nullable GravityChamberBlockEntity be, IItemHandler machine,
-                               IItemHandler droneSlots, ContainerData data, ContainerLevelAccess access, BlockPos pos) {
+                               IItemHandler batterySlot, IItemHandler droneSlots, ContainerData data, ContainerLevelAccess access, BlockPos pos) {
         super(ModMenuTypes.GRAVITY_CHAMBER.get(), id);
         this.be = be;
         this.data = data;
@@ -113,6 +118,11 @@ public class GravityChamberMenu extends AbstractContainerMenu implements com.hmc
             }
         }
         for (int col = 0; col < 9; col++) addSlot(new Slot(inv, col, INV_X + col * 18, HOTBAR_Y));
+        addSlot(new SlotItemHandler(batterySlot, 0, BAT_X, BAT_Y) {
+            @Override public boolean mayPlace(@NotNull ItemStack stack) { return GravityChamberBlockEntity.isBattery(stack); }
+            @Override public int getMaxStackSize() { return 1; }
+            @Override public int getMaxStackSize(@NotNull ItemStack stack) { return 1; }
+        });
         addDataSlots(data);
     }
 
@@ -208,13 +218,17 @@ public class GravityChamberMenu extends AbstractContainerMenu implements com.hmc
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        if (index < INV_FIRST) {
+        if (index == BATTERY_SLOT) {
+            if (!moveItemStackTo(stack, INV_FIRST, INV_END, true)) return ItemStack.EMPTY;
+        } else if (index < INV_FIRST) {
             if (index >= DRONE_FIRST && roundRunning()) return ItemStack.EMPTY;
             if (!moveItemStackTo(stack, INV_FIRST, INV_END, true)) return ItemStack.EMPTY;
         } else if (stack.getItem() instanceof GravityUpgradeItem) {
             if (!moveItemStackTo(stack, 0, 1, false)) return ItemStack.EMPTY;
         } else if (stack.getItem() instanceof TrainingDroneItem) {
             if (roundRunning() || !moveItemStackTo(stack, DRONE_FIRST, DRONE_END, false)) return ItemStack.EMPTY;
+        } else if (GravityChamberBlockEntity.isBattery(stack)) {
+            if (!moveItemStackTo(stack, BATTERY_SLOT, BATTERY_SLOT + 1, false)) return ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY;
         }

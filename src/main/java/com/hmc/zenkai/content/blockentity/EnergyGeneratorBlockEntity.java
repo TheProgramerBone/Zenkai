@@ -240,6 +240,7 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
 
         if (wasBurning != be.isBurning()) {
             level.setBlock(pos, state.setValue(EnergyGeneratorBlock.LIT, be.isBurning()), 3);
+            com.hmc.zenkai.feature.machinesound.MachineSounds.GENERATOR.notifyChange(level, pos, be.isBurning());
         }
         be.setChanged();
         com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);

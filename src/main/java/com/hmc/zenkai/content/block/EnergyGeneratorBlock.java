@@ -93,6 +93,16 @@ public class EnergyGeneratorBlock extends BaseEntityBlock {
         return new EnergyGeneratorBlockEntity(pos, state);
     }
 
+
+    @Override
+    public void animateTick(@org.jetbrains.annotations.NotNull net.minecraft.world.level.block.state.BlockState state,
+                            @org.jetbrains.annotations.NotNull net.minecraft.world.level.Level level,
+                            @org.jetbrains.annotations.NotNull net.minecraft.core.BlockPos pos,
+                            @org.jetbrains.annotations.NotNull net.minecraft.util.RandomSource random) {
+        // Quien llega con la máquina ya en marcha no recibió el paquete de arranque: aquí se le arranca el bucle.
+        com.hmc.zenkai.client.sound.MachineLoops.ensure(level, pos, state, com.hmc.zenkai.feature.machinesound.MachineSounds.GENERATOR);
+    }
+
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(
             @NotNull Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {

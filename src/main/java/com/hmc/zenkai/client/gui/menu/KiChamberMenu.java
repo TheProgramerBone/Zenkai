@@ -25,10 +25,10 @@ import java.util.Objects;
 
 /**
  * Menú de la cámara de contención de ki. DOS ZONAS dentro de this.slots:
- *   0..3    ranuras de la máquina en rejilla 2x2: tolerancia y velocidad (fila de arriba),
- *           almacenamiento y batería (fila de abajo). El orden es el de las constantes SLOT_*
- *           de KiContainmentChamberBlockEntity (una sola tolerancia desde el 2026-11-23).
- *   4..39   inventario y hotbar del jugador
+ *   0..4    ranuras de la máquina en pirámide: tolerancia, velocidad y almacenamiento (fila de arriba),
+ *           batería y cebo (fila de abajo). El orden es el de las constantes SLOT_* de
+ *           KiContainmentChamberBlockEntity (una sola tolerancia desde el 2026-11-23; el cebo, 0.7.2).
+ *   5..40   inventario y hotbar del jugador
  * LAS COORDENADAS DE LAS RANURAS SON PARTE DEL ASSET: cada una tiene su pozo pintado en
  * ki_chamber.png (tools/gen_ki_chamber_screen.py), en (x-1, y-1) y de 18x18.
  *
@@ -68,11 +68,14 @@ public class KiChamberMenu extends AbstractContainerMenu implements com.hmc.zenk
     public static final int INV_FIRST = MACHINE_SLOTS, INV_END = MACHINE_SLOTS + 36;
 
     // ── Layout (debe coincidir con ki_chamber.png, que hereda la bandeja del generador) ──
-    /** == SLOT_X / SLOT_Y de gen_ki_chamber_screen.py: dos columnas, dos filas, centradas bajo los botones. */
-    public static final int SLOT_X = 72, SLOT_STEP = 18, SLOT_Y_TOP = 99, SLOT_Y_BOTTOM = 118;
+    /**
+     * == SLOT_POS de gen_ki_chamber_screen.py. Cinco ranuras en pirámide centrada (centro x = 90): arriba tolerancia, velocidad y
+     * almacenamiento; abajo batería y cebo. Entre el tanque y el panel de lectura quedan 3 px a cada lado de la fila de tres.
+     */
+    private static final int[][] SLOT_POS = {{63, 99}, {81, 99}, {99, 99}, {72, 118}, {90, 118}};
 
-    public static int slotX(int slot) { return SLOT_X + (slot % 2) * SLOT_STEP; }
-    public static int slotY(int slot) { return slot < 2 ? SLOT_Y_TOP : SLOT_Y_BOTTOM; }
+    public static int slotX(int slot) { return SLOT_POS[slot][0]; }
+    public static int slotY(int slot) { return SLOT_POS[slot][1]; }
     private static final int INV_X = 47, INV_Y = 170, HOTBAR_Y = 229;
 
     private final ContainerData data;

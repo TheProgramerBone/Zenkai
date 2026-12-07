@@ -1,0 +1,26 @@
+{
+  "name": "item.zenkai.genes_antibiotic",
+  "icon": "zenkai:genes_antibiotic",
+  "category": "zenkai:ki_liquido",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:genes_antibiotic",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.genes_antibiotic"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:genes_antibiotic",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.genes_antibiotic"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:genes_antibiotic": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

@@ -2,6 +2,7 @@ package com.hmc.zenkai.event.tick;
 
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.combat.CombatRegen;
+import com.hmc.zenkai.feature.player.PlayerResourcePools;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.race.RacePassives;
 import com.hmc.zenkai.feature.skills.SkillEffects;
@@ -17,6 +18,9 @@ public final class RegenSystem {
         if (p.tickCount % 20 != 0) return;
         // Sobrecarga del ki Legendario: se desvanece aunque el hambre corte el resto del regen.
         att.pools().tickOvercharge();
+        // Rebote de la cámara de contención: el efecto manda sobre los máximos (también lo quita al acabar).
+        att.pools().setRebound(p.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO));
+        restRebound(p, att);
 
         var food = p.getFoodData();
 
@@ -80,7 +84,8 @@ public final class RegenSystem {
         // Sujeto en una cámara de contención no hay regen pasivo de ki: la máquina se lo está sacando.
         if (kiCur < kiMax && !com.hmc.zenkai.feature.kichamber.KiChamberSessions.isInside(p)) {
             int gain = accrue(carry, 2, kiMax * (ServerConfig.baseRegenEnergy() / 100.0)
-                    * SkillEffects.kiRegenFactor(p));
+                    * SkillEffects.kiRegenFactor(p)
+                    * (att.pools().isRebound() ? PlayerResourcePools.REBOUND_REGEN_MULT : 1.0));
             if (gain > 0) att.addEnergy(gain);
         }
 
@@ -104,6 +109,23 @@ public final class RegenSystem {
         double burnPerSecond = KaiokenSystem.drainPerTick(c.att(), c.form(),
                 SkillEffects.kaiokenDrainFactor(c.p())) * 20.0;
         return Math.max(0.0, Math.min(1.0, (regenPerSecond - burnPerSecond) / regenPerSecond));
+    }
+
+    /**
+     * Descanso: durmiendo, la COLA del rebote corre al doble (20 ticks más cada segundo). El SUELO del bloqueo no se
+     * acorta nunca (es lo que sostiene el anti-exploit, ver tools/ki_chamber_rebound_sim.py): el efecto no baja de lo que
+     * quede de suelo. Quitar y volver a poner el efecto es la única forma de cambiar su duración.
+     */
+    private static void restRebound(Player p, PlayerStatsAttachment att) {
+        if (!p.isSleeping() || p.level().isClientSide) return;
+        var fx = p.getEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
+        if (fx == null || fx.isInfiniteDuration()) return;
+        long floorLeft = Math.max(0L, att.flags().getKiChamberCooldownUntil() - p.level().getGameTime());
+        int next = (int) Math.max(floorLeft, fx.getDuration() - 20L);
+        if (next >= fx.getDuration()) return;   // ya está en el suelo: no hay cola que acortar
+        p.removeEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO,
+                next, 0, false, true, true));
     }
 
     /** Acumula la fracción y devuelve los puntos enteros a otorgar este segundo. */

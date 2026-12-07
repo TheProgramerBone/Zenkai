@@ -26,6 +26,7 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -149,7 +150,9 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     // UNA sola ranura de tolerancia (idea del usuario, 2026-11-23; antes una por tipo): cada nivel absorbe a los de
     // debajo. Las dos ranuras que se liberaron se QUITARON (decisión del usuario): las máquinas quedan con cuatro.
     public static final int SLOT_TOLERANCE = 0, SLOT_SPEED = 1, SLOT_STORAGE = 2, SLOT_BATTERY = 3;
-    public static final int UPGRADE_SLOTS = 4;
+    /** Cebo (0.7.2): hasta BAIT_MAX de UN ítem. Es la quinta ranura de la pantalla; no es una mejora pero comparte handler y guardado. */
+    public static final int SLOT_BAIT = 4;
+    public static final int UPGRADE_SLOTS = 5;
     public static final int MAX_SPEED = 3, MAX_STORAGE = 4;
 
     /** Calor de sobrecarga: 0 fría, HEAT_ALARM empieza la alarma, HEAT_MAX explota. */
@@ -164,7 +167,9 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             case SLOT_TOLERANCE -> toleranceLevel(stack) != null;
             case SLOT_SPEED -> stack.is(com.hmc.zenkai.registry.ModItems.MACHINE_SPEED_UPGRADE.get());
             case SLOT_STORAGE -> stack.is(com.hmc.zenkai.registry.ModItems.MACHINE_STORAGE_UPGRADE.get());
-            case SLOT_BATTERY -> stack.is(com.hmc.zenkai.registry.ModItems.ENERGY_BATTERY.get());
+            // La cámara CARGA la batería con su búfer: vale cualquier ítem de cualquier mod al que se le pueda meter FE.
+            case SLOT_BATTERY -> EnergyGeneratorBlockEntity.acceptsEnergy(stack);
+            case SLOT_BAIT -> isBaitItem(stack);
             default -> false;
         };
     }
@@ -174,6 +179,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         return switch (slot) {
             case SLOT_SPEED -> MAX_SPEED;
             case SLOT_STORAGE -> MAX_STORAGE;
+            case SLOT_BAIT -> BAIT_MAX;
             default -> 1;
         };
     }
@@ -302,6 +308,19 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     private boolean convert = true;
     /** Ajuste «Forzar» de la máquina: con él, quien entra en cooldown o sin reserva carga pagando vida. */
     private boolean forceSetting;
+    /**
+     * CEBO (0.7.2): la ranura {@link #SLOT_BAIT} (hasta {@link #BAIT_MAX} de UN ítem), dibujado en el suelo de la máquina
+     * como en un marco de ítems. Con la puerta abierta, los animales a los que ese ítem les sirve de comida
+     * (Animal#isFood) se acercan a la puerta; cada uno que entra gasta una unidad. No alimenta nada más.
+     */
+    /** Lo último que se mandó al cliente para dibujarlo: el servidor solo reenvía el bloque si cambia. */
+    private ItemStack baitSent = ItemStack.EMPTY;
+    public static final int BAIT_MAX = 64;
+    /** Radio (bloques) en el que el cebo atrae, y cada cuántos ticks se reordena el camino (barato). */
+    private static final double LURE_RADIUS = 8.0;
+    private static final int LURE_PERIOD = 10;
+    /** Duración del rebote de un MOB que sale de la cámara: 5 min sin poder criar (constante, no config). */
+    public static final int MOB_REBOUND_TICKS = 6000;
     /** Calor de sobrecarga (0..HEAT_MAX). Se guarda: recargar el chunk no enfría la máquina. */
     private double heat;
 
@@ -476,13 +495,97 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         AABB inner = new AABB(x + 0.25, y - 0.1, z + 0.25, x + 0.75, y + 1.0, z + 0.75);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, inner, this::extractable)) {
             if (!inner.contains(e.getX(), e.getY(), e.getZ())) continue;
-            capture(e);
+            capture(e, true);
             return;
         }
     }
 
+    // ── Cebo y correa ────────────────────────────────────────────────────────
+
+    public ItemStack bait() { return upgrades.getStackInSlot(SLOT_BAIT); }
+
+    /** ¿Vale este ítem como cebo? Todo lo que no sea un bloque de construcción: comida, semillas, trigo, zanahorias… */
+    public static boolean isBaitItem(ItemStack s) {
+        if (s.isEmpty()) return false;
+        if (s.getItem() instanceof net.minecraft.world.item.BlockItem && !(s.getItem() instanceof net.minecraft.world.item.ItemNameBlockItem)
+                && !s.is(net.minecraft.world.item.Items.HAY_BLOCK)) return false;
+        return true;
+    }
+
+    /**
+     * Clic derecho con un ítem en la mano. Mismo ítem: se rellena hasta 64; otro distinto: se cambia y el
+     * anterior vuelve al inventario. @return true si hizo algo (el bloque entonces consume el clic).
+     */
+    public boolean useBait(ServerPlayer sp, ItemStack held) {
+        if (!isBaitItem(held)) return false;
+        boolean creative = sp.getAbilities().instabuild;
+        ItemStack cur = bait();
+        if (cur.isEmpty()) {
+            ItemStack put = held.copyWithCount(Math.min(BAIT_MAX, held.getCount()));
+            upgrades.setStackInSlot(SLOT_BAIT, put);
+            if (!creative) held.shrink(put.getCount());
+        } else if (ItemStack.isSameItemSameComponents(cur, held)) {
+            int move = Math.min(held.getCount(), BAIT_MAX - cur.getCount());
+            if (move <= 0) return false;
+            upgrades.setStackInSlot(SLOT_BAIT, cur.copyWithCount(cur.getCount() + move));
+            if (!creative) held.shrink(move);
+        } else {
+            ItemStack put = held.copyWithCount(Math.min(BAIT_MAX, held.getCount()));
+            upgrades.setStackInSlot(SLOT_BAIT, put);
+            if (!creative) held.shrink(put.getCount());
+            sp.getInventory().placeItemBackInInventory(cur);
+        }
+        return true;
+    }
+
+    /** Servidor, cada tick: si el cebo cambió (clic o pantalla), reenvía el bloque para que el cliente lo dibuje. Barato. */
+    private void syncBait() {
+        ItemStack now = bait();
+        if (ItemStack.matches(now, baitSent)) return;
+        baitSent = now.copy();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    /** Hacia la puerta: a cada animal cercano que come el cebo se le manda al centro del hueco. */
+    private void lureAnimals() {
+        if (level == null) return;
+        Vec3 seat = seat();
+        AABB box = new AABB(seat, seat).inflate(LURE_RADIUS, 2.0, LURE_RADIUS);
+        for (Animal a : level.getEntitiesOfClass(Animal.class, box, this::lurable)) {
+            a.getNavigation().moveTo(seat.x, seat.y, seat.z, 1.0);
+        }
+    }
+
+    private boolean lurable(Animal a) {
+        return extractable(a) && a.isFood(bait()) && !a.isPassenger() && a.getLeashHolder() == null
+                && !a.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO) && a.getHealth() > 1f;
+    }
+
+    /**
+     * Correa: quien lleva mobs atados (el más cercano) los mete sin que tengan que caber por la puerta, también
+     * los grandes. @return true si metió alguno (el bloque entonces no abre ni cierra la puerta).
+     */
+    public boolean captureLeashed(ServerPlayer sp) {
+        if (level == null || occupant != null) return false;
+        Mob best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Mob m : level.getEntitiesOfClass(Mob.class, sp.getBoundingBox().inflate(12.0), m -> m.getLeashHolder() == sp)) {
+            double d = m.distanceToSqr(seat());
+            if (d < bestD) { bestD = d; best = m; }
+        }
+        if (best == null) return false;
+        if (!extractable(best) || denyReason(best) != null) {
+            deny(sp, "messages.zenkai.ki_chamber.mob_unfit");
+            return true;
+        }
+        best.dropLeash(true, !sp.getAbilities().instabuild);
+        ignored = null;
+        capture(best, false);
+        return true;
+    }
+
     /** Atrapa a quien entró: cierra, lo sujeta en el centro y arranca. Si no puede cargar, lo deja estar. */
-    private void capture(LivingEntity e) {
+    private void capture(LivingEntity e, boolean walkedIn) {
         if (level == null) return;
         String reason = denyReason(e);
         if (reason != null) {
@@ -492,6 +595,11 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         }
         occupant = e.getUUID();
         ignored = null;
+        // Un animal que ENTRÓ andando y come lo que hay de cebo se lo gasta (uno por cabeza). Con la correa no.
+        if (walkedIn && e instanceof Animal a && !bait().isEmpty() && a.isFood(bait())) {
+            bait().shrink(1);
+            markDirty();
+        }
         setOpen(false);
         e.stopRiding();
         Direction facing = getBlockState().getValue(KiContainmentChamberBlock.FACING);
@@ -538,6 +646,8 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             }
             return null;
         }
+        // Un mob que ya tiene el rebote no se vuelve a sacar (silencioso, como el de poca vida).
+        if (e.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO)) return "";
         return e.getHealth() > 1f ? null : "";
     }
 
@@ -545,6 +655,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         charging = true;
         forcing = false;
         lifeOnly = false;
+        vaccineUsed = false;
         sessionForm = null;
         if (e instanceof ServerPlayer sp && level != null) {
             PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
@@ -646,6 +757,12 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         forcing = false;
         lifeOnly = false;
         lastMbPerSecond = 0;
+        if (sp == null && drainedSomething && occupantEntity() instanceof Mob m) {
+            // Rebote del MOB: durante MOB_REBOUND_TICKS no cría (ver KiChamberBreeding) ni se vuelve a extraer.
+            m.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO, MOB_REBOUND_TICKS, 0, false, true, true));
+            if (m instanceof Animal an) an.resetLove();
+        }
         if (cooldown && drainedSomething && sp != null) {
             // Cuanta más vida entregó, más largo el enfriamiento (100 % del body = el extra completo).
             int bodyMax = Math.max(1, PlayerStatsAttachment.get(sp).getBodyMax());
@@ -664,9 +781,42 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     private void applyCooldown(ServerPlayer sp, int extraSeconds) {
         if (level == null) return;
         PlayerStateFlags flags = PlayerStatsAttachment.get(sp).flags();
-        long until = level.getGameTime() + (ServerConfig.kiChamberCooldownSeconds() + (long) extraSeconds) * 20L;
+        long now = level.getGameTime();
+        long until = now + (ServerConfig.kiChamberCooldownSeconds() + (long) extraSeconds) * 20L;
         flags.setKiChamberCooldownUntil(Math.max(flags.getKiChamberCooldownUntil(), until));
+        applyRebound(sp, now, extraSeconds);
     }
+
+    /** Cola del rebote en segundos (30 s base; se suma la que da la vida entregada al forzar). */
+    public static final int REBOUND_TAIL_SECONDS = 30;
+
+    /**
+     * «Genes rebrotando»: dura SUELO (el bloqueo, hasta kiChamberCooldownUntil) + COLA. Nunca se acorta
+     * aquí: si ya había uno más largo se conserva. Los debuffs de ki y stamina máximos se ponen al
+     * instante (no esperan al siguiente segundo de RegenSystem).
+     */
+    private void applyRebound(ServerPlayer sp, long now, int extraSeconds) {
+        PlayerStateFlags flags = PlayerStatsAttachment.get(sp).flags();
+        long floorTicks = Math.max(0L, flags.getKiChamberCooldownUntil() - now);
+        long tailTicks = (REBOUND_TAIL_SECONDS + (long) extraSeconds) * 20L;
+        // Vacuna: el primer rebote de la sesión gasta «Genes estabilizados» y su COLA se divide entre 2; la segunda
+        // llamada de la misma sesión (al dejar de forzar) sigue con la mitad. El suelo no se toca nunca.
+        if (!vaccineUsed && sp.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS)) {
+            sp.removeEffect(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS);
+            vaccineUsed = true;
+        }
+        if (vaccineUsed) tailTicks /= 2;
+        long ticks = floorTicks + tailTicks;
+        var cur = sp.getEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
+        if (cur != null && cur.getDuration() > ticks) ticks = cur.getDuration();
+        sp.removeEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
+        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO, (int) Math.min(Integer.MAX_VALUE, ticks), 0, false, true, true));
+        PlayerStatsAttachment.get(sp).pools().setRebound(true);
+    }
+
+    /** ¿Esta sesión ya gastó la vacuna del ocupante? Se reinicia en begin(). */
+    private boolean vaccineUsed;
 
     /** Rechazo: aviso de error (P6.1), visible con la pantalla de la cámara abierta. */
     private static boolean deny(ServerPlayer sp, String key) {
@@ -693,6 +843,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
                                   KiContainmentChamberBlockEntity be) {
         be.upgrades.dropSpill(level, pos);   // lo que no encajó al cargar una cámara con la distribución vieja
         be.applyUpgradeLimits();
+        be.syncBait();
 
         int tankBefore = be.tank.getFluidAmount();
         ServerPlayer sp = null;
@@ -707,6 +858,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             }
         } else if (be.isOpen()) {
             be.detect();
+            if (!be.bait().isEmpty() && level.getGameTime() % LURE_PERIOD == 0) be.lureAnimals();
         }
         if (be.ignored != null && level instanceof ServerLevel sl) {
             Entity ig = sl.getEntity(be.ignored);
@@ -742,6 +894,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         double perSecond = e.getMaxHealth() * ServerConfig.kiChamberMobHealthPercent() / 100.0;
         float drain = (float) Math.min(hp - 1f, perSecond / 20.0);
         e.setHealth(hp - drain);
+        if (drain > 0f) drainedSomething = true;
         mbCarry += drain * ServerConfig.kiChamberMbPerMobHealth();
         int mb = (int) mbCarry;
         mbCarry -= mb;
@@ -1020,6 +1173,9 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (tag.contains("Upgrades")) upgrades.deserializeNBT(reg, tag.getCompound("Upgrades"));
         if (tag.contains("Heat")) heat = tag.getDouble("Heat");
         glowType = tag.contains("GlowType") ? tag.getInt("GlowType") : -1;
+        if (!tag.contains("Upgrades")) {   // paquete de bloque (cliente): solo trae el cebo, para dibujarlo en el suelo
+            upgrades.setStackInSlot(SLOT_BAIT, tag.contains("Bait") ? ItemStack.parseOptional(reg, tag.getCompound("Bait")) : ItemStack.EMPTY);
+        }
         if (tag.contains("MonPct")) {   // solo en el paquete de bloque (cliente)
             monitorPct = tag.getInt("MonPct");
             monitorType = tag.getInt("MonType");
@@ -1044,6 +1200,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider reg) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("GlowType", glowType);
+        if (!bait().isEmpty()) tag.put("Bait", bait().save(reg));   // el cliente lo dibuja en el suelo
         // Monitor (P6.5): el % se calcula aquí y no se lee de monitorPct, para que un jugador que carga el chunk lo vea
         // aunque el servidor aún no haya mandado nada.
         tag.putInt("MonPct", monitorPercent(tank.getFluidAmount(), tank.getCapacity()));
@@ -1080,6 +1237,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (st.hasProperty(KiContainmentChamberBlock.ACTIVE)
                 && st.getValue(KiContainmentChamberBlock.ACTIVE) != active) {
             level.setBlock(worldPosition, st.setValue(KiContainmentChamberBlock.ACTIVE, active), 3);
+            com.hmc.zenkai.feature.machinesound.MachineSounds.CONTAINMENT.notifyChange(level, worldPosition, active);
         }
         if (changed) {
             markDirty();

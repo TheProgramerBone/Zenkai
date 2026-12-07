@@ -1,0 +1,26 @@
+{
+  "name": "item.zenkai.genes_vaccine",
+  "icon": "zenkai:genes_vaccine",
+  "category": "zenkai:ki_liquido",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:genes_vaccine",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.genes_vaccine"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:genes_vaccine",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.genes_vaccine"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:genes_vaccine": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

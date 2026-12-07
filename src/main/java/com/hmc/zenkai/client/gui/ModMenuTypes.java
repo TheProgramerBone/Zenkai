@@ -65,6 +65,11 @@ public class ModMenuTypes {
             MENUS.register("gravity_chamber",
                     () -> IMenuTypeExtension.create(GravityChamberMenu::new));
 
+    /** Motor de Ki (0.7.2): hueco de batería e inventario; solo se abre con Create presente. */
+    public static final DeferredHolder<MenuType<?>, MenuType<com.hmc.zenkai.client.gui.menu.KiMotorMenu>> KI_MOTOR =
+            MENUS.register("ki_motor",
+                    () -> IMenuTypeExtension.create(com.hmc.zenkai.client.gui.menu.KiMotorMenu::new));
+
     public static void register(IEventBus bus) {
         MENUS.register(bus);
     }

@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.fabricated_armor",
   "icon": "zenkai:saiyan_armor_chestplate",
   "category": "zenkai:armaduras",
-  "sortnum": 11,
+  "sortnum": 13,
   "pages": [
     {
       "type": "zenkai:chain",

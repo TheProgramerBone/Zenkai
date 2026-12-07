@@ -57,6 +57,17 @@ public abstract class KiMachineBlock<E extends KiMachineBlockEntity> extends Bas
     /** Lo que viaja al cliente al abrir, DESPUÉS de la posición (p. ej. la pestaña recordada). Por defecto, nada. */
     protected void writeOpenData(E be, RegistryFriendlyByteBuf buf) { }
 
+    /** Sonidos de la máquina (bucle, arranque, fin); null = muda. Cada máquina concreta lo sobrescribe. */
+    public @Nullable com.hmc.zenkai.feature.machinesound.MachineSounds soundKind() { return null; }
+
+    @Override
+    public void animateTick(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos,
+                            @NotNull net.minecraft.util.RandomSource random) {
+        // Quien llega con la máquina ya en marcha no recibió el paquete de arranque: aquí se le arranca el bucle.
+        com.hmc.zenkai.feature.machinesound.MachineSounds kind = soundKind();
+        if (kind != null) com.hmc.zenkai.client.sound.MachineLoops.ensure(level, pos, state, kind);
+    }
+
     /** El ticker de servidor de la máquina. */
     protected abstract BlockEntityTicker<E> serverTicker();
 

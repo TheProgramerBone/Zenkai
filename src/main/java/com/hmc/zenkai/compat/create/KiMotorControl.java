@@ -36,6 +36,8 @@ public interface KiMotorControl {
     int loadPercent();
     /** FE/t medios de los últimos 10 ticks, por 10 (un entero viaja mejor que un decimal). */
     int feRateX10();
+    /** Hueco de batería (0.7.2): el menú lo usa como ranura; cualquier ítem de cualquier mod con FE sacable. */
+    net.neoforged.neoforge.items.ItemStackHandler batteryHandler();
 
     // ── Escritura (solo el servidor la ejecuta; el packet valida antes) ──────
     void setMode(Mode mode);

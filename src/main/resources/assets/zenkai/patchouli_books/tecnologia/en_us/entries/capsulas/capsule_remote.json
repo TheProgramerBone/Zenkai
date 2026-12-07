@@ -2,7 +2,7 @@
   "name": "item.zenkai.capsule_remote",
   "icon": "zenkai:capsule_remote",
   "category": "zenkai:capsulas",
-  "sortnum": 21,
+  "sortnum": 23,
   "pages": [
     {
       "type": "zenkai:chain",

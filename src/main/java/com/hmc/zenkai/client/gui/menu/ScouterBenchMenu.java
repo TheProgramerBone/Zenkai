@@ -63,7 +63,9 @@ public class ScouterBenchMenu extends AbstractContainerMenu {
     // común (47,170 / 229), igual que el generador, el Triturador o la cámara.
     // Sin Curios no hay hueco de curio: el casco va centrado bajo el scouter (pedido del usuario, 2026-11-29). La decisión
     // sale de si Curios está cargado, igual en los dos lados, para que las posiciones de cliente y servidor coincidan.
-    private static final int BENCH_X = 63, BENCH_Y = 33;
+    // Pareja centrada en la columna (centro x=71): scouter a la izquierda y batería a la derecha, pozos contiguos de 18 px.
+    private static final int BENCH_X = 54, BENCH_Y = 33;
+    public static final int BATTERY_X = 72, BATTERY_Y = 33;
     private static final int CURIOS_X = 50, CURIOS_Y = 69;
     private static final int HELMET_X = 76, HELMET_X_ALONE = 63, HELMET_Y = 69;
     public static final int DYE_X0 = 45, DYE_STEP = 18, DYE_Y = 69;
@@ -76,6 +78,8 @@ public class ScouterBenchMenu extends AbstractContainerMenu {
     public static final int SLOT_DYE_FIRST = 3;
     public static final int INV_FIRST = 6;
     public static final int INV_END = 42;
+    /** Ranura de batería (0.7.2): la ÚLTIMA del menú, para no desplazar los índices de arriba. */
+    public static final int SLOT_BATTERY = INV_END;
 
     /** Panel del tinte abierto (solo cliente): enseña los huecos de tinte en vez de los de equipar. */
     private boolean tintMode;
@@ -142,6 +146,12 @@ public class ScouterBenchMenu extends AbstractContainerMenu {
             });
         }
         addPlayerInventory(inv);
+        addSlot(new Slot(container, ScouterBenchBlockEntity.SLOT_BATTERY, BATTERY_X, BATTERY_Y) {
+            @Override public boolean mayPlace(@NotNull ItemStack stack) {
+                return com.hmc.zenkai.content.blockentity.KiMachineBlockEntity.isDrainableBattery(stack);
+            }
+            @Override public int getMaxStackSize() { return 1; }
+        });
         addDataSlots(data);
     }
 
@@ -254,9 +264,11 @@ public class ScouterBenchMenu extends AbstractContainerMenu {
         ItemStack raw = slot.getItem();
         ItemStack copy = raw.copy();
 
-        if (index < INV_FIRST) {
+        if (index == SLOT_BATTERY) {
+            if (!moveItemStackTo(raw, INV_FIRST, INV_END, true)) return ItemStack.EMPTY;
+        } else if (index < INV_FIRST) {
             // Banco, curio o casco -> jugador.
-            if (!moveItemStackTo(raw, INV_FIRST, slots.size(), true)) return ItemStack.EMPTY;
+            if (!moveItemStackTo(raw, INV_FIRST, INV_END, true)) return ItemStack.EMPTY;
         } else if (raw.getItem() instanceof ScouterItem) {
             // Del inventario: primero al banco, y si está ocupado a los huecos de equipado.
             // El orden importa — quien abre el banco viene a mejorar, no a vestirse.
@@ -264,6 +276,8 @@ public class ScouterBenchMenu extends AbstractContainerMenu {
         } else if (isDye(raw)) {
             // Un tinte rojo, verde o azul va a su hueco (mayPlace filtra cuál).
             if (!moveItemStackTo(raw, SLOT_DYE_FIRST, INV_FIRST, false)) return ItemStack.EMPTY;
+        } else if (com.hmc.zenkai.content.blockentity.KiMachineBlockEntity.isDrainableBattery(raw)) {
+            if (!moveItemStackTo(raw, SLOT_BATTERY, SLOT_BATTERY + 1, false)) return ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY; // los materiales se quedan en el inventario, no se meten
         }

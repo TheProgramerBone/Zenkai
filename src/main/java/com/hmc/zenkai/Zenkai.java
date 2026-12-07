@@ -287,6 +287,7 @@ public class Zenkai {
             event.register(ModMenuTypes.PLAYER_BODY.get(), com.hmc.zenkai.client.gui.screens.PlayerBodyScreen::new);
             event.register(ModMenuTypes.TANK.get(), com.hmc.zenkai.client.gui.screens.TankScreen::new);
             event.register(ModMenuTypes.GRAVITY_CHAMBER.get(), com.hmc.zenkai.client.gui.screens.GravityChamberScreen::new);
+            event.register(ModMenuTypes.KI_MOTOR.get(), com.hmc.zenkai.client.gui.screens.KiMotorScreen::new);
             event.register(ModMenuTypes.ARMOR_FABRICATOR.get(), com.hmc.zenkai.client.gui.screens.ArmorFabricatorScreen::new);
             event.register(ModMenuTypes.IMBUING_STATION.get(), com.hmc.zenkai.client.gui.screens.ImbuingStationScreen::new);
             event.register(ModMenuTypes.CRUSHER.get(), com.hmc.zenkai.client.gui.screens.CrusherScreen::new);

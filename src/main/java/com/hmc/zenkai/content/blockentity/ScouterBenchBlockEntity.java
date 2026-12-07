@@ -106,7 +106,7 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
      * Hueco 0 = el scouter; 1..3 = tintes rojo, verde y azul para el tinte RGB (2026-11-29). Las partidas viejas guardaban
      * solo el hueco 0 y cargan igual (ContainerHelper lee por índice).
      */
-    public static final int SLOT_SCOUTER = 0, SLOT_DYE_RED = 1, SLOT_DYE_GREEN = 2, SLOT_DYE_BLUE = 3, SLOTS = 4;
+    public static final int SLOT_SCOUTER = 0, SLOT_DYE_RED = 1, SLOT_DYE_GREEN = 2, SLOT_DYE_BLUE = 3, SLOT_BATTERY = 4, SLOTS = 5;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
 
@@ -190,6 +190,7 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
 
     @Override
     public boolean canPlaceItem(int slot, @NotNull ItemStack stack) {
+        if (slot == SLOT_BATTERY) return KiMachineBlockEntity.isDrainableBattery(stack);
         return slot == SLOT_SCOUTER ? stack.getItem() instanceof ScouterItem : dyeFits(slot, stack);
     }
 
@@ -245,6 +246,16 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
 
     /** Para el capability. El banco solo recibe: nadie puede vaciarlo desde fuera. */
     public BenchEnergy energyHandler() { return energy; }
+
+    /** Vacía la batería del hueco en el búfer (cualquier ítem de cualquier mod con FE sacable), al ritmo de entrada del banco. */
+    private void drainBattery() {
+        ItemStack stack = items.get(SLOT_BATTERY);
+        if (stack.isEmpty() || energy.isFull()) return;
+        var cell = stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
+        if (cell == null || !cell.canExtract()) return;
+        int got = cell.extractEnergy(Math.min(energy.space(), energy.rate()), false);
+        if (got > 0) { energy.generate(got); setChanged(); }
+    }
 
     /**
      * Gasto puntual de FE, fuera del ciclo de trabajo. Lo usa el tinte, que es instantáneo:
@@ -317,6 +328,7 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
                                   ScouterBenchBlockEntity be) {
         // Telemetría (P6.3) ANTES del retorno de «sin trabajo»: la lectura de estado también cuenta con el banco parado.
         com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
+        be.drainBattery();   // antes del retorno de «sin trabajo»: la batería también carga el búfer con el banco parado
         if (be.job == JOB_NONE) return;
 
         // Sacar el scouter cancela el trabajo entero, sin coste.

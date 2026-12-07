@@ -70,10 +70,12 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
     // ── Layout (coordenadas del PNG; las ranuras viven en ScouterBenchMenu) ────
 
     /** Barra de FE: el interior del canal horneado de la carcasa (el mismo que el del generador). */
+    private static final ResourceLocation BATTERY_BG =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/slot/empty_upgrade_battery.png");
     private static final int EN_X = 18, EN_Y = 32, EN_W = 16, EN_H = 104;
 
     /** Columna de mando. */
-    private static final int BENCH_SLOT_X = 63, BENCH_SLOT_Y = 33;
+    private static final int BENCH_SLOT_X = 54, BENCH_SLOT_Y = 33;   // == ScouterBenchMenu.BENCH_X/Y
     private static final int EQUIP_CX = 71, EQUIP_Y = 58;
     private static final int TINT_BTN_X = 63, TINT_BTN_Y = 93;
     private static final int ACT_X = 42, ACT_W = 58, ACT_H = 16;
@@ -284,6 +286,10 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         if (menu.scouter().isEmpty()) {
             g.blit(SLOT_BG, leftPos + BENCH_SLOT_X, topPos + BENCH_SLOT_Y, 0, 0, 16, 16, 16, 16);
         }
+        Slot battery = menu.slots.get(ScouterBenchMenu.SLOT_BATTERY);
+        if (battery.getItem().isEmpty()) {
+            g.blit(BATTERY_BG, leftPos + battery.x, topPos + battery.y, 0, 0, 16, 16, 16, 16);
+        }
         // Pozos de los huecos que cambian de sitio o de número (curio, casco y los tres de tinte): solo los activos. Sin
         // Curios no hay pozo de curio y el casco va centrado; con el panel del tinte salen los tres de tinte en su lugar.
         for (int i = ScouterBenchMenu.SLOT_CURIOS; i < ScouterBenchMenu.INV_FIRST; i++) {
@@ -484,6 +490,14 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         }
         if (actionButton != null && actionButton.visible && !actionIsCancel && actionButton.isMouseOver(mouseX, mouseY)) {
             drawTooltip(g, mouseX, mouseY, repairTip());
+            return;
+        }
+        Slot batSlot = menu.slots.get(ScouterBenchMenu.SLOT_BATTERY);
+        if (batSlot.getItem().isEmpty() && menu.getCarried().isEmpty() && inside(lmx, lmy, batSlot.x, batSlot.y, 16, 16)) {
+            drawTooltip(g, mouseX, mouseY, List.of(
+                    TipLine.of(Component.translatable("screen.zenkai.scouter_bench.slot.battery").withStyle(ChatFormatting.BOLD)),
+                    TipLine.of(Component.translatable("screen.zenkai.scouter_bench.slot.battery.desc1").withStyle(ChatFormatting.GRAY)),
+                    TipLine.of(Component.translatable("screen.zenkai.scouter_bench.slot.battery.desc2").withStyle(ChatFormatting.GRAY))));
             return;
         }
         if (tintOpen) {

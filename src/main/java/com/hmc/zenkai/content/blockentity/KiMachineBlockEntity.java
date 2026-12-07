@@ -74,8 +74,19 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
     /** ¿Qué ítem vale en una ranura de mejora de una máquina de Ki? Las cuatro de la cámara más la de eficiencia. */
     public static boolean upgradeValid(int slot, ItemStack stack) {
         if (slot == SLOT_EFFICIENCY) return stack.is(com.hmc.zenkai.registry.ModItems.MACHINE_EFFICIENCY_UPGRADE.get());
-        if (slot == SLOT_BATTERY) return stack.is(com.hmc.zenkai.registry.ModItems.ENERGY_BATTERY.get());
+        if (slot == SLOT_BATTERY) return isDrainableBattery(stack);
         return KiContainmentChamberBlockEntity.validFor(slot, stack);
+    }
+
+    /**
+     * ¿Vale como batería de alimentación? CUALQUIER ítem con la capability estándar de energía de ítem que deje sacar FE
+     * (la nuestra, las de Mekanism, Thermal, Powah…), no solo la de Zenkai: {@code drainBattery} ya la vacía por esa
+     * capability, así que lo único que cerraba la puerta era esta comprobación.
+     */
+    public static boolean isDrainableBattery(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        IEnergyStorage cell = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        return cell != null && cell.canExtract();
     }
 
     public static int upgradeLimit(int slot) {
@@ -181,6 +192,10 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
     protected static void setLit(Level level, BlockPos pos, BlockState state, boolean lit) {
         if (state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT) != lit) {
             level.setBlock(pos, state.setValue(BlockStateProperties.LIT, lit), 3);
+            // Arranque/fin sonoro (0.7.2): el cliente no se entera de un cambio de blockstate por sí solo.
+            if (state.getBlock() instanceof com.hmc.zenkai.content.block.KiMachineBlock<?> b && b.soundKind() != null) {
+                b.soundKind().notifyChange(level, pos, lit);
+            }
         }
     }
 

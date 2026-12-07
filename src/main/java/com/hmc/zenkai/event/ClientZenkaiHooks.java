@@ -74,8 +74,6 @@ public final class ClientZenkaiHooks {
 
     public static final int C_BODY_KAIOKEN = 0xFFFF6633;  // quemando vida
     public static final int C_BODY_STRAIN  = 0xFF9966CC;  // fatiga, stats penalizadas
-    /** Cifra del cooldown de la cámara de contención de ki (== ZenkaiTechPalette.KI_BASE_HI). */
-    public static final int C_KI_CHAMBER_COOLDOWN = 0xFF78AAFF;
     /** Body crítico sin ningún otro estado activo: mismo lenguaje (lavado de color sobre el
      *  relleno) que Kaioken/strain, pero pulsando en vez de fijo para que llame la atención. */
     public static final int C_BODY_CRITICAL = 0xFFFF2A2A;
@@ -134,8 +132,6 @@ public final class ClientZenkaiHooks {
     // campo isMajin aparte que no representaba nada real; se eliminó para no confundir los dos.
     private static final IconUV ICON_MAJIN = IconUV.grid(4, 0);
     private static final IconUV ICON_STRAIN = IconUV.grid(10, 1);
-    /** Cronómetro azul (tools/gen_chamber_cooldown_icon.py): cooldown de la cámara de contención de ki. */
-    private static final IconUV ICON_KI_CHAMBER_COOLDOWN = IconUV.grid(5, 8);
     public static final IconUV ICON_TRANSFORMING = IconUV.grid(4, 2);
     /** Solo lo usa el Ki Sense (forma ya activa): el HUD propio ya muestra la forma con su aura. */
     public static final IconUV ICON_TRANSFORMED = IconUV.grid(8, 0);
@@ -357,11 +353,7 @@ public final class ClientZenkaiHooks {
             out.add(new Badge(ICON_STRAIN, Math.round(form.strainSecondsLeft(now)) + "s", C_BODY_STRAIN));
         }
 
-        // Cooldown de la cámara de contención de ki: segundos que faltan para poder cargar sin forzar.
-        long chamberLeft = stats.flags().getKiChamberCooldownUntil() - now;
-        if (chamberLeft > 0L) {
-            out.add(new Badge(ICON_KI_CHAMBER_COOLDOWN, ((chamberLeft + 19L) / 20L) + "s", C_KI_CHAMBER_COOLDOWN));
-        }
+        // (El rebote de genes de la cámara no tiene insignia aquí: lo enseña el icono del efecto «Genes rebrotando».)
 
         // Formas Legendarias: su icono del atlas del árbol y debajo el número que importa de cada una.
         ResourceLocation fid = form.getFormId();

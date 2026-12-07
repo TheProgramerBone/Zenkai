@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "zenkai:healing_water_bottle"
+    },
+    {
+      "type": "neoforge:components",
+      "items": "zenkai:constitution_blood",
+      "components": {
+        "zenkai:blood_quality": 2
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:genes_antibiotic"
+  }
+}

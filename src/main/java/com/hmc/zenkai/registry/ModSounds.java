@@ -107,6 +107,21 @@ public class ModSounds {
     /** Nota limpia: rescate de un aliado. */
     public static final Supplier<SoundEvent> RAGE_NOTE_RESCUE = registerSoundEvent("rage_note_rescue");
 
+    /**
+     * Sonidos de máquina {@code machine_<tipo>_(loop|start|stop)}. Se registran AQUÍ, en la inicialización de la clase
+     * (al construir el mod), y no desde el enum MachineSounds: este se inicializa tarde y un registro tardío falla.
+     */
+    private static final java.util.Map<String, Supplier<SoundEvent>> MACHINE = new java.util.HashMap<>();
+    static {
+        for (String kind : new String[]{"generator", "containment", "gravity", "fabricator", "imbuing", "infuser", "crusher", "ki_motor"}) {
+            for (String part : new String[]{"loop", "start", "stop"}) {
+                MACHINE.put(kind + "_" + part, registerSoundEvent("machine_" + kind + "_" + part));
+            }
+        }
+    }
+
+    public static Supplier<SoundEvent> machine(String name) { return MACHINE.get(name); }
+
     private static Supplier<SoundEvent> registerSoundEvent(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, name);
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));

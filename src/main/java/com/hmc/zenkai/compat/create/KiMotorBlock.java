@@ -58,9 +58,13 @@ public class KiMotorBlock extends DirectionalKineticBlock implements IBE<KiMotor
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide) {
-            com.hmc.zenkai.client.gui.screens.KiMotorScreenOpener.open(pos);
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        // Desde la 0.7.2 la pantalla tiene menú (hueco de batería e inventario): lo abre el servidor, como el resto de máquinas.
+        if (level.getBlockEntity(pos) instanceof KiMotorControl motor && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (id, inv, p) -> new com.hmc.zenkai.client.gui.menu.KiMotorMenu(id, inv, pos, motor.batteryHandler()),
+                    net.minecraft.network.chat.Component.translatable("block.zenkai.ki_motor")), buf -> buf.writeBlockPos(pos));
         }
-        return InteractionResult.SUCCESS;
+        return InteractionResult.CONSUME;
     }
 }

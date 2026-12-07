@@ -94,6 +94,32 @@ public final class KiChamberGameTests {
         helper.assertTrue(got == expected, form + " debe dar " + expected + " y da " + got);
     }
 
+    /** Rebote de genes: llegar a la reserva pone el efecto (suelo + cola) y encoge ki y stamina máximos; al quitarlo vuelven exactos. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void reachingReserveAppliesGenesRebrotando(GameTestHelper helper) {
+        KiContainmentChamberBlockEntity be = chamber(helper);
+        ServerPlayer sp = chargedPlayer(helper);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        int pool = att.getKiPool();
+        int stamina = att.getStaminaMax();
+
+        helper.assertTrue(be.testStartCharge(sp, false), "Con el ki lleno debe arrancar");
+        for (int i = 0; i < 2000 && be.isCharging(); i++) be.tickCharge(sp);
+
+        var fx = sp.getEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
+        helper.assertTrue(fx != null, "Al llegar a la reserva aparece «Genes rebrotando»");
+        long floor = att.flags().getKiChamberCooldownUntil() - helper.getLevel().getGameTime();
+        helper.assertTrue(fx.getDuration() >= floor + KiContainmentChamberBlockEntity.REBOUND_TAIL_SECONDS * 20L - 2,
+                "Dura el suelo (" + floor + ") más la cola; dura " + fx.getDuration());
+        helper.assertTrue(att.getKiPool() == Math.round(pool * 0.8), "Ki máximo ×0,8; era " + pool + " y es " + att.getKiPool());
+        helper.assertTrue(att.getStaminaMax() == Math.round(stamina * 0.9), "Stamina máxima ×0,9");
+
+        sp.removeEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
+        att.pools().setRebound(false);
+        helper.assertTrue(att.getKiPool() == pool && att.getStaminaMax() == stamina, "Sin el efecto los máximos vuelven exactos");
+        helper.succeed();
+    }
+
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void chargeStopsAtReserveAndStartsCooldown(GameTestHelper helper) {
         KiContainmentChamberBlockEntity be = chamber(helper);
@@ -285,6 +311,124 @@ public final class KiChamberGameTests {
         helper.assertTrue(be.tankType() == KiEnergyType.BASE && Math.abs(be.tank().getFluidAmount() - expected) <= 2,
                 "Un zombi da " + expected + " mB de Ki Base; dio " + be.tank().getFluidAmount());
         helper.assertTrue(!be.testStartMob(zombie), "Con 1 de vida ya no se le puede sacar más");
+        helper.succeed();
+    }
+
+    /** Cebo: se apila hasta 64 de un solo ítem, el animal que lo come entra y gasta una unidad; el que no lo come, no. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void baitStacksAndIsSpentByTheAnimalThatWalksIn(GameTestHelper helper) {
+        KiContainmentChamberBlockEntity be = chamber(helper);
+        ServerPlayer sp = chargedPlayer(helper);
+        helper.assertTrue(!be.useBait(sp, new ItemStack(net.minecraft.world.item.Items.STONE, 5)), "Un bloque de construcción no es cebo");
+        ItemStack wheat = new ItemStack(net.minecraft.world.item.Items.WHEAT, 60);
+        helper.assertTrue(be.useBait(sp, wheat), "El trigo vale como cebo");
+        ItemStack more = new ItemStack(net.minecraft.world.item.Items.WHEAT, 10);
+        helper.assertTrue(be.useBait(sp, more) && be.bait().getCount() == KiContainmentChamberBlockEntity.BAIT_MAX,
+                "Se rellena hasta 64; hay " + be.bait().getCount());
+        helper.assertTrue(more.getCount() == 6, "Y lo que sobra se queda en la mano; sobran " + more.getCount());
+
+        be.toggleDoor();   // cerrada de serie: se abre
+        helper.assertTrue(be.isOpen(), "La puerta debe estar abierta");
+        net.minecraft.world.entity.animal.Cow cow = helper.spawnWithNoFreeWill(
+                net.minecraft.world.entity.EntityType.COW, POS);
+        net.minecraft.world.entity.animal.Pig pig = helper.spawnWithNoFreeWill(
+                net.minecraft.world.entity.EntityType.PIG, POS.offset(3, 0, 3));
+        cow.moveTo(POS.getX() + 0.5, helper.absolutePos(POS).getY(), POS.getZ() + 0.5);
+        cow.moveTo(helper.absolutePos(POS).getX() + 0.5, helper.absolutePos(POS).getY(), helper.absolutePos(POS).getZ() + 0.5);
+        be.testDetect();
+        helper.assertTrue(!be.isFree(), "La vaca que entra con el cebo puesto queda dentro");
+        helper.assertTrue(be.bait().getCount() == KiContainmentChamberBlockEntity.BAIT_MAX - 1, "Gasta una unidad; quedan " + be.bait().getCount());
+        helper.assertTrue(!be.isOccupant(pig), "El cerdo no come trigo y no es atraído");
+        helper.succeed();
+    }
+
+    /** Vacuna: gasta «Genes estabilizados», la COLA del rebote se divide entre 2 y el suelo no cambia. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void vaccineHalvesTheReboundTailButNotTheFloor(GameTestHelper helper) {
+        KiContainmentChamberBlockEntity be = chamber(helper);
+        ServerPlayer sp = chargedPlayer(helper);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS, 12_000));
+        helper.assertTrue(be.testStartCharge(sp, false), "Debe arrancar");
+        for (int i = 0; i < 2000 && be.isCharging(); i++) be.tickCharge(sp);
+        var fx = sp.getEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
+        helper.assertTrue(fx != null, "Hay rebote");
+        helper.assertTrue(!sp.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS), "La vacuna se gasta");
+        long floor = att.flags().getKiChamberCooldownUntil() - helper.getLevel().getGameTime();
+        long tail = fx.getDuration() - floor;
+        long half = KiContainmentChamberBlockEntity.REBOUND_TAIL_SECONDS * 20L / 2;
+        helper.assertTrue(Math.abs(tail - half) <= 3, "La cola es la mitad (" + half + "); es " + tail);
+        helper.assertTrue(floor >= ServerConfig.kiChamberCooldownSeconds() * 20L - 3, "El suelo sigue entero; queda " + floor);
+        helper.succeed();
+    }
+
+    /** Antibiótico: quita el efecto y los máximos vuelven, pero el SUELO de bloqueo sigue y la cámara no deja cargar. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void antibioticRemovesDebuffsButKeepsTheFloor(GameTestHelper helper) {
+        KiContainmentChamberBlockEntity be = chamber(helper);
+        ServerPlayer sp = chargedPlayer(helper);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        int pool = att.getKiPool();
+        helper.assertTrue(be.testStartCharge(sp, false), "Debe arrancar");
+        for (int i = 0; i < 2000 && be.isCharging(); i++) be.tickCharge(sp);
+        helper.assertTrue(sp.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO) && att.getKiPool() < pool, "Hay rebote");
+        ItemStack ab = new ItemStack(ModItems.GENES_ANTIBIOTIC.get());
+        ab.getItem().finishUsingItem(ab, helper.getLevel(), sp);
+        helper.assertTrue(!sp.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO), "El efecto se quita");
+        helper.assertTrue(att.getKiPool() == pool, "El ki máximo vuelve");
+        helper.assertTrue(att.flags().getKiChamberCooldownUntil() > helper.getLevel().getGameTime(), "El suelo de bloqueo sigue");
+        helper.assertTrue(!be.testStartCharge(sp, false), "Y la cámara sigue sin dejar cargar sin forzar");
+        for (String r : new String[]{"willpower_q2", "willpower_q5", "constitution_q2", "constitution_q5"}) {
+            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(zenkai("genes_antibiotic_" + r)).isPresent(), "Receta " + r);
+        }
+        helper.assertTrue(helper.getLevel().getRecipeManager().byKey(zenkai("genes_vaccine")).isPresent(), "Receta de la vacuna");
+        helper.succeed();
+    }
+
+    /** La ranura de cebo de la pantalla: acepta comida hasta 64, no bloques, y es lo que dibuja la máquina. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void baitSlotAcceptsFoodUpTo64(GameTestHelper helper) {
+        KiContainmentChamberBlockEntity be = chamber(helper);
+        var h = be.upgradeHandler();
+        int slot = KiContainmentChamberBlockEntity.SLOT_BAIT;
+        helper.assertTrue(h.isItemValid(slot, new ItemStack(net.minecraft.world.item.Items.CARROT)), "La zanahoria vale");
+        helper.assertTrue(!h.isItemValid(slot, new ItemStack(net.minecraft.world.item.Items.STONE)), "La piedra no");
+        helper.assertTrue(h.getSlotLimit(slot) == 64, "Caben 64");
+        h.setStackInSlot(slot, new ItemStack(net.minecraft.world.item.Items.WHEAT, 64));
+        helper.assertTrue(be.bait().getCount() == 64, "Lo que hay en la ranura es el cebo de la máquina");
+        helper.succeed();
+    }
+
+    /** Un mob que sale de la cámara tras darle ki queda con «Genes rebrotando»: no se le puede cebar y sus crías no nacen. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void mobLeavesWithRebountAndCannotBreed(GameTestHelper helper) {
+        KiContainmentChamberBlockEntity be = chamber(helper);
+        net.minecraft.world.entity.animal.Cow cow = helper.spawnWithNoFreeWill(
+                net.minecraft.world.entity.EntityType.COW, POS.offset(2, 0, 0));
+        helper.assertTrue(be.testStartMob(cow), "Una vaca con vida puede cargar");
+        for (int i = 0; i < 2000 && be.isCharging(); i++) be.testMobTick(cow);
+        be.release();
+        helper.assertTrue(cow.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO), "La vaca queda con el rebote");
+        helper.assertTrue(!be.testStartMob(cow), "Y no se le vuelve a sacar ki");
+        var ev = new net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent(cow, cow, null);
+        com.hmc.zenkai.feature.kichamber.KiChamberBreeding.onBaby(ev);
+        helper.assertTrue(ev.isCanceled(), "Sus crías no nacen");
+        helper.succeed();
+    }
+
+    /** Correa: quien lleva un mob atado lo mete sin que tenga que caber por la puerta. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void leashedMobIsCapturedByRightClick(GameTestHelper helper) {
+        KiContainmentChamberBlockEntity be = chamber(helper);
+        ServerPlayer sp = chargedPlayer(helper);
+        net.minecraft.world.entity.animal.horse.Horse horse = helper.spawnWithNoFreeWill(
+                net.minecraft.world.entity.EntityType.HORSE, POS.offset(3, 0, 0));
+        var at = helper.absolutePos(POS);
+        sp.moveTo(at.getX() + 2.5, at.getY(), at.getZ() + 0.5);   // el mock no está junto a la plantilla
+        horse.setLeashedTo(sp, true);
+        helper.assertTrue(be.captureLeashed(sp), "Con un caballo atado, el clic lo mete");
+        helper.assertTrue(!be.isFree() && be.isOccupant(horse), "El caballo queda dentro");
+        helper.assertTrue(horse.getLeashHolder() == null, "Y la correa se suelta");
         helper.succeed();
     }
 

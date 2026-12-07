@@ -54,6 +54,39 @@ public class KiMotorBlockEntity extends GeneratingKineticBlockEntity
     private final SideMode[] fluidModes = new SideMode[6];
 
     private final Energy energy = new Energy();
+
+    /** FE por tick que la batería del hueco puede pasar al búfer (el mismo techo que el banco de scouter). */
+    private static final int BATTERY_MAX_PER_TICK = 1000;
+    private final net.neoforged.neoforge.items.ItemStackHandler battery = new net.neoforged.neoforge.items.ItemStackHandler(1) {
+        @Override
+        public boolean isItemValid(int slot, net.minecraft.world.item.ItemStack stack) {
+            return com.hmc.zenkai.content.blockentity.KiMachineBlockEntity.isDrainableBattery(stack);
+        }
+        @Override public int getSlotLimit(int slot) { return 1; }
+        @Override protected void onContentsChanged(int slot) { setChanged(); }
+    };
+    @Override public net.neoforged.neoforge.items.ItemStackHandler batteryHandler() { return battery; }
+
+    /** Vacía la batería del hueco en el búfer (los dos modos: en generador también sirve de reserva). */
+    private void drainBattery() {
+        net.minecraft.world.item.ItemStack stack = battery.getStackInSlot(0);
+        if (stack.isEmpty() || energy.space() <= 0) return;
+        IEnergyStorage cell = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        if (cell == null || !cell.canExtract()) return;
+        int got = cell.extractEnergy(Math.min(energy.space(), BATTERY_MAX_PER_TICK), false);
+        if (got > 0) { energy.energy += got; setChanged(); }
+    }
+
+    /** Al romper el bloque, la batería no se pierde. */
+    @Override
+    public void destroy() {
+        super.destroy();
+        if (level != null && !level.isClientSide && !battery.getStackInSlot(0).isEmpty()) {
+            net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
+                    worldPosition.getZ() + 0.5, battery.getStackInSlot(0).copy());
+            battery.setStackInSlot(0, net.minecraft.world.item.ItemStack.EMPTY);
+        }
+    }
     /** Ojo: FluidTank.fill y getSpace leen su CAMPO de capacidad, no getCapacity(). Sobrescribir el
      *  getter dejaba el tanque capado a 1000 mB aunque la config dijera 4000 (lo vio el usuario con una
      *  tubería, 2026-11-17; la misma trampa que FluidTransportBlockEntity). Se fija con setCapacity en
@@ -232,13 +265,40 @@ public class KiMotorBlockEntity extends GeneratingKineticBlockEntity
     public void tick() {
         super.tick();
         refreshTankCapacity();
-        if (level == null || level.isClientSide) return;
+        if (level == null) return;
+        if (level.isClientSide) { soundTick(); return; }
 
+        drainBattery();
         if (mode == Mode.MOTOR) tickMotor();
         else tickGenerator();
 
         if (level.getGameTime() % 10 == 0) syncReadout();
     }
+
+    /** Última lectura de «suena» en el cliente; null hasta el primer tick (para no anunciar un arranque al cargar el chunk). */
+    private Boolean soundWasOn = null;
+
+    /** ¿Está trabajando de verdad? Motor: pagando y girando. Generador: absorbiendo rotación y rindiendo FE. */
+    private boolean sounding() {
+        return mode == Mode.MOTOR ? active : feRateX10 > 0;
+    }
+
+    /**
+     * Sonido del motor (0.7.2), en el cliente. No tiene blockstate de encendido como las demás máquinas, así que lo
+     * lleva el propio block entity con el estado que ya recibe por sendData. El bucle y el arranque/fin son los comunes
+     * ({@code MachineLoops}); el apagado lo decide el bucle con su tiempo de gracia.
+     */
+    private void soundTick() {
+        boolean on = sounding();
+        if (on) {
+            boolean announce = soundWasOn != null && !soundWasOn;
+            com.hmc.zenkai.client.sound.MachineLoops.ensure(worldPosition,
+                    com.hmc.zenkai.feature.machinesound.MachineSounds.KI_MOTOR, this::soundingLive, announce);
+        }
+        soundWasOn = on;
+    }
+
+    private boolean soundingLive() { return !isRemoved() && sounding(); }
 
     /**
      * Cierra la ventana de 10 ticks y, si algo de lo que muestra la pantalla cambió, manda el estado
@@ -423,6 +483,7 @@ public class KiMotorBlockEntity extends GeneratingKineticBlockEntity
         tag.putBoolean("Reversed", reversed);
         tag.putBoolean("Active", active);
         tag.putInt("Energy", energy.energy);
+        if (!clientPacket) tag.put("Battery", battery.serializeNBT(registries));
         tag.put("Tank", tank.writeToNBT(registries, new CompoundTag()));
         int[] e = new int[6], f = new int[6];
         for (int i = 0; i < 6; i++) { e[i] = energyModes[i].ordinal(); f[i] = fluidModes[i].ordinal(); }
@@ -443,6 +504,7 @@ public class KiMotorBlockEntity extends GeneratingKineticBlockEntity
         reversed = tag.getBoolean("Reversed");
         active = tag.getBoolean("Active");
         energy.energy = Math.max(0, tag.getInt("Energy"));
+        if (tag.contains("Battery")) com.hmc.zenkai.util.ItemHandlers.loadKeepingSize(battery, registries, tag.getCompound("Battery"));
         refreshTankCapacity();
         tank.readFromNBT(registries, tag.getCompound("Tank"));
         int[] e = tag.getIntArray("EnergyModes"), f = tag.getIntArray("FluidModes");

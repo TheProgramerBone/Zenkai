@@ -140,6 +140,13 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.flight.FlightLaunchPacket::handle
         );
 
+        // Arranque, fin y bucle sonoro de las máquinas (0.7.2): solo en cada transición de encendido.
+        registrar.playToClient(
+                com.hmc.zenkai.feature.machinesound.MachineSoundPacket.TYPE,
+                com.hmc.zenkai.feature.machinesound.MachineSoundPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.machinesound.MachineSoundPacket::handle
+        );
+
         // Aviso de error arriba al centro, visible con pantallas abiertas (ZenkaiNotice, P6.1).
         registrar.playToClient(
                 com.hmc.zenkai.feature.notice.NoticePacket.TYPE,

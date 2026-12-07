@@ -1,6 +1,8 @@
 package com.hmc.zenkai.registry;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.content.effect.GenesEstabilizadosEffect;
+import com.hmc.zenkai.content.effect.GenesRebrotandoEffect;
 import com.hmc.zenkai.content.effect.ImmortalityEffect;
 import com.hmc.zenkai.content.effect.MajinEffect;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +22,14 @@ public final class ModEffects {
 
     public static final DeferredHolder<MobEffect, MobEffect> MAJIN =
             EFFECTS.register("majin", MajinEffect::new);
+
+    /** Rebote de la cámara de contención de ki (ver {@link GenesRebrotandoEffect}). */
+    public static final DeferredHolder<MobEffect, MobEffect> GENES_REBROTANDO =
+            EFFECTS.register("genes_rebrotando", GenesRebrotandoEffect::new);
+
+    /** Marcador de la vacuna: el siguiente rebote tiene la mitad de cola (ver {@link GenesEstabilizadosEffect}). */
+    public static final DeferredHolder<MobEffect, MobEffect> GENES_ESTABILIZADOS =
+            EFFECTS.register("genes_estabilizados", GenesEstabilizadosEffect::new);
 
     public static void register(IEventBus bus) {
         EFFECTS.register(bus);
