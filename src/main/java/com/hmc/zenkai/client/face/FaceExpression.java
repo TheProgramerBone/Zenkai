@@ -82,7 +82,7 @@ public final class FaceExpression {
     private static com.hmc.zenkai.feature.forms.FormDef transformTarget(Player p) {
         var att = p.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get());
         ResourceLocation id = att.getHoldTargetForm();
-        if (id == null) id = com.hmc.zenkai.client.rage.AwakeningScene.activeForm(p.getId());
+        if (id == null) id = com.hmc.zenkai.client.longtransform.LongTransformScene.activeForm(p.getId());
         return com.hmc.zenkai.feature.forms.FormDef.get(id);
     }
 

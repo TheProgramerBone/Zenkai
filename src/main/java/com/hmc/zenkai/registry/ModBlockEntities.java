@@ -30,6 +30,11 @@ public class ModBlockEntities {
                     .of(NpcMarkerBlockEntity::new, ModBlocks.NPC_MARKER.get())
                     .build(null));
 
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.SaibamanNestBlockEntity>> SAIBAMAN_NEST =
+            BLOCK_ENTITIES.register("saibaman_nest", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.SaibamanNestBlockEntity::new, ModBlocks.SAIBAMAN_NEST.get())
+                    .build(null));
+
     public static final Supplier<BlockEntityType<PieceConnectorBlockEntity>> PIECE_CONNECTOR =
             BLOCK_ENTITIES.register("piece_connector", () -> BlockEntityType.Builder
                     .of(PieceConnectorBlockEntity::new, ModBlocks.PIECE_CONNECTOR.get())
@@ -63,6 +68,26 @@ public class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.KiInfuserBlockEntity>> KI_INFUSER =
             BLOCK_ENTITIES.register("ki_infuser", () -> BlockEntityType.Builder
                     .of(com.hmc.zenkai.content.blockentity.KiInfuserBlockEntity::new, ModBlocks.KI_INFUSER.get())
+                    .build(null));
+
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity>> BARRIER_GENERATOR =
+            BLOCK_ENTITIES.register("barrier_generator", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity::new, ModBlocks.BARRIER_GENERATOR.get())
+                    .build(null));
+
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.KiTurretBlockEntity>> KI_TURRET =
+            BLOCK_ENTITIES.register("ki_turret", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.KiTurretBlockEntity::new, ModBlocks.KI_TURRET.get())
+                    .build(null));
+
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.TransmissionBeaconBlockEntity>> TRANSMISSION_BEACON =
+            BLOCK_ENTITIES.register("transmission_beacon", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.TransmissionBeaconBlockEntity::new, ModBlocks.TRANSMISSION_BEACON.get())
+                    .build(null));
+
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity>> RECOVERY_TANK =
+            BLOCK_ENTITIES.register("recovery_tank", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity::new, ModBlocks.RECOVERY_TANK.get())
                     .build(null));
 
     public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity>> KI_CONTAINMENT_CHAMBER =

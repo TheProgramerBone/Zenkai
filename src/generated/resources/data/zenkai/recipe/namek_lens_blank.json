@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "tag": "c:circuits/basic"
+    },
+    "C": {
+      "item": "zenkai:namek_crystal"
+    },
+    "G": {
+      "tag": "c:glass_panes"
+    }
+  },
+  "pattern": [
+    "CGC",
+    "CBC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:namek_lens_blank"
+  }
+}

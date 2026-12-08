@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.recovery_tank",
+  "icon": "zenkai:recovery_tank",
+  "category": "zenkai:maquinas",
+  "sortnum": 14,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:recovery_tank",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.recovery_tank"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:recovery_tank",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.recovery_tank"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:recovery_tank": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

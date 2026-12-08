@@ -37,6 +37,10 @@ public final class ActionResolver {
         }
 
         ActionContext ctx = ServerActionContext.of(sp);
+        // Golpe pesado con la mano principal mientras la otra sujeta: remata el agarre (lo suelta y lo lanza). Se valida
+        // como cualquier golpe y solo se suelta si va a salir.
+        boolean finisher = t == PhysicalTechnique.HEAVY_BLOW && PhysicalCombatServer.isHolding(sp);
+        if (finisher) ctx = ctx.withPhysBusy(false);
         // La evasiva es la salida del aturdimiento: del agarre (el agarrador sale despedido por la onda) y, desde la P1.4
         // del plan de auditorías (2026-11-26, decisión del usuario: la evasiva en vez de una técnica nueva), también de un
         // combo que te tiene aturdido. Su coste y su recarga larga son el precio. NO vale contra la sujeción invisible de
@@ -55,6 +59,10 @@ public final class ActionResolver {
         ActionReject special = PhysicalCombatServer.checkStart(sp, t);
         if (!special.ok()) return reject(sp, ActionType.PHYSICAL, special, t.ordinal());
 
+        if (finisher) {
+            PhysicalCombatServer.releaseForBlow(sp);
+            ActionStateServer.clear(sp);
+        }
         ActionState cur = ActionStateServer.get(sp);
         if (!ActionRules.canInterrupt(cur.type(), cur.phase(), ActionType.PHYSICAL)) {
             return reject(sp, ActionType.PHYSICAL, ActionReject.BUSY, t.ordinal());

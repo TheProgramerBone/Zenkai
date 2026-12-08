@@ -27,6 +27,8 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
  *                del server cada 20 ticks) + PL y distancia. ▲/▼ si está claramente arriba/abajo.
  *  - RADAR:      flecha + distancia a la esfera más cercana; "MEJORA NO DISPONIBLE" sin la
  *                mejora de herrería.
+ *  - ALIADOS:    cuántos compañeros de party ve el radar y el más cercano (o el rastreo y sus
+ *                segundos). Las flechas y los rombos los pinta ScouterAllyMarkers.
  * Marco de textura en 2 capas (mismo patrón que el ícono del ítem):
  *  - textures/gui/scouter/frame.png       -> base, sin teñir.
  *  - textures/gui/scouter/frame_tint.png  -> máscara en grises, teñida con el color del cristal.
@@ -192,6 +194,24 @@ public final class ScouterOverlay {
                 } else {
                     main = styled(Component.literal("---"));
                     sub = styled(Component.translatable("scouter.zenkai.no_signal"));
+                }
+            }
+            case ALLIES -> {
+                // Panel: cuántos compañeros se ven y el más cercano; el rastreo, si lo hay, manda en el subtítulo.
+                var list = ScouterClientState.allies();
+                var tracked = ScouterClientState.tracked();
+                main = list.isEmpty() ? styled(Component.literal("---"))
+                        : styled(Component.translatable("scouter.zenkai.allies.count", ZenkaiNumbers.screen((long) list.size())));
+                if (tracked != null) {
+                    sub = styled(Component.translatable("scouter.zenkai.allies.tracking",
+                            ZenkaiNumbers.screen((long) ScouterClientState.trackedSeconds())));
+                } else if (!list.isEmpty()) {
+                    var near = list.get(0);
+                    sub = styled(Component.literal(near.name() + " · ")
+                            .append(Component.translatable("scouter.zenkai.meters", ZenkaiNumbers.screen(
+                                    Math.round(mc.player.position().distanceTo(new net.minecraft.world.phys.Vec3(near.x(), near.y(), near.z())))))));
+                } else {
+                    sub = styled(Component.translatable("scouter.zenkai.allies.none"));
                 }
             }
             default -> { return; }

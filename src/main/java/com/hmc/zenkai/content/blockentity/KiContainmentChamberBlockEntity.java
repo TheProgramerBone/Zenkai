@@ -3,7 +3,6 @@ package com.hmc.zenkai.content.blockentity;
 import com.hmc.zenkai.client.gui.menu.KiChamberMenu;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.content.block.KiContainmentChamberBlock;
-import com.hmc.zenkai.feature.combat.StunState;
 import com.hmc.zenkai.feature.kichamber.KiChamberSessions;
 import com.hmc.zenkai.feature.kichamber.KiEnergyType;
 import com.hmc.zenkai.feature.player.PlayerFormAttachment;
@@ -156,8 +155,6 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     /** Calor de sobrecarga: 0 fría, HEAT_ALARM empieza la alarma, HEAT_MAX explota. */
     public static final double HEAT_MAX = 100.0, HEAT_ALARM = 40.0;
 
-    /** Sujeción «para siempre» (20 h): la corta endSession, no el reloj. Mismo criterio que el agarre. */
-    private static final int HOLD_TICKS = 1_440_000;
 
     /** ¿Qué ítem vale en cada ranura? Lo usan el handler, los Slot del menú y el shift-clic. */
     public static boolean validFor(int slot, ItemStack stack) {
@@ -613,20 +610,11 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             markDirty();
         }
         setOpen(false);
-        e.stopRiding();
-        Direction facing = getBlockState().getValue(KiContainmentChamberBlock.FACING);
-        Vec3 seat = seat();
-        if (e instanceof ServerPlayer sp) {
-            KiChamberSessions.enter(sp, this);
-            sp.teleportTo((ServerLevel) level, seat.x, seat.y, seat.z, facing.toYRot(), 0f);
-        } else {
-            e.moveTo(seat.x, seat.y, seat.z, facing.toYRot(), 0f);
-        }
-        e.setDeltaMovement(Vec3.ZERO);
-        // Sujeción sin estrellas ni icono (la misma de la escena de transformación): sin andar, sin
-        // saltar, sin técnicas. Se suelta en endSession. Con stun.affect_players apagado no hace
-        // nada sobre jugadores; para eso está además pin(), que lo devuelve al centro cada tick.
-        StunState.hold(e, HOLD_TICKS, false);
+        if (e instanceof ServerPlayer sp) KiChamberSessions.enter(sp, this);
+        // Asiento y sujeción comunes de las máquinas de dos alturas (MachineOccupant): sin andar, sin saltar, sin
+        // técnicas. Se suelta en endSession; pin() lo devuelve al centro cada tick.
+        com.hmc.zenkai.feature.machine.MachineOccupant.sit(e, (ServerLevel) level, worldPosition,
+                getBlockState().getValue(KiContainmentChamberBlock.FACING));
         begin(e);
         markDirty();
     }
@@ -681,14 +669,9 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     /** Devuelve al ocupante al centro y mantiene la pose de cargar. Cada tick mientras está sujeto. */
     private void pin(LivingEntity e) {
-        Vec3 seat = seat();
+        com.hmc.zenkai.feature.machine.MachineOccupant.keepSeated(e, worldPosition);
         if (e instanceof ServerPlayer sp) {
-            // Solo si se ha movido: teletransportar cada tick haría temblar la cámara del jugador.
-            if (sp.distanceToSqr(seat) > 0.01) sp.teleportTo(seat.x, seat.y, seat.z);
             PlayerStatsAttachment.get(sp).setChargingKi(true);   // pose, aura y sonido; no recarga (KiChargeSystem)
-        } else {
-            e.setPos(seat.x, seat.y, seat.z);
-            e.setDeltaMovement(Vec3.ZERO);
         }
     }
 
@@ -719,7 +702,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         ServerPlayer away = sp == null && level instanceof ServerLevel sl
                 ? sl.getServer().getPlayerList().getPlayer(occupant) : null;
         stopCharge(sp != null ? sp : away);
-        if (e != null) StunState.release(e, false);
+        if (e != null) com.hmc.zenkai.feature.machine.MachineOccupant.free(e);
         if (sp != null) PlayerStatsAttachment.get(sp).setChargingKi(false);
         KiChamberSessions.leave(occupant);
         ignored = occupant;

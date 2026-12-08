@@ -18,19 +18,32 @@ import org.jetbrains.annotations.Nullable;
 public final class ImpactFx {
     private ImpactFx() {}
 
-    /** Radio de detonación de ki desde el que hay onda de choque. */
-    public static final double SHOCK_MIN_RADIUS = 3.5;
-    /** Radio mínimo para la onda de un ki que la gana POR PODER (ver {@code KiCombatServer.PL_SHOCK_KI_POWER}): sin él, un láser de tamaño 1 lanzaría
-     *  una onda minúscula y ridícula. */
-    public static final double SHOCK_MIN_RADIUS_BY_POWER = 1.5;
+    /** PL mínimo del atacante para la onda de choque (heavy blow al máximo y ki). Decisión del usuario, 2026-12-07: onda y
+     *  fotograma tienen cada uno su umbral, porque a poco poder no tiene sentido ninguno. */
+    public static final long SHOCK_MIN_PL = 50_000;
+    /** PL mínimo del atacante para el fotograma de impacto (solo heavy blow al máximo). */
+    public static final long FRAME_MIN_PL = 250_000;
+    /** Radio de efectos mínimo de un ki para llevar onda: por debajo sale ridícula por mucho poder que haya. */
+    public static final double SHOCK_MIN_KI_RADIUS = 1.5;
 
-    /** ¿Lleva onda de choque un impacto de ki de radio de efectos {@code fxRadius} lanzado con la escala visual {@code visualScale}? Dos puertas:
-     *  radio (técnica o tamaño grandes) O poder (tirador fuerte, con el radio mínimo). Función pura, con gametest. */
-    public static boolean hasShock(double fxRadius, double visualScale) {
-        if (fxRadius >= SHOCK_MIN_RADIUS) return true;
-        return fxRadius >= SHOCK_MIN_RADIUS_BY_POWER
-                && visualScale >= com.hmc.zenkai.feature.technique.KiCombatServer.powerVisualScale(
-                        com.hmc.zenkai.feature.technique.KiCombatServer.PL_SHOCK_KI_POWER) - 0.005;
+    /** ¿Lleva onda de choque un impacto de ki de radio de efectos {@code fxRadius} de un tirador con ese PL? Función pura. */
+    public static boolean hasShock(double fxRadius, long powerLevel) {
+        return fxRadius >= SHOCK_MIN_KI_RADIUS && powerLevel >= SHOCK_MIN_PL;
+    }
+
+    /** Radio de efectos desde el que un impacto de ki echa humo. Va por el tamaño real (área × escala por PL), no por la
+     *  onda (usuario, 2026-12-07). */
+    public static final double SMOKE_MIN_RADIUS = 2.5;
+
+    public static boolean hasSmoke(double fxRadius) {
+        return fxRadius >= SMOKE_MIN_RADIUS;
+    }
+
+    /** PL real del atacante (no el aparente: suprimir el ki no apaga los efectos); 0 si no hay quien atacara. */
+    public static long powerOf(@Nullable Entity attacker) {
+        if (!(attacker instanceof net.minecraft.world.entity.LivingEntity le)) return 0;
+        var stats = ZenkaiStats.of(le);
+        return stats != null && stats.isCombatActive() ? stats.getPowerLevel() : ZenkaiStats.resolveDisplayPowerLevel(le);
     }
     // El fotograma de impacto ya NO sale del ki (ni detonación enorme ni fin del choque de haces): solo del HEAVY_BLOW cargado
     // al máximo (decisión del usuario, 2026-11-27). La onda de choque del ki se queda.
@@ -38,17 +51,19 @@ public final class ImpactFx {
     /**
      * @param shock    onda de choque para los de alrededor.
      * @param frame    fotograma para atacante y víctima.
+     * @param smoke    humo y polvo, para los de alrededor.
      * @param dir      dirección atacante → víctima (para los rayos del Black Flash); puede ser cero.
      */
-    public static void send(ServerLevel lvl, Vec3 pos, float radius, byte style, boolean shock, boolean frame,
+    public static void send(ServerLevel lvl, Vec3 pos, float radius, byte style, boolean shock, boolean frame, boolean smoke,
                             @Nullable Entity attacker, @Nullable Entity victim, Vec3 dir) {
         boolean blackFlash = style == ImpactFxPacket.STYLE_BLACK_FLASH;
-        if (!shock && !frame && !blackFlash) return;
+        if (!shock && !frame && !smoke && !blackFlash) return;
         double range = Math.max(64.0, radius * 6.0);
         double r2 = range * range;
         for (ServerPlayer p : lvl.players()) {
             if (p.distanceToSqr(pos) > r2) continue;
             byte flags = flagsFor(p == attacker || p == victim, shock, frame);
+            if (smoke) flags |= ImpactFxPacket.SMOKE;
             // Un tercero sin onda no necesita nada… salvo los rayos del Black Flash, que ve cualquiera cerca.
             if (flags == 0 && !blackFlash) continue;
             PacketDistributor.sendToPlayer(p, new ImpactFxPacket(pos.x, pos.y, pos.z, radius, flags, style,

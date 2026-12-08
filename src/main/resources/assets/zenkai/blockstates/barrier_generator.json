@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "zenkai:block/barrier_generator" },
+    "facing=east": { "model": "zenkai:block/barrier_generator", "y": 90 },
+    "facing=south": { "model": "zenkai:block/barrier_generator", "y": 180 },
+    "facing=west": { "model": "zenkai:block/barrier_generator", "y": 270 }
+  }
+}

@@ -53,7 +53,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Humo y polvo con shader (P4.9 de {@code .claude/pendiente/plan-auditorias-mods.md}, 2026-11-27): un renderizador de nubes
+ * Humo y polvo con shader (P4.9 de {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}, 2026-11-27): un renderizador de nubes
  * PROPIO en vez de una partícula vainilla por voxel. Tres piezas:
  * <ul>
  *   <li><b>Simulación en CPU</b> en arrays planos (posición, velocidad, edad…), con el reloj de {@link PostFx}: se para en

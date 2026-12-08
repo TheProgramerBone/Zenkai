@@ -1,5 +1,6 @@
 package com.hmc.zenkai.feature.technique;
 
+import com.hmc.zenkai.feature.combat.HumanMeteor;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.api.event.TechniqueFiredEvent;
 import com.hmc.zenkai.feature.advancement.ZenkaiTriggers;
@@ -223,6 +224,21 @@ public final class PhysicalCombatServer {
     /** ¿Está esta entidad sujeta por un agarre ahora mismo? */
     public static boolean isHeld(LivingEntity victim) {
         return holdOf(victim) != null;
+    }
+
+    /** Agarrado al que va dirigido el golpe pesado de remate (UUID del atacante → id de entidad). */
+    private static final Map<UUID, Integer> FINISHER = new HashMap<>();
+
+    /** Termina el agarre para rematar: el rival queda quieto hasta que llegue el golpe y ese golpe va a él. */
+    public static void releaseForBlow(ServerPlayer sp) {
+        Active a = ACTIVE.remove(sp.getUUID());
+        if (a == null || a.tech != PhysicalTechnique.GRAB) return;
+        dropHold(sp.getServer(), a, false);
+        if (sp.serverLevel().getEntity(a.heldId) instanceof LivingEntity held) {
+            StunState.hold(held, contactTicks(PhysicalTechnique.HEAVY_BLOW) + 6);
+            FINISHER.put(sp.getUUID(), held.getId());
+            REGRAB_BLOCK.put(held.getUUID(), sp.level().getGameTime() + REGRAB_BLOCK_TICKS);
+        }
     }
 
     /** ¿Tiene este jugador un agarre en curso (como agarrador)? */
@@ -465,10 +481,29 @@ public final class PhysicalCombatServer {
             case HEAVY_BLOW -> atContact(sp, t, str, look, () -> {
                 SmashHit hit = smash(sp, s, t, false, 0.5, 2.5 + lvl * 0.4,
                         1.8 + lvl * ServerConfig.heavyKnockbackPerLevel());
-                // Al máximo de carga (P4.6/P4.7): onda para los de alrededor y fotograma para atacante y víctima.
-                if (lvl > 0 && lvl >= ServerConfig.heavyMaxLevel()) {
+                // Desde media carga el golpeado sale disparado (P5.1), si el golpe entró de verdad.
+                int max = ServerConfig.heavyMaxLevel();
+                if (hit.connected() && lvl >= Math.max(1, (max + 1) / 2)) {
+                    meteorFromHeavyBlow(sp, hit.target(), s, look, (double) lvl / Math.max(1, max));
+                }
+                boolean maxed = lvl > 0 && lvl >= ServerConfig.heavyMaxLevel();
+                // Contra un bloque: suena el impacto y, a carga completa, abre un cráter donde pega.
+                if (hit.block() != null) {
+                    sp.serverLevel().playSound(null, hit.center().x, hit.center().y, hit.center().z,
+                            ModSounds.PHYSICAL_IMPACT.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
+                    sp.serverLevel().sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                                    sp.level().getBlockState(hit.block())),
+                            hit.center().x, hit.center().y, hit.center().z, 20, 0.3, 0.3, 0.3, 0.1);
+                    if (maxed) HumanMeteor.strike(sp.serverLevel(), sp, hit.center(), 2.2);
+                }
+                // Al máximo de carga (P4.6/P4.7): onda para los de alrededor y fotograma para atacante y víctima,
+                // cada uno a partir de su propio PL (ImpactFx).
+                if (maxed) {
+                    long pl = com.hmc.zenkai.feature.combat.ImpactFx.powerOf(sp);
                     com.hmc.zenkai.feature.combat.ImpactFx.send(sp.serverLevel(), hit.center(), (float) (2.5 + lvl * 0.4),
-                            com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_NORMAL, true, true, sp, hit.target(), look);
+                            com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_NORMAL,
+                            pl >= com.hmc.zenkai.feature.combat.ImpactFx.SHOCK_MIN_PL,
+                            pl >= com.hmc.zenkai.feature.combat.ImpactFx.FRAME_MIN_PL, true, sp, hit.target(), look);
                 }
             });
             case KIAI -> atContact(sp, t, str, look, () -> kiai(sp, s, t));
@@ -568,7 +603,6 @@ public final class PhysicalCombatServer {
     public static void onPlayerTick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer sp)) return;
         tickCharge(sp);
-        tickThrown(sp);
         if (!DEBUG_HOLDS.isEmpty()) tickDebugHold(sp);
         Active a = ACTIVE.get(sp.getUUID());
         if (a == null) return;
@@ -716,9 +750,16 @@ public final class PhysicalCombatServer {
         double dmg = str * t.dmgMult();
         if (sword) swingFx(sp, 0.8f, t, 0);
         Vec3 look = sp.getLookAngle();
-        LivingEntity target = firstInRay(sp, t.range(), 1.0);
+        LivingEntity forced = null;
+        if (t == PhysicalTechnique.HEAVY_BLOW) {
+            Integer held = FINISHER.remove(sp.getUUID());
+            if (held != null && sp.serverLevel().getEntity(held) instanceof LivingEntity le && le.isAlive()
+                    && le.distanceTo(sp) < 6.0) forced = le;
+        }
+        LivingEntity target = forced != null ? forced : firstInRay(sp, t.range(), 1.0);
 
         Vec3 c;
+        net.minecraft.core.BlockPos struck = null;   // el bloque golpeado cuando no hay nadie delante
         if (target != null) {
             c = target.position().add(0, target.getBbHeight() * 0.5, 0);
         } else {
@@ -731,6 +772,7 @@ public final class PhysicalCombatServer {
                     net.minecraft.world.level.ClipContext.Fluid.NONE, sp));
             c = clip.getType() != net.minecraft.world.phys.HitResult.Type.MISS
                     ? clip.getLocation() : end;
+            if (clip.getType() != net.minecraft.world.phys.HitResult.Type.MISS) struck = clip.getBlockPos();
         }
 
         if (sword) {
@@ -746,9 +788,12 @@ public final class PhysicalCombatServer {
             }
         }
 
+        // ¿Entró el golpe directo? Un parry o un esquive cancelan el daño; con la guardia arriba no se lanza a nadie.
+        boolean[] connected = new boolean[1];
+        boolean guarded = target != null && com.hmc.zenkai.event.CombatZenkaiHooks.isBlockingNow(target);
         withBridge(t.dmgMult(), () -> {
             if (target != null) {
-                hit(sp, target, dmg, t);
+                connected[0] = hit(sp, target, dmg, t) && !guarded;
                 target.knockback(knock, -look.x, -look.z);
             }
 
@@ -767,10 +812,23 @@ public final class PhysicalCombatServer {
         });
 
         sp.serverLevel().sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 1, 0, 0, 0, 0);
-        return new SmashHit(c, target);
+        return new SmashHit(c, target, connected[0], struck);
     }
 
-    private record SmashHit(Vec3 center, @org.jetbrains.annotations.Nullable LivingEntity target) {}
+    private record SmashHit(Vec3 center, @org.jetbrains.annotations.Nullable LivingEntity target, boolean connected,
+                            @org.jetbrains.annotations.Nullable net.minecraft.core.BlockPos block) {}
+
+    /** Lanzado por el golpe pesado, hacia donde mira quien pega. El choque cobra la mitad del impacto de un lanzamiento de
+     *  agarre, sin aturdimiento extra. */
+    private static void meteorFromHeavyBlow(ServerPlayer sp, LivingEntity target, double str, Vec3 look, double charge) {
+        PhysicalTechnique slam = PhysicalTechnique.GRAB;
+        double dmg = str * slam.dmgMult() * 0.5;
+        HumanMeteor.launch(target, sp, look, HumanMeteor.launchDistance(sp, target, charge),
+                (victim, other) -> withBridge(slam.dmgMult() * 0.5, () -> {
+                    hit(sp, victim, dmg, slam, ModDamageTypes.SLAM);
+                    if (other != null) hit(sp, other, dmg * 0.5, slam, ModDamageTypes.SLAM);
+                }));
+    }
 
     /** Tajo ascendente: cono frontal; cualquiera que lo reciba sale disparado hacia arriba (se aplica
      *  DESPUÉS del daño para que el knockback vanilla de hurt() no lo pise). */
@@ -948,21 +1006,6 @@ public final class PhysicalCombatServer {
 
     // ── Picado y agarre (tanda D) ────────────────────────────────────────────
 
-    /** Rival lanzado por un Agarre: se vigila desde el tick de SU lanzador hasta que choca o caduca. */
-    private static final class Thrown {
-        final UUID owner;
-        final double str;
-        int ticksLeft = 40;
-        int age;
-
-        Thrown(UUID owner, double str) {
-            this.owner = owner;
-            this.str = str;
-        }
-    }
-
-    private static final Map<UUID, Thrown> THROWN = new HashMap<>();
-
     /**
      * Condiciones PROPIAS de picado y agarre, que ActionRules no conoce (dependen de vuelo, altura y
      * entidades cercanas). Las llama ActionResolver antes de ejecutar; así el servidor rechaza sin gastar
@@ -1067,7 +1110,7 @@ public final class PhysicalCombatServer {
         LivingEntity best = null;
         double bestDist = Double.MAX_VALUE;
         for (LivingEntity e : inCone(sp, range, 0.5)) {
-            if (e.getType().is(ModTags.EntityTypes.UNGRABBABLE) || THROWN.containsKey(e.getUUID())) continue;
+            if (e.getType().is(ModTags.EntityTypes.UNGRABBABLE) || HumanMeteor.isFlying(e.getUUID())) continue;
             Long blocked = REGRAB_BLOCK.get(e.getUUID());
             if (blocked != null && blocked > sp.level().getGameTime()) continue;   // acaba de zafarse
             if (isHeld(e)) continue;
@@ -1169,7 +1212,7 @@ public final class PhysicalCombatServer {
         int elapsed = Math.max(1, ServerConfig.evadeTicks()) - a.ticksLeft;
         int charge = Math.min(ServerConfig.evadeChargeTicks(), Math.max(1, ServerConfig.evadeTicks() - 1));
         // Anclado: el centro de la onda no se mueve (salvo que lo estén lanzando). En el aire se queda suspendido.
-        if (!THROWN.containsKey(sp.getUUID())) {
+        if (!HumanMeteor.isFlying(sp.getUUID())) {
             double y = sp.getAbilities().flying ? 0.0 : Math.min(sp.getDeltaMovement().y, 0.0);
             sp.setDeltaMovement(0, y, 0);
             sp.hurtMarked = true;
@@ -1312,53 +1355,21 @@ public final class PhysicalCombatServer {
 
     private static void throwHeld(ServerPlayer sp, Active a, LivingEntity held) {
         Vec3 look = sp.getLookAngle();
-        double v = ServerConfig.grabThrowSpeed();
         // Sin inmunidad: el aturdimiento del agarre se corta y el del aterrizaje todavía tiene que poder entrar.
         dropHold(sp.getServer(), a, false);
-        held.setDeltaMovement(look.x * v, look.y * v + 0.15, look.z * v);
-        held.hurtMarked = true;
-        THROWN.put(held.getUUID(), new Thrown(sp.getUUID(), a.str));
-        sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.0f, 0.7f);
-    }
-
-    /** Vigila a los rivales lanzados por ESTE jugador: al chocar con pared, suelo u otra entidad cobran el
-     *  impacto (DamageType SLAM) y quedan aturdidos un momento. */
-    private static void tickThrown(ServerPlayer sp) {
-        if (THROWN.isEmpty()) return;
-        var it = THROWN.entrySet().iterator();
-        while (it.hasNext()) {
-            var en = it.next();
-            Thrown th = en.getValue();
-            if (!th.owner.equals(sp.getUUID())) continue;
-            Entity ent = sp.serverLevel().getEntities().get(en.getKey());
-            if (!(ent instanceof LivingEntity victim) || !victim.isAlive() || --th.ticksLeft <= 0) {
-                it.remove();
-                continue;
-            }
-            th.age++;
-            LivingEntity other = null;
-            for (LivingEntity o : sp.serverLevel().getEntitiesOfClass(LivingEntity.class,
-                    victim.getBoundingBox().inflate(0.3), x -> x != victim && x != sp && x.isAlive())) {
-                other = o;
-                break;
-            }
-            boolean crashed = other != null
-                    || (th.age > 2 && (victim.horizontalCollision || victim.verticalCollision || victim.onGround()));
-            if (!crashed) continue;
-
-            it.remove();
+        // El lanzado se vigila en HumanMeteor: al chocar cobra el impacto (DamageType SLAM) y queda aturdido un momento.
+        double str = a.str;
+        HumanMeteor.launch(held, sp, look, HumanMeteor.launchDistance(sp, held, 1.0), (victim, other) -> {
             PhysicalTechnique t = PhysicalTechnique.GRAB;
-            double dmg = th.str * t.dmgMult();
-            LivingEntity hitOther = other;
+            double dmg = str * t.dmgMult();
             withBridge(t.dmgMult(), () -> {
                 hit(sp, victim, dmg, t, ModDamageTypes.SLAM);
-                if (hitOther != null) hit(sp, hitOther, dmg * 0.5, t, ModDamageTypes.SLAM);
+                if (other != null) hit(sp, other, dmg * 0.5, t, ModDamageTypes.SLAM);
             });
-            victim.setDeltaMovement(Vec3.ZERO);
-            victim.hurtMarked = true;
             StunState.apply(victim, ServerConfig.grabLandingStunTicks());
-        }
+        });
+        sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.0f, 0.7f);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
@@ -1454,17 +1465,16 @@ public final class PhysicalCombatServer {
 
     /** Funnel de daño físico: aquí (y SOLO aquí) se pega y se dibuja el impacto.
      *  Las partículas salen aunque el daño esté desactivado por gamerule. */
-    private static void hit(ServerPlayer sp, LivingEntity e, double dmg, PhysicalTechnique t) {
-        hit(sp, e, dmg, t, damageTypeOf(t));
+    private static boolean hit(ServerPlayer sp, LivingEntity e, double dmg, PhysicalTechnique t) {
+        return hit(sp, e, dmg, t, damageTypeOf(t));
     }
 
     /** Igual, con otro DamageType (el impacto de un lanzado es SLAM aunque la técnica sea GRAB). */
-    private static void hit(ServerPlayer sp, LivingEntity e, double dmg, PhysicalTechnique t,
-                            ResourceKey<DamageType> type) {
-        if (damageEnabled(sp)) {
-            e.hurt(sp.damageSources().source(type, sp), (float) dmg);
-        }
+    private static boolean hit(ServerPlayer sp, LivingEntity e, double dmg, PhysicalTechnique t,
+                               ResourceKey<DamageType> type) {
+        boolean hurt = damageEnabled(sp) && e.hurt(sp.damageSources().source(type, sp), (float) dmg);
         impactFx(sp, e, t);
+        return hurt;
     }
 
     /** Un DamageType propio por técnica (ver ModDamageTypes): así el mensaje de muerte nombra
@@ -1539,7 +1549,6 @@ public final class PhysicalCombatServer {
             dropHold(server, gone, true);
         }
         cancelCharge(id);
-        // Un lanzado cuyo dueño se va deja de vigilarse (no hay quién cobre el impacto).
-        THROWN.values().removeIf(th -> th.owner.equals(id));
+        HumanMeteor.removeByAttacker(id);
     }
 }

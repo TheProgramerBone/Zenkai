@@ -127,10 +127,6 @@ public final class KiCombatServer {
         return 1.0 + (PL_VISUAL_MAX - 1.0) * Math.min(1.0, Math.max(0.0, t));
     }
 
-    /** Ki-power a partir del cual el impacto de ki lleva onda de choque aunque su radio no llegue a {@code ImpactFx.SHOCK_MIN_RADIUS}
-     *  (decisión del usuario, 2026-12-01: umbral por PL además del de radio). ≈ ×1,83 de escala visual; a ojo, a ajustar en juego. */
-    public static final double PL_SHOCK_KI_POWER = 10_000.0;
-
     /** Fracción del exceso visual que sigue el HITBOX (decisión del usuario, 2026-12-01: «la mitad del exceso»). */
     public static final double PL_HITBOX_FOLLOW = 0.5;
 

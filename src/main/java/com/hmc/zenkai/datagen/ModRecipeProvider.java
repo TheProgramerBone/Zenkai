@@ -94,6 +94,16 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
         oreBlasting(recipeOutput, List.of(ModItems.RAW_KATCHIN), RecipeCategory.MISC,
                 ModItems.KATCHIN_INGOT.get(), 1.5f, 400, "katchin");
 
+        // Nido de Saibaman: cuatro semillas en las esquinas, roca del páramo en los lados y tierra estéril en el centro.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.SAIBAMAN_NEST.get(), 1)
+                .pattern("SRS")
+                .pattern("RDR")
+                .pattern("SRS")
+                .define('S', ModItems.SAIBAMAN_SEED)
+                .define('R', ModBlocks.ROCKY_BLOCK)
+                .define('D', net.minecraft.world.level.block.Blocks.COARSE_DIRT)
+                .unlockedBy("has_saibaman_seed", has(ModItems.SAIBAMAN_SEED)).save(recipeOutput);
+
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.SCOUTER_BENCH.get(), 1)
                 .pattern("ICI")
                 .pattern("CAC")
@@ -194,6 +204,14 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('C', ModItems.ADVANCED_CIRCUIT)
                 .unlockedBy("has_capsule_copper", has(ModItems.CAPSULE_COPPER.get())).save(recipeOutput);
 
+        // Cápsula-baúl (0.7.2). Receta PROVISIONAL: un cofre envuelto en katchin y el circuito básico que lo «comprime».
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.CAPSULE_CHEST.get(), 1)
+                .pattern(" K ").pattern("KCK").pattern(" B ")
+                .define('K', ModItems.KATCHIN_INGOT)
+                .define('C', Tags.Items.CHESTS_WOODEN)
+                .define('B', itemtag("c:circuits/basic"))
+                .unlockedBy("has_capsule_copper", has(ModItems.CAPSULE_COPPER.get())).save(recipeOutput);
+
         // Transporte (provisional, como el resto de la 0.7.0): cables y tuberías salen de seis en seis.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.ENERGY_CABLE.get(), 6)
                 .pattern("III").pattern("CRC").pattern("III")
@@ -228,6 +246,49 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('E', ModItems.ENERGY_CRYSTAL)
                 .define('R', Tags.Items.STORAGE_BLOCKS_REDSTONE)
                 .unlockedBy("has_energy_crystal", has(ModItems.ENERGY_CRYSTAL)).save(recipeOutput);
+
+        // Generador de barrera (0.7.2). Receta PROVISIONAL: cristales de Namek alrededor de un circuito de élite.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.BARRIER_GENERATOR.get(), 1)
+                .pattern("NGN")
+                .pattern("KCK")
+                .pattern("KKK")
+                .define('N', ModItems.NAMEK_CRYSTAL)
+                .define('G', Tags.Items.GLASS_BLOCKS)
+                .define('K', ModItems.KATCHIN_INGOT)
+                .define('C', itemtag("c:circuits/elite"))
+                .unlockedBy("has_namek_crystal", has(ModItems.NAMEK_CRYSTAL)).save(recipeOutput);
+
+        // Torreta de ki (0.7.2). Receta PROVISIONAL: dispensador (el disparo), lingotes de katchin, circuito avanzado.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.KI_TURRET.get(), 1)
+                .pattern(" D ")
+                .pattern("KCK")
+                .pattern("KKK")
+                .define('D', net.minecraft.world.item.Items.DISPENSER)
+                .define('K', ModItems.KATCHIN_INGOT)
+                .define('C', itemtag("c:circuits/advanced"))
+                .unlockedBy("has_katchin_ingot", has(ModItems.KATCHIN_INGOT)).save(recipeOutput);
+
+        // Baliza de Transmisión (0.7.2). Receta PROVISIONAL: perla de ender (el salto), cristal de Namek y katchin.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.TRANSMISSION_BEACON.get(), 1)
+                .pattern(" N ")
+                .pattern(" P ")
+                .pattern("KCK")
+                .define('N', ModItems.NAMEK_CRYSTAL)
+                .define('P', Tags.Items.ENDER_PEARLS)
+                .define('K', ModItems.KATCHIN_INGOT)
+                .define('C', itemtag("c:circuits/basic"))
+                .unlockedBy("has_namek_crystal", has(ModItems.NAMEK_CRYSTAL)).save(recipeOutput);
+
+        // Tanque de recuperación (0.7.2). Receta PROVISIONAL: cristal en el frente, cristal de Namek (curación) y circuito.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.RECOVERY_TANK.get(), 1)
+                .pattern("IGI")
+                .pattern("GNG")
+                .pattern("ICI")
+                .define('I', Tags.Items.INGOTS_IRON)
+                .define('G', Tags.Items.GLASS_BLOCKS)
+                .define('N', ModItems.NAMEK_CRYSTAL)
+                .define('C', itemtag("c:circuits/basic"))
+                .unlockedBy("has_namek_crystal", has(ModItems.NAMEK_CRYSTAL)).save(recipeOutput);
 
         // Máquina de fabricación (Fase 5b). Receta PROVISIONAL: katchin, circuito avanzado y una mesa de crafteo.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.ARMOR_FABRICATOR.get(), 1)
@@ -414,6 +475,16 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('L', Items.LAPIS_LAZULI)
                 .define('C', itemtag("c:circuits/advanced"))
                 .unlockedBy("has_advanced",has(ModItems.ADVANCED_CIRCUIT)).save(recipeOutput);
+
+        // Lente de cristal de Namek en blanco (0.7.2, decisión del usuario 2026-12-07): 4 cristales + panel de vidrio +
+        // circuito básico. La lente de cada tipo sale de la infusora (tools/gen_ki_infusion_recipes.py).
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.NAMEK_LENS_BLANK.get(), 1)
+                .pattern("CGC")
+                .pattern("CBC")
+                .define('C', ModItems.NAMEK_CRYSTAL.get())
+                .define('G', Tags.Items.GLASS_PANES)
+                .define('B', itemtag("c:circuits/basic"))
+                .unlockedBy("has_namek_crystal", has(ModItems.NAMEK_CRYSTAL.get())).save(recipeOutput);
 
         // ── Katchin ──────────────────────────────────────────────────────────
         ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.KATCHIN_BLOCK.get(), 1)

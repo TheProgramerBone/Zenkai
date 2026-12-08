@@ -65,11 +65,12 @@ public final class MachineReadouts {
         if (r != null) PacketDistributor.sendToPlayer(sp, r);
     }
 
-    /** Block entity que manda en esta posición: la mitad de arriba de la cámara de contención lee la de abajo. */
+    /** Block entity que manda en esta posición: la mitad de arriba de una máquina de dos alturas lee la de abajo. */
     @Nullable
     public static BlockEntity source(Level level, BlockPos pos) {
         BlockState st = level.getBlockState(pos);
-        BlockPos at = st.getBlock() instanceof KiContainmentChamberBlock ? KiContainmentChamberBlock.lowerPos(st, pos) : pos;
+        BlockPos at = st.getBlock() instanceof com.hmc.zenkai.content.block.TwoTallMachineBlock
+                ? com.hmc.zenkai.content.block.TwoTallMachineBlock.lowerPos(st, pos) : pos;
         BlockEntity be = level.getBlockEntity(at);
         if (be == null) return null;
         ResourceLocation id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());

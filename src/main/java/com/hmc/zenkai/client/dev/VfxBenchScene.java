@@ -27,7 +27,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * HERRAMIENTA DE DESARROLLO (P4.0 de {@code .claude/pendiente/plan-auditorias-mods.md}, 2026-11-27): escenario FIJO y repetible
+ * HERRAMIENTA DE DESARROLLO (P4.0 de {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}, 2026-11-27): escenario FIJO y repetible
  * para medir el coste de los VFX antes y después de cada cambio de la Fase 4. Lo lanza la operación {@code vfx_scene} del puente
  * ({@link DevBridge}); nunca corre en producción.
  *

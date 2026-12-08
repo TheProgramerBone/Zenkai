@@ -93,13 +93,21 @@ public class ModSounds {
     /** Pitido de cada nivel de carga del Heavy Blow (sube de tono más allá de 2,0, ver UnclampedSoundPacket). */
     public static final Supplier<SoundEvent> HEAVY_CHARGE_LEVEL = registerSoundEvent("heavy_charge_level");
 
-    // ── Escena de despertar de Rage Forms (client/rage/AwakeningScene). Placeholders de tools/gen_rage_scene_sfx.py ──
+    // ── Escena de despertar de Rage Forms (client/rage/LongTransformScene). Placeholders de tools/gen_rage_scene_sfx.py ──
     /** Latido grave del quiebre (0-0,9 s). */
     public static final Supplier<SoundEvent> RAGE_HEARTBEAT = registerSoundEvent("rage_heartbeat");
     /** Viento y zumbido que suben durante la escalada (0,9-1,9 s). */
-    public static final Supplier<SoundEvent> RAGE_RISE = registerSoundEvent("rage_rise");
-    /** Estallido con cola reverberada (tercer pulso, 1,9 s). Se oye a unos 48 bloques. */
-    public static final Supplier<SoundEvent> RAGE_BURST = registerSoundEvent("rage_burst");
+    public static final Supplier<SoundEvent> TRANSFORM_RISE_CLASSIC = registerSoundEvent("transform_rise_classic");
+    public static final Supplier<SoundEvent> TRANSFORM_BURST_CLASSIC = registerSoundEvent("transform_burst_classic");
+    public static final Supplier<SoundEvent> TRANSFORM_RISE_ELECTRIC = registerSoundEvent("transform_rise_electric");
+    public static final Supplier<SoundEvent> TRANSFORM_BURST_ELECTRIC = registerSoundEvent("transform_burst_electric");
+    public static final Supplier<SoundEvent> TRANSFORM_RISE_DIVINE = registerSoundEvent("transform_rise_divine");
+    public static final Supplier<SoundEvent> TRANSFORM_BURST_DIVINE = registerSoundEvent("transform_burst_divine");
+    public static final Supplier<SoundEvent> TRANSFORM_RISE_DARK = registerSoundEvent("transform_rise_dark");
+    public static final Supplier<SoundEvent> TRANSFORM_BURST_DARK = registerSoundEvent("transform_burst_dark");
+    public static final Supplier<SoundEvent> AURA_LOOP_ELECTRIC = registerSoundEvent("aura_loop_electric");
+    public static final Supplier<SoundEvent> AURA_LOOP_DIVINE = registerSoundEvent("aura_loop_divine");
+    public static final Supplier<SoundEvent> AURA_LOOP_DARK = registerSoundEvent("aura_loop_dark");
     /** Nota grave y lenta: pérdida de un aliado. */
     public static final Supplier<SoundEvent> RAGE_NOTE_LOSS = registerSoundEvent("rage_note_loss");
     /** La misma nota, más corta y aguda: muerte de una mascota. */

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "c:circuits/basic"
+    },
+    "G": {
+      "tag": "c:glass_blocks"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "N": {
+      "item": "zenkai:namek_crystal"
+    }
+  },
+  "pattern": [
+    "IGI",
+    "GNG",
+    "ICI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:recovery_tank"
+  }
+}

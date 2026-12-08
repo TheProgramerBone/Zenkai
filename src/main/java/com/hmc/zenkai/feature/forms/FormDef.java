@@ -351,7 +351,7 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
 
     /**
      * Pose de la secuencia larga de la primera transformación (campo {@code "long_scene": {"pose": ...}}, 0.6.1). Vacío = la
-     * elige {@code AwakeningScene.pick} por el motivo del despertar (rodillas por duelo, rugido si no). Un nombre corto
+     * elige {@code LongTransformScene.pick} por el motivo del despertar (rodillas por duelo, rugido si no). Un nombre corto
      * ({@code "serene"}) es un clip de Zenkai ({@code zenkai.rage_<nombre>}, ver {@code tools/gen_rage_scene_animations.py});
      * con namespace ({@code "miaddon:mi_clip"}) es el id PAL de un clip propio del addon. El rescate de un aliado manda
      * sobre esto (decisión del usuario, 2026-11-13).

@@ -30,6 +30,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(
                 // Bloques base y de construcción
                 ModBlocks.ROCKY_BLOCK.get(),
+                ModBlocks.SAIBAMAN_NEST.get(),
                 ModBlocks.HFIL_SCORCHED_STONE.get(),
                 ModBlocks.HFIL_SPIKE_ROCK.get(),
                 ModBlocks.HFIL_PALE_STONE.get(),
@@ -54,6 +55,10 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.ENERGY_TANK.get(),
                 ModBlocks.FLUID_TANK.get(),
                 ModBlocks.KI_CONTAINMENT_CHAMBER.get(),
+                ModBlocks.RECOVERY_TANK.get(),
+                ModBlocks.TRANSMISSION_BEACON.get(),
+                ModBlocks.KI_TURRET.get(),
+                ModBlocks.BARRIER_GENERATOR.get(),
                 ModBlocks.GRAVITY_CHAMBER.get(),
                 ModBlocks.GRAVITY_CHAMBER_PORT.get(),
 

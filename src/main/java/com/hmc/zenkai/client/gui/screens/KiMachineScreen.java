@@ -116,7 +116,9 @@ public abstract class KiMachineScreen<M extends KiMachineMenu> extends TechPanel
     protected boolean emptySlotTooltip(GuiGraphics g, int mouseX, int mouseY) {
         if (hoveredSlot == null || hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return false;
         int idx = menu.slots.indexOf(hoveredSlot);
-        String k = idx < 0 ? null : idx < KiMachineBlockEntity.UPGRADE_SLOTS ? UPGRADE_KEYS[idx] : slotKey(idx);
+        // Las mejoras por índice del HANDLER (con solo algunas puestas no coincide con la posición en el menú); el resto,
+        // por posición en el menú como siempre.
+        String k = idx < 0 ? null : idx < menu.upgradeSlotCount() ? UPGRADE_KEYS[hoveredSlot.getSlotIndex()] : slotKey(idx);
         if (k == null) return false;
         drawTooltip(g, mouseX, mouseY, List.of(
                 TipLine.of(Component.translatable(k).withStyle(ChatFormatting.BOLD)),

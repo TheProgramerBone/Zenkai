@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": {
+      "item": "minecraft:coarse_dirt"
+    },
+    "R": {
+      "item": "zenkai:rocky_block"
+    },
+    "S": {
+      "item": "zenkai:saibaman_seed"
+    }
+  },
+  "pattern": [
+    "SRS",
+    "RDR",
+    "SRS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:saibaman_nest"
+  }
+}

@@ -1,7 +1,7 @@
 package com.hmc.zenkai.gametest;
 
 import com.hmc.zenkai.Zenkai;
-import com.hmc.zenkai.feature.rage.LongTransformState;
+import com.hmc.zenkai.feature.longtransform.LongTransformState;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;

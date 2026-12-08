@@ -281,6 +281,38 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
     }
 
     /**
+     * Medidor de CUALQUIER fluido (subido aquí desde TankScreen en la 0.7.2 para el tanque de recuperación): mismo marco,
+     * fondo y cristal que {@link #drawKiTank}, con la textura still del fluido y el TINTE de su tipo (el agua viene gris en
+     * el atlas y se tiñe). Los fluidos de Ki traen el color en el sprite y su tinte es blanco, así que también valen aquí.
+     */
+    protected void drawFluidTank(GuiGraphics g, int x, int y, int w, int h,
+                                 net.minecraft.world.level.material.Fluid fluid, float fraction) {
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, ZenkaiTechPalette.BAR_FRAME);
+        g.fill(x, y, x + w, y + h, ZenkaiTechPalette.BAR_BG);
+        int filled = Math.round(h * Math.max(0f, Math.min(1f, fraction)));
+        if (filled > 0 && fluid != net.minecraft.world.level.material.Fluids.EMPTY && minecraft != null) {
+            var ext = net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid);
+            var stack = new net.neoforged.neoforge.fluids.FluidStack(fluid, 1000);
+            net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = minecraft
+                    .getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).apply(ext.getStillTexture(stack));
+            int tint = ext.getTintColor(stack);
+            g.setColor(((tint >> 16) & 0xFF) / 255f, ((tint >> 8) & 0xFF) / 255f, (tint & 0xFF) / 255f, 1f);
+            g.enableScissor(leftPos + x, topPos + y + h - filled, leftPos + x + w, topPos + y + h);
+            for (int cy = y + h - 16; cy > y + h - filled - 16; cy -= 16) {
+                for (int cx = x; cx < x + w; cx += 16) g.blit(cx, cy, 0, 16, 16, sprite);
+            }
+            g.disableScissor();
+            g.setColor(1f, 1f, 1f, 1f);
+        }
+        RenderSystem.enableBlend();
+        for (int gy = y + h - TANK_GLASS_H; gy >= y; gy -= TANK_GLASS_H) {
+            int skip = gy == y ? 1 : 0;
+            g.blit(TANK_GLASS, x, gy + skip, 0, skip, Math.min(w, TANK_GLASS_W), TANK_GLASS_H - skip,
+                    TANK_GLASS_W, TANK_GLASS_H);
+        }
+    }
+
+    /**
      * Indicador de carga por segmentos: celdas pegadas con 1 px de separación.
      * `max` = 1 sale como un solo segmento sin ningún caso especial — una mejora binaria es
      * una de un nivel, no otra clase de cosa.

@@ -182,39 +182,9 @@ public final class LockOnMarkerRenderer {
      *         gaste su tope de flechas en lo que ya se ve.
      */
     static boolean drawEdgeArrow(GuiGraphics g, Minecraft mc, Camera cam, Vec3 world, int argb, int size) {
-        Vec3 d = world.subtract(cam.getPosition());
-        Vector3f look = cam.getLookVector(), left = cam.getLeftVector(), up = cam.getUpVector();
-        double fz = d.x * look.x() + d.y * look.y() + d.z * look.z();
-        double right = -(d.x * left.x() + d.y * left.y() + d.z * left.z());
-        double upAmount = d.x * up.x() + d.y * up.y() + d.z * up.z();
-
-        int w = g.guiWidth(), h = g.guiHeight();
-
-        if (fz > 0.1) {
-            // FOV vertical de las opciones (no cuenta los efectos de zoom de sprint/vuelo: el
-            // margen del 0.92 absorbe esa diferencia).
-            double tanHalf = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
-            double nx = right / (fz * tanHalf * ((double) w / h));
-            double ny = upAmount / (fz * tanHalf);
-            if (Math.abs(nx) < 0.92 && Math.abs(ny) < 0.92) return false;
-        }
-
-        // Dirección en pantalla (y hacia abajo). Justo detrás, sin componente lateral, se elige
-        // la derecha: es indiferente hacia qué lado girar.
-        double sx = right, sy = -upAmount;
-        double len = Math.hypot(sx, sy);
-        if (len < 1.0e-4) { sx = 1; sy = 0; len = 1; }
-        sx /= len;
-        sy /= len;
-
-        double hx = w / 2.0 - EDGE_MARGIN, hy = h / 2.0 - EDGE_MARGIN;
-        double tx = Math.abs(sx) < 1.0e-6 ? Double.MAX_VALUE : hx / Math.abs(sx);
-        double ty = Math.abs(sy) < 1.0e-6 ? Double.MAX_VALUE : hy / Math.abs(sy);
-        double k = Math.min(tx, ty);
-        float px = (float) (w / 2.0 + sx * k);
-        float py = (float) (h / 2.0 + sy * k);
-        float angle = (float) Math.atan2(sx, -sy);   // la flecha del PNG apunta ARRIBA
-
+        float[] e = edgePoint(mc, cam, world, g.guiWidth(), g.guiHeight());
+        if (e == null) return false;
+        float px = e[0], py = e[1], angle = e[2];
         float a = ((argb >>> 24) & 0xFF) / 255f;
         float r = ((argb >> 16) & 0xFF) / 255f, gr = ((argb >> 8) & 0xFF) / 255f, b = (argb & 0xFF) / 255f;
 
@@ -230,6 +200,43 @@ public final class LockOnMarkerRenderer {
         RenderSystem.disableBlend();
         g.pose().popPose();
         return true;
+    }
+
+    /**
+     * Dónde va la flecha de borde de un punto del mundo: {x, y, ángulo} en píxeles de GUI, o null si el punto se ve en
+     * pantalla (no hace falta flecha). La usan la flecha de arriba y las marcas del radar de aliados (0.7.2), que
+     * escriben la distancia junto a la flecha.
+     */
+    static float[] edgePoint(Minecraft mc, Camera cam, Vec3 world, int w, int h) {
+        Vec3 d = world.subtract(cam.getPosition());
+        Vector3f look = cam.getLookVector(), left = cam.getLeftVector(), up = cam.getUpVector();
+        double fz = d.x * look.x() + d.y * look.y() + d.z * look.z();
+        double right = -(d.x * left.x() + d.y * left.y() + d.z * left.z());
+        double upAmount = d.x * up.x() + d.y * up.y() + d.z * up.z();
+
+        if (fz > 0.1) {
+            // FOV vertical de las opciones (no cuenta los efectos de zoom de sprint/vuelo: el
+            // margen del 0.92 absorbe esa diferencia).
+            double tanHalf = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
+            double nx = right / (fz * tanHalf * ((double) w / h));
+            double ny = upAmount / (fz * tanHalf);
+            if (Math.abs(nx) < 0.92 && Math.abs(ny) < 0.92) return null;
+        }
+
+        // Dirección en pantalla (y hacia abajo). Justo detrás, sin componente lateral, se elige
+        // la derecha: es indiferente hacia qué lado girar.
+        double sx = right, sy = -upAmount;
+        double len = Math.hypot(sx, sy);
+        if (len < 1.0e-4) { sx = 1; sy = 0; len = 1; }
+        sx /= len;
+        sy /= len;
+
+        double hx = w / 2.0 - EDGE_MARGIN, hy = h / 2.0 - EDGE_MARGIN;
+        double tx = Math.abs(sx) < 1.0e-6 ? Double.MAX_VALUE : hx / Math.abs(sx);
+        double ty = Math.abs(sy) < 1.0e-6 ? Double.MAX_VALUE : hy / Math.abs(sy);
+        double k = Math.min(tx, ty);
+        return new float[]{(float) (w / 2.0 + sx * k), (float) (h / 2.0 + sy * k),
+                (float) Math.atan2(sx, -sy)};   // la flecha del PNG apunta ARRIBA
     }
 
     private static int argb(int rgb, float alpha) {

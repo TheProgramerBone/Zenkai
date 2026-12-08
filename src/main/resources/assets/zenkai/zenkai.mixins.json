@@ -22,6 +22,7 @@
   "mixins": [
     "EndGatewayBlockMixin",
     "VibrationOcclusionMixin",
+    "MobStunnedAiMixin",
     "ZombieVillagerInvoker"
   ],
   "injectors": {

@@ -1,6 +1,7 @@
 {
   "values": [
     "zenkai:rocky_block",
+    "zenkai:saibaman_nest",
     "zenkai:hfil_scorched_stone",
     "zenkai:hfil_spike_rock",
     "zenkai:hfil_pale_stone",
@@ -25,6 +26,10 @@
     "zenkai:energy_tank",
     "zenkai:fluid_tank",
     "zenkai:ki_containment_chamber",
+    "zenkai:recovery_tank",
+    "zenkai:transmission_beacon",
+    "zenkai:ki_turret",
+    "zenkai:barrier_generator",
     "zenkai:gravity_chamber",
     "zenkai:gravity_chamber_port",
     "zenkai:namekian_coal_ore",

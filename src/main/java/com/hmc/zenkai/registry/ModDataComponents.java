@@ -156,6 +156,13 @@ public final class ModDataComponents {
                     .networkSynchronized(com.hmc.zenkai.feature.capsule.CapsuleContent.STREAM_CODEC)
                     .build());
 
+    /** Contenido de una cápsula-baúl llena (0.7.2): id del archivo y resumen. Ausente = vacía. Ver CapsuleChestContent. */
+    public static final Supplier<DataComponentType<com.hmc.zenkai.feature.capsule.CapsuleChestContent>> CAPSULE_CHEST_CONTENT =
+            COMPONENTS.register("capsule_chest_content", () -> DataComponentType.<com.hmc.zenkai.feature.capsule.CapsuleChestContent>builder()
+                    .persistent(com.hmc.zenkai.feature.capsule.CapsuleChestContent.CODEC)
+                    .networkSynchronized(com.hmc.zenkai.feature.capsule.CapsuleChestContent.STREAM_CODEC)
+                    .build());
+
     /**
      * Id de vínculo de una cápsula (vacía o llena) para el control remoto: lo pone el control la primera vez que la vincula
      * y viaja con el stack por captura y pegado, así el control la reconoce aunque haya subido o bajado un bloque.

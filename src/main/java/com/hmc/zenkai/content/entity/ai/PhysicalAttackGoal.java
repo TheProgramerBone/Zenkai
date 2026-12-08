@@ -295,7 +295,9 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
                 hit(target, str, 1.0, 1.6);
             }
             case HEAVY_BLOW -> {
-                hit(target, str, 1.0, 2.2);
+                boolean guarded = com.hmc.zenkai.event.CombatZenkaiHooks.isBlockingNow(target);
+                boolean connected = hit(target, str, 1.0, 2.2);
+                if (chosen.launch() && connected && !guarded) meteor(target, str);
                 // excludeTarget=true: target ya recibió el golpe directo de arriba, esto es SOLO
                 // el remate alrededor — sin excluirlo, target se llevaría el golpe Y la onda.
                 areaBurst(target.position(), 2.5, str * 0.5, true);
@@ -318,12 +320,26 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
      *  PhysicalCombatServer.playImpactSound, el MISMO sistema (PHYSICAL_IMPACT/_BLOCK, volumen/
      *  pitch por técnica) que ya suena para un jugador — pedido explícito del usuario, "que lo
      *  apliquen los enemigos también". */
-    private void hit(LivingEntity tgt, double str, double dmgFraction, double knockback) {
+    private boolean hit(LivingEntity tgt, double str, double dmgFraction, double knockback) {
         double dmg = PhysicalCombatServer.computeDamage(str, chosen.type(), chosen.damageMult() * dmgFraction);
-        tgt.hurt(mob.damageSources().mobAttack(mob), (float) dmg);
+        boolean hurt = tgt.hurt(mob.damageSources().mobAttack(mob), (float) dmg);
         Vec3 away = tgt.position().subtract(mob.position()).normalize();
         tgt.knockback(knockback, -away.x, -away.z);
         PhysicalCombatServer.playImpactSound(mob.level(), tgt, chosen.type());
+        return hurt;
+    }
+
+    /** Golpe pesado con {@code launch}: el golpeado vuela como un meteorito; al chocar cobra medio impacto SLAM. */
+    private void meteor(LivingEntity tgt, double str) {
+        if (!tgt.isAlive()) return;
+        float dmg = (float) PhysicalCombatServer.computeDamage(str, PhysicalTechnique.GRAB, chosen.damageMult() * 0.5);
+        Mob attacker = mob;
+        com.hmc.zenkai.feature.combat.HumanMeteor.launch(tgt, attacker, tgt.position().subtract(mob.position()),
+                com.hmc.zenkai.feature.combat.HumanMeteor.launchDistance(attacker, tgt, 1.0), (victim, other) -> {
+            var source = attacker.damageSources().source(com.hmc.zenkai.registry.ModDamageTypes.SLAM, attacker);
+            victim.hurt(source, dmg);
+            if (other != null) other.hurt(source, dmg * 0.5f);
+        });
     }
 
     /** Empuje propio hacia el objetivo (DASH_PUNCH: la embestida es parte del golpe). */

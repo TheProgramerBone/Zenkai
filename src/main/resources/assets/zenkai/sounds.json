@@ -151,13 +151,49 @@
     "subtitle": "sounds.zenkai.rage_heartbeat",
     "sounds": ["zenkai:rage_heartbeat"]
   },
-  "rage_rise": {
-    "subtitle": "sounds.zenkai.rage_rise",
-    "sounds": ["zenkai:rage_rise"]
+  "transform_rise_classic": {
+    "subtitle": "sounds.zenkai.transform_rise",
+    "sounds": ["zenkai:transform_rise_classic"]
   },
-  "rage_burst": {
-    "subtitle": "sounds.zenkai.rage_burst",
-    "sounds": ["zenkai:rage_burst"]
+  "transform_burst_classic": {
+    "subtitle": "sounds.zenkai.transform_burst",
+    "sounds": ["zenkai:transform_burst_classic"]
+  },
+  "transform_rise_electric": {
+    "subtitle": "sounds.zenkai.transform_rise",
+    "sounds": ["zenkai:transform_rise_electric"]
+  },
+  "transform_burst_electric": {
+    "subtitle": "sounds.zenkai.transform_burst",
+    "sounds": ["zenkai:transform_burst_electric"]
+  },
+  "transform_rise_divine": {
+    "subtitle": "sounds.zenkai.transform_rise",
+    "sounds": ["zenkai:transform_rise_divine"]
+  },
+  "transform_burst_divine": {
+    "subtitle": "sounds.zenkai.transform_burst",
+    "sounds": ["zenkai:transform_burst_divine"]
+  },
+  "transform_rise_dark": {
+    "subtitle": "sounds.zenkai.transform_rise",
+    "sounds": ["zenkai:transform_rise_dark"]
+  },
+  "transform_burst_dark": {
+    "subtitle": "sounds.zenkai.transform_burst",
+    "sounds": ["zenkai:transform_burst_dark"]
+  },
+  "aura_loop_electric": {
+    "subtitle": "sounds.zenkai.ki_charge",
+    "sounds": [{ "name": "zenkai:aura_loop_electric", "stream": false }]
+  },
+  "aura_loop_divine": {
+    "subtitle": "sounds.zenkai.ki_charge",
+    "sounds": [{ "name": "zenkai:aura_loop_divine", "stream": false }]
+  },
+  "aura_loop_dark": {
+    "subtitle": "sounds.zenkai.ki_charge",
+    "sounds": [{ "name": "zenkai:aura_loop_dark", "stream": false }]
   },
   "rage_note_loss": {
     "subtitle": "sounds.zenkai.rage_note_loss",

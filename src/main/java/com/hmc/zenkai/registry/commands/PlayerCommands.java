@@ -289,7 +289,7 @@ public final class PlayerCommands {
         int n = chronicle.size();
         chronicle.clear();
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
-                new com.hmc.zenkai.feature.rage.RageChronicleSyncPacket(chronicle.entries()));
+                com.hmc.zenkai.feature.rage.RageChronicleSyncPacket.of(sp));
         ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.chronicle_cleared", n, sp.getGameProfile().getName()), true);
         return 1;
     }

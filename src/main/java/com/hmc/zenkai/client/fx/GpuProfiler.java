@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * Contador de coste por etapa de los VFX (P4.0 de {@code .claude/pendiente/plan-auditorias-mods.md}, 2026-11-27): GPU con
+ * Contador de coste por etapa de los VFX (P4.0 de {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}, 2026-11-27): GPU con
  * consultas {@code GL_TIME_ELAPSED}, CPU con {@code System.nanoTime} y el frame entero con dos {@code GL_TIMESTAMP}.
  *
  * <p>═══ SOLO DESARROLLO ═══ Lo arma el puente ({@code client/dev/DevBridge}, operación {@code gpu_profile}), que ya depende de

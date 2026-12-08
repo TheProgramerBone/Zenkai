@@ -66,6 +66,14 @@ public class ModEvents {
                     net.minecraft.world.entity.Mob::checkMobSpawnRules,
                     net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         }
+        // Saibaman salvaje (páramo rocoso): como un monstruo corriente, de noche o a oscuras y nunca en pacífico. No usa
+        // checkMonsterSpawnRules porque exige una subclase de Monster.
+        event.register(ModEntities.SAIBAMAN.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
+                        && net.minecraft.world.entity.monster.Monster.isDarkEnoughToSpawn(level, pos, random)
+                        && net.minecraft.world.entity.Mob.checkMobSpawnRules(type, level, reason, pos, random),
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
 

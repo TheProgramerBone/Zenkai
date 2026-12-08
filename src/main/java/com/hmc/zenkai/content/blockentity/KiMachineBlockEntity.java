@@ -126,16 +126,29 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
     protected KiMachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Limits limits, int slots,
                                    BiPredicate<Integer, ItemStack> valid, BiPredicate<Integer, ItemStack> keep,
                                    IntUnaryOperator limit) {
+        this(type, pos, state, limits, slots, valid, keep, limit, KiMachineBlockEntity::isKiFluid);
+    }
+
+    /**
+     * Con filtro de fluido propio (0.7.2): el tanque de recuperación usa agua o agua curativa en vez de fluido de Ki. Las
+     * máquinas de Ki usan el constructor corto ({@link #isKiFluid}); ojo, {@link #tankType} solo sabe leer fluidos de Ki.
+     */
+    protected KiMachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Limits limits, int slots,
+                                   BiPredicate<Integer, ItemStack> valid, BiPredicate<Integer, ItemStack> keep,
+                                   IntUnaryOperator limit, java.util.function.Predicate<FluidStack> fluidFilter) {
         super(type, pos, state);
         this.limits = limits;
         this.items = new MachineItemHandler(slots, valid, keep, limit, this::setChanged);
-        this.tank = new FluidTank(limits.tankCapacity().getAsInt(), s -> KiEnergyType.ofFluid(s.getFluid()) != null) {
+        this.tank = new FluidTank(limits.tankCapacity().getAsInt(), fluidFilter) {
             @Override protected void onContentsChanged() { setChanged(); }
         };
         // Sin recorte al cargar: la mejora de almacenamiento amplía la capacidad y aún no la ha fijado al leer el NBT.
         this.energy = new MachineEnergy(MachineEnergy.Io.INPUT, limits.feCapacity(), limits.maxReceive(), false,
                 this::setChanged);
     }
+
+    /** Filtro del tanque de las máquinas de Ki: solo los cuatro fluidos de Ki. */
+    public static boolean isKiFluid(FluidStack s) { return KiEnergyType.ofFluid(s.getFluid()) != null; }
 
     // ── Accesos ──────────────────────────────────────────────────────────────
     public ItemStackHandler items() { return items; }

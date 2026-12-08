@@ -140,6 +140,11 @@ public class ModItems {
     public static final DeferredItem<Item> CAPSULE_NETHERITE = capsuleItem(com.hmc.zenkai.feature.capsule.CapsuleTier.NETHERITE, Rarity.EPIC);
 
     /** Control remoto de cápsulas (pedido 2026-11-25): vincula hasta 8 cápsulas colocadas y las abre o recoge a distancia. */
+    /** Cápsula-baúl (0.7.2): guarda un contenedor entero con su contenido. Id con prefijo capsule_: CapsuleItemIds la
+     *  reconoce, así ninguna cápsula (Hoi-Poi o baúl) captura un contenedor que lleve una dentro. */
+    public static final DeferredItem<Item> CAPSULE_CHEST = ITEMS.registerItem("capsule_chest",
+            com.hmc.zenkai.content.item.CapsuleChestItem::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+
     public static final DeferredItem<Item> CAPSULE_REMOTE = ITEMS.registerItem("capsule_remote",
             com.hmc.zenkai.content.item.CapsuleRemoteItem::new, new Item.Properties().rarity(Rarity.UNCOMMON));
 
@@ -190,6 +195,27 @@ public class ModItems {
             infusedKatchin(InfusedKatchinItem.Form.THREAD, "thread");
     public static final java.util.Map<com.hmc.zenkai.feature.kichamber.KiEnergyType, DeferredItem<Item>> INFUSED_KATCHIN_CLOTHS =
             infusedKatchin(InfusedKatchinItem.Form.CLOTH, "cloth");
+
+    /**
+     * Lente de cristal de Namek (0.7.2, tanda de base y supervivencia): la lente en blanco sale de la mesa y la infusora
+     * da una por tipo de ki (ids con el prefijo del fluido, como el katchin infundido). El tipo es el tier de la máquina.
+     */
+    public static final DeferredItem<Item> NAMEK_LENS_BLANK = ITEMS.registerItem("namek_lens_blank",
+            p -> new com.hmc.zenkai.content.item.NamekLensItem(null, p), new Item.Properties().rarity(Rarity.UNCOMMON));
+    public static final java.util.Map<com.hmc.zenkai.feature.kichamber.KiEnergyType, DeferredItem<Item>> NAMEK_LENSES =
+            namekLenses();
+
+    private static java.util.Map<com.hmc.zenkai.feature.kichamber.KiEnergyType, DeferredItem<Item>> namekLenses() {
+        var map = new java.util.EnumMap<com.hmc.zenkai.feature.kichamber.KiEnergyType, DeferredItem<Item>>(
+                com.hmc.zenkai.feature.kichamber.KiEnergyType.class);
+        for (var t : com.hmc.zenkai.feature.kichamber.KiEnergyType.values()) {
+            Rarity r = t.ordinal() >= com.hmc.zenkai.feature.kichamber.KiEnergyType.DIVINE.ordinal() ? Rarity.EPIC : Rarity.RARE;
+            // Id «namek_lens_<base|super|divine|legendary>»: el sufijo del fluido sin el prefijo «ki_».
+            map.put(t, ITEMS.registerItem("namek_lens_" + t.fluidName().substring(3),
+                    p -> new com.hmc.zenkai.content.item.NamekLensItem(t, p), new Item.Properties().rarity(r)));
+        }
+        return java.util.Collections.unmodifiableMap(map);
+    }
 
     private static java.util.Map<com.hmc.zenkai.feature.kichamber.KiEnergyType, DeferredItem<Item>> infusedKatchin(
             InfusedKatchinItem.Form form, String suffix) {
@@ -373,6 +399,10 @@ public class ModItems {
 
     public static final DeferredItem<Item> SAIBAMAN_SPAWN_EGG = ITEMS.register("saibaman_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.SAIBAMAN,0xd3cf5d,0x18460d, new Item.Properties()));
+
+    /** Semilla de Saibaman: la sueltan los salvajes y sirve para fabricar su nido. */
+    public static final DeferredItem<Item> SAIBAMAN_SEED = ITEMS.register("saibaman_seed",
+            () -> new Item(new Item.Properties()));
 
     /** Ogros del HFIL: piel y camiseta blanca de cada uno. */
     public static final DeferredItem<Item> RED_OGRE_SPAWN_EGG = ITEMS.register("red_ogre_spawn_egg",

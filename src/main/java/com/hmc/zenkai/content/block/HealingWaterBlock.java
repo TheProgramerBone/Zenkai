@@ -157,38 +157,10 @@ public class HealingWaterBlock extends LiquidBlock {
         for (var effect : PURIFIED) living.removeEffect(effect);
     }
 
+    /** Body, stamina y ki por la fracción del agua (común con el tanque de recuperación: PoolHealing). */
     private static void healPools(Player player) {
-        PlayerStatsAttachment att = PlayerStatsAttachment.get(player);
-
-        // Sin raza elegida el jugador está fuera del pipeline de Zenkai: no hay body/stamina/
-        // ki que curar, manda la vida vanilla (mismo camino que ImmortalityEffect).
-        if (!att.isRaceChosen()) {
-            float heal = VANILLA_HEAL_PER_SECOND * (TICK_INTERVAL / 20.0F);
-            player.heal(heal);
-            return;
-        }
-
-        int bodyMax = att.getBodyMax();
-        if (bodyMax > 0) {
-            att.addBody(poolRegen(bodyMax));
-        }
-        int staminaMax = att.getStaminaMax();
-        if (staminaMax > 0) {
-            att.addStamina(poolRegen(staminaMax));
-        }
-        int energyMax = att.getEnergyMax();
-        if (energyMax > 0) {
-            att.addEnergy(poolRegen(energyMax));
-        }
-
-        // El espejo body -> corazones vive en PlayerLifeCycle.sync(). Aquí no se toca la vida
-        // vanilla directamente por la misma razón que ImmortalityEffect: sería el segundo
-        // escritor de la misma vida.
-        PlayerLifeCycle.syncIfServer(player);
-    }
-
-    private static int poolRegen(int max) {
-        return (int) Math.max(1, Math.round(max * POOL_FRACTION_PER_SECOND * (TICK_INTERVAL / 20.0)));
+        com.hmc.zenkai.feature.player.PoolHealing.heal(player, POOL_FRACTION_PER_SECOND * (TICK_INTERVAL / 20.0), true,
+                VANILLA_HEAL_PER_SECOND * (TICK_INTERVAL / 20.0F));
     }
 
     @Override

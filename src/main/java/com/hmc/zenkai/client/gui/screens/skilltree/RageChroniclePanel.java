@@ -3,6 +3,7 @@ package com.hmc.zenkai.client.gui.screens.skilltree;
 import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.client.gui.NineSlice;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
+import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.forms.FormDef;
 import com.hmc.zenkai.feature.rage.RageChronicle;
 import com.hmc.zenkai.feature.rage.RageChronicleClientState;
@@ -24,8 +25,8 @@ import java.util.List;
  * servidor los manda bajo demanda al abrir la vista).
  *
  * Diseño aprobado en .claude/workbench/rage-cronica/maqueta_cronica.png (estados B, C y D). Geometría en px de un panel de 256
- * (visor: x 12..244, y 13..243): título a vpTop+30, lista de vpTop+43 a vpBottom-35 (deja libre el botón de volver, que ocupa
- * la esquina de abajo a la derecha), filas de 30 px. Familia de la placa del skill tree: texto CON sombra, colores
+ * (visor: x 12..244, y 13..243): título a vpTop+30, lista de vpTop+43 a vpBottom-35, filas de 30 px. Debajo, los dos
+ * enfriamientos en su placa, que deja libre el botón de volver (esquina de abajo a la derecha). Familia de la placa del skill tree: texto CON sombra, colores
  * {@code CHRONICLE_*}/semánticos de ZenkaiPalette.
  */
 final class RageChroniclePanel {
@@ -39,6 +40,7 @@ final class RageChroniclePanel {
     /** px desplazados desde arriba, con la barra común (estilo DARK: la placa de la lista es oscura). */
     private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.DARK);
     private int listX1, listY1, listX2, listY2;      // rectángulo de CONTENIDO de la placa
+    private static final int BACK_ROOM = 24;         // hueco del botón de volver, a la derecha de los enfriamientos
 
     // ── Geometría ────────────────────────────────────────────────────────────
 
@@ -100,6 +102,7 @@ final class RageChroniclePanel {
         g.drawCenteredString(font, title, vpCx, vpTop + 30, ZenkaiPalette.GOLD);
 
         NineSlice.plateFrame(g, listX1, listY1, listX2 - listX1, listY2 - listY1);
+        if (RageChronicleClientState.loaded()) drawCooldowns(g, font);
         if (!RageChronicleClientState.loaded()) {
             g.drawCenteredString(font, Component.translatable("screen.zenkai.rage.loading"), (listX1 + listX2) / 2,
                     (listY1 + listY2) / 2 - 4, ZenkaiPalette.TEXT_DIM);
@@ -125,6 +128,32 @@ final class RageChroniclePanel {
         g.disableScissor();
         scrollBar.render(g, mx, my);
         if (hovered != null) drawTooltip(g, font, hovered, mx, my, screenW, screenH);
+    }
+
+    /** Cuánto queda de cada enfriamiento y cuánto dura (las duraciones son config de servidor, ya sincronizada). */
+    private void drawCooldowns(GuiGraphics g, Font font) {
+        int x = listX1, y = listY2 + 4, w = listX2 - listX1 - BACK_ROOM, h = 26;
+        NineSlice.plateFrame(g, x, y, w, h);
+        drawCooldown(g, font, "screen.zenkai.rage.cooldown.ally", RageChronicleClientState.allyUntil(),
+                ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.get(), x + 6, y + 4);
+        drawCooldown(g, font, "screen.zenkai.rage.cooldown.minor", RageChronicleClientState.minorUntil(),
+                ServerConfig.RAGE_MINOR_EVENT_COOLDOWN.get(), x + 6, y + 14);
+    }
+
+    private static void drawCooldown(GuiGraphics g, Font font, String key, long until, int duration, int x, int y) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        long left = level == null ? 0L : Math.max(0L, until - level.getGameTime());
+        Component state = left > 0L
+                ? Component.translatable("screen.zenkai.rage.cooldown.left", clock(left), clock(duration))
+                : Component.translatable("screen.zenkai.rage.cooldown.ready", clock(duration));
+        g.drawString(font, Component.translatable(key, state), x, y,
+                left > 0L ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_DIM, true);
+    }
+
+    /** Ticks como minutos y segundos («4:05»), redondeando hacia arriba para no enseñar 0:00 con tiempo pendiente. */
+    private static String clock(long ticks) {
+        long s = (ticks + 19L) / 20L;
+        return String.format(java.util.Locale.ROOT, "%d:%02d", s / 60L, s % 60L);
     }
 
     private Component titleText() {
@@ -186,7 +215,13 @@ final class RageChroniclePanel {
             lines.add(Component.translatable("screen.zenkai.rage.tip.mastery", pct(e.masteryBefore()), pct(e.masteryAfter())));
             colors.add(ZenkaiPalette.CHRONICLE_PROGRESS);
         }
-        if (e.ignoredByCooldown()) { lines.add(Component.translatable("screen.zenkai.rage.tip.cooldown")); colors.add(ZenkaiPalette.CHRONICLE_RECORDED); }
+        if (e.ignoredByCooldown()) {
+            RageTrigger t = triggerOf(e);
+            int duration = t != null && t.consumesMinorCooldown()
+                    ? ServerConfig.RAGE_MINOR_EVENT_COOLDOWN.get() : ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.get();
+            lines.add(Component.translatable("screen.zenkai.rage.tip.cooldown", clock(duration)));
+            colors.add(ZenkaiPalette.CHRONICLE_RECORDED);
+        }
         lines.add(Component.translatable("screen.zenkai.rage.tip.via", viaName(e))); colors.add(ZenkaiPalette.TEXT_DIM);
         if (e.cinematicPlayed()) { lines.add(Component.translatable("screen.zenkai.rage.tip.cinematic")); colors.add(ZenkaiPalette.TEXT_DIM); }
         if (e.interrupted()) { lines.add(Component.translatable("screen.zenkai.rage.tip.interrupted")); colors.add(ZenkaiPalette.TEXT_DIM); }

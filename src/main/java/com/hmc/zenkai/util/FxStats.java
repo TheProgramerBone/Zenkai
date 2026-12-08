@@ -3,7 +3,7 @@ package com.hmc.zenkai.util;
 import java.util.Arrays;
 
 /**
- * Estadística de las mediciones de VFX (P4.0 de {@code .claude/pendiente/plan-auditorias-mods.md}): media, mediana, percentiles
+ * Estadística de las mediciones de VFX (P4.0 de {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}): media, mediana, percentiles
  * y la comparación «dos tandas coinciden» que decide si el escenario fijo es repetible.
  *
  * <p>Sin nada de GL ni de cliente a propósito: la usa {@code client/fx/GpuProfiler}, pero vive en {@code util} para que un

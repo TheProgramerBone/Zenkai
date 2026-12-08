@@ -41,7 +41,7 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 /**
- * HERRAMIENTA DE DESARROLLO (2026-11-26, P0.1 de {@code .claude/pendiente/plan-auditorias-mods.md}): puente por carpeta para
+ * HERRAMIENTA DE DESARROLLO (2026-11-26, P0.1 de {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}): puente por carpeta para
  * que un agente externo maneje un cliente ABIERTO sin reiniciarlo. Idea tomada del {@code PhotonMcpBridge} del mod de
  * Jujutsu Kaisen (auditoría en {@code .claude/mods de referencia/jujutsukaisen-0.0.0/AUDITORIA-zenkai.md}, §5); código propio.
  *

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "charge=0": {
+      "model": "zenkai:block/saibaman_nest_0"
+    },
+    "charge=1": {
+      "model": "zenkai:block/saibaman_nest_1"
+    },
+    "charge=2": {
+      "model": "zenkai:block/saibaman_nest_2"
+    },
+    "charge=3": {
+      "model": "zenkai:block/saibaman_nest_3"
+    }
+  }
+}

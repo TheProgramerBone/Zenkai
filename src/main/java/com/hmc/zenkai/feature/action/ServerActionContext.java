@@ -51,13 +51,15 @@ public final class ServerActionContext {
     }
 
     /**
-     * «Manos ocupadas»: lleva un cuerpo en brazos o está dentro de una cámara de contención de ki.
+     * «Manos ocupadas»: lleva un cuerpo en brazos o está dentro de una cámara de contención de ki o de un tanque de
+     * recuperación (0.7.2).
      * Las dos situaciones bloquean lo mismo (pelear, bloquear, lanzar técnicas), así que comparten
      * el booleano carryingBody del contexto en vez de abrir otro campo con reglas idénticas.
      */
     private static boolean handsBusy(ServerPlayer sp) {
         return com.hmc.zenkai.feature.player.death.PlayerBodyCarry.restricted(sp)
-                || com.hmc.zenkai.feature.kichamber.KiChamberSessions.isInside(sp);
+                || com.hmc.zenkai.feature.kichamber.KiChamberSessions.isInside(sp)
+                || com.hmc.zenkai.feature.recovery.RecoveryTankSessions.isInside(sp);
     }
 
     /** Contexto con un ActionState dado en vez del actual. Lo usa el release de ki, que ya

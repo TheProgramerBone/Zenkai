@@ -698,6 +698,20 @@ public class ServerConfig {
     public static int    kiInfuserMaxReceive()   { return techRate(4_096); }
     public static int    kiInfuserTankCapacity() { return techCap(8_000); }
 
+    // Tanque de recuperación (0.7.2, cifras aprobadas por el usuario el 2026-12-07). Constantes por la regla de «pocas
+    // opciones»; capacidad y entrada las escalan tech.*. Curación en % del máximo por segundo de body y stamina.
+    public static double recoveryTankHealWater()        { return (4.0); }
+    public static double recoveryTankHealHealingWater() { return (8.0); }
+    /** El cristal de Namek multiplica la curación (agua curativa + cristal = 12 %/s, el máximo). */
+    public static double recoveryTankCrystalMult()      { return (1.5); }
+    /** Segundos de curación que da cada cristal de Namek. */
+    public static int    recoveryTankCrystalSeconds()   { return (30); }
+    public static int    recoveryTankFePerTick()        { return (80); }
+    public static int    recoveryTankMbPerSecond()      { return (5); }
+    public static int    recoveryTankFeCapacity()       { return techCap(100_000); }
+    public static int    recoveryTankMaxReceive()       { return techRate(1_024); }
+    public static int    recoveryTankTankCapacity()     { return techCap(8_000); }
+
     public static double kiChamberSpeedMult()          { return (4.0); }
     public static double kiChamberStoragePercent()     { return (100.0); }
     public static int    kiChamberOverloadSeconds()    { return (12); }
@@ -1356,6 +1370,19 @@ public class ServerConfig {
             BUILDER.comment("Hoi-Poi capsules: maximum distance (blocks, same dimension) at which the Capsule Remote opens or packs a linked capsule. It never loads chunks: the capsule's chunk must already be loaded.")
                     .defineInRange("capsules.remote_range", 64, 4, 512);
 
+    // ── Base y supervivencia (0.7.2, §3.8 de pendientes-0.7.0): solo tres opciones reales, el resto son constantes ──
+    public static final ModConfigSpec.IntValue BEACONS_MAX_PER_PLAYER =
+            BUILDER.comment("Instant Transmission beacons: how many each player can have placed at once (Overworld only).")
+                    .defineInRange("beacons.max_per_player", 3, 0, 64);
+    public static final ModConfigSpec.ConfigValue<List<? extends Number>> TURRET_DAMAGE =
+            BUILDER.comment("Ki turret: damage of each shot by the Namek lens it holds, IN THIS ORDER: [base, super, divine, legendary].")
+                    .defineList("turret.damage", List.of(6, 12, 20, 28), () -> 6,
+                            o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 10000);
+    public static final ModConfigSpec.ConfigValue<List<? extends Number>> BARRIER_INTEGRITY =
+            BUILDER.comment("Barrier generator: integrity of the dome by the Namek lens it holds, IN THIS ORDER: [base, super, divine, legendary]. Ki projectiles from outside take it down; at 0 the dome falls for 60 seconds.")
+                    .defineList("barrier.integrity", List.of(1000, 2500, 6000, 12000), () -> 1000,
+                            o -> o instanceof Number n && n.intValue() >= 1 && n.intValue() <= 10_000_000);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     // ── API de toggles ──────────────────────────────────────────────────────────
@@ -1453,7 +1480,6 @@ public class ServerConfig {
     private static volatile int COMBO_FINISHER_EVERY = 4;
     private static volatile double COMBO_FINISHER_KNOCK = 1.4D;
     private static volatile double BARE_ATTACK_SPEED = 3.2D;
-    private static final double GRAB_THROW = 1.8D;
     private static final int GRAB_STUN = 30;
     private static volatile boolean KIAI_OMNI = true;
     private static volatile double KIAI_EXTRA_STAMINA = 0.12D;
@@ -1911,6 +1937,8 @@ public class ServerConfig {
         // Cápsula Hoi-Poi LLENA (Fase 6): duplicarla copiaría su id, no su contenido; se veta igual para no prometer un
         // duplicado que al soltarse quedaría vacío. Vacía sí se puede pedir.
         if (com.hmc.zenkai.content.item.CapsuleItem.isFull(stack)) return true;
+        // Cápsula-baúl llena (0.7.2): lo mismo, su contenido vive en un archivo que solo una de las copias podría soltar.
+        if (com.hmc.zenkai.feature.capsule.CapsuleChest.isFull(stack)) return true;
         if (stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM) != null) return true;
         var container = stack.get(net.minecraft.core.component.DataComponents.CONTAINER);
         if (container != null && container.nonEmptyStream().findAny().isPresent()) return true;
@@ -1938,6 +1966,38 @@ public class ServerConfig {
             // Config aún sin cargar (arranque, gametests muy tempranos): el valor por defecto.
         }
         return fallback[Math.max(0, Math.min(fallback.length - 1, tierIndex))];
+    }
+
+    public static int beaconsMaxPerPlayer() {
+        try {
+            return BEACONS_MAX_PER_PLAYER.get();
+        } catch (IllegalStateException e) {
+            return 3;
+        }
+    }
+
+    /** Daño de la torreta por tier de lente (0 base .. 3 legendaria). */
+    public static double turretDamage(int tier) {
+        double[] fallback = { 6, 12, 20, 28 };
+        int i = Math.max(0, Math.min(3, tier));
+        try {
+            List<? extends Number> l = TURRET_DAMAGE.get();
+            return i < l.size() ? l.get(i).doubleValue() : fallback[i];
+        } catch (IllegalStateException e) {
+            return fallback[i];
+        }
+    }
+
+    /** Integridad de la cúpula por tier de lente (0 base .. 3 legendaria). */
+    public static int barrierIntegrity(int tier) {
+        int[] fallback = { 1000, 2500, 6000, 12000 };
+        int i = Math.max(0, Math.min(3, tier));
+        try {
+            List<? extends Number> l = BARRIER_INTEGRITY.get();
+            return i < l.size() ? l.get(i).intValue() : fallback[i];
+        } catch (IllegalStateException e) {
+            return fallback[i];
+        }
     }
 
     public static int capsuleRemoteRange() {
@@ -2055,7 +2115,6 @@ public class ServerConfig {
     public static int evadeChargeTicks()            { return EVADE_CHARGE_TICKS; }
     public static double grabRange()                { return GRAB_RANGE; }
     public static int grabHoldTicks()               { return GRAB_HOLD; }
-    public static double grabThrowSpeed()           { return GRAB_THROW; }
     public static int grabLandingStunTicks()        { return GRAB_STUN; }
     public static int grabMobHoldTicks()            { return GRAB_MOB_HOLD; }
     public static int grabChecksToEscape()          { return GRAB_CHECKS; }

@@ -47,6 +47,8 @@ public record ScouterAreaScanPacket(byte mode) implements CustomPacketPayload {
     /** Valores de mode (byte propio del protocolo, NO el ordinal del enum cliente). */
     public static final byte MODE_STRONGEST = 1;
     public static final byte MODE_RADAR = 2;
+    /** Radar de aliados (0.7.2): responde ScouterAllyDataPacket, no ScouterAreaDataPacket. */
+    public static final byte MODE_ALLIES = 3;
     private static final int RADAR_RADIUS = 256;
 
     public static final Type<ScouterAreaScanPacket> TYPE =
@@ -73,6 +75,7 @@ public record ScouterAreaScanPacket(byte mode) implements CustomPacketPayload {
             switch (pkt.mode()) {
                 case MODE_STRONGEST -> handleStrongest(sp, scouter);
                 case MODE_RADAR -> handleRadar(sp, scouter);
+                case MODE_ALLIES -> ScouterAllyRadar.handle(sp, scouter);
                 default -> { /* byte desconocido: ignorar */ }
             }
         });
@@ -107,6 +110,8 @@ public record ScouterAreaScanPacket(byte mode) implements CustomPacketPayload {
         }
 
         if (best != null) {
+            // Rastreo (radar de aliados): el hallado queda marcado aunque cambies de modo o se aleje.
+            if (ScouterStacks.has(scouter, ScouterUpgrade.ALLY_RADAR)) ScouterAllyRadar.track(sp, best);
             reply(sp, MODE_STRONGEST, ScouterAreaDataPacket.STATUS_FOUND,
                     best.position().add(0, best.getBbHeight() * 0.5, 0), bestPl);
         } else {

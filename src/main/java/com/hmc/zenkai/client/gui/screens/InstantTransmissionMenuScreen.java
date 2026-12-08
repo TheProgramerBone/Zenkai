@@ -13,6 +13,9 @@ import com.hmc.zenkai.feature.teleport.GenericDimensionDestinations;
 import com.hmc.zenkai.feature.teleport.GenericDimensionTeleportPacket;
 import com.hmc.zenkai.feature.teleport.GenericSubDestination;
 import com.hmc.zenkai.feature.teleport.PartyTeleportRequestPacket;
+import com.hmc.zenkai.client.teleport.ClientBeacons;
+import com.hmc.zenkai.feature.beacon.BeaconListPacket;
+import com.hmc.zenkai.feature.beacon.BeaconTeleportPacket;
 import com.hmc.zenkai.feature.teleport.TeleportDestination;
 import com.hmc.zenkai.feature.teleport.TeleportRealm;
 import com.hmc.zenkai.feature.teleport.TeleportRequestPacket;
@@ -74,7 +77,7 @@ import java.util.UUID;
  */
 public class InstantTransmissionMenuScreen extends Screen {
 
-    private enum Mode { REALMS, DESTINATIONS, GENERIC_DESTINATIONS, PARTY_MEMBERS }
+    private enum Mode { REALMS, DESTINATIONS, GENERIC_DESTINATIONS, PARTY_MEMBERS, BEACONS }
 
     private static final int IDEAL_W = 210;
     private static final int IDEAL_H = 180;
@@ -232,6 +235,8 @@ public class InstantTransmissionMenuScreen extends Screen {
 
     private Mode mode = Mode.REALMS;
     private List<TeleportDestination> destRows = List.of();
+    /** Planeta curado abierto en Mode.DESTINATIONS (para saber si toca la entrada de balizas, solo en el Overworld). */
+    private TeleportRealm selectedRealm;
 
     /** Análogo a selectedRealm/destRows, pero para el submenú de una dimensión GENÉRICA con 2+
      *  sub-destinos (ver GenericDimensionDestinations) — Mode.GENERIC_DESTINATIONS. */
@@ -288,9 +293,10 @@ public class InstantTransmissionMenuScreen extends Screen {
     private int rowCount() {
         return switch (mode) {
             case REALMS -> realmRows().size();
-            case DESTINATIONS -> destRows.size();
+            case DESTINATIONS -> destRows.size() + beaconOffset();
             case GENERIC_DESTINATIONS -> genericDestRows.size();
             case PARTY_MEMBERS -> partyMemberRows(ClientPartyState.current()).size();
+            case BEACONS -> ClientBeacons.rows().size();
         };
     }
 
@@ -376,6 +382,7 @@ public class InstantTransmissionMenuScreen extends Screen {
             case DESTINATIONS -> renderDestinations(g, mouseX, mouseY);
             case GENERIC_DESTINATIONS -> renderGenericDestinations(g, mouseX, mouseY);
             case PARTY_MEMBERS -> renderPartyMembers(g, mouseX, mouseY);
+            case BEACONS -> renderBeacons(g, mouseX, mouseY);
         }
     }
 
@@ -501,18 +508,25 @@ public class InstantTransmissionMenuScreen extends Screen {
     private void renderDestinations(GuiGraphics g, int mouseX, int mouseY) {
         renderBackRow(g, mouseX, mouseY);
 
-        if (destRows.isEmpty()) {
+        if (destRows.isEmpty() && beaconOffset() == 0) {
             PanelText.onDark(g, this.font, Component.translatable("screen.zenkai.master.nothing"),
                     contentLeft(), rowsTop(), ZenkaiPalette.TEXT_OFF);
             return;
         }
 
         Component hoveredTooltip = null;
+        int off = beaconOffset();
+        int total = destRows.size() + off;
         g.enableScissor(left, rowsTop(), left + BG_W, rowsTop() + visibleRows() * ROW_H);
-        for (int i = 0; i < destRows.size(); i++) {
+        for (int i = 0; i < total; i++) {
             if (!onScreen(i)) continue;
             int y = rowTop(i);
-            TeleportDestination dest = destRows.get(i);
+            if (i < off) {
+                paintBeaconEntry(g, y, mouseX, mouseY);
+                if (total > 1) g.fill(contentLeft() - 2, y + ROW_H - 1, contentRight(), y + ROW_H, ZenkaiPalette.SEPARATOR_DARK);
+                continue;
+            }
+            TeleportDestination dest = destRows.get(i - off);
             LockState lock = lockStateOf(dest);
             boolean hovered = rowHovered(y, mouseX, mouseY);
 
@@ -535,7 +549,7 @@ public class InstantTransmissionMenuScreen extends Screen {
                         ? Component.translatable(lock.tooltipKey(), SkillEffects.crossDimensionMinLevel())
                         : Component.translatable(lock.tooltipKey());
             }
-            if (i < destRows.size() - 1) {
+            if (i < total - 1) {
                 g.fill(contentLeft() - 2, y + ROW_H - 1, contentRight(), y + ROW_H, ZenkaiPalette.SEPARATOR_DARK);
             }
         }
@@ -545,6 +559,106 @@ public class InstantTransmissionMenuScreen extends Screen {
         if (hoveredTooltip != null) {
             g.renderTooltip(this.font, this.font.split(hoveredTooltip, TOOLTIP_W), mouseX, mouseY);
         }
+    }
+
+    // ── Balizas de Transmisión (0.7.2): entrada «Balizas (N)» arriba del Overworld y su lista ──
+
+    /** 1 si la lista de destinos abierta es la del Overworld y el jugador ve alguna baliza; si no, 0. */
+    private int beaconOffset() {
+        return mode == Mode.DESTINATIONS && selectedRealm == TeleportRealm.OVERWORLD && !ClientBeacons.rows().isEmpty() ? 1 : 0;
+    }
+
+    private static final net.minecraft.world.item.ItemStack BEACON_ICON_STACK = new net.minecraft.world.item.ItemStack(
+            com.hmc.zenkai.registry.ModBlocks.TRANSMISSION_BEACON.get());
+
+    /** Icono de la baliza: el ítem del bloque (16 px) centrado en la celda de 20 de los iconos del menú. */
+    private void beaconIcon(GuiGraphics g, int x, int y, boolean dim) {
+        if (dim) g.setColor(0.55F, 0.55F, 0.55F, 1.0F);
+        g.renderItem(BEACON_ICON_STACK, x + (ICON_DRAW - 16) / 2, y + (ICON_DRAW - 16) / 2);
+        if (dim) g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private void paintBeaconEntry(GuiGraphics g, int y, int mouseX, int mouseY) {
+        boolean hovered = rowHovered(y, mouseX, mouseY);
+        if (hovered) g.fill(contentLeft() - 2, y, contentRight(), y + ROW_H - 1, ZenkaiPalette.HOVER_VEIL);
+        beaconIcon(g, contentLeft(), y + (ROW_H - ICON_DRAW) / 2, false);
+        Component text = Component.translatable("screen.zenkai.instant_transmission.beacons",
+                com.hmc.zenkai.util.ZenkaiNumbers.screen((long) ClientBeacons.rows().size()));
+        PanelText.onDark(g, this.font, text, contentLeft() + ICON_DRAW + ROW_ICON_GAP, y + (ROW_H - 9) / 2,
+                hovered ? ZenkaiPalette.TEXT_HOVER : ZenkaiPalette.OK);
+    }
+
+    /** Por qué no se puede saltar a esta baliza ahora (clave de lang), o null si se puede. */
+    private String beaconLock(BeaconListPacket.Row row) {
+        if (row.tier() < 0) return "screen.zenkai.instant_transmission.beacon.no_lens";
+        if (!crossDimensionOk(net.minecraft.world.level.Level.OVERWORLD.location())) {
+            return "screen.zenkai.instant_transmission.locked.level";
+        }
+        return null;
+    }
+
+    private void renderBeacons(GuiGraphics g, int mouseX, int mouseY) {
+        renderBackRow(g, mouseX, mouseY);
+        List<BeaconListPacket.Row> rows = ClientBeacons.rows();
+        Component hoveredTooltip = null;
+        g.enableScissor(left, rowsTop(), left + BG_W, rowsTop() + visibleRows() * ROW_H);
+        for (int i = 0; i < rows.size(); i++) {
+            if (!onScreen(i)) continue;
+            int y = rowTop(i);
+            BeaconListPacket.Row row = rows.get(i);
+            String lock = beaconLock(row);
+            boolean hovered = rowHovered(y, mouseX, mouseY);
+            if (hovered && lock == null) g.fill(contentLeft() - 2, y, contentRight(), y + ROW_H - 1, ZenkaiPalette.HOVER_VEIL);
+            beaconIcon(g, contentLeft(), y + (ROW_H - ICON_DRAW) / 2, lock != null);
+
+            int textX = contentLeft() + ICON_DRAW + ROW_ICON_GAP;
+            int textY = y + (ROW_H - 9) / 2;
+            int color = lock == null ? (hovered ? ZenkaiPalette.TEXT_HOVER : ZenkaiPalette.OK) : ZenkaiPalette.DENIED;
+            // Coste a la derecha; el nombre (y el dueño si no es tuya) se recorta para no pisarlo, con el entero en tooltip.
+            Component cost = row.tier() < 0 ? Component.literal("—") : Component.literal(com.hmc.zenkai.util.ZenkaiNumbers.screen(
+                    Math.round(com.hmc.zenkai.feature.beacon.TransmissionBeacons.costFactor(row.tier()) * 100)) + " %");
+            int costW = this.font.width(cost);
+            PanelText.rightOnDark(g, this.font, cost, contentRight() - 4, textY, color);
+            Component name = row.name().isEmpty() ? Component.translatable("screen.zenkai.instant_transmission.beacon.unnamed")
+                    : Component.literal(row.name());
+            if (!row.mine()) name = name.copy().append(Component.literal(" · " + row.owner()));
+            int room = contentRight() - 4 - costW - 6 - textX;
+            PanelText.onDark(g, this.font, PanelText.fit(this.font, name, room), textX, textY, color);
+
+            if (hovered) {
+                Component pos = Component.translatable("screen.zenkai.instant_transmission.beacon.pos",
+                        com.hmc.zenkai.util.ZenkaiNumbers.screen((long) row.pos().getX()),
+                        com.hmc.zenkai.util.ZenkaiNumbers.screen((long) row.pos().getY()),
+                        com.hmc.zenkai.util.ZenkaiNumbers.screen((long) row.pos().getZ()));
+                Component head = PanelText.overflows(this.font, name, room) ? name.copy().append("\n").append(pos) : pos;
+                hoveredTooltip = lock == null ? head
+                        : head.copy().append("\n").append(lock.endsWith("locked.level")
+                                ? Component.translatable(lock, SkillEffects.crossDimensionMinLevel()) : Component.translatable(lock));
+            }
+            if (i < rows.size() - 1) {
+                g.fill(contentLeft() - 2, y + ROW_H - 1, contentRight(), y + ROW_H, ZenkaiPalette.SEPARATOR_DARK);
+            }
+        }
+        g.disableScissor();
+        drawScrollbar(g, mouseX, mouseY);
+        if (hoveredTooltip != null) {
+            g.renderTooltip(this.font, this.font.split(hoveredTooltip, TOOLTIP_W), mouseX, mouseY);
+        }
+    }
+
+    private boolean clickBeacons(double mouseX, double mouseY) {
+        List<BeaconListPacket.Row> rows = ClientBeacons.rows();
+        for (int i = 0; i < rows.size(); i++) {
+            if (!onScreen(i)) continue;
+            int y = rowTop(i);
+            if (mouseX < contentLeft() - 2 || mouseX > contentRight()) continue;
+            if (mouseY < y || mouseY >= y + ROW_H - 1) continue;
+            if (beaconLock(rows.get(i)) != null) return true;   // bloqueada: absorbe el clic
+            PacketDistributor.sendToServer(new BeaconTeleportPacket(rows.get(i).id()));
+            onClose();
+            return true;
+        }
+        return false;
     }
 
     // ── Nivel 2 (variante genérica): sub-destinos de una dimensión GENÉRICA con 2+ entradas ──
@@ -769,7 +883,8 @@ public class InstantTransmissionMenuScreen extends Screen {
         if (scrollBar.mouseClicked(mouseX, mouseY, button)) return true;
         if (button == 0) {
             if (mode != Mode.REALMS && backHovered((int) mouseX, (int) mouseY)) {
-                mode = Mode.REALMS;
+                // Desde las balizas se vuelve a la lista del Overworld, que es de donde se entró.
+                mode = mode == Mode.BEACONS ? Mode.DESTINATIONS : Mode.REALMS;
                 scrollBar.setValue(0);
                 return true;
             }
@@ -778,6 +893,7 @@ public class InstantTransmissionMenuScreen extends Screen {
                 case DESTINATIONS -> clickDestinations(mouseX, mouseY);
                 case GENERIC_DESTINATIONS -> clickGenericDestinations(mouseX, mouseY);
                 case PARTY_MEMBERS -> clickPartyMembers(mouseX, mouseY);
+                case BEACONS -> clickBeacons(mouseX, mouseY);
             };
             if (handled) return true;
         }
@@ -816,6 +932,7 @@ public class InstantTransmissionMenuScreen extends Screen {
                     List<TeleportDestination> dests = realm.destinations();
                     if (dests.isEmpty()) return true; // por si acaso; hoy ningún curado llega vacío
                     destRows = dests;
+                    selectedRealm = realm;
                     mode = Mode.DESTINATIONS;
                     scrollBar.setValue(0);
                 }
@@ -844,13 +961,19 @@ public class InstantTransmissionMenuScreen extends Screen {
     }
 
     private boolean clickDestinations(double mouseX, double mouseY) {
-        for (int i = 0; i < destRows.size(); i++) {
+        int off = beaconOffset();
+        for (int i = 0; i < destRows.size() + off; i++) {
             if (!onScreen(i)) continue;
             int y = rowTop(i);
             if (mouseX < contentLeft() - 2 || mouseX > contentRight()) continue;
             if (mouseY < y || mouseY >= y + ROW_H - 1) continue;
 
-            TeleportDestination dest = destRows.get(i);
+            if (i < off) {
+                mode = Mode.BEACONS;
+                scrollBar.setValue(0);
+                return true;
+            }
+            TeleportDestination dest = destRows.get(i - off);
             if (lockStateOf(dest) != LockState.AVAILABLE) return true; // bloqueado: absorbe el clic
 
             PacketDistributor.sendToServer(new TeleportRequestPacket(dest.id()));

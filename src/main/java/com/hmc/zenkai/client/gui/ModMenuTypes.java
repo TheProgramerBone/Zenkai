@@ -56,6 +56,24 @@ public class ModMenuTypes {
             MENUS.register("imbuing_station",
                     () -> IMenuTypeExtension.create(com.hmc.zenkai.client.gui.menu.ImbuingStationMenu::new));
 
+    /** Generador de barrera (0.7.2). */
+    public static final DeferredHolder<MenuType<?>, MenuType<com.hmc.zenkai.client.gui.menu.BarrierGeneratorMenu>> BARRIER_GENERATOR =
+            MENUS.register("barrier_generator", () -> IMenuTypeExtension.create(com.hmc.zenkai.client.gui.menu.BarrierGeneratorMenu::new));
+
+    /** Torreta de ki (0.7.2). */
+    public static final DeferredHolder<MenuType<?>, MenuType<com.hmc.zenkai.client.gui.menu.KiTurretMenu>> KI_TURRET =
+            MENUS.register("ki_turret", () -> IMenuTypeExtension.create(com.hmc.zenkai.client.gui.menu.KiTurretMenu::new));
+
+    /** Baliza de Transmisión Instantánea (0.7.2). */
+    public static final DeferredHolder<MenuType<?>, MenuType<com.hmc.zenkai.client.gui.menu.TransmissionBeaconMenu>> TRANSMISSION_BEACON =
+            MENUS.register("transmission_beacon",
+                    () -> IMenuTypeExtension.create(com.hmc.zenkai.client.gui.menu.TransmissionBeaconMenu::new));
+
+    /** Tanque de recuperación (0.7.2). */
+    public static final DeferredHolder<MenuType<?>, MenuType<com.hmc.zenkai.client.gui.menu.RecoveryTankMenu>> RECOVERY_TANK =
+            MENUS.register("recovery_tank",
+                    () -> IMenuTypeExtension.create(com.hmc.zenkai.client.gui.menu.RecoveryTankMenu::new));
+
     /** Infusora de Ki (0.7.0, Fase 5c). */
     public static final DeferredHolder<MenuType<?>, MenuType<com.hmc.zenkai.client.gui.menu.KiInfuserMenu>> KI_INFUSER =
             MENUS.register("ki_infuser",

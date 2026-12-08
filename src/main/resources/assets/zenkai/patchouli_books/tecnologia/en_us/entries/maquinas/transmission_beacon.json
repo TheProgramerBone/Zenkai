@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.transmission_beacon",
+  "icon": "zenkai:transmission_beacon",
+  "category": "zenkai:maquinas",
+  "sortnum": 17,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:transmission_beacon",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.transmission_beacon"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:transmission_beacon",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.transmission_beacon"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:transmission_beacon": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

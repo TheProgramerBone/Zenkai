@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.barrier_generator",
+  "icon": "zenkai:barrier_generator",
+  "category": "zenkai:maquinas",
+  "sortnum": 16,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:barrier_generator",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.barrier_generator"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:barrier_generator",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.barrier_generator"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:barrier_generator": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

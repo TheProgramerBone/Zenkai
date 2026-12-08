@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Núcleo reutilizable de cámara cinemática (P4.3 de {@code .claude/pendiente/plan-auditorias-mods.md}, 2026-11-29). Lo usan
+ * Núcleo reutilizable de cámara cinemática (P4.3 de {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}, 2026-11-29). Lo usan
  * las técnicas firma ({@code SignatureCameraFx}) y lo usarán las futuras escenas de anime de los despertares de Rage.
  *
  * <p>Modelo:

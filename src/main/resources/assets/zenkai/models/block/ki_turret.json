@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "zenkai:block/armor_fabricator_side",
+    "side": "zenkai:block/armor_fabricator_side",
+    "top": "zenkai:block/armor_fabricator_top",
+    "core": "zenkai:block/namek_crystal_block"
+  },
+  "elements": [
+    { "from": [1, 0, 1], "to": [15, 8, 15],
+      "faces": {
+        "north": { "uv": [1, 8, 15, 16], "texture": "#side" }, "south": { "uv": [1, 8, 15, 16], "texture": "#side" },
+        "east": { "uv": [1, 8, 15, 16], "texture": "#side" }, "west": { "uv": [1, 8, 15, 16], "texture": "#side" },
+        "up": { "uv": [1, 1, 15, 15], "texture": "#top" }, "down": { "uv": [1, 1, 15, 15], "texture": "#top", "cullface": "down" } } },
+    { "from": [4, 8, 4], "to": [12, 14, 12],
+      "faces": {
+        "north": { "uv": [4, 2, 12, 8], "texture": "#side" }, "south": { "uv": [4, 2, 12, 8], "texture": "#side" },
+        "east": { "uv": [4, 2, 12, 8], "texture": "#side" }, "west": { "uv": [4, 2, 12, 8], "texture": "#side" },
+        "up": { "uv": [4, 4, 12, 12], "texture": "#top" } } },
+    { "from": [7, 10, 0], "to": [9, 12, 4],
+      "faces": {
+        "north": { "uv": [7, 4, 9, 6], "texture": "#core" }, "east": { "uv": [0, 4, 4, 6], "texture": "#side" },
+        "west": { "uv": [0, 4, 4, 6], "texture": "#side" }, "up": { "uv": [7, 0, 9, 4], "texture": "#side" },
+        "down": { "uv": [7, 0, 9, 4], "texture": "#side" } } },
+    { "from": [5, 9, 11.5], "to": [11, 13, 12.5], "shade": false,
+      "faces": { "south": { "uv": [5, 3, 11, 7], "texture": "#core" } } }
+  ]
+}

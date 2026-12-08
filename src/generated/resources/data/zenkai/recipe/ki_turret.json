@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "c:circuits/advanced"
+    },
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "K": {
+      "item": "zenkai:katchin_ingot"
+    }
+  },
+  "pattern": [
+    " D ",
+    "KCK",
+    "KKK"
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:ki_turret"
+  }
+}

@@ -293,7 +293,8 @@ public final class EntityStatsManager {
         int cooldown = a.has("cooldown") ? a.get("cooldown").getAsInt() : (tier != null ? -1 : 60);
         double range = a.has("range") ? a.get("range").getAsDouble() : 3.0;
         double dmgMult = a.has("damage_mult") ? a.get("damage_mult").getAsDouble() : (tier != null ? Double.NaN : 1.0);
-        return new EntityPhysicalAttack(type, cooldown, range, dmgMult, tier, role);
+        boolean launch = a.has("launch") && a.get("launch").getAsBoolean();
+        return new EntityPhysicalAttack(type, cooldown, range, dmgMult, tier, role, launch);
     }
 
     private static NpcTier parseTier(JsonObject a, ResourceLocation entity) {

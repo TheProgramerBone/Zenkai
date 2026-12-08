@@ -240,6 +240,18 @@ public class Zenkai {
                         ? chamber.energyHandler() : null,
                 ModBlocks.KI_CONTAINMENT_CHAMBER.get());
 
+        // Tanque de recuperación (0.7.2): FE y agua por las seis caras de las DOS mitades (como la cámara de contención).
+        event.registerBlock(Capabilities.FluidHandler.BLOCK,
+                (level, pos, state, be, side) -> level.getBlockEntity(
+                        com.hmc.zenkai.content.block.TwoTallMachineBlock.lowerPos(state, pos))
+                        instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity tank ? tank.fluidHandler() : null,
+                ModBlocks.RECOVERY_TANK.get());
+        event.registerBlock(Capabilities.EnergyStorage.BLOCK,
+                (level, pos, state, be, side) -> level.getBlockEntity(
+                        com.hmc.zenkai.content.block.TwoTallMachineBlock.lowerPos(state, pos))
+                        instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity tank ? tank.energyHandler() : null,
+                ModBlocks.RECOVERY_TANK.get());
+
         // Cámara de gravedad: la consola acepta FE por cualquier cara (un cable bajo el suelo); los
         // puertos de la pared dan el búfer de la consola enlazada, solo por las caras abiertas.
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
@@ -252,6 +264,14 @@ public class Zenkai {
                 ModBlockEntities.ARMOR_FABRICATOR.get(), (be, side) -> be.energyHandler());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
                 ModBlockEntities.ARMOR_FABRICATOR.get(), (be, side) -> be.fluidHandler());
+        // Generador de barrera (0.7.2): solo FE.
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
+                ModBlockEntities.BARRIER_GENERATOR.get(), (be, side) -> be.energyHandler());
+        // Torreta de ki (0.7.2): FE y fluido de Ki por cualquier cara (la lente se pone a mano).
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
+                ModBlockEntities.KI_TURRET.get(), (be, side) -> be.energyHandler());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
+                ModBlockEntities.KI_TURRET.get(), (be, side) -> be.fluidHandler());
         // Triturador (Fase 5d): FE, fluido de Ki (turbo) e ítems (entra por la entrada, sale por las salidas).
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
                 ModBlockEntities.CRUSHER.get(), (be, side) -> be.energyHandler());
@@ -291,6 +311,10 @@ public class Zenkai {
             event.register(ModMenuTypes.ARMOR_FABRICATOR.get(), com.hmc.zenkai.client.gui.screens.ArmorFabricatorScreen::new);
             event.register(ModMenuTypes.IMBUING_STATION.get(), com.hmc.zenkai.client.gui.screens.ImbuingStationScreen::new);
             event.register(ModMenuTypes.CRUSHER.get(), com.hmc.zenkai.client.gui.screens.CrusherScreen::new);
+            event.register(ModMenuTypes.RECOVERY_TANK.get(), com.hmc.zenkai.client.gui.screens.RecoveryTankScreen::new);
+            event.register(ModMenuTypes.TRANSMISSION_BEACON.get(), com.hmc.zenkai.client.gui.screens.TransmissionBeaconScreen::new);
+            event.register(ModMenuTypes.KI_TURRET.get(), com.hmc.zenkai.client.gui.screens.KiTurretScreen::new);
+            event.register(ModMenuTypes.BARRIER_GENERATOR.get(), com.hmc.zenkai.client.gui.screens.BarrierGeneratorScreen::new);
             event.register(ModMenuTypes.KI_INFUSER.get(), com.hmc.zenkai.client.gui.screens.KiInfuserScreen::new);
         }
 
@@ -354,6 +378,10 @@ public class Zenkai {
                         ResourceLocation.fromNamespaceAndPath(MOD_ID, "full"),
                         (stack, lvl, ent, seed) -> com.hmc.zenkai.content.item.CapsuleItem.isFull(stack) ? 1.0F : 0.0F);
             }
+
+            ItemProperties.register(ModItems.CAPSULE_CHEST.get(),
+                    ResourceLocation.fromNamespaceAndPath(MOD_ID, "full"),
+                    (stack, lvl, ent, seed) -> com.hmc.zenkai.feature.capsule.CapsuleChest.isFull(stack) ? 1.0F : 0.0F);
 
             // Block entities
             BlockEntityRenderers.register(

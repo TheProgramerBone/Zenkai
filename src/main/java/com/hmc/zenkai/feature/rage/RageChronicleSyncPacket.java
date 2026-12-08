@@ -18,7 +18,18 @@ import java.util.List;
  * tira la conexión entera. {@code related} es el único que puede venir de fuera (el nombre de una mascota puede ser largo y
  * libre), por eso su tope es el más estricto; el resto son ids y nombres de enumerados que el propio mod genera.
  */
-public record RageChronicleSyncPacket(List<RageChronicle.Entry> entries) implements CustomPacketPayload {
+public record RageChronicleSyncPacket(List<RageChronicle.Entry> entries, long allyUntil, long minorUntil)
+        implements CustomPacketPayload {
+
+    /** El paquete del jugador: su crónica y el tick del mundo en que acaba cada enfriamiento (0 = libre). */
+    public static RageChronicleSyncPacket of(net.minecraft.server.level.ServerPlayer sp) {
+        var flags = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp).flags();
+        return new RageChronicleSyncPacket(RageChronicle.get(sp).entries(),
+                until(flags.getRageAllyEventTick(), com.hmc.zenkai.config.ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.get()),
+                until(flags.getRageMinorEventTick(), com.hmc.zenkai.config.ServerConfig.RAGE_MINOR_EVENT_COOLDOWN.get()));
+    }
+
+    private static long until(long last, int cooldown) { return last < 0 ? 0L : last + cooldown; }
 
     public static final Type<RageChronicleSyncPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "rage_chronicle_sync"));
@@ -49,6 +60,8 @@ public record RageChronicleSyncPacket(List<RageChronicle.Entry> entries) impleme
             buf.writeBoolean(e.interrupted());
             buf.writeBoolean(e.ignoredByCooldown());
         }
+        buf.writeLong(pkt.allyUntil());
+        buf.writeLong(pkt.minorUntil());
     }
 
     private static RageChronicleSyncPacket decode(FriendlyByteBuf buf) {
@@ -59,13 +72,13 @@ public record RageChronicleSyncPacket(List<RageChronicle.Entry> entries) impleme
                     buf.readUtf(MAX_ENUM), buf.readUtf(MAX_ENUM), buf.readUtf(MAX_RELATED), buf.readLong(),
                     buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean()));
         }
-        return new RageChronicleSyncPacket(out);
+        return new RageChronicleSyncPacket(out, buf.readLong(), buf.readLong());
     }
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
     public static void handle(RageChronicleSyncPacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> RageChronicleClientState.onSync(pkt.entries()));
+        ctx.enqueueWork(() -> RageChronicleClientState.onSync(pkt.entries(), pkt.allyUntil(), pkt.minorUntil()));
     }
 }

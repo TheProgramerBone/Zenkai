@@ -17,7 +17,7 @@ import org.lwjgl.opengl.GL30;
 
 /**
  * Repositorio ÚNICO de lo común a los targets de los efectos de pantalla (P4.12 de
- * {@code .claude/pendiente/plan-auditorias-mods.md}, 2026-11-27). Hasta aquí cada efecto ({@code KiVfxBloomPipeline},
+ * {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}, 2026-11-27). Hasta aquí cada efecto ({@code KiVfxBloomPipeline},
  * {@code SilhouetteFlameRenderer}, {@code SonicChromaticFx}) repetía su creación de targets, su cambio de formato, su vuelta
  * al framebuffer y su quad, cada uno con sus trampas documentadas a mano. Las trampas, resueltas UNA vez aquí:
  * <ul>

@@ -11,7 +11,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * S2C: una entidad queda aturdida durante {@code ticks} (0 = deja de estarlo). Lo difunde
  * StunState.apply (immunityTicks = la inmunidad que empieza al acabar, para el icono) a quienes la ven y, si es un jugador, a él mismo (para anular su input).
- * visible = false: el input se anula igual, pero sin estrellas ni icono (la inmovilidad de la escena de transformación, AwakeningProtection).
+ * visible = false: el input se anula igual, pero sin estrellas ni icono (la inmovilidad de la escena de transformación, LongTransformProtection).
  */
 public record StunSyncPacket(int entityId, int ticks, int immunityTicks, boolean visible) implements CustomPacketPayload {
 

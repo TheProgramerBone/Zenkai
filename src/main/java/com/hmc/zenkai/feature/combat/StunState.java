@@ -72,7 +72,7 @@ public final class StunState {
         CHAIN.put(id, chain + 1);
 
         GuardBreak.breakGuard(target, applied);
-        if (target instanceof Mob mob) mob.getNavigation().stop();
+        if (target instanceof Mob mob) freeze(mob);
         if (target instanceof ServerPlayer sp) com.hmc.zenkai.feature.action.ActionResolver.interruptByStun(sp);
         broadcast(target, applied, ServerConfig.stunImmunityTicks());
         return applied;
@@ -88,7 +88,7 @@ public final class StunState {
 
     /**
      * Como {@link #hold(LivingEntity, int)}; con {@code visible = false} el cliente bloquea igual el input pero NO dibuja las estrellas
-     * ni el icono de aturdido. Lo usa AwakeningProtection: la escena de la primera transformación inmoviliza con este mismo mecanismo
+     * ni el icono de aturdido. Lo usa LongTransformProtection: la escena de la primera transformación inmoviliza con este mismo mecanismo
      * y las estrellas de stun salían sobre la cabeza en mitad de la escena (God y Blue, reportado por el usuario el 2026-11-13).
      */
     public static void hold(LivingEntity target, int ticks, boolean visible) {
@@ -98,9 +98,25 @@ public final class StunState {
         if (visible) HIDDEN.remove(id); else HIDDEN.add(id);
         STUNNED_UNTIL.put(id, target.level().getGameTime() + ticks);
         GuardBreak.breakGuard(target, ticks);
-        if (target instanceof Mob mob) mob.getNavigation().stop();
+        if (target instanceof Mob mob) freeze(mob);
         if (target instanceof ServerPlayer sp) com.hmc.zenkai.feature.action.ActionResolver.interruptByStun(sp);
         broadcast(target, ticks, 0);
+    }
+
+    /** Corta lo que el mob estuviera haciendo. Con la IA congelada (MobStunnedAiMixin) un goal a medias no llegaría a ver
+     *  el aturdimiento y retomaría el golpe al despertar. */
+    private static void freeze(Mob mob) {
+        mob.getNavigation().stop();
+        mob.goalSelector.getAvailableGoals().stream()
+                .filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning)
+                .forEach(net.minecraft.world.entity.ai.goal.WrappedGoal::stop);
+    }
+
+    /** Daño cuerpo a cuerpo o por contacto de un aturdido (slime, golpe ya lanzado): no entra. */
+    @SubscribeEvent
+    public static void onAttackByStunned(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+        var source = e.getSource();
+        if (source.getEntity() instanceof Mob mob && source.getDirectEntity() == mob && isStunned(mob)) e.setCanceled(true);
     }
 
     /** Aturdidos SIN visual (ver hold con visible = false): quien empiece a verlos tampoco debe ver estrellas. */
@@ -167,6 +183,8 @@ public final class StunState {
         if (!(e.getEntity() instanceof Mob mob) || mob.level().isClientSide()) return;
         if (!isStunned(mob)) return;
         mob.getNavigation().stop();
+        // La mecha de un creeper corre fuera de la IA: sin esto estallaba en tus manos.
+        if (mob instanceof net.minecraft.world.entity.monster.Creeper creeper) creeper.setSwellDir(-1);
         Vec3 d = mob.getDeltaMovement();
         mob.setDeltaMovement(0, d.y, 0);
     }

@@ -52,6 +52,15 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.NAMEKIAN_LAPIS_ORE);
         blockWithItem(ModBlocks.NAMEKIAN_DIAMOND_ORE);
         blockWithItem(ModBlocks.ROCKY_BLOCK);
+        // Un modelo por etapa de carga: los brotes de arriba crecen y en la última la textura late (mcmeta).
+        net.neoforged.neoforge.client.model.generators.ModelFile[] nest = new net.neoforged.neoforge.client.model.generators.ModelFile[4];
+        for (int i = 0; i < nest.length; i++) {
+            nest[i] = models().cubeBottomTop("saibaman_nest_" + i,
+                    modLoc("block/saibaman_nest_side"), modLoc("block/rocky_block"), modLoc("block/saibaman_nest_top_" + i));
+        }
+        getVariantBuilder(ModBlocks.SAIBAMAN_NEST.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(nest[state.getValue(com.hmc.zenkai.content.block.SaibamanNestBlock.CHARGE)]).build());
+        simpleBlockItem(ModBlocks.SAIBAMAN_NEST.get(), nest[2]);
         blockWithItem(ModBlocks.HFIL_SCORCHED_STONE);
         blockWithItem(ModBlocks.HFIL_PALE_STONE);
         blockWithItem(ModBlocks.HFIL_BOILING_MUD);

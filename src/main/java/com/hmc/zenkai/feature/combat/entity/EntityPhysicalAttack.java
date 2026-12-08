@@ -12,14 +12,23 @@ import com.hmc.zenkai.feature.technique.PhysicalTechnique;
  *
  * cooldown/range van POR entrada: dos técnicas distintas tienen su propio ritmo y alcance.
  *
+ * {@code launch} (solo {@code heavy_blow}): el golpeado sale como un meteorito y puede romper bloques
+ * ({@link com.hmc.zenkai.feature.combat.HumanMeteor}).
+ *
  * {@code tier} y {@code role}: igual que en {@link EntityKiAttack} (P3.3, 2026-11-29). Crudos -1 / NaN = sale del tier.
  */
 public record EntityPhysicalAttack(PhysicalTechnique type, int cooldownTicks, double range,
                                     double damageMult, @org.jetbrains.annotations.Nullable NpcTier tier,
-                                    @org.jetbrains.annotations.Nullable SkillRole role) {
+                                    @org.jetbrains.annotations.Nullable SkillRole role, boolean launch) {
 
     public EntityPhysicalAttack(PhysicalTechnique type, int cooldownTicks, double range, double damageMult) {
         this(type, cooldownTicks, range, damageMult, null, null);
+    }
+
+    public EntityPhysicalAttack(PhysicalTechnique type, int cooldownTicks, double range, double damageMult,
+                                @org.jetbrains.annotations.Nullable NpcTier tier,
+                                @org.jetbrains.annotations.Nullable SkillRole role) {
+        this(type, cooldownTicks, range, damageMult, tier, role, false);
     }
 
     @Override

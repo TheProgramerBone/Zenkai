@@ -53,7 +53,7 @@ public class ModEntities {
                     .sized(1,2).build("namekian_warrior"));
 
     public static final Supplier<EntityType<SaibamanEntity>> SAIBAMAN =
-            ENTITY_TYPES.register("saibaman",() -> EntityType.Builder.of(SaibamanEntity::new, MobCategory.CREATURE)
+            ENTITY_TYPES.register("saibaman",() -> EntityType.Builder.of(SaibamanEntity::new, MobCategory.MONSTER)
                     .sized(1,2f).build("saibaman"));
 
     public static final Supplier<EntityType<NamekianEntity>> NAMEKIAN =

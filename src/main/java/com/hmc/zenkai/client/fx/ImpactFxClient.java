@@ -12,7 +12,7 @@ public final class ImpactFxClient {
         boolean bf = p.style() == ImpactFxPacket.STYLE_BLACK_FLASH;
         if (p.has(ImpactFxPacket.SHOCK)) PostFx.shockwave(pos, p.radius());
         // Humo y polvo de la detonación (P4.9). El Black Flash va sin él: emborronaría los rayos (misma trampa que el fogonazo).
-        if (p.has(ImpactFxPacket.SHOCK) && !bf) KiSmoke.detonation(pos, p.radius());
+        if (p.has(ImpactFxPacket.SMOKE) && !bf) KiSmoke.detonation(pos, p.radius());
         if (p.has(ImpactFxPacket.FRAME)) PostFx.impactFrame(bf ? PostFx.STYLE_BLACK_FLASH : PostFx.STYLE_NORMAL);
         if (bf) BlackFlashFx.start(pos, new Vec3(p.dirX(), p.dirY(), p.dirZ()));
     }

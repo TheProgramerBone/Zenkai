@@ -1,0 +1,8 @@
+{
+  "levels": [
+    { "energy": 6000,  "materials": [ { "item": "zenkai:namek_lens_base", "count": 1 }, { "item": "zenkai:elite_circuit", "count": 1 } ] },
+    { "energy": 12000, "materials": [ { "item": "zenkai:namek_lens_super", "count": 1 }, { "item": "zenkai:elite_circuit", "count": 2 } ] },
+    { "energy": 24000, "materials": [ { "item": "zenkai:namek_lens_divine", "count": 1 }, { "item": "zenkai:elite_circuit", "count": 3 } ] },
+    { "energy": 48000, "materials": [ { "item": "zenkai:namek_lens_legendary", "count": 1 }, { "item": "zenkai:elite_circuit", "count": 4 } ] }
+  ]
+}

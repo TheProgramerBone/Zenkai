@@ -151,7 +151,7 @@ public final class BlackFlash {
         // referencia de Jujutsu Kaisen; ver client/fx/BlackFlashFx). Ni onda de choque (emborronaba los rayos) ni fotograma de
         // pantalla: el usuario quería el visual del golpe, no que la pantalla cambie de color.
         ImpactFx.send(lvl, new net.minecraft.world.phys.Vec3(x, y, z), 2.0f, ImpactFxPacket.STYLE_BLACK_FLASH,
-                false, false, sp, victim, ImpactFx.dir(sp, victim));
+                false, false, false, sp, victim, ImpactFx.dir(sp, victim));
 
         // PLACEHOLDER sintético propio (tools/gen_black_flash_sfx.py) — sustituye al
         // SoundEvents.LIGHTNING_BOLT_IMPACT vanilla que sonaba aquí antes por no tener paleta

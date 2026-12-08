@@ -95,13 +95,13 @@ public class ModEntityStatsProvider implements DataProvider {
                 .attr("strength", "+20%").mults(1.2, 0.5).canBlock(true)
                 .canParry()   // guardianes curtidos: paran golpes de vez en cuando (sin Kiai en su kit)
                 // Tiers (P3.3): golpe pesado MEDIUM (180 ticks, ×1,25), embestida WEAK (80). Antes 120 (×1,3) y 100.
-                .physTier("heavy_blow", "medium", 3)
+                .physTier("heavy_blow", "medium", 3).launch()
                 .physTier("dash_punch", "weak", 5));
         put(out, "blue_ogre", Def.of("zenkai:blue_ogre", 4500, "tank", 30)
                 .attr("strength", "+20%").mults(1.2, 0.5).canBlock(true)
                 .canParry()   // guardianes curtidos: paran golpes de vez en cuando (sin Kiai en su kit)
                 // Tiers (P3.3): golpe pesado MEDIUM (180 ticks, ×1,25), embestida WEAK (80). Antes 120 (×1,3) y 100.
-                .physTier("heavy_blow", "medium", 3)
+                .physTier("heavy_blow", "medium", 3).launch()
                 .physTier("dash_punch", "weak", 5));
 
         // Ángeles del capullo de Freezer: pacíficos (sin targetSelector), vuelan y no pegan.
@@ -465,6 +465,12 @@ public class ModEntityStatsProvider implements DataProvider {
 
         /** Espejo de ki(...) para técnicas físicas — sin size/rgb, no hay proyectil.
          *  damageMult null = no se escribe el campo (el cargador ya tiene su defecto). */
+        /** El último ataque físico añadido lanza como un meteorito (ver EntityPhysicalAttack#launch). */
+        Def launch() {
+            if (physicalAttacks != null) physicalAttacks.get(physicalAttacks.size() - 1).getAsJsonObject().addProperty("launch", true);
+            return this;
+        }
+
         Def phys(String type, int cooldown, int range, Double damageMult) {
             if (moveset == null) return this;
             if (physicalAttacks == null) {

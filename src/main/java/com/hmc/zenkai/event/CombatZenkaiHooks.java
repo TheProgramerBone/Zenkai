@@ -108,7 +108,7 @@ public class CombatZenkaiHooks {
         }
         if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         // Escena de la primera transformación (Rage Forms): invulnerable. Se cancela aquí y no a 0 en Pre para que no haya animación de daño.
-        if (com.hmc.zenkai.feature.rage.AwakeningProtection.isProtected(sp)) { e.setCanceled(true); return; }
+        if (com.hmc.zenkai.feature.longtransform.LongTransformProtection.isProtected(sp)) { e.setCanceled(true); return; }
         // Disparo de un dron de entrenamiento (Fase 4): fuera de la tubería de combate. Quita un % fijo del
         // body máximo y NUNCA mata (se para en 1, como la gravedad de la cámara): es entrenamiento.
         if (e.getSource().getEntity() instanceof com.hmc.zenkai.content.entity.misc.TrainingDroneEntity drone) {
@@ -140,7 +140,7 @@ public class CombatZenkaiHooks {
         if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
 
         // Escena de la primera transformación: por si el golpe llegó hasta aquí sin pasar por onIncomingDamage (daño aplicado directo).
-        if (com.hmc.zenkai.feature.rage.AwakeningProtection.isProtected(e.getEntity())) { e.setNewDamage(0.0F); return; }
+        if (com.hmc.zenkai.feature.longtransform.LongTransformProtection.isProtected(e.getEntity())) { e.setNewDamage(0.0F); return; }
 
         // FUEGO AMIGO DE PARTY: antes que cualquier otra cosa, incluidos los i-frames de
         // abajo — un golpe bloqueado aquí no debe consumir el dash de nadie ni contar como

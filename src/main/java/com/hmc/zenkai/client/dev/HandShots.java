@@ -263,7 +263,7 @@ public final class HandShots {
                     // así que el cuerpo queda en diagonal; basta para leer la profundidad de la pose).
                     float body = view.equals("side") ? 75F : 0F;
                     mc.player.yBodyRot = body; mc.player.yBodyRotO = body; mc.player.yHeadRot = 0F; mc.player.yHeadRotO = 0F;
-                    com.hmc.zenkai.event.ZenkaiPalAnimations.playRageScene(mc.player, pose);
+                    com.hmc.zenkai.event.ZenkaiPalAnimations.playLongScene(mc.player, pose);
                     wait = SCENE_TICKS[0] - 1;
                 });
                 for (int i = 0; i < SCENE_TICKS.length; i++) {
@@ -274,14 +274,14 @@ public final class HandShots {
                         wait = k + 1 < SCENE_TICKS.length ? SCENE_TICKS[k + 1] - SCENE_TICKS[k] - 1 : 0;
                     });
                 }
-                PLAN.add(() -> { com.hmc.zenkai.event.ZenkaiPalAnimations.stopRageScene(mc.player); wait = 30; });
+                PLAN.add(() -> { com.hmc.zenkai.event.ZenkaiPalAnimations.stopLongScene(mc.player); wait = 30; });
             }
         }
         PLAN.add(() -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; });
     }
 
     /**
-     * Modo "scenereal" (2026-11-13): arranca la ESCENA de verdad (AwakeningScene.start, como al recibir el aviso) para cada forma de
+     * Modo "scenereal" (2026-11-13): arranca la ESCENA de verdad (LongTransformScene.start, como al recibir el aviso) para cada forma de
      * la 3.ª línea (ids separados por comas): la pose la elige pick() por los datos de la forma y la cara lee la forma de la escena
      * (transform_face). Primer plano de frente para ver ojos y boca. No cambia la forma ni el aura.
      */
@@ -307,9 +307,9 @@ public final class HandShots {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
                 mc.player.setYRot(0F); mc.player.yRotO = 0F; mc.player.setXRot(5F); mc.player.xRotO = 5F;
                 mc.player.yBodyRot = 0F; mc.player.yBodyRotO = 0F; mc.player.yHeadRot = 0F; mc.player.yHeadRotO = 0F;
-                var info = new com.hmc.zenkai.feature.rage.LongTransformState.Pending(
+                var info = new com.hmc.zenkai.feature.longtransform.LongTransformState.Pending(
                         mc.level.getGameTime() + 120, ResourceLocation.parse(form), "");
-                com.hmc.zenkai.client.rage.AwakeningScene.start(mc.player, true, info, new float[]{0.8f, 0.85f, 1f},
+                com.hmc.zenkai.client.longtransform.LongTransformScene.start(mc.player, true, info, new float[]{0.8f, 0.85f, 1f},
                         com.hmc.zenkai.client.aura.compose.LongTransformMode.REDUCED);
                 wait = SCENE_TICKS[0] - 1;
             });
@@ -320,7 +320,7 @@ public final class HandShots {
                     wait = k + 1 < SCENE_TICKS.length ? SCENE_TICKS[k + 1] - SCENE_TICKS[k] - 1 : 0;
                 });
             }
-            PLAN.add(() -> { com.hmc.zenkai.client.rage.AwakeningScene.cancel(mc.player); wait = 50; });
+            PLAN.add(() -> { com.hmc.zenkai.client.longtransform.LongTransformScene.cancel(mc.player); wait = 50; });
         }
         PLAN.add(() -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; });
     }

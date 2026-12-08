@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-06T11:54:35.3806017	Item Models: zenkai
+// 1.21.1	2026-12-07T22:41:53.5640656	Item Models: zenkai
 77eb047ab78af2a8197da88c4f68b7af9a3c4ba6 assets/zenkai/models/item/advanced_circuit.json
 ee6db3233b9bed1a5f064eed54c02de7959a2dd5 assets/zenkai/models/item/ajisa_button.json
 f88a5033436e79ec96a2dbd591295ac243e764a8 assets/zenkai/models/item/ajisa_door.json
@@ -232,6 +232,11 @@ cbcee1aa6bf34d91e0f1aa20f1a48c8d7bd8ff97 assets/zenkai/models/item/namekian_race
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namekian_spawn_egg.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namekian_warrior_spawn_egg.json
 5a63dbd9692fed9a90b4c6604d7ffcfebe3555cc assets/zenkai/models/item/namek_crystal.json
+bf46e657be6aaeac760f3e754d7779344a95b700 assets/zenkai/models/item/namek_lens_base.json
+871b507ef902be4e2af730a0c168881ccf299a08 assets/zenkai/models/item/namek_lens_blank.json
+8152c9a0006899c68ed11003787b0dfe608729ca assets/zenkai/models/item/namek_lens_divine.json
+a594cd060129dfd8db89109781e9b48cec722be2 assets/zenkai/models/item/namek_lens_legendary.json
+ced256e2e05152546c51d3afd38f70dda20c4927 assets/zenkai/models/item/namek_lens_super.json
 591a65dc0fb399f79cfbf922850025b7e4bac0bf assets/zenkai/models/item/namek_orange_boots.json
 124e3c1adc981c85365f4cee0ce3a6b77652da5c assets/zenkai/models/item/namek_orange_chestplate.json
 f96129e0583ae0240b05de3b51b397520126f065 assets/zenkai/models/item/namek_orange_helmet.json
@@ -292,6 +297,7 @@ b1b44d67f3636fa4da9814085ddda7d70b935768 assets/zenkai/models/item/sacred_stone_
 86e89c8f387405946211feebb1bce2272550c1b9 assets/zenkai/models/item/sacred_stone_slab.json
 15937199fbe16d3d8e7f675c3b4e111143f13a7c assets/zenkai/models/item/sacred_stone_stairs.json
 cbc58156863501ef3999d1f3f7a691697efd9c13 assets/zenkai/models/item/sacred_stone_wall.json
+69f178a8607b3a13e0885f7111afbb6608f1f78a assets/zenkai/models/item/saibaman_seed.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/saibaman_spawn_egg.json
 ecee9b8f922d08bb9072c4ee2baeb4f122167b45 assets/zenkai/models/item/saiyan_armor_boots.json
 53c925998c5eb42282d2ae9bb81e9de638db3593 assets/zenkai/models/item/saiyan_armor_chestplate.json

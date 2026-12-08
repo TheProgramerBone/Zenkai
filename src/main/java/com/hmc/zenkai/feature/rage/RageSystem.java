@@ -44,10 +44,11 @@ public final class RageSystem {
     /** Minutos de maestría -> delta crudo de {@code addFormMastery}: 0,5 %/min base; la propia forma aplica su mastery_gain. */
     static final float MASTERY_PER_MINUTE = 0.5f;
 
-    /** Lo pone awaken() mientras cambia de forma, para que el oyente de «primera transformación» sepa que la vía es Rage. */
-    static final ThreadLocal<Boolean> AWAKENING_IN_PROGRESS = new ThreadLocal<>();
-    /** El trigger que causa el despertar en curso: la escena (pose, nota de sonido) cambia según cuál fue. Vacío fuera de Rage. */
+    /** El trigger que causa el despertar en curso: la escena (pose, nota de sonido) cambia según cuál fue. Además marca que la vía es Rage; null fuera de ella. */
     static final ThreadLocal<RageTrigger> AWAKENING_TRIGGER = new ThreadLocal<>();
+
+    /** Acontecimiento del despertar que está transformando AHORA en este hilo, o null si el cambio de forma no es de Rage. */
+    public static RageTrigger activeTrigger() { return AWAKENING_TRIGGER.get(); }
 
     public static RageResult handle(ServerPlayer sp, RageTrigger trigger, String eventId) {
         return handle(sp, trigger, trigger.intensity(), eventId, null);
@@ -243,12 +244,10 @@ public final class RageSystem {
         if (att.flags().isDowned()) com.hmc.zenkai.event.tick.DownedSystem.standUp(sp, att);
         // «Primera vez» se decide ANTES de cambiar de forma: el oyente de FormChangedEvent la marca como vista.
         trace.cinematic = !att.flags().hasSeenLongCinematic(form.toString());
-        AWAKENING_IN_PROGRESS.set(Boolean.TRUE);
         AWAKENING_TRIGGER.set(trigger);
         try {
             forms.setFormId(sp, form);   // el despertar transforma en el acto; FormChangedEvent puede vetarlo, el desbloqueo queda
         } finally {
-            AWAKENING_IN_PROGRESS.remove();
             AWAKENING_TRIGGER.remove();
         }
         sp.displayClientMessage(Component.translatable("message.zenkai.rage_awakening",

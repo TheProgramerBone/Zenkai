@@ -441,6 +441,14 @@ public final class CombatModeClientState {
             PacketDistributor.sendToServer(new PhysicalFirePacket(phys.ordinal()));
             return;
         }
+        // Golpe pesado sin soltar el agarre: lo remata (misma excepción que ActionResolver.firePhysical).
+        if (phys == PhysicalTechnique.HEAVY_BLOW && ZenkaiPalAnimations.isGrabbing(mc.player)
+                && PHYS_READY_AT.getOrDefault(phys.ordinal(), 0L) <= now && att.getStamina() >= cost) {
+            PacketDistributor.sendToServer(new PhysicalFirePacket(phys.ordinal()));
+            PHYS_READY_AT.put(phys.ordinal(), now + phys.cooldownTicks());
+            ZenkaiPalAnimations.playPhysical(mc.player, phys);
+            return;
+        }
 
         if (verdict.ok()) {
             PacketDistributor.sendToServer(new PhysicalFirePacket(phys.ordinal()));

@@ -36,6 +36,9 @@ import java.util.Set;
  * isTransforming/isBase vienen de PlayerFormAttachment (sync vía SyncPlayerFormPacket, ver
  * CLAUDE.md). No hace falta ningún packet nuevo para el sonido.
  *
+ * El timbre del bucle depende del aura de la forma ({@link AuraSoundGroup}); el clásico usa los eventos KI_CHARGE y
+ * TURBO_LOOP de siempre y los demás grupos, el suyo en ambos casos.
+ *
  * MÁQUINA DE ESTADOS (por jugador, IDLE -> INTRO -> LOOP): cargar ki (C) y empezar a
  * transformar (H sostenido) comparten el MISMO par de sonidos — KI_CHARGE_START suena una
  * vez y, cuando acaba SOLO, el bucle KI_CHARGE toma el relevo mientras la condición siga
@@ -61,6 +64,8 @@ public final class ZenkaiPlayerSounds {
      *  TickableSoundInstance — nunca se marca "stopped" sola — así que su fin se vigila con
      *  SoundManager.isActive() (¿sigue teniendo canal en el motor?), no con isStopped(). */
     private static final Map<Integer, SoundInstance> INTRO = new HashMap<>();
+    /** Grupo de sonido con el que arrancó el bucle de cada jugador. */
+    private static final Map<Integer, AuraSoundGroup> LOOP_GROUP = new HashMap<>();
     /** Flanco de isBase() por jugador, para el disparo único de destransformación. */
     private static final Map<Integer, Boolean> BASE_PREV = new HashMap<>();
 
@@ -147,6 +152,12 @@ public final class ZenkaiPlayerSounds {
         int id = p.getId();
         PlayerLoopSound loop = LOOP.get(id);
         if (loop != null && !loop.isStopped()) {
+            // La forma cambió con el bucle sonando (turbo o ki): el que suena se funde y entra el del aura nueva.
+            if (isLoopWorthy(p) && LOOP_GROUP.get(id) != groupOf(p)) {
+                loop.retire();
+                startLoop(p, AuraClientState.isTurbo(p), true);
+                return;
+            }
             // Ya en bucle: se apaga solo (stillActive). Cargando ki, el zumbido SUBE DE TONO con lo lleno que está el ki
             // (P2.5, 2026-11-26): de 0,8 vacío a 2,4 lleno, más allá del 2,0 de vanilla (UnclampedPitch).
             if (!AuraClientState.isTurbo(p) && isChargingKi(p)) {
@@ -171,14 +182,14 @@ public final class ZenkaiPlayerSounds {
             } else if (!mc.getSoundManager().isActive(intro)) {
                 // Acabó solo y la condición sigue viva: el bucle toma el relevo.
                 INTRO.remove(id);
-                startLoop(p, false);
+                startLoop(p, false, false);
             }
             return;
         }
 
         if (!active) return;
         if (turbo) {
-            startLoop(p, true); // turbo: directo al bucle, sin arranque
+            startLoop(p, true, false); // turbo: directo al bucle, sin arranque
         } else {
             SimpleSoundInstance s = new SimpleSoundInstance(ModSounds.KI_CHARGE_START.get(),
                     SoundSource.PLAYERS, ONE_SHOT_VOLUME, 1.0f,
@@ -188,10 +199,19 @@ public final class ZenkaiPlayerSounds {
         }
     }
 
-    private static void startLoop(AbstractClientPlayer p, boolean turbo) {
-        SoundEvent event = turbo ? ModSounds.TURBO_LOOP.get() : ModSounds.KI_CHARGE.get();
+    private static AuraSoundGroup groupOf(AbstractClientPlayer p) {
+        return AuraSoundGroup.of(p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).auraDef());
+    }
+
+    private static void startLoop(AbstractClientPlayer p, boolean turbo, boolean fadeIn) {
+        AuraSoundGroup group = groupOf(p);
+        LOOP_GROUP.put(p.getId(), group);
+        SoundEvent event = group.loop(turbo);
         float volume = turbo ? TURBO_VOLUME : KI_CHARGE_VOLUME;
         PlayerLoopSound sound = new PlayerLoopSound(event, p, ZenkaiPlayerSounds::isLoopWorthy, volume);
+        if (fadeIn) {
+            sound.fadeIn().setTarget(volume, 1.0f);
+        }
         LOOP.put(p.getId(), sound);
         Minecraft.getInstance().getSoundManager().play(sound);
     }

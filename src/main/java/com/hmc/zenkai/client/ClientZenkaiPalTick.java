@@ -94,7 +94,7 @@ public final class ClientZenkaiPalTick {
         // más larga que la escena; si no, se ve la pose normal y la escena sale al completarse.
         return com.hmc.zenkai.config.ClientConfig.alwaysLongTransform()
                 && form.holdTicksFor(com.hmc.zenkai.feature.forms.FormRegistry.get(target))
-                        <= com.hmc.zenkai.feature.rage.FirstTransformations.LONG_SCENE_TICKS;
+                        <= com.hmc.zenkai.feature.longtransform.FirstTransformations.LONG_SCENE_TICKS;
     }
 
     @SubscribeEvent
@@ -603,7 +603,10 @@ public final class ClientZenkaiPalTick {
         boolean diveNow = action.physBusy()
                 && (action.payload() == com.hmc.zenkai.feature.technique.PhysicalTechnique.DIVE.ordinal()
                 || action.payload() == com.hmc.zenkai.feature.technique.PhysicalTechnique.GRAB.ordinal());
-        if (st.diving && !diveNow) ZenkaiPalAnimations.stopPhysical(p);
+        // Rematar el agarre con un golpe pesado cambia de acción sin pasar por el reposo: no cortar el golpe.
+        boolean finisher = action.physBusy()
+                && action.payload() == com.hmc.zenkai.feature.technique.PhysicalTechnique.HEAVY_BLOW.ordinal();
+        if (st.diving && !diveNow && !finisher) ZenkaiPalAnimations.stopPhysical(p);
         st.diving = diveNow;
     }
 

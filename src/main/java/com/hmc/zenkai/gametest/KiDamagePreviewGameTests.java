@@ -80,11 +80,11 @@ public final class KiDamagePreviewGameTests {
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void shockwaveHasRadiusAndPowerGates(GameTestHelper h) {
-        double hi = KiCombatServer.powerVisualScale(KiCombatServer.PL_SHOCK_KI_POWER);
-        h.assertTrue(com.hmc.zenkai.feature.combat.ImpactFx.hasShock(3.5, 1.0), "radio grande: onda sin PL");
-        h.assertTrue(!com.hmc.zenkai.feature.combat.ImpactFx.hasShock(2.4, 1.0), "radio medio y poco PL: sin onda");
-        h.assertTrue(com.hmc.zenkai.feature.combat.ImpactFx.hasShock(2.4, hi), "radio medio con el PL del umbral: onda");
-        h.assertTrue(!com.hmc.zenkai.feature.combat.ImpactFx.hasShock(1.2, KiCombatServer.PL_VISUAL_MAX), "radio diminuto: nunca, por mucho PL");
+        long pl = com.hmc.zenkai.feature.combat.ImpactFx.SHOCK_MIN_PL;
+        h.assertTrue(!com.hmc.zenkai.feature.combat.ImpactFx.hasShock(5.0, pl - 1), "poco PL: sin onda por grande que sea el ki");
+        h.assertTrue(com.hmc.zenkai.feature.combat.ImpactFx.hasShock(2.4, pl), "con el PL del umbral: onda");
+        h.assertTrue(!com.hmc.zenkai.feature.combat.ImpactFx.hasShock(1.2, pl * 100), "radio diminuto: nunca, por mucho PL");
+        h.assertTrue(com.hmc.zenkai.feature.combat.ImpactFx.FRAME_MIN_PL > pl, "el fotograma pide más poder que la onda");
         h.succeed();
     }
 

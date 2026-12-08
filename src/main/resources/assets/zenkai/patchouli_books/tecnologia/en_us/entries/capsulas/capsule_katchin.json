@@ -2,7 +2,7 @@
   "name": "item.zenkai.capsule_katchin",
   "icon": "zenkai:capsule_katchin",
   "category": "zenkai:capsulas",
-  "sortnum": 21,
+  "sortnum": 26,
   "pages": [
     {
       "type": "zenkai:chain",

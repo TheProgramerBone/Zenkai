@@ -1,0 +1,26 @@
+{
+  "name": "item.zenkai.capsule_chest",
+  "icon": "zenkai:capsule_chest",
+  "category": "zenkai:capsulas",
+  "sortnum": 29,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_chest",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.capsule_chest"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:capsule_chest",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.capsule_chest"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:capsule_chest": 0
+  },
+  "advancement": "zenkai:guide/got_ender_pearl"
+}

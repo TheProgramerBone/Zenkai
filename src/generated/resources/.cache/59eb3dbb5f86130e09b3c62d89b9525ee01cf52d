@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-05T18:40:11.030577	Loot Tables
+// 1.21.1	2026-12-07T23:28:20.6557988	Loot Tables
 ce23c9d992d0b026612247c98fab09e9a4c77d13 data/zenkai/loot_table/blocks/ajisa_button.json
 1c902309ab65853161114f52ae7b2f3a4f2a0bde data/zenkai/loot_table/blocks/ajisa_door.json
 71d1a278b29aa52b81445b0040480b6679e0148b data/zenkai/loot_table/blocks/ajisa_fence.json
@@ -15,6 +15,7 @@ f6ad36a09d04331236b03d5873a91fbea5fb67d6 data/zenkai/loot_table/blocks/ajisa_lea
 c9e63e1b6863ce9111db981ecd8ce33738af8cd5 data/zenkai/loot_table/blocks/ajisa_wood.json
 4fa0c2882e3f65831249b582ce656ad3bb10ff40 data/zenkai/loot_table/blocks/all_dragon_balls.json
 9fa7771190dadf99254d65d1970e85c2c6fe357f data/zenkai/loot_table/blocks/armor_fabricator.json
+45a8369f4ebc9886d2a92ce5fd99dea27d394bc4 data/zenkai/loot_table/blocks/barrier_generator.json
 662ff064828a8ef9c3d607cc5d3e19e92d625a7a data/zenkai/loot_table/blocks/black_concrete_slab.json
 cd76096255305632d4e3f1c543e2eecfed80faf8 data/zenkai/loot_table/blocks/black_concrete_stairs.json
 781c40a2ee547c74ed6fcb50eb551ab79202d48e data/zenkai/loot_table/blocks/black_terracotta_slab.json
@@ -148,6 +149,7 @@ de55618210d7bb73a3fb1d67a1de2482ba3763fb data/zenkai/loot_table/blocks/katchin_p
 d2eb6d49b77d295ad9121b3308ff0be6007059dd data/zenkai/loot_table/blocks/ki_infuser.json
 61fa1e2ac7dd205afcbc4b8c463215a1eb4c873f data/zenkai/loot_table/blocks/ki_legendary_katchin_block.json
 6f23d820bdb7babda6ea6e7cc444ef8325a0aec7 data/zenkai/loot_table/blocks/ki_super_katchin_block.json
+ca4449346fad4b40ab1e4a89ce4c3b5b20a25b5f data/zenkai/loot_table/blocks/ki_turret.json
 d0b80be0f78665cae0e5760f86b5ac2d79f82053 data/zenkai/loot_table/blocks/light_blue_concrete_slab.json
 231f7b3aecc91b1318bf8877b27cbae246c7f3a1 data/zenkai/loot_table/blocks/light_blue_concrete_stairs.json
 c4207b66e68ee86eb815f95739e7a5b46d690dbe data/zenkai/loot_table/blocks/light_blue_terracotta_slab.json
@@ -241,6 +243,7 @@ a4e364995cc7f6143d02a1f7a84eb6a6a9d9bca1 data/zenkai/loot_table/blocks/purple_co
 fd1f4358e137aa62cc051566a48184ac7b771529 data/zenkai/loot_table/blocks/purple_terracotta_stairs.json
 87c896b396d78814e599bf357fe97722ce7afd6a data/zenkai/loot_table/blocks/purple_wool_slab.json
 b8792236b16f7d1e53022073e94f2dd08b2ed58a data/zenkai/loot_table/blocks/purple_wool_stairs.json
+596f40761568051fcf103abd0e218be64d295d8f data/zenkai/loot_table/blocks/recovery_tank.json
 efaf9cad5ce096a8637bba6535c0f8bf1fa751ca data/zenkai/loot_table/blocks/red_concrete_slab.json
 6e6ea556e0275bf60afba697aff4cce38b95a201 data/zenkai/loot_table/blocks/red_concrete_stairs.json
 e5cd0497bad8e45480333fe256919a5cc2c641c4 data/zenkai/loot_table/blocks/red_terracotta_slab.json
@@ -257,6 +260,7 @@ f2d411faa069d2fc344262dccf1b9c3c065e43cd data/zenkai/loot_table/blocks/sacred_st
 a61cf0d1361fb47f85b4238d28510a0cc8906fec data/zenkai/loot_table/blocks/sacred_stone_slab.json
 37695f1c80c190f771388aba08c4eb83b501c340 data/zenkai/loot_table/blocks/sacred_stone_stairs.json
 79fe921c29ad9256f12e96be44461285b87f2c85 data/zenkai/loot_table/blocks/sacred_stone_wall.json
+34f542e00cf18b01a0246fc4102654c8b9e4712c data/zenkai/loot_table/blocks/saibaman_nest.json
 ef7e027589fc864ef14c6e84ae3e770cd46c0a4d data/zenkai/loot_table/blocks/scouter_bench.json
 3733eb15c2f5654cda7283e446ccbae59bf2015d data/zenkai/loot_table/blocks/smooth_hfil_cinder_sandstone.json
 0aea7742a6402f061f33f7aaa53779b823164b92 data/zenkai/loot_table/blocks/smooth_hfil_cinder_sandstone_slab.json
@@ -334,6 +338,7 @@ fa084feef2839f39ab95e6d4520488f34d511531 data/zenkai/loot_table/blocks/structura
 38cf81fa83156599f64f43962f396e84df279771 data/zenkai/loot_table/blocks/structural_concrete_yellow_wall.json
 2bb2e364c57a73904766c7bb3143a23ec464a35f data/zenkai/loot_table/blocks/terracotta_slab.json
 76f9e387bd86b7814c514e2f47c08c38405f223a data/zenkai/loot_table/blocks/terracotta_stairs.json
+532a6e82a8b0df473d5140f316b84e9fd0330e93 data/zenkai/loot_table/blocks/transmission_beacon.json
 93ce165e54bb84563ac4d01bf2686c1163e32d73 data/zenkai/loot_table/blocks/white_concrete_slab.json
 aca88806542eec5cf4b7e00e5f43fc82088332a1 data/zenkai/loot_table/blocks/white_concrete_stairs.json
 ab177d483a0fbe0b67d2b2d6dd92cf2c6ef9b974 data/zenkai/loot_table/blocks/white_terracotta_slab.json

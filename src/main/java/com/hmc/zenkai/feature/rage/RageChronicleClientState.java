@@ -14,7 +14,17 @@ public final class RageChronicleClientState {
     private static volatile List<RageChronicle.Entry> entries = List.of();
     private static volatile boolean loaded;
 
-    public static void onSync(List<RageChronicle.Entry> list) {
+    private static volatile long allyUntil, minorUntil;
+
+    /** Tick del mundo en que acaba el enfriamiento de aliados (0 = libre). */
+    public static long allyUntil() { return allyUntil; }
+
+    /** Lo mismo para el de hechos menores (mascotas y aliados derribados). */
+    public static long minorUntil() { return minorUntil; }
+
+    public static void onSync(List<RageChronicle.Entry> list, long ally, long minor) {
+        allyUntil = ally;
+        minorUntil = minor;
         entries = List.copyOf(list);
         loaded = true;
     }
@@ -26,6 +36,8 @@ public final class RageChronicleClientState {
     /** Al abrir la pestaña y al salir del mundo: que no se vea la crónica del mundo anterior mientras llega la nueva. */
     public static void reset() {
         entries = List.of();
+        allyUntil = 0L;
+        minorUntil = 0L;
         loaded = false;
     }
 }

@@ -99,6 +99,8 @@ public final class InstantTransmissionSystem {
             // sigue pulsado (ver el javadoc de clase). Soltar sin haber confirmado nunca no hace
             // nada: es exactamente el "toqué la tecla por error" que este cambio evita.
             if (att.isMenuArmed()) {
+                // Balizas (0.7.2) ANTES de abrir: el menú las lee al dibujar la sección del Overworld.
+                com.hmc.zenkai.feature.beacon.BeaconListPacket.send(sp);
                 PacketDistributor.sendToPlayer(sp, new OpenInstantTransmissionMenuPayload());
                 ZenkaiTriggers.MILESTONE.get().trigger(sp,
                         ZenkaiTriggers.Kinds.INSTANT_TRANSMISSION_MENU_OPENED);

@@ -35,6 +35,7 @@ public class PlayerLoopSound extends AbstractTickableSoundInstance implements Un
     private final Predicate<AbstractClientPlayer> stillActive;
     private float targetVolume;
     private float targetPitch = 1.0f;
+    private boolean retired;
 
     public PlayerLoopSound(SoundEvent event, AbstractClientPlayer player,
                            Predicate<AbstractClientPlayer> stillActive, float volume) {
@@ -55,6 +56,18 @@ public class PlayerLoopSound extends AbstractTickableSoundInstance implements Un
 
     public AbstractClientPlayer player() { return player; }
 
+    /** Lo sustituye otro bucle (cambió el grupo de sonido del aura): se funde y para, aunque la condición siga. */
+    public void retire() { this.retired = true; }
+
+    /** Arranca casi en silencio y sube hasta {@code volume}: para entrar fundido sobre el bucle que se retira. */
+    public PlayerLoopSound fadeIn() {
+        this.volume = 0.02f;
+        return this;
+    }
+
+    @Override
+    public boolean canStartSilent() { return true; }
+
     /** Volumen y tono hacia los que irá el bucle en los próximos ticks. */
     public void setTarget(float volume, float pitch) {
         this.targetVolume = Math.max(0f, volume);
@@ -70,7 +83,7 @@ public class PlayerLoopSound extends AbstractTickableSoundInstance implements Un
         this.x = player.getX();
         this.y = player.getY();
         this.z = player.getZ();
-        if (!stillActive.test(player)) {
+        if (retired || !stillActive.test(player)) {
             this.volume -= FADE_OUT_PER_TICK;
             if (this.volume <= 0.01f) stop();
             return;

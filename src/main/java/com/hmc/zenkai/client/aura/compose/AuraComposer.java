@@ -179,7 +179,7 @@ public final class AuraComposer {
                     && !(self && mc.options.getCameraType().isFirstPerson());
             // Un aviso de primera transformación vigente mantiene el aura viva: el despertar de Rage Forms es automático (nadie carga)
             // y sin runtime previo el cambio de forma no se detectaba, así que no habría ni estallido.
-            boolean active = charging || alwaysOn || com.hmc.zenkai.feature.rage.LongTransformState.pending(p.getUUID());
+            boolean active = charging || alwaysOn || com.hmc.zenkai.feature.longtransform.LongTransformState.pending(p.getUUID());
             if (rt == null) {
                 if (!active) continue;
                 rt = new Runtime();
@@ -364,9 +364,9 @@ public final class AuraComposer {
             // Con la preferencia en «Apagada» el aviso NO arranca nada: se gasta y la transformación corta sale, como siempre, con el
             // cambio de forma. Sin esto el estallido corto se disparaba al PULSAR la tecla (el aviso llega al empezar la carga) y el
             // cambio real, segundos después, ya no explotaba (skipChangeTo).
-            if (com.hmc.zenkai.feature.rage.LongTransformState.pending(p.getUUID())) {
+            if (com.hmc.zenkai.feature.longtransform.LongTransformState.pending(p.getUUID())) {
                 if (com.hmc.zenkai.config.ClientConfig.longTransformMode() == LongTransformMode.OFF) {
-                    com.hmc.zenkai.feature.rage.LongTransformState.consumeInfo(p.getUUID());
+                    com.hmc.zenkai.feature.longtransform.LongTransformState.consumeInfo(p.getUUID());
                 } else {
                     fire = true;
                     fromNotice = true;
@@ -379,7 +379,7 @@ public final class AuraComposer {
         String t = style.transform() != null ? style.transform() : style.family().transform();
         // Primera vez de esa forma para este jugador: el servidor lo avisó con LongTransformPacket. El aviso se gasta SIEMPRE (aunque
         // la preferencia lo apague) para que no quede armado para una transformación posterior.
-        var pendingInfo = isGhost ? null : com.hmc.zenkai.feature.rage.LongTransformState.consumeInfo(p.getUUID());
+        var pendingInfo = isGhost ? null : com.hmc.zenkai.feature.longtransform.LongTransformState.consumeInfo(p.getUUID());
         LongTransformMode mode = com.hmc.zenkai.config.ClientConfig.longTransformMode();
         boolean longSeq = pendingInfo != null && mode != LongTransformMode.OFF;
         if (fromNotice && pendingInfo != null && pendingInfo.form() != null
@@ -388,7 +388,7 @@ public final class AuraComposer {
         }
         rt.transform.trigger(TransformFx.Type.of(t), f, rt.components, longSeq);
         // La escena que rodea al aura (pose, sonido, viñeta, título) arranca en el mismo instante que el estallido.
-        if (longSeq) com.hmc.zenkai.client.rage.AwakeningScene.start(p, self, pendingInfo, f.outer, mode);
+        if (longSeq) com.hmc.zenkai.client.longtransform.LongTransformScene.start(p, self, pendingInfo, f.outer, mode);
         // La cámara solo la toca la secuencia larga PROPIA y solo con la preferencia completa.
         if (longSeq && self && mode == LongTransformMode.FULL) TransformCameraFx.start();
     }

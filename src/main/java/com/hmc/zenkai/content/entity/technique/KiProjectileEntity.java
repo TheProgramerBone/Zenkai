@@ -482,6 +482,19 @@ public class KiProjectileEntity extends Projectile {
             // Contra entidades el trazo va por el CENTRO del cuerpo, no por los pies (con un Big Blast de 1,5 bloques el de los
             // pies pasaba 0,75 por debajo de lo que se ve). El bloque sigue por los pies: subirlo haría rozar el suelo a las bolas.
             Vec3 lift = new Vec3(0, getBbHeight() * 0.5, 0);
+            // Generador de barrera (0.7.2): si este tramo ENTRA en una cúpula desde fuera, choca contra ella antes que
+            // contra nada de dentro: le resta integridad y explota en el punto de entrada (un poco por fuera, para que el
+            // área no cuente como «dentro»). Lo que sale desde dentro no choca.
+            com.hmc.zenkai.feature.barrier.BarrierFields.Hit dome = level() instanceof net.minecraft.server.level.ServerLevel bsl
+                    ? com.hmc.zenkai.feature.barrier.BarrierFields.crossing(bsl, start.add(lift), end.add(lift)) : null;
+            if (dome != null && level() instanceof net.minecraft.server.level.ServerLevel bsl
+                    && bsl.getBlockEntity(dome.generator()) instanceof com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity gen) {
+                gen.absorb(bsl, damage);
+                Vec3 back = getDeltaMovement().lengthSqr() > 1.0e-6 ? getDeltaMovement().normalize().scale(0.4) : Vec3.ZERO;
+                detonate(dome.point().subtract(back).subtract(lift), null);
+                discard();
+                return;
+            }
             EntityHitResult entityHit = null;
             // A QUEMARROPA (2026-11-28, reporte del usuario: «el wave a quema ropa no golpea, solo atraviesa»): el primer tick
             // barre también desde los ojos del lanzador hasta donde nace el proyectil — lo que está entre medias (un enemigo
@@ -644,10 +657,12 @@ public class KiProjectileEntity extends Projectile {
         if (aoe > 0.0 && ModGameRules.enableKiDamage(sl.getServer())) {
             for (LivingEntity target : sl.getEntitiesOfClass(LivingEntity.class,
                     AABB.ofSize(center, radius * 2, radius * 2, radius * 2),
-                    t -> t.isAlive() && t != getOwner() && t != directHit)) {
+                    t -> t.isAlive() && t != getOwner() && t != directHit && !(machineShot && isFriendly(t)))) {
                 double dist = target.position().add(0, target.getBbHeight() * 0.5, 0)
                         .distanceTo(center);
                 if (dist > radius) continue;
+                // Dentro de una barrera y la explosión fuera: a cubierto (0.7.2).
+                if (com.hmc.zenkai.feature.barrier.BarrierFields.shields(sl, center, target.position().add(0, target.getBbHeight() * 0.5, 0))) continue;
                 // Los proyectiles caen a cero en el borde; la explosión conserva `edge`, que es
                 // lo que la convierte en una zona de muerte y no en un golpe con halo.
                 double falloff = 1.0 - (1.0 - edge) * (dist / radius);
@@ -657,7 +672,7 @@ public class KiProjectileEntity extends Projectile {
             // Los cuerpos de jugador no son seres vivos: el área los alcanza aparte (solo con body_griefing, lo decide el cuerpo).
             for (com.hmc.zenkai.content.entity.misc.PlayerBodyEntity body : sl.getEntitiesOfClass(
                     com.hmc.zenkai.content.entity.misc.PlayerBodyEntity.class,
-                    AABB.ofSize(center, radius * 2, radius * 2, radius * 2), b -> b != directHit)) {
+                    AABB.ofSize(center, radius * 2, radius * 2, radius * 2), b -> b != directHit && !machineShot)) {
                 if (body.position().add(0, 0.5, 0).distanceTo(center) <= radius)
                     body.hurt(damageSources().source(ModDamageTypes.KI_EXPLOSION, this, owner), (float) damage);
             }
@@ -680,11 +695,15 @@ public class KiProjectileEntity extends Projectile {
         // solo se justifica mirando un impacto grande en juego, no por la fórmula.
         // La técnica EXPLOSION (la explosión final) dibuja además su detonación a tamaño REAL en el cliente: cúpula de luz, ondas
         // de suelo, polvo y lo que queda después (ExplosionBlastFx). El destello de abajo, con su tope, hace de fogonazo central.
+        long ownerPl = com.hmc.zenkai.feature.combat.ImpactFx.powerOf(getOwner());
         if (techniqueType() == KiTechniqueType.EXPLOSION) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(sl, null, center.x, center.y, center.z,
                     Math.max(96.0, radius * 6.0),
-                    new com.hmc.zenkai.feature.technique.KiExplosionFxPacket(center.x, center.y, center.z, (float) radius, rgb()));
-        } else if (com.hmc.zenkai.feature.combat.ImpactFx.hasShock(fxRadius, visualScale())) {
+                    new com.hmc.zenkai.feature.technique.KiExplosionFxPacket(center.x, center.y, center.z, (float) radius, rgb(),
+                            ownerPl >= com.hmc.zenkai.feature.combat.ImpactFx.SHOCK_MIN_PL));
+        } else {
+            boolean shock = com.hmc.zenkai.feature.combat.ImpactFx.hasShock(fxRadius, ownerPl);
+            boolean smoke = com.hmc.zenkai.feature.combat.ImpactFx.hasSmoke(fxRadius);
             // Ki grande (P4.6): onda de choque para los de alrededor. SIN fotograma de impacto (decisión del usuario, 2026-11-27:
             // el fotograma queda solo para el HEAVY_BLOW cargado al máximo; en el ki sobraba).
             // EXPLOSION no pasa por aquí: su onda la lanza el cliente al recibir KiExplosionFxPacket.
@@ -692,7 +711,7 @@ public class KiProjectileEntity extends Projectile {
             Vec3 dir = ownerEntity != null && ownerEntity != directHit && center.distanceToSqr(ownerEntity.position()) > 1.0e-4
                     ? center.subtract(ownerEntity.position()).normalize() : Vec3.ZERO;
             com.hmc.zenkai.feature.combat.ImpactFx.send(sl, center, (float) fxRadius,
-                    com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_NORMAL, true, false, ownerEntity, directHit, dir);
+                    com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_NORMAL, shock, false, smoke, ownerEntity, directHit, dir);
         }
         float flashScale = Math.min(4.5f, 1.0f + (float) fxRadius * 0.18f);
         sl.sendParticles(ModParticles.impact(rgb(), flashScale),
@@ -826,7 +845,24 @@ public class KiProjectileEntity extends Projectile {
 
     @Override
     protected boolean canHitEntity(@NotNull Entity e) {
-        return super.canHitEntity(e) && e != getOwner() && !pierced.contains(e.getId());
+        return super.canHitEntity(e) && e != getOwner() && !pierced.contains(e.getId()) && !(machineShot && isFriendly(e));
+    }
+
+    /**
+     * Disparo de una máquina (torreta de ki, 0.7.2): sin dueño y con la regla «nunca a jugadores ni mascotas», tanto en el
+     * golpe directo (los atraviesa) como en el área de la explosión. Así una torreta no puede usarse contra otro jugador
+     * ni mata los lobos y gatos de la base, aunque se ponga uno en la línea de tiro.
+     */
+    private boolean machineShot;
+
+    public void markMachineShot() { this.machineShot = true; }
+    public boolean isMachineShot() { return machineShot; }
+
+    /** Jugador, o mascota con dueño (lobo, gato, loro, caballo domado...). */
+    public static boolean isFriendly(Entity e) {
+        if (e instanceof net.minecraft.world.entity.player.Player) return true;
+        if (e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null) return true;
+        return e instanceof net.minecraft.world.entity.animal.horse.AbstractHorse h && h.isTamed();
     }
 
     @Override
@@ -840,6 +876,7 @@ public class KiProjectileEntity extends Projectile {
         tag.putByte("size", (byte) size());
         tag.putByte("plScale", this.entityData.get(DATA_PL_SCALE));
         tag.putBoolean("frozen", isFrozen());
+        if (machineShot) tag.putBoolean("machineShot", true);
     }
 
     @Override
@@ -856,6 +893,7 @@ public class KiProjectileEntity extends Projectile {
         // Sin esto, recargar el mundo con una copia congelada dentro reactivaría su
         // getDeltaMovement() guardado (ver freeze()) como vuelo NORMAL en la siguiente carga.
         if (tag.getBoolean("frozen")) this.entityData.set(DATA_FROZEN, true);
+        machineShot = tag.getBoolean("machineShot");
     }
 
     @Override

@@ -59,6 +59,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
         dropSelf(ModBlocks.NAMEKIAN_DIRT.get());
         dropSelf(ModBlocks.ROCKY_BLOCK.get());
+        dropSelf(ModBlocks.SAIBAMAN_NEST.get());
         dropSelf(ModBlocks.HFIL_SCORCHED_STONE.get());
         dropSelf(ModBlocks.HFIL_PALE_STONE.get());
         dropSelf(ModBlocks.HFIL_BOILING_MUD.get());
@@ -119,6 +120,9 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.ARMOR_FABRICATOR.get());
         dropSelf(ModBlocks.IMBUING_STATION.get());
         dropSelf(ModBlocks.CRUSHER.get());
+        dropSelf(ModBlocks.TRANSMISSION_BEACON.get());
+        dropSelf(ModBlocks.KI_TURRET.get());
+        dropSelf(ModBlocks.BARRIER_GENERATOR.get());
         dropSelf(ModBlocks.KI_INFUSER.get());
         dropSelf(ModBlocks.CUT_KATCHIN.get());
         dropSelf(ModBlocks.CUT_KATCHIN_STAIRS.get());
@@ -140,6 +144,9 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         // Dos mitades, un solo ítem: suelta solo la inferior (como las puertas de vanilla).
         add(ModBlocks.KI_CONTAINMENT_CHAMBER.get(), b -> createSinglePropConditionTable(b,
                 com.hmc.zenkai.content.block.KiContainmentChamberBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER));
+        add(ModBlocks.RECOVERY_TANK.get(), b -> createSinglePropConditionTable(b,
+                com.hmc.zenkai.content.block.TwoTallMachineBlock.HALF,
                 net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER));
 
         for (var fam : ModBlocks.buildingFamilies()) {

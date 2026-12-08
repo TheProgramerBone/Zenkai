@@ -42,7 +42,7 @@ public record RageChronicleRequestPacket() implements CustomPacketPayload {
             Long last = LAST.get(sp.getUUID());
             if (last != null && now - last < MIN_GAP_TICKS) return;
             LAST.put(sp.getUUID(), now);
-            PacketDistributor.sendToPlayer(sp, new RageChronicleSyncPacket(RageChronicle.get(sp).entries()));
+            PacketDistributor.sendToPlayer(sp, RageChronicleSyncPacket.of(sp));
         });
     }
 }

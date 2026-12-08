@@ -49,13 +49,15 @@ public final class BasicStrikeAnim {
         if (mc.player.getAttackStrengthScale(0.5f) < 0.5f) return;
         if (StunClientState.localStunned() || GrabClientState.isHeld()) return;
         var action = ActionStateClient.local();
-        if (action.type() != ActionType.NONE || action.physBusy()) return;
+        // Agarrando sí se pega: la mano principal está libre.
+        boolean grabbing = ZenkaiPalAnimations.isGrabbing(mc.player);
+        if (!grabbing && (action.type() != ActionType.NONE || action.physBusy())) return;
 
         long now = mc.level.getGameTime();
         if (now - lastSwing > ServerConfig.comboWindowTicks()) counter = 0;
         lastSwing = now;
         int every = ServerConfig.comboFinisherEvery();
-        int variant = every > 0 && counter % every == every - 1 ? 3 : (counter % 3 == 1 ? 1 : 0);
+        int variant = grabbing ? 0 : every > 0 && counter % every == every - 1 ? 3 : (counter % 3 == 1 ? 1 : 0);
         counter = every > 0 ? (counter + 1) % every : counter + 1;
 
         ZenkaiPalAnimations.playBasicStrike(mc.player, variant);

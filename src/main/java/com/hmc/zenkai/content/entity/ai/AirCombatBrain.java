@@ -41,7 +41,7 @@ public final class AirCombatBrain {
     private enum Phase { ORBIT, APPROACH, ENGAGE, CLOSE, RETREAT, DODGE }
 
     /** Por encima de esta distancia el cerebro no conduce (las metas y la navegación de siempre se encargan). */
-    public static final double MAX_RANGE = 32.0;
+    public static final double MAX_RANGE = 64.0;
     /** TOPE de la distancia de golpe (centro a centro). La real sale de {@link #holdDistance}: con 1,8 fijo, medido en juego
      *  con la telemetría (2026-11-27), el Saibaman aguantaba 80 ticks «pegado» sin acertar ni un golpe, porque el alcance del
      *  melee vanilla es la caja de ataque (la propia inflada 0,83 en horizontal) contra la caja del objetivo: ~1,35 bloques
@@ -50,6 +50,8 @@ public final class AirCombatBrain {
     private static final double FAR_ENTER = 16.0, FAR_EXIT = 12.0;
     private static final double ORBIT_SPEED = 0.45, ENGAGE_SPEED = 1.1, RETREAT_SPEED = 0.8, DODGE_SPEED = 1.4;
     private static final double STEER = 0.35;
+    /** Tope (bloques/tick) de la persecución de un objetivo que huye volando: el ritmo del vuelo rápido del jugador. */
+    private static final double CHASE_MAX = 2.2;
     private static final int STAGGER_TICKS = 8, CLOSE_MAX_TICKS = 80, RETREAT_MAX_TICKS = 30, DODGE_TICKS = 6,
             DODGE_COOLDOWN = 60;
 
@@ -68,6 +70,9 @@ public final class AirCombatBrain {
     private boolean targetWasCharging;
     private boolean driving;
     private int orbitJitter;
+    /** Dónde estaba el objetivo el tick anterior: la velocidad de un jugador no se puede leer en el servidor. */
+    private Vec3 targetLast;
+    private int targetLastId = -1;
 
     public AirCombatBrain(ZenkaiDefaultMob mob) {
         this.mob = mob;
@@ -97,6 +102,7 @@ public final class AirCombatBrain {
                 && mob.distanceTo(target) <= MAX_RANGE;
         if (!active) {
             driving = false;
+            targetLastId = -1;
             setPhase(Phase.ORBIT);
             combo = 0;
             stagger = 0;
@@ -122,6 +128,11 @@ public final class AirCombatBrain {
         double orbitR = params.orbitRadius() * (1.0 + 0.6 * params.kiPreference());
         double hold = holdDistance(target);
         phaseTicks++;
+        double targetSpeed = targetLastId == target.getId() ? Math.min(CHASE_MAX, target.position().distanceTo(targetLast)) : 0.0;
+        targetLast = target.position();
+        targetLastId = target.getId();
+        // Si se te escapa mientras orbitabas o embestías, deja eso y persíguelo.
+        if (dist > orbitR + 4.0 && targetSpeed > ORBIT_SPEED && phase != Phase.APPROACH) setPhase(Phase.APPROACH);
 
         // Esquiva: el jugador empieza a cargar una técnica de ki, o el objetivo arma un golpe.
         boolean charging = target instanceof ServerPlayer sp && ActionStateServer.get(sp).chargingSlot() >= 0;
@@ -141,7 +152,11 @@ public final class AirCombatBrain {
                 yield dodgeDir.scale(DODGE_SPEED * s);
             }
             case APPROACH -> {
-                if (dist < FAR_EXIT) setPhase(Phase.ORBIT);
+                if (dist < FAR_EXIT && targetSpeed <= ORBIT_SPEED) setPhase(Phase.ORBIT);
+                // Persiguiendo a quien huye iguala (y supera un poco) su velocidad; si no, la de siempre.
+                if (dist > orbitR + 2.0 && targetSpeed > ORBIT_SPEED) {
+                    yield r.scale(Math.min(CHASE_MAX, Math.max(ENGAGE_SPEED * s, targetSpeed * 1.15)));
+                }
                 // Frena al acercarse al radio de órbita: nunca se pasa de largo.
                 yield r.scale(ENGAGE_SPEED * s * Mth.clamp((dist - orbitR) / 4.0, 0.25, 1.0));
             }

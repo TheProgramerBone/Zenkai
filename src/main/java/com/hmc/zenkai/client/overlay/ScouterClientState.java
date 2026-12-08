@@ -70,6 +70,25 @@ public final class ScouterClientState {
     private static double areaX, areaY, areaZ;
     private static long areaPl = 0L;
 
+    // --- Caché modo ALIADOS (0.7.2) ---
+    private static java.util.List<com.hmc.zenkai.feature.sense.ScouterAllyDataPacket.Mark> allies = java.util.List.of();
+    @org.jetbrains.annotations.Nullable
+    private static com.hmc.zenkai.feature.sense.ScouterAllyDataPacket.Mark tracked;
+    private static int trackedSeconds;
+
+    public static java.util.List<com.hmc.zenkai.feature.sense.ScouterAllyDataPacket.Mark> allies() { return allies; }
+    @org.jetbrains.annotations.Nullable
+    public static com.hmc.zenkai.feature.sense.ScouterAllyDataPacket.Mark tracked() { return tracked; }
+    public static int trackedSeconds() { return trackedSeconds; }
+
+    /** Respuesta del modo ALIADOS. Se descarta si ya se cambió de modo. */
+    public static void onAllyData(com.hmc.zenkai.feature.sense.ScouterAllyDataPacket pkt) {
+        if (mode != ScouterMode.ALLIES) return;
+        allies = java.util.List.copyOf(pkt.allies());
+        tracked = pkt.tracked();
+        trackedSeconds = pkt.trackedSeconds();
+    }
+
     public static ScouterMode mode()      { return mode; }
     public static boolean isOverlayOn()   { return mode != ScouterMode.OFF; }
     public static boolean hasTarget()     { return targetFound; }
@@ -190,6 +209,8 @@ public final class ScouterClientState {
                         new ScouterAreaScanPacket(ScouterAreaScanPacket.MODE_STRONGEST));
                 case RADAR -> PacketDistributor.sendToServer(
                         new ScouterAreaScanPacket(ScouterAreaScanPacket.MODE_RADAR));
+                case ALLIES -> PacketDistributor.sendToServer(
+                        new ScouterAreaScanPacket(ScouterAreaScanPacket.MODE_ALLIES));
                 default -> { }
             }
         }
@@ -257,6 +278,9 @@ public final class ScouterClientState {
         overload = false;
         scrambled = "";
         scrambleCounter = 0;
+        allies = java.util.List.of();
+        tracked = null;
+        trackedSeconds = 0;
     }
 
     /**

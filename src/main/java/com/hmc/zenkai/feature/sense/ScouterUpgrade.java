@@ -26,7 +26,13 @@ public enum ScouterUpgrade {
      * terminado. La lectura al MIRAR una máquina no la necesita. VA LA ÚLTIMA a propósito: el banco guarda el trabajo en
      * curso como ordinal de este enum, y meterla en medio cambiaría la mejora de un trabajo guardado.
      */
-    TELEMETRY("telemetry", 1);
+    TELEMETRY("telemetry", 1),
+    /**
+     * Radar de aliados (0.7.2): desbloquea el modo ALIADOS (flechas a tu party en la dimensión) y el RASTREO (el más
+     * fuerte hallado queda marcado 60 s). Cuatro niveles de alcance, cada uno pagado con la lente de Namek de su tier.
+     * Al FINAL por la misma razón que TELEMETRY: el trabajo guardado del banco es el ordinal.
+     */
+    ALLY_RADAR("ally_radar", 4);
 
     /** Índice = nivel. El 0 es el scouter de fábrica: ve poco, pero ve. */
     private static final double[] RANGE_BY_LEVEL = { 16.0, 32.0, 48.0, 64.0, 96.0, 128.0 };
@@ -39,6 +45,9 @@ public enum ScouterUpgrade {
     private static final long[] PL_CAP_BY_LEVEL = {
             1_500L, 9_000L, 50_000L, 350_000L, 3_000_000L, 1_000_000_000_000L
     };
+
+    /** Índice = nivel. 0 = sin radar; el 4 cubre la dimensión entera (un número grande, no un centinela: ver PL_CAP). */
+    private static final double[] ALLY_RANGE_BY_LEVEL = { 0.0, 256.0, 512.0, 1024.0, 60_000_000.0 };
 
     private final String id;
     private final int maxLevel;
@@ -72,6 +81,15 @@ public enum ScouterUpgrade {
 
     public static long plCapFor(int level) {
         return PL_CAP_BY_LEVEL[clamp(level, PL_CAP.maxLevel)];
+    }
+
+    public static double allyRangeFor(int level) {
+        return ALLY_RANGE_BY_LEVEL[clamp(level, ALLY_RADAR.maxLevel)];
+    }
+
+    /** ¿Este nivel ya cubre la dimensión entera? (para escribir «∞» en el banco). */
+    public static boolean allyRangeUnlimited(int level) {
+        return clamp(level, ALLY_RADAR.maxLevel) >= ALLY_RADAR.maxLevel;
     }
 
     private static int clamp(int level, int max) {

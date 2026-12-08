@@ -9,6 +9,7 @@
     "physical_attacks": [
       {
         "type": "heavy_blow",
+        "launch": true,
         "range": 3,
         "tier": "medium"
       },

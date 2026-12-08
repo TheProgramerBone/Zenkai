@@ -316,7 +316,27 @@ public final class ZenkaiPalAnimations {
         if (t == PhysicalTechnique.GRAB && player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) {
             clip = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.phys_grab_r");
         }
+        // El golpe pesado va con la mano principal: zurdo = clip espejado.
+        if (t == PhysicalTechnique.HEAVY_BLOW) clip = handed(player, "phys_heavy_blow");
+        GRAB_CHARGING.remove(player.getId());
         ZenkaiTransitions.playFrom(c, clip, ZenkaiTransitions.PHYS, fromTick);
+    }
+
+    /** Quienes cargan el golpe pesado SIN soltar el agarre (id de entidad): al abandonar la carga vuelve la pose de agarre. */
+    private static final java.util.Set<Integer> GRAB_CHARGING = new java.util.HashSet<>();
+
+    private static ResourceLocation handed(AbstractClientPlayer player, String clip) {
+        String suffix = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT ? "_lefty" : "";
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + clip + suffix);
+    }
+
+    /** ¿Tiene a alguien agarrado? (estado sincronizado, local o remoto) */
+    public static boolean isGrabbing(AbstractClientPlayer player) {
+        var action = player == net.minecraft.client.Minecraft.getInstance().player
+                ? com.hmc.zenkai.client.action.ActionStateClient.local()
+                : com.hmc.zenkai.client.action.ActionStateClient.of(player.getId());
+        return action.type() == com.hmc.zenkai.feature.action.ActionType.PHYSICAL && action.physBusy()
+                && action.payload() == PhysicalTechnique.GRAB.ordinal();
     }
 
     /** Ticks de margen entre que arranca el golpe básico y su contacto: el daño del golpe básico es el ataque de
@@ -333,6 +353,13 @@ public final class ZenkaiPalAnimations {
     /** {@code lateTicks}: lo que tardó en llegar el aviso de un golpe REMOTO (0 para el propio). Se suma al adelanto
      *  que pide el contacto del clip (zenkai_timeline, ver AnimTimeline). */
     public static void playBasicStrike(AbstractClientPlayer player, int variant, int lateTicks) {
+        // Pegando con la mano libre sin soltar el agarre: clip propio, que acaba en la pose de sujetar.
+        if (isGrabbing(player)) {
+            var grab = (PlayerAnimationController) PlayerAnimationAccess
+                    .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_LAYER);
+            if (grab != null) ZenkaiTransitions.play(grab, handed(player, "phys_grab_punch"), 1);
+            return;
+        }
         boolean leftHanded = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
         String name = switch (variant) {
             case 3 -> "phys_kick";
@@ -347,20 +374,20 @@ public final class ZenkaiPalAnimations {
                 lead + Math.max(0, lateTicks));
     }
 
-    private static final ResourceLocation HEAVY_CHARGE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.phys_heavy_blow_charge");
-    private static final ResourceLocation HEAVY_CHARGE_MAX =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.phys_heavy_blow_charge_max");
-
-    /** Pose de carga del HEAVY_BLOW ({@code max} = la misma pose con temblor, al nivel máximo). Ver HeavyChargeClient. */
     public static void playHeavyCharge(AbstractClientPlayer player, boolean max) {
-        var c = (PlayerAnimationController) PlayerAnimationAccess
-                .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_CHARGE_LAYER);
+        // Agarrando, la pose va en la capa de las técnicas: la de carga queda DEBAJO del clip de agarre y no se vería.
+        boolean grabbing = GRAB_CHARGING.contains(player.getId()) || isGrabbing(player);
+        var c = (PlayerAnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(player,
+                grabbing ? ZenkaiPalLayers.PHYS_LAYER : ZenkaiPalLayers.PHYS_CHARGE_LAYER);
         if (c == null) return;
-        ZenkaiTransitions.play(c, max ? HEAVY_CHARGE_MAX : HEAVY_CHARGE, max ? ZenkaiTransitions.PHYS : 3);
+        if (grabbing) GRAB_CHARGING.add(player.getId());
+        String clip = (grabbing ? "phys_grab_heavy_charge" : "phys_heavy_blow_charge") + (max ? "_max" : "");
+        ZenkaiTransitions.play(c, handed(player, clip), max ? ZenkaiTransitions.PHYS : 3);
     }
 
     public static void stopHeavyCharge(AbstractClientPlayer player) {
+        // Sigue marcado = no hubo golpe: se abandonó la carga con el rival aún sujeto.
+        if (GRAB_CHARGING.remove(player.getId()) && isGrabbing(player)) playPhysical(player, PhysicalTechnique.GRAB);
         var c = (PlayerAnimationController) PlayerAnimationAccess
                 .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_CHARGE_LAYER);
         if (c != null) ZenkaiTransitions.stop(c, ZenkaiTransitions.PHYS);
@@ -419,27 +446,27 @@ public final class ZenkaiPalAnimations {
 
     // ── Escena de la secuencia larga: clips de ~6,3 s por familia de forma (tools/gen_rage_scene_animations.py) ──
     // Los nombres son los valores válidos de "long_scene.pose" en el JSON de una forma (FormDef#longScenePose).
-    private static final String[] RAGE_SCENE_CLIPS = {"rage_kneel", "rage_roar", "rage_clutch", "rage_resolve",
+    private static final String[] LONG_SCENE_CLIPS = {"rage_kneel", "rage_roar", "rage_clutch", "rage_resolve",
             "rage_ssj3_long", "rage_serene", "rage_guard_charge", "rage_pride", "rage_skyward", "rage_flex", "rage_crossed",
             "rage_ultra_ego", "rage_ui_sign", "rage_ui_mastered", "rage_potential", "rage_beast", "rage_oozaru",
             "rage_super_oozaru", "rage_ssj4", "rage_ikari", "rage_rose", "rage_cocoon", "rage_black", "rage_kata"};
-    private static final ResourceLocation[] RAGE_SCENE_ANIMS = new ResourceLocation[RAGE_SCENE_CLIPS.length];
+    private static final ResourceLocation[] LONG_SCENE_ANIMS = new ResourceLocation[LONG_SCENE_CLIPS.length];
     static {
-        for (int i = 0; i < RAGE_SCENE_CLIPS.length; i++) {
-            RAGE_SCENE_ANIMS[i] = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + RAGE_SCENE_CLIPS[i]);
+        for (int i = 0; i < LONG_SCENE_CLIPS.length; i++) {
+            LONG_SCENE_ANIMS[i] = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + LONG_SCENE_CLIPS[i]);
         }
         // El cuerpo entero se mueve (de rodillas, encorvado): en 1ª persona el brazo pegado a la cámara tapa la vista.
-        Collections.addAll(THIRD_PERSON_ONLY, RAGE_SCENE_ANIMS);
+        Collections.addAll(THIRD_PERSON_ONLY, LONG_SCENE_ANIMS);
     }
 
-    /** Clips de escena puestos alguna vez (los de Zenkai y los de addons), para que stopRageScene los reconozca. */
-    private static final java.util.Set<ResourceLocation> RAGE_SCENE_PLAYED = new java.util.HashSet<>();
+    /** Clips de escena puestos alguna vez (los de Zenkai y los de addons), para que stopLongScene los reconozca. */
+    private static final java.util.Set<ResourceLocation> LONG_SCENE_PLAYED = new java.util.HashSet<>();
 
     /**
      * @param pose nombre corto de un clip de Zenkai ("serene" → {@code zenkai:zenkai.rage_serene}) o id PAL con namespace de un clip
-     *             propio de un addon ("miaddon:mi_clip"), tal como viene de {@code AwakeningScene.pick}.
+     *             propio de un addon ("miaddon:mi_clip"), tal como viene de {@code LongTransformScene.pick}.
      */
-    public static void playRageScene(AbstractClientPlayer player, String pose) {
+    public static void playLongScene(AbstractClientPlayer player, String pose) {
         if (pose == null || pose.isEmpty()) return;
         ResourceLocation anim = pose.indexOf(':') >= 0 ? ResourceLocation.tryParse(pose)
                 : ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.rage_" + pose);
@@ -449,18 +476,18 @@ public final class ZenkaiPalAnimations {
         if (c == null) return;
         // El de un addon también mueve el cuerpo entero: solo en 3ª persona, como los de Zenkai.
         THIRD_PERSON_ONLY.add(anim);
-        RAGE_SCENE_PLAYED.add(anim);
+        LONG_SCENE_PLAYED.add(anim);
         ZenkaiTransitions.play(c, anim, ZenkaiTransitions.TRANSFORM);
         if (player == net.minecraft.client.Minecraft.getInstance().player) applyFirstPersonModes(player);
     }
 
     /** Corta la escena de despertar (p. ej. si la forma ya no es la del despertar o el jugador sale del mundo). */
-    public static void stopRageScene(AbstractClientPlayer player) {
+    public static void stopLongScene(AbstractClientPlayer player) {
         var c = (PlayerAnimationController) PlayerAnimationAccess
                 .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_LAYER);
         if (c == null) return;
         ResourceLocation cur = ZenkaiTransitions.currentClip(c);
-        if (cur != null && (RAGE_SCENE_PLAYED.contains(cur) || java.util.Arrays.asList(RAGE_SCENE_ANIMS).contains(cur))) {
+        if (cur != null && (LONG_SCENE_PLAYED.contains(cur) || java.util.Arrays.asList(LONG_SCENE_ANIMS).contains(cur))) {
             ZenkaiTransitions.stop(c, ZenkaiTransitions.PHYS);
         }
     }

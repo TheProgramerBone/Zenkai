@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Gestor ÚNICO de efectos de pantalla breves (P4.12 de {@code .claude/pendiente/plan-auditorias-mods.md}, 2026-11-27): una
+ * Gestor ÚNICO de efectos de pantalla breves (P4.12 de {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}, 2026-11-27): una
  * cola de efectos con duración, un orden fijo de pasadas y un solo sitio donde se copian la escena y se vuelve al framebuffer.
  * Inquilinos: la luz del ki sobre el mundo (P4.8, {@link KiLights}), la onda de choque (P4.6), el fotograma de impacto (P4.7) y
  * la aberración cromática del estampido sónico.

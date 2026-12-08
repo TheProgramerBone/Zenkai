@@ -312,6 +312,26 @@ public class ModNetworking {
                 ScouterAreaDataPacket.STREAM_CODEC,
                 ScouterAreaDataPacket::handle);
 
+        // Balizas de Transmisión Instantánea (0.7.2).
+        registrar.playToServer(
+                com.hmc.zenkai.feature.beacon.BeaconRenamePacket.TYPE,
+                com.hmc.zenkai.feature.beacon.BeaconRenamePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.beacon.BeaconRenamePacket::handle);
+        registrar.playToClient(
+                com.hmc.zenkai.feature.beacon.BeaconListPacket.TYPE,
+                com.hmc.zenkai.feature.beacon.BeaconListPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.beacon.BeaconListPacket::handle);
+        registrar.playToServer(
+                com.hmc.zenkai.feature.beacon.BeaconTeleportPacket.TYPE,
+                com.hmc.zenkai.feature.beacon.BeaconTeleportPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.beacon.BeaconTeleportPacket::handle);
+
+        // Radar de aliados del scouter (0.7.2).
+        registrar.playToClient(
+                com.hmc.zenkai.feature.sense.ScouterAllyDataPacket.TYPE,
+                com.hmc.zenkai.feature.sense.ScouterAllyDataPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.sense.ScouterAllyDataPacket::handle);
+
         registrar.playToServer(
                 TrainingSwingPacket.TYPE,
                 TrainingSwingPacket.STREAM_CODEC,
@@ -781,25 +801,25 @@ public class ModNetworking {
 
         // Rage Forms: el jugador cortó la presentación de su primera transformación (abrió una pantalla) -> crónica «interrumpida».
         registrar.playToServer(
-                com.hmc.zenkai.feature.rage.LongTransformInterruptedPacket.TYPE,
-                com.hmc.zenkai.feature.rage.LongTransformInterruptedPacket.STREAM_CODEC,
-                com.hmc.zenkai.feature.rage.LongTransformInterruptedPacket::handle);
+                com.hmc.zenkai.feature.longtransform.LongTransformInterruptedPacket.TYPE,
+                com.hmc.zenkai.feature.longtransform.LongTransformInterruptedPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.longtransform.LongTransformInterruptedPacket::handle);
 
         // Rage Forms: primera transformación de una forma -> el aura de ese jugador reproduce la secuencia larga (solo presentación).
         registrar.playToClient(
-                com.hmc.zenkai.feature.rage.LongTransformPacket.TYPE,
-                com.hmc.zenkai.feature.rage.LongTransformPacket.STREAM_CODEC,
-                com.hmc.zenkai.feature.rage.LongTransformPacket::handle);
+                com.hmc.zenkai.feature.longtransform.LongTransformPacket.TYPE,
+                com.hmc.zenkai.feature.longtransform.LongTransformPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.longtransform.LongTransformPacket::handle);
         registrar.playToClient(
-                com.hmc.zenkai.feature.rage.LongTransformCancelPacket.TYPE,
-                com.hmc.zenkai.feature.rage.LongTransformCancelPacket.STREAM_CODEC,
-                com.hmc.zenkai.feature.rage.LongTransformCancelPacket::handle);
+                com.hmc.zenkai.feature.longtransform.LongTransformCancelPacket.TYPE,
+                com.hmc.zenkai.feature.longtransform.LongTransformCancelPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.longtransform.LongTransformCancelPacket::handle);
 
         // Rage Forms: la opción «siempre la secuencia larga» del jugador (C2S): el servidor avisa a quienes lo ven en cada transformación suya.
         registrar.playToServer(
-                com.hmc.zenkai.feature.rage.AlwaysLongPrefPacket.TYPE,
-                com.hmc.zenkai.feature.rage.AlwaysLongPrefPacket.STREAM_CODEC,
-                com.hmc.zenkai.feature.rage.AlwaysLongPrefPacket::handle);
+                com.hmc.zenkai.feature.longtransform.AlwaysLongPrefPacket.TYPE,
+                com.hmc.zenkai.feature.longtransform.AlwaysLongPrefPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.longtransform.AlwaysLongPrefPacket::handle);
 
         registrar.playToClient(
                 com.hmc.zenkai.feature.rage.RageChronicleSyncPacket.TYPE,

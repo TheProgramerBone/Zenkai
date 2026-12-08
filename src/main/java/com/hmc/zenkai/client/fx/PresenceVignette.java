@@ -25,7 +25,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Viñeta de presencia (P4.2 de {@code .claude/pendiente/plan-auditorias-mods.md}, 2026-11-29): los bordes de la pantalla se
+ * Viñeta de presencia (P4.2 de {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}, 2026-11-29): los bordes de la pantalla se
  * oscurecen poco a poco cuando hay cerca un poder ABRUMADOR (categoría {@code STRENGTH_OVERWHELMING}, x4 o más, del escaneo
  * del Ki Sense). Es la presión del anime antes de que el rival se mueva.
  *
@@ -40,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
  *       ya oscurecía sigue contando mientras sea SUPERIOR, para que un rival justo en el límite no la haga parpadear.</li>
  *   <li>{@code fx.presence_vignette} la apaga; {@code fx.quality} Apagada también. Visible con shaderpack (es GUI).</li>
  *   <li>Dibujo: una textura de degradado radial generada en memoria (sin bandas, a diferencia de las bandas de
- *       {@code AwakeningScene.vignette}) estirada a la pantalla con filtrado lineal.</li>
+ *       {@code LongTransformScene.vignette}) estirada a la pantalla con filtrado lineal.</li>
  * </ul>
  * Negra a 0,35 de opacidad máxima: elegida por el usuario en la maqueta del 2026-11-29 frente a 0,5 y frente a teñirla del
  * color del aura del fuerte. {@code /zkvfx presence <0..1> [segundos]} la fuerza para verla sin rival;

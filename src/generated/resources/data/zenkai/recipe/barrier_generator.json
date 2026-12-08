@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "c:circuits/elite"
+    },
+    "G": {
+      "tag": "c:glass_blocks"
+    },
+    "K": {
+      "item": "zenkai:katchin_ingot"
+    },
+    "N": {
+      "item": "zenkai:namek_crystal"
+    }
+  },
+  "pattern": [
+    "NGN",
+    "KCK",
+    "KKK"
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:barrier_generator"
+  }
+}

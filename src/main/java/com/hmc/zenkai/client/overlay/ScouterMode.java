@@ -27,7 +27,9 @@ public enum ScouterMode {
     /** Busca la entidad con MÁS PL en rango (solo jugadores con raza y mobs con stats). */
     STRONGEST(ScouterUpgrade.AREA_SCANNER),
     /** Esfera del dragón más cercana. */
-    RADAR(ScouterUpgrade.DRAGON_RADAR);
+    RADAR(ScouterUpgrade.DRAGON_RADAR),
+    /** Flechas a los compañeros de party en la dimensión y al objetivo rastreado (0.7.2). */
+    ALLIES(ScouterUpgrade.ALLY_RADAR);
 
     private static final ScouterMode[] VALUES = values();
 

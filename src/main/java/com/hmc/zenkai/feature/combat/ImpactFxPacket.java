@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record ImpactFxPacket(double x, double y, double z, float radius, byte flags, byte style,
                              float dirX, float dirY, float dirZ) implements CustomPacketPayload {
 
-    public static final byte SHOCK = 1, FRAME = 2;
+    public static final byte SHOCK = 1, FRAME = 2, SMOKE = 4;
     public static final byte STYLE_NORMAL = 0, STYLE_BLACK_FLASH = 1;
 
     public static final Type<ImpactFxPacket> TYPE =

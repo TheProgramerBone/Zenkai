@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-15T22:34:37.4861854	Registries
+// 1.21.1	2026-12-07T13:27:07.8932539	Registries
 bd6f2330be43a5be1fb54ce493e83bbd2148fe7e data/zenkai/neoforge/biome_modifier/add_katchin_ore.json
 017292215ebf76ee49087a29e74d2a2ed4ff7b48 data/zenkai/neoforge/biome_modifier/add_katchin_ore_rocky.json
 355bf9df15d84d1e5236f7bbe3ce85cbf9e7529b data/zenkai/worldgen/biome/hfil_blood_shore.json
@@ -12,7 +12,7 @@ a7b5d160c77bb626353fbf1cc2c3c2d12c9506f1 data/zenkai/worldgen/biome/namek_ocean.
 90ccb9fc679b829092c15c08dc806aee85ed99be data/zenkai/worldgen/biome/namek_plains.json
 987354d91d85dda4941b182d93c5e214cc6db2ae data/zenkai/worldgen/biome/namek_shore.json
 b48835706289c8578fe3a9eab71dab80a89ffe7a data/zenkai/worldgen/biome/otherworld.json
-394cac6b8672c907d57c4c693ad3ded82965de60 data/zenkai/worldgen/biome/rocky_wasteland.json
+ec9be19c327f128ca93c9444859a1a1163cce9db data/zenkai/worldgen/biome/rocky_wasteland.json
 9666f5c30bac06e6126cb8c2b4c34f2c42c5b0b9 data/zenkai/worldgen/configured_carver/namek_canyon.json
 8af5b791ace8537d555369072ce50f848936b95c data/zenkai/worldgen/configured_carver/namek_cave.json
 0de6c30a22167a05c26f923f235c020299a627cb data/zenkai/worldgen/configured_feature/ajisa_flower_patch.json

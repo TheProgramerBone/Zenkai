@@ -1,0 +1,185 @@
+{
+    "format_version": "1.8.0",
+    "model": {
+        "waist": {
+            "pivot": [
+                0,
+                12,
+                0
+            ]
+        }
+    },
+    "parents": {
+        "torso": "waist",
+        "head": "waist",
+        "right_arm": "waist",
+        "left_arm": "waist"
+    },
+    "animations": {
+        "zenkai.phys_grab_heavy_charge_max_lefty": {
+            "loop": true,
+            "animation_length": 0.3,
+            "bones": {
+                "waist": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                4,
+                                -35,
+                                0
+                            ]
+                        },
+                        "0.15": {
+                            "vector": [
+                                4,
+                                -36.5,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.3": {
+                            "vector": [
+                                4,
+                                -35,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "head": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -4,
+                                31,
+                                0
+                            ]
+                        },
+                        "0.3": {
+                            "vector": [
+                                -4,
+                                31,
+                                0
+                            ]
+                        }
+                    }
+                },
+                "left_arm": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                38,
+                                0,
+                                -14
+                            ]
+                        },
+                        "0.05": {
+                            "vector": [
+                                36.46,
+                                0.92,
+                                -12.77
+                            ]
+                        },
+                        "0.1": {
+                            "vector": [
+                                39.1,
+                                -0.66,
+                                -14.88
+                            ]
+                        },
+                        "0.15": {
+                            "vector": [
+                                35.8,
+                                1.32,
+                                -12.24
+                            ]
+                        },
+                        "0.2": {
+                            "vector": [
+                                39.76,
+                                -1.06,
+                                -15.41
+                            ]
+                        },
+                        "0.25": {
+                            "vector": [
+                                37.12,
+                                0.53,
+                                -13.3
+                            ]
+                        },
+                        "0.3": {
+                            "vector": [
+                                38,
+                                0,
+                                -14
+                            ]
+                        }
+                    }
+                },
+                "right_arm": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -93,
+                                27,
+                                0
+                            ]
+                        },
+                        "0.15": {
+                            "vector": [
+                                -93,
+                                28.5,
+                                0
+                            ]
+                        },
+                        "0.3": {
+                            "vector": [
+                                -93,
+                                27,
+                                0
+                            ]
+                        }
+                    }
+                },
+                "left_leg": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                12,
+                                0,
+                                -5
+                            ]
+                        },
+                        "0.3": {
+                            "vector": [
+                                12,
+                                0,
+                                -5
+                            ]
+                        }
+                    }
+                },
+                "right_leg": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -12,
+                                0,
+                                4
+                            ]
+                        },
+                        "0.3": {
+                            "vector": [
+                                -12,
+                                0,
+                                4
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

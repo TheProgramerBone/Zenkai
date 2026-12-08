@@ -16,6 +16,8 @@ final class CapsuleItemIds {
     static boolean isCapsuleId(String s) {
         if (!s.startsWith(PREFIX)) return false;
         ResourceLocation rl = ResourceLocation.tryParse(s);
-        return rl != null && BuiltInRegistries.ITEM.get(rl) instanceof CapsuleItem;
+        if (rl == null) return false;
+        var item = BuiltInRegistries.ITEM.get(rl);
+        return item instanceof CapsuleItem || item instanceof com.hmc.zenkai.content.item.CapsuleChestItem;
     }
 }

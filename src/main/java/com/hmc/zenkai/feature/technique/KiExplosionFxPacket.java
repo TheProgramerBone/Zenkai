@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * un único destello de partícula con tope de tamaño, que no llegaba ni de lejos al radio que hace daño.
  * Es presentación pura: el daño ya lo repartió el servidor en {@code KiProjectileEntity.detonate}.
  */
-public record KiExplosionFxPacket(double x, double y, double z, float radius, int rgb) implements CustomPacketPayload {
+public record KiExplosionFxPacket(double x, double y, double z, float radius, int rgb, boolean shock) implements CustomPacketPayload {
 
     public static final Type<KiExplosionFxPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "ki_explosion_fx"));
@@ -26,6 +26,7 @@ public record KiExplosionFxPacket(double x, double y, double z, float radius, in
                     ByteBufCodecs.DOUBLE, KiExplosionFxPacket::z,
                     ByteBufCodecs.FLOAT, KiExplosionFxPacket::radius,
                     ByteBufCodecs.INT, KiExplosionFxPacket::rgb,
+                    ByteBufCodecs.BOOL, KiExplosionFxPacket::shock,
                     KiExplosionFxPacket::new);
 
     @Override
@@ -35,7 +36,7 @@ public record KiExplosionFxPacket(double x, double y, double z, float radius, in
         ctx.enqueueWork(() -> {
             com.hmc.zenkai.client.fx.ExplosionBlastFx.start(pkt.x(), pkt.y(), pkt.z(), pkt.radius(), pkt.rgb());
             // Onda de choque en pantalla (P4.6, 2026-11-27).
-            com.hmc.zenkai.client.fx.PostFx.shockwave(new net.minecraft.world.phys.Vec3(pkt.x(), pkt.y(), pkt.z()), pkt.radius());
+            if (pkt.shock()) com.hmc.zenkai.client.fx.PostFx.shockwave(new net.minecraft.world.phys.Vec3(pkt.x(), pkt.y(), pkt.z()), pkt.radius());
         });
     }
 }

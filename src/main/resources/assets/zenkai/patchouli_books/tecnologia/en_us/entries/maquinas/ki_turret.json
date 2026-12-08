@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.ki_turret",
+  "icon": "zenkai:ki_turret",
+  "category": "zenkai:maquinas",
+  "sortnum": 15,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:ki_turret",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.ki_turret"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:ki_turret",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.ki_turret"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:ki_turret": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

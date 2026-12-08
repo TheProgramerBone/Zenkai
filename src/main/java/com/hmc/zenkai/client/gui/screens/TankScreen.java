@@ -5,17 +5,13 @@ import com.hmc.zenkai.client.gui.PanelText;
 import com.hmc.zenkai.client.gui.ZenkaiTechPalette;
 import com.hmc.zenkai.client.gui.menu.TankMenu;
 import com.hmc.zenkai.util.ZenkaiNumbers;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 
@@ -103,33 +99,9 @@ public class TankScreen extends TechPanelScreen<TankMenu> {
         return y + INFO_LH;
     }
 
-    /**
-     * Medidor de fluido para CUALQUIER fluido (agua, lava, ki...): como drawKiTank de la base pero con
-     * la textura y el TINTE de su tipo de fluido (el agua viene gris en el atlas y se tiñe), y con el
-     * mismo cristal encima.
-     */
+    /** Medidor del grupo de fluido: el común de la familia (TechPanelScreen.drawFluidTank), con tinte. */
     private void drawFluid(GuiGraphics g, Fluid fluid, float fraction) {
-        g.fill(BAR_X - 1, BAR_Y - 1, BAR_X + BAR_W + 1, BAR_Y + BAR_H + 1, ZenkaiTechPalette.BAR_FRAME);
-        g.fill(BAR_X, BAR_Y, BAR_X + BAR_W, BAR_Y + BAR_H, ZenkaiTechPalette.BAR_BG);
-        int filled = Math.round(BAR_H * Math.max(0f, Math.min(1f, fraction)));
-        if (filled > 0 && fluid != Fluids.EMPTY && minecraft != null) {
-            IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
-            FluidStack stack = new FluidStack(fluid, 1000);
-            TextureAtlasSprite sprite = minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ext.getStillTexture(stack));
-            int tint = ext.getTintColor(stack);
-            g.setColor(((tint >> 16) & 0xFF) / 255f, ((tint >> 8) & 0xFF) / 255f, (tint & 0xFF) / 255f, 1f);
-            g.enableScissor(leftPos + BAR_X, topPos + BAR_Y + BAR_H - filled, leftPos + BAR_X + BAR_W, topPos + BAR_Y + BAR_H);
-            for (int cy = BAR_Y + BAR_H - 16; cy > BAR_Y + BAR_H - filled - 16; cy -= 16) {
-                g.blit(BAR_X, cy, 0, 16, 16, sprite);
-            }
-            g.disableScissor();
-            g.setColor(1f, 1f, 1f, 1f);
-        }
-        RenderSystem.enableBlend();
-        for (int gy = BAR_Y + BAR_H - TANK_GLASS_H; gy >= BAR_Y; gy -= TANK_GLASS_H) {
-            int skip = gy == BAR_Y ? 1 : 0;
-            g.blit(TANK_GLASS, BAR_X, gy + skip, 0, skip, TANK_GLASS_W, TANK_GLASS_H - skip, TANK_GLASS_W, TANK_GLASS_H);
-        }
+        drawFluidTank(g, BAR_X, BAR_Y, BAR_W, BAR_H, fluid, fraction);
     }
 
     @Override

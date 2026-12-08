@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "zenkai:block/rocky_block",
+    "side": "zenkai:block/saibaman_nest_side",
+    "top": "zenkai:block/saibaman_nest_top_1"
+  }
+}

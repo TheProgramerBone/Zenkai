@@ -663,6 +663,23 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         return kick;
     }
 
+    private static final net.minecraft.resources.ResourceLocation CHASE_RANGE_ID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "chase_range");
+
+    /** Con un objetivo YA fijado lo sigue hasta {@code AirCombatBrain.MAX_RANGE}: con su alcance de detección (16-20) lo
+     *  olvidaba en cuanto salías volando rápido (usuario, 2026-12-07). Detectar sigue igual de cerca. */
+    private void tickChaseRange() {
+        var range = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+        if (range == null) return;
+        double extra = com.hmc.zenkai.content.entity.ai.AirCombatBrain.MAX_RANGE - range.getBaseValue();
+        if (getTarget() == null || extra <= 0) {
+            range.removeModifier(CHASE_RANGE_ID);
+        } else if (!range.hasModifier(CHASE_RANGE_ID)) {
+            range.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(CHASE_RANGE_ID, extra,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+        }
+    }
+
     /** Reafirma setNoGravity si canFlyNow() — igual que hacía Vex.tick()/ShadowCloneEntity antes
      *  de generalizarse aquí; por si algo más lo resetea. Si canFlyNow() es false (p. ej. la
      *  Sombra sin la skill fly del dueño), NO se fuerza nada: gravedad normal. */
@@ -671,6 +688,7 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         super.tick();
         if (!level().isClientSide()) {
             tickPendingMelee();
+            if (tickCount % 5 == 0) tickChaseRange();
             if (canFlyNow()) {
                 // Bajando: con la gravedad vanilla y el descenso que impone tickCombatFlight.
                 if (!combatLanding) setNoGravity(true);

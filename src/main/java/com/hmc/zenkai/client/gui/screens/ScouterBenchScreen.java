@@ -83,9 +83,11 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
 
     /** Pantalla de mejoras: interior del panel horneado (104,29)-(246,141). */
     private static final int ROW_LEFT = 107, ROW_RIGHT = 243;
-    private static final int ROW_Y0 = 32, ROW_H = 16;
+    /** Siete filas de 14 (0.7.2, radar de aliados): 32..130, justo encima de la tira. Con 16 la séptima pisaba la tira. El
+     *  «+» mide 16 pero su dibujo es de 12×12 centrado, así que a 14 queda con 1 px de aire arriba y abajo sin escalarlo. */
+    private static final int ROW_Y0 = 32, ROW_H = 14, PLUS_Y_OFF = -1, NAME_Y_OFF = 1;
     private static final int NAME_X = 110, VALUE_RIGHT = 220, PLUS_X = 224;
-    private static final int SEG_W = 7, SEG_H = 4, SEG_Y_OFF = 11;
+    private static final int SEG_W = 7, SEG_H = 3, SEG_Y_OFF = 10;
     private static final int STRIP_X = 110, STRIP_Y = 130, STRIP_W = 132;
 
     private static final int INV_LABEL_X = 47, INV_LABEL_Y = 157;
@@ -164,7 +166,7 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
         ScouterUpgrade[] all = ScouterUpgrade.values();
         for (int i = 0; i < all.length; i++) {
             final int ordinal = i;
-            BenchPlusButton b = new BenchPlusButton(leftPos + PLUS_X, topPos + ROW_Y0 + i * ROW_H, () -> press(ordinal));
+            BenchPlusButton b = new BenchPlusButton(leftPos + PLUS_X, topPos + ROW_Y0 + i * ROW_H + PLUS_Y_OFF, () -> press(ordinal));
             plusButtons.add(b);
             addRenderableWidget(b);
         }
@@ -386,13 +388,13 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
             int valueColor = empty ? ZenkaiTechPalette.DIM_ON_SCREEN
                     : u.isBinary() ? (lvl > 0 ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DIM_ON_SCREEN)
                     : ZenkaiTechPalette.TEXT_ON_SCREEN;
-            PanelText.rightOnDark(g, font, value, VALUE_RIGHT, y + 2, valueColor);
+            PanelText.rightOnDark(g, font, value, VALUE_RIGHT, y + NAME_Y_OFF, valueColor);
 
             String name = Component.translatable(u.nameKey()).getString().toUpperCase(Locale.ROOT);
             int nameColor = empty ? ZenkaiTechPalette.DIM_ON_SCREEN
                     : maxed ? ZenkaiTechPalette.MAXED_ON_SCREEN : ZenkaiTechPalette.TEXT_ON_SCREEN;
             int nameW = VALUE_RIGHT - font.width(value) - 4 - NAME_X;
-            PanelText.onDark(g, font, PanelText.fit(font, Component.literal(name), nameW), NAME_X, y + 2, nameColor);
+            PanelText.onDark(g, font, PanelText.fit(font, Component.literal(name), nameW), NAME_X, y + NAME_Y_OFF, nameColor);
 
             if (installing) {
                 drawBar(g, NAME_X, y + SEG_Y_OFF + 1, VALUE_RIGHT - NAME_X, 2, menu.progressFraction());
@@ -408,6 +410,10 @@ public class ScouterBenchScreen extends TechPanelScreen<ScouterBenchMenu> {
             case RANGE -> Component.translatable("screen.zenkai.scouter_bench.range_value",
                     ZenkaiNumbers.screen((long) ScouterUpgrade.rangeFor(lvl)));
             case PL_CAP -> Component.literal(lvl >= u.maxLevel() ? "∞" : ZenkaiNumbers.screen(ScouterUpgrade.plCapFor(lvl)));
+            case ALLY_RADAR -> lvl <= 0 ? Component.translatable("screen.zenkai.scouter_bench.no")
+                    : ScouterUpgrade.allyRangeUnlimited(lvl) ? Component.literal("∞")
+                    : Component.translatable("screen.zenkai.scouter_bench.range_value",
+                            ZenkaiNumbers.screen((long) ScouterUpgrade.allyRangeFor(lvl)));
             default -> Component.translatable(lvl > 0 ? "screen.zenkai.scouter_bench.yes" : "screen.zenkai.scouter_bench.no");
         };
     }

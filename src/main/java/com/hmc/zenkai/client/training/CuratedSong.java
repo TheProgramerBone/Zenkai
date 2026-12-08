@@ -32,30 +32,25 @@ public enum CuratedSong {
     CAT("cat", Items.MUSIC_DISC_CAT, SoundEvents.MUSIC_DISC_CAT, Difficulty.MEDIUM),
     PIGSTEP("pigstep", Items.MUSIC_DISC_PIGSTEP, SoundEvents.MUSIC_DISC_PIGSTEP, Difficulty.HARD),
 
-    // Resto de los 19 discos vanilla de 1.21.1, añadidos de golpe con
-    // tools/gen_all_meditation_charts.py (pedido explícito del usuario: "agregar más canciones...
-    // al menos todos los discos"). Difficulty = el `difficultyHint` AUTOMÁTICO de cada chart
-    // (notas/segundo), NO curado a mano todavía — a diferencia de las 3 de arriba, ninguna de
-    // estas se ha jugado ni una vez. Pendiente explícito: jugar las 16 y reclasificar/afinar
-    // t/lane como ya se hizo con Pigstep (que el hint automático clasificó "medium" pese a ser la
-    // más difícil de las 3 curadas a mano — el hint es solo una señal de partida, ver la nota de
-    // clase).
+    // Resto de los 19 discos vanilla de 1.21.1. Sus charts salen del detector automático y del afinado de
+    // tools/tune_meditation_charts.py (compás y reparto de carriles, 2026-12-07); la Difficulty sigue la densidad frente a las
+    // tres de arriba. NINGUNA está jugada todavía: si al jugar una la etiqueta no cuadra, manda lo que se siente.
     THIRTEEN("13", Items.MUSIC_DISC_13, SoundEvents.MUSIC_DISC_13, Difficulty.MEDIUM),
     BLOCKS("blocks", Items.MUSIC_DISC_BLOCKS, SoundEvents.MUSIC_DISC_BLOCKS, Difficulty.EASY),
     CHIRP("chirp", Items.MUSIC_DISC_CHIRP, SoundEvents.MUSIC_DISC_CHIRP, Difficulty.MEDIUM),
-    FAR("far", Items.MUSIC_DISC_FAR, SoundEvents.MUSIC_DISC_FAR, Difficulty.MEDIUM),
-    MALL("mall", Items.MUSIC_DISC_MALL, SoundEvents.MUSIC_DISC_MALL, Difficulty.MEDIUM),
+    FAR("far", Items.MUSIC_DISC_FAR, SoundEvents.MUSIC_DISC_FAR, Difficulty.EASY),
+    MALL("mall", Items.MUSIC_DISC_MALL, SoundEvents.MUSIC_DISC_MALL, Difficulty.EASY),
     STAL("stal", Items.MUSIC_DISC_STAL, SoundEvents.MUSIC_DISC_STAL, Difficulty.MEDIUM),
-    STRAD("strad", Items.MUSIC_DISC_STRAD, SoundEvents.MUSIC_DISC_STRAD, Difficulty.MEDIUM),
+    STRAD("strad", Items.MUSIC_DISC_STRAD, SoundEvents.MUSIC_DISC_STRAD, Difficulty.HARD),
     WARD("ward", Items.MUSIC_DISC_WARD, SoundEvents.MUSIC_DISC_WARD, Difficulty.MEDIUM),
-    ELEVEN("11", Items.MUSIC_DISC_11, SoundEvents.MUSIC_DISC_11, Difficulty.MEDIUM),
+    ELEVEN("11", Items.MUSIC_DISC_11, SoundEvents.MUSIC_DISC_11, Difficulty.EASY),
     WAIT("wait", Items.MUSIC_DISC_WAIT, SoundEvents.MUSIC_DISC_WAIT, Difficulty.MEDIUM),
     OTHERSIDE("otherside", Items.MUSIC_DISC_OTHERSIDE, SoundEvents.MUSIC_DISC_OTHERSIDE, Difficulty.MEDIUM),
     FIVE("5", Items.MUSIC_DISC_5, SoundEvents.MUSIC_DISC_5, Difficulty.EASY),
     RELIC("relic", Items.MUSIC_DISC_RELIC, SoundEvents.MUSIC_DISC_RELIC, Difficulty.MEDIUM),
     CREATOR("creator", Items.MUSIC_DISC_CREATOR, SoundEvents.MUSIC_DISC_CREATOR, Difficulty.MEDIUM),
     CREATOR_MUSIC_BOX("creator_music_box", Items.MUSIC_DISC_CREATOR_MUSIC_BOX,
-            SoundEvents.MUSIC_DISC_CREATOR_MUSIC_BOX, Difficulty.MEDIUM),
+            SoundEvents.MUSIC_DISC_CREATOR_MUSIC_BOX, Difficulty.EASY),
     PRECIPICE("precipice", Items.MUSIC_DISC_PRECIPICE, SoundEvents.MUSIC_DISC_PRECIPICE, Difficulty.MEDIUM),
     ;
 

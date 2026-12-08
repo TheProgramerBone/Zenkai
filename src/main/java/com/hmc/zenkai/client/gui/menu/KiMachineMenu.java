@@ -61,6 +61,23 @@ public abstract class KiMachineMenu extends AbstractContainerMenu {
         for (int i = 0; i < KiMachineBlockEntity.UPGRADE_SLOTS; i++) addMachineSlot(machine, i, UPG_X, UPG_Y + i * STEP, -1);
     }
 
+    /**
+     * Solo algunas mejoras (0.7.2: el tanque de recuperación no usa ki, así que ni tolerancia ni eficiencia de fluido). Las
+     * ranuras del HANDLER siguen siendo las cinco de la base (índices 0..4, el NBT no cambia); en el menú se añaden solo
+     * las pedidas, de arriba abajo y en el orden dado. Las demás del handler quedan sin ranura (nada entra en ellas).
+     * {@link #upgradeSlotCount} dice cuántas hay al principio de this.slots, y el shift-clic y los tooltips leen el índice
+     * del handler de cada ranura, no su posición en el menú.
+     */
+    protected void addUpgradeSlots(IItemHandler machine, int... handlerSlots) {
+        for (int i = 0; i < handlerSlots.length; i++) addMachineSlot(machine, handlerSlots[i], UPG_X, UPG_Y + i * STEP, -1);
+        upgradeSlots = handlerSlots.length;
+    }
+
+    /** Cuántas ranuras de mejora abren this.slots (5 con {@link #addUpgradeSlots(IItemHandler)}). */
+    public int upgradeSlotCount() { return upgradeSlots; }
+
+    private int upgradeSlots = KiMachineBlockEntity.UPGRADE_SLOTS;
+
     /** Ranura de máquina; {@code onTab} = -1 siempre visible, o la pestaña en la que existe. */
     protected void addMachineSlot(IItemHandler machine, int slot, int x, int y, int onTab) {
         addSlot(new SlotItemHandler(machine, slot, x, y) {
@@ -121,8 +138,8 @@ public abstract class KiMachineMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, invFirst, invEnd, true)) return ItemStack.EMPTY;
         } else {
             boolean moved = false;
-            for (int i = 0; i < KiMachineBlockEntity.UPGRADE_SLOTS && !moved; i++) {
-                if (valid.test(i, stack)) moved = moveItemStackTo(stack, i, i + 1, false);
+            for (int i = 0; i < upgradeSlots && !moved; i++) {
+                if (valid.test(this.slots.get(i).getSlotIndex(), stack)) moved = moveItemStackTo(stack, i, i + 1, false);
             }
             if (!moved) moved = moveIntoMachine(stack);
             if (!moved) return ItemStack.EMPTY;

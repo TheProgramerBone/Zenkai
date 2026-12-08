@@ -79,6 +79,9 @@ public final class ModBiomeGen {
                                         HolderGetter<ConfiguredWorldCarver<?>> carvers) {
         MobSpawnSettings.Builder spawns = new MobSpawnSettings.Builder();
         BiomeDefaultFeatures.commonSpawns(spawns);
+        // Saibaman salvaje, poco común (un zombi pesa 95): la única fuente de semillas del nido.
+        spawns.addSpawn(net.minecraft.world.entity.MobCategory.MONSTER,
+                new MobSpawnSettings.SpawnerData(ModEntities.SAIBAMAN.get(), 20, 1, 2));
 
         BiomeGenerationSettings.Builder gen = new BiomeGenerationSettings.Builder(features, carvers);
 

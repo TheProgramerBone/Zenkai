@@ -1,0 +1,17 @@
+{
+  "type": "zenkai:ki_infusion",
+  "item_input": {
+    "item": "zenkai:namek_lens_blank",
+    "count": 1
+  },
+  "fluid_input": {
+    "ki": "legendary",
+    "amount": 250
+  },
+  "output": {
+    "id": "zenkai:namek_lens_legendary",
+    "count": 1
+  },
+  "energy": 10000,
+  "time": 100
+}

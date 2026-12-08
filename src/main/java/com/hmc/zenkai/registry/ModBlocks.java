@@ -289,6 +289,14 @@ public class ModBlocks {
                     .sound(SoundType.STONE)
                     .mapColor(MapColor.SAND)));
 
+    /** Nido de Saibaman: hace brotar Saibamen (ver SaibamanNestBlockEntity). */
+    public static final DeferredBlock<Block> SAIBAMAN_NEST = registerBlock("saibaman_nest",
+            () -> new com.hmc.zenkai.content.block.SaibamanNestBlock(BlockBehaviour.Properties.of()
+                    .strength(3f)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.ROOTED_DIRT)
+                    .mapColor(MapColor.SAND)));
+
     // ══ HFIL ═══════════════════════════════════════════════════════════════════════════════
     // El ORDEN de esta sección es el del menú creativo (ModCreativeModeTabs sigue el orden de
     // registro): cada roca va seguida de sus variantes de construcción y de sus menas, luego los
@@ -610,6 +618,46 @@ public class ModBlocks {
                     .isViewBlocking((s, l, p) -> false)
                     .lightLevel(s -> s.getValue(com.hmc.zenkai.content.block.KiContainmentChamberBlock.ACTIVE) ? 10 : 0)),
             b -> new com.hmc.zenkai.content.item.KiChamberBlockItem(b.get(), new Item.Properties()));
+
+    /** Tanque de recuperación (0.7.2): dos bloques de alto con puerta de cristal; cura body y stamina con FE y agua.
+     *  Arte provisional por modelos de bloque (tools/gen_recovery_tank_textures.py). */
+    public static final DeferredBlock<Block> RECOVERY_TANK = registerBlock("recovery_tank",
+            () -> new com.hmc.zenkai.content.block.RecoveryTankBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .sound(SoundType.METAL)
+                    .strength(3.5f, 6f)
+                    .requiresCorrectToolForDrops()
+                    .noOcclusion()
+                    .isSuffocating((s, l, p) -> false)
+                    .isViewBlocking((s, l, p) -> false)));
+
+    /** Generador de barrera (0.7.2): cúpula que frena hostiles y proyectiles de ki de fuera; radio según su lente. Arte provisional. */
+    public static final DeferredBlock<Block> BARRIER_GENERATOR = registerBlock("barrier_generator",
+            () -> new com.hmc.zenkai.content.block.BarrierGeneratorBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .sound(SoundType.METAL)
+                    .strength(3.5f, 6f)
+                    .requiresCorrectToolForDrops()
+                    .lightLevel(s -> s.getValue(com.hmc.zenkai.content.block.BarrierGeneratorBlock.LIT) ? 10 : 0)));
+
+    /** Torreta de ki (0.7.2): dispara a los hostiles cercanos con fluido de Ki; daño según su lente. Arte provisional. */
+    public static final DeferredBlock<Block> KI_TURRET = registerBlock("ki_turret",
+            () -> new com.hmc.zenkai.content.block.KiTurretBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .sound(SoundType.METAL)
+                    .strength(3.5f, 6f)
+                    .requiresCorrectToolForDrops()
+                    .noOcclusion()));
+
+    /** Baliza de Transmisión Instantánea (0.7.2): destino propio en el Overworld, coste según su lente. Arte provisional. */
+    public static final DeferredBlock<Block> TRANSMISSION_BEACON = registerBlock("transmission_beacon",
+            () -> new com.hmc.zenkai.content.block.TransmissionBeaconBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .sound(SoundType.METAL)
+                    .strength(3.0f, 6f)
+                    .requiresCorrectToolForDrops()
+                    .noOcclusion()
+                    .lightLevel(s -> 7)));
 
     /** Fabricadora de armaduras (0.7.0, Fase 5b): fabrica piezas y duplica plantillas. */
     public static final DeferredBlock<Block> ARMOR_FABRICATOR = registerBlock("armor_fabricator",

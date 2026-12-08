@@ -25,6 +25,7 @@ public class ModItemModelProvider extends ItemModelProvider {
     @Override
     protected void registerModels() {
         basicItem(ModItems.SENZU_BEAN.get());
+        basicItem(ModItems.SAIBAMAN_SEED.get());
         // senzu_bag: modelo con overrides por llenado, lo escribe tools/gen_senzu_bag.py.
         basicItem(ModItems.BASIC_CIRCUIT.get());
         basicItem(ModItems.SCISSORS.get());
@@ -55,6 +56,9 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.KATCHIN_DUST.get());
         basicItem(ModItems.ENERGY_CRYSTAL_DUST.get());
         ModItems.INFUSED_KATCHIN_INGOTS.values().forEach(i -> basicItem(i.get()));
+        // Lentes de cristal de Namek (0.7.2): en blanco y una por tipo de ki.
+        basicItem(ModItems.NAMEK_LENS_BLANK.get());
+        ModItems.NAMEK_LENSES.values().forEach(i -> basicItem(i.get()));
         ModItems.INFUSED_KATCHIN_THREADS.values().forEach(i -> basicItem(i.get()));
         ModItems.INFUSED_KATCHIN_CLOTHS.values().forEach(i -> basicItem(i.get()));
         // armaduras de Zenkai: icono de tools/gen_armaduras.py (textures/item/<set>_<pieza>.png)

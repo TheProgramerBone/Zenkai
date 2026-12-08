@@ -44,7 +44,7 @@ public record SyncPlayerFormPacket(int entityId, CompoundTag data) implements Cu
             ResourceLocation before = att.getFormId();
             att.load(msg.data());
             // Durante una secuencia larga la forma nueva se muestra en el estallido (ver ClientFormDelay).
-            com.hmc.zenkai.client.rage.ClientFormDelay.afterLoad(p, att, before);
+            com.hmc.zenkai.client.longtransform.ClientFormDelay.afterLoad(p, att, before);
         });
     }
 }

@@ -46,14 +46,16 @@ public final class MachineLockEvents {
                 lock.ownerName().isEmpty() ? "?" : lock.ownerName()));
     }
 
-    /** El block entity de la máquina en esa posición; la mitad de arriba de la cámara de contención lo tiene debajo. */
+    /**
+     * El block entity de la máquina en esa posición; la mitad de arriba de una máquina de dos alturas (cámara de
+     * contención, tanque de recuperación: {@link com.hmc.zenkai.content.block.TwoTallMachineBlock}) lo tiene debajo.
+     */
     @Nullable
     private static BlockEntity machineAt(LevelAccessor level, BlockPos pos) {
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof LockableMachine) return be;
-        BlockEntity below = level.getBlockEntity(pos.below());
-        if (below instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity
-                && level.getBlockState(pos).getBlock() == level.getBlockState(pos.below()).getBlock()) return below;
-        return null;
+        net.minecraft.world.level.block.state.BlockState st = level.getBlockState(pos);
+        BlockPos at = st.getBlock() instanceof com.hmc.zenkai.content.block.TwoTallMachineBlock
+                ? com.hmc.zenkai.content.block.TwoTallMachineBlock.lowerPos(st, pos) : pos;
+        BlockEntity be = level.getBlockEntity(at);
+        return be instanceof LockableMachine ? be : null;
     }
 }

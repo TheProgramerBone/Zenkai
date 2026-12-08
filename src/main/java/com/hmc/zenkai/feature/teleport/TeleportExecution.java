@@ -30,12 +30,21 @@ public final class TeleportExecution {
      */
     public static boolean execute(ServerPlayer sp, InstantTransmissionAttachment att,
                                    ServerLevel destLevel, BlockPos rawTarget) {
+        return execute(sp, att, destLevel, rawTarget, 1.0);
+    }
+
+    /**
+     * Igual, con el coste de ki multiplicado por {@code costFactor} (0.7.2: las balizas abaratan el salto según su lente).
+     * El cooldown no cambia.
+     */
+    public static boolean execute(ServerPlayer sp, InstantTransmissionAttachment att,
+                                   ServerLevel destLevel, BlockPos rawTarget, double costFactor) {
         if (att.getCooldownTicks() > 0) return false;
 
         int level = SkillEffects.instantTransmissionLevel(sp);
         if (level <= 0) return false;
 
-        double kiCost = SkillEffects.instantTransmissionKiCost(sp);
+        double kiCost = SkillEffects.instantTransmissionKiCost(sp) * Math.max(0.0, costFactor);
         PlayerStatsAttachment stats = PlayerStatsAttachment.get(sp);
         if (stats.getKiCurrent() < kiCost) return false;
 
