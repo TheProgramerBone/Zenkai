@@ -48,8 +48,17 @@ public abstract class KiMachineBlock<E extends KiMachineBlockEntity> extends Bas
         super(props);
         this.beClass = beClass;
         this.type = type;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
+        BlockState def = stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false);
+        if (hasLens()) def = def.setValue(LensLook.PROPERTY, LensLook.NONE);
+        registerDefaultState(def);
     }
+
+    /**
+     * ¿Lleva ranura de lente de Namek con su aspecto en el modelo (propiedad {@link LensLook#PROPERTY})? Se llama desde el
+     * constructor de Block (al crear la definición de estados), antes de que existan los campos de la subclase: debe
+     * devolver una constante, nunca leer un campo.
+     */
+    protected boolean hasLens() { return false; }
 
     /** El block entity nuevo de la máquina. */
     protected abstract E create(BlockPos pos, BlockState state);
@@ -72,7 +81,10 @@ public abstract class KiMachineBlock<E extends KiMachineBlockEntity> extends Bas
     protected abstract BlockEntityTicker<E> serverTicker();
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LIT); }
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(FACING, LIT);
+        if (hasLens()) b.add(LensLook.PROPERTY);
+    }
 
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext ctx) {

@@ -233,6 +233,8 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     /** Restos fraccionales: el ki y el body son enteros y un 5 %/s repartido en 20 ticks casi
      *  nunca da un entero. Sin acumulador, una reserva pequeña no drenaría nada. */
     private double kiCarry, mbCarry, bodyCarry;
+    /** FE que sobró del último mB convertido (KiConversion): menos de un mB, se guarda en el NBT. */
+    private int feCarry;
     /** Puntos de body entregados en esta sesión (fase de vida del forzado): alargan el rebote. */
     private int bodySpent;
     /** Lecturas del último tick para la pantalla. */
@@ -1000,12 +1002,12 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (!convert || tank.isEmpty()) return;
         KiEnergyType type = tankType();
         if (type == null) return;
-        int rate = Math.max(1, type.fePerMb());
-        int budget = Math.min(feMaxPerTick(), energy.space());
-        int mb = Math.min(tank.getFluidAmount(), budget / rate);
-        if (mb <= 0) return;                    // no cabe ni un mB entero: no se desperdicia
-        tank.drain(mb, IFluidHandler.FluidAction.EXECUTE);
-        lastFePerTick = energy.generate(mb * rate);
+        var step = com.hmc.zenkai.feature.kichamber.KiConversion.step(
+                Math.min(feMaxPerTick(), energy.space()), type.fePerMb(), feCarry, tank.getFluidAmount());
+        if (step.fe() <= 0 && step.mb() <= 0) return;
+        if (step.mb() > 0) tank.drain(step.mb(), IFluidHandler.FluidAction.EXECUTE);
+        feCarry = step.carry();
+        lastFePerTick = energy.generate(step.fe());
         markDirty();
     }
 
@@ -1152,6 +1154,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     @Override
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
+        feCarry = Math.max(0, tag.getInt("FeCarry"));
         super.loadAdditional(tag, reg);
         machineLock.load(tag);
         // El paquete de bloque trae SOLO GlowType (ver getUpdateTag): cada lectura tolera que falte el resto.
@@ -1174,6 +1177,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     @Override
     protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
+        if (feCarry > 0) tag.putInt("FeCarry", feCarry);
         super.saveAdditional(tag, reg);
         machineLock.save(tag);
         tag.put("Tank", tank.writeToNBT(reg, new CompoundTag()));

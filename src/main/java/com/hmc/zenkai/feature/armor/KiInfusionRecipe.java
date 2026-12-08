@@ -63,9 +63,10 @@ public record KiInfusionRecipe(SizedIngredient input, KiEnergyType ki, int fluid
             SizedIngredient.FLAT_CODEC.fieldOf("item_input").forGetter(KiInfusionRecipe::input),
             FluidInput.CODEC.fieldOf("fluid_input").forGetter(r -> new FluidInput(r.ki, r.fluidAmount)),
             ItemStack.STRICT_CODEC.fieldOf("output").forGetter(KiInfusionRecipe::output),
-            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("energy", KiInfusion.FE_PER_ITEM).forGetter(KiInfusionRecipe::energy),
+            // Sin «energy», la de serie del nivel del fluido (KiInfusion.feFor); -1 hace de «no puesto».
+            Codec.intRange(-1, Integer.MAX_VALUE).optionalFieldOf("energy", -1).forGetter(KiInfusionRecipe::energy),
             Codec.intRange(1, 72_000).optionalFieldOf("time", KiInfusion.TICKS).forGetter(KiInfusionRecipe::time)
-    ).apply(i, (in, fl, out, fe, t) -> new KiInfusionRecipe(in, fl.ki(), fl.amount(), out, fe, t)));
+    ).apply(i, (in, fl, out, fe, t) -> new KiInfusionRecipe(in, fl.ki(), fl.amount(), out, fe < 0 ? KiInfusion.feFor(fl.ki()) : fe, t)));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, KiInfusionRecipe> STREAM_CODEC = StreamCodec.of(
             (buf, r) -> {

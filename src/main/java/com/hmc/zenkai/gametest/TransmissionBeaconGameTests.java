@@ -64,7 +64,8 @@ public final class TransmissionBeaconGameTests {
                     "Fuera del Overworld no");
         }
         helper.assertTrue(TransmissionBeacons.costFactor(0) == 1.0 && TransmissionBeacons.costFactor(1) == 0.75
-                && TransmissionBeacons.costFactor(2) == 0.5 && TransmissionBeacons.costFactor(3) == 0.25, "100/75/50/25 %");
+                && TransmissionBeacons.costFactor(2) == 0.25 && TransmissionBeacons.costFactor(3) == 0.5,
+                "100/75/25/50 % (§3.8: la Divina es la eficiente)");
         fakes.forEach(reg::remove);
         helper.succeed();
     }
@@ -81,6 +82,8 @@ public final class TransmissionBeaconGameTests {
         TransmissionBeacons reg = TransmissionBeacons.get(helper.getLevel().getServer());
         TransmissionBeacons.Entry e = reg.get(be.beaconId());
         helper.assertTrue(e != null && e.tier() == 3 && e.owner().equals(owner.getUUID()), "Registrada con su lente");
+        helper.assertTrue(helper.getLevel().getBlockState(be.getBlockPos()).getValue(com.hmc.zenkai.content.block.LensLook.PROPERTY)
+                == com.hmc.zenkai.content.block.LensLook.LEGENDARY, "El cristal de la baliza toma el aspecto de su lente (§3.8)");
 
         helper.assertTrue(BeaconTeleportPacket.jump(stranger, be.beaconId()) == BeaconTeleportPacket.Result.NOT_ALLOWED,
                 "Un extraño no puede saltar");
@@ -95,7 +98,7 @@ public final class TransmissionBeaconGameTests {
             var r = BeaconTeleportPacket.jump(mate, be.beaconId());
             helper.assertTrue(r == BeaconTeleportPacket.Result.OK, "El de la party salta: " + r);
             double paid = before - att.getKiCurrent();
-            helper.assertTrue(Math.abs(paid - full * 0.25) <= 1.0, "Lente legendaria = 25 % del ki: pagó " + paid + " de " + full);
+            helper.assertTrue(Math.abs(paid - full * 0.5) <= 1.0, "Lente legendaria = 50 % del ki (§3.8): pagó " + paid + " de " + full);
         } finally {
             pm.disband(party);
         }

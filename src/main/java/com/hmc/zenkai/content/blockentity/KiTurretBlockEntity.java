@@ -41,6 +41,10 @@ import org.jetbrains.annotations.Nullable;
  * con línea de tiro y le lanza un BLAST sin dueño marcado como disparo de máquina: nunca daña a jugadores ni mascotas,
  * ni de lleno ni con el área (KiProjectileEntity.markMachineShot). Solo trabaja con su chunk cargado (es el tick del
  * block entity): una torreta en un chunk sin cargar no dispara ni gasta.
+ *
+ * Cabezal giratorio (§3.8, 2026-12-08): el cliente lo pinta con {@code KiTurretRenderer}. El servidor solo le cuenta a
+ * quién apunta (id de entidad en el tag de sincronización, UN paquete al cambiar de objetivo, nunca por tick) y cada
+ * disparo (evento de bloque {@link #EVENT_RECOIL}, para el retroceso). El giro y la interpolación son del cliente.
  */
 public class KiTurretBlockEntity extends KiMachineBlockEntity {
 
@@ -55,8 +59,23 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
     /** Sin objetivo, cada cuánto vuelve a mirar. */
     private static final int SEARCH_INTERVAL = 10;
     /** Coste por disparo (el fluido se rebaja con eficiencia). */
-    public static final int MB_PER_SHOT = 25, FE_PER_SHOT = 200;
-    private static final int SHOT_RGB = 0x7FE8FF;
+    public static final int MB_PER_SHOT = 25;
+    /**
+     * FE por disparo según la lente (base, súper, divina, legendaria), tabla de §3.8 aprobada el 2026-12-08: constante de
+     * diseño, no opción. La Legendaria cuesta como la Divina («igual pero distinta»): menos daño, más área.
+     */
+    private static final int[] FE_PER_SHOT = { 100, 200, 300, 300 };
+    /** Área de la explosión de la Legendaria (la fuerza bruta de su escalón): ×1,5. */
+    public static final double LEGENDARY_AREA = 1.5;
+
+    /** FE de un disparo con la lente del tier (sin lente: la de la Base, para el aviso de energía). */
+    public static int fePerShot(int tier) { return FE_PER_SHOT[Math.max(0, Math.min(FE_PER_SHOT.length - 1, tier))]; }
+
+    public int fePerShot() { return fePerShot(tier()); }
+    /** Evento de bloque de un disparo (retroceso del cabezal en el cliente). */
+    public static final int EVENT_RECOIL = 1;
+    /** Altura de los cañones (centro del cabezal del modelo, y = 11 de 16). La comparte el renderer. */
+    public static final double MUZZLE_Y = 11.0 / 16.0;
 
     public static boolean validFor(int slot, ItemStack stack) {
         if (slot < UPGRADE_SLOTS) return upgradeValid(slot, stack);
@@ -73,6 +92,13 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
     /** Hostiles a tiro en la última búsqueda (para la pantalla). */
     private int targetsInRange;
     private int shots;
+    /** Objetivo actual (id de entidad, -1 = ninguno): en el servidor, el último sincronizado; en el cliente, el recibido. */
+    private int targetId = -1;
+    /** Cliente: tick del mundo del último disparo, para el retroceso. */
+    private long recoilTick = Long.MIN_VALUE / 2;
+    /** Cliente: ángulos actuales del cabezal (grados) y el instante del último fotograma; los mueve el renderer. */
+    public float renderYaw = Float.NaN, renderPitch;
+    public long renderNanos;
 
     private final ContainerData data = new ContainerData() {
         @Override
@@ -113,6 +139,7 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
         be.tickShared(level, pos);
         if (level instanceof ServerLevel sl) be.tickTurret(sl);
         setLit(level, pos, state, be.firing);
+        com.hmc.zenkai.content.block.LensLook.apply(level, pos, be.tier());
         com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
@@ -122,6 +149,14 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
         KiProjectileEntity shot = tryShoot(sl);
         cooldown = shot != null ? interval() : SEARCH_INTERVAL;
         firing = shot != null;
+        if (shot == null) syncTarget(-1);
+    }
+
+    /** Manda el objetivo al cliente solo si cambia (un paquete por cambio). */
+    private void syncTarget(int id) {
+        if (id == targetId || level == null) return;
+        targetId = id;
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
 
     /** Por qué no puede disparar ahora (también rellena {@link #status}); null si tiene con qué. */
@@ -131,13 +166,13 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
         KiEnergyType t = tankType();
         if (t == null || tank.getFluidAmount() < fluidCost(MB_PER_SHOT)) return MachineStatus.NO_FLUID;
         if (!tolerates(t)) return MachineStatus.BLOCKED;
-        if (energy.get() < FE_PER_SHOT) return MachineStatus.NO_ENERGY;
+        if (energy.get() < fePerShot()) return MachineStatus.NO_ENERGY;
         return null;
     }
 
     /** Punto de salida: el centro del cabezal, sobre la base. */
     private Vec3 muzzle() {
-        return Vec3.atBottomCenterOf(worldPosition).add(0, 0.8, 0);
+        return Vec3.atBottomCenterOf(worldPosition).add(0, MUZZLE_Y, 0);
     }
 
     /** ¿Se ve el centro de {@code e} desde la boca sin bloques en medio (sin contar la propia torreta)? */
@@ -180,20 +215,69 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
         Vec3 from = muzzle();
         Vec3 dir = target.getBoundingBox().getCenter().subtract(from).normalize();
         KiProjectileEntity proj = new KiProjectileEntity(ModEntities.KI_PROJECTILE.get(), sl);
-        proj.configure(null, KiTechniqueType.BLAST, SHOT_RGB, 1, ServerConfig.turretDamage(tier()), 40, TechniqueEffect.NONE);
-        proj.markMachineShot();
+        // Color del disparo = el de la lente (§3.8): antes era un cian fijo que no decía qué lente había.
+        proj.configure(null, KiTechniqueType.BLAST, KiEnergyType.byOrdinal(tier()).lensRgb(), 1, ServerConfig.turretDamage(tier()), 40, TechniqueEffect.NONE);
+        proj.markMachineShot(tier() == KiEnergyType.LEGENDARY.ordinal() ? LEGENDARY_AREA : 1.0);
         Vec3 spawn = from.add(dir.scale(0.75));
         proj.setPos(spawn.x, spawn.y, spawn.z);
         proj.setDeltaMovement(dir.scale(KiTechniqueType.BLAST.speed()));
         sl.addFreshEntity(proj);
         sl.playSound(null, from.x, from.y, from.z, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 0.5f, 1.6f);
 
-        pay(FE_PER_SHOT, fluidCost(MB_PER_SHOT));
+        pay(fePerShot(), fluidCost(MB_PER_SHOT));
+        syncTarget(target.getId());
+        sl.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_RECOIL, 0);
         shots++;
         status = MachineStatus.WORKING;
         telemetry.completed(sl.getGameTime());
         setChanged();
         return proj;
+    }
+
+    // ── Cliente: objetivo y retroceso ────────────────────────────────────────
+
+    /** Cliente: id de la entidad a la que apunta, o -1. */
+    public int clientTarget() { return targetId; }
+
+    /** Cliente: ticks desde el último disparo (para el retroceso). */
+    public long ticksSinceShot(long gameTime) { return gameTime - recoilTick; }
+
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (id == EVENT_RECOIL) {
+            if (level != null && level.isClientSide) recoilTick = level.getGameTime();
+            return true;
+        }
+        return super.triggerEvent(id, param);
+    }
+
+    /**
+     * Solo el objetivo viaja al cliente: el tag de sincronización NO lleva el inventario, y {@link #handleUpdateTag}/
+     * {@link #onDataPacket} leen únicamente {@code SyncTarget} (el loadAdditional por defecto vaciaría las ranuras del
+     * cliente con un tag sin «Items», como ya se vio en la barrera).
+     */
+    @Override
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider reg) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("SyncTarget", targetId);
+        return tag;
+    }
+
+    @Override
+    public @Nullable net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void handleUpdateTag(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
+        targetId = tag.contains("SyncTarget") ? tag.getInt("SyncTarget") : -1;
+    }
+
+    @Override
+    public void onDataPacket(@NotNull net.minecraft.network.Connection net,
+                             @NotNull net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt,
+                             HolderLookup.@NotNull Provider reg) {
+        handleUpdateTag(pkt.getTag(), reg);
     }
 
     // ── Persistencia y menú ──────────────────────────────────────────────────

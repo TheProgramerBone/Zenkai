@@ -84,7 +84,7 @@ public class KiTurretScreen extends KiMachineScreen<KiTurretMenu> {
         if (tier < 0) { status = Component.translatable("screen.zenkai.ki_turret.status.no_lens"); color = ZenkaiTechPalette.DENIED_ON_SCREEN; }
         else if (tank == null || menu.tankAmount() < KiTurretBlockEntity.MB_PER_SHOT) {
             status = Component.translatable("screen.zenkai.ki_turret.status.no_fluid"); color = ZenkaiTechPalette.DENIED_ON_SCREEN;
-        } else if (menu.energy() < KiTurretBlockEntity.FE_PER_SHOT) {
+        } else if (menu.energy() < KiTurretBlockEntity.fePerShot(tier)) {
             status = Component.translatable("screen.zenkai.ki_turret.status.no_energy"); color = ZenkaiTechPalette.DENIED_ON_SCREEN;
         } else if (menu.isFiring()) { status = Component.translatable("screen.zenkai.ki_turret.status.firing"); color = ZenkaiTechPalette.OK_ON_SCREEN; }
         else { status = Component.translatable("screen.zenkai.ki_turret.status.watching"); color = ZenkaiTechPalette.OK_ON_SCREEN; }

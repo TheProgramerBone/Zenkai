@@ -398,16 +398,21 @@ public class KiMotorBlockEntity extends GeneratingKineticBlockEntity
         }
     }
 
+    /** FE que sobró del último mB convertido (KiConversion). */
+    private int feCarry;
+
     /** Fluido de Ki -> FE del búfer, con la tabla de la cámara de contención. */
     private void convertFluid() {
         if (tank.isEmpty()) return;
         KiEnergyType type = KiEnergyType.ofFluid(tank.getFluid().getFluid());
         if (type == null) return;
-        int perMb = Math.max(1, type.fePerMb());
-        int mb = Math.min(tank.getFluidAmount(), Math.min(energy.space(), ServerConfig.kiMotorIoPerTick()) / perMb);
-        if (mb <= 0) return;
-        tank.drain(mb, IFluidHandler.FluidAction.EXECUTE);
-        energy.energy += mb * perMb;
+        // Con resto (KiConversion): antes floor(presupuesto / FE por mB) perdía FE con tipos que no dividían el tope.
+        var step = com.hmc.zenkai.feature.kichamber.KiConversion.step(
+                Math.min(energy.space(), ServerConfig.kiMotorIoPerTick()), type.fePerMb(), feCarry, tank.getFluidAmount());
+        if (step.fe() <= 0 && step.mb() <= 0) return;
+        if (step.mb() > 0) tank.drain(step.mb(), IFluidHandler.FluidAction.EXECUTE);
+        feCarry = step.carry();
+        energy.energy += step.fe();
         setChanged();
     }
 
@@ -483,6 +488,7 @@ public class KiMotorBlockEntity extends GeneratingKineticBlockEntity
         tag.putBoolean("Reversed", reversed);
         tag.putBoolean("Active", active);
         tag.putInt("Energy", energy.energy);
+        if (feCarry > 0) tag.putInt("FeCarry", feCarry);
         if (!clientPacket) tag.put("Battery", battery.serializeNBT(registries));
         tag.put("Tank", tank.writeToNBT(registries, new CompoundTag()));
         int[] e = new int[6], f = new int[6];
@@ -504,6 +510,7 @@ public class KiMotorBlockEntity extends GeneratingKineticBlockEntity
         reversed = tag.getBoolean("Reversed");
         active = tag.getBoolean("Active");
         energy.energy = Math.max(0, tag.getInt("Energy"));
+        feCarry = Math.max(0, tag.getInt("FeCarry"));
         if (tag.contains("Battery")) com.hmc.zenkai.util.ItemHandlers.loadKeepingSize(battery, registries, tag.getCompound("Battery"));
         refreshTankCapacity();
         tank.readFromNBT(registries, tag.getCompound("Tank"));

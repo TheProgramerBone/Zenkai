@@ -42,7 +42,12 @@ import java.util.UUID;
  * Rechazos: bloques sin inventario (ni capability de ítems ni Container), máquinas de Zenkai (su estado no es solo
  * inventario: dueño, energía, fluido, sesiones), bloques de dos alturas, la lista negra de las cápsulas, irrompibles y
  * cualquier contenedor con una cápsula dentro (CapsuleScan.containsCapsule: también cápsulas-baúl, así nada se anida).
- * Un cofre doble se guarda como cofre SIMPLE: solo la mitad pulsada, la otra se queda.
+ *
+ * Cofre doble (§3.8, decisión del usuario 2026-12-08): se lleva el cofre ENTERO. Las dos mitades van al MISMO archivo
+ * (la pulsada en «State»/«Entity» y la otra en «Partner»), así que partir o juntar no puede duplicar nada: solo hay un
+ * archivo y se borra antes de colocar. Las comprobaciones (protección, prohibidos, lista negra) se hacen en las dos
+ * mitades ANTES de tocar ninguna. Al soltar, la pareja va al lado que le toca según la orientación nueva
+ * ({@link ChestBlock#getConnectedDirection}) y hacen falta los dos huecos libres.
  */
 public final class CapsuleChest {
     private CapsuleChest() {}
@@ -70,21 +75,42 @@ public final class CapsuleChest {
                 || CapsuleScan.isProhibited(level, pos, state)) {
             return Outcome.PROHIBITED;
         }
+        BlockPos partnerPos = partnerOf(level, pos, state);
+        BlockState partnerState = partnerPos == null ? null : level.getBlockState(partnerPos);
+        BlockEntity partnerBe = partnerPos == null ? null : level.getBlockEntity(partnerPos);
+        if (partnerPos != null && (partnerBe == null || partnerState.is(ModTags.Blocks.CAPSULE_BLACKLIST_BLOCKS)
+                || CapsuleScan.isProhibited(level, partnerPos, partnerState))) {
+            return Outcome.PROHIBITED;
+        }
         var ev = NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, actor));
         if (ev.isCanceled()) return Outcome.PROTECTED;
+        if (partnerPos != null && NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, partnerPos, partnerState, actor)).isCanceled()) {
+            return Outcome.PROTECTED;
+        }
 
-        // Cofre doble: se guarda la mitad pulsada como simple (la otra queda simple al quitar esta).
-        BlockState stored = state.hasProperty(ChestBlock.TYPE) ? state.setValue(ChestBlock.TYPE, ChestType.SINGLE) : state;
         CompoundTag tag = new CompoundTag();
-        tag.put("State", NbtUtils.writeBlockState(stored));
+        tag.put("State", NbtUtils.writeBlockState(partnerPos != null ? state : single(state)));
         tag.put("Entity", be.saveWithoutMetadata(level.registryAccess()));
         int items = countItems(handler, be);
+        if (partnerPos != null) {
+            CompoundTag partner = new CompoundTag();
+            partner.put("State", NbtUtils.writeBlockState(partnerState));
+            partner.put("Entity", partnerBe.saveWithoutMetadata(level.registryAccess()));
+            tag.put("Partner", partner);
+            items += countItems(null, partnerBe);
+        }
+        BlockState stored = state;
 
         UUID id = UUID.randomUUID();
         if (!CapsuleStorage.write(level.getServer(), id, tag)) return Outcome.ERROR;
 
         Clearable.tryClear(be);
         level.removeBlockEntity(pos);
+        if (partnerPos != null) {
+            Clearable.tryClear(partnerBe);
+            level.removeBlockEntity(partnerPos);
+            level.setBlock(partnerPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        }
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
         capsule.set(ModDataComponents.CAPSULE_CHEST_CONTENT.get(),
                 new CapsuleChestContent(id, BuiltInRegistries.BLOCK.getKey(stored.getBlock()), items));
@@ -109,26 +135,79 @@ public final class CapsuleChest {
         if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
         }
-        if (!level.getBlockState(at).canBeReplaced() || !state.canSurvive(level, at)
-                || !level.isUnobstructed(state, at, CollisionContext.empty())) {
+        // Pareja del cofre doble: mismo giro, al lado que le toca según la orientación nueva.
+        CompoundTag partnerTag = tag.contains("Partner") ? tag.getCompound("Partner") : null;
+        BlockState partnerState = null;
+        BlockPos partnerAt = null;
+        if (partnerTag != null && state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+            partnerState = NbtUtils.readBlockState(level.holderLookup(Registries.BLOCK), partnerTag.getCompound("State"));
+            if (partnerState.isAir()) return Outcome.ERROR;
+            if (partnerState.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+                partnerState = partnerState.setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
+            }
+            partnerAt = at.relative(ChestBlock.getConnectedDirection(state));
+        }
+        if (!fits(level, at, state) || (partnerAt != null && !fits(level, partnerAt, partnerState))) {
             return Outcome.BLOCKED;
         }
-        BlockSnapshot snap = BlockSnapshot.create(level.dimension(), level, at);
-        var ev = NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(snap, level.getBlockState(at.below()), actor));
-        if (ev.isCanceled()) return Outcome.PROTECTED;
+        if (placeDenied(level, at, actor) || (partnerAt != null && placeDenied(level, partnerAt, actor))) {
+            return Outcome.PROTECTED;
+        }
 
-        // Primero se borra el archivo y se vacía la cápsula, DESPUÉS se pone el bloque: si algo fallara a medias se
+        // Primero se borra el archivo y se vacía la cápsula, DESPUÉS se ponen los bloques: si algo fallara a medias se
         // pierde un cofre, nunca se duplica.
         CapsuleStorage.delete(level.getServer(), c.id());
         capsule.remove(ModDataComponents.CAPSULE_CHEST_CONTENT.get());
-        level.setBlock(at, state, Block.UPDATE_ALL);
-        BlockEntity be = level.getBlockEntity(at);
-        if (be != null) {
-            be.loadWithComponents(tag.getCompound("Entity"), level.registryAccess());
-            be.setChanged();
+        if (partnerAt != null) {
+            // La primera mitad sin repasar formas: si no, al no tener aún pareja, updateShape la volvería simple.
+            level.setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            level.setBlock(partnerAt, partnerState, Block.UPDATE_ALL);
+            level.blockUpdated(at, state.getBlock());
+            load(level, partnerAt, partnerTag.getCompound("Entity"));
+        } else {
+            level.setBlock(at, state, Block.UPDATE_ALL);
         }
+        load(level, at, tag.getCompound("Entity"));
         level.playSound(null, at, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 0.5f, 1.2f);
         return Outcome.OK;
+    }
+
+    /** La otra mitad de un cofre doble que sigue unida a esta (mismo bloque, tipo opuesto y misma orientación), o null. */
+    private static BlockPos partnerOf(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!state.hasProperty(ChestBlock.TYPE) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE
+                || !state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            return null;
+        }
+        BlockPos other = pos.relative(ChestBlock.getConnectedDirection(state));
+        BlockState o = level.getBlockState(other);
+        if (!o.is(state.getBlock()) || !o.hasProperty(ChestBlock.TYPE)
+                || o.getValue(ChestBlock.TYPE) != state.getValue(ChestBlock.TYPE).getOpposite()
+                || o.getValue(BlockStateProperties.HORIZONTAL_FACING) != state.getValue(BlockStateProperties.HORIZONTAL_FACING)) {
+            return null;
+        }
+        return other;
+    }
+
+    private static BlockState single(BlockState state) {
+        return state.hasProperty(ChestBlock.TYPE) ? state.setValue(ChestBlock.TYPE, ChestType.SINGLE) : state;
+    }
+
+    private static boolean fits(ServerLevel level, BlockPos at, BlockState state) {
+        return level.getBlockState(at).canBeReplaced() && state.canSurvive(level, at)
+                && level.isUnobstructed(state, at, CollisionContext.empty());
+    }
+
+    private static boolean placeDenied(ServerLevel level, BlockPos at, Player actor) {
+        BlockSnapshot snap = BlockSnapshot.create(level.dimension(), level, at);
+        return NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(snap, level.getBlockState(at.below()), actor)).isCanceled();
+    }
+
+    private static void load(ServerLevel level, BlockPos at, CompoundTag entity) {
+        BlockEntity be = level.getBlockEntity(at);
+        if (be != null) {
+            be.loadWithComponents(entity, level.registryAccess());
+            be.setChanged();
+        }
     }
 
     private static int countItems(IItemHandler handler, BlockEntity be) {

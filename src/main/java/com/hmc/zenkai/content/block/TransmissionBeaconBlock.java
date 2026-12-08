@@ -37,9 +37,17 @@ import org.jetbrains.annotations.Nullable;
 public class TransmissionBeaconBlock extends BaseEntityBlock {
 
     public static final MapCodec<TransmissionBeaconBlock> CODEC = simpleCodec(TransmissionBeaconBlock::new);
-    private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 14, 13);
+    private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 14, 14);   // zócalo 2..14 (modelo de 2026-12-08)
 
-    public TransmissionBeaconBlock(Properties props) { super(props); }
+    public TransmissionBeaconBlock(Properties props) {
+        super(props);
+        registerDefaultState(stateDefinition.any().setValue(LensLook.PROPERTY, LensLook.NONE));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(@NotNull net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+        b.add(LensLook.PROPERTY);
+    }
 
     @Override protected @NotNull MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
     @Override public @NotNull RenderShape getRenderShape(@NotNull BlockState state) { return RenderShape.MODEL; }

@@ -1,8 +1,154 @@
 {
   "variants": {
-    "facing=north": { "model": "zenkai:block/barrier_generator" },
-    "facing=east": { "model": "zenkai:block/barrier_generator", "y": 90 },
-    "facing=south": { "model": "zenkai:block/barrier_generator", "y": 180 },
-    "facing=west": { "model": "zenkai:block/barrier_generator", "y": 270 }
+    "facing=north,lens=none,lit=false": {
+      "model": "zenkai:block/barrier_generator_none"
+    },
+    "facing=north,lens=none,lit=true": {
+      "model": "zenkai:block/barrier_generator_none"
+    },
+    "facing=north,lens=base,lit=false": {
+      "model": "zenkai:block/barrier_generator_base"
+    },
+    "facing=north,lens=base,lit=true": {
+      "model": "zenkai:block/barrier_generator_base_on"
+    },
+    "facing=north,lens=super,lit=false": {
+      "model": "zenkai:block/barrier_generator_super"
+    },
+    "facing=north,lens=super,lit=true": {
+      "model": "zenkai:block/barrier_generator_super_on"
+    },
+    "facing=north,lens=divine,lit=false": {
+      "model": "zenkai:block/barrier_generator_divine"
+    },
+    "facing=north,lens=divine,lit=true": {
+      "model": "zenkai:block/barrier_generator_divine_on"
+    },
+    "facing=north,lens=legendary,lit=false": {
+      "model": "zenkai:block/barrier_generator_legendary"
+    },
+    "facing=north,lens=legendary,lit=true": {
+      "model": "zenkai:block/barrier_generator_legendary_on"
+    },
+    "facing=east,lens=none,lit=false": {
+      "model": "zenkai:block/barrier_generator_none",
+      "y": 90
+    },
+    "facing=east,lens=none,lit=true": {
+      "model": "zenkai:block/barrier_generator_none",
+      "y": 90
+    },
+    "facing=east,lens=base,lit=false": {
+      "model": "zenkai:block/barrier_generator_base",
+      "y": 90
+    },
+    "facing=east,lens=base,lit=true": {
+      "model": "zenkai:block/barrier_generator_base_on",
+      "y": 90
+    },
+    "facing=east,lens=super,lit=false": {
+      "model": "zenkai:block/barrier_generator_super",
+      "y": 90
+    },
+    "facing=east,lens=super,lit=true": {
+      "model": "zenkai:block/barrier_generator_super_on",
+      "y": 90
+    },
+    "facing=east,lens=divine,lit=false": {
+      "model": "zenkai:block/barrier_generator_divine",
+      "y": 90
+    },
+    "facing=east,lens=divine,lit=true": {
+      "model": "zenkai:block/barrier_generator_divine_on",
+      "y": 90
+    },
+    "facing=east,lens=legendary,lit=false": {
+      "model": "zenkai:block/barrier_generator_legendary",
+      "y": 90
+    },
+    "facing=east,lens=legendary,lit=true": {
+      "model": "zenkai:block/barrier_generator_legendary_on",
+      "y": 90
+    },
+    "facing=south,lens=none,lit=false": {
+      "model": "zenkai:block/barrier_generator_none",
+      "y": 180
+    },
+    "facing=south,lens=none,lit=true": {
+      "model": "zenkai:block/barrier_generator_none",
+      "y": 180
+    },
+    "facing=south,lens=base,lit=false": {
+      "model": "zenkai:block/barrier_generator_base",
+      "y": 180
+    },
+    "facing=south,lens=base,lit=true": {
+      "model": "zenkai:block/barrier_generator_base_on",
+      "y": 180
+    },
+    "facing=south,lens=super,lit=false": {
+      "model": "zenkai:block/barrier_generator_super",
+      "y": 180
+    },
+    "facing=south,lens=super,lit=true": {
+      "model": "zenkai:block/barrier_generator_super_on",
+      "y": 180
+    },
+    "facing=south,lens=divine,lit=false": {
+      "model": "zenkai:block/barrier_generator_divine",
+      "y": 180
+    },
+    "facing=south,lens=divine,lit=true": {
+      "model": "zenkai:block/barrier_generator_divine_on",
+      "y": 180
+    },
+    "facing=south,lens=legendary,lit=false": {
+      "model": "zenkai:block/barrier_generator_legendary",
+      "y": 180
+    },
+    "facing=south,lens=legendary,lit=true": {
+      "model": "zenkai:block/barrier_generator_legendary_on",
+      "y": 180
+    },
+    "facing=west,lens=none,lit=false": {
+      "model": "zenkai:block/barrier_generator_none",
+      "y": 270
+    },
+    "facing=west,lens=none,lit=true": {
+      "model": "zenkai:block/barrier_generator_none",
+      "y": 270
+    },
+    "facing=west,lens=base,lit=false": {
+      "model": "zenkai:block/barrier_generator_base",
+      "y": 270
+    },
+    "facing=west,lens=base,lit=true": {
+      "model": "zenkai:block/barrier_generator_base_on",
+      "y": 270
+    },
+    "facing=west,lens=super,lit=false": {
+      "model": "zenkai:block/barrier_generator_super",
+      "y": 270
+    },
+    "facing=west,lens=super,lit=true": {
+      "model": "zenkai:block/barrier_generator_super_on",
+      "y": 270
+    },
+    "facing=west,lens=divine,lit=false": {
+      "model": "zenkai:block/barrier_generator_divine",
+      "y": 270
+    },
+    "facing=west,lens=divine,lit=true": {
+      "model": "zenkai:block/barrier_generator_divine_on",
+      "y": 270
+    },
+    "facing=west,lens=legendary,lit=false": {
+      "model": "zenkai:block/barrier_generator_legendary",
+      "y": 270
+    },
+    "facing=west,lens=legendary,lit=true": {
+      "model": "zenkai:block/barrier_generator_legendary_on",
+      "y": 270
+    }
   }
 }

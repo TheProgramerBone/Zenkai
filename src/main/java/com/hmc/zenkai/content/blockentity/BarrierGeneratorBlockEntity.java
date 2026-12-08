@@ -37,7 +37,7 @@ import java.util.Set;
 /**
  * Generador de barrera (0.7.2; cifras aprobadas por el usuario el 2026-12-07). Sobre {@link KiMachineBlockEntity} sin
  * tanque (solo FE) y con tres mejoras: almacenamiento, eficiencia (menos FE de mantenimiento) y batería. La lente de
- * Namek decide el radio de la cúpula (12/20/32/48, tope fijo en BarrierFields.MAX_RADIUS) y su integridad
+ * Namek decide el radio de la cúpula (12/20/32/24, tope fijo en BarrierFields.MAX_RADIUS) y su integridad
  * (1000/2500/6000/12000, ServerConfig). Mantenerla cuesta 20 FE/t por cada 8 bloques de radio.
  *
  * Con la cúpula en pie: frena los spawns hostiles del mundo dentro (y el nido de Saibaman), empuja fuera a los hostiles
@@ -51,7 +51,9 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
     public static final int SLOTS = SLOT_LENS + 1;
     public static final int[] UPGRADES = { KiContainmentChamberBlockEntity.SLOT_STORAGE, SLOT_EFFICIENCY, SLOT_BATTERY };
 
-    public static final int[] RADIUS = { 12, 20, 32, 48 };
+    // §3.8 (2026-12-08, «Legendaria igual pero distinta»): la Divina cubre más (32) y la Legendaria aguanta más
+    // (integridad en ServerConfig) con un radio intermedio (24). El FE/t sale del radio: 30/50/80/60.
+    public static final int[] RADIUS = { 12, 20, 32, 24 };
     /** FE por tick por cada 8 bloques de radio. */
     public static final int FE_PER_8_BLOCKS = 20;
     public static final int REGEN_DELAY = 100, DOWN_TICKS = 1200, SHOW_ON_PLACE_TICKS = 200;
@@ -143,6 +145,7 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         be.tickShared(level, pos);
         if (level instanceof ServerLevel sl) be.tickBarrier(sl);
         setLit(level, pos, state, be.active);
+        com.hmc.zenkai.content.block.LensLook.apply(level, pos, be.tier());
         com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 

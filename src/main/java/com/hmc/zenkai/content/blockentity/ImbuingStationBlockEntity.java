@@ -303,7 +303,7 @@ public class ImbuingStationBlockEntity extends KiMachineBlockEntity {
         int need = KiInfusion.ingotsFor(piece);
         KiEnergyType lvl = KiInfusion.materialLevel(ingots);
         if (lvl == null || !KiInfusion.isKatchinIngot(ingots)) return new InfusePreview(InfuseProblem.NO_INGOTS, null, need, 0, 0, 0);
-        long fe = (long) need * KiInfusion.FE_PER_ITEM, mb = (long) need * KiInfusion.MB_PER_ITEM;
+        long fe = (long) need * KiInfusion.feFor(lvl), mb = (long) need * KiInfusion.MB_PER_ITEM;
         int have = ingots.getCount();
         if (KiInfusion.tier(KiInfusion.of(piece)) >= KiInfusion.tier(lvl)) {
             return new InfusePreview(InfuseProblem.NOT_HIGHER, lvl, need, have, fe, mb);

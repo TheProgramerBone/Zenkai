@@ -1,5 +1,19 @@
 {
   "variants": {
-    "": { "model": "zenkai:block/transmission_beacon" }
+    "lens=none": {
+      "model": "zenkai:block/transmission_beacon_none"
+    },
+    "lens=base": {
+      "model": "zenkai:block/transmission_beacon_base"
+    },
+    "lens=super": {
+      "model": "zenkai:block/transmission_beacon_super"
+    },
+    "lens=divine": {
+      "model": "zenkai:block/transmission_beacon_divine"
+    },
+    "lens=legendary": {
+      "model": "zenkai:block/transmission_beacon_legendary"
+    }
   }
 }

@@ -49,6 +49,7 @@ public class TransmissionBeaconBlockEntity extends BlockEntity implements Lockab
         @Override protected void onContentsChanged(int slot) {
             setChanged();
             syncRegistry();
+            if (level != null) com.hmc.zenkai.content.block.LensLook.apply(level, worldPosition, tier());
         }
     };
 

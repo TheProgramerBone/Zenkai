@@ -81,7 +81,8 @@ public final class KiInfusionGameTests {
         helper.assertTrue(out.is(KiInfusion.ingot(KiEnergyType.DIVINE)), "Debería salir el lingote Divino, sale " + out);
         helper.assertTrue(be.tank().getFluidAmount() == 1000 - KiInfusion.MB_PER_ITEM,
                 "Debe gastar " + KiInfusion.MB_PER_ITEM + " mB, quedan " + be.tank().getFluidAmount());
-        helper.assertTrue(be.energyStored() == 50_000 - KiInfusion.FE_PER_ITEM, "FE gastada: " + (50_000 - be.energyStored()));
+        helper.assertTrue(be.energyStored() == 50_000 - 20_000 && KiInfusion.feFor(KiEnergyType.DIVINE) == 20_000,
+                "FE gastada (Divino = 20 000, §3.8): " + (50_000 - be.energyStored()));
         helper.succeed();
     }
 
@@ -99,7 +100,8 @@ public final class KiInfusionGameTests {
         runInfuser(helper, be, KiInfusion.TICKS + 5);
         helper.assertTrue(be.items().getStackInSlot(KiInfuserBlockEntity.SLOT_OUTPUT).is(KiInfusion.ingot(KiEnergyType.LEGENDARY)),
                 "Súper + Ki Legendario → Legendario de una vez");
-        helper.assertTrue(be.energyStored() == 50_000 - KiInfusion.FE_PER_ITEM, "Una sola infusión de coste, sin extra por escalón");
+        helper.assertTrue(be.energyStored() == 50_000 - KiInfusion.feFor(KiEnergyType.LEGENDARY),
+                "Una sola infusión de coste (la del nivel de llegada), sin extra por escalón");
         helper.assertFalse(com.hmc.zenkai.feature.armor.KiInfusionRecipe.isInput(helper.getLevel().getRecipeManager(),
                 ingot(KiEnergyType.LEGENDARY, 1)), "Un Legendario no tiene receta de infusión");
         helper.assertFalse(be.automationHandler().isItemValid(0, new ItemStack(Items.DIRT)), "Las tolvas no meten lo que no tiene receta");
@@ -196,6 +198,35 @@ public final class KiInfusionGameTests {
         helper.succeed();
     }
 
+    /**
+     * §3.8 (2026-12-08, «Legendaria igual pero distinta»): Divina y Legendaria comparten escalón. Ninguna rebaja el fluido
+     * de la otra, la Divina es la eficiente (tope 400, coste ×0,5) y la Legendaria la bruta (tope 300, ×0,65, más
+     * durabilidad); la FE de infusión nunca es menor que lo que rinden sus 250 mB (sin ciclo con ganancia).
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void divineAndLegendaryShareRank(GameTestHelper helper) {
+        helper.assertTrue(KiEnergyType.LEGENDARY.rank() == KiEnergyType.DIVINE.rank() && KiEnergyType.SUPER.rank() == 1,
+                "Escalones 0/1/2/2");
+        helper.assertTrue(com.hmc.zenkai.feature.armor.ArmorImbuingRecipe.scaledMb(100, KiEnergyType.LEGENDARY, KiEnergyType.DIVINE) == 100
+                && com.hmc.zenkai.feature.armor.ArmorImbuingRecipe.scaledMb(100, KiEnergyType.DIVINE, KiEnergyType.LEGENDARY) == 100,
+                "Divina y Legendaria se sirven al mismo precio, sin rebaja");
+        helper.assertTrue(com.hmc.zenkai.feature.armor.ArmorImbuingRecipe.scaledMb(100, KiEnergyType.BASE, KiEnergyType.LEGENDARY) == 25,
+                "Dos escalones por encima: la cuarta parte");
+        helper.assertTrue(com.hmc.zenkai.feature.armor.ArmorImbuingRecipe.scaledMb(100, KiEnergyType.DIVINE, KiEnergyType.SUPER) == -1,
+                "Uno inferior no vale");
+        helper.assertTrue(com.hmc.zenkai.config.ServerConfig.imbuePieceCap(4) == 300 && com.hmc.zenkai.config.ServerConfig.imbuePieceCap(3) == 400,
+                "Topes Divino 400 / Legendario 300");
+        helper.assertTrue(KiInfusion.imbueCostMult(KiEnergyType.DIVINE) == 0.5 && KiInfusion.imbueCostMult(KiEnergyType.LEGENDARY) == 0.65,
+                "Coste de imbuir ×0,5 / ×0,65");
+        for (KiEnergyType t : KiEnergyType.values()) {
+            helper.assertTrue(KiInfusion.MB_PER_ITEM * t.fePerMb() < KiInfusion.feFor(t),
+                    t + ": 250 mB rinden menos FE de la que cuesta infundir (anti-ciclo)");
+        }
+        helper.assertTrue(com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.fePerShot(0) == 100
+                && com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.fePerShot(3) == 300, "FE por disparo 100..300");
+        helper.succeed();
+    }
+
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void infuseTabInfusesAndRaises(GameTestHelper helper) {
         ImbuingStationBlockEntity be = station(helper);
@@ -222,7 +253,10 @@ public final class KiInfusionGameTests {
         be.items().setStackInSlot(TOL, new ItemStack(ModItems.KI_TOLERANCE_DIVINE.get()));
         be.tank().setFluid(FluidStack.EMPTY);
         fill(be.tank(), KiEnergyType.DIVINE, 4000);
+        be.fillEnergyForTests(200_000);
         helper.assertTrue(be.infuse() == ImbuingStationBlockEntity.ImbueResult.OK, "Súper → Divino");
+        helper.assertTrue(be.energyStored() == 200_000 - 8 * KiInfusion.feFor(KiEnergyType.DIVINE),
+                "8 lingotes Divinos a 20 000 FE (§3.8): gastó " + (200_000 - be.energyStored()));
         out = be.items().getStackInSlot(P);
         helper.assertTrue(KiInfusion.of(out) == KiEnergyType.DIVINE && out.getMaxDamage() == base * 2, "Divino ×2 sobre la de fábrica");
         helper.succeed();

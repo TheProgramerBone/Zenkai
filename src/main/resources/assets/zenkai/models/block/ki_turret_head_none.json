@@ -1,0 +1,296 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "zenkai:block/ki_turret_base_side",
+    "base_side": "zenkai:block/ki_turret_base_side",
+    "base_top": "zenkai:block/ki_turret_base_top",
+    "head": "zenkai:block/ki_turret_head",
+    "barrel": "zenkai:block/ki_turret_barrel",
+    "lens": "zenkai:block/lens_crystal_none"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        8,
+        4
+      ],
+      "to": [
+        12,
+        14,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#head",
+          "uv": [
+            0,
+            0,
+            8,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#head",
+          "uv": [
+            0,
+            6,
+            8,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#head",
+          "uv": [
+            8,
+            0,
+            16,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#head",
+          "uv": [
+            8,
+            0,
+            16,
+            6
+          ]
+        },
+        "up": {
+          "texture": "#head",
+          "uv": [
+            8,
+            6,
+            16,
+            14
+          ]
+        },
+        "down": {
+          "texture": "#head",
+          "uv": [
+            0,
+            12,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        10,
+        0
+      ],
+      "to": [
+        7,
+        12,
+        4
+      ],
+      "faces": {
+        "west": {
+          "texture": "#barrel",
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#barrel",
+          "uv": [
+            4,
+            0,
+            0,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#barrel",
+          "uv": [
+            4,
+            0,
+            6,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#barrel",
+          "uv": [
+            4,
+            0,
+            6,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#barrel",
+          "uv": [
+            6,
+            0,
+            8,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        10.5,
+        -0.01
+      ],
+      "to": [
+        6.5,
+        11.5,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lens",
+          "uv": [
+            12.0,
+            0.0,
+            13.0,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        10,
+        0
+      ],
+      "to": [
+        11,
+        12,
+        4
+      ],
+      "faces": {
+        "west": {
+          "texture": "#barrel",
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#barrel",
+          "uv": [
+            4,
+            0,
+            0,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#barrel",
+          "uv": [
+            4,
+            0,
+            6,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#barrel",
+          "uv": [
+            4,
+            0,
+            6,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#barrel",
+          "uv": [
+            6,
+            0,
+            8,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9.5,
+        10.5,
+        -0.01
+      ],
+      "to": [
+        10.5,
+        11.5,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lens",
+          "uv": [
+            12.0,
+            0.0,
+            13.0,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        10,
+        12
+      ],
+      "to": [
+        10.5,
+        13,
+        12.5
+      ],
+      "faces": {
+        "south": {
+          "texture": "#lens",
+          "uv": [
+            0.0,
+            4.0,
+            5.0,
+            7.0
+          ]
+        },
+        "east": {
+          "texture": "#lens",
+          "uv": [
+            0,
+            4,
+            0.5,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#lens",
+          "uv": [
+            0,
+            4,
+            0.5,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#lens",
+          "uv": [
+            0,
+            4,
+            5,
+            4.5
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -15,13 +15,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Torreta de ki (0.7.2). Comportamiento de bloque común en {@link KiMachineBlock}; forma de base + cabezal (modelo
- * provisional, sin cabeza giratoria por ahora).
+ * Torreta de ki (0.7.2). Comportamiento de bloque común en {@link KiMachineBlock}; forma de base + cabezal. El modelo
+ * de bloque es solo la base: el cabezal lo pinta y lo gira {@code KiTurretRenderer} (modelos {@code ki_turret_head_<lente>}).
  */
 public class KiTurretBlock extends KiMachineBlock<KiTurretBlockEntity> {
 
     public static final MapCodec<KiTurretBlock> CODEC = simpleCodec(KiTurretBlock::new);
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(1, 0, 1, 15, 8, 15), Block.box(4, 8, 4, 12, 14, 12));
+    /**
+     * Pedestal (y 0..6), anillo (4..12, y 6..8) y el hueco que barre el cabezal al girar (2..14, y 8..14). Antes el
+     * pedestal llegaba a y 8 en todo el ancho y el cabezal se tomaba fijo en 4..12, y el contorno no casaba con el modelo
+     * (queja del usuario, 2026-12-08). El cabezal gira alrededor del centro: su cuerpo de 8x8 barre un radio de 5,7.
+     */
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(1, 0, 1, 15, 6, 15), Block.box(4, 6, 4, 12, 8, 12),
+            Block.box(2, 8, 2, 14, 14, 14));
 
     public KiTurretBlock(Properties props) {
         super(props, KiTurretBlockEntity.class, ModBlockEntities.KI_TURRET);
@@ -36,6 +42,8 @@ public class KiTurretBlock extends KiMachineBlock<KiTurretBlockEntity> {
     protected @NotNull VoxelShape getShape(@NotNull BlockState s, @NotNull BlockGetter l, @NotNull BlockPos p, @NotNull CollisionContext c) {
         return SHAPE;
     }
+
+    @Override protected boolean hasLens() { return true; }
 
     @Override
     protected BlockEntityTicker<KiTurretBlockEntity> serverTicker() { return KiTurretBlockEntity::serverTick; }

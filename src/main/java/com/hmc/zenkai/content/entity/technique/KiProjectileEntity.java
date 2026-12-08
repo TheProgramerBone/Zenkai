@@ -644,7 +644,7 @@ public class KiProjectileEntity extends Projectile {
     private void detonate(Vec3 center, Entity directHit) {
         if (!(level() instanceof ServerLevel sl)) return;
 
-        double radius = techniqueType().explosionRadius(size());
+        double radius = techniqueType().explosionRadius(size()) * machineAreaMult;
         if (radius <= 0.0) return;
 
         // Radio de los EFECTOS del impacto (destello, chispas, onda de choque y, en el cliente, el humo que sale de ella): el del área
@@ -854,8 +854,11 @@ public class KiProjectileEntity extends Projectile {
      * ni mata los lobos y gatos de la base, aunque se ponga uno en la línea de tiro.
      */
     private boolean machineShot;
+    /** Multiplicador del ÁREA de la explosión de un disparo de máquina (torreta Legendaria ×1,5, §3.8). Solo servidor. */
+    private double machineAreaMult = 1.0;
 
     public void markMachineShot() { this.machineShot = true; }
+    public void markMachineShot(double areaMult) { this.machineShot = true; this.machineAreaMult = Math.max(0.0, areaMult); }
     public boolean isMachineShot() { return machineShot; }
 
     /** Jugador, o mascota con dueño (lobo, gato, loro, caballo domado...). */

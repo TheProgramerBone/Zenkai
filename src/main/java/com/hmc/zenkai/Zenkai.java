@@ -404,6 +404,10 @@ public class Zenkai {
             BlockEntityRenderers.register(ModBlockEntities.GRAVITY_CHAMBER.get(),
                     com.hmc.zenkai.client.render_and_model_entities.blockentity.GravityConsoleMonitorRenderer::new);
 
+            // Cabezal giratorio de la torreta de ki (§3.8): el modelo de bloque es solo la base.
+            BlockEntityRenderers.register(ModBlockEntities.KI_TURRET.get(),
+                    com.hmc.zenkai.client.render_and_model_entities.blockentity.KiTurretRenderer::new);
+
             BlockEntityRenderers.register(
                     ModBlockEntities.KI_CONTAINMENT_CHAMBER.get(),
                     com.hmc.zenkai.client.render_and_model_entities.blockentity.KiChamberRenderer::new

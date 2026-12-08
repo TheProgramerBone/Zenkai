@@ -1,1 +1,3 @@
-{ "parent": "zenkai:block/ki_turret" }
+{
+  "parent": "zenkai:block/ki_turret"
+}

@@ -1,0 +1,141 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "zenkai:block/ki_turret_base_side",
+    "base_side": "zenkai:block/ki_turret_base_side",
+    "base_top": "zenkai:block/ki_turret_base_top",
+    "head": "zenkai:block/ki_turret_head",
+    "barrel": "zenkai:block/ki_turret_barrel",
+    "lens": "zenkai:block/lens_crystal_none"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        6,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#base_side",
+          "uv": [
+            0,
+            0,
+            14,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#base_side",
+          "uv": [
+            0,
+            0,
+            14,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#base_side",
+          "uv": [
+            0,
+            0,
+            14,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#base_side",
+          "uv": [
+            0,
+            0,
+            14,
+            6
+          ]
+        },
+        "up": {
+          "texture": "#base_top",
+          "uv": [
+            0,
+            0,
+            14,
+            14
+          ]
+        },
+        "down": {
+          "texture": "#base_top",
+          "uv": [
+            0,
+            0,
+            14,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        6,
+        4
+      ],
+      "to": [
+        12,
+        8,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#base_side",
+          "uv": [
+            0,
+            6,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#base_side",
+          "uv": [
+            0,
+            6,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#base_side",
+          "uv": [
+            0,
+            6,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#base_side",
+          "uv": [
+            0,
+            6,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#base_side",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

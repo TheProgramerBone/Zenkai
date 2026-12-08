@@ -35,8 +35,11 @@ public final class TransmissionBeacons extends SavedData {
     public static final SavedData.Factory<TransmissionBeacons> FACTORY =
             new SavedData.Factory<>(TransmissionBeacons::new, TransmissionBeacons::load, null);
 
-    /** Coste del salto por tier de lente (base, súper, divina, legendaria): constante de diseño, no opción. */
-    private static final double[] COST_FACTOR = { 1.0, 0.75, 0.5, 0.25 };
+    /**
+     * Coste del salto por tier de lente (base, súper, divina, legendaria): constante de diseño, no opción. La Divina es la
+     * eficiente (25 %) y la Legendaria se queda en el 50 % (§3.8, «igual pero distinta», 2026-12-08).
+     */
+    private static final double[] COST_FACTOR = { 1.0, 0.75, 0.25, 0.5 };
 
     public static double costFactor(int tier) {
         return tier < 0 ? 1.0 : COST_FACTOR[Math.min(COST_FACTOR.length - 1, tier)];

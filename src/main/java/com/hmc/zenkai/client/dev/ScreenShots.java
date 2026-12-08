@@ -858,6 +858,158 @@ public final class ScreenShots {
      * comprobar que cada cara lee su propio mapa de textura (frente != espalda, oeste != este) y que el panel
      * inclinado baja hacia el jugador con la pantalla derecha.
      */
+    /**
+     * Máquinas de base con lente (modo «basemachines», con mundo «new:»; §3.8): tres filas (baliza, torreta, barrera
+     * apagada) con las cinco lentes (sin, base, súper, divina, legendaria) de frente, de espaldas y desde arriba; la torreta
+     * Súper apuntando a un zombi quieto e invulnerable tras unos disparos; y una cúpula Base encendida entera, con huecos
+     * (70 % de daño) y parpadeando (bajo el 25 %). Capturas {@code BM_*}.
+     */
+    private static void baseMachinesPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        final BlockPos[] at = new BlockPos[3];
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            BlockPos o = sp.blockPosition().offset(-4, 0, 5);
+            at[0] = o;
+            net.minecraft.world.level.block.Block[] rows = {
+                    com.hmc.zenkai.registry.ModBlocks.TRANSMISSION_BEACON.get(),
+                    com.hmc.zenkai.registry.ModBlocks.KI_TURRET.get(),
+                    com.hmc.zenkai.registry.ModBlocks.BARRIER_GENERATOR.get() };
+            for (int r = 0; r < rows.length; r++) {
+                for (int i = 0; i < 5; i++) {
+                    BlockPos q = o.offset(i * 2, 0, r * 3);
+                    var state = rows[r].defaultBlockState();
+                    if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)) {
+                        state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,
+                                net.minecraft.core.Direction.NORTH);
+                    }
+                    level.setBlock(q, state, 3);
+                    if (i == 0) continue;
+                    var lens = new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.NAMEK_LENSES
+                            .get(com.hmc.zenkai.feature.kichamber.KiEnergyType.byOrdinal(i - 1)).get());
+                    var be = level.getBlockEntity(q);
+                    if (be instanceof com.hmc.zenkai.content.blockentity.TransmissionBeaconBlockEntity b) {
+                        b.lens().setStackInSlot(com.hmc.zenkai.content.blockentity.TransmissionBeaconBlockEntity.SLOT_LENS, lens);
+                    } else if (be instanceof com.hmc.zenkai.content.blockentity.KiTurretBlockEntity t) {
+                        t.items().setStackInSlot(com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.SLOT_LENS, lens);
+                    } else if (be instanceof com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity g) {
+                        g.items().setStackInSlot(com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity.SLOT_LENS, lens);
+                    }
+                }
+            }
+            sp.getAbilities().flying = true;
+            sp.onUpdateAbilities();
+            level.setDayTime(6000);
+        }));
+        PLAN.add(() -> wait = 40);
+        // x, y, z relativos al centro de las filas; yaw, pitch.
+        float[][] views = { {4.5f, 2.2f, -4.5f, 0f, 22f}, {4.5f, 2.2f, 11.5f, 180f, 22f}, {4.5f, 12f, 3.5f, 0f, 89f},
+                {-1.5f, 1.6f, -2.0f, -45f, 18f}, {10.5f, 1.6f, -2.0f, 45f, 18f} };
+        String[] names = { "front", "back", "top", "diag_w", "diag_e" };
+        for (int v = 0; v < views.length; v++) {
+            final float[] view = views[v];
+            final String name = names[v];
+            PLAN.add(() -> {
+                onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[0].getX() + view[0], at[0].getY() + view[1],
+                        at[0].getZ() + view[2], view[3], view[4]));
+                wait = 25;
+            });
+            PLAN.add(() -> { capture(mc, "BM_rows_" + name); wait = 3; });
+        }
+        // Primeros planos con la mira en el centro de la máquina Divina de cada fila: se ve también el contorno de selección.
+        String[] rowNames = { "beacon", "turret", "barrier" };
+        for (int r = 0; r < 3; r++) {
+            final int row = r;
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    BlockPos t = at[0].offset(6, 0, row * 3);
+                    double x = t.getX() + 0.5 - 1.3, y = t.getY() + 0.9 - sp.getEyeHeight(), z = t.getZ() + 0.5 - 1.3;
+                    double ex = 1.3, ey = (t.getY() + 0.45) - (y + sp.getEyeHeight()), ez = 1.3;
+                    float yaw = (float) Math.toDegrees(Math.atan2(-ex, ez));
+                    float pitch = (float) Math.toDegrees(-Math.atan2(ey, Math.sqrt(ex * ex + ez * ez)));
+                    sp.teleportTo(sp.serverLevel(), x, y, z, yaw, pitch);
+                });
+                wait = 25;
+            });
+            PLAN.add(() -> { capture(mc, "BM_close_" + rowNames[row]); wait = 3; });
+        }
+        // Torreta Súper apuntando: zombi quieto e invulnerable en diagonal, unos disparos de verdad.
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            BlockPos t = at[0].offset(30, 0, 0);
+            at[1] = t;
+            level.setBlock(t, com.hmc.zenkai.registry.ModBlocks.KI_TURRET.get().defaultBlockState(), 3);
+            if (!(level.getBlockEntity(t) instanceof com.hmc.zenkai.content.blockentity.KiTurretBlockEntity be)) return;
+            be.items().setStackInSlot(com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.SLOT_LENS,
+                    new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.NAMEK_LENSES
+                            .get(com.hmc.zenkai.feature.kichamber.KiEnergyType.SUPER).get()));
+            be.fillEnergyForTests(10_000);
+            be.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(
+                    com.hmc.zenkai.feature.kichamber.KiEnergyType.BASE.fluid().source().get(), 1000),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            // El mundo nuevo nace en Pacífico y ahí un zombi se borra al momento: la torreta no tendría a quién apuntar.
+            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+            if (z == null) return;
+            z.moveTo(t.getX() + 4.5, t.getY(), t.getZ() + 5.5, 0f, 0f);
+            z.setNoAi(true);
+            z.setInvulnerable(true);
+            z.setPersistenceRequired();
+            level.addFreshEntity(z);
+        }));
+        PLAN.add(() -> wait = 20);
+        PLAN.add(() -> onServer(mc, sp -> {
+            if (sp.serverLevel().getBlockEntity(at[1]) instanceof com.hmc.zenkai.content.blockentity.KiTurretBlockEntity be) {
+                be.tryShoot(sp.serverLevel());
+            }
+            sp.teleportTo(sp.serverLevel(), at[1].getX() - 2.0, at[1].getY() + 2.4, at[1].getZ() - 2.0, -40f, 30f);
+        }));
+        PLAN.add(() -> wait = 30);
+        PLAN.add(() -> { capture(mc, "BM_turret_aim"); wait = 3; });
+        PLAN.add(() -> onServer(mc, sp -> {
+            if (sp.serverLevel().getBlockEntity(at[1]) instanceof com.hmc.zenkai.content.blockentity.KiTurretBlockEntity be) {
+                be.tryShoot(sp.serverLevel());
+            }
+        }));
+        PLAN.add(() -> wait = 1);
+        PLAN.add(() -> { capture(mc, "BM_turret_recoil"); wait = 3; });
+        // Cúpula Base encendida (radio 12): entera, con huecos y parpadeando.
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            BlockPos g = at[0].offset(0, 0, 70);
+            at[2] = g;
+            level.setBlock(g, com.hmc.zenkai.registry.ModBlocks.BARRIER_GENERATOR.get().defaultBlockState(), 3);
+            if (!(level.getBlockEntity(g) instanceof com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity be)) return;
+            be.items().setStackInSlot(com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity.SLOT_LENS,
+                    new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.NAMEK_LENSES
+                            .get(com.hmc.zenkai.feature.kichamber.KiEnergyType.BASE).get()));
+            be.fillEnergyForTests(200_000);   // setForTests recorta al búfer
+            sp.teleportTo(level, g.getX() + 0.5, g.getY() + 8, g.getZ() - 22.0, 0f, 15f);
+        }));
+        PLAN.add(() -> wait = 60);
+        PLAN.add(() -> { capture(mc, "BM_dome_full"); wait = 3; });
+        PLAN.add(() -> onServer(mc, sp -> {
+            if (sp.serverLevel().getBlockEntity(at[2]) instanceof com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity be) {
+                be.absorb(sp.serverLevel(), be.maxIntegrity() * 0.7);
+            }
+        }));
+        PLAN.add(() -> wait = 30);
+        PLAN.add(() -> { capture(mc, "BM_dome_holes"); wait = 3; });
+        PLAN.add(() -> onServer(mc, sp -> {
+            if (sp.serverLevel().getBlockEntity(at[2]) instanceof com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity be) {
+                be.absorb(sp.serverLevel(), be.maxIntegrity() * 0.15);
+            }
+        }));
+        PLAN.add(() -> wait = 30);
+        PLAN.add(() -> { capture(mc, "BM_dome_flicker_a"); wait = 2; });
+        PLAN.add(() -> { capture(mc, "BM_dome_flicker_b"); wait = 2; });
+        PLAN.add(() -> { capture(mc, "BM_dome_flicker_c"); wait = 3; });
+        PLAN.add(() -> onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[2].getX() + 2.5, at[2].getY() + 1.6,
+                at[2].getZ() - 2.0, 20f, 20f)));
+        PLAN.add(() -> wait = 25);
+        PLAN.add(() -> { capture(mc, "BM_barrier_on_close"); wait = 3; });
+    }
+
     private static void gravityPlan(Minecraft mc) {
         PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
         final BlockPos[] at = new BlockPos[1];
@@ -1836,6 +1988,7 @@ public final class ScreenShots {
             else if ("ctmstairs".equals(mode)) ctmStairsPlan(mc);
             else if ("motor".equals(mode)) motorPlan(mc);
             else if ("gravity".equals(mode)) gravityPlan(mc);
+            else if ("basemachines".equals(mode)) baseMachinesPlan(mc);
             else if ("drones".equals(mode)) dronesPlan(mc);
             else if ("tech".equals(mode)) techPlan(mc);
             else if ("wrench".equals(mode)) wrenchPlan(mc);

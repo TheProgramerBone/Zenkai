@@ -23,6 +23,8 @@ public class BarrierGeneratorBlock extends KiMachineBlock<BarrierGeneratorBlockE
     @Override
     protected BarrierGeneratorBlockEntity create(BlockPos pos, BlockState state) { return new BarrierGeneratorBlockEntity(pos, state); }
 
+    @Override protected boolean hasLens() { return true; }
+
     @Override
     protected BlockEntityTicker<BarrierGeneratorBlockEntity> serverTicker() { return BarrierGeneratorBlockEntity::serverTick; }
 }

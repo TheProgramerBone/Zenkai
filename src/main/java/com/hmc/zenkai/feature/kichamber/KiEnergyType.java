@@ -68,6 +68,14 @@ public enum KiEnergyType {
     /** Id del fluido sin namespace (también el nombre de sus sprites y de su clave de lang). */
     public String fluidName() { return fluidName; }
     public int argb() { return argb; }
+
+    /**
+     * Color de la lente de este tipo (RGB sin alfa), la fuente ÚNICA para lo que enseña qué lente lleva una máquina: la
+     * cúpula de la barrera, el disparo de la torreta y el cristal de los modelos (§3.8, 2026-12-08). Es el tono medio de
+     * la rampa de ki de la biblia (paso 3 de 4), el mismo que la faceta central de los iconos namek_lens_* y de las
+     * texturas lens_crystal_* (tools/gen_tech_items.py y tools/gen_base_machines.py); coincide con {@link #argb()}.
+     */
+    public int lensRgb() { return argb & 0xFFFFFF; }
     public String langKey() { return "fluid.zenkai." + fluidName; }
 
     public ModFluids.KiFluid fluid() {
@@ -79,15 +87,17 @@ public enum KiEnergyType {
         };
     }
 
-    /** FE que rinde un mB de este tipo en el conversor de la cámara. */
-    public int fePerMb() {
-        return switch (this) {
-            case BASE -> ServerConfig.kiChamberFePerMbBase();
-            case SUPER -> ServerConfig.kiChamberFePerMbSuper();
-            case DIVINE -> ServerConfig.kiChamberFePerMbDivine();
-            case LEGENDARY -> ServerConfig.kiChamberFePerMbLegendary();
-        };
-    }
+    /** FE que rinde un mB de este tipo en el conversor de la cámara (y en el Motor de Ki). */
+    public int fePerMb() { return ServerConfig.kiChamberFePerMb(ordinal()); }
+
+    /**
+     * Escalón del tipo para COMPARAR tiers (2026-12-08, §3.8, decisión del usuario «Legendaria igual pero distinta»):
+     * Base 0, Super 1, Divina 2 y Legendaria 2. La Divina y la Legendaria están en el mismo escalón; cada una gana en lo
+     * suyo (la Divina en eficiencia, la Legendaria en fuerza bruta), así que ninguna «supera» a la otra. Usar esto, nunca
+     * {@code ordinal()}, para «¿es este tipo mayor que aquel?» (rebajas por escalón, topes por escalón). El ordinal sigue
+     * siendo el índice de las listas por tipo y lo que viaja por NBT y ContainerData.
+     */
+    public int rank() { return this == LEGENDARY ? 2 : ordinal(); }
 
     @Nullable
     public static KiEnergyType byOrdinal(int i) {

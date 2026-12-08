@@ -264,13 +264,15 @@ public class ServerConfig {
                     .defineInRange("imbue.cost_scale", 100.0D, 1.0D, 1.0E9D);
 
     // Tope de puntos imbuidos por pieza (rework del 2026-11-23): PUNTOS TOTALES (STR+CON+DEX+WIL+SPI) por nivel de
-    // infusión. Una sola lista y no cinco claves (regla de pocas opciones). Cifras provisionales que fija el usuario jugando.
+    // infusión. Una sola lista y no cinco claves (regla de pocas opciones). Clave renombrada el 2026-12-08 (§3.8, antes
+    // imbue.piece_caps con 200/400): la Divina pasa por encima de la Legendaria («igual pero distinta») y un toml viejo
+    // conservaría los valores antiguos si la clave siguiera igual.
     private static final ModConfigSpec.ConfigValue<List<? extends Integer>> IMBUE_PIECE_CAPS_RAW =
             BUILDER.comment("Imbuing: max TOTAL imbued points (STR+CON+DEX+WIL+SPI) on one armor piece, by its infusion level:",
                             "[not infused, Normal, Super, Divine, Legendary]. The level used is the LOWER of the piece's infusion and",
                             "its own tier (armor + toughness vs vanilla), except pieces in the item tag zenkai:infusion_uncapped.",
                             "Missing entries repeat the last one.")
-                    .defineList("imbue.piece_caps", List.of(25, 50, 100, 200, 400), () -> 0,
+                    .defineList("imbue.piece_caps_by_tier", List.of(25, 50, 100, 400, 300), () -> 0,
                             o -> o instanceof Integer i && i >= 0);
 
     private static final ModConfigSpec.DoubleValue AURA_REFERENCE_TP_RAW =
@@ -589,14 +591,14 @@ public class ServerConfig {
 
 
 
-    private static final ModConfigSpec.IntValue KI_CHAMBER_FE_PER_MB_BASE =
-            BUILDER.comment("FE obtained per millibucket of Base Ki.")
-                    .defineInRange("ki_chamber.fe_per_mb_base", 1, 1, 100_000);
-
-
-    private static final ModConfigSpec.IntValue KI_CHAMBER_FE_PER_MB_DIVINE =
-            BUILDER.comment("FE obtained per millibucket of Divine Ki.")
-                    .defineInRange("ki_chamber.fe_per_mb_divine", 24, 1, 100_000);
+    // FE por mB de cada fluido de Ki (conversor de la cámara de contención y Motor de Ki). Una lista para los cuatro
+    // (2026-12-08, §3.8): antes eran dos claves sueltas (Base y Divina) y Super y Legendaria fijas en código. Divina 32 y
+    // Legendaria 16 («igual pero distinta»: la Divina gana en eficiencia). Los cuatro dividen el tope de 64 FE/t.
+    private static final ModConfigSpec.ConfigValue<List<? extends Integer>> KI_CHAMBER_FE_PER_MB =
+            BUILDER.comment("FE obtained per millibucket of Ki fluid (containment chamber converter and Ki Motor), IN THIS ORDER:",
+                            "[base, super, divine, legendary]. Missing entries repeat the last one.")
+                    .defineList("ki_chamber.fe_per_mb_by_tier", List.of(1, 8, 32, 16), () -> 1,
+                            o -> o instanceof Integer i && i >= 1 && i <= 100_000);
 
 
 
@@ -740,10 +742,18 @@ public class ServerConfig {
     public static int    kiChamberTankCapacity()    { return techCap(16_000); }
     public static int    kiChamberFeCapacity()      { return techCap(100_000); }
     public static int    kiChamberFeMaxPerTick()    { return techRate(64); }
-    public static int    kiChamberFePerMbBase()      { return KI_CHAMBER_FE_PER_MB_BASE.get(); }
-    public static int    kiChamberFePerMbSuper()     { return (8); }
-    public static int    kiChamberFePerMbDivine()    { return KI_CHAMBER_FE_PER_MB_DIVINE.get(); }
-    public static int    kiChamberFePerMbLegendary() { return (32); }
+    /** FE por mB del fluido de Ki del tier (0 base .. 3 legendaria). */
+    public static int kiChamberFePerMb(int tier) {
+        int[] fallback = { 1, 8, 32, 16 };
+        int i = Math.max(0, Math.min(3, tier));
+        try {
+            List<? extends Integer> l = KI_CHAMBER_FE_PER_MB.get();
+            if (l.isEmpty()) return fallback[i];
+            return l.get(Math.min(i, l.size() - 1));
+        } catch (IllegalStateException e) {
+            return fallback[i];
+        }
+    }
 
     // =====================================================================
     // SPEC — Entidades sin stats propias
@@ -1374,13 +1384,15 @@ public class ServerConfig {
     public static final ModConfigSpec.IntValue BEACONS_MAX_PER_PLAYER =
             BUILDER.comment("Instant Transmission beacons: how many each player can have placed at once (Overworld only).")
                     .defineInRange("beacons.max_per_player", 3, 0, 64);
+    // Claves renombradas el 2026-12-08 (§3.8, antes turret.damage / barrier.integrity): balance «Legendaria igual pero
+    // distinta» (Divina 24 de daño, Legendaria 18 con más área; integridad Legendaria 10 000, por encima de la Divina).
     public static final ModConfigSpec.ConfigValue<List<? extends Number>> TURRET_DAMAGE =
             BUILDER.comment("Ki turret: damage of each shot by the Namek lens it holds, IN THIS ORDER: [base, super, divine, legendary].")
-                    .defineList("turret.damage", List.of(6, 12, 20, 28), () -> 6,
+                    .defineList("turret.damage_by_tier", List.of(6, 12, 24, 18), () -> 6,
                             o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 10000);
     public static final ModConfigSpec.ConfigValue<List<? extends Number>> BARRIER_INTEGRITY =
             BUILDER.comment("Barrier generator: integrity of the dome by the Namek lens it holds, IN THIS ORDER: [base, super, divine, legendary]. Ki projectiles from outside take it down; at 0 the dome falls for 60 seconds.")
-                    .defineList("barrier.integrity", List.of(1000, 2500, 6000, 12000), () -> 1000,
+                    .defineList("barrier.integrity_by_tier", List.of(1000, 2500, 6000, 10000), () -> 1000,
                             o -> o instanceof Number n && n.intValue() >= 1 && n.intValue() <= 10_000_000);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -1978,7 +1990,7 @@ public class ServerConfig {
 
     /** Daño de la torreta por tier de lente (0 base .. 3 legendaria). */
     public static double turretDamage(int tier) {
-        double[] fallback = { 6, 12, 20, 28 };
+        double[] fallback = { 6, 12, 24, 18 };
         int i = Math.max(0, Math.min(3, tier));
         try {
             List<? extends Number> l = TURRET_DAMAGE.get();
@@ -1990,7 +2002,7 @@ public class ServerConfig {
 
     /** Integridad de la cúpula por tier de lente (0 base .. 3 legendaria). */
     public static int barrierIntegrity(int tier) {
-        int[] fallback = { 1000, 2500, 6000, 12000 };
+        int[] fallback = { 1000, 2500, 6000, 10000 };
         int i = Math.max(0, Math.min(3, tier));
         try {
             List<? extends Number> l = BARRIER_INTEGRITY.get();

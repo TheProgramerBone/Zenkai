@@ -133,12 +133,13 @@ public record ArmorImbuingRecipe(Ingredient piece, KiEnergyType ki) implements R
 
     /**
      * mB que se gastan con el tipo {@code used} cuando la receta pide {@code required} y la cuenta base es {@code mb};
-     * -1 si el tipo no vale (inferior al pedido o sin fluido). Mitad por cada tipo de más, redondeando hacia arriba y
-     * nunca por debajo de 1: un tipo superior siempre sale más barato, pero nunca gratis.
+     * -1 si el tipo no vale (inferior al pedido o sin fluido). Mitad por cada escalón de más, redondeando hacia arriba y
+     * nunca por debajo de 1: un tipo superior siempre sale más barato, pero nunca gratis. Por {@link KiEnergyType#rank()}
+     * (§3.8): Divina y Legendaria son el mismo escalón, así que se sirven la una a la otra al mismo precio.
      */
     public static long scaledMb(long mb, KiEnergyType required, @Nullable KiEnergyType used) {
-        if (used == null || used.ordinal() < required.ordinal()) return -1;
-        int steps = used.ordinal() - required.ordinal();
+        if (used == null || used.rank() < required.rank()) return -1;
+        int steps = used.rank() - required.rank();
         return Math.max(1, (mb + (1L << steps) - 1) >> steps);
     }
 

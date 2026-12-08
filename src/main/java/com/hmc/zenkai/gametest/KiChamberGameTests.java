@@ -739,16 +739,27 @@ public final class KiChamberGameTests {
             KiContainmentChamberBlockEntity be = chamber(helper);
             be.tank().fill(new FluidStack(type.fluid().source().get(), 1000), IFluidHandler.FluidAction.EXECUTE);
             int rate = type.fePerMb();
-            int expectedMb = cap / rate;
+            int expectedMb = (cap + rate - 1) / rate;
             int fe = be.testConvertTick();
-            helper.assertTrue(fe == expectedMb * rate,
-                    type + ": un tick debe dar " + (expectedMb * rate) + " FE y dio " + fe);
-            helper.assertTrue(fe <= cap, type + ": nunca más del tope por tick");
+            // §3.8: con resto, los cuatro dan el tope ENTERO (antes la Divina a 24 FE/mB daba 48 de 64).
+            helper.assertTrue(fe == cap, type + ": un tick debe dar el tope (" + cap + " FE) y dio " + fe);
             helper.assertTrue(be.tank().getFluidAmount() == 1000 - expectedMb,
                     type + ": debe gastar " + expectedMb + " mB");
             helper.setBlock(POS.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             helper.setBlock(POS, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         }
+        // El resto con un tipo que no divide el tope (24 FE/mB contra 64 FE/t): en 3 ticks, 192 FE por 8 mB exactos, sin
+        // crear ni perder FE.
+        int carry = 0, mb = 0, fe = 0;
+        for (int i = 0; i < 3; i++) {
+            var st = com.hmc.zenkai.feature.kichamber.KiConversion.step(64, 24, carry, 1000);
+            carry = st.carry(); mb += st.mb(); fe += st.fe();
+            helper.assertTrue(st.fe() == 64 && carry < 24, "Tick " + i + ": 64 FE y resto menor que un mB (" + st + ")");
+        }
+        helper.assertTrue(mb == 8 && fe == 192 && fe + carry == mb * 24, "8 mB = 192 FE: " + mb + " mB, " + fe + " FE, resto " + carry);
+        // Sin hueco en el búfer no gasta nada ni pierde el resto.
+        var full = com.hmc.zenkai.feature.kichamber.KiConversion.step(0, 24, 16, 1000);
+        helper.assertTrue(full.mb() == 0 && full.fe() == 0 && full.carry() == 16, "Búfer lleno: nada");
         helper.succeed();
     }
 }

@@ -1,8 +1,19 @@
 {
   "variants": {
-    "facing=north": { "model": "zenkai:block/ki_turret" },
-    "facing=east": { "model": "zenkai:block/ki_turret", "y": 90 },
-    "facing=south": { "model": "zenkai:block/ki_turret", "y": 180 },
-    "facing=west": { "model": "zenkai:block/ki_turret", "y": 270 }
+    "facing=north": {
+      "model": "zenkai:block/ki_turret_base"
+    },
+    "facing=east": {
+      "model": "zenkai:block/ki_turret_base",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "zenkai:block/ki_turret_base",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "zenkai:block/ki_turret_base",
+      "y": 270
+    }
   }
 }

@@ -12,12 +12,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Cápsula-baúl (0.7.2): ida y vuelta con el contenido intacto, una copia del ítem ya soltado sale vacía (anti-duplicado),
+ * Cápsula-baúl (0.7.2): ida y vuelta con el contenido intacto, el cofre doble entero (§3.8), una copia del ítem ya soltado sale vacía (anti-duplicado),
  * rechazos (sin inventario, con una cápsula dentro) y veto en el deseo de duplicar.
  */
 @GameTestHolder(Zenkai.MOD_ID)
@@ -56,6 +58,55 @@ public final class CapsuleChestGameTests {
         helper.assertTrue(out == CapsuleChest.Outcome.MISSING, "La copia no duplica: " + out);
         helper.assertBlockPresent(Blocks.AIR, CHEST);
         helper.assertFalse(CapsuleChest.isFull(copy), "La copia queda vacía");
+        helper.succeed();
+    }
+
+    /**
+     * §3.8 (decisión 2026-12-08): un cofre doble se lleva ENTERO en un solo archivo; al soltarlo girado sale doble, cada
+     * mitad con lo suyo; si el hueco de la pareja está ocupado no coloca nada y la cápsula sigue llena (ni se pierde ni se
+     * duplica), y una copia del ítem ya soltado sale vacía.
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void doubleChestTravelsWholeAndNeverDuplicates(GameTestHelper helper) {
+        ServerPlayer sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var left = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH).setValue(ChestBlock.TYPE, ChestType.LEFT);
+        var right = left.setValue(ChestBlock.TYPE, ChestType.RIGHT);
+        BlockPos a = new BlockPos(1, 1, 1), b = new BlockPos(2, 1, 1);   // LEFT mirando al norte se une hacia el este
+        helper.setBlock(a, left);
+        helper.setBlock(b, right);
+        ((ChestBlockEntity) helper.getBlockEntity(a)).setItem(0, new ItemStack(Items.DIAMOND, 5));
+        ((ChestBlockEntity) helper.getBlockEntity(b)).setItem(0, new ItemStack(Items.EMERALD, 7));
+
+        ItemStack capsule = new ItemStack(ModItems.CAPSULE_CHEST.get());
+        var out = CapsuleChest.capture(helper.getLevel(), helper.absolutePos(a), sp, capsule);
+        helper.assertTrue(out == CapsuleChest.Outcome.OK, "Guarda el doble: " + out);
+        helper.assertBlockPresent(Blocks.AIR, a);
+        helper.assertBlockPresent(Blocks.AIR, b);
+
+        // Mirando al sur, la mitad LEFT se une hacia el oeste: la pareja va a x-1.
+        BlockPos at = new BlockPos(2, 1, 4), partner = new BlockPos(1, 1, 4);
+        helper.setBlock(partner, Blocks.STONE);
+        out = CapsuleChest.release(helper.getLevel(), helper.absolutePos(at), Direction.SOUTH, sp, capsule);
+        helper.assertTrue(out == CapsuleChest.Outcome.BLOCKED, "Sin hueco para la pareja no coloca: " + out);
+        helper.assertBlockPresent(Blocks.AIR, at);
+        helper.assertTrue(CapsuleChest.isFull(capsule), "Y la cápsula sigue llena");
+
+        helper.setBlock(partner, Blocks.AIR);
+        ItemStack copy = capsule.copy();
+        out = CapsuleChest.release(helper.getLevel(), helper.absolutePos(at), Direction.SOUTH, sp, capsule);
+        helper.assertTrue(out == CapsuleChest.Outcome.OK, "Lo suelta girado: " + out);
+        var sa = helper.getBlockState(at);
+        var sb = helper.getBlockState(partner);
+        helper.assertTrue(sa.is(Blocks.CHEST) && sa.getValue(ChestBlock.TYPE) == ChestType.LEFT
+                && sb.is(Blocks.CHEST) && sb.getValue(ChestBlock.TYPE) == ChestType.RIGHT
+                && sa.getValue(ChestBlock.FACING) == Direction.SOUTH && sb.getValue(ChestBlock.FACING) == Direction.SOUTH,
+                "Sale como cofre doble mirando al sur: " + sa + " / " + sb);
+        ChestBlockEntity ca = helper.getBlockEntity(at), cb = helper.getBlockEntity(partner);
+        helper.assertTrue(ca.getItem(0).is(Items.DIAMOND) && ca.getItem(0).getCount() == 5
+                && cb.getItem(0).is(Items.EMERALD) && cb.getItem(0).getCount() == 7, "Cada mitad con lo suyo");
+
+        out = CapsuleChest.release(helper.getLevel(), helper.absolutePos(new BlockPos(4, 1, 1)), Direction.NORTH, sp, copy);
+        helper.assertTrue(out == CapsuleChest.Outcome.MISSING, "La copia no duplica: " + out);
         helper.succeed();
     }
 

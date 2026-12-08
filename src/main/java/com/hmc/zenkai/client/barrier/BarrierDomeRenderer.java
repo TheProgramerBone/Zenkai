@@ -17,10 +17,15 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 /**
- * Cúpula del generador de barrera (0.7.2, arte PROVISIONAL): esfera translúcida del color de la lente, en un lote de
- * debugQuads tras lo translúcido (patrón de GravityHologramRenderer). Visualización según el modo del generador:
- * Siempre, Al colocar (los 10 s siguientes a encenderse o cambiar de modo) u Oculta; en cualquier modo, un golpe la
- * hace destellar un segundo y con la integridad baja se tiñe de rojo (los «daños» se ven aunque esté oculta).
+ * Cúpula del generador de barrera (0.7.2): esfera translúcida SIEMPRE del color de la lente
+ * ({@link KiEnergyType#lensRgb()}), en un lote de debugQuads tras lo translúcido (patrón de GravityHologramRenderer).
+ * Visualización según el modo del generador: Siempre, Al colocar (los 10 s siguientes a encenderse o cambiar de modo) u
+ * Oculta; en cualquier modo, un golpe la hace destellar un segundo (los «daños» se ven aunque esté oculta).
+ *
+ * Señal de daño (§3.8, decisión del usuario 2026-12-08): HUECOS + PARPADEO, nunca un cambio de color. Antes viraba al
+ * rojo y se confundía con la Divina (carmesí). Ahora la fracción de paneles apagados = el daño, elegidos por un hash fijo
+ * de la posición del generador y del panel (los huecos no saltan de sitio al cambiar la integridad: crecen), y por
+ * debajo del {@link #FLICKER_BELOW} de integridad la cúpula parpadea.
  *
  * RENDIMIENTO: 24×12 caras por cúpula, solo para generadores a menos de radio + 64 bloques. Apagada no cuesta nada.
  */
@@ -30,6 +35,8 @@ public final class BarrierDomeRenderer {
 
     private static final int SEG_LON = 24, SEG_LAT = 12;
     private static final double VIEW_MARGIN = 64.0;
+    /** Por debajo de esta fracción de integridad, la cúpula parpadea. */
+    private static final float FLICKER_BELOW = 0.25f;
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
@@ -69,23 +76,23 @@ public final class BarrierDomeRenderer {
             }
 
             KiEnergyType t = be.clientTier() < 0 ? KiEnergyType.BASE : KiEnergyType.byOrdinal(be.clientTier());
-            int rgb = t.argb();
+            int rgb = t.lensRgb();
             float red = ((rgb >> 16) & 0xFF) / 255f, green = ((rgb >> 8) & 0xFF) / 255f, blue = (rgb & 0xFF) / 255f;
-            // Con daño se va al rojo.
-            red = Mth.lerp(damage, red, 1f);
-            green = Mth.lerp(damage, green, 0.25f);
-            blue = Mth.lerp(damage, blue, 0.25f);
+            // Parpadeo irregular con la integridad baja: uno de cada cinco pares de ticks casi se apaga.
+            if (hp < FLICKER_BELOW && Math.floorMod((now >> 1) * 7 + be.getBlockPos().hashCode(), 5) == 0) alpha *= 0.25f;
 
             if (vc == null) vc = buffers.getBuffer(RenderType.debugQuads());
-            sphere(vc, m, c.subtract(cam), r, red, green, blue, Math.min(0.6f, alpha));
+            sphere(vc, m, c.subtract(cam), r, red, green, blue, Math.min(0.6f, alpha), damage, be.getBlockPos().asLong());
         }
         if (vc != null) buffers.endBatch(RenderType.debugQuads());
     }
 
-    private static void sphere(VertexConsumer vc, Matrix4f m, Vec3 o, float r, float red, float green, float blue, float a) {
+    private static void sphere(VertexConsumer vc, Matrix4f m, Vec3 o, float r, float red, float green, float blue, float a,
+                               float damage, long seed) {
         for (int i = 0; i < SEG_LAT; i++) {
             double t0 = Math.PI * i / SEG_LAT - Math.PI / 2, t1 = Math.PI * (i + 1) / SEG_LAT - Math.PI / 2;
             for (int j = 0; j < SEG_LON; j++) {
+                if (damage > 0 && panelHash(seed, i, j) < damage) continue;   // hueco
                 double p0 = 2 * Math.PI * j / SEG_LON, p1 = 2 * Math.PI * (j + 1) / SEG_LON;
                 v(vc, m, o, r, t0, p0, red, green, blue, a);
                 v(vc, m, o, r, t1, p0, red, green, blue, a);
@@ -93,6 +100,15 @@ public final class BarrierDomeRenderer {
                 v(vc, m, o, r, t0, p1, red, green, blue, a);
             }
         }
+    }
+
+    /** Número fijo en [0, 1) por generador y panel: el orden en que se abren los huecos. */
+    private static float panelHash(long seed, int i, int j) {
+        long h = seed * 0x9E3779B97F4A7C15L + i * 0xC2B2AE3D27D4EB4FL + j * 0x165667B19E3779F9L;
+        h ^= (h >>> 31);
+        h *= 0xBF58476D1CE4E5B9L;
+        h ^= (h >>> 29);
+        return (h >>> 40) / (float) (1L << 24);
     }
 
     private static void v(VertexConsumer vc, Matrix4f m, Vec3 o, float r, double lat, double lon,

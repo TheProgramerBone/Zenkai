@@ -64,8 +64,18 @@ public final class KiInfusion {
      * {@code zenkai:ki_infusion} (las de serie llevan este mismo valor, y FE/tiempo los de abajo como defecto del codec).
      */
     public static final int MB_PER_ITEM = 250;
-    /** FE por lingote, repartida en {@link #TICKS}. */
-    public static final int FE_PER_ITEM = 10_000;
+    /**
+     * FE por lingote (o lente) según el nivel al que se infunde, repartida en {@link #TICKS}. Tabla de §3.8 aprobada el
+     * 2026-12-08: 5 000 / 10 000 / 20 000 / 20 000. Siempre por encima de lo que rinden sus 250 mB en el conversor
+     * (250 × 1/8/32/16 FE/mB), para que fluido → FE → infusión nunca dé ganancia (tools/tech_economy_sim.py).
+     */
+    public static int feFor(KiEnergyType t) {
+        return switch (t) {
+            case BASE -> 5_000;
+            case SUPER -> 10_000;
+            case DIVINE, LEGENDARY -> 20_000;
+        };
+    }
     /** Ticks por lingote sin mejoras de velocidad (5 s). */
     public static final int TICKS = 100;
 
@@ -127,8 +137,8 @@ public final class KiInfusion {
         return switch (t) {
             case BASE -> 0.9;
             case SUPER -> 0.8;
-            case DIVINE -> 0.65;
-            case LEGENDARY -> 0.5;
+            case DIVINE -> 0.5;        // §3.8: la Divina es la eficiente
+            case LEGENDARY -> 0.65;
         };
     }
 
@@ -157,15 +167,23 @@ public final class KiInfusion {
     /**
      * Escalón del tope de la pieza: el MÁS BAJO entre el de su infusión y el de su propio nivel (tipo automático por
      * armadura + dureza, {@link ArmorImbuingRecipe#autoTier}), para que una pieza floja infundida en Legendario no
-     * aguante 400 puntos. Las del tag {@link #UNCAPPED} (sets de Zenkai) usan solo la infusión.
+     * aguante 300 puntos. Las del tag {@link #UNCAPPED} (sets de Zenkai) usan solo la infusión.
+     *
+     * Se compara por {@link KiEnergyType#rank()} (§3.8): la Divina y la Legendaria están en el mismo escalón, así que una
+     * pieza de nivel Divino infundida en Legendario se queda con el tope Legendario (el de su infusión) y una de nivel
+     * Legendario infundida en Divino, con el Divino.
      */
     public static int capTier(ItemStack piece) {
-        int inf = tier(of(piece));
-        if (piece.is(UNCAPPED)) return inf;
-        return Math.min(inf, tier(ArmorImbuingRecipe.autoTier(piece)));
+        KiEnergyType inf = of(piece);
+        if (piece.is(UNCAPPED)) return tier(inf);
+        KiEnergyType own = ArmorImbuingRecipe.autoTier(piece);
+        return rank(inf) <= rank(own) ? tier(inf) : tier(own);
     }
 
-    /** Puntos totales imbuidos que admite la pieza (ServerConfig {@code imbue.piece_caps}). */
+    /** Escalón para comparar (sin infundir = -1, si no {@link KiEnergyType#rank()}). */
+    public static int rank(@Nullable KiEnergyType t) { return t == null ? -1 : t.rank(); }
+
+    /** Puntos totales imbuidos que admite la pieza (ServerConfig {@code imbue.piece_caps_by_tier}). */
     public static int pieceCap(ItemStack piece) { return ServerConfig.imbuePieceCap(capTier(piece)); }
 
     /** Puntos totales imbuidos de la pieza (suma de los cinco atributos). */
@@ -179,10 +197,14 @@ public final class KiInfusion {
 
     /** ¿Subiría el tope si se infundiera más? (pestaña Atributos: «Infunde la pieza para subir el tope»). */
     public static boolean capRaisable(ItemStack piece) {
-        KiEnergyType inf = of(piece);
-        if (inf == KiEnergyType.LEGENDARY) return false;
-        if (piece.is(UNCAPPED)) return true;
-        return tier(inf) < tier(ArmorImbuingRecipe.autoTier(piece));
+        int now = pieceCap(piece);
+        for (KiEnergyType t : KiEnergyType.values()) {
+            if (tier(t) <= tier(of(piece))) continue;   // solo se infunde hacia arriba
+            int reach = piece.is(UNCAPPED) || rank(t) <= rank(ArmorImbuingRecipe.autoTier(piece))
+                    ? tier(t) : tier(ArmorImbuingRecipe.autoTier(piece));
+            if (ServerConfig.imbuePieceCap(reach) > now) return true;
+        }
+        return false;
     }
 
     // ── Pestaña Infundir de la máquina de fabricación ────────────────────────
