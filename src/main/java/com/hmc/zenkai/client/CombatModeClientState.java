@@ -402,14 +402,6 @@ public final class CombatModeClientState {
     private static void firePhysicalNow(Minecraft mc, PhysicalTechnique phys) {
         var att = PlayerStatsAttachment.get(mc.player);
         long now = mc.level.getGameTime();
-        // El picado exige vuelo y altura: sin esto la animación (predicha) se podía spamear en el suelo.
-        if (phys == PhysicalTechnique.DIVE && (!mc.player.getAbilities().flying
-                || PhysicalCombatServer.groundDistance(mc.player)
-                        < com.hmc.zenkai.config.ServerConfig.diveMinHeight())) {
-            com.hmc.zenkai.client.overlay.ZenkaiNotice.show(
-                    net.minecraft.network.chat.Component.translatable("hud.zenkai.dive_needs_flight"));
-            return;
-        }
         int cost = PhysicalCombatServer.staminaCost(att, phys);
 
         // MISMAS reglas que el servidor: lo único propio del cliente es de dónde
@@ -447,6 +439,15 @@ public final class CombatModeClientState {
             PacketDistributor.sendToServer(new PhysicalFirePacket(phys.ordinal()));
             PHYS_READY_AT.put(phys.ordinal(), now + phys.cooldownTicks());
             ZenkaiPalAnimations.playPhysical(mc.player, phys);
+            return;
+        }
+
+        // Agarre + picado: ActionRules diría BUSY por el agarre en curso (misma excepción que el servidor).
+        if (phys == PhysicalTechnique.DIVE && ZenkaiPalAnimations.isGrabbing(mc.player)
+                && PHYS_READY_AT.getOrDefault(phys.ordinal(), 0L) <= now && att.getStamina() >= cost) {
+            PacketDistributor.sendToServer(new PhysicalFirePacket(phys.ordinal()));
+            PHYS_READY_AT.put(phys.ordinal(), now + phys.cooldownTicks());
+            ZenkaiPalAnimations.playDiveCarry(mc.player, 0);   // sube y baja con él: sin vuelo ni altura
             return;
         }
 
@@ -593,6 +594,10 @@ public final class CombatModeClientState {
                 if (mc.player != null && (payload == PhysicalTechnique.DIVE.ordinal()
                         || payload == PhysicalTechnique.GRAB.ordinal())) {
                     ZenkaiPalAnimations.stopPhysical(mc.player);
+                    // Un picado rechazado mientras se sujeta a alguien no suelta el agarre: vuelve su pose.
+                    if (ZenkaiPalAnimations.isGrabbing(mc.player)) {
+                        ZenkaiPalAnimations.playPhysical(mc.player, PhysicalTechnique.GRAB);
+                    }
                 }
             }
             case KI_TECHNIQUE -> {

@@ -141,6 +141,7 @@ public final class GrabClientState {
     public static void onRenderGui(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui || !isHeld()) return;
+        if (checksNeeded <= 0) return;   // sujeto sin escape posible por la barra (agarre + picado)
         GuiGraphics g = e.getGuiGraphics();
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         double now = mc.level.getGameTime() + partial;

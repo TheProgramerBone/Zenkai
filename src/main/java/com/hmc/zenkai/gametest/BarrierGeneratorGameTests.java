@@ -82,7 +82,7 @@ public final class BarrierGeneratorGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = BATCH)
     public static void pushesHostilesNotPlayers(GameTestHelper helper) {
         BarrierGeneratorBlockEntity be = barrier(helper);
-        Zombie z = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 1, 1));
+        Zombie z = ZenkaiGameTestHelpers.zombie(helper, new BlockPos(4, 1, 1));
         ServerPlayer sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
         sp.setPos(helper.absoluteVec(new Vec3(1.5, 1, 4.5)));
         sp.setDeltaMovement(Vec3.ZERO);
@@ -127,6 +127,87 @@ public final class BarrierGeneratorGameTests {
         be.items().setStackInSlot(BarrierGeneratorBlockEntity.SLOT_LENS, ItemStack.EMPTY);
         tick(helper, be);
         helper.assertTrue(!be.isActive() && !BarrierFields.isActive(sl, be.getBlockPos()), "Sin lente no hay cúpula");
+        helper.succeed();
+    }
+
+    /** Un tipo de la lista no sale empujado; al quitarlo, sí. La lista y el cierre se guardan. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = BATCH)
+    public static void allowedMobsStayAndListPersists(GameTestHelper helper) {
+        BarrierGeneratorBlockEntity be = barrier(helper);
+        Zombie z = ZenkaiGameTestHelpers.zombie(helper, new BlockPos(4, 1, 1));
+        var zombie = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.ZOMBIE);
+        helper.assertTrue(be.setAllowed(zombie, true) && !be.setAllowed(zombie, true), "Se añade una sola vez");
+        helper.assertTrue(!be.setAllowed(net.minecraft.resources.ResourceLocation.parse("zenkai:no_existe"), true), "Un tipo desconocido no entra");
+        z.setDeltaMovement(Vec3.ZERO);
+        be.pushHostiles(helper.getLevel());
+        helper.assertTrue(z.getDeltaMovement().lengthSqr() < 1.0e-6, "El zombi de la lista se queda");
+
+        be.toggleClosed();
+        var reg = helper.getLevel().registryAccess();
+        BarrierGeneratorBlockEntity copy = new BarrierGeneratorBlockEntity(be.getBlockPos(), be.getBlockState());
+        copy.loadWithComponents(be.saveWithoutMetadata(reg), reg);
+        helper.assertTrue(copy.closed() && copy.allowed().equals(java.util.List.of(zombie)), "Cierre y lista se guardan");
+
+        be.setAllowed(zombie, false);
+        be.pushHostiles(helper.getLevel());
+        helper.assertTrue(z.getDeltaMovement().lengthSqr() > 1.0e-3, "Quitado de la lista, sale empujado");
+        helper.succeed();
+    }
+
+    /** Cerrada echa a los ajenos y no al dueño; de serie está abierta y sin dueño no echa a nadie. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = BATCH)
+    public static void closedExpelsOnlyOutsiders(GameTestHelper helper) {
+        BarrierGeneratorBlockEntity be = barrier(helper);
+        ServerPlayer owner = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        ServerPlayer other = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        owner.setPos(helper.absoluteVec(new Vec3(1.5, 1, 4.5)));
+        other.setPos(helper.absoluteVec(new Vec3(4.5, 1, 1.5)));
+        helper.assertTrue(!be.closed() && !be.shouldExpel(other), "De serie, abierta");
+        be.toggleClosed();
+        helper.assertTrue(!be.shouldExpel(other), "Sin dueño no hay ajenos");
+        be.machineLock().claim(owner);
+        owner.setDeltaMovement(Vec3.ZERO);
+        other.setDeltaMovement(Vec3.ZERO);
+        be.pushOutsiders(helper.getLevel(), true);
+        Vec3 away = other.position().subtract(Vec3.atCenterOf(be.getBlockPos()));
+        helper.assertTrue(other.getDeltaMovement().dot(new Vec3(away.x, 0, away.z)) > 0, "El ajeno sale empujado");
+        helper.assertTrue(owner.getDeltaMovement().lengthSqr() < 1.0e-6, "El dueño no");
+        helper.succeed();
+    }
+
+    /** El radio se recorta de 4 en 4 hasta 8, baja el FE/t y no cura la integridad. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = BATCH)
+    public static void radiusStepsDownAndNeverHeals(GameTestHelper helper) {
+        BarrierGeneratorBlockEntity be = barrier(helper);
+        int full = be.radius(), upkeep = be.feUpkeep();
+        be.absorb(helper.getLevel(), 100);
+        int hurt = be.integrity();
+        be.stepRadius(false);
+        helper.assertTrue(be.radius() == full - 4 && be.feUpkeep() < upkeep, "Menos radio, menos FE/t");
+        be.stepRadius(false);
+        be.stepRadius(false);
+        helper.assertTrue(be.radius() == BarrierGeneratorBlockEntity.MIN_RADIUS, "No baja de 8");
+        be.stepRadius(true);
+        helper.assertTrue(be.radius() == BarrierGeneratorBlockEntity.MIN_RADIUS + 4 && be.integrity() == hurt, "Agrandar no cura");
+        helper.succeed();
+    }
+
+    /** El ki del dueño pasa, el de otros choca; al caer hay señal y el comparador marca la integridad. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = BATCH)
+    public static void ownerKiPassesAndRedstone(GameTestHelper helper) {
+        BarrierGeneratorBlockEntity be = barrier(helper);
+        var owner = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var other = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        be.machineLock().claim(owner);
+        helper.assertTrue(be.letsThrough(owner) && !be.letsThrough(other) && !be.letsThrough(null), "Solo el dueño y su party");
+        helper.assertTrue(be.comparatorSignal() == 15, "Entera: comparador al máximo");
+        BlockPos abs = be.getBlockPos();
+        helper.assertTrue(helper.getLevel().getBlockState(abs).getSignal(helper.getLevel(), abs, net.minecraft.core.Direction.UP) == 0,
+                "En pie, sin señal");
+        be.absorb(helper.getLevel(), 10_000_000);
+        helper.assertTrue(be.isDown() && be.comparatorSignal() == 0, "Caída: comparador a cero");
+        helper.assertTrue(helper.getLevel().getBlockState(abs).getSignal(helper.getLevel(), abs, net.minecraft.core.Direction.UP) == 15,
+                "Caída: señal completa");
         helper.succeed();
     }
 }

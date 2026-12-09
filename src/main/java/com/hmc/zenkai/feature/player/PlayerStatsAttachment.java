@@ -215,6 +215,8 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
     private double defenseUnsuppressed() { return raceStats.computeDefenseFinal() * statMultiplier * weightFactor; }
     private double kiPowerUnsuppressed() { return raceStats.computeKiPowerFinal() * statMultiplier * weightFactor; }
     public double computeKiPoolFinal()  { return raceStats.computeKiPoolFinal(); }
+    /** Poder de ki al 100 % y sin pesas con un multiplicador dado: lo que se PODRÍA alcanzar, no lo que se lleva puesto. */
+    public double computeKiPowerWithStatMultiplier(double multiplier) { return raceStats.computeKiPowerFinal() * multiplier; }
     public double computeConFinal()     { return raceStats.computeConFinal(); }
     /** Escala con forma y % de poder igual que el melee: Ki Fist se beneficia de transformarse. */
     public double computeSpiritMeleeFinal() { return raceStats.computeSpiritMeleeFinal() * powerFraction() * statMultiplier * weightFactor; }

@@ -81,6 +81,12 @@ public final class BarrierFields {
      */
     @Nullable
     public static Hit crossing(Level level, Vec3 from, Vec3 to) {
+        return crossing(level, from, to, pos -> false);
+    }
+
+    /** Igual, saltándose las cúpulas que dejan pasar este disparo ({@code open}, por posición del generador). */
+    @Nullable
+    public static Hit crossing(Level level, Vec3 from, Vec3 to, java.util.function.Predicate<BlockPos> open) {
         Map<BlockPos, Field> m = BY_LEVEL.get(level);
         if (m == null || m.isEmpty()) return null;
         Vec3 d = to.subtract(from);
@@ -89,7 +95,7 @@ public final class BarrierFields {
         Hit best = null;
         double bestT = Double.MAX_VALUE;
         for (Field f : m.values()) {
-            if (f.contains(from)) continue;
+            if (f.contains(from) || open.test(f.pos())) continue;
             Vec3 oc = from.subtract(f.center());
             double b = 2 * oc.dot(d), c = oc.lengthSqr() - f.radius() * f.radius();
             double disc = b * b - 4 * a * c;

@@ -228,7 +228,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         ? models().orientable("energy_generator_on",
                         modLoc("block/energy_generator_side_on"),
                         modLoc("block/energy_generator_front"),
-                        modLoc("block/energy_generator_top"))
+                        modLoc("block/energy_generator_top_on"))   // rejilla animada (gen_energy_generator_grill.py)
                         : models().orientable("energy_generator",
                         modLoc("block/energy_generator_side"),
                         modLoc("block/energy_generator_front"),

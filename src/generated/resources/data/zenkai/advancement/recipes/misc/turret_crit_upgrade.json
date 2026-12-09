@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:turret_crit_upgrade"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_turret_module": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:turret_module"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_turret_module"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:turret_crit_upgrade"
+    ]
+  }
+}

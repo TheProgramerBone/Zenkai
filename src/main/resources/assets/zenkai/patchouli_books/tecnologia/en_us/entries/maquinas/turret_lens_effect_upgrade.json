@@ -1,0 +1,26 @@
+{
+  "name": "book.zenkai.tecnologia.meta.turret_lens_effect_upgrade",
+  "icon": "zenkai:turret_lens_effect_upgrade",
+  "category": "zenkai:maquinas",
+  "sortnum": 22,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:turret_lens_effect_upgrade",
+      "imbue": "false",
+      "part": "0",
+      "title": "book.zenkai.tecnologia.meta.turret_lens_effect_upgrade"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:turret_lens_effect_upgrade",
+      "imbue": "false",
+      "part": "1",
+      "title": "book.zenkai.tecnologia.meta.turret_lens_effect_upgrade"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:turret_lens_effect_upgrade": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

@@ -302,8 +302,7 @@ public final class KiChamberGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void mobGivesBaseKiAndIsNeverKilled(GameTestHelper helper) {
         KiContainmentChamberBlockEntity be = chamber(helper);
-        net.minecraft.world.entity.monster.Zombie zombie = helper.spawnWithNoFreeWill(
-                net.minecraft.world.entity.EntityType.ZOMBIE, POS.offset(2, 0, 0));
+        net.minecraft.world.entity.monster.Zombie zombie = ZenkaiGameTestHelpers.zombie(helper, POS.offset(2, 0, 0));
 
         helper.assertTrue(be.testStartMob(zombie), "Un mob con vida puede cargar");
         int ticks = 0;
@@ -598,8 +597,7 @@ public final class KiChamberGameTests {
 
         be.toggleDoor();
         helper.assertTrue(be.isOpen(), "Clic derecho abre la puerta");
-        net.minecraft.world.entity.monster.Zombie zombie = helper.spawnWithNoFreeWill(
-                net.minecraft.world.entity.EntityType.ZOMBIE, POS);
+        net.minecraft.world.entity.monster.Zombie zombie = ZenkaiGameTestHelpers.zombie(helper, POS);
         be.testDetect();
 
         helper.assertTrue(!be.isOpen(), "Con alguien dentro la puerta se cierra sola");

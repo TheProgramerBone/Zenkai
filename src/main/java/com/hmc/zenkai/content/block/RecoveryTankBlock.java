@@ -58,7 +58,7 @@ public class RecoveryTankBlock extends TwoTallMachineBlock {
                             @NotNull BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof RecoveryTankBlockEntity be) {
             be.endSession();
-            be.dropContents(level, pos);
+            if (!com.hmc.zenkai.feature.machinestate.MachineState.kept(be)) be.dropContents(level, pos);
         }
         super.onRemove(state, level, pos, newState, moved);
     }

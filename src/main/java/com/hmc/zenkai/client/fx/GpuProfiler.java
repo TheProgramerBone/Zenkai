@@ -57,7 +57,9 @@ public final class GpuProfiler {
         POST_FX("post_fx"),
         KI_LIGHTS("ki_lights"),
         DISTORT("distort"),
-        SMOKE("smoke");
+        SMOKE("smoke"),
+        TURRET_HEAD("turret_head"),
+        BARRIER_DOME("barrier_dome");
 
         public final String key;
         Stage(String key) { this.key = key; }

@@ -40,7 +40,10 @@ public final class ActionResolver {
         // Golpe pesado con la mano principal mientras la otra sujeta: remata el agarre (lo suelta y lo lanza). Se valida
         // como cualquier golpe y solo se suelta si va a salir.
         boolean finisher = t == PhysicalTechnique.HEAVY_BLOW && PhysicalCombatServer.isHolding(sp);
-        if (finisher) ctx = ctx.withPhysBusy(false);
+        // AGARRE + PICADO: activar Picado con alguien sujeto se lo lleva abajo. Se valida como un picado cualquiera
+        // (desbloqueado, recarga, estamina, vuelo y altura).
+        boolean carry = t == PhysicalTechnique.DIVE && PhysicalCombatServer.isHolding(sp);
+        if (finisher || carry) ctx = ctx.withPhysBusy(false);
         // La evasiva es la salida del aturdimiento: del agarre (el agarrador sale despedido por la onda) y, desde la P1.4
         // del plan de auditorías (2026-11-26, decisión del usuario: la evasiva en vez de una técnica nueva), también de un
         // combo que te tiene aturdido. Su coste y su recarga larga son el precio. NO vale contra la sujeción invisible de
@@ -64,11 +67,12 @@ public final class ActionResolver {
             ActionStateServer.clear(sp);
         }
         ActionState cur = ActionStateServer.get(sp);
-        if (!ActionRules.canInterrupt(cur.type(), cur.phase(), ActionType.PHYSICAL)) {
+        // El combo NO interrumpe el agarre: lo continúa (cancelCurrent lo soltaría).
+        if (!carry && !ActionRules.canInterrupt(cur.type(), cur.phase(), ActionType.PHYSICAL)) {
             return reject(sp, ActionType.PHYSICAL, ActionReject.BUSY, t.ordinal());
         }
 
-        cancelCurrent(sp, cur);
+        if (!carry) cancelCurrent(sp, cur);
         cancelSustained(sp, att, ActionType.PHYSICAL);
 
         // Los movimientos CON DURACIÓN ocupan el estado, y también un instantáneo cuyo clip declara contacto
@@ -76,11 +80,13 @@ public final class ActionResolver {
         PhysicalCombatServer.execute(sp, t, cost);
 
         long now = sp.level().getGameTime();
+        // Un addon canceló el picado (TechniqueFiredEvent): el agarre sigue como estaba, con su estado.
+        if (carry && PhysicalCombatServer.isHolding(sp)) return ActionResult.fail(ActionReject.BUSY);
         if (PhysicalCombatServer.isBusy(sp.getUUID())) {
             // Movimiento CON DURACIÓN (dash, barrage): lo limpia PhysicalCombatServer.onPlayerTick
             // cuando se agotan sus ticks de gameplay.
             ActionState st = new ActionState(ActionType.PHYSICAL, ActionPhase.ACTIVE,
-                    now, t.ordinal(), t.animTicks());
+                    now, t.ordinal(), carry ? ActionState.VISUAL_DIVE_CARRY : t.animTicks());
             ActionStateServer.set(sp, st);
             return ActionResult.ok(st);
         }

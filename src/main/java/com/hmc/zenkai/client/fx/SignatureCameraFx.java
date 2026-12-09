@@ -2,6 +2,7 @@ package com.hmc.zenkai.client.fx;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.KiChargeClientState;
+import com.hmc.zenkai.client.LockOnClientState;
 import com.hmc.zenkai.config.ClientConfig;
 import com.hmc.zenkai.content.entity.technique.KiProjectileEntity;
 import com.hmc.zenkai.feature.combat.InCombatState;
@@ -39,9 +40,10 @@ import java.util.Set;
  *       El control nunca se quita.</li>
  *   <li>Apuntar (decisión del usuario, 2026-11-29: costaba mucho apuntar con el plano puesto): con objetivo FIJADO, el lock-on
  *       sigue girando al jugador por debajo y el ki sale hacia el fijado; la cámara no se mueve. SIN fijado, el ratón mueve la
- *       puntería sin cortar el plano y {@code SignatureReticle} dibuja una mira en el punto al que irá el ki. Solo un tirón grande
- *       del ratón ({@link #MOUSE_CANCEL_DEG}, medido sobre el movimiento REAL del ratón, nunca sobre el giro del jugador, que el
- *       lock-on cambia cada fotograma) corta la cámara.</li>
+ *       puntería Y EMPUJA el plano (órbita con tope que se relaja sola, {@link CinematicCamera#nudge}) y {@code SignatureReticle}
+ *       dibuja una mira en el punto al que irá el ki. Solo un tirón grande del ratón ({@link #FLICK_DEG} en una ventana de
+ *       {@link #FLICK_WINDOW} s, medido sobre el movimiento REAL del ratón, nunca sobre el giro del jugador, que el lock-on
+ *       cambia cada fotograma) SUELTA el plano con fundido y no vuelve a entrar en esa carga.</li>
  *   <li>Otros cortes: abrir una pantalla, cancelar la carga (sin proyectil al soltar), morir o cambiar de dimensión.</li>
  *   <li>Opción {@code fx.signature_camera} ({@link SignatureCamera}). «Automática» = solo si el jugador NO está EN COMBATE
  *       ({@code InCombatState}: el estado automático que se enciende al dar o recibir daño y se apaga solo tras su cuenta atrás,
@@ -58,17 +60,26 @@ public final class SignatureCameraFx {
 
     /** Ticks de carga antes de entrar en el plano: las cargas cortas o canceladas al instante no mueven la cámara. */
     private static final int DELAY_TICKS = 10;
-    /** Grados de ratón acumulados (yaw + pitch, con la sensibilidad del jugador) desde el inicio del plano que cortan la cámara. */
-    private static final double MOUSE_CANCEL_DEG = 25.0;
+    /**
+     * Tirón de ratón que SUELTA el plano: grados (yaw + pitch, con la sensibilidad del jugador) acumulados en una ventana
+     * deslizante de {@link #FLICK_WINDOW} s, o sea ~400°/s sostenidos. Antes cortaba el ACUMULADO desde el inicio del plano (25°
+     * sin decaer): unos retoques mínimos de puntería repartidos en 8 s lo cortaban en seco, y como la carga seguía en curso el
+     * plano volvía a entrar y se cortaba otra vez (57 cortes en el log del 2026-12-09). Constantes fijas: contra el mareo.
+     */
+    private static final double FLICK_DEG = 120.0;
+    private static final double FLICK_WINDOW = 0.3;
     private static final double RELEASE_SECONDS = 1.5;
+    /** Fundido de salida al soltar el plano por un tirón. */
+    private static final double FLICK_FADE = 0.4;
 
     private enum Phase { NONE, CHARGE, AWAIT, RELEASE }
 
     private static Phase phase = Phase.NONE;
     private static @Nullable KiTechniqueType charging;
     private static boolean decided;
-    /** Movimiento real del ratón acumulado desde que empezó el plano (grados). */
-    private static double mouseDeg;
+    /** Movimiento real del ratón en la ventana deslizante (grados, con fuga) y último fotograma que lo actualizó. */
+    private static double flickDeg;
+    private static double flickClock = Double.NaN;
     private static int awaitTicks;
     /** Planos de prueba de {@code /zkvfx sigcam}: no se cortan por fin de carga. */
     private static boolean debug;
@@ -87,8 +98,14 @@ public final class SignatureCameraFx {
         long now = mc.level.getGameTime();
 
         if (phase != Phase.NONE) {
-            if (!CinematicCamera.isActive()) { reset(); }
-            else if (mouseDeg > MOUSE_CANCEL_DEG) { CinematicCamera.stop(); reset(); return; }
+            if (!CinematicCamera.isOwnedBy(CinematicCamera.Source.SIGNATURE)) { reset(); }
+            else if (flickDeg > FLICK_DEG) {
+                // Tirón fuerte: se SUELTA con fundido y NO se vuelve a entrar en esta carga (`decided` y `charging` se quedan
+                // como están, así que el bucle de reentrada del log del 2026-12-09 no puede repetirse).
+                CinematicCamera.release(CinematicCamera.Source.SIGNATURE, FLICK_FADE);
+                phase = Phase.NONE;
+                flickDeg = 0;
+            }
         }
         if (debug) return;
 
@@ -113,7 +130,7 @@ public final class SignatureCameraFx {
                 startRelease(pl, () -> p.isRemoved() ? null : p.getPosition(1f), p::getPosition);
                 charging = null;
             } else if (--awaitTicks < 0) {
-                CinematicCamera.release(0.4);   // carga cancelada: vuelve sin plano de salida
+                CinematicCamera.release(CinematicCamera.Source.SIGNATURE, 0.4);   // carga cancelada: vuelve sin plano de salida
                 phase = Phase.NONE;
                 charging = null;
             }
@@ -122,21 +139,30 @@ public final class SignatureCameraFx {
 
     /** Lo llama {@code MouseHandlerMixin} cada fotograma con el movimiento del ratón sin aplicar (antes del lock-on). */
     public static void onMouse(Minecraft mc, double accX, double accY) {
+        double clock = PostFx.clock();
+        double dt = Double.isNaN(flickClock) ? 0.0 : Math.min(clock - flickClock, 1.0);
+        flickClock = clock;
+        // La ventana se vacía sola (fuga exponencial) aunque el ratón esté quieto: solo cuenta un tirón de verdad.
+        flickDeg *= Math.exp(-dt / FLICK_WINDOW);
         if (phase == Phase.NONE || (accX == 0.0 && accY == 0.0)) return;
         // Misma curva que MouseHandler.turnPlayer y el 0,15 de Entity.turn: grados que giraría la vista.
         double s = mc.options.sensitivity().get() * 0.6 + 0.2;
         double degPerUnit = s * s * s * 8.0 * 0.15;
-        mouseDeg += (Math.abs(accX) + Math.abs(accY)) * degPerUnit;
+        flickDeg += (Math.abs(accX) + Math.abs(accY)) * degPerUnit;
+        // El ratón EMPUJA el plano (órbita con tope, se relaja sola). Con objetivo fijado el lock-on gira al jugador y el plano
+        // no se mueve (decisión del usuario, 2026-11-29): ahí el ratón solo cuenta para el tirón.
+        if (!LockOnClientState.hasTarget()) CinematicCamera.nudge(accX * degPerUnit, accY * degPerUnit);
     }
 
     /** ¿Hay plano de técnica firma en curso (para la mira proyectada)? */
-    public static boolean active() { return phase != Phase.NONE && CinematicCamera.isActive(); }
+    public static boolean active() { return phase != Phase.NONE && CinematicCamera.isOwnedBy(CinematicCamera.Source.SIGNATURE); }
 
     private static void reset() {
         phase = Phase.NONE;
         charging = null;
         decided = false;
         debug = false;
+        flickDeg = 0;
     }
 
     // ------------------------------------------------------------------ cuándo se permite
@@ -155,19 +181,21 @@ public final class SignatureCameraFx {
     // ------------------------------------------------------------------ planos
 
     private static void startCharge(Player pl, KiTechniqueType t) {
-        mouseDeg = 0;
+        flickDeg = 0;
         // El encuadre sigue al CUERPO (lo que anima la pose), no a la cabeza: el cuerpo se queda hasta 50° atrás al girar la vista.
         float bodyYaw = pl.yBodyRot;
-        CinematicCamera.play(t == KiTechniqueType.SPIRIT_BOMB ? spiritBombShot(pl, bodyYaw) : finalFlashShot(pl, bodyYaw), 0.8);
-        phase = Phase.CHARGE;
+        if (CinematicCamera.play(CinematicCamera.Source.SIGNATURE,
+                t == KiTechniqueType.SPIRIT_BOMB ? spiritBombShot(pl, bodyYaw) : finalFlashShot(pl, bodyYaw), 0.8)) {
+            phase = Phase.CHARGE;
+        }
     }
 
     private static void startRelease(Player pl, java.util.function.Supplier<@Nullable Vec3> target,
                                      java.util.function.Function<Float, Vec3> targetLerp) {
-        mouseDeg = 0;
+        flickDeg = 0;
         float yaw0 = pl.yBodyRot;
         final Vec3[] last = {null};
-        CinematicCamera.cut((t, partial) -> {
+        boolean took = CinematicCamera.cut(CinematicCamera.Source.SIGNATURE, (t, partial) -> {
             if (t > RELEASE_SECONDS) return null;
             Vec3 tgt = target.get() == null ? last[0] : targetLerp.apply(partial);
             if (tgt == null) return null;
@@ -179,7 +207,7 @@ public final class SignatureCameraFx {
             Vec3 cam = shoulderCam(eye, fwd, right, t);
             return new CinematicCamera.Frame(cam, tgt);
         });
-        phase = Phase.RELEASE;
+        phase = took ? Phase.RELEASE : Phase.NONE;
     }
 
     /** Cámara del plano de salida: detrás y a la derecha, lo bastante a un lado para que la cabeza no tape el ki. */
@@ -244,8 +272,8 @@ public final class SignatureCameraFx {
         CinematicCamera.Shot charge = t == KiTechniqueType.SPIRIT_BOMB ? spiritBombShot(pl, yaw0) : finalFlashShot(pl, yaw0);
         Vec3 dir = pl.getLookAngle();
         Vec3 from = pl.getEyePosition().add(dir.scale(1.5)).add(0, t == KiTechniqueType.SPIRIT_BOMB ? 2.5 : 0, 0);
-        mouseDeg = 0;
-        CinematicCamera.play((time, partial) -> {
+        flickDeg = 0;
+        if (!CinematicCamera.play(CinematicCamera.Source.SIGNATURE, (time, partial) -> {
             if (time < seconds) return charge.sample(time, partial);
             double rt = time - seconds;
             if (rt > RELEASE_SECONDS) return null;
@@ -253,7 +281,7 @@ public final class SignatureCameraFx {
             Vec3 fwd = Vec3.directionFromRotation(0f, yaw0);
             Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
             return new CinematicCamera.Frame(shoulderCam(pl.getEyePosition(partial), fwd, right, rt), tgt);
-        }, 0.8);
+        }, 0.8)) { debug = false; return; }
         phase = Phase.CHARGE;
     }
 

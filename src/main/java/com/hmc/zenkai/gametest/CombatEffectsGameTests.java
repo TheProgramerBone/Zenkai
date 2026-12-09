@@ -60,7 +60,7 @@ public final class CombatEffectsGameTests {
     /** Golpe completo del jugador (modo combate) al zombi con el efecto y el arma (+6 de ataque si hay arma) dados. */
     private static Hit playerHit(GameTestHelper helper, ServerPlayer sp, Holder<MobEffect> effect, int amp, boolean sword) {
         // Un zombi nuevo por golpe: los golpes seguidos agotan su pool propio y falseaban las proporciones.
-        Zombie target = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 2, 4));
+        Zombie target = ZenkaiGameTestHelpers.zombie(helper, new BlockPos(3, 2, 4));
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100_000);
         setEffect(sp, effect, amp);
         var atk = sp.getAttribute(Attributes.ATTACK_DAMAGE);
@@ -174,7 +174,7 @@ public final class CombatEffectsGameTests {
         Vec3 at = helper.absoluteVec(new Vec3(3.5, 2.0, 3.5));
         sp.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
         clearSpawnProtection(sp);
-        Zombie z = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 2, 4));
+        Zombie z = ZenkaiGameTestHelpers.zombie(helper, new BlockPos(3, 2, 4));
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
 
         Map<String, Hit> res = new LinkedHashMap<>();

@@ -69,7 +69,12 @@ public abstract class KiMachineMenu extends AbstractContainerMenu {
      * del handler de cada ranura, no su posición en el menú.
      */
     protected void addUpgradeSlots(IItemHandler machine, int... handlerSlots) {
-        for (int i = 0; i < handlerSlots.length; i++) addMachineSlot(machine, handlerSlots[i], UPG_X, UPG_Y + i * STEP, -1);
+        addUpgradeSlotsOn(machine, -1, handlerSlots);
+    }
+
+    /** Lo mismo, pero existiendo solo en la pestaña {@code onTab} (la barrera las esconde en «Ajustes»). */
+    protected void addUpgradeSlotsOn(IItemHandler machine, int onTab, int... handlerSlots) {
+        for (int i = 0; i < handlerSlots.length; i++) addMachineSlot(machine, handlerSlots[i], UPG_X, UPG_Y + i * STEP, onTab);
         upgradeSlots = handlerSlots.length;
     }
 
@@ -139,7 +144,7 @@ public abstract class KiMachineMenu extends AbstractContainerMenu {
         } else {
             boolean moved = false;
             for (int i = 0; i < upgradeSlots && !moved; i++) {
-                if (valid.test(this.slots.get(i).getSlotIndex(), stack)) moved = moveItemStackTo(stack, i, i + 1, false);
+                if (this.slots.get(i).isActive() && valid.test(this.slots.get(i).getSlotIndex(), stack)) moved = moveItemStackTo(stack, i, i + 1, false);
             }
             if (!moved) moved = moveIntoMachine(stack);
             if (!moved) return ItemStack.EMPTY;

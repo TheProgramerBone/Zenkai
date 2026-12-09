@@ -2,7 +2,7 @@
   "name": "item.zenkai.capsule_diamond",
   "icon": "zenkai:capsule_diamond",
   "category": "zenkai:capsulas",
-  "sortnum": 25,
+  "sortnum": 33,
   "pages": [
     {
       "type": "zenkai:chain",

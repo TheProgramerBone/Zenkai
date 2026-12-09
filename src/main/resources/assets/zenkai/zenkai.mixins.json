@@ -23,7 +23,8 @@
     "EndGatewayBlockMixin",
     "VibrationOcclusionMixin",
     "MobStunnedAiMixin",
-    "ZombieVillagerInvoker"
+    "ZombieVillagerInvoker",
+    "LivingEntityPlayerCreditAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

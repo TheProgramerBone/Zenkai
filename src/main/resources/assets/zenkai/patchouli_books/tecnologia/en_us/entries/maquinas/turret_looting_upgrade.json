@@ -1,0 +1,26 @@
+{
+  "name": "book.zenkai.tecnologia.meta.turret_looting_upgrade",
+  "icon": "zenkai:turret_looting_upgrade",
+  "category": "zenkai:maquinas",
+  "sortnum": 21,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:turret_looting_upgrade",
+      "imbue": "false",
+      "part": "0",
+      "title": "book.zenkai.tecnologia.meta.turret_looting_upgrade"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:turret_looting_upgrade",
+      "imbue": "false",
+      "part": "1",
+      "title": "book.zenkai.tecnologia.meta.turret_looting_upgrade"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:turret_looting_upgrade": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

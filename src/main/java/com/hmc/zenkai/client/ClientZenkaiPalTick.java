@@ -60,6 +60,7 @@ public final class ClientZenkaiPalTick {
         long physSeenStart = -1L;
         /** El clip del picado dura más que cualquier picado: se apaga al terminar la acción. */
         boolean diving;
+        boolean diveLanded;
     }
 
     private static final Map<UUID, AnimState> STATES = new HashMap<>();
@@ -603,10 +604,16 @@ public final class ClientZenkaiPalTick {
         boolean diveNow = action.physBusy()
                 && (action.payload() == com.hmc.zenkai.feature.technique.PhysicalTechnique.DIVE.ordinal()
                 || action.payload() == com.hmc.zenkai.feature.technique.PhysicalTechnique.GRAB.ordinal());
+        // El picado acaba en PHYSICAL/INSTANT (aterrizaje): ahí entra su pose en vez de cortar sin más.
+        boolean landed = action.type() == ActionType.PHYSICAL
+                && action.phase() == com.hmc.zenkai.feature.action.ActionPhase.INSTANT
+                && action.payload() == com.hmc.zenkai.feature.technique.PhysicalTechnique.DIVE.ordinal();
+        if (landed && !st.diveLanded) ZenkaiPalAnimations.playDiveLand(p);
+        st.diveLanded = landed;
         // Rematar el agarre con un golpe pesado cambia de acción sin pasar por el reposo: no cortar el golpe.
         boolean finisher = action.physBusy()
                 && action.payload() == com.hmc.zenkai.feature.technique.PhysicalTechnique.HEAVY_BLOW.ordinal();
-        if (st.diving && !diveNow && !finisher) ZenkaiPalAnimations.stopPhysical(p);
+        if (st.diving && !diveNow && !finisher && !landed) ZenkaiPalAnimations.stopPhysical(p);
         st.diving = diveNow;
     }
 
@@ -630,6 +637,14 @@ public final class ClientZenkaiPalTick {
 
         st.physSeenStart = action.startTick();
         var t = com.hmc.zenkai.feature.technique.PhysicalTechnique.byOrdinal(action.payload());
+        if (t == com.hmc.zenkai.feature.technique.PhysicalTechnique.DIVE) {
+            // El aterrizaje lo anima tickDiveEnd; con un rival sujeto va el clip de acarreo.
+            if (action.phase() == com.hmc.zenkai.feature.action.ActionPhase.INSTANT) return;
+            if (action.visual() == com.hmc.zenkai.feature.action.ActionState.VISUAL_DIVE_CARRY) {
+                ZenkaiPalAnimations.playDiveCarry(p, lateTicks(p, action.startTick()));
+                return;
+            }
+        }
         if (t != null) ZenkaiPalAnimations.playPhysical(p, t, lateTicks(p, action.startTick()));
     }
 

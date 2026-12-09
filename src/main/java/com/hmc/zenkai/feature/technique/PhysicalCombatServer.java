@@ -110,6 +110,13 @@ public final class PhysicalCombatServer {
         int age;
         /** Altura de salida del picado, para medir cuánto ha caído. */
         double startY;
+        /** DIVE con un rival sujeto: altura (Y) hasta la que sube antes de caer; NaN = no sube. */
+        double riseTarget = Double.NaN;
+        /** DIVE: rival al que apunta la mirada al empezar la caída (-1 = ninguno; el fijado manda sobre él). */
+        int diveTargetId = -1;
+        /** DIVE: rumbo actual de la caída (null durante el armado) y velocidad, que crece. */
+        Vec3 heading;
+        double speed;
         /** GRAB: id de la entidad sujeta (-1 si ninguna). */
         int heldId = -1;
         /** GRAB: uuid de la entidad sujeta (para soltarla aunque ya no esté en el nivel del agarrador). */
@@ -168,7 +175,8 @@ public final class PhysicalCombatServer {
     private static Map.Entry<UUID, Active> holdOf(LivingEntity victim) {
         for (var en : ACTIVE.entrySet()) {
             Active a = en.getValue();
-            if (a.tech == PhysicalTechnique.GRAB && a.heldId == victim.getId()) return en;
+            // También el picado que se lleva a un rival: Evasiva y Transmisión Instantánea siguen valiendo a media caída.
+            if ((a.tech == PhysicalTechnique.GRAB || a.tech == PhysicalTechnique.DIVE) && a.heldId == victim.getId()) return en;
         }
         for (var en : DEBUG_HOLDS.entrySet()) {
             if (en.getValue().heldId == victim.getId()) return en;
@@ -328,7 +336,7 @@ public final class PhysicalCombatServer {
      *                     aterrizaje de un lanzamiento todavía pueda aturdir.
      */
     private static void dropHold(net.minecraft.server.MinecraftServer server, Active a, boolean keepImmunity) {
-        if (a.tech != PhysicalTechnique.GRAB || a.heldUuid == null || server == null) return;
+        if (a.heldUuid == null || server == null) return;   // solo el agarre y su combo con el picado sujetan
         for (var lvl : server.getAllLevels()) {
             if (lvl.getEntity(a.heldUuid) instanceof LivingEntity victim) {
                 StunState.release(victim, keepImmunity);
@@ -350,6 +358,12 @@ public final class PhysicalCombatServer {
         var en = holdOf(victim);
         if (en == null) return false;
         Active a = en.getValue();
+        if (a.tech == PhysicalTechnique.DIVE) {
+            // El picado sigue solo: el que bajaba no se queda colgado en el aire.
+            letGo(victim.getServer(), a);
+            REGRAB_BLOCK.put(victim.getUUID(), victim.level().getGameTime() + REGRAB_BLOCK_TICKS);
+            return true;
+        }
         ACTIVE.remove(en.getKey());
         DEBUG_HOLDS.remove(en.getKey());
         dropHold(victim.getServer(), a, true);
@@ -360,6 +374,18 @@ public final class PhysicalCombatServer {
                     grabber, com.hmc.zenkai.feature.action.ActionType.PHYSICAL);
         }
         return true;
+    }
+
+    /** Suelta al rival que se llevaba un picado, dejando el movimiento en marcha. */
+    private static void letGo(net.minecraft.server.MinecraftServer server, Active a) {
+        letGo(server, a, true);
+    }
+
+    /** {@code keepImmunity} false = el golpe que viene detrás todavía puede aturdir (como en el lanzamiento). */
+    private static void letGo(net.minecraft.server.MinecraftServer server, Active a, boolean keepImmunity) {
+        dropHold(server, a, keepImmunity);
+        a.heldId = -1;
+        a.heldUuid = null;
     }
 
     /** Pulsación del skill check del agarrado (GrabEscapePressPacket). El servidor juzga con su reloj. */
@@ -622,8 +648,25 @@ public final class PhysicalCombatServer {
             return;
         }
 
-        // Armado (BARRAGE con contacto tardío): el movimiento todavía no cuenta.
-        if (a.windup > 0) { a.windup--; return; }
+        // Armado (BARRAGE con contacto tardío, DIVE suspendido): el movimiento todavía no cuenta.
+        if (a.windup > 0) {
+            a.windup--;
+            if (a.tech == PhysicalTechnique.DIVE) {
+                int into = ServerConfig.diveCarryWindupTicks() - a.windup;
+                if (!Double.isNaN(a.riseTarget) && into <= ServerConfig.diveCarryRiseTicks()
+                        && !sp.verticalCollision && sp.getY() < a.riseTarget - 0.2) {
+                    // Subida frenando hacia el techo del salto: rápido al principio y suave al llegar.
+                    double vy = Mth.clamp((a.riseTarget - sp.getY()) * 0.35, 0.25, 1.3);
+                    sp.setDeltaMovement(0, vy, 0);
+                    sp.hurtMarked = true;
+                    sp.fallDistance = 0.0f;
+                } else {
+                    hover(sp);
+                }
+                carry(sp, a);
+            }
+            return;
+        }
 
         a.ticksLeft--;
         a.elapsed++;
@@ -677,13 +720,21 @@ public final class PhysicalCombatServer {
                 }
                 if (sp.horizontalCollision) a.ticksLeft = 0;
             }
-            case DIVE -> tickDive(sp, a);
+            case DIVE -> {
+                // El aterrizaje deja su propio ActionState (pose de rodilla): no pasar por el clearIf del final.
+                if (tickDive(sp, a)) {
+                    ACTIVE.remove(sp.getUUID());
+                    return;
+                }
+            }
             case GRAB -> tickGrab(sp, a);
             case EVADE -> tickEvade(sp, a);
             default -> a.ticksLeft = 0; // no debería: los instantáneos no se registran
         }
         if (a.ticksLeft <= 0) {
             ACTIVE.remove(sp.getUUID());
+            // Un picado que nunca encontró suelo (el vacío) no puede dejar sujeto al que llevaba.
+            if (a.tech == PhysicalTechnique.DIVE) dropHold(sp.getServer(), a, true);
             // El movimiento terminó por las buenas. Sin esto, ActionState se queda en
             // PHYSICAL/ACTIVE de forma permanente y la Matriz A rechaza lo demás salvo BLOCK.
             com.hmc.zenkai.feature.action.ActionStateServer.clearIf(
@@ -1013,10 +1064,8 @@ public final class PhysicalCombatServer {
      */
     public static ActionReject checkStart(ServerPlayer sp, PhysicalTechnique t) {
         if (t == PhysicalTechnique.DIVE) {
-            if (!sp.getAbilities().flying || groundDistance(sp) < ServerConfig.diveMinHeight()) {
-                com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable("hud.zenkai.dive_needs_flight"));
-                return ActionReject.NO_TARGET;
-            }
+            // Sin requisitos: en el suelo o a poca altura el picado SALTA primero (ver startDive), con o sin alguien sujeto.
+            return ActionReject.OK;
         } else if (t == PhysicalTechnique.GRAB) {
             if (findGrabTarget(sp) == null) {
                 com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable("hud.zenkai.grab_no_target"));
@@ -1046,43 +1095,173 @@ public final class PhysicalCombatServer {
     }
 
     private static void startDive(ServerPlayer sp, double str, PhysicalTechnique t) {
-        // Siempre hacia abajo: lo que se mira solo reparte el rumbo horizontal.
-        Vec3 look = sp.getLookAngle();
-        Vec3 dir = new Vec3(look.x * 0.5, Math.min(look.y, -0.7), look.z * 0.5).normalize();
-        Active a = new Active(t, str, dir, ServerConfig.diveMaxTicks());
+        Active a = new Active(t, str, sp.getLookAngle(), ServerConfig.diveMaxTicks());
+        a.windup = ServerConfig.diveWindupTicks();
         a.startY = sp.getY();
+        double ground0 = groundDistance(sp);
+        a.speed = ServerConfig.diveStartSpeed();
+        Active grab = ACTIVE.get(sp.getUUID());
+        if (grab != null && grab.tech == PhysicalTechnique.GRAB && grab.heldId >= 0) {
+            a.heldId = grab.heldId;
+            a.heldUuid = grab.heldUuid;
+            a.windup = ServerConfig.diveCarryWindupTicks();
+            // La barra de escape se corta (0 aciertos necesarios = el cliente no la pinta); sigue sin poder moverse.
+            if (sp.serverLevel().getEntity(a.heldId) instanceof ServerPlayer victim) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(victim,
+                        new com.hmc.zenkai.feature.combat.GrabStatePacket(true, -1, 0L, 0f, 1, 0, 0,
+                                a.windup + a.ticksLeft, 0));
+            }
+        }
+        // Desde el suelo o a poca altura (con o sin rival sujeto) sube primero hasta la altura del salto y luego cae.
+        if (ground0 < ServerConfig.diveCarryHeight()) {
+            a.riseTarget = sp.getY() + (ServerConfig.diveCarryHeight() - ground0);
+            a.windup = ServerConfig.diveCarryWindupTicks();
+        }
         ACTIVE.put(sp.getUUID(), a);
+        hover(sp);
+        sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8f, 0.6f);
     }
 
-    private static void tickDive(ServerPlayer sp, Active a) {
-        double speed = ServerConfig.diveSpeed();
-        sp.setDeltaMovement(a.dir.scale(speed));
+    private static void hover(ServerPlayer sp) {
+        sp.setDeltaMovement(Vec3.ZERO);
         sp.hurtMarked = true;
         sp.fallDistance = 0.0f;
-        a.age++;
-        // groundDistance cubre el túnel: a 2 bloques por tick el servidor puede no ver nunca el choque.
-        if (a.age > 2 && (sp.onGround() || sp.verticalCollision || sp.horizontalCollision
-                || groundDistance(sp) < speed * 0.6)) {
-            diveImpact(sp, a);
-            a.ticksLeft = 0;
-        }
     }
 
-    /** Impacto del picado: onda radial cuyo alcance y daño crecen con lo que se ha caído. Solo visual, sin
-     *  romper bloques (decisión de diseño: un cráter real sería un grief en servidores). */
-    private static void diveImpact(ServerPlayer sp, Active a) {
+    /** Avance de 0 a 1 entre la caída mínima y la máxima que premia. */
+    private static double diveProgress(double drop) {
+        return Mth.clamp((drop - ServerConfig.diveMinHeight())
+                / (ServerConfig.diveFullDrop() - ServerConfig.diveMinHeight()), 0.0, 1.0);
+    }
+
+    /** Multiplicador sobre el golpe según lo caído. El damage_mult del datapack lo sigue escalando (2.2 = tal cual). */
+    public static double diveDamageMult(double drop) {
+        return Mth.lerp(diveProgress(drop), ServerConfig.diveMinFactor(), ServerConfig.diveMaxFactor())
+                * PhysicalTechnique.DIVE.dmgMult() / 2.2;
+    }
+
+    public static double diveRadius(double drop) {
+        return Mth.lerp(diveProgress(drop), ServerConfig.diveMinRadius(), ServerConfig.diveMaxRadius());
+    }
+
+    /**
+     * Rival al que apunta el picado: el fijado si lo hay, si no el que estaba bajo la mirada al empezar la caída (se elige UNA
+     * vez: si no, el rumbo saltaría de uno a otro al girar la cámara). null = caer hacia donde mira.
+     */
+    private static LivingEntity diveTarget(ServerPlayer sp, Active a) {
+        LivingEntity lock = com.hmc.zenkai.feature.combat.SenseServerState.lockedTarget(sp);
+        if (lock != null && lock.isAlive() && lock.getId() != a.heldId) return lock;
+        if (a.diveTargetId >= 0 && sp.level().getEntity(a.diveTargetId) instanceof LivingEntity le && le.isAlive()) return le;
+        return null;
+    }
+
+    /** Elige el rival que hay bajo la mirada (hasta 64 bloques), para apuntar sin necesidad de fijarlo. */
+    private static void pickCrosshairTarget(ServerPlayer sp, Active a) {
+        Vec3 eye = sp.getEyePosition();
+        Vec3 look = sp.getLookAngle();
+        var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(sp.level(), sp, eye,
+                eye.add(look.scale(64.0)), sp.getBoundingBox().expandTowards(look.scale(64.0)).inflate(1.0),
+                e -> e instanceof LivingEntity && e.isAlive() && e.isPickable() && !e.isSpectator() && e.getId() != a.heldId);
+        if (hit != null) a.diveTargetId = hit.getEntity().getId();
+    }
+
+    /**
+     * Rumbo que pide el jugador. Con rival: del CENTRO del cuerpo propio al CENTRO del suyo (antes se medía desde los pies y la
+     * caída se quedaba un bloque corta), adelantándose a donde estará cuando lleguemos, y sin obligar a una bajada mínima
+     * (antes 20°: contra un rival lejano y poco más bajo se estrellaba delante). Sin rival, hacia donde mira, siempre abajo.
+     */
+    private static Vec3 diveWish(ServerPlayer sp, Active a) {
+        LivingEntity t = diveTarget(sp, a);
+        if (t != null) {
+            Vec3 me = sp.getBoundingBox().getCenter();
+            Vec3 c = t.getBoundingBox().getCenter();
+            double ticks = Math.min(6.0, c.distanceTo(me) / Math.max(1.0, a.speed));
+            Vec3 v = t.getDeltaMovement();
+            Vec3 aim = c.add(v.x * ticks, t.onGround() ? 0.0 : v.y * ticks, v.z * ticks);
+            Vec3 d = aim.subtract(me);
+            if (d.lengthSqr() > 1.0e-4) {
+                d = d.normalize();
+                return new Vec3(d.x, Math.min(d.y, -0.05), d.z).normalize();
+            }
+        }
+        Vec3 look = sp.getLookAngle();
+        return new Vec3(look.x, Math.min(look.y, -0.6), look.z).normalize();
+    }
+
+    /** Cuánto puede girar el rumbo este tick: poco de lejos (curva amplia) y mucho de cerca (para no pasar de largo). */
+    private static double diveTurn(ServerPlayer sp, Active a) {
+        LivingEntity t = diveTarget(sp, a);
+        if (t == null) return ServerConfig.diveTurnDegrees();
+        double d = t.getBoundingBox().getCenter().distanceTo(sp.getBoundingBox().getCenter());
+        return ServerConfig.diveTurnDegrees() + 34.0 * Mth.clamp(1.0 - d / 16.0, 0.0, 1.0);
+    }
+
+    /** Gira {@code from} hacia {@code to} como mucho {@code maxDegrees}. */
+    private static Vec3 turnTowards(Vec3 from, Vec3 to, double maxDegrees) {
+        double angle = Math.acos(Mth.clamp(from.dot(to), -1.0, 1.0));
+        double max = Math.toRadians(maxDegrees);
+        if (angle <= max || angle < 1.0e-4) return to;
+        double f = max / angle;
+        return from.scale(1.0 - f).add(to.scale(f)).normalize();
+    }
+
+    /** @return true si ya ha impactado (el llamante retira el movimiento). */
+    private static boolean tickDive(ServerPlayer sp, Active a) {
+        sp.fallDistance = 0.0f;
+        if (a.heading == null) {
+            pickCrosshairTarget(sp, a);
+            a.heading = diveWish(sp, a);
+            a.startY = sp.getY();   // la caída se mide desde donde empieza de verdad (tras la subida del combo)
+        }
+        else a.heading = turnTowards(a.heading, diveWish(sp, a), diveTurn(sp, a));
+        a.age++;
+        carry(sp, a);
+
+        double ground = groundDistance(sp);
+        // groundDistance cubre el túnel: a esta velocidad el servidor puede no ver nunca el choque.
+        boolean landed = a.age > 1 && (sp.onGround() || sp.verticalCollision || ground < 0.6);
+        if (landed || (a.age > 1 && sp.horizontalCollision) || touchesRival(sp, a)) {
+            diveImpact(sp, a, landed || ground < 2.0);
+            return true;
+        }
+        double step = a.speed;
+        // El último paso se recorta para posarse en el suelo en vez de quedarse flotando encima.
+        if (a.heading.y < 0 && -a.heading.y * step > ground) step = ground / -a.heading.y;
+        sp.setDeltaMovement(a.heading.scale(step));
+        sp.hurtMarked = true;
+        a.speed = Math.min(ServerConfig.diveSpeed(), a.speed + ServerConfig.diveAccel());
+        return false;
+    }
+
+    /** ¿La patada va a dar de lleno con alguien en este paso? Así se puede caer sobre un rival que vuela. */
+    private static boolean touchesRival(ServerPlayer sp, Active a) {
+        AABB next = sp.getBoundingBox().expandTowards(a.heading.scale(a.speed)).inflate(0.3);
+        return !sp.level().getEntitiesOfClass(LivingEntity.class, next,
+                x -> x != sp && x.isAlive() && x.isPickable() && !x.isSpectator() && x.getId() != a.heldId).isEmpty();
+    }
+
+    /** Impacto del picado: onda radial cuyo alcance y daño crecen con lo que se ha caído. Sin romper bloques
+     *  (decisión de diseño: un cráter real sería un grief en servidores). */
+    private static void diveImpact(ServerPlayer sp, Active a, boolean onFloor) {
         PhysicalTechnique t = PhysicalTechnique.DIVE;
-        double fallF = Mth.clamp((a.startY - sp.getY()) / 16.0, 0.5, 1.5);
-        double radius = Math.min(ServerConfig.diveMaxRadius(),
-                ServerConfig.diveRadiusPerSpeed() * ServerConfig.diveSpeed() * fallF);
-        double dmg = a.str * t.dmgMult() * fallF;
+        double drop = a.startY - sp.getY();
+        double radius = diveRadius(drop);
+        double dmg = a.str * diveDamageMult(drop);
         Vec3 c = sp.position();
         var lvl = sp.serverLevel();
+        LivingEntity held = a.heldId >= 0 && lvl.getEntity(a.heldId) instanceof LivingEntity le && le.isAlive() ? le : null;
+        if (a.heldUuid != null) letGo(sp.getServer(), a, false);
 
         withBridge(t.dmgMult(), () -> {
             for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class,
-                    AABB.ofSize(c, radius * 2, radius * 2, radius * 2), x -> x != sp && x.isAlive())) {
-                double dist = e.position().distanceTo(c);
+                    AABB.ofSize(c, radius * 2, radius * 2, radius * 2), x -> x != sp && x != held && x.isAlive())) {
+                // Distancia hasta el punto MÁS CERCANO de su cuerpo desde el centro del picado, no pies con pies: cayendo encima
+                // de un rival el choque ocurre ~2-3 bloques más arriba que sus pies y quedaba fuera del radio (sin daño).
+                var bb = e.getBoundingBox();
+                Vec3 centre = sp.getBoundingBox().getCenter();
+                double dist = new Vec3(Mth.clamp(centre.x, bb.minX, bb.maxX), Mth.clamp(centre.y, bb.minY, bb.maxY),
+                        Mth.clamp(centre.z, bb.minZ, bb.maxZ)).distanceTo(centre);
                 if (dist > radius) continue;
                 double falloff = 1.0 - 0.6 * dist / radius;
                 hit(sp, e, dmg * falloff, t);
@@ -1095,13 +1274,75 @@ public final class PhysicalCombatServer {
             }
         });
 
+        diveBlast(sp, c, radius, onFloor);
+        if (held != null) slamCarried(sp, a, held, dmg, drop, onFloor);
+        sp.setDeltaMovement(Vec3.ZERO);
+        sp.hurtMarked = true;
+        // Aterrizaje: pose breve para quien lo ve. INSTANT no bloquea acciones; lo apaga ActionStateServer por tiempo.
+        com.hmc.zenkai.feature.action.ActionStateServer.set(sp, new com.hmc.zenkai.feature.action.ActionState(
+                com.hmc.zenkai.feature.action.ActionType.PHYSICAL, com.hmc.zenkai.feature.action.ActionPhase.INSTANT,
+                lvl.getGameTime(), t.ordinal(), ServerConfig.diveLandTicks()));
+    }
+
+    /** Lleva al agarrado por delante de la patada, sin meterlo en el suelo. */
+    private static void carry(ServerPlayer sp, Active a) {
+        if (a.heldId < 0) return;
+        if (!(sp.serverLevel().getEntity(a.heldId) instanceof LivingEntity held) || !held.isAlive()) {
+            letGo(sp.getServer(), a);
+            return;
+        }
+        Vec3 look = a.heading != null ? a.heading : sp.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z);
+        flat = flat.lengthSqr() < 1.0e-4 ? Vec3.directionFromRotation(0, sp.getYRot()) : flat.normalize();
+        // Por delante de los brazos y a la altura del pecho: el rival abre el camino de la caída.
+        Vec3 pos = sp.position().add(flat.scale(1.1)).add(0, 0.15, 0);
+        var floor = sp.level().clip(new net.minecraft.world.level.ClipContext(
+                new Vec3(pos.x, sp.getY() + 1.0, pos.z), pos,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, sp));
+        if (floor.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+            pos = new Vec3(pos.x, floor.getLocation().y, pos.z);
+        }
+        if (held instanceof ServerPlayer hp) holdInPlace(hp, pos);
+        else held.moveTo(pos.x, pos.y, pos.z);
+        held.setDeltaMovement(Vec3.ZERO);
+        held.hurtMarked = true;
+        held.fallDistance = 0.0f;
+    }
+
+    /**
+     * El rival que se llevaba abajo: un solo golpe (dos en el mismo tick se los comen los i-frames) con el daño del
+     * picado a quemarropa más el estampido del agarre, aturdimiento y, si llegan al suelo, el cráter del meteorito
+     * humano (respeta zonas protegidas y la gamerule).
+     */
+    private static void slamCarried(ServerPlayer sp, Active a, LivingEntity held, double diveDmg, double drop,
+                                    boolean onFloor) {
+        double dmg = diveDmg + a.str * PhysicalTechnique.GRAB.dmgMult();
+        withBridge(PhysicalTechnique.DIVE.dmgMult(), () -> hit(sp, held, dmg, PhysicalTechnique.DIVE, ModDamageTypes.SLAM));
+        StunState.apply(held, ServerConfig.grabLandingStunTicks());
+        REGRAB_BLOCK.put(held.getUUID(), sp.level().getGameTime() + REGRAB_BLOCK_TICKS);
+        if (onFloor) {
+            HumanMeteor.strike(sp.serverLevel(), sp, held.position().add(0, -0.3, 0), 2.0 + diveProgress(drop));
+        }
+    }
+
+    /** Onda de choque y polvo, ambos según el radio (o sea, según la altura). */
+    private static void diveBlast(ServerPlayer sp, Vec3 c, double radius, boolean onFloor) {
+        var lvl = sp.serverLevel();
         lvl.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y + 0.2, c.z, 3, radius * 0.25, 0.1, radius * 0.25, 0);
         lvl.sendParticles(ParticleTypes.CLOUD, c.x, c.y + 0.1, c.z, (int) (12 + radius * 6),
                 radius * 0.5, 0.05, radius * 0.5, 0.12);
+        var floor = lvl.getBlockState(net.minecraft.core.BlockPos.containing(c.x, c.y - 0.5, c.z));
+        if (onFloor && !floor.isAir()) {
+            lvl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, floor),
+                    c.x, c.y + 0.1, c.z, (int) (radius * 14), radius * 0.4, 0.1, radius * 0.4, 0.15);
+        }
+        com.hmc.zenkai.feature.combat.ImpactFx.send(lvl, c, (float) radius,
+                com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_NORMAL,
+                com.hmc.zenkai.feature.combat.ImpactFx.powerOf(sp) >= com.hmc.zenkai.feature.combat.ImpactFx.SHOCK_MIN_PL,
+                false, radius >= com.hmc.zenkai.feature.combat.ImpactFx.SMOKE_MIN_RADIUS, sp, null, new Vec3(0, -1, 0));
         lvl.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.PLAYERS, 0.9f, 0.8f);
-        sp.setDeltaMovement(Vec3.ZERO);
-        sp.hurtMarked = true;
     }
 
     /** Agarrable: cualquiera a la vista y cerca que no sea jefe ni esté ya lanzado. El más cercano. */

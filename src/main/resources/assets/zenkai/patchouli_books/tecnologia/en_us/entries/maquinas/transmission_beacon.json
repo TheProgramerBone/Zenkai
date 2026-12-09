@@ -2,7 +2,7 @@
   "name": "block.zenkai.transmission_beacon",
   "icon": "zenkai:transmission_beacon",
   "category": "zenkai:maquinas",
-  "sortnum": 17,
+  "sortnum": 25,
   "pages": [
     {
       "type": "zenkai:chain",

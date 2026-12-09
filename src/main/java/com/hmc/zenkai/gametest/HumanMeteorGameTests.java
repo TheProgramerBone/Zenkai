@@ -92,7 +92,7 @@ public final class HumanMeteorGameTests {
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "stunned_mob")
     public static void stunnedMobCannotHit(GameTestHelper helper) {
-        var zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(2.5, 2.0, 2.5));
+        var zombie = ZenkaiGameTestHelpers.prepare(helper.spawn(EntityType.ZOMBIE, new Vec3(2.5, 2.0, 2.5)));
         Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.0, 2.0, 2.5));
         com.hmc.zenkai.feature.combat.StunState.hold(zombie, 100);
         float before = pig.getHealth();

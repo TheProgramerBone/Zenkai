@@ -671,10 +671,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         droneRound.abort(level);
     }
 
-    /** Al romperse: termina la ronda, suelta la mejora y los drones, libera a los mobs y desenlaza los puertos. */
-    public void onBroken() {
-        if (level == null) return;
-        droneRound.abort(level);
+    private void dropItems() {
         for (int i = 0; i < drones.getSlots(); i++) {
             ItemStack d = drones.getStackInSlot(i);
             if (d.isEmpty()) continue;
@@ -694,6 +691,14 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
                     worldPosition.getZ() + 0.5, bat.copy());
             battery.setStackInSlot(0, ItemStack.EMPTY);
         }
+    }
+
+    /** Al romperse: termina la ronda, suelta la mejora y los drones, libera a los mobs y desenlaza los puertos. */
+    public void onBroken() {
+        if (level == null) return;
+        droneRound.abort(level);
+        // Si el ítem se lleva el estado, drones, mejora y batería van dentro (MachineState).
+        if (!com.hmc.zenkai.feature.machinestate.MachineState.kept(this)) dropItems();
         releaseMobs();
         for (long p : ports) {
             if (level.getBlockEntity(BlockPos.of(p)) instanceof GravityChamberPortBlockEntity port) port.link(null);

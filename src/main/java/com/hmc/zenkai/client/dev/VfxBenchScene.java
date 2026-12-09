@@ -204,6 +204,7 @@ public final class VfxBenchScene {
         AuraDummies.clear();
         com.hmc.zenkai.client.fx.KiSmoke.clear();
         com.hmc.zenkai.client.fx.PixelPrims.benchHold(0, null);
+        BaseMachinesBench.clear(mc);
         restoreOptions(mc);
         MinecraftServer server = mc.getSingleplayerServer();
         if (server != null && mc.player != null) {

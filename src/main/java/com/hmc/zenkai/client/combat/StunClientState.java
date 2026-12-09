@@ -96,6 +96,9 @@ public final class StunClientState {
     /** Plantado en una Evasiva (Super Explosive Wave): el cuerpo es el epicentro inamovible, sin andar ni volar. */
     public static boolean localRooted() {
         var a = com.hmc.zenkai.client.action.ActionStateClient.local();
+        if (a.type() != com.hmc.zenkai.feature.action.ActionType.PHYSICAL) return false;
+        // Picado: el servidor lleva el cuerpo en el armado y la caída, y el aterrizaje (INSTANT) planta un instante.
+        if (a.payload() == com.hmc.zenkai.feature.technique.PhysicalTechnique.DIVE.ordinal()) return true;
         return a.physBusy()
                 && a.payload() == com.hmc.zenkai.feature.technique.PhysicalTechnique.EVADE.ordinal();
     }

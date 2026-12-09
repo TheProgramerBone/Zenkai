@@ -192,4 +192,13 @@ public abstract class TwoTallMachineBlock extends BaseEntityBlock {
                                        @NotNull BlockPos pos) {
         return 1.0f;
     }
+
+    /** El ítem que se suelta lleva el estado de la máquina ({@code MachineState}). */
+    @Override
+    protected @org.jetbrains.annotations.NotNull java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+            @org.jetbrains.annotations.NotNull net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.storage.loot.LootParams.@org.jetbrains.annotations.NotNull Builder params) {
+        return com.hmc.zenkai.feature.machinestate.MachineState.stamp(this, super.getDrops(state, params),
+                params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY));
+    }
 }

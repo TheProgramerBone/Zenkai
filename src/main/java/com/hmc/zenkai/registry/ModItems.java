@@ -105,6 +105,23 @@ public class ModItems {
     /** Eficiencia de fluido (2026-11-24): recorta el fluido de Ki que gasta la máquina (turbo, infusión, imbuido). */
     public static final DeferredItem<Item> MACHINE_EFFICIENCY_UPGRADE = ITEMS.registerItem("machine_efficiency_upgrade",
             com.hmc.zenkai.content.item.MachineUpgradeItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+    // Módulo de torreta y sus mejoras (0.7.2): el Módulo abre la segunda pantalla; el tope de cada pila es su máximo.
+    public static final DeferredItem<Item> TURRET_MODULE = ITEMS.registerItem("turret_module",
+            com.hmc.zenkai.content.item.MachineUpgradeItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> TURRET_RANGE_UPGRADE = ITEMS.registerItem("turret_range_upgrade",
+            com.hmc.zenkai.content.item.MachineUpgradeItem::new, new Item.Properties().stacksTo(2).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> TURRET_COLLECTOR_UPGRADE = ITEMS.registerItem("turret_collector_upgrade",
+            com.hmc.zenkai.content.item.MachineUpgradeItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> TURRET_STORAGE_UPGRADE = ITEMS.registerItem("turret_storage_upgrade",
+            com.hmc.zenkai.content.item.MachineUpgradeItem::new, new Item.Properties().stacksTo(2).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> TURRET_CRIT_UPGRADE = ITEMS.registerItem("turret_crit_upgrade",
+            com.hmc.zenkai.content.item.MachineUpgradeItem::new, new Item.Properties().stacksTo(4).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> TURRET_LOOTING_UPGRADE = ITEMS.registerItem("turret_looting_upgrade",
+            com.hmc.zenkai.content.item.MachineUpgradeItem::new, new Item.Properties().stacksTo(3).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> TURRET_LENS_EFFECT_UPGRADE = ITEMS.registerItem("turret_lens_effect_upgrade",
+            com.hmc.zenkai.content.item.MachineUpgradeItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> TURRET_MULTISHOT_UPGRADE = ITEMS.registerItem("turret_multishot_upgrade",
+            com.hmc.zenkai.content.item.MachineUpgradeItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
     public static final DeferredItem<Item> ENERGY_BATTERY = ITEMS.registerItem("energy_battery",
             com.hmc.zenkai.content.item.EnergyBatteryItem::new, new Item.Properties());
     // Mejoras de la cámara de gravedad (Fase 3): fijan la g máxima de la consola.

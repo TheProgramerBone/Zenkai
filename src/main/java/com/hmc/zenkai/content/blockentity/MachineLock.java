@@ -17,8 +17,8 @@ import java.util.UUID;
  *
  * Reglas (las valida SIEMPRE el servidor, el cliente solo pinta el botón):
  * - Sin dueño = sin candado: las máquinas colocadas antes de la 0.7.0 siguen abriéndose para cualquiera. El dueño se fija
- *   al colocar (MachineLockEvents, evento de colocación) y solo si no había uno; el primero que rompa y recoloque una vieja
- *   pasa a ser su dueño, porque el ítem soltado no lleva el NBT del block entity.
+ *   al colocar (MachineLockEvents, evento de colocación) y solo si no había uno; quien rompa y recoloque una máquina pasa a
+ *   ser su dueño: el ítem soltado conserva su estado y el modo del candado, nunca el dueño ({@code MachineState}).
  * - Modo por defecto EVERYONE («cualquiera»): no se endurece nada por sorpresa; el dueño cierra si quiere.
  * - «Mi party» mira la party del DUEÑO por UUID en PartyManager, así que funciona con el dueño desconectado.
  * - Un OP (permiso 2) abre y rompe siempre: un admin tiene que poder sacar una máquina abandonada.

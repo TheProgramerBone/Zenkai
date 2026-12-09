@@ -323,4 +323,23 @@ public final class CapsuleGameTests {
         CapsuleStorage.delete(h.getLevel().getServer(), r.content().id());
         h.succeed();
     }
+
+    /** En creativo, la consulta de protección de la captura soltaba además la máquina con su estado: dos máquinas. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void creativeCaptureDoesNotDuplicateMachines(GameTestHelper h) {
+        BlockPos at = new BlockPos(7, 1, 7);
+        h.setBlock(at, com.hmc.zenkai.registry.ModBlocks.KI_TURRET.get());
+        com.hmc.zenkai.content.blockentity.KiTurretBlockEntity turret = h.getBlockEntity(at);
+        turret.fillEnergyForTests(5_000);   // con estado: si no, el ítem ni se llega a soltar
+        var actor = ZenkaiGameTestHelpers.raceChosenPlayer(h);
+        ZenkaiGameTestHelpers.gameType(actor, net.minecraft.world.level.GameType.CREATIVE);
+
+        CapsuleCapture.Result r = CapsuleCapture.capture(h.getLevel(), h.absolutePos(CAPSULE), R, actor);
+        h.assertTrue(r.outcome() == CapsuleCapture.Outcome.OK, "captura: " + r.outcome());
+        h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                AABB.encapsulatingFullBlocks(h.absolutePos(new BlockPos(5, 0, 5)), h.absolutePos(new BlockPos(11, 6, 11))))
+                .isEmpty(), "La máquina va solo en la cápsula, no suelta una copia");
+        CapsuleStorage.delete(h.getLevel().getServer(), r.content().id());
+        h.succeed();
+    }
 }

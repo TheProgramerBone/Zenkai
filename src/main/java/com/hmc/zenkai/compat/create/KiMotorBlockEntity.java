@@ -81,7 +81,8 @@ public class KiMotorBlockEntity extends GeneratingKineticBlockEntity
     @Override
     public void destroy() {
         super.destroy();
-        if (level != null && !level.isClientSide && !battery.getStackInSlot(0).isEmpty()) {
+        if (level != null && !level.isClientSide && !battery.getStackInSlot(0).isEmpty()
+                && !com.hmc.zenkai.feature.machinestate.MachineState.kept(this)) {
             net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
                     worldPosition.getZ() + 0.5, battery.getStackInSlot(0).copy());
             battery.setStackInSlot(0, net.minecraft.world.item.ItemStack.EMPTY);

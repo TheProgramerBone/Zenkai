@@ -5,6 +5,12 @@ import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
@@ -80,6 +86,32 @@ final class ZenkaiGameTestHelpers {
         return sp;
     }
 
+    /**
+     * Zombi quieto para una prueba. Resistente al fuego porque las estructuras están al sol: ardía a ratos y moría antes de
+     * que llegara el golpe que la prueba quería medir (era el fallo intermitente de la torreta, 2026-12-08). Persistente
+     * porque sin jugador cerca el juego puede borrarlo.
+     */
+    static Zombie zombie(GameTestHelper helper, BlockPos pos) {
+        return prepare(helper.spawnWithNoFreeWill(EntityType.ZOMBIE, pos));
+    }
+
+    static Zombie zombie(GameTestHelper helper, Vec3 pos) {
+        return prepare(helper.spawnWithNoFreeWill(EntityType.ZOMBIE, pos));
+    }
+
+    /** Para un zombi creado de otra forma (con IA, por ejemplo). */
+    static <T extends Zombie> T prepare(T z) {
+        z.setPersistenceRequired();
+        z.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, MobEffectInstance.INFINITE_DURATION, 0, false, false));
+        return z;
+    }
+
+    /** Cambia de modo un jugador de {@link #raceChosenPlayer}: su isCreative no sigue solo al modo de juego. */
+    static void gameType(ServerPlayer sp, net.minecraft.world.level.GameType type) {
+        sp.setGameMode(type);
+        ((ZenkaiMockPlayer) sp).creative = type.isCreative();
+    }
+
     /** Calco de la subclase anónima que usa vanilla en GameTestHelper.makeMockServerPlayerInLevel:
      *  un jugador fuera de creativo/espectador para que el resto de comprobaciones de juego
      *  normales (colisión, gravedad, etc.) se comporten como con cualquier jugador real. */
@@ -89,7 +121,8 @@ final class ZenkaiGameTestHelpers {
             super(server, level, profile, clientInformation);
         }
         @Override public boolean isSpectator() { return false; }
-        @Override public boolean isCreative() { return false; }
+        private boolean creative;
+        @Override public boolean isCreative() { return creative; }
     }
 
     /**

@@ -3,6 +3,6 @@
   "textures": {
     "front": "zenkai:block/energy_generator_front",
     "side": "zenkai:block/energy_generator_side_on",
-    "top": "zenkai:block/energy_generator_top"
+    "top": "zenkai:block/energy_generator_top_on"
   }
 }

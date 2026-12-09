@@ -1186,6 +1186,18 @@ public final class ScreenShots {
             level.setBlock(pos, motor.setValue(facing, net.minecraft.core.Direction.WEST), 3);
             level.setBlock(pos.offset(0, 0, 2), motor.setValue(facing, net.minecraft.core.Direction.EAST), 3);
             level.setBlock(pos.offset(0, 0, -2), motor.setValue(facing, net.minecraft.core.Direction.UP), 3);
+            // Con FE para que giren, y un generador con carbón al lado: su rejilla solo se anima encendido.
+            for (BlockPos m : new BlockPos[]{pos, pos.offset(0, 0, 2), pos.offset(0, 0, -2)}) {
+                if (level.getBlockEntity(m) instanceof com.hmc.zenkai.compat.create.KiMotorBlockEntity be) {
+                    be.energyAt(null).receiveEnergy(Integer.MAX_VALUE, false);
+                }
+            }
+            BlockPos gen = pos.offset(0, 0, 4);
+            level.setBlock(gen, com.hmc.zenkai.registry.ModBlocks.ENERGY_GENERATOR.get().defaultBlockState(), 3);
+            var slots = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, gen, null);
+            for (int i = 0; slots != null && i < slots.getSlots(); i++) {
+                if (slots.insertItem(i, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 16), false).getCount() < 16) break;
+            }
             sp.teleportTo(level, sp.getX(), sp.getY(), sp.getZ(), -90f, 0f);
         }));
         PLAN.add(() -> wait = 40);
@@ -1202,6 +1214,13 @@ public final class ScreenShots {
             });
             PLAN.add(() -> { capture(mc, "99_ki_motor_" + name); wait = 3; });
         }
+        // Dos instantes de lo mismo: el eje y la rejilla tienen que haber cambiado.
+        PLAN.add(() -> { onServer(mc, sp -> lookAt(sp, at[0], -1.4, -0.1, 0)); wait = 20; });
+        PLAN.add(() -> { capture(mc, "99_ki_motor_shaft_a"); wait = 2; });
+        PLAN.add(() -> { capture(mc, "99_ki_motor_shaft_b"); wait = 3; });
+        PLAN.add(() -> { onServer(mc, sp -> lookAt(sp, at[0].offset(0, 0, 4), -1.2, 1.2, 0)); wait = 20; });
+        PLAN.add(() -> { capture(mc, "99_generator_top_a"); wait = 7; });
+        PLAN.add(() -> { capture(mc, "99_generator_top_b"); wait = 3; });
         PLAN.add(() -> {
             onServer(mc, sp -> {
                 sp.teleportTo(sp.serverLevel(), at[0].getX() - 2.5, at[0].getY(), at[0].getZ() + 0.5, -90f, 0f);
@@ -1949,6 +1968,128 @@ public final class ScreenShots {
         PLAN.add(() -> { capture(mc, "K6_hologram_low"); wait = 5; });
     }
 
+    /**
+     * Pantallas de la torreta y del generador de barrera (modo «basescreens», con mundo «new:»), en es_mx y en_us: las dos
+     * páginas de cada uno y el popup de la lista de la barrera, abiertas y recorridas con clics reales. Capturas {@code BS_*}.
+     */
+    private static void baseScreensPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        final String originalLang = mc.options.languageCode;
+        final BlockPos[] at = new BlockPos[1];
+        var lens = com.hmc.zenkai.registry.ModItems.NAMEK_LENSES.get(com.hmc.zenkai.feature.kichamber.KiEnergyType.DIVINE);
+        for (String lang : new String[]{"es_mx", "en_us"}) {
+            PLAN.add(() -> {
+                mc.setScreen(null);
+                mc.gui.getChat().clearMessages(false);   // recargar fuentes con el chat lleno cerraba el cliente
+                mc.options.languageCode = lang;
+                mc.getLanguageManager().setSelected(lang);
+                mc.reloadResourcePacks();
+                wait = 120;
+            });
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    var level = sp.serverLevel();
+                    at[0] = sp.blockPosition().offset(2, 0, 0);
+                    level.setBlock(at[0], net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(at[0], com.hmc.zenkai.registry.ModBlocks.KI_TURRET.get().defaultBlockState(), 3);
+                    if (level.getBlockEntity(at[0]) instanceof com.hmc.zenkai.content.blockentity.KiTurretBlockEntity be) {
+                        be.machineLock().claim(sp);
+                        be.fillEnergyForTests(20_000);
+                        be.items().setStackInSlot(com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.SLOT_LENS,
+                                new net.minecraft.world.item.ItemStack(lens.get()));
+                        be.items().setStackInSlot(com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.SLOT_MODULE,
+                                new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.TURRET_MODULE.get()));
+                        be.storeXp(12_345);
+                        sp.openMenu(be, buf -> buf.writeBlockPos(at[0]));
+                    }
+                });
+                wait = 40;
+            });
+            PLAN.add(() -> { capture(mc, "BS0_turret_" + lang); hoverPanel(mc, 170, 51); wait = 8; });
+            PLAN.add(() -> { capture(mc, "BS0b_turret_damage_" + lang); hoverPanel(mc, 0, 0); clickPanel(mc, 185, 11); wait = 15; });
+            PLAN.add(() -> { capture(mc, "BS1_turret_module_" + lang); if (mc.player != null) mc.player.closeContainer(); wait = 10; });
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    var level = sp.serverLevel();
+                    level.setBlock(at[0], net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(at[0], com.hmc.zenkai.registry.ModBlocks.BARRIER_GENERATOR.get().defaultBlockState(), 3);
+                    if (level.getBlockEntity(at[0]) instanceof com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity be) {
+                        be.machineLock().claim(sp);
+                        be.fillEnergyForTests(100_000);
+                        be.items().setStackInSlot(com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity.SLOT_LENS,
+                                new net.minecraft.world.item.ItemStack(lens.get()));
+                        sp.openMenu(be, buf -> buf.writeBlockPos(at[0]));
+                    }
+                });
+                wait = 40;
+            });
+            PLAN.add(() -> { capture(mc, "BS2_barrier_" + lang); clickPanel(mc, 185, 11); wait = 20; });
+            PLAN.add(() -> { capture(mc, "BS3_barrier_empty_" + lang); wait = 5; });
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    if (!(sp.serverLevel().getBlockEntity(at[0]) instanceof com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity be)) return;
+                    for (String id : new String[]{"enderman", "witch", "zombified_piglin", "elder_guardian", "wither_skeleton", "cave_spider", "creeper"}) {
+                        be.setAllowed(net.minecraft.resources.ResourceLocation.withDefaultNamespace(id), true);
+                    }
+                    be.toggleClosed();
+                });
+                wait = 20;
+            });
+            PLAN.add(() -> { capture(mc, "BS4_barrier_list_" + lang); clickPanel(mc, 128, 136); wait = 15; });
+            PLAN.add(() -> { capture(mc, "BS5_barrier_popup_" + lang); if (mc.screen != null) for (char c : "ske".toCharArray()) mc.screen.charTyped(c, 0); wait = 10; });
+            PLAN.add(() -> { capture(mc, "BS6_barrier_search_" + lang); clickPanel(mc, 100, 66); wait = 20; });
+            PLAN.add(() -> { capture(mc, "BS7_barrier_added_" + lang); if (mc.player != null) mc.player.closeContainer(); wait = 10; });
+        }
+        // Las entradas del Manual técnico (si Patchouli está), en español: es el texto más largo.
+        if (net.neoforged.fml.ModList.get().isLoaded("patchouli")) {
+            PLAN.add(() -> {
+                mc.setScreen(null);
+                mc.gui.getChat().clearMessages(false);   // recargar fuentes con el chat lleno cerraba el cliente
+                mc.options.languageCode = "es_mx";
+                mc.getLanguageManager().setSelected("es_mx");
+                mc.reloadResourcePacks();
+                wait = 120;
+            });
+            PLAN.add(() -> { command(mc, "advancement grant @s everything"); wait = 40; });
+            for (String entry : new String[]{"turret_defense", "barrier_dome", "turret_lens_effect_upgrade"}) {
+                PLAN.add(() -> { mc.setScreen(null); command(mc, "open-patchouli-book @s zenkai:tecnologia zenkai:maquinas/" + entry + " 0"); wait = 40; });
+                PLAN.add(() -> { capture(mc, "BS8_book_" + entry); mc.setScreen(null); wait = 5; });
+            }
+        }
+        PLAN.add(() -> {
+            mc.options.languageCode = originalLang;
+            mc.getLanguageManager().setSelected(originalLang);
+            mc.options.save();
+            wait = 5;
+        });
+    }
+
+    private static void command(Minecraft mc, String text) {
+        onServer(mc, sp -> sp.server.getCommands().performPrefixedCommand(sp.createCommandSourceStack().withPermission(4), text));
+    }
+
+    /** Clic izquierdo en un punto LOCAL de un panel de 256x256 centrado. */
+    /** Pone el ratón sobre un punto del panel (sin foco, mover el cursor del sistema no cuenta: va por reflexión). */
+    private static void hoverPanel(Minecraft mc, int x, int y) {
+        if (mc.screen == null) return;
+        double k = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+        try {
+            var fx = net.minecraft.client.MouseHandler.class.getDeclaredField("xpos");
+            var fy = net.minecraft.client.MouseHandler.class.getDeclaredField("ypos");
+            fx.setAccessible(true);
+            fy.setAccessible(true);
+            fx.setDouble(mc.mouseHandler, ((mc.screen.width - 256) / 2 + x) * k);
+            fy.setDouble(mc.mouseHandler, ((mc.screen.height - 256) / 2 + y) * k);
+        } catch (Exception ex) { Zenkai.LOGGER.warn("ScreenShots: hover", ex); }
+    }
+
+    private static void clickPanel(Minecraft mc, int x, int y) {
+        if (mc.screen == null) return;
+        double px = (mc.screen.width - 256) / 2 + x, py = (mc.screen.height - 256) / 2 + y;
+        mc.screen.mouseClicked(px, py, 0);
+        mc.screen.mouseReleased(px, py, 0);
+    }
+
     /** Cambia la fabricadora en el servidor, la (re)abre y captura. */
     private static void fabricatorStep(Minecraft mc, BlockPos[] at, String name,
                                        java.util.function.Consumer<com.hmc.zenkai.content.blockentity.ArmorFabricatorBlockEntity> change) {
@@ -1997,6 +2138,7 @@ public final class ScreenShots {
             else if ("machines".equals(mode)) machinesPlan(mc);
             else if ("capsule".equals(mode)) capsulePlan(mc);
             else if ("scouterbench".equals(mode)) scouterBenchPlan(mc);
+            else if ("basescreens".equals(mode)) baseScreensPlan(mc);
             else containersPlan(mc);
             return;
         }

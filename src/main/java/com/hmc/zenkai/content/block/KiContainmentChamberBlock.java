@@ -96,7 +96,7 @@ public class KiContainmentChamberBlock extends TwoTallMachineBlock {
         if (!state.is(newState.getBlock())
                 && level.getBlockEntity(pos) instanceof KiContainmentChamberBlockEntity be) {
             be.endSession();
-            be.dropContents();   // mejoras y batería no se evaporan con el bloque
+            if (!com.hmc.zenkai.feature.machinestate.MachineState.kept(be)) be.dropContents();   // mejoras y batería no se evaporan con el bloque
         }
         super.onRemove(state, level, pos, newState, moved);
     }

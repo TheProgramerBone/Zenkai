@@ -272,6 +272,8 @@ public class Zenkai {
                 ModBlockEntities.KI_TURRET.get(), (be, side) -> be.energyHandler());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
                 ModBlockEntities.KI_TURRET.get(), (be, side) -> be.fluidHandler());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.KI_TURRET.get(), (be, side) -> be.lootHandler());
         // Triturador (Fase 5d): FE, fluido de Ki (turbo) e ítems (entra por la entrada, sale por las salidas).
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
                 ModBlockEntities.CRUSHER.get(), (be, side) -> be.energyHandler());
@@ -338,6 +340,11 @@ public class Zenkai {
             // Tutoriales 3D de Ponder (compat opcional, ver compat/ponder/PonderCompat.java).
             // No hace nada si el jugador no tiene Ponder instalado.
             PonderCompat.register();
+
+            // Eje giratorio del Motor de Ki (solo con Create: la clase nombra las suyas).
+            if (com.hmc.zenkai.compat.create.KiMotorFactory.loaded()) {
+                event.enqueueWork(com.hmc.zenkai.compat.create.KiMotorClient::register);
+            }
 
             // Manual técnico de Patchouli (compat opcional, ver compat/patchouli/PatchouliCompat.java): vacía la caché de
             // cadenas al llegar recetas nuevas. No hace nada sin Patchouli.

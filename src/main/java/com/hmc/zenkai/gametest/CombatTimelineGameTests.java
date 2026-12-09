@@ -170,7 +170,7 @@ public final class CombatTimelineGameTests {
 
     /** Zombi quieto y con vida de sobra delante del atacante (z relativa). */
     private static Zombie dummy(GameTestHelper helper, double z) {
-        Zombie zb = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(2.5, 2.0, z));
+        Zombie zb = ZenkaiGameTestHelpers.zombie(helper, new Vec3(2.5, 2.0, z));
         sturdy(zb);
         return zb;
     }

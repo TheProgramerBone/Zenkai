@@ -55,7 +55,7 @@ public final class CapsuleCapture {
         if (scan.overBudget()) return Result.fail(Outcome.TOO_BIG);
 
         for (BlockPos p : scan.blocks()) {
-            var ev = NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, p, level.getBlockState(p), actor));
+            var ev = NeoForge.EVENT_BUS.post(new com.hmc.zenkai.feature.machinestate.ProtectionProbe(level, p, level.getBlockState(p), actor));
             if (ev.isCanceled()) return Result.fail(Outcome.PROTECTED);
         }
 

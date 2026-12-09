@@ -25,6 +25,23 @@ public class BarrierGeneratorBlock extends KiMachineBlock<BarrierGeneratorBlockE
 
     @Override protected boolean hasLens() { return true; }
 
+    /** Señal completa mientras la cúpula está caída (una alarma de «me han tirado la barrera»). */
+    @Override protected boolean isSignalSource(@NotNull BlockState state) { return true; }
+
+    @Override
+    protected int getSignal(@NotNull BlockState state, net.minecraft.world.level.@NotNull BlockGetter level, @NotNull BlockPos pos,
+                            net.minecraft.core.@NotNull Direction side) {
+        return level.getBlockEntity(pos) instanceof BarrierGeneratorBlockEntity be && be.isDown() ? 15 : 0;
+    }
+
+    /** Comparador: la integridad. */
+    @Override protected boolean hasAnalogOutputSignal(@NotNull BlockState state) { return true; }
+
+    @Override
+    protected int getAnalogOutputSignal(@NotNull BlockState state, net.minecraft.world.level.@NotNull Level level, @NotNull BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof BarrierGeneratorBlockEntity be ? be.comparatorSignal() : 0;
+    }
+
     @Override
     protected BlockEntityTicker<BarrierGeneratorBlockEntity> serverTicker() { return BarrierGeneratorBlockEntity::serverTick; }
 }

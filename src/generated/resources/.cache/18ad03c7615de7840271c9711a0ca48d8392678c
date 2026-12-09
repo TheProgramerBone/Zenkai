@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-07T22:41:53.5640656	Item Models: zenkai
+// 1.21.1	2026-12-08T12:00:41.1630275	Item Models: zenkai
 77eb047ab78af2a8197da88c4f68b7af9a3c4ba6 assets/zenkai/models/item/advanced_circuit.json
 ee6db3233b9bed1a5f064eed54c02de7959a2dd5 assets/zenkai/models/item/ajisa_button.json
 f88a5033436e79ec96a2dbd591295ac243e764a8 assets/zenkai/models/item/ajisa_door.json
@@ -370,6 +370,14 @@ a367e6abbb7ef46c639a944b3edad7aa35c1af96 assets/zenkai/models/item/structural_co
 c2cdd435b4c61958af13e9009c5438aaa5015261 assets/zenkai/models/item/terracotta_stairs.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/toribot_spawn_egg.json
 09bdd95be4e9c09d78d8c5ed2ecbe116d0b6a54c assets/zenkai/models/item/transfer_template.json
+b7ed415b1246d9a1dc613e89065fb166b9a184b5 assets/zenkai/models/item/turret_collector_upgrade.json
+cb09b0a529f04c86c44762e5fa00d89e99c33d00 assets/zenkai/models/item/turret_crit_upgrade.json
+46d2168139b272f6e5afb876d8ebd191e21a7c0f assets/zenkai/models/item/turret_lens_effect_upgrade.json
+0ae55d4e6823c483dc6d557999acc17c6672192b assets/zenkai/models/item/turret_looting_upgrade.json
+ac7b3ea695c8c981b288ffc3f7a34484f6b9b41a assets/zenkai/models/item/turret_module.json
+1b4876642c94575f245e657cbc7fcdc18058df4e assets/zenkai/models/item/turret_multishot_upgrade.json
+1d2103d77bf916bf2a3069644679f572493d4845 assets/zenkai/models/item/turret_range_upgrade.json
+822ae5a74b3f08898447c29fdf9ca6bc1bf87ad4 assets/zenkai/models/item/turret_storage_upgrade.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/uranai_baba_spawn_egg.json
 65f2e852ba3e24f37023dabe104c3c94e790dabb assets/zenkai/models/item/vegeta_majin_saga_boots.json
 a584fcea56f75fa0480fed6a53fde7bb85c8316b assets/zenkai/models/item/vegeta_majin_saga_chestplate.json

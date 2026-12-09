@@ -36,6 +36,14 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.MACHINE_SPEED_UPGRADE.get());
         basicItem(ModItems.MACHINE_STORAGE_UPGRADE.get());
         basicItem(ModItems.MACHINE_EFFICIENCY_UPGRADE.get());
+        basicItem(ModItems.TURRET_MODULE.get());
+        basicItem(ModItems.TURRET_RANGE_UPGRADE.get());
+        basicItem(ModItems.TURRET_COLLECTOR_UPGRADE.get());
+        basicItem(ModItems.TURRET_STORAGE_UPGRADE.get());
+        basicItem(ModItems.TURRET_CRIT_UPGRADE.get());
+        basicItem(ModItems.TURRET_LOOTING_UPGRADE.get());
+        basicItem(ModItems.TURRET_LENS_EFFECT_UPGRADE.get());
+        basicItem(ModItems.TURRET_MULTISHOT_UPGRADE.get());
         basicItem(ModItems.ENERGY_BATTERY.get());
         basicItem(ModItems.ELITE_CIRCUIT.get());
         basicItem(ModItems.SPACE_POD_ITEM.get());

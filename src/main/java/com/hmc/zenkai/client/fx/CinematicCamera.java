@@ -53,7 +53,15 @@ public final class CinematicCamera {
         @Nullable Frame sample(double t, float partialTick);
     }
 
+    /**
+     * Quién manda el plano en curso. El orden del enum ES la prioridad (el último gana): una fuente de menor prioridad no
+     * pisa el plano de una mayor, y una fuente solo puede soltar o cortar SU plano (antes cualquiera hacía {@code release} y
+     * podía apagar el plano de otro: el combo soltaba el de una técnica firma, y al revés).
+     */
+    public enum Source { COMBO, SIGNATURE }
+
     private static @Nullable Shot shot;
+    private static @Nullable Source owner;
     private static double shotStart;
     /** Peso del plano frente a vainilla: sube con {@link #blendIn} segundos y baja con {@link #blendOut}. */
     private static double weightStart, blendIn = 0.5;
@@ -61,44 +69,106 @@ public final class CinematicCamera {
     private static @Nullable Frame lastFrame;
     private static float lastWeight;
 
+    /** Empuje del ratón: giro orbital del plano alrededor de su foco (grados) y cuándo fue el último empujón. */
+    private static double orbitYaw, orbitPitch;
+    private static double lastNudge = -1e9, lastApply = Double.NaN;
+    /** Topes FIJOS del empuje (contra el mareo: no son opciones) y rapidez con que se relaja al soltar el ratón (1/s). */
+    private static final double ORBIT_YAW_MAX = 30.0, ORBIT_PITCH_MAX = 15.0, ORBIT_RELAX = 2.5, ORBIT_HOLD = 0.25;
+
     // ------------------------------------------------------------------ API
 
-    /** Empieza {@code s} con un fundido de entrada de {@code inSeconds}. Sustituye a cualquier plano anterior. */
-    public static void play(Shot s, double inSeconds) {
+    /** ¿Puede {@code src} tomar el mando ahora? (libre, suyo o de una fuente de menor prioridad). */
+    private static boolean mayTake(Source src) {
+        return shot == null || owner == null || owner.ordinal() <= src.ordinal();
+    }
+
+    /** ¿El plano en curso es de {@code src}? */
+    public static boolean isOwnedBy(Source src) { return shot != null && owner == src; }
+
+    /**
+     * Empieza {@code s} con un fundido de entrada de {@code inSeconds}. Sustituye al plano de una fuente de menor o igual
+     * prioridad; devuelve {@code false} (sin tocar nada) si manda una mayor.
+     */
+    public static boolean play(Source src, Shot s, double inSeconds) {
+        if (!mayTake(src)) return false;
         double now = PostFx.clock();
         double w = currentWeight(now);
+        if (shot == null || owner != src) { orbitYaw = 0; orbitPitch = 0; }
         shot = s;
+        owner = src;
         shotStart = now;
         blendIn = Math.max(0.0, inSeconds);
         // Si ya había un plano visible, la entrada continúa desde su peso actual (sin salto).
         weightStart = now - w * blendIn;
         releaseAt = -1;
+        return true;
     }
 
-    /** Corte seco a otro plano (sin fundido): el montaje de una escena. */
-    public static void cut(Shot s) {
+    /** Corte seco a otro plano (sin fundido): el montaje de una escena. Mismas reglas de prioridad que {@link #play}. */
+    public static boolean cut(Source src, Shot s) {
+        if (!mayTake(src)) return false;
         double now = PostFx.clock();
         boolean visible = isActive();
+        orbitYaw = 0;   // un corte de montaje es un encuadre nuevo: el empuje del plano anterior no se arrastra
+        orbitPitch = 0;
         shot = s;
+        owner = src;
         shotStart = now;
         releaseAt = -1;
         if (!visible) { weightStart = now; blendIn = 0.0; }
+        return true;
     }
 
-    /** Sale del plano con un fundido de {@code outSeconds} hacia la cámara de vainilla. */
-    public static void release(double outSeconds) {
-        if (shot == null || releaseAt >= 0) return;
+    /** Sale de SU plano con un fundido de {@code outSeconds} hacia la cámara de vainilla (no hace nada si no es suyo). */
+    public static void release(Source src, double outSeconds) {
+        if (shot == null || owner != src || releaseAt >= 0) return;
         releaseAt = PostFx.clock();
         blendOut = Math.max(0.01, outSeconds);
     }
 
-    /** Corta en seco: la cámara vuelve al jugador este mismo fotograma. */
+    /**
+     * Corta en seco CUALQUIER plano: la cámara vuelve al jugador este mismo fotograma. Solo para muerte, pantallas, salir del
+     * mundo y cambio de dimensión; una fuente que quiere irse usa {@link #release(Source, double)}.
+     */
     public static void stop() {
         shot = null;
+        owner = null;
         lastFrame = null;
         releaseAt = -1;
         lastWeight = 0f;
+        orbitYaw = 0;
+        orbitPitch = 0;
     }
+
+    /**
+     * El ratón empuja el plano: suma {@code dYawDeg}/{@code dPitchDeg} (los grados que giraría la vista) al giro orbital, con
+     * tope fijo. Al dejar de empujar se relaja solo hacia el encuadre original. No cancela nada.
+     */
+    public static void nudge(double dYawDeg, double dPitchDeg) {
+        if (shot == null || releaseAt >= 0) return;
+        orbitYaw = Mth.clamp(orbitYaw + dYawDeg, -ORBIT_YAW_MAX, ORBIT_YAW_MAX);
+        orbitPitch = Mth.clamp(orbitPitch + dPitchDeg, -ORBIT_PITCH_MAX, ORBIT_PITCH_MAX);
+        lastNudge = PostFx.clock();
+    }
+
+    /** Gira {@code pos} alrededor de {@code focus} con el empuje actual: yaw con el mismo sentido que el de la vista del jugador. */
+    private static Vec3 orbit(Vec3 focus, Vec3 pos) {
+        if (orbitYaw == 0.0 && orbitPitch == 0.0) return pos;
+        Vec3 d = pos.subtract(focus);
+        double ya = Math.toRadians(orbitYaw);
+        double c = Math.cos(ya), s = Math.sin(ya);
+        double x = d.x * c - d.z * s;
+        double z = d.x * s + d.z * c;
+        double h = Math.sqrt(x * x + z * z);
+        double r = Math.sqrt(h * h + d.y * d.y);
+        if (r < 1.0e-4 || h < 1.0e-6) return pos;
+        double elev = Mth.clamp(Math.atan2(d.y, h) + Math.toRadians(orbitPitch), -1.35, 1.35);
+        double sc = r * Math.cos(elev) / h;
+        return focus.add(x * sc, r * Math.sin(elev), z * sc);
+    }
+
+    /** Peso del plano en el último fotograma (0 = cámara de vainilla, 1 = plano completo). */
+    public static float weight() { return shot == null ? 0f : lastWeight; }
 
     /** ¿Hay plano en curso (incluido su fundido de salida)? */
     public static boolean isActive() { return shot != null; }
@@ -128,14 +198,25 @@ public final class CinematicCamera {
         double now = PostFx.clock();
         if (releaseAt >= 0 && now - releaseAt >= blendOut) { stop(); return null; }
 
+        // El empuje del ratón se relaja solo (por segundo, no por fotograma) cuando lleva un rato sin empujar.
+        double dt = Double.isNaN(lastApply) ? 0.0 : Mth.clamp(now - lastApply, 0.0, 0.1);
+        lastApply = now;
+        if (now - lastNudge > ORBIT_HOLD) {
+            double k = Math.exp(-dt * ORBIT_RELAX);
+            orbitYaw *= k;
+            orbitPitch *= k;
+            if (Math.abs(orbitYaw) < 0.01) orbitYaw = 0;
+            if (Math.abs(orbitPitch) < 0.01) orbitPitch = 0;
+        }
+
         Frame f = shot.sample(now - shotStart, partialTick);
         if (f == null) {
             // El plano terminó por sí solo: se queda en su último cuadro mientras se funde hacia vainilla.
             if (lastFrame == null) { stop(); return null; }
-            if (releaseAt < 0) release(0.35);
+            if (releaseAt < 0) { releaseAt = now; blendOut = 0.35; }
             f = lastFrame;
         } else {
-            f = new Frame(collide(mc, f.focus(), f.pos()), f.focus());
+            f = new Frame(collide(mc, f.focus(), orbit(f.focus(), f.pos())), f.focus());
             lastFrame = f;
         }
 
@@ -160,7 +241,7 @@ public final class CinematicCamera {
     private static final double WALL_MARGIN = 0.2;
 
     /** Recorta {@code want} contra los bloques con rayos desde {@code focus}, como la tercera persona de vainilla. */
-    private static Vec3 collide(Minecraft mc, Vec3 focus, Vec3 want) {
+    public static Vec3 collide(Minecraft mc, Vec3 focus, Vec3 want) {
         Vec3 dir = want.subtract(focus);
         double len = dir.length();
         if (len < 1.0e-3) return want;

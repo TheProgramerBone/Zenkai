@@ -138,7 +138,7 @@ public final class CombatPhase1GameTests {
     }
 
     private static Zombie still(GameTestHelper helper, Vec3 rel) {
-        Zombie z = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, rel);
+        Zombie z = ZenkaiGameTestHelpers.zombie(helper, rel);
         var kb = z.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
         if (kb != null) kb.setBaseValue(0.0);
         z.setDeltaMovement(Vec3.ZERO);

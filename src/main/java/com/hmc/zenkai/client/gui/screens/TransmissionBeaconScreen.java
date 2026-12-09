@@ -141,6 +141,16 @@ public class TransmissionBeaconScreen extends KiMachineScreen<TransmissionBeacon
 
     @Override
     protected void renderFloating(GuiGraphics g, int mouseX, int mouseY) {
+        // Fila del coste: el ki que le costará el salto a QUIEN MIRA, con su nivel de Transmisión Instantánea.
+        int lmx = localMouseX(mouseX), lmy = localMouseY(mouseY), tier = menu.tier();
+        if (tier >= 0 && minecraft != null && minecraft.player != null
+                && inside(lmx, lmy, INFO_X, INFO_Y + INFO_LH - 1, INFO_R - INFO_X, INFO_LH)) {
+            double ki = com.hmc.zenkai.feature.skills.SkillEffects.instantTransmissionKiCost(minecraft.player)
+                    * TransmissionBeacons.costFactor(tier);
+            drawTooltip(g, mouseX, mouseY, java.util.List.of(TipLine.of(Component.translatable(
+                    "screen.zenkai.transmission_beacon.cost.tip", ZenkaiNumbers.screen(ki)))));
+            return;
+        }
         emptySlotTooltip(g, mouseX, mouseY);
     }
 }

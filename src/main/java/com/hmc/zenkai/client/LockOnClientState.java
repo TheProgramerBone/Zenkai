@@ -99,6 +99,15 @@ public final class LockOnClientState {
     /** Ids de quienes te tienen fijado (LockOnAlertPacket). Solo se toca en el hilo del cliente. */
     private static final Set<Integer> ALERTS = new HashSet<>();
 
+    private static final double DIVE_AIM_RATE_FACTOR = 0.55;
+    private static final double DIVE_AIM_MAX_DEG_PER_SEC = 220.0;
+
+    private static boolean diving() {
+        var a = com.hmc.zenkai.client.action.ActionStateClient.local();
+        return a.type() == com.hmc.zenkai.feature.action.ActionType.PHYSICAL
+                && a.payload() == com.hmc.zenkai.feature.technique.PhysicalTechnique.DIVE.ordinal();
+    }
+
     public static int targetId() { return targetId; }
 
     public static boolean hasTarget() { return targetId >= 0; }
@@ -432,10 +441,20 @@ public final class LockOnClientState {
         // Cierre exponencial por segundo: independiente de los FPS (el 15 % por frame de antes
         // iba el doble de rápido a 120 fps que a 60).
         double rate = Mth.lerp(ClientConfig.lockOnSmoothing(), RATE_SNAPPY, RATE_FLOATY);
+        // En el picado el objetivo se acerca a gran velocidad y el error angular se dispara: la cámara seguía a tirones. Cierre más
+        // blando y tope de velocidad angular (el rumbo de la caída lo lleva el servidor, no esta cámara).
+        boolean diving = diving();
+        if (diving) rate *= DIVE_AIM_RATE_FACTOR;
         double f = 1.0 - Math.exp(-dt * rate);
+        double dYaw = errYaw * f, dPitch = errPitch * f;
+        if (diving) {
+            double cap = DIVE_AIM_MAX_DEG_PER_SEC * dt;
+            dYaw = Mth.clamp(dYaw, -cap, cap);
+            dPitch = Mth.clamp(dPitch, -cap, cap);
+        }
 
-        // turn() multiplica por 0.15: se compensa para girar exactamente errYaw*f grados.
-        p.turn(errYaw * f / 0.15, errPitch * f / 0.15);
+        // turn() multiplica por 0.15: se compensa para girar exactamente dYaw grados.
+        p.turn(dYaw / 0.15, dPitch / 0.15);
         return true;
     }
 

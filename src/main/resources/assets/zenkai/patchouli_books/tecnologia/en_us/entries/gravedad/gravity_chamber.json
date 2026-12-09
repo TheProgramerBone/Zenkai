@@ -2,7 +2,7 @@
   "name": "block.zenkai.gravity_chamber",
   "icon": "zenkai:gravity_chamber",
   "category": "zenkai:gravedad",
-  "sortnum": 30,
+  "sortnum": 38,
   "pages": [
     {
       "type": "zenkai:chain",

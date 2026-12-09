@@ -868,6 +868,7 @@ public final class DevBridge {
         }
         if (preset.equals("p49") || preset.equals("p49_legacy")) return smokeScene(mc, name, op, preset.endsWith("legacy"));
         if (preset.equals("p41")) return pixelScene(mc, name, op);
+        if (preset.equals("base")) return baseScene(mc, name, op);
         boolean outlines = preset.equals("p410");
         if (!preset.equals("p40") && !outlines) return CompletableFuture.completedFuture(fail(name, "preset desconocido: " + preset));
         // p410 (P4.10): 6 muñecos con contorno de silueta a "dist" bloques (7 por defecto), sin técnicas.
@@ -922,6 +923,37 @@ public final class DevBridge {
                     res.addProperty("prims_alive", com.hmc.zenkai.client.fx.PixelPrims.liveCount());
                     f.complete(res);
                 });
+            });
+        }));
+        return f;
+    }
+
+    /** Muchas máquinas de base a la vez ({@link BaseMachinesBench}): {@code turrets}, {@code barriers}, {@code targets},
+     *  {@code range}, {@code multishot} y {@code tier} (0..3). */
+    private static CompletableFuture<JsonObject> baseScene(Minecraft mc, String name, JsonObject op) {
+        if (mc.getSingleplayerServer() == null || mc.player == null) {
+            return CompletableFuture.completedFuture(fail(name, "no hay mundo de un jugador abierto"));
+        }
+        BaseMachinesBench.Params p = new BaseMachinesBench.Params(
+                op.has("turrets") ? op.get("turrets").getAsInt() : 0, op.has("barriers") ? op.get("barriers").getAsInt() : 0,
+                op.has("targets") ? op.get("targets").getAsInt() : 0, op.has("range") && op.get("range").getAsBoolean(),
+                op.has("multishot") && op.get("multishot").getAsBoolean(), op.has("tier") ? op.get("tier").getAsInt() : 0);
+        VfxBenchScene.clear(mc);
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        VfxBenchScene.prepareServer(mc).whenComplete((feet, ex) -> mc.execute(() -> {
+            if (ex != null) { f.complete(fail(name, String.valueOf(ex))); return; }
+            later(30, () -> {
+                VfxBenchScene.populateSmoke(mc, feet, 0, false);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                BaseMachinesBench.build(mc, feet, p).whenComplete((r, ex2) -> mc.execute(() -> {
+                    if (ex2 != null) { f.complete(fail(name, String.valueOf(ex2))); return; }
+                    // Que las torretas lleguen a su ritmo y las cúpulas se enciendan.
+                    later(100, () -> {
+                        JsonObject res = ok(name);
+                        res.add("scene", r);
+                        f.complete(res);
+                    });
+                }));
             });
         }));
         return f;

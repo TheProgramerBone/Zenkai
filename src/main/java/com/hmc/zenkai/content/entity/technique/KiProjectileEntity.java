@@ -486,10 +486,13 @@ public class KiProjectileEntity extends Projectile {
             // contra nada de dentro: le resta integridad y explota en el punto de entrada (un poco por fuera, para que el
             // área no cuente como «dentro»). Lo que sale desde dentro no choca.
             com.hmc.zenkai.feature.barrier.BarrierFields.Hit dome = level() instanceof net.minecraft.server.level.ServerLevel bsl
-                    ? com.hmc.zenkai.feature.barrier.BarrierFields.crossing(bsl, start.add(lift), end.add(lift)) : null;
+                    ? com.hmc.zenkai.feature.barrier.BarrierFields.crossing(bsl, start.add(lift), end.add(lift),
+                            // El ki del dueño de la barrera y de su party entra desde fuera.
+                            at -> bsl.getBlockEntity(at) instanceof com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity own
+                                    && own.letsThrough(getOwner())) : null;
             if (dome != null && level() instanceof net.minecraft.server.level.ServerLevel bsl
                     && bsl.getBlockEntity(dome.generator()) instanceof com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity gen) {
-                gen.absorb(bsl, damage);
+                gen.absorb(bsl, damage, dome.point());
                 Vec3 back = getDeltaMovement().lengthSqr() > 1.0e-6 ? getDeltaMovement().normalize().scale(0.4) : Vec3.ZERO;
                 detonate(dome.point().subtract(back).subtract(lift), null);
                 discard();
@@ -560,7 +563,7 @@ public class KiProjectileEntity extends Projectile {
         LivingEntity owner = getOwner() instanceof LivingEntity le ? le : null;
 
         if (level().getServer() == null || ModGameRules.enableKiDamage(Objects.requireNonNull(level().getServer()))) {
-            hit.getEntity().hurt(
+            strike(hit.getEntity(),
                     damageSources().source(ModDamageTypes.forKiHit(techniqueType()), this, owner),
                     (float) damage);
         }
@@ -570,7 +573,7 @@ public class KiProjectileEntity extends Projectile {
         // En los dos casos: marca al objetivo y sigue volando, sin detonar — el impacto con
         // bloque (onHit) sigue siendo lo único que dispara la explosión de un proyectil
         // perforante, nada de un tren de explosiones por cada entidad de por medio.
-        if (techniqueType() == KiTechniqueType.DISK || effect == TechniqueEffect.PIERCING) {
+        if (techniqueType() == KiTechniqueType.DISK || effect == TechniqueEffect.PIERCING || machinePierces()) {
             pierced.add(hit.getEntity().getId());
             return;
         }
@@ -632,6 +635,9 @@ public class KiProjectileEntity extends Projectile {
 
     public double refPower() { return refPower; }
 
+    /** Disparo de máquina: poder del dueño de la torreta como referencia de defensa (misma regla que un ki de jugador). */
+    public void setRefPower(double power) { this.refPower = Math.max(0.0, power); }
+
     /**
      * Impacto: daño en ÁREA siempre, rotura de bloques con el efecto EXPLOSIVE o con `breaks_blocks`.
      * ANTES el área y la destrucción iban juntas bajo la marca `explosive`; separarlas es lo
@@ -657,7 +663,7 @@ public class KiProjectileEntity extends Projectile {
         if (aoe > 0.0 && ModGameRules.enableKiDamage(sl.getServer())) {
             for (LivingEntity target : sl.getEntitiesOfClass(LivingEntity.class,
                     AABB.ofSize(center, radius * 2, radius * 2, radius * 2),
-                    t -> t.isAlive() && t != getOwner() && t != directHit && !(machineShot && isFriendly(t)))) {
+                    t -> t.isAlive() && t != getOwner() && t != directHit && (!machineShot || machineMayHit(t)))) {
                 double dist = target.position().add(0, target.getBbHeight() * 0.5, 0)
                         .distanceTo(center);
                 if (dist > radius) continue;
@@ -666,7 +672,7 @@ public class KiProjectileEntity extends Projectile {
                 // Los proyectiles caen a cero en el borde; la explosión conserva `edge`, que es
                 // lo que la convierte en una zona de muerte y no en un golpe con halo.
                 double falloff = 1.0 - (1.0 - edge) * (dist / radius);
-                target.hurt(damageSources().source(ModDamageTypes.KI_EXPLOSION, this, owner),
+                strike(target, damageSources().source(ModDamageTypes.KI_EXPLOSION, this, owner),
                         (float) (damage * aoe * falloff));
             }
             // Los cuerpos de jugador no son seres vivos: el área los alcanza aparte (solo con body_griefing, lo decide el cuerpo).
@@ -845,7 +851,7 @@ public class KiProjectileEntity extends Projectile {
 
     @Override
     protected boolean canHitEntity(@NotNull Entity e) {
-        return super.canHitEntity(e) && e != getOwner() && !pierced.contains(e.getId()) && !(machineShot && isFriendly(e));
+        return super.canHitEntity(e) && e != getOwner() && !pierced.contains(e.getId()) && (!machineShot || machineMayHit(e));
     }
 
     /**
@@ -857,9 +863,71 @@ public class KiProjectileEntity extends Projectile {
     /** Multiplicador del ÁREA de la explosión de un disparo de máquina (torreta Legendaria ×1,5, §3.8). Solo servidor. */
     private double machineAreaMult = 1.0;
 
+    /** Dueño de la torreta que disparó: se lleva el crédito de la muerte ({@code TurretCredit}). Solo servidor. */
+    @org.jetbrains.annotations.Nullable private java.util.UUID machineCredit;
+
+    public void setMachineCredit(@org.jetbrains.annotations.Nullable java.util.UUID owner) { this.machineCredit = owner; }
+
+    /** Antes de cada golpe de un disparo de máquina que sigue sin causante (un kiai lo cambia de dueño y ya no aplica). */
+    private void creditMachineOwner(Entity target) {
+        if (machineShot && getOwner() == null && target instanceof LivingEntity le && level() instanceof ServerLevel sl) {
+            com.hmc.zenkai.feature.machine.TurretCredit.mark(sl, le, machineCredit);
+        }
+    }
+
+    /** Torreta que disparó (recolección y Saqueo, {@code TurretLoot}) y efecto de su fluido. Solo servidor. */
+    @org.jetbrains.annotations.Nullable private net.minecraft.core.BlockPos machineSource;
+    @org.jetbrains.annotations.Nullable private com.hmc.zenkai.feature.kichamber.KiEnergyType machineFluid;
+
+    public void setMachineSource(net.minecraft.core.BlockPos pos) { this.machineSource = pos.immutable(); }
+    public void setMachineFluidEffect(@org.jetbrains.annotations.Nullable com.hmc.zenkai.feature.kichamber.KiEnergyType fluid) {
+        this.machineFluid = fluid;
+    }
+
+    private boolean machinePierces() { return machineFluid == com.hmc.zenkai.feature.kichamber.KiEnergyType.DIVINE; }
+
+    /** Golpe de este proyectil: si es de torreta, con el crédito del dueño y la recolección alrededor. */
+    private void strike(Entity target, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        creditMachineOwner(target);
+        if (machineSource != null && target instanceof LivingEntity le && level() instanceof ServerLevel sl) {
+            com.hmc.zenkai.feature.machine.TurretLoot.during(sl, machineSource, le, () -> le.hurt(source, amount));
+            if (le.isAlive()) applyMachineEffect(le);
+        } else {
+            target.hurt(source, amount);
+        }
+    }
+
+    private void applyMachineEffect(LivingEntity target) {
+        if (machineFluid == com.hmc.zenkai.feature.kichamber.KiEnergyType.SUPER) {
+            com.hmc.zenkai.feature.combat.StunState.apply(target, com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.STUN_TICKS);
+        } else if (machineFluid == com.hmc.zenkai.feature.kichamber.KiEnergyType.LEGENDARY) {
+            Vec3 v = getDeltaMovement();
+            target.knockback(com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.KNOCKBACK, -v.x, -v.z);
+            target.hurtMarked = true;
+        }
+    }
+
     public void markMachineShot() { this.machineShot = true; }
     public void markMachineShot(double areaMult) { this.machineShot = true; this.machineAreaMult = Math.max(0.0, areaMult); }
     public boolean isMachineShot() { return machineShot; }
+
+    /**
+     * Lo que la máquina quiere herir (la torreta pasa su propio criterio de objetivo). Solo servidor y sin guardar: un
+     * disparo cargado de disco se queda en «solo hostiles».
+     */
+    private java.util.function.Predicate<LivingEntity> machineWants = com.hmc.zenkai.feature.machine.HostileTargets::isHostile;
+
+    public void setMachineTargets(java.util.function.Predicate<LivingEntity> wants) { this.machineWants = wants; }
+
+    /**
+     * A qué puede darle un disparo de máquina, de lleno o con el área: solo lo que la máquina quiere herir (hostiles y, al
+     * «defender», quien ataque al dueño o a su party) y nunca un amigo. Aldeanos, animales y objetos los atraviesa: un
+     * cristal del End en su línea explotaba y hería a jugadores. Una parte de un jefe cuenta como su jefe.
+     */
+    public boolean machineMayHit(Entity e) {
+        if (e instanceof net.neoforged.neoforge.entity.PartEntity<?> part) e = part.getParent();
+        return e instanceof LivingEntity le && !isFriendly(le) && machineWants.test(le);
+    }
 
     /** Jugador, o mascota con dueño (lobo, gato, loro, caballo domado...). */
     public static boolean isFriendly(Entity e) {

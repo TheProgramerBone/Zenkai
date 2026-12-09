@@ -1390,6 +1390,10 @@ public class ServerConfig {
             BUILDER.comment("Ki turret: damage of each shot by the Namek lens it holds, IN THIS ORDER: [base, super, divine, legendary].")
                     .defineList("turret.damage_by_tier", List.of(6, 12, 24, 18), () -> 6,
                             o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 10000);
+    public static final ModConfigSpec.ConfigValue<List<? extends Number>> TURRET_POWER_SHARE =
+            BUILDER.comment("Ki turret: share of its owner's size-1 ki blast that each shot deals, by lens IN THIS ORDER: [base, super, divine, legendary]. The shot deals the higher of this and turret.damage_by_tier. The owner's power is measured at 100% Ki Control, without training weights and in their strongest unlocked transformation; it is read while they are within 64 blocks and remembered afterwards.")
+                    .defineList("turret.power_share_by_tier", List.of(0.03, 0.05, 0.07, 0.06), () -> 0.05,
+                            o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 10);
     public static final ModConfigSpec.ConfigValue<List<? extends Number>> BARRIER_INTEGRITY =
             BUILDER.comment("Barrier generator: integrity of the dome by the Namek lens it holds, IN THIS ORDER: [base, super, divine, legendary]. Ki projectiles from outside take it down; at 0 the dome falls for 60 seconds.")
                     .defineList("barrier.integrity_by_tier", List.of(1000, 2500, 6000, 10000), () -> 1000,
@@ -1470,11 +1474,28 @@ public class ServerConfig {
     private static final double HEAVY_DMG = 0.35D;
     private static final double HEAVY_KNOCK = 0.5D;
     private static final double HEAVY_STAMINA = 0.5D;
-    private static final double DIVE_MIN_HEIGHT = 8.0D;
-    private static final double DIVE_SPEED = 2.0D;
+    // Picado en tres tiempos (rework 2026-12-08): armado suspendido, caída que acelera y gira, aterrizaje.
+    private static final double DIVE_MIN_HEIGHT = 6.0D;
+    /** Caída a partir de la cual daño y radio ya no crecen. */
+    private static final double DIVE_FULL_DROP = 48.0D;
+    private static final int DIVE_WINDUP_TICKS = 10;
+    private static final double DIVE_START_SPEED = 0.9D;
+    private static final double DIVE_ACCEL = 0.25D;
+    private static final double DIVE_SPEED = 2.4D;
+    /** Grados por tick que puede corregir el rumbo durante la caída. */
+    private static final double DIVE_TURN_DEGREES = 6.0D;
     private static final int DIVE_MAX_TICKS = 80;
-    private static final double DIVE_RADIUS = 1.5D;
-    private static final double DIVE_MAX_RADIUS = 6.0D;
+    // Agarre + picado: el combo SUBE con el rival hasta esta altura sobre el suelo (si ya vas más alto no sube) y baja.
+    private static final double DIVE_CARRY_HEIGHT = 8.0D;
+    private static final int DIVE_CARRY_RISE_TICKS = 10;
+    /** Subida + pausa arriba, igual que la duración de la parte de armado del clip phys_dive_carry (0,7 s). */
+    private static final int DIVE_CARRY_WINDUP_TICKS = 14;
+    private static final int DIVE_LAND_TICKS = 8;
+    /** Multiplicador sobre el golpe a la altura mínima y a la máxima (con damage_mult 2.2 del datapack). */
+    private static final double DIVE_MIN_FACTOR = 1.5D;
+    private static final double DIVE_MAX_FACTOR = 4.0D;
+    private static final double DIVE_MIN_RADIUS = 2.0D;
+    private static final double DIVE_MAX_RADIUS = 7.0D;
     private static final double DIVE_KNOCK = 1.4D;
     private static final int EVADE_TICKS = 34;
     private static final int EVADE_CHARGE_TICKS = 12;
@@ -2000,6 +2021,18 @@ public class ServerConfig {
         }
     }
 
+    /** Fracción del Blast de tamaño 1 del dueño que hace cada disparo de la torreta, por tier de lente. */
+    public static double turretPowerShare(int tier) {
+        double[] fallback = { 0.03, 0.05, 0.07, 0.06 };
+        int i = Math.max(0, Math.min(3, tier));
+        try {
+            List<? extends Number> l = TURRET_POWER_SHARE.get();
+            return i < l.size() ? l.get(i).doubleValue() : fallback[i];
+        } catch (IllegalStateException e) {
+            return fallback[i];
+        }
+    }
+
     /** Integridad de la cúpula por tier de lente (0 base .. 3 legendaria). */
     public static int barrierIntegrity(int tier) {
         int[] fallback = { 1000, 2500, 6000, 10000 };
@@ -2120,7 +2153,18 @@ public class ServerConfig {
     public static double diveMinHeight()            { return DIVE_MIN_HEIGHT; }
     public static double diveSpeed()                { return DIVE_SPEED; }
     public static int diveMaxTicks()                { return DIVE_MAX_TICKS; }
-    public static double diveRadiusPerSpeed()       { return DIVE_RADIUS; }
+    public static double diveCarryHeight()          { return DIVE_CARRY_HEIGHT; }
+    public static int diveCarryRiseTicks()          { return DIVE_CARRY_RISE_TICKS; }
+    public static int diveCarryWindupTicks()        { return DIVE_CARRY_WINDUP_TICKS; }
+    public static double diveStartSpeed()           { return DIVE_START_SPEED; }
+    public static double diveAccel()                { return DIVE_ACCEL; }
+    public static double diveTurnDegrees()          { return DIVE_TURN_DEGREES; }
+    public static int diveWindupTicks()             { return DIVE_WINDUP_TICKS; }
+    public static int diveLandTicks()               { return DIVE_LAND_TICKS; }
+    public static double diveFullDrop()             { return DIVE_FULL_DROP; }
+    public static double diveMinFactor()            { return DIVE_MIN_FACTOR; }
+    public static double diveMaxFactor()            { return DIVE_MAX_FACTOR; }
+    public static double diveMinRadius()            { return DIVE_MIN_RADIUS; }
     public static double diveMaxRadius()            { return DIVE_MAX_RADIUS; }
     public static double diveKnockback()            { return DIVE_KNOCK; }
     public static int evadeTicks()                  { return EVADE_TICKS; }

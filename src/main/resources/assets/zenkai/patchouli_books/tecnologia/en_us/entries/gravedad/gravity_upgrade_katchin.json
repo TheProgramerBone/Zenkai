@@ -2,7 +2,7 @@
   "name": "item.zenkai.gravity_upgrade_katchin",
   "icon": "zenkai:gravity_upgrade_katchin",
   "category": "zenkai:gravedad",
-  "sortnum": 33,
+  "sortnum": 41,
   "pages": [
     {
       "type": "zenkai:chain",

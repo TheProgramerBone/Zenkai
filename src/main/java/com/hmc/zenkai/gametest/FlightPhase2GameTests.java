@@ -195,7 +195,7 @@ public final class FlightPhase2GameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void npcsFollowTheSameSpeedRule(GameTestHelper helper) {
         var angel = helper.spawnWithNoFreeWill(com.hmc.zenkai.registry.ModEntities.ANGEL.get(), new Vec3(2.5, 3.0, 2.5));
-        var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new Vec3(6.5, 2.0, 2.5));
+        var zombie = ZenkaiGameTestHelpers.zombie(helper, new Vec3(6.5, 2.0, 2.5));
         double fly = com.hmc.zenkai.feature.combat.entity.NpcSpeed.flyFactor(angel);
         double run = com.hmc.zenkai.feature.combat.entity.NpcSpeed.runFactor(angel);
         helper.assertTrue(fly >= 1.0 && fly <= com.hmc.zenkai.config.ServerConfig.flyMultiplierCap(), "factor de vuelo fuera de rango: " + fly);

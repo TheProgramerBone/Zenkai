@@ -2,7 +2,7 @@
   "name": "item.zenkai.capsule_gold",
   "icon": "zenkai:capsule_gold",
   "category": "zenkai:capsulas",
-  "sortnum": 24,
+  "sortnum": 32,
   "pages": [
     {
       "type": "zenkai:chain",

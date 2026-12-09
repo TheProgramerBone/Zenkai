@@ -496,6 +496,27 @@ public final class ClientConfig {
                             + "100 = very floaty. Never moves the camera when there is nothing to follow",
                     30, 0, 100, 10);
 
+    // Cámara al hombro (solo en 3.ª persona por detrás): se desplaza hacia un lado para que el cuerpo no tape el centro.
+    private static final ModConfigSpec.IntValue SHOULDER_MODE =
+            defineInt("camera.shoulder_mode", "shoulder_mode",
+                    "Over-the-shoulder camera in third person (behind). 0 = off, 1 = only while a target is locked, "
+                            + "2 = always",
+                    1, 0, 2, 1);
+    private static final ModConfigSpec.IntValue SHOULDER_BACK =
+            defineInt("camera.shoulder_back", "shoulder_back",
+                    "Distance of the shoulder camera behind the player, in tenths of a block", 32, 15, 60, 1);
+    private static final ModConfigSpec.IntValue SHOULDER_UP =
+            defineInt("camera.shoulder_up", "shoulder_up",
+                    "Height of the shoulder camera above the eyes, in tenths of a block", 3, -5, 15, 1);
+    private static final ModConfigSpec.IntValue SHOULDER_SIDE =
+            defineInt("camera.shoulder_side", "shoulder_side",
+                    "Sideways offset of the shoulder camera, in tenths of a block. Positive = right shoulder, "
+                            + "negative = left", 8, -20, 20, 1);
+    private static final ModConfigSpec.BooleanValue COMBO_CAMERA =
+            defineBool("camera.combo_camera", "combo_camera",
+                    "Side-profile camera shot while you carry someone down in the grab + dive combo",
+                    true);
+
     private static final ModConfigSpec.IntValue LOCK_ON_MARKER_OPACITY =
             defineInt("lock_on.marker_opacity", "lock_on_marker_opacity",
                     "Opacity, in percent, of the ring drawn over the locked target and of the "
@@ -661,6 +682,13 @@ public final class ClientConfig {
     public static boolean flightFxSpeedLines() { return FLIGHT_FX_SPEED_LINES.get(); }
     public static boolean lockOnHold() { return LOCK_ON_HOLD.get(); }
     public static boolean lockOnMouseWheel() { return LOCK_ON_MOUSE_WHEEL.get(); }
+    /** 0 = apagada, 1 = solo con objetivo fijado, 2 = siempre. */
+    public static int shoulderMode() { return SHOULDER_MODE.get(); }
+    public static double shoulderBack() { return SHOULDER_BACK.get() / 10.0; }
+    public static double shoulderUp() { return SHOULDER_UP.get() / 10.0; }
+    /** Positivo = hombro derecho. */
+    public static double shoulderSide() { return SHOULDER_SIDE.get() / 10.0; }
+    public static boolean comboCamera() { return COMBO_CAMERA.get(); }
     /** 0..1, ya normalizado. */
     public static float lockOnSmoothing() { return LOCK_ON_SMOOTHING.get() / 100f; }
     /** 0f..1f, listo para multiplicar sobre un alpha. */

@@ -113,7 +113,7 @@ public final class AirCombatGameTests {
     }
 
     private static Zombie floatingTarget(GameTestHelper helper, Vec3 rel) {
-        Zombie z = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, rel);
+        Zombie z = ZenkaiGameTestHelpers.zombie(helper, rel);
         z.setNoGravity(true);
         return z;
     }

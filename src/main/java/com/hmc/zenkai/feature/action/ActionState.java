@@ -30,6 +30,9 @@ public record ActionState(ActionType type, ActionPhase phase, long startTick,
     public static final ActionState NONE =
             new ActionState(ActionType.NONE, ActionPhase.NONE, 0L, -1, 0);
 
+    /** {@code visual} de un picado que lleva a un rival sujeto: los observadores animan el clip de acarreo. */
+    public static final int VISUAL_DIVE_CARRY = -2;
+
     public boolean isNone() { return type == ActionType.NONE; }
 
     public long elapsed(long now) {

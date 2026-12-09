@@ -322,6 +322,24 @@ public final class ZenkaiPalAnimations {
         ZenkaiTransitions.playFrom(c, clip, ZenkaiTransitions.PHYS, fromTick);
     }
 
+    /** Agarre + picado: subes con el rival sujeto con los dos brazos y lo estampas de cabeza (no es la patada). */
+    public static void playDiveCarry(AbstractClientPlayer player, int fromTick) {
+        playPhysClip(player, "phys_dive_carry", fromTick);
+    }
+
+    /** Aterrizaje del picado (rodilla en tierra). */
+    public static void playDiveLand(AbstractClientPlayer player) {
+        playPhysClip(player, "phys_dive_land", 0);
+    }
+
+    private static void playPhysClip(AbstractClientPlayer player, String clip, int fromTick) {
+        var c = (PlayerAnimationController) PlayerAnimationAccess
+                .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_LAYER);
+        GRAB_CHARGING.remove(player.getId());
+        ZenkaiTransitions.playFrom(c, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + clip),
+                ZenkaiTransitions.PHYS, fromTick);
+    }
+
     /** Quienes cargan el golpe pesado SIN soltar el agarre (id de entidad): al abandonar la carga vuelve la pose de agarre. */
     private static final java.util.Set<Integer> GRAB_CHARGING = new java.util.HashSet<>();
 

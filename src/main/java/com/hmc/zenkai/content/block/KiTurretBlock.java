@@ -45,6 +45,14 @@ public class KiTurretBlock extends KiMachineBlock<KiTurretBlockEntity> {
 
     @Override protected boolean hasLens() { return true; }
 
+    /** Comparador: el fluido del tanque. */
+    @Override protected boolean hasAnalogOutputSignal(@NotNull BlockState state) { return true; }
+
+    @Override
+    protected int getAnalogOutputSignal(@NotNull BlockState state, net.minecraft.world.level.@NotNull Level level, @NotNull BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof KiTurretBlockEntity be ? be.comparatorSignal() : 0;
+    }
+
     @Override
     protected BlockEntityTicker<KiTurretBlockEntity> serverTicker() { return KiTurretBlockEntity::serverTick; }
 }

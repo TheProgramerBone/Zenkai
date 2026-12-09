@@ -67,6 +67,7 @@ public class KiTurretRenderer implements BlockEntityRenderer<KiTurretBlockEntity
     public void render(@NotNull KiTurretBlockEntity be, float partialTick, @NotNull PoseStack pose,
                        @NotNull MultiBufferSource buffers, int light, int overlay) {
         if (be.getLevel() == null) return;
+        com.hmc.zenkai.client.fx.GpuProfiler.begin(com.hmc.zenkai.client.fx.GpuProfiler.Stage.TURRET_HEAD);
         BlockState state = be.getBlockState();
         Direction facing = state.hasProperty(KiMachineBlock.FACING) ? state.getValue(KiMachineBlock.FACING) : Direction.NORTH;
         LensLook lens = state.hasProperty(LensLook.PROPERTY) ? state.getValue(LensLook.PROPERTY) : LensLook.NONE;
@@ -112,6 +113,7 @@ public class KiTurretRenderer implements BlockEntityRenderer<KiTurretBlockEntity
                 buffers.getBuffer(RenderType.cutout()), state, model, 1f, 1f, 1f, lit, overlay, ModelData.EMPTY,
                 RenderType.cutout());
         pose.popPose();
+        com.hmc.zenkai.client.fx.GpuProfiler.end(com.hmc.zenkai.client.fx.GpuProfiler.Stage.TURRET_HEAD);
     }
 
     /**

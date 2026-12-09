@@ -98,7 +98,7 @@ public class TransmissionBeaconBlock extends BaseEntityBlock {
     protected void onRemove(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos,
                             @NotNull BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel sl) {
-            if (level.getBlockEntity(pos) instanceof TransmissionBeaconBlockEntity be) {
+            if (level.getBlockEntity(pos) instanceof TransmissionBeaconBlockEntity be && !com.hmc.zenkai.feature.machinestate.MachineState.kept(be)) {
                 Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                         be.lens().getStackInSlot(TransmissionBeaconBlockEntity.SLOT_LENS));
             }
@@ -115,5 +115,14 @@ public class TransmissionBeaconBlock extends BaseEntityBlock {
             be.openMenuFor(sp);
         }
         return InteractionResult.CONSUME;
+    }
+
+    /** El ítem que se suelta lleva el estado de la máquina ({@code MachineState}). */
+    @Override
+    protected @org.jetbrains.annotations.NotNull java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+            @org.jetbrains.annotations.NotNull net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.storage.loot.LootParams.@org.jetbrains.annotations.NotNull Builder params) {
+        return com.hmc.zenkai.feature.machinestate.MachineState.stamp(this, super.getDrops(state, params),
+                params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY));
     }
 }

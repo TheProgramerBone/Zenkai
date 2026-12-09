@@ -6,7 +6,12 @@ import com.hmc.zenkai.content.item.NamekLensItem;
 import com.hmc.zenkai.feature.barrier.BarrierFields;
 import com.hmc.zenkai.feature.kichamber.KiEnergyType;
 import com.hmc.zenkai.feature.machine.HostileTargets;
+import com.hmc.zenkai.feature.notice.NoticePacket;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import com.hmc.zenkai.feature.party.PartyManager;
 import com.hmc.zenkai.registry.ModBlockEntities;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -41,7 +46,8 @@ import java.util.Set;
  * (1000/2500/6000/12000, ServerConfig). Mantenerla cuesta 20 FE/t por cada 8 bloques de radio.
  *
  * Con la cúpula en pie: frena los spawns hostiles del mundo dentro (y el nido de Saibaman), empuja fuera a los hostiles
- * que estén dentro (nunca a jugadores) y para los proyectiles de ki que entran desde fuera, que explotan contra ella y
+ * que estén dentro (salvo los tipos de la lista «no expulsar»; a los jugadores solo si está CERRADA, y entonces a los
+ * que no sean el dueño ni su party, nunca a creativo ni espectador; decisión del usuario, 2026-12-08) y para los proyectiles de ki que entran desde fuera, que explotan contra ella y
  * le restan integridad (los de dentro salen libres). Sin golpes en 5 s regenera un 1 % por segundo; a 0 cae y no vuelve
  * hasta pasados 60 s. Visualización: Siempre / Al colocar (10 s) / Oculta; los daños se ven aunque esté oculta.
  */
@@ -58,6 +64,10 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
     public static final int FE_PER_8_BLOCKS = 20;
     public static final int REGEN_DELAY = 100, DOWN_TICKS = 1200, SHOW_ON_PLACE_TICKS = 200;
     private static final int PUSH_INTERVAL = 5;
+    /** El radio se puede recortar de 4 en 4 desde el máximo de la lente, sin bajar de 8 (menos radio = menos FE/t). */
+    public static final int RADIUS_STEP = 4, MIN_RADIUS = 8, MAX_CUT = 6;
+    /** Ticks mínimos entre dos sonidos de golpe: una salva no suena como una ametralladora. */
+    private static final int HIT_SOUND_GAP = 4;
 
     public static final int MODE_ALWAYS = 0, MODE_ON_PLACE = 1, MODE_HIDDEN = 2;
 
@@ -74,11 +84,25 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         return 1;
     }
 
+    /** Tipos de mob que caben en la lista de no expulsados: tope del paquete de sincronización, no balance. */
+    public static final int MAX_ALLOWED = 32;
+    /** Cada cuánto se le repite el aviso a quien la cúpula cerrada está echando. */
+    private static final int CLOSED_NOTICE_TICKS = 40;
+
     private boolean active;
+    /** Cerrada a jugadores ajenos (apagado de serie). */
+    private boolean closed;
+    /** Tipos de mob que no se expulsan, en el orden en que se añadieron. */
+    private final java.util.LinkedHashSet<ResourceLocation> allowed = new java.util.LinkedHashSet<>();
     private int integrity = -1;
     private int downTicks;
     private long lastHit = Long.MIN_VALUE / 2;
     private int mode = MODE_ALWAYS;
+    /** Escalones de {@link #RADIUS_STEP} que se le quitan al radio máximo de la lente. */
+    private int radiusCut;
+    /** Punto del último golpe respecto al centro, para la onda del cliente. */
+    private float hitX, hitY, hitZ;
+    private long lastHitSound = Long.MIN_VALUE / 2;
     private long showUntil;
     /** Lo último enviado al cliente, para no mandar una actualización por tick. */
     private int syncedIntegrity = -2;
@@ -100,6 +124,7 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
                 case BarrierGeneratorMenu.D_DOWN_SECONDS -> (downTicks + 19) / 20;
                 case BarrierGeneratorMenu.D_MODE -> mode;
                 case BarrierGeneratorMenu.D_FE_TICK -> feUpkeep();
+                case BarrierGeneratorMenu.D_RADIUS -> radius();
                 default -> sharedData(i);
             };
         }
@@ -125,7 +150,41 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
 
     public int radius() {
         int t = tier();
-        return t < 0 ? 0 : Math.min(BarrierFields.MAX_RADIUS, RADIUS[t]);
+        return t < 0 ? 0 : Math.max(MIN_RADIUS, Math.min(BarrierFields.MAX_RADIUS, RADIUS[t]) - radiusCut * RADIUS_STEP);
+    }
+
+    /** Agranda o encoge la cúpula un escalón. La integridad no cambia: encoger y volver a agrandar no cura. */
+    public void stepRadius(boolean grow) {
+        int t = tier();
+        if (t < 0) return;
+        // El recorte guardado nunca pasa de lo que la lente actual permite, para que «+» responda a la primera.
+        int most = (RADIUS[t] - MIN_RADIUS) / RADIUS_STEP;
+        int next = Math.max(0, Math.min(most, Math.min(radiusCut, most) + (grow ? -1 : 1)));
+        if (next == radiusCut) return;
+        radiusCut = next;
+        if (level != null && active) BarrierFields.set(level, worldPosition, radius());
+        setChanged();
+        forceSync();
+    }
+
+    /** ¿Atraviesa la cúpula el ki de {@code shooter}? El dueño y su party sí; el resto choca. */
+    public boolean letsThrough(@Nullable Entity shooter) {
+        java.util.UUID owner = machineLock().owner();
+        if (owner == null || !(shooter instanceof Player p) || !(level instanceof ServerLevel sl)) return false;
+        if (owner.equals(p.getUUID())) return true;
+        PartyManager.Party party = PartyManager.get(sl.getServer()).partyOf(owner);
+        return party != null && party.members.contains(p.getUUID());
+    }
+
+    /** Señal del comparador: cuánta integridad queda (0 sin cúpula). */
+    public int comparatorSignal() {
+        int max = maxIntegrity();
+        return !active || max <= 0 ? 0 : 1 + (int) (14L * integrity() / max);
+    }
+
+    /** Avisa a los vecinos: la señal de redstone depende de si la cúpula está caída. */
+    private void signalChanged() {
+        if (level != null && !level.isClientSide) level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
     }
 
     public int maxIntegrity() {
@@ -157,7 +216,7 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         boolean want;
         if (downTicks > 0) {
             downTicks--;
-            if (downTicks == 0) { integrity = max; setChanged(); }
+            if (downTicks == 0) { integrity = max; setChanged(); signalChanged(); }
             want = false;
             status = MachineStatus.BLOCKED;
         } else if (max <= 0) {
@@ -178,7 +237,10 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
             integrity = Math.min(max, integrity + Math.max(1, max / 100));
             setChanged();
         }
-        if (now % PUSH_INTERVAL == 0) pushHostiles(sl);
+        if (now % PUSH_INTERVAL == 0) {
+            pushHostiles(sl);
+            pushOutsiders(sl, now % CLOSED_NOTICE_TICKS < PUSH_INTERVAL);
+        }
         syncIfNeeded(now);
     }
 
@@ -196,22 +258,94 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         forceSync();
     }
 
-    /** Empuja hacia fuera a los hostiles que están dentro. Jugadores nunca (HostileTargets ya los excluye). */
+    /** Empuja hacia fuera a los hostiles que están dentro, salvo los tipos de la lista. */
     public void pushHostiles(ServerLevel sl) {
-        Vec3 c = Vec3.atCenterOf(worldPosition);
         double r = radius();
         for (Mob m : sl.getEntitiesOfClass(Mob.class, new AABB(worldPosition).inflate(r), HostileTargets::isHostile)) {
-            Vec3 d = m.position().subtract(c);
-            if (d.lengthSqr() > r * r) continue;
-            Vec3 h = new Vec3(d.x, 0, d.z);
-            if (h.lengthSqr() < 1.0e-4) h = new Vec3(1, 0, 0);
-            h = h.normalize().scale(0.9);
-            m.setDeltaMovement(h.x, 0.3, h.z);
-            m.hurtMarked = true;
+            if (!allowed.contains(BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()))) shove(m);
         }
     }
 
-    /** Un proyectil de fuera choca contra la cúpula. */
+    /** Cerrada: ¿hay que echar a este jugador? Sin dueño no hay a quién ser ajeno. */
+    public boolean shouldExpel(Player p) {
+        return closed && machineLock().hasOwner() && !p.isSpectator() && !p.isCreative() && !letsThrough(p);
+    }
+
+    /** Empuja fuera a los jugadores ajenos (o a su montura); {@code tell} = avisarles de por qué. */
+    public void pushOutsiders(ServerLevel sl, boolean tell) {
+        if (!closed) return;
+        for (net.minecraft.server.level.ServerPlayer p : sl.players()) {
+            if (shouldExpel(p) && shove(p.getRootVehicle()) && tell) {
+                NoticePacket.send(p, Component.translatable("message.zenkai.barrier.closed"));
+            }
+        }
+    }
+
+    /** Un empujón horizontal hacia fuera de la cúpula; false si {@code e} ya está fuera. */
+    private boolean shove(Entity e) {
+        Vec3 d = e.position().subtract(Vec3.atCenterOf(worldPosition));
+        double r = radius();
+        if (d.lengthSqr() > r * r) return false;
+        Vec3 h = new Vec3(d.x, 0, d.z);
+        if (h.lengthSqr() < 1.0e-4) h = new Vec3(1, 0, 0);
+        h = h.normalize().scale(0.9);
+        e.setDeltaMovement(h.x, 0.3, h.z);
+        e.hurtMarked = true;
+        return true;
+    }
+
+    public boolean closed() { return closed; }
+
+    public java.util.List<ResourceLocation> allowed() { return java.util.List.copyOf(allowed); }
+
+    public void toggleClosed() {
+        closed = !closed;
+        setChanged();
+        forceSync();
+    }
+
+    /** Añade o quita un tipo de la lista de no expulsados. False si no cambia nada (desconocido, repetido o lista llena). */
+    public boolean setAllowed(ResourceLocation id, boolean add) {
+        boolean changed = add
+                ? allowed.size() < MAX_ALLOWED && BuiltInRegistries.ENTITY_TYPE.containsKey(id) && allowed.add(id)
+                : allowed.remove(id);
+        if (changed) {
+            setChanged();
+            forceSync();
+        }
+        return changed;
+    }
+
+    private net.minecraft.nbt.ListTag allowedTag() {
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (ResourceLocation id : allowed) list.add(net.minecraft.nbt.StringTag.valueOf(id.toString()));
+        return list;
+    }
+
+    private void readAllowed(CompoundTag tag, String key) {
+        allowed.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList(key, net.minecraft.nbt.Tag.TAG_STRING)) {
+            ResourceLocation id = ResourceLocation.tryParse(t.getAsString());
+            if (id != null && allowed.size() < MAX_ALLOWED) allowed.add(id);
+        }
+    }
+
+    /** Un proyectil de fuera choca contra la cúpula en {@code point}: onda, sonido y menos integridad. */
+    public void absorb(ServerLevel sl, double amount, Vec3 point) {
+        if (!active) return;
+        Vec3 rel = point.subtract(Vec3.atCenterOf(worldPosition));
+        hitX = (float) rel.x;
+        hitY = (float) rel.y;
+        hitZ = (float) rel.z;
+        if (sl.getGameTime() - lastHitSound >= HIT_SOUND_GAP) {
+            lastHitSound = sl.getGameTime();
+            // En el punto del golpe y desde el servidor: lo oyen los que estén cerca de ESE lado de la cúpula.
+            sl.playSound(null, point.x, point.y, point.z, SoundEvents.SHIELD_BLOCK, SoundSource.BLOCKS, 1.0f, 1.5f);
+        }
+        absorb(sl, amount);
+    }
+
+    /** Resta integridad sin punto de impacto. */
     public void absorb(ServerLevel sl, double amount) {
         if (!active) return;
         lastHit = sl.getGameTime();
@@ -220,6 +354,7 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
             integrity = 0;
             downTicks = DOWN_TICKS;
             setActive(sl, false);
+            signalChanged();
             sl.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.0f, 0.8f);
         }
         setChanged();
@@ -285,8 +420,13 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         tag.putInt("SyncMax", maxIntegrity());
         tag.putInt("SyncTier", tier());
         tag.putInt("SyncMode", mode);
+        tag.putBoolean("SyncClosed", closed);
+        tag.put("SyncAllowed", allowedTag());
         tag.putLong("SyncShowUntil", showUntil);
         tag.putLong("SyncLastHit", lastHit);
+        tag.putFloat("SyncHitX", hitX);
+        tag.putFloat("SyncHitY", hitY);
+        tag.putFloat("SyncHitZ", hitZ);
         return tag;
     }
 
@@ -312,8 +452,13 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         clientMax = tag.getInt("SyncMax");
         clientTier = tag.getInt("SyncTier");
         mode = tag.getInt("SyncMode");
+        closed = tag.getBoolean("SyncClosed");
+        readAllowed(tag, "SyncAllowed");
         showUntil = tag.getLong("SyncShowUntil");
         lastHit = tag.getLong("SyncLastHit");
+        hitX = tag.getFloat("SyncHitX");
+        hitY = tag.getFloat("SyncHitY");
+        hitZ = tag.getFloat("SyncHitZ");
     }
 
     // Lectura de cliente para el render.
@@ -322,6 +467,7 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
     public int clientTier() { return clientTier; }
     public long showUntil() { return showUntil; }
     public long lastHit() { return lastHit; }
+    public Vec3 hitOffset() { return new Vec3(hitX, hitY, hitZ); }
 
     // ── Persistencia y menú ──────────────────────────────────────────────────
 
@@ -331,6 +477,9 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         integrity = tag.contains("Integrity") ? tag.getInt("Integrity") : -1;
         downTicks = tag.getInt("DownTicks");
         mode = tag.getInt("Mode");
+        closed = tag.getBoolean("Closed");
+        readAllowed(tag, "Allowed");
+        radiusCut = Math.max(0, Math.min(MAX_CUT, tag.getInt("RadiusCut")));
     }
 
     @Override
@@ -339,6 +488,9 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         tag.putInt("Integrity", integrity);
         tag.putInt("DownTicks", downTicks);
         tag.putInt("Mode", mode);
+        tag.putBoolean("Closed", closed);
+        tag.put("Allowed", allowedTag());
+        tag.putInt("RadiusCut", radiusCut);
     }
 
     @Override

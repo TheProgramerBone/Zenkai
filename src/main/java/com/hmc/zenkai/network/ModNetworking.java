@@ -312,6 +312,12 @@ public class ModNetworking {
                 ScouterAreaDataPacket.STREAM_CODEC,
                 ScouterAreaDataPacket::handle);
 
+        // Generador de barrera (0.7.2): lista de mobs que no se expulsan.
+        registrar.playToServer(
+                com.hmc.zenkai.feature.barrier.BarrierAllowPacket.TYPE,
+                com.hmc.zenkai.feature.barrier.BarrierAllowPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.barrier.BarrierAllowPacket::handle);
+
         // Balizas de Transmisión Instantánea (0.7.2).
         registrar.playToServer(
                 com.hmc.zenkai.feature.beacon.BeaconRenamePacket.TYPE,

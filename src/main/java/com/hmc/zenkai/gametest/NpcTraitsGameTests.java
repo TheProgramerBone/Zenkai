@@ -31,7 +31,7 @@ public final class NpcTraitsGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
     public static void regenerationHealsOnceAndAHardHitBreaksIt(GameTestHelper helper) {
         ZenkaiDefaultMob mob = helper.spawnWithNoFreeWill(ModEntities.NAMEKIAN_WARRIOR.get(), new Vec3(2.5, 2.0, 2.5));
-        Zombie target = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(2.5, 2.0, 6.5));
+        Zombie target = ZenkaiGameTestHelpers.zombie(helper, new Vec3(2.5, 2.0, 6.5));
         mob.setTarget(target);
         EntityStats st = ZenkaiStats.entityStats(mob);
         helper.assertTrue(st != null && st.getBodyMax() > 0, "el namekiano no tiene stats");
@@ -69,7 +69,7 @@ public final class NpcTraitsGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 200)
     public static void selfDestructRushesGluesAndDies(GameTestHelper helper) {
         ZenkaiDefaultMob mob = helper.spawnWithNoFreeWill(ModEntities.SAIBAMAN.get(), new Vec3(2.5, 2.0, 2.5));
-        Zombie target = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(2.5, 2.0, 7.5));
+        Zombie target = ZenkaiGameTestHelpers.zombie(helper, new Vec3(2.5, 2.0, 7.5));
         mob.setTarget(target);
         EntityStats st = ZenkaiStats.entityStats(mob);
         helper.assertTrue(st != null && st.getBodyMax() > 0, "el Saibaman no tiene stats");

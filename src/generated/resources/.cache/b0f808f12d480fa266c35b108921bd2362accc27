@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-07T14:01:57.9471472	Block States: zenkai
+// 1.21.1	2026-12-08T18:07:29.1396667	Block States: zenkai
 a94084a882e8e97f815eec1bcc0de31216c39653 assets/zenkai/blockstates/ajisa_button.json
 1941064c3fa3ef874b3f58b16d1e5260b932f041 assets/zenkai/blockstates/ajisa_door.json
 7b6b9fc8b8aecaa2d034bb21ffc7f4b12a529146 assets/zenkai/blockstates/ajisa_fence.json
@@ -454,7 +454,7 @@ dbd4b958752ccaca3abf105e1121ee5637fa635f assets/zenkai/models/block/energy_cable
 89a9541efc3601d05807a6f5541112336221e0e8 assets/zenkai/models/block/energy_crystal_block.json
 6582e1631d0020175642b2a9a9629be7c852daff assets/zenkai/models/block/energy_crystal_ore.json
 55d8186c41be40e7330b772af12a67c20bf9669e assets/zenkai/models/block/energy_generator.json
-4f75e2227f9c3cb26af4474e2093a764398d161d assets/zenkai/models/block/energy_generator_on.json
+f932a682b89f1f88ec3495b6fb8edd92c7ec17e0 assets/zenkai/models/block/energy_generator_on.json
 06b1b9ec36249a1b69608fd2707a79fd95669070 assets/zenkai/models/block/energy_tank.json
 b8a632fee3093ff7c1f21df2c3efb529c1d631e6 assets/zenkai/models/block/fluid_pipe.json
 b1bb21991692bb943c9a3f53766230dafc1bab12 assets/zenkai/models/block/fluid_tank.json

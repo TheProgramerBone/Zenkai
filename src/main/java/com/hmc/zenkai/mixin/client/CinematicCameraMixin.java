@@ -34,8 +34,16 @@ public abstract class CinematicCameraMixin {
     @Inject(method = "setup", at = @At("TAIL"))
     private void zenkai$cinematic(BlockGetter level, Entity entity, boolean detachedIn,
                                   boolean mirrored, float partialTick, CallbackInfo ci) {
-        CinematicCamera.Pose p = CinematicCamera.apply(getPosition(), getYRot(), getXRot(), partialTick);
-        if (p == null) return;
+        // Capas: la base es la cámara de vainilla con el hombro ya aplicado (solo 3.ª persona por detrás); el plano cinemático se
+        // mezcla ENCIMA de esa base. Así entrar o salir de un plano parte de la cámara que el jugador veía de verdad, sin el salto
+        // del desplazamiento del hombro que había cuando el plano partía de la pose de vainilla pelada.
+        Vec3 shoulder = com.hmc.zenkai.client.fx.OverShoulderCamera.apply(
+                (Camera) (Object) this, entity, detachedIn && !mirrored, partialTick);
+        CinematicCamera.Pose p = CinematicCamera.apply(shoulder != null ? shoulder : getPosition(), getYRot(), getXRot(), partialTick);
+        if (p == null) {
+            if (shoulder != null) setPosition(shoulder);
+            return;
+        }
         setRotation(p.yaw(), p.pitch());
         setPosition(p.pos());
         if (p.detach()) detached = true;

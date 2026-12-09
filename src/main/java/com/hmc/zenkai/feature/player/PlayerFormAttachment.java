@@ -246,17 +246,22 @@ public class PlayerFormAttachment {
     /** Fracción que la FORMA suma al multiplicador, ya interpolada por maestría. Recibe la raza
      *  porque las formas universales se escalan por raza (skill tree F8). */
     public double formStatPercent(com.hmc.zenkai.feature.Race race) {
+        return formStatPercent(formId, race);
+    }
+
+    /** Lo mismo para una forma CUALQUIERA, puesta o no, con su maestría (lo usa {@code PeakForm}). */
+    public double formStatPercent(ResourceLocation formId, com.hmc.zenkai.feature.Race race) {
         // Potential Unlock no saca su % del JSON: va acoplado al techo del jugador.
         if (FormIds.POTENTIAL_UNLOCK.equals(formId)) {
-            return PotentialUnlock.statPercent(puCeiling, activeMastery());
+            return PotentialUnlock.statPercent(puCeiling, getFormMastery(formId));
         }
         // Legendario de las demás razas: el % crece con el TP y se acopla aquí, no sale del JSON.
         if (FormIds.ARCOSIAN_LEGENDARY.equals(formId)) return legendCeiling; // % fijo, sin maestría
         if (com.hmc.zenkai.feature.forms.LegendaryForms.isScaled(formId)) {
-            return com.hmc.zenkai.feature.forms.LegendaryForms.statPercent(legendCeiling, activeMastery());
+            return com.hmc.zenkai.feature.forms.LegendaryForms.statPercent(legendCeiling, getFormMastery(formId));
         }
-        FormDef d = activeDef();
-        return d == null ? 0.0 : d.statPercent(race, activeMastery());
+        FormDef d = FormRegistry.get(formId);
+        return d == null ? 0.0 : d.statPercent(race, getFormMastery(formId));
     }
 
     /** Fracción que suman FORMA + KAIOKEN. Modelo aditivo: total = 1 + esto. */

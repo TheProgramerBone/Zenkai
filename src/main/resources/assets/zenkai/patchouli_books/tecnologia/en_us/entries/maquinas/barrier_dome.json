@@ -1,0 +1,17 @@
+{
+  "name": "book.zenkai.tecnologia.meta.barrier_dome",
+  "icon": "zenkai:barrier_generator",
+  "category": "zenkai:maquinas",
+  "sortnum": 52,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.barrier_dome.0"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.barrier_dome.1"
+    }
+  ],
+  "advancement": "zenkai:guide/got_katchin"
+}

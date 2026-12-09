@@ -72,6 +72,8 @@ public final class FalseMoonGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void farMoonIsNotSeen(GameTestHelper helper) {
         ServerPlayer sp = saiyan(helper);
+        // El jugador de prueba nace en un punto común a los demás tests: allí veía sus lunas (fallaba a ratos).
+        sp.setPos(helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
         moonAt(helper, sp.getEyePosition().add(0, 0, FalseMoon.VISIBLE_RANGE + 30));
         sp.setYRot(0f);
         sp.setXRot(0f);

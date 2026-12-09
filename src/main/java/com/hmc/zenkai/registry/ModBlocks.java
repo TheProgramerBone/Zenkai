@@ -699,6 +699,8 @@ public class ModBlocks {
      *  el bloque se registra siempre, pero sin Create es inerte y se oculta (ver KiMotorFactory). */
     public static final DeferredBlock<Block> KI_MOTOR = registerBlock("ki_motor",
             () -> com.hmc.zenkai.compat.create.KiMotorFactory.block(BlockBehaviour.Properties.of()
+                    // La boca del eje va hundida: ocluyendo, sus caras y el eje se iluminaban con la luz de dentro (negro).
+                    .noOcclusion()
                     .mapColor(MapColor.METAL)
                     .sound(SoundType.METAL)
                     .strength(3.5f, 6f)));
