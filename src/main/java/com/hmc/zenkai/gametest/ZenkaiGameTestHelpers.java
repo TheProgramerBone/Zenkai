@@ -177,4 +177,17 @@ final class ZenkaiGameTestHelpers {
             }
         };
     }
-}
+
+    /**
+     * Cámara multibloque (ChamberBlock) de 1x1x2 formada al momento: dos piezas de {@code block} apiladas en {@code pos}
+     * y la formación hecha a mano (sin esperar al tick). Devuelve el block entity del guía, la pieza de abajo.
+     */
+    @SuppressWarnings("unchecked")
+    public static <T extends net.minecraft.world.level.block.entity.BlockEntity> T chamber(
+            GameTestHelper helper, net.minecraft.world.level.block.Block block, BlockPos pos) {
+        helper.setBlock(pos, block);
+        helper.setBlock(pos.above(), block);
+        var be = helper.getBlockEntity(pos);
+        com.hmc.zenkai.feature.chamber.ChamberFormation.build((com.hmc.zenkai.feature.chamber.ChamberPiece) be);
+        return (T) be;
+    }}

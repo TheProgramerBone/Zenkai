@@ -1,7 +1,6 @@
 package com.hmc.zenkai.client.render_and_model_entities.blockentity;
 
 import com.hmc.zenkai.client.gui.ZenkaiTechPalette;
-import com.hmc.zenkai.content.block.KiContainmentChamberBlock;
 import com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity;
 import com.hmc.zenkai.feature.kichamber.KiEnergyType;
 import com.hmc.zenkai.feature.telemetry.MonitorLayout;
@@ -45,19 +44,23 @@ public class KiChamberMonitorLayer extends GeoRenderLayer<KiContainmentChamberBl
     public void render(PoseStack poseStack, KiContainmentChamberBlockEntity be, BakedGeoModel bakedModel,
                        RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer,
                        float partialTick, int packedLight, int packedOverlay) {
-        Direction facing = be.getBlockState().hasProperty(KiContainmentChamberBlock.FACING)
-                ? be.getBlockState().getValue(KiContainmentChamberBlock.FACING) : Direction.NORTH;
-        Vec3 base = Vec3.atBottomCenterOf(be.getBlockPos());
+        KiChamberRenderer.Cell cell = KiChamberRenderer.CELL;
+        if (cell.level == KiChamberRenderer.Level.ONE || cell.base == null) return;   // pieza suelta: inerte, sin lectura
+        Direction facing = cell.facing;
+        net.minecraft.core.BlockPos cellPos = net.minecraft.core.BlockPos.containing(cell.base);
         int pct = be.displayPercent();
         KiEnergyType type = be.displayType();
         int[] ramp = ramp(type);
         VertexConsumer vc = null;
 
+        // Espalda: UN monitor por cámara, en la celda de arriba de la columna del fondo con el monitor pintado. La pintura
+        // de esa celda es la mitad de arriba (filas 0..31): la fila r queda en y = 1 - r/32 de la celda.
         Direction back = facing.getOpposite();
-        if (MachineMonitor.allow(MachineMonitor.key(be.getBlockPos(), 0), base.add(back.getStepX() * 0.5, 1.36, back.getStepZ() * 0.5), normal(back))) {
+        if (cell.monitor && cell.level == KiChamberRenderer.Level.TOP
+                && MachineMonitor.allow(MachineMonitor.key(cellPos, 0), cell.base.add(back.getStepX() * 0.5, 0.36, back.getStepZ() * 0.5), normal(back))) {
             vc = bufferSource.getBuffer(MachineMonitor.renderType());
             MachineMonitor.Plane p = new MachineMonitor.Plane(poseStack.last(),
-                    new Vector3f(-0.5f, 2f, 0.5f + MachineMonitor.LIFT),
+                    new Vector3f(-0.5f, 1f, 0.5f + MachineMonitor.LIFT),
                     new Vector3f(1f / 32f, 0f, 0f), new Vector3f(0f, -1f / 32f, 0f), new Vector3f(0f, 0f, 1f));
             MachineMonitor.text(vc, p, MonitorLayout.glyphs(pct + "%"), MonitorLayout.chamberStart(pct), TEXT_Y, MonitorLayout.GAP,
                     type == null || pct == 0 ? ZenkaiTechPalette.DIM_ON_SCREEN : ramp[0]);
@@ -68,8 +71,13 @@ public class KiChamberMonitorLayer extends GeoRenderLayer<KiContainmentChamberBl
             }
         }
 
+        // Frente: el mismo nivel en la ranura de la tira del frente de abajo (la pintura de abajo es la mitad de abajo: la
+        // fila 59 queda en y = 2 - r/32, como siempre). UNA ranura por cámara, en la celda con el lado -x del geo exterior:
+        // solo esa pintura la lleva (tools/gen_ki_chamber_model.py; repetida por celda marcaba cada bloque).
         int slot = MonitorLayout.cells(pct, SLOT_W);
-        if (slot > 0 && MachineMonitor.allow(MachineMonitor.key(be.getBlockPos(), 1), base.add(facing.getStepX() * 0.5, 0.14, facing.getStepZ() * 0.5), normal(facing))) {
+        if (slot > 0 && cell.level == KiChamberRenderer.Level.BOT && (cell.mask & KiChamberRenderer.F) != 0
+                && (cell.mask & KiChamberRenderer.XM) != 0
+                && MachineMonitor.allow(MachineMonitor.key(cellPos, 1), cell.base.add(facing.getStepX() * 0.5, 0.14, facing.getStepZ() * 0.5), normal(facing))) {
             if (vc == null) vc = bufferSource.getBuffer(MachineMonitor.renderType());
             MachineMonitor.Plane p = new MachineMonitor.Plane(poseStack.last(),
                     new Vector3f(0.5f, 2f, -0.5f - MachineMonitor.LIFT),

@@ -155,12 +155,16 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('C', ModItems.ELITE_CIRCUIT)
                 .define('E', ModItems.ENERGY_CRYSTAL)
                 .unlockedBy("has_elite_circuit", has(ModItems.ELITE_CIRCUIT)).save(recipeOutput);
-        // Módulo de torreta y sus mejoras (0.7.2).
+        // Módulo de torreta y sus mejoras (0.7.2). Decisión del usuario 2026-12-09: el Módulo lleva cristal de energía (exige haber
+        // llegado a las menas de cristal, sin pedir katchin) y las mejoras se escalonan POR POTENCIA: alcance, recolección y almacén
+        // baratas (hierro + circuito avanzado + objeto); crítico, saqueo y efecto de lente suman cristal de energía; el disparo
+        // múltiple, lo más fuerte, pide katchin y circuito de élite.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.TURRET_MODULE.get(), 1)
-                .pattern("IRI").pattern("RCR").pattern("IRI")
+                .pattern("IEI").pattern("RCR").pattern("IEI")
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('R', Tags.Items.DUSTS_REDSTONE)
                 .define('C', ModItems.ADVANCED_CIRCUIT)
+                .define('E', ModItems.ENERGY_CRYSTAL)
                 .unlockedBy("has_advanced_circuit", has(ModItems.ADVANCED_CIRCUIT)).save(recipeOutput);
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.TURRET_RANGE_UPGRADE.get(), 1)
                 .pattern(" X ").pattern("ICI").pattern(" R ")
@@ -184,31 +188,34 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('R', Tags.Items.DUSTS_REDSTONE)
                 .unlockedBy("has_turret_module", has(ModItems.TURRET_MODULE)).save(recipeOutput);
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.TURRET_CRIT_UPGRADE.get(), 1)
-                .pattern(" X ").pattern("ICI").pattern(" R ")
+                .pattern(" X ").pattern("ICI").pattern("RER")
                 .define('X', Tags.Items.GEMS_DIAMOND)
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('C', ModItems.ADVANCED_CIRCUIT)
                 .define('R', Tags.Items.DUSTS_REDSTONE)
+                .define('E', ModItems.ENERGY_CRYSTAL)
                 .unlockedBy("has_turret_module", has(ModItems.TURRET_MODULE)).save(recipeOutput);
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.TURRET_LOOTING_UPGRADE.get(), 1)
-                .pattern(" X ").pattern("ICI").pattern(" R ")
+                .pattern(" X ").pattern("ICI").pattern("RER")
                 .define('X', Tags.Items.STORAGE_BLOCKS_LAPIS)
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('C', ModItems.ADVANCED_CIRCUIT)
                 .define('R', Tags.Items.DUSTS_REDSTONE)
+                .define('E', ModItems.ENERGY_CRYSTAL)
                 .unlockedBy("has_turret_module", has(ModItems.TURRET_MODULE)).save(recipeOutput);
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.TURRET_LENS_EFFECT_UPGRADE.get(), 1)
-                .pattern(" X ").pattern("ICI").pattern(" R ")
+                .pattern(" X ").pattern("ICI").pattern("RER")
                 .define('X', ModItems.ENERGY_CRYSTAL)
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('C', ModItems.ADVANCED_CIRCUIT)
                 .define('R', Tags.Items.DUSTS_REDSTONE)
+                .define('E', ModItems.ENERGY_CRYSTAL)
                 .unlockedBy("has_turret_module", has(ModItems.TURRET_MODULE)).save(recipeOutput);
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.TURRET_MULTISHOT_UPGRADE.get(), 1)
-                .pattern(" X ").pattern("ICI").pattern(" R ")
+                .pattern(" X ").pattern("KCK").pattern(" R ")
                 .define('X', net.minecraft.world.item.Items.DISPENSER)
-                .define('I', Tags.Items.INGOTS_IRON)
-                .define('C', ModItems.ADVANCED_CIRCUIT)
+                .define('K', ModItems.KATCHIN_INGOT)
+                .define('C', ModItems.ELITE_CIRCUIT)
                 .define('R', Tags.Items.DUSTS_REDSTONE)
                 .unlockedBy("has_turret_module", has(ModItems.TURRET_MODULE)).save(recipeOutput);
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.MACHINE_SPEED_UPGRADE.get(), 1)
@@ -292,8 +299,9 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('G', Tags.Items.GLASS_BLOCKS)
                 .unlockedBy("has_iron", has(Tags.Items.INGOTS_IRON)).save(recipeOutput);
 
-        // Cámara de contención de ki. Receta PROVISIONAL de la Fase 2a (se revisa con el katchin en la 5a).
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.KI_CONTAINMENT_CHAMBER.get(), 1)
+        // Cámara de contención de ki. Receta PROVISIONAL de la Fase 2a (se revisa con el katchin en la 5a). Da DOS piezas
+        // (multibloque desde la 0.7.2, decisión del usuario 2026-12-09): la cámara básica de 1x1x2 cuesta lo de siempre.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.KI_CONTAINMENT_CHAMBER.get(), 2)
                 .pattern("IGI")
                 .pattern("GEG")
                 .pattern("IRI")
@@ -336,7 +344,8 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .unlockedBy("has_namek_crystal", has(ModItems.NAMEK_CRYSTAL)).save(recipeOutput);
 
         // Tanque de recuperación (0.7.2). Receta PROVISIONAL: cristal en el frente, cristal de Namek (curación) y circuito.
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.RECOVERY_TANK.get(), 1)
+        // Da DOS piezas (multibloque, como la cámara de contención): el tanque básico de 1x1x2 cuesta lo de siempre.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.RECOVERY_TANK.get(), 2)
                 .pattern("IGI")
                 .pattern("GNG")
                 .pattern("ICI")

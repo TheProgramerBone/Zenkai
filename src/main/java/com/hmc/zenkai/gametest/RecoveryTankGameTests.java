@@ -2,7 +2,6 @@ package com.hmc.zenkai.gametest;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.config.ServerConfig;
-import com.hmc.zenkai.content.block.TwoTallMachineBlock;
 import com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.recovery.RecoveryTankSessions;
@@ -35,10 +34,7 @@ public final class RecoveryTankGameTests {
     private static final BlockPos POS = new BlockPos(1, 1, 1);
 
     private static RecoveryTankBlockEntity tank(GameTestHelper helper, Fluid fluid) {
-        BlockState lower = ModBlocks.RECOVERY_TANK.get().defaultBlockState();
-        helper.setBlock(POS, lower);
-        helper.setBlock(POS.above(), lower.setValue(TwoTallMachineBlock.HALF, DoubleBlockHalf.UPPER));
-        RecoveryTankBlockEntity be = helper.getBlockEntity(POS);
+        RecoveryTankBlockEntity be = ZenkaiGameTestHelpers.chamber(helper, ModBlocks.RECOVERY_TANK.get(), POS);
         be.fillEnergyForTests(100_000);
         if (fluid != Fluids.EMPTY) be.tank().fill(new FluidStack(fluid, 1000), IFluidHandler.FluidAction.EXECUTE);
         return be;

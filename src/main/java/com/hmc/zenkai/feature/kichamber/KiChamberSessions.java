@@ -49,7 +49,7 @@ public final class KiChamberSessions {
     public static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {
         KiContainmentChamberBlockEntity chamber = INSIDE.get(e.getEntity().getUUID());
         if (chamber != null) {
-            chamber.endSession();
+            chamber.endSession(e.getEntity().getUUID());
             INSIDE.remove(e.getEntity().getUUID());
             com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(e.getEntity()).setChargingKi(false);
         }

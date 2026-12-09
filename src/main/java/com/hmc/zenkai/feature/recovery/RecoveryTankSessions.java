@@ -40,6 +40,6 @@ public final class RecoveryTankSessions {
     @net.neoforged.bus.api.SubscribeEvent
     public static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {
         RecoveryTankBlockEntity tank = INSIDE.remove(e.getEntity().getUUID());
-        if (tank != null) tank.endSession();
+        if (tank != null) tank.endSession(e.getEntity().getUUID());
     }
 }

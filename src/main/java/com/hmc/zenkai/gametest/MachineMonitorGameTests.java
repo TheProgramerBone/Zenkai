@@ -81,10 +81,7 @@ public final class MachineMonitorGameTests {
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void chamberSendsPercentAndType(GameTestHelper h) {
-        BlockState lower = ModBlocks.KI_CONTAINMENT_CHAMBER.get().defaultBlockState();
-        h.setBlock(POS, lower);
-        h.setBlock(POS.above(), lower.setValue(KiContainmentChamberBlock.HALF, DoubleBlockHalf.UPPER));
-        KiContainmentChamberBlockEntity be = h.getBlockEntity(POS);
+        KiContainmentChamberBlockEntity be = ZenkaiGameTestHelpers.chamber(h, ModBlocks.KI_CONTAINMENT_CHAMBER.get(), POS);
         int cap = be.tank().getCapacity();
         be.tank().fill(new FluidStack(KiEnergyType.SUPER.fluid().source().get(), cap / 4), IFluidHandler.FluidAction.EXECUTE);
         CompoundTag tag = be.getUpdateTag(h.getLevel().registryAccess());

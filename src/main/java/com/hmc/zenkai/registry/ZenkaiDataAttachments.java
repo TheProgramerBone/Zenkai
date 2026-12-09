@@ -146,4 +146,17 @@ public class ZenkaiDataAttachments {
                             .copyOnDeath()
                             .build());
 
+    /**
+     * Cámaras multibloque (0.7.2): ¿ya se convirtieron los ítems de cámara viejos (1 ítem = cámara entera) en 2 piezas?
+     * Uno para el jugador (inventario, cofre de Ender) y otro para el chunk (contenedores colocados). Ver
+     * LegacyChamberItems. Se conserva al morir y al reencarnar: convertir dos veces duplicaría piezas.
+     */
+    public static final Supplier<AttachmentType<Boolean>> CHAMBERS_MIGRATED =
+            REGISTER.register("chambers_migrated", () ->
+                    AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
+
+    public static final Supplier<AttachmentType<Boolean>> CHUNK_CHAMBERS_MIGRATED =
+            REGISTER.register("chunk_chambers_migrated", () ->
+                    AttachmentType.builder(() -> false).serialize(Codec.BOOL).build());
+
 }

@@ -142,12 +142,9 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         add(ModBlocks.ENERGY_TANK.get(), this::transportTankTable);
         add(ModBlocks.FLUID_TANK.get(), this::transportTankTable);
         // Dos mitades, un solo ítem: suelta solo la inferior (como las puertas de vanilla).
-        add(ModBlocks.KI_CONTAINMENT_CHAMBER.get(), b -> createSinglePropConditionTable(b,
-                com.hmc.zenkai.content.block.KiContainmentChamberBlock.HALF,
-                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER));
-        add(ModBlocks.RECOVERY_TANK.get(), b -> createSinglePropConditionTable(b,
-                com.hmc.zenkai.content.block.TwoTallMachineBlock.HALF,
-                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER));
+        // Cámaras multibloque (0.7.2): cada pieza suelta su ítem con SU parte del contenido (MachineState).
+        dropSelf(ModBlocks.KI_CONTAINMENT_CHAMBER.get());
+        dropSelf(ModBlocks.RECOVERY_TANK.get());
 
         for (var fam : ModBlocks.buildingFamilies()) {
             dropSelf(fam.block().get());

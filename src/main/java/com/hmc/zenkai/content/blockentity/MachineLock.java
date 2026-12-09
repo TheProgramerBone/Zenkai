@@ -69,6 +69,18 @@ public final class MachineLock {
     }
 
     /** Solo para gametests y comandos de depuración: dueño concreto sin jugador de verdad. */
+    /**
+     * Una pieza SIN dueño que entra en una cámara multibloque toma el del guía (ChamberFormation). Caso real: la mitad de
+     * arriba de una cámara de antes de la 0.7.2 no tenía block entity ni dueño, y sin esto no se uniría a la de abajo.
+     * No pisa un dueño que ya exista.
+     */
+    public void adoptOwner(MachineLock from) {
+        if (owner != null || from.owner == null) return;
+        owner = from.owner;
+        ownerName = from.ownerName;
+        onChange.run();
+    }
+
     public void setOwnerForTests(@Nullable UUID id, String name) {
         owner = id;
         ownerName = name;

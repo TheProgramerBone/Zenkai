@@ -1,6 +1,5 @@
 package com.hmc.zenkai.feature.machine;
 
-import com.hmc.zenkai.content.block.TwoTallMachineBlock;
 import com.hmc.zenkai.feature.combat.StunState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,8 +9,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Sujeción del ocupante de una máquina de dos alturas ({@link TwoTallMachineBlock}): lo sienta en el centro de la mitad de
- * abajo mirando al frente, lo deja sin andar, saltar ni técnicas, lo devuelve al centro si se mueve y lo suelta. Sacado de
+ * Sujeción del ocupante de una cámara ({@link com.hmc.zenkai.content.block.ChamberBlock}): lo sienta en el asiento que le
+ * da la cámara mirando al frente, lo deja sin andar, saltar ni técnicas, lo devuelve al asiento si se mueve y lo suelta. Sacado de
  * la cámara de contención de ki en la 0.7.2 para compartirlo con el tanque de recuperación; la lógica propia de cada
  * máquina (carga de ki, curación, sesiones) sigue en su block entity.
  *
@@ -30,18 +29,16 @@ public final class MachineOccupant {
     }
 
     /** Lo lleva al asiento mirando a {@code facing} y lo sujeta. */
-    public static void sit(LivingEntity e, ServerLevel level, BlockPos lower, Direction facing) {
+    public static void sit(LivingEntity e, ServerLevel level, Vec3 seat, Direction facing) {
         e.stopRiding();
-        Vec3 seat = seat(lower);
         if (e instanceof ServerPlayer sp) sp.teleportTo(level, seat.x, seat.y, seat.z, facing.toYRot(), 0f);
         else e.moveTo(seat.x, seat.y, seat.z, facing.toYRot(), 0f);
         e.setDeltaMovement(Vec3.ZERO);
         StunState.hold(e, HOLD_TICKS, false);
     }
 
-    /** Cada tick: si se movió, de vuelta al centro (solo entonces: teletransportar siempre haría temblar la cámara). */
-    public static void keepSeated(LivingEntity e, BlockPos lower) {
-        Vec3 seat = seat(lower);
+    /** Cada tick: si se movió, de vuelta al asiento (solo entonces: teletransportar siempre haría temblar la cámara). */
+    public static void keepSeated(LivingEntity e, Vec3 seat) {
         if (e instanceof ServerPlayer sp) {
             if (sp.distanceToSqr(seat) > 0.01) sp.teleportTo(seat.x, seat.y, seat.z);
         } else {

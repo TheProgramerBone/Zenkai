@@ -193,8 +193,8 @@ public final class ScreenShots {
             var lower = com.hmc.zenkai.registry.ModBlocks.KI_CONTAINMENT_CHAMBER.get().defaultBlockState()
                     .setValue(com.hmc.zenkai.content.block.KiContainmentChamberBlock.FACING, net.minecraft.core.Direction.WEST);
             level.setBlock(pos, lower, 3);
-            level.setBlock(pos.above(), lower.setValue(com.hmc.zenkai.content.block.KiContainmentChamberBlock.HALF,
-                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+            level.setBlock(pos.above(), lower, 3);   // segunda pieza: cámara multibloque de 1x1x2
+            if (level.getBlockEntity(pos) instanceof com.hmc.zenkai.feature.chamber.ChamberPiece cp) com.hmc.zenkai.feature.chamber.ChamberFormation.build(cp);
             sp.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(
                     com.hmc.zenkai.registry.ModBlocks.KI_CONTAINMENT_CHAMBER.get()));
             sp.teleportTo(level, sp.getX(), sp.getY(), sp.getZ(), -90f, 0f);
@@ -380,8 +380,8 @@ public final class ScreenShots {
             var lower = com.hmc.zenkai.registry.ModBlocks.KI_CONTAINMENT_CHAMBER.get().defaultBlockState()
                     .setValue(com.hmc.zenkai.content.block.KiContainmentChamberBlock.FACING, net.minecraft.core.Direction.WEST);
             level.setBlock(pos, lower, 3);
-            level.setBlock(pos.above(), lower.setValue(com.hmc.zenkai.content.block.KiContainmentChamberBlock.HALF,
-                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+            level.setBlock(pos.above(), lower, 3);   // segunda pieza: cámara multibloque de 1x1x2
+            if (level.getBlockEntity(pos) instanceof com.hmc.zenkai.feature.chamber.ChamberPiece cp) com.hmc.zenkai.feature.chamber.ChamberFormation.build(cp);
             level.setDayTime(6000);
             sp.teleportTo(level, pos.getX() - 1.5, pos.getY(), pos.getZ() + 0.5, -90f, 20f);
             if (level.getBlockEntity(pos) instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity be) be.openMenuFor(sp);
@@ -1733,7 +1733,9 @@ public final class ScreenShots {
                         level.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                         level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                         level.setBlock(pos, state, 3);
-                        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+                        if (state.getBlock() instanceof com.hmc.zenkai.content.block.ChamberBlock) {
+                            level.setBlock(pos.above(), state, 3);   // cámara multibloque: segunda pieza
+                        } else if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)) {
                             level.setBlock(pos.above(), state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
                                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
                         }
@@ -2120,9 +2122,77 @@ public final class ScreenShots {
         PLAN.add(() -> { capture(mc, name); wait = 3; });
     }
 
+    /**
+     * Cámaras multibloque por celdas (modo «chambersizes», mundo «new:»): contención 1x1x2, 2x2x2 y 3x3x4 y tanque de
+     * recuperación 1x1x2 y 2x2x3, cada una armada con ChamberFormation.build y fotografiada de frente, de espalda, en
+     * diagonal desde arriba y con la puerta abierta (E1_chsize_*). Sirve para ver que no hay estirado ni líneas.
+     */
+    private static void chamberSizesPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        // {bloque (0 contención, 1 tanque), ancho, alto}
+        final int[][] specs = { {0, 1, 2}, {0, 2, 2}, {0, 3, 4}, {1, 1, 2}, {1, 2, 3} };
+        final BlockPos[] at = new BlockPos[specs.length];
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            for (int i = 0; i < specs.length; i++) {
+                BlockPos origin = sp.blockPosition().offset(8, 0, i * 8);
+                at[i] = origin;
+                net.minecraft.world.level.block.Block blk = specs[i][0] == 0
+                        ? com.hmc.zenkai.registry.ModBlocks.KI_CONTAINMENT_CHAMBER.get()
+                        : com.hmc.zenkai.registry.ModBlocks.RECOVERY_TANK.get();
+                var st = blk.defaultBlockState().setValue(com.hmc.zenkai.content.block.ChamberBlock.FACING, net.minecraft.core.Direction.WEST);
+                for (int y = 0; y < specs[i][2]; y++) for (int x = 0; x < specs[i][1]; x++) for (int z = 0; z < specs[i][1]; z++) {
+                    level.setBlock(origin.offset(x, y, z), st, 3);
+                }
+                if (level.getBlockEntity(origin) instanceof com.hmc.zenkai.feature.chamber.ChamberPiece cp) com.hmc.zenkai.feature.chamber.ChamberFormation.build(cp);
+            }
+        }));
+        PLAN.add(() -> wait = 40);
+        for (int i = 0; i < specs.length; i++) {
+            final int k = i;
+            final int w = specs[i][1], h = specs[i][2];
+            final String tag = (specs[i][0] == 0 ? "cont" : "tank") + w + "x" + w + "x" + h;
+            // dx, dy, dz, yaw, pitch (desde el origen de la cámara; el frente mira a -x)
+            float[][] views = { {-4.5f - h * 0.3f, 0.2f, w / 2f, -90f, 0f}, {w + 4.5f + h * 0.3f, 0.2f, w / 2f, 90f, 0f},
+                    {-2.5f - w, h + 1.5f, -2.5f, -45f, 35f}, {w + 2.5f + w, h + 1.5f, w + 2.5f, 135f, 35f} };
+            String[] names = { "front", "back", "top_front", "top_back" };
+            for (int v = 0; v < views.length; v++) {
+                final float[] view = views[v];
+                final String name = names[v];
+                PLAN.add(() -> {
+                    onServer(mc, sp -> {
+                        boolean fly = view[1] > 1f;
+                        sp.getAbilities().mayfly = true;
+                        sp.getAbilities().flying = fly;
+                        sp.onUpdateAbilities();
+                        sp.teleportTo(sp.serverLevel(), at[k].getX() + view[0], at[k].getY() + view[1],
+                                at[k].getZ() + view[2], view[3], view[4]);
+                    });
+                    wait = 15;
+                });
+                PLAN.add(() -> { capture(mc, "E1_chsize_" + tag + "_" + name); wait = 3; });
+            }
+            // Puerta abierta (solo la contención: el tanque la abre igual desde su block entity)
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    var be = sp.serverLevel().getBlockEntity(at[k]);
+                    if (be instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity c && c.chamberLeader() != null) ((com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity) c.chamberLeader()).toggleDoor();
+                    else if (be instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity t && t.chamberLeader() != null) ((com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity) t.chamberLeader()).toggleDoor();
+                    sp.getAbilities().flying = false;
+                    sp.onUpdateAbilities();
+                    sp.teleportTo(sp.serverLevel(), at[k].getX() - 3.5 - h * 0.3, at[k].getY() + 0.5, at[k].getZ() + w / 2f, -90f, 5f);
+                });
+                wait = 30;
+            });
+            PLAN.add(() -> { capture(mc, "E1_chsize_" + tag + "_door_open"); wait = 3; });
+        }
+    }
+
     private static void buildPlan(Minecraft mc) {
         if (world.startsWith("new:")) {
             if ("chamber".equals(mode)) chamberPlan(mc);
+            else if ("chambersizes".equals(mode)) chamberSizesPlan(mc);
             else if ("genes".equals(mode)) genesPlan(mc);
             else if ("tanks".equals(mode)) tanksPlan(mc);
             else if ("ctm".equals(mode)) ctmPlan(mc);

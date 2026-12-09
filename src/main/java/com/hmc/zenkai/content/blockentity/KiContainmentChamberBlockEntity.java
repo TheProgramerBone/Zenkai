@@ -56,8 +56,9 @@ import java.util.UUID;
 
 /**
  * Cámara de contención de ki (0.7.0, Fase 2a): el jugador entra, su ki se drena y sale convertido
- * en un FLUIDO de Ki del tipo de su forma (ver KiEnergyType). Vive solo en la mitad INFERIOR del
- * bloque de dos alturas; la superior delega aquí sus capabilities (ver Zenkai.registerCapabilities).
+ * en un FLUIDO de Ki del tipo de su forma (ver KiEnergyType). Desde la 0.7.2 es MULTIBLOQUE (ChamberBlock): cada pieza
+ * tiene este block entity, pero con la cámara formada solo trabaja el del bloque guía (esquina de abajo, oeste y norte) y
+ * las demás piezas le delegan capabilities, pantalla y telemetría (ver Zenkai.registerCapabilities y ChamberPiece).
  *
  * UNA SESIÓN = alguien SUJETO dentro con la puerta cerrada (rediseñado el 2026-11-16 a petición
  * del usuario). Clic derecho abre la puerta; con la puerta abierta, el primer ser vivo que entra
@@ -68,6 +69,12 @@ import java.util.UUID;
  * abre sola. El liberado no vuelve a ser atrapado hasta que salga de la columna. La pantalla se
  * abre agachado + clic derecho y ya no hace falta estar dentro: Forzar y Convertir son ajustes
  * de la MÁQUINA. No se guarda en disco: tras un reinicio no hay nadie sujeto.
+ *
+ * VARIOS OCUPANTES (0.7.2, cámara multibloque): uno por columna de la base, cada uno con su sesión (Session); uno grande
+ * ocupa el cuadrado de columnas que pisa (ChamberGroup.footprint/freeSquare) si cabe en la cámara y queda un hueco así. El que entra
+ * se sienta en la columna libre más al fondo; la puerta solo se cierra sola cuando no queda columna libre (en la 1x1x2,
+ * con el primero: lo de arriba). El clic derecho los libera a todos; el que termina por su cuenta sale solo y la puerta se
+ * abre para él (los demás siguen sujetos). Tanque, búfer, calor y conversor son de la máquina: uno.
  *
  * MIENTRAS ESTÁ DENTRO el jugador no hace nada: ni técnicas (KiChamberSessions → ActionContext),
  * ni cargar ki con la tecla, ni regenerar ki pasivo (KiChargeSystem y RegenSystem lo saltan; con
@@ -112,7 +119,89 @@ import java.util.UUID;
  * syncToClient() cuando cambia lo que ve el renderer sin la GUI (si carga y de qué tipo). Las
  * cifras van por ContainerData, solo a quien tiene la pantalla abierta.
  */
-public class KiContainmentChamberBlockEntity extends BlockEntity implements MenuProvider, GeoBlockEntity, LockableMachine {
+public class KiContainmentChamberBlockEntity extends BlockEntity implements MenuProvider, GeoBlockEntity, LockableMachine,
+        com.hmc.zenkai.feature.chamber.ChamberPiece {
+
+    // ── Multibloque (0.7.2, ChamberBlock / ChamberFormation) ─────────────────
+    // Cada pieza tiene este block entity; con la cámara formada SOLO el guía trabaja (el ticker sale en los demás) y
+    // guarda el contenido entero. Las demás no tocan sus campos de máquina: el bloque, las capabilities, la pantalla y
+    // la telemetría van al guía. Ver la regla de las partes en ChamberPiece.
+    @Nullable private com.hmc.zenkai.feature.chamber.ChamberGroup chamberGroup;
+    /** Lo que tenía el guía al empezar a deshacerse la cámara: base del reparto (ChamberPiece#chamberDissolving). */
+    private FluidStack releaseFluid = FluidStack.EMPTY;
+    private int releaseFe;
+
+    /** Colocada con la regla de armado por clic (ver ChamberPiece#chamberManual). Se guarda. */
+    private boolean chamberManual;
+    @Override public boolean chamberManual() { return chamberManual; }
+    @Override public void setChamberManual(boolean m) { chamberManual = m; setChanged(); }
+
+    @Override public @Nullable com.hmc.zenkai.feature.chamber.ChamberGroup chamberGroup() { return chamberGroup; }
+    @Override public void setChamberGroup(@Nullable com.hmc.zenkai.feature.chamber.ChamberGroup g) { chamberGroup = g; }
+    @Override public @Nullable UUID chamberOwner() { return machineLock.owner(); }
+    @Override public FluidStack chamberFluid() { return tank.getFluid(); }
+
+    /** La cámara formada de esta pieza (solo servidor). Los usos de la máquina corren en el guía, que siempre la tiene. */
+    private com.hmc.zenkai.feature.chamber.ChamberGroup group() { return chamberGroup; }
+
+    @Override
+    public void chamberAbsorb(com.hmc.zenkai.feature.chamber.ChamberPiece member) {
+        if (!(member instanceof KiContainmentChamberBlockEntity m) || level == null) return;
+        if (!m.tank.isEmpty()) {
+            // Sin pasar por fill: la capacidad de la cámara entera aún no está fijada (chamberFormed) y fill recortaría.
+            int sum = tank.getFluidAmount() + m.tank.getFluidAmount();
+            tank.setFluid(new FluidStack(m.tank.getFluid().getFluid(), sum));
+            m.tank.setFluid(FluidStack.EMPTY);
+        }
+        energy.setStored(energy.get() + m.energy.get());
+        m.energy.setStored(0);
+        feCarry += m.feCarry;
+        m.feCarry = 0;
+        heat = Math.max(heat, m.heat);
+        m.heat = 0.0;
+        TransportBlockEntity.moveSlots(m.upgrades, upgrades, level, m.worldPosition);
+        m.markDirty();
+        markDirty();
+    }
+
+    @Override
+    public void chamberDissolving() {
+        endAllSessions();
+        releaseFluid = tank.getFluid().copy();
+        releaseFe = energy.get();
+    }
+
+    @Override
+    public void chamberRelease(com.hmc.zenkai.feature.chamber.ChamberPiece member, int index, int count, boolean successor) {
+        if (!(member instanceof KiContainmentChamberBlockEntity m) || level == null) return;
+        int mb = com.hmc.zenkai.feature.chamber.ChamberGroup.share(releaseFluid.getAmount(), count, index);
+        m.tank.setFluid(mb > 0 ? releaseFluid.copyWithAmount(mb) : FluidStack.EMPTY);
+        m.energy.setStored(com.hmc.zenkai.feature.chamber.ChamberGroup.share(releaseFe, count, index));
+        if (successor && m != this) {
+            // El guía se va (lo rompen): mejoras, cebo y ajustes siguen en la cámara que quede.
+            TransportBlockEntity.moveSlots(upgrades, m.upgrades, level, m.worldPosition);
+            m.convert = convert;
+            m.forceSetting = forceSetting;
+            m.graphView = graphView;
+            m.heat = heat;
+            m.machineLock.setMode(machineLock.mode());
+        }
+        m.markDirty();
+    }
+
+    @Override
+    public void chamberFormed() {
+        applyUpgradeLimits();
+        markDirty();
+    }
+
+    @Override
+    public void chamberDropContents() { dropContents(); }
+
+    /** Piezas de la cámara (1 si está suelta): capacidad = la de la config × piezas / 2 (la 1x1x2 queda igual que antes). */
+    private int pieces() {
+        return chamberGroup != null && chamberGroup.valid() ? chamberGroup.size() : 1;
+    }
 
     /** Dueño y candado (P6.2): ver MachineLock. */
     protected final MachineLock machineLock = new MachineLock(this::setChanged);
@@ -129,19 +218,27 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     /** Cargando a alguien o convirtiendo fluido en FE = trabajando. No avisa: no tiene estados de «parada». */
     @Override
     public MachineStatus telemetryStatus() {
-        return charging || lastFePerTick > 0 ? MachineStatus.WORKING : MachineStatus.IDLE;
+        return anyCharging() || lastFePerTick > 0 ? MachineStatus.WORKING : MachineStatus.IDLE;
     }
 
     @Override
     public void telemetryExtras(java.util.List<net.minecraft.network.chat.Component> out) {
+        // Pieza suelta o sobrante (la telemetría solo llega a una pieza inerte: la de una formada va al guía).
+        if (!com.hmc.zenkai.content.block.ChamberBlock.isFormed(getBlockState())) {
+            out.add(net.minecraft.network.chat.Component.translatable("telemetry.zenkai.extra.chamber_incomplete"));
+            return;
+        }
         if (lastFePerTick > 0) out.add(net.minecraft.network.chat.Component.translatable("telemetry.zenkai.extra.output",
                 com.hmc.zenkai.util.ZenkaiNumbers.screen((long) lastFePerTick)));
     }
 
 
-    private static final RawAnimation CHARGING = RawAnimation.begin().thenLoop("charging");
-    private static final RawAnimation DOOR_OPEN = RawAnimation.begin().thenLoop("door_open");
-    private static final RawAnimation DOOR_CLOSED = RawAnimation.begin().thenLoop("door_closed");
+    // Animaciones del bloque por celdas (tools/gen_ki_chamber_model.py): el aro sube hasta cerca del techo, así que su
+    // recorrido depende del alto de la cámara (charging por alto); la puerta mueve las hojas de cualquier alto.
+    private static final RawAnimation[] CHARGING = new RawAnimation[5];
+    static { for (int h = 1; h <= 4; h++) CHARGING[h] = RawAnimation.begin().thenLoop("cells_charging_h" + h); }
+    private static final RawAnimation DOOR_OPEN = RawAnimation.begin().thenLoop("cells_door_open");
+    private static final RawAnimation DOOR_CLOSED = RawAnimation.begin().thenLoop("cells_door_closed");
 
     // ── Ranuras de mejora (un solo sitio para block entity, menú y pantalla) ──
     // UNA sola ranura de tolerancia (idea del usuario, 2026-11-23; antes una por tipo): cada nivel absorbe a los de
@@ -214,31 +311,69 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             KiContainmentChamberBlockEntity::validFor, KiContainmentChamberBlockEntity::validFor,
             KiContainmentChamberBlockEntity::slotLimit, this::markDirty);
 
-    // ── Sesión (no se guarda) ────────────────────────────────────────────────
-    /** Quién está sujeto dentro (jugador o mob); null = vacía. */
-    @Nullable private UUID occupant;
-    /** A quién NO volver a atrapar mientras siga dentro: el recién liberado o el rechazado. */
-    @Nullable private UUID ignored;
-    private boolean charging;
-    private boolean forcing;
-    /** ¿La carga en curso llegó a drenar algo? Decide si al cortarse deja rebote. */
-    private boolean drainedSomething;
+    // ── Sesiones (no se guardan) ─────────────────────────────────────────────
+    /**
+     * UN OCUPANTE POR COLUMNA de la base (0.7.2, pieza 3 del plan de cámaras multibloque): cada uno con su carga, sus
+     * restos y su rebote, como si estuviera solo en una cámara de 1x1x2 (el ritmo por ocupante no cambia). Lo que es de
+     * la MÁQUINA (tanque, búfer, calor, conversor) sigue siendo uno.
+     */
+    private final class Session {
+        final UUID id;
+        /** Columnas (posiciones del suelo) que ocupa: una, o el cuadrado que pisa un ocupante grande (pieza 4). */
+        final java.util.List<BlockPos> columns;
+        /** Entró con correa («aunque no quepa»): no se le saca por tamaño. */
+        boolean leashed;
+        boolean charging, forcing;
+        /** ¿La carga en curso llegó a drenar algo? Decide si al cortarse deja rebote. */
+        boolean drainedSomething;
+        /** Ki entregado en esta sesión y lo que vale una carga entera (fijado al empezar): escalan el rebote. */
+        double kiDelivered, fullDraw = 1.0;
+        /** ¿Ya se avisó en esta sesión de que ahora se paga con la vida? */
+        boolean lifeWarned;
+        @Nullable KiEnergyType type;
+        @Nullable ResourceLocation form;
+        /** Restos fraccionales: el ki y el body son enteros y un 5 %/s repartido en 20 ticks casi
+         *  nunca da un entero. Sin acumulador, una reserva pequeña no drenaría nada. */
+        double kiCarry, mbCarry, bodyCarry;
+        /** Puntos de body entregados en esta sesión (fase de vida del forzado): alargan el rebote. */
+        int bodySpent;
+        /** Lectura del último tick para la pantalla (la pantalla enseña la suma). */
+        int lastMbPerSecond;
 
-    /** Ki entregado en esta sesión y lo que vale una carga entera (fijado al empezar): escalan el rebote. */
-    private double kiDelivered, fullDraw = 1.0;
-    /** ¿Ya se avisó en esta sesión de que ahora se paga con la vida? */
-    private boolean lifeWarned;
-    @Nullable private KiEnergyType sessionType;
-    @Nullable private ResourceLocation sessionForm;
-    /** Restos fraccionales: el ki y el body son enteros y un 5 %/s repartido en 20 ticks casi
-     *  nunca da un entero. Sin acumulador, una reserva pequeña no drenaría nada. */
-    private double kiCarry, mbCarry, bodyCarry;
+        Session(UUID id, java.util.List<BlockPos> columns) { this.id = id; this.columns = java.util.List.copyOf(columns); }
+
+        Vec3 seat() { return com.hmc.zenkai.feature.chamber.ChamberGroup.seatOf(columns); }
+    }
+
+    private final java.util.List<Session> sessions = new java.util.ArrayList<>();
+    /** A quién NO volver a atrapar mientras siga dentro: los recién liberados y los rechazados. */
+    private final java.util.Set<UUID> ignored = new java.util.HashSet<>();
     /** FE que sobró del último mB convertido (KiConversion): menos de un mB, se guarda en el NBT. */
     private int feCarry;
-    /** Puntos de body entregados en esta sesión (fase de vida del forzado): alargan el rebote. */
-    private int bodySpent;
-    /** Lecturas del último tick para la pantalla. */
-    private int lastMbPerSecond, lastFePerTick;
+    /** Lectura del último tick del conversor para la pantalla. */
+    private int lastFePerTick;
+
+    private boolean anyCharging() {
+        for (Session s : sessions) if (s.charging) return true;
+        return false;
+    }
+
+    private boolean anyForcing() {
+        for (Session s : sessions) if (s.forcing) return true;
+        return false;
+    }
+
+    private int totalMbPerSecond() {
+        int sum = 0;
+        for (Session s : sessions) sum += s.lastMbPerSecond;
+        return sum;
+    }
+
+    @Nullable
+    private Session sessionOf(UUID id) {
+        for (Session s : sessions) if (s.id.equals(id)) return s;
+        return null;
+    }
 
     /** Canales de la gráfica de la pantalla (P6.4). */
     public static final int HISTORY_KI = 0, HISTORY_FE = 1;
@@ -342,14 +477,14 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
                 case KiChamberMenu.D_FE_HI -> energy.get() >>> 16;
                 case KiChamberMenu.D_FE_CAP_LO -> energy.capacity() & 0xFFFF;
                 case KiChamberMenu.D_FE_CAP_HI -> energy.capacity() >>> 16;
-                case KiChamberMenu.D_FLAGS -> (charging ? KiChamberMenu.F_CHARGING : 0)
-                        | (forcing ? KiChamberMenu.F_FORCING : 0)
+                case KiChamberMenu.D_FLAGS -> (anyCharging() ? KiChamberMenu.F_CHARGING : 0)
+                        | (anyForcing() ? KiChamberMenu.F_FORCING : 0)
                         | (convert ? KiChamberMenu.F_CONVERT : 0)
                         | (isOpen() ? KiChamberMenu.F_OPEN : 0)
                         | (forceSetting ? KiChamberMenu.F_FORCE_SET : 0)
-                        | (occupant != null ? KiChamberMenu.F_OCCUPIED : 0);
-                case KiChamberMenu.D_RATE_LO -> lastMbPerSecond & 0xFFFF;
-                case KiChamberMenu.D_RATE_HI -> lastMbPerSecond >>> 16;
+                        | (!sessions.isEmpty() ? KiChamberMenu.F_OCCUPIED : 0);
+                case KiChamberMenu.D_RATE_LO -> totalMbPerSecond() & 0xFFFF;
+                case KiChamberMenu.D_RATE_HI -> totalMbPerSecond() >>> 16;
                 case KiChamberMenu.D_FE_RATE -> Math.min(lastFePerTick, Short.MAX_VALUE);
                 case KiChamberMenu.D_HEAT -> (int) Math.round(heat);
                 default -> 0;
@@ -373,8 +508,11 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     public FluidTank tank() { return tank; }
     public ChamberEnergy energyBuffer() { return energy; }
     public ContainerData containerData() { return data; }
-    public boolean isCharging() { return charging; }
-    public boolean isForcing() { return forcing; }
+    /** ¿Alguien está cargando? (cualquiera de los ocupantes) */
+    public boolean isCharging() { return anyCharging(); }
+    public boolean isForcing() { return anyForcing(); }
+    /** Ocupantes sujetos ahora mismo. */
+    public int occupantCount() { return sessions.size(); }
     public boolean isConverting() { return convert; }
     public ItemStackHandler upgradeHandler() { return upgrades; }
     public double heat() { return heat; }
@@ -399,7 +537,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     /** Aplica al tanque y al búfer los límites que dan las mejoras. Barato: se llama cada tick. */
     private void applyUpgradeLimits() {
-        double f = storageFactor();
+        double f = storageFactor() * pieces() / 2.0;
         int tankCap = (int) Math.min(Integer.MAX_VALUE / 2, ServerConfig.kiChamberTankCapacity() * f);
         if (tank.getCapacity() != tankCap) {
             tank.setCapacity(tankCap);
@@ -423,9 +561,48 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     // ── Sesión ───────────────────────────────────────────────────────────────
 
-    public boolean isFree() { return occupant == null; }
+    /** ¿Vacía? (nadie sujeto dentro) */
+    public boolean isFree() { return sessions.isEmpty(); }
 
-    public boolean isOccupant(Entity e) { return e.getUUID().equals(occupant); }
+    public boolean isOccupant(Entity e) { return sessionOf(e.getUUID()) != null; }
+
+    /**
+     * La columna libre más al FONDO (los ocupantes avanzan hasta ella, decisión del usuario 2026-12-09), o null si no
+     * queda ninguna. Suelta (gametests sin formar), la propia pieza.
+     */
+    @Nullable
+    private BlockPos freeColumn() {
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
+        java.util.List<BlockPos> cols = g != null ? g.columnsRearFirst() : java.util.List.of(worldPosition);
+        for (BlockPos c : cols) if (!taken(c)) return c;
+        return null;
+    }
+
+    private boolean taken(BlockPos c) {
+        for (Session s : sessions) if (s.columns.contains(c)) return true;
+        return false;
+    }
+
+    /**
+     * Columnas para este ocupante (pieza 4): el cuadrado libre más al fondo de su tamaño, o null si no hay. Con correa
+     * («aunque no quepa», 0.7.2) su huella se recorta al ancho de la cámara. Suelta (gametests sin formar), la propia pieza.
+     */
+    @Nullable
+    private java.util.List<BlockPos> squareFor(LivingEntity e, boolean leashed) {
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
+        if (g == null) return taken(worldPosition) ? null : java.util.List.of(worldPosition);
+        int n = com.hmc.zenkai.feature.chamber.ChamberGroup.footprint(e);
+        if (leashed) n = Math.min(n, g.width());
+        return g.freeSquare(n, this::taken);
+    }
+
+    /** null = hay sitio para él; si no, la clave del aviso: no cabe en esta cámara (aunque esté vacía) o no queda hueco. */
+    @Nullable
+    private String sizeReason(LivingEntity e, boolean leashed) {
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
+        if (g != null && !leashed && !g.fits(e)) return "messages.zenkai.ki_chamber.too_big";
+        return squareFor(e, leashed) == null ? "messages.zenkai.ki_chamber.no_room" : null;
+    }
 
     public boolean isOpen() {
         BlockState st = getBlockState();
@@ -433,11 +610,25 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     }
 
     /**
-     * Centro del hueco, A RAS DEL BLOQUE: el suelo del modelo es una placa de 1 px y no hay colisión
-     * de suelo, así que el ocupante pisa el bloque de debajo y un jugador de 1,8 cabe bajo la tapa.
+     * Centro de la columna delantera más centrada, A RAS DEL BLOQUE: adonde el cebo llama a los animales (la puerta).
+     * Cada ocupante se sienta en SU columna (Session#seat), igual de a ras: el suelo del modelo es una placa de 1 px y
+     * no hay colisión de suelo, así que pisa el bloque de debajo y un jugador de 1,8 cabe bajo la tapa.
      */
-    private Vec3 seat() {
-        return new Vec3(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5);
+    private Vec3 doorSeat() {
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
+        return com.hmc.zenkai.feature.chamber.ChamberGroup.seatOf(g != null ? g.frontColumn() : worldPosition);
+    }
+
+    /** Frente de la cámara (el de su guía). */
+    private Direction facing() {
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
+        return g != null ? g.facing() : getBlockState().getValue(KiContainmentChamberBlock.FACING);
+    }
+
+    /** Volumen de la cámara (la pieza sola si no está formada). */
+    private AABB chamberBox() {
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
+        return g != null ? g.box() : new AABB(worldPosition);
     }
 
     /**
@@ -452,12 +643,12 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         });
     }
 
-    /** Clic derecho, o el botón de la pantalla: con alguien dentro lo libera; si no, abre o cierra. */
+    /** Clic derecho, o el botón de la pantalla: con alguien dentro los libera a todos; si no, abre o cierra. */
     public void toggleDoor() {
-        if (occupant != null) { release(); return; }
+        if (!sessions.isEmpty()) { release(); return; }
         boolean open = !isOpen();
-        // Cerrar a mano «olvida» al rechazado: al volver a abrir se le intenta atrapar otra vez.
-        if (!open) ignored = null;
+        // Cerrar a mano «olvida» a los rechazados: al volver a abrir se les intenta atrapar otra vez.
+        if (!open) ignored.clear();
         setOpen(open);
     }
 
@@ -465,33 +656,41 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (level == null) return;
         BlockState st = getBlockState();
         if (!st.hasProperty(KiContainmentChamberBlock.OPEN) || st.getValue(KiContainmentChamberBlock.OPEN) == open) return;
-        level.setBlock(worldPosition, st.setValue(KiContainmentChamberBlock.OPEN, open), 3);
-        BlockPos up = worldPosition.above();
-        BlockState top = level.getBlockState(up);
-        if (top.is(st.getBlock())) level.setBlock(up, top.setValue(KiContainmentChamberBlock.OPEN, open), 3);
+        // El frente entero es la puerta: OPEN en cada pieza de la cámara (lo lee la colisión de cada una).
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
+        if (g == null) level.setBlock(worldPosition, st.setValue(KiContainmentChamberBlock.OPEN, open), 3);
+        else for (com.hmc.zenkai.feature.chamber.ChamberPiece m : g.members()) {
+            BlockPos q = m.self().getBlockPos();
+            BlockState ms = level.getBlockState(q);
+            if (ms.is(st.getBlock())) level.setBlock(q, ms.setValue(KiContainmentChamberBlock.OPEN, open), 3);
+        }
         level.playSound(null, worldPosition,
                 open ? net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN : net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE,
                 net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1.3f);
     }
 
-    /** ¿El centro de la entidad está dentro de la columna de dos bloques de la cámara? */
+    /** ¿El centro de los pies de la entidad está dentro del volumen de la cámara? */
     private boolean insideColumn(Entity e) {
-        double dx = e.getX() - worldPosition.getX(), dz = e.getZ() - worldPosition.getZ();
-        double dy = e.getY() - worldPosition.getY();
-        return dx >= 0.0 && dx <= 1.0 && dz >= 0.0 && dz <= 1.0 && dy >= -0.1 && dy < 2.0;
+        AABB b = chamberBox();
+        return e.getX() >= b.minX && e.getX() <= b.maxX && e.getZ() >= b.minZ && e.getZ() <= b.maxZ
+                && e.getY() >= b.minY - 0.1 && e.getY() < b.maxY;
     }
 
     /** Jugadores y mobs vivos. Ni soportes de armadura ni espectadores. */
     private boolean extractable(LivingEntity e) {
         return e.isAlive() && !e.isSpectator() && (e instanceof ServerPlayer || e instanceof Mob)
-                && !e.getUUID().equals(ignored);
+                && !ignored.contains(e.getUUID()) && sessionOf(e.getUUID()) == null;
     }
 
-    /** Con la puerta abierta: ¿ha entrado alguien? El centro tiene que estar bien dentro, no en el umbral. */
+    /**
+     * Con la puerta abierta: ¿ha entrado alguien? El centro tiene que estar bien dentro, no en el umbral. Uno por tick y
+     * solo si queda una columna libre.
+     */
     private void detect() {
-        if (level == null) return;
-        double x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
-        AABB inner = new AABB(x + 0.25, y - 0.1, z + 0.25, x + 0.75, y + 1.0, z + 0.75);
+        if (level == null || freeColumn() == null) return;
+        // Cualquier sitio de la planta, 0,25 hacia dentro de las paredes (no el umbral de la puerta).
+        AABB b = chamberBox();
+        AABB inner = new AABB(b.minX + 0.25, b.minY - 0.1, b.minZ + 0.25, b.maxX - 0.25, b.minY + 1.0, b.maxZ - 0.25);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, inner, this::extractable)) {
             if (!inner.contains(e.getX(), e.getY(), e.getZ())) continue;
             capture(e, true);
@@ -548,8 +747,8 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     /** Hacia la puerta: a cada animal cercano que come el cebo se le manda al centro del hueco. */
     private void lureAnimals() {
-        if (level == null || !canTakeMob()) return;
-        Vec3 seat = seat();
+        if (level == null || !canTakeMob() || freeColumn() == null) return;
+        Vec3 seat = doorSeat();
         AABB box = new AABB(seat, seat).inflate(LURE_RADIUS, 2.0, LURE_RADIUS);
         for (Animal a : level.getEntitiesOfClass(Animal.class, box, this::lurable)) {
             a.getNavigation().moveTo(seat.x, seat.y, seat.z, 1.0);
@@ -572,11 +771,11 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
      * los grandes. @return true si metió alguno (el bloque entonces no abre ni cierra la puerta).
      */
     public boolean captureLeashed(ServerPlayer sp) {
-        if (level == null || occupant != null) return false;
+        if (level == null || freeColumn() == null) return false;
         Mob best = null;
         double bestD = Double.MAX_VALUE;
         for (Mob m : leashedBy(sp)) {
-            double d = m.distanceToSqr(seat());
+            double d = m.distanceToSqr(doorSeat());
             if (d < bestD) { bestD = d; best = m; }
         }
         if (best == null) return false;
@@ -584,8 +783,12 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             deny(sp, "messages.zenkai.ki_chamber.mob_unfit");
             return true;
         }
+        if (sizeReason(best, true) != null) {          // grande y sin un hueco libre de su tamaño (pieza 4)
+            deny(sp, "messages.zenkai.ki_chamber.no_room");
+            return true;
+        }
         best.dropLeash(true, !sp.getAbilities().instabuild);
-        ignored = null;
+        ignored.remove(best.getUUID());
         capture(best, false);
         return true;
     }
@@ -595,29 +798,41 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         return p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(12.0), m -> m.getLeashHolder() == p);
     }
 
-    /** Atrapa a quien entró: cierra, lo sujeta en el centro y arranca. Si no puede cargar, lo deja estar. */
+    /**
+     * Atrapa a quien entró: lo sienta en la columna libre más al fondo y arranca. La puerta se cierra sola cuando ya no
+     * queda columna libre (en la 1x1x2, con el primero: lo de siempre). Si no puede cargar, lo deja estar.
+     */
     private void capture(LivingEntity e, boolean walkedIn) {
         if (level == null) return;
+        if (freeColumn() == null) return;
         String reason = denyReason(e);
+        // Tamaño (pieza 4): el aviso solo a jugadores; un mob que no cabe se rechaza en silencio, como el de poca vida.
+        if (reason == null) {
+            String size = sizeReason(e, !walkedIn);
+            if (size != null) reason = e instanceof ServerPlayer ? size : "";
+        }
         if (reason != null) {
-            ignored = e.getUUID();           // no se le vuelve a preguntar hasta que salga
+            ignored.add(e.getUUID());        // no se le vuelve a preguntar hasta que salga
             if (e instanceof ServerPlayer sp && !reason.isEmpty()) deny(sp, reason);
             return;
         }
-        occupant = e.getUUID();
-        ignored = null;
+        java.util.List<BlockPos> columns = squareFor(e, !walkedIn);
+        if (columns == null) return;
+        Session s = new Session(e.getUUID(), columns);
+        s.leashed = !walkedIn;
+        sessions.add(s);
+        ignored.remove(e.getUUID());
         // Un animal que ENTRÓ andando y come lo que hay de cebo se lo gasta (uno por cabeza). Con la correa no.
         if (walkedIn && e instanceof Animal a && !bait().isEmpty() && a.isFood(bait())) {
             bait().shrink(1);
             markDirty();
         }
-        setOpen(false);
+        if (freeColumn() == null) setOpen(false);
         if (e instanceof ServerPlayer sp) KiChamberSessions.enter(sp, this);
-        // Asiento y sujeción comunes de las máquinas de dos alturas (MachineOccupant): sin andar, sin saltar, sin
-        // técnicas. Se suelta en endSession; pin() lo devuelve al centro cada tick.
-        com.hmc.zenkai.feature.machine.MachineOccupant.sit(e, (ServerLevel) level, worldPosition,
-                getBlockState().getValue(KiContainmentChamberBlock.FACING));
-        begin(e);
+        // Asiento y sujeción comunes de las cámaras (MachineOccupant): sin andar, sin saltar, sin técnicas. Se suelta en
+        // endSession; pin() lo devuelve a su columna cada tick.
+        com.hmc.zenkai.feature.machine.MachineOccupant.sit(e, (ServerLevel) level, s.seat(), facing());
+        begin(s, e);
         markDirty();
     }
 
@@ -650,72 +865,83 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         return e.getHealth() > 1f ? null : "";
     }
 
-    private void begin(LivingEntity e) {
-        charging = true;
-        forcing = false;
-        lifeWarned = false;
-        kiDelivered = 0.0;
-        sessionForm = null;
+    private void begin(Session s, LivingEntity e) {
+        s.charging = true;
+        s.forcing = false;
+        s.lifeWarned = false;
+        s.kiDelivered = 0.0;
+        s.form = null;
         if (e instanceof ServerPlayer sp && level != null) {
             PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-            forcing = att.getKiCurrent() <= reserve(att);
-            fullDraw = Math.max(1.0, att.pools().getRawEnergyMax() * (1.0 - ServerConfig.kiChamberReservePercent() / 100.0));
-            sessionForm = formOf(sp);
+            s.forcing = att.getKiCurrent() <= reserve(att);
+            s.fullDraw = Math.max(1.0, att.pools().getRawEnergyMax() * (1.0 - ServerConfig.kiChamberReservePercent() / 100.0));
+            s.form = formOf(sp);
         }
-        drainedSomething = false;
-        sessionType = typeOf(e);
-        kiCarry = mbCarry = bodyCarry = 0.0;
-        bodySpent = 0;
-        setGlow(sessionType);
+        s.drainedSomething = false;
+        s.type = typeOf(e);
+        s.kiCarry = s.mbCarry = s.bodyCarry = 0.0;
+        s.bodySpent = 0;
+        setGlow(s.type);
     }
 
-    /** Devuelve al ocupante al centro y mantiene la pose de cargar. Cada tick mientras está sujeto. */
-    private void pin(LivingEntity e) {
-        com.hmc.zenkai.feature.machine.MachineOccupant.keepSeated(e, worldPosition);
+    /** Devuelve al ocupante a su columna y mantiene la pose de cargar. Cada tick mientras está sujeto. */
+    private void pin(Session s, LivingEntity e) {
+        com.hmc.zenkai.feature.machine.MachineOccupant.keepSeated(e, s.seat());
         if (e instanceof ServerPlayer sp) {
             PlayerStatsAttachment.get(sp).setChargingKi(true);   // pose, aura y sonido; no recarga (KiChargeSystem)
         }
     }
 
-    /** Corta la carga, avisa al jugador, lo libera y abre la puerta. */
-    private void finish(@Nullable LivingEntity e, @Nullable String key) {
+    /** Corta la carga de UN ocupante, le avisa, lo suelta y abre la puerta para que salga (los demás siguen). */
+    private void finish(Session s, @Nullable LivingEntity e, @Nullable String key) {
         ServerPlayer sp = e instanceof ServerPlayer p ? p : null;
-        stopCharge(sp);
+        stopCharge(s, sp);
         if (sp != null && key != null) deny(sp, key);
-        release();
-    }
-
-    /** Libera a quien esté dentro y abre la puerta. */
-    public void release() {
-        endSession();
+        endSession(s);
         setOpen(true);
     }
 
+    /** Libera a TODOS los de dentro y abre la puerta. */
+    public void release() {
+        endAllSessions();
+        setOpen(true);
+    }
+
+    /** Cierra cada sesión sin tocar la puerta. */
+    public void endAllSessions() {
+        for (Session s : java.util.List.copyOf(sessions)) endSession(s);
+    }
+
+    /** Cierra la sesión de ese ocupante, si está dentro (desconexión: KiChamberSessions). */
+    public void endSession(UUID id) {
+        Session s = sessionOf(id);
+        if (s != null) endSession(s);
+    }
+
     /**
-     * Cierra la sesión: corta la carga y suelta al ocupante. No toca la puerta ni lo mueve. Se puede
-     * llamar más de una vez. El liberado queda en «ignored» para que la puerta no lo vuelva a
-     * atrapar en el mismo tick en que se abre.
+     * Cierra una sesión: corta la carga y suelta al ocupante. No toca la puerta ni lo mueve. El liberado queda en
+     * «ignored» para que la puerta no lo vuelva a atrapar en el mismo tick en que se abre.
      */
-    public void endSession() {
-        if (occupant == null) return;
-        LivingEntity e = occupantEntity();
+    private void endSession(Session s) {
+        if (!sessions.contains(s)) return;
+        LivingEntity e = occupantEntity(s);
         ServerPlayer sp = e instanceof ServerPlayer p ? p : null;
         // Si se fue a otra dimensión ya no está en este nivel, pero el rebote le llega igual.
         ServerPlayer away = sp == null && level instanceof ServerLevel sl
-                ? sl.getServer().getPlayerList().getPlayer(occupant) : null;
-        stopCharge(sp != null ? sp : away);
+                ? sl.getServer().getPlayerList().getPlayer(s.id) : null;
+        stopCharge(s, sp != null ? sp : away);
         if (e != null) com.hmc.zenkai.feature.machine.MachineOccupant.free(e);
         if (sp != null) PlayerStatsAttachment.get(sp).setChargingKi(false);
-        KiChamberSessions.leave(occupant);
-        ignored = occupant;
-        occupant = null;
+        KiChamberSessions.leave(s.id);
+        ignored.add(s.id);
+        sessions.remove(s);
         markDirty();
     }
 
     @Nullable
-    private LivingEntity occupantEntity() {
-        if (occupant == null || !(level instanceof ServerLevel sl)) return null;
-        return sl.getEntity(occupant) instanceof LivingEntity e ? e : null;
+    private LivingEntity occupantEntity(Session s) {
+        if (!(level instanceof ServerLevel sl)) return null;
+        return sl.getEntity(s.id) instanceof LivingEntity e ? e : null;
     }
 
     // ── Botones del menú ─────────────────────────────────────────────────────
@@ -751,21 +977,21 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     public static final int REBOUND_MAX_TICKS = 12_000;
 
     /** Corta la carga; si llegó a drenar algo, quien la daba se lleva su rebote. */
-    private void stopCharge(@Nullable ServerPlayer sp) {
-        if (!charging) return;
-        charging = false;
-        forcing = false;
-        lastMbPerSecond = 0;
-        if (drainedSomething) {
-            if (sp != null) applyRebound(sp);
-            else if (occupantEntity() instanceof Mob m) applyMobRebound(m);
+    private void stopCharge(Session s, @Nullable ServerPlayer sp) {
+        if (!s.charging) return;
+        s.charging = false;
+        s.forcing = false;
+        s.lastMbPerSecond = 0;
+        if (s.drainedSomething) {
+            if (sp != null) applyRebound(s, sp);
+            else if (occupantEntity(s) instanceof Mob m) applyMobRebound(m);
         }
-        bodySpent = 0;
-        kiDelivered = 0.0;
-        drainedSomething = false;
-        sessionType = null;
-        sessionForm = null;
-        setGlow(null);
+        s.bodySpent = 0;
+        s.kiDelivered = 0.0;
+        s.drainedSomething = false;
+        s.type = null;
+        s.form = null;
+        if (!anyCharging()) setGlow(null);   // con otro ocupante cargando, la cámara sigue encendida
     }
 
     /**
@@ -773,10 +999,10 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
      * Con «Genes estabilizados» (vacuna) lo que suma esta carga se divide entre 2. Los debuffs de ki y stamina máximos se
      * ponen al instante, sin esperar al siguiente segundo de RegenSystem.
      */
-    private void applyRebound(ServerPlayer sp) {
+    private void applyRebound(Session s, ServerPlayer sp) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        double seconds = REBOUND_FULL_SECONDS * (kiDelivered / fullDraw)
-                + REBOUND_LIFE_SECONDS * ((double) bodySpent / Math.max(1, att.getBodyMax()));
+        double seconds = REBOUND_FULL_SECONDS * (s.kiDelivered / s.fullDraw)
+                + REBOUND_LIFE_SECONDS * ((double) s.bodySpent / Math.max(1, att.getBodyMax()));
         long ticks = Math.round(seconds * 20.0);
         if (ticks <= 0) return;
         if (sp.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_ESTABILIZADOS)) {
@@ -831,30 +1057,36 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     public static void serverTick(Level level, BlockPos pos, BlockState state,
                                   KiContainmentChamberBlockEntity be) {
+        // Multibloque: la pieza suelta intenta formarse; solo el guía de una cámara formada trabaja.
+        if (!com.hmc.zenkai.feature.chamber.ChamberFormation.tick(be) || !be.isChamberLeader()) return;
         be.upgrades.dropSpill(level, pos);   // lo que no encajó al cargar una cámara con la distribución vieja
         be.applyUpgradeLimits();
         be.syncBait();
 
         int tankBefore = be.tank.getFluidAmount();
-        ServerPlayer sp = null;
-        if (be.occupant != null) {
-            LivingEntity e = be.occupantEntity();
+        for (Session s : java.util.List.copyOf(be.sessions)) {
+            if (!be.sessions.contains(s)) continue;   // una sesión anterior de este tick la cerró (sobrecarga)
+            LivingEntity e = be.occupantEntity(s);
             if (!be.sessionValid(e)) {
-                be.endSession();             // murió, se fue o se desconectó: la puerta se queda como está
+                be.endSession(s);            // murió, se fue o se desconectó: la puerta se queda como está
+            } else if (!be.stillFits(s, e)) {
+                // Creció dentro (una forma más grande, otro mod, una cría que se hace adulta): sale y la puerta se abre.
+                // Decisión del usuario (2026-12-09): sacarlo antes que buscarle otro hueco.
+                be.finish(s, e, e instanceof ServerPlayer ? "messages.zenkai.ki_chamber.outgrew" : null);
             } else {
-                be.pin(e);
-                if (e instanceof ServerPlayer p) { sp = p; be.tickCharge(p); }
-                else be.tickMob(e);
+                be.pin(s, e);
+                if (e instanceof ServerPlayer p) be.tickCharge(s, p);
+                else be.tickMob(s, e);
             }
-        } else if (be.isOpen()) {
+        }
+        if (be.isOpen()) {
             be.detect();
             if (!be.bait().isEmpty() && level.getGameTime() % LURE_PERIOD == 0) be.lureAnimals();
         }
-        if (be.ignored != null && level instanceof ServerLevel sl) {
-            Entity ig = sl.getEntity(be.ignored);
-            if (ig == null || !be.insideColumn(ig)) be.ignored = null;
+        if (!be.ignored.isEmpty() && level instanceof ServerLevel sl) {
+            be.ignored.removeIf(id -> !(sl.getEntity(id) instanceof Entity ig) || !be.insideColumn(ig));
         }
-        be.tickHeat(be.occupant == null ? null : sp);
+        be.tickHeat();
 
         be.history.add(HISTORY_KI, be.tank.getFluidAmount() - tankBefore);
 
@@ -867,103 +1099,117 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
+    /** ¿Sigue cabiendo en su cuadrado y en la cámara? El que entró con correa no se mira (entró «aunque no quepa»). */
+    private boolean stillFits(Session s, LivingEntity e) {
+        if (s.leashed) return true;
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
+        if (g == null) return true;
+        int side = (int) Math.round(Math.sqrt(s.columns.size()));
+        return com.hmc.zenkai.feature.chamber.ChamberGroup.footprint(e) <= side && e.getBbHeight() <= g.height() + 0.01;
+    }
+
     private boolean sessionValid(@Nullable LivingEntity e) {
         return e != null && e.isAlive() && level != null && e.level() == level && insideColumn(e);
     }
 
     /** Un tick de extracción a un mob: vida → Ki Base, con suelo en 1 de vida. */
-    private void tickMob(LivingEntity e) {
-        if (!charging) return;
+    private void tickMob(Session s, LivingEntity e) {
+        if (!s.charging) return;
         int space = tank.getSpace();
         float hp = e.getHealth();
         KiEnergyType inTank = tankType();
         if (space <= 0 || hp <= 1f || (inTank != null && inTank != KiEnergyType.BASE)) {
-            finish(e, null);
+            finish(s, e, null);
             return;
         }
         double perSecond = e.getMaxHealth() * ServerConfig.kiChamberMobHealthPercent() / 100.0;
         float drain = (float) Math.min(hp - 1f, perSecond / 20.0);
         e.setHealth(hp - drain);
-        if (drain > 0f) drainedSomething = true;
-        mbCarry += drain * ServerConfig.kiChamberMbPerMobHealth();
-        int mb = (int) mbCarry;
-        mbCarry -= mb;
+        if (drain > 0f) s.drainedSomething = true;
+        s.mbCarry += drain * ServerConfig.kiChamberMbPerMobHealth();
+        int mb = (int) s.mbCarry;
+        s.mbCarry -= mb;
         if (mb > 0) {
             tank.fill(new FluidStack(KiEnergyType.BASE.fluid().source().get(), Math.min(mb, space)),
                     IFluidHandler.FluidAction.EXECUTE);
         }
-        lastMbPerSecond = (int) Math.round(perSecond * ServerConfig.kiChamberMbPerMobHealth());
+        s.lastMbPerSecond = (int) Math.round(perSecond * ServerConfig.kiChamberMbPerMobHealth());
         markDirty();
     }
 
-    /** Un tick de carga. Público para los gametests, que no tienen un menú abierto de verdad. */
+    /** Un tick de carga de ese jugador. Público para los gametests, que no tienen un menú abierto de verdad. */
     public void tickCharge(ServerPlayer sp) {
-        if (!charging || level == null || sessionType == null) return;
+        Session s = sessionOf(sp.getUUID());
+        if (s != null) tickCharge(s, sp);
+    }
+
+    private void tickCharge(Session s, ServerPlayer sp) {
+        if (!s.charging || level == null || s.type == null) return;
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
 
         // Cambió de forma a mitad: se corta, no se convierte.
-        if (!formOf(sp).equals(sessionForm)) {
-            finish(sp, "messages.zenkai.ki_chamber.form_changed");
+        if (!formOf(sp).equals(s.form)) {
+            finish(s, sp, "messages.zenkai.ki_chamber.form_changed");
             return;
         }
 
         // Alguien metió por tubería otro tipo de Ki con el tanque vacío: no se mezclan.
         KiEnergyType inTank = tankType();
-        if (inTank != null && inTank != sessionType) {
-            finish(sp, "messages.zenkai.ki_chamber.wrong_fluid");
+        if (inTank != null && inTank != s.type) {
+            finish(s, sp, "messages.zenkai.ki_chamber.wrong_fluid");
             return;
         }
 
         int space = tank.getSpace();
         if (space <= 0) {                       // tanque lleno
-            finish(sp, "messages.zenkai.ki_chamber.full");
+            finish(s, sp, "messages.zenkai.ki_chamber.full");
             return;
         }
 
         double want = att.getKiPool() * ServerConfig.kiChamberChargePercent() / 100.0 / 20.0;
-        if (!forcing && att.getKiCurrent() - reserve(att) <= 0) {
+        if (!s.forcing && att.getKiCurrent() - reserve(att) <= 0) {
             // Reserva alcanzada. Con el ajuste Forzar la carga SIGUE: primero el ki que queda y después la vida.
             if (forceSetting && (att.getBody() > 1 || att.getKiCurrent() > 0)) {
-                forcing = true;
+                s.forcing = true;
             } else {
-                finish(sp, "messages.zenkai.ki_chamber.cooldown_started");
+                finish(s, sp, "messages.zenkai.ki_chamber.cooldown_started");
                 return;
             }
         }
         double available;
-        if (forcing) {
+        if (s.forcing) {
             // Forzar, fase 1: el ki baja hasta 0 sin coste de vida. Fase 2 (ki a 0): la máquina sigue con
             // el body, que se convierte en Ki y se detiene en 1 sin matar (con ki 0 la máquina pararía
             // igualmente, así que cobrar vida mientras queda ki no tenía sentido).
             available = att.getKiCurrent();
             if (available <= 0) {
                 if (att.getBody() <= 1) {
-                    finish(sp, "messages.zenkai.ki_chamber.exhausted");
+                    finish(s, sp, "messages.zenkai.ki_chamber.exhausted");
                     return;
                 }
-                if (!lifeWarned) {
-                    lifeWarned = true;
+                if (!s.lifeWarned) {
+                    s.lifeWarned = true;
                     deny(sp, "messages.zenkai.ki_chamber.life");
                 }
                 int bodyMax = Math.max(1, att.getBodyMax());
-                bodyCarry += bodyMax * ServerConfig.kiChamberForceBodyDrain() / 100.0 / 20.0;
-                int bodyDrain = (int) Math.min(bodyCarry, att.getBody() - 1);
+                s.bodyCarry += bodyMax * ServerConfig.kiChamberForceBodyDrain() / 100.0 / 20.0;
+                int bodyDrain = (int) Math.min(s.bodyCarry, att.getBody() - 1);
                 if (bodyDrain > 0) {
-                    bodyCarry -= bodyDrain;
+                    s.bodyCarry -= bodyDrain;
                     att.setBody(att.getBody() - bodyDrain);
-                    bodySpent += bodyDrain;
+                    s.bodySpent += bodyDrain;
                     // Un punto de body vale lo que un bodyMax-ésimo del pool de ki: mismo ritmo que la carga normal.
-                    mbCarry += bodyDrain * ((double) att.getKiPool() / bodyMax) * ServerConfig.kiChamberMbPerKi();
-                    int mb = (int) mbCarry;
-                    mbCarry -= mb;
-                    drainedSomething = true;
+                    s.mbCarry += bodyDrain * ((double) att.getKiPool() / bodyMax) * ServerConfig.kiChamberMbPerKi();
+                    int mb = (int) s.mbCarry;
+                    s.mbCarry -= mb;
+                    s.drainedSomething = true;
                     if (mb > 0) {
-                        int filled = tank.fill(new FluidStack(sessionType.fluid().source().get(), Math.min(mb, space)),
+                        int filled = tank.fill(new FluidStack(s.type.fluid().source().get(), Math.min(mb, space)),
                                 IFluidHandler.FluidAction.EXECUTE);
-                        if (filled > 0 && glowType != sessionType.ordinal()) setGlow(sessionType);
+                        if (filled > 0 && glowType != s.type.ordinal()) setGlow(s.type);
                     }
                 }
-                lastMbPerSecond = (int) Math.round(att.getKiPool() * ServerConfig.kiChamberForceBodyDrain() / 100.0
+                s.lastMbPerSecond = (int) Math.round(att.getKiPool() * ServerConfig.kiChamberForceBodyDrain() / 100.0
                         * ServerConfig.kiChamberMbPerKi());
                 markDirty();
                 return;
@@ -972,23 +1218,23 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             available = att.getKiCurrent() - reserve(att);
         }
 
-        kiCarry += Math.min(want, available);
-        int kiDrain = (int) Math.min(kiCarry, available);
-        if (kiDrain <= 0) { lastMbPerSecond = mbPerSecond(want); return; }
+        s.kiCarry += Math.min(want, available);
+        int kiDrain = (int) Math.min(s.kiCarry, available);
+        if (kiDrain <= 0) { s.lastMbPerSecond = mbPerSecond(want); return; }
 
-        mbCarry += kiDrain * ServerConfig.kiChamberMbPerKi();
-        int mb = (int) mbCarry;
-        mbCarry -= mb;
-        kiCarry -= kiDrain;
+        s.mbCarry += kiDrain * ServerConfig.kiChamberMbPerKi();
+        int mb = (int) s.mbCarry;
+        s.mbCarry -= mb;
+        s.kiCarry -= kiDrain;
         att.addKi(-kiDrain);
-        kiDelivered += kiDrain;
-        drainedSomething = true;
+        s.kiDelivered += kiDrain;
+        s.drainedSomething = true;
         if (mb > 0) {
-            int filled = tank.fill(new FluidStack(sessionType.fluid().source().get(), Math.min(mb, space)),
+            int filled = tank.fill(new FluidStack(s.type.fluid().source().get(), Math.min(mb, space)),
                     IFluidHandler.FluidAction.EXECUTE);
-            if (filled > 0 && glowType != sessionType.ordinal()) setGlow(sessionType);
+            if (filled > 0 && glowType != s.type.ordinal()) setGlow(s.type);
         }
-        lastMbPerSecond = mbPerSecond(want);
+        s.lastMbPerSecond = mbPerSecond(want);
         markDirty();
     }
 
@@ -1030,10 +1276,12 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
      * Sube el calor mientras se carga un tipo sin tolerancia y lo baja el resto del tiempo (a la
      * mitad de ritmo: enfriar cuesta el doble que calentar). Avisos por tramos y, al tope, explosión.
      */
-    private void tickHeat(@Nullable ServerPlayer sp) {
+    private void tickHeat() {
         if (level == null) return;
         double step = HEAT_MAX / (ServerConfig.kiChamberOverloadSeconds() * 20.0);
-        boolean heating = charging && sessionType != null && !tolerates(sessionType);
+        // Calienta si CUALQUIER ocupante carga un tipo sin tolerancia (el calor es de la máquina, uno solo).
+        boolean heating = false;
+        for (Session s : sessions) if (s.charging && s.type != null && !tolerates(s.type)) { heating = true; break; }
         if (!heating) {
             if (heat > 0.0) { heat = Math.max(0.0, heat - step * 0.5); markDirty(); }
             return;
@@ -1045,61 +1293,72 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (level instanceof ServerLevel sl && t % 5 == 0) {
             // Humo desde el primer momento, más denso cuanto más caliente.
             int count = 1 + (int) (heat / 20.0);
+            AABB b = chamberBox();
             sl.sendParticles(heat >= HEAT_ALARM ? net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE
                             : net.minecraft.core.particles.ParticleTypes.SMOKE,
-                    worldPosition.getX() + 0.5, worldPosition.getY() + 2.05, worldPosition.getZ() + 0.5,
-                    count, 0.25, 0.05, 0.25, 0.01);
+                    b.getCenter().x, b.maxY + 0.05, b.getCenter().z,
+                    count, 0.25 * b.getXsize(), 0.05, 0.25 * b.getZsize(), 0.01);
         }
         if (heat >= HEAT_ALARM && t % 10 == 0) {
-            // Alarma cada vez más aguda, y el aviso en la action bar para quien tiene la pantalla abierta.
+            // Alarma cada vez más aguda, y el aviso en la action bar de cada jugador de dentro.
             float pitch = 0.8f + (float) ((heat - HEAT_ALARM) / (HEAT_MAX - HEAT_ALARM)) * 1.0f;
             level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BIT.value(),
                     net.minecraft.sounds.SoundSource.BLOCKS, 0.9f, pitch);
-            if (sp != null) {
+            for (ServerPlayer sp : occupantPlayers()) {
                 sp.displayClientMessage(Component.translatable("messages.zenkai.ki_chamber.overload",
                         (int) Math.round(heat)).withStyle(net.minecraft.ChatFormatting.RED), true);
             }
         }
         if (heat >= HEAT_MAX) {
-            overload(sp, com.hmc.zenkai.registry.ModGameRules.kiOverloadGriefing(level.getServer()));
+            overload(null, com.hmc.zenkai.registry.ModGameRules.kiOverloadGriefing(level.getServer()));
         }
     }
 
+    /** Los jugadores sujetos ahora mismo en esta cámara (cargados en este nivel). */
+    private java.util.List<ServerPlayer> occupantPlayers() {
+        java.util.List<ServerPlayer> out = new java.util.ArrayList<>();
+        for (Session s : sessions) if (occupantEntity(s) instanceof ServerPlayer sp) out.add(sp);
+        return out;
+    }
+
     /**
-     * La explosión de sobrecarga. Público para los gametests (que pasan grief=false: una explosión
-     * que rompe bloques se llevaría por delante las parcelas de los tests vecinos).
+     * La explosión de sobrecarga. Pagan (vida escrita en el pool, suelo en 1) los JUGADORES de dentro y {@code charger}
+     * si se pasa. Público para los gametests (que pasan grief=false: una explosión que rompe bloques se llevaría por
+     * delante las parcelas de los tests vecinos).
      */
     public void overload(@Nullable ServerPlayer charger, boolean grief) {
         if (level == null) return;
         heat = 0.0;
         tank.setFluid(FluidStack.EMPTY);
-        stopCharge(charger);          // lo entregado hasta aquí deja su rebote
+        java.util.Set<ServerPlayer> paying = new java.util.LinkedHashSet<>(occupantPlayers());
+        if (charger != null) paying.add(charger);
+        for (Session s : java.util.List.copyOf(sessions)) {
+            stopCharge(s, occupantEntity(s) instanceof ServerPlayer p ? p : null);   // lo entregado deja su rebote
+        }
         release();
 
-        if (charger != null) {
-            PlayerStatsAttachment att = PlayerStatsAttachment.get(charger);
+        for (ServerPlayer p : paying) {
+            PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
             int loss = (int) Math.round(att.getBodyMax() * ServerConfig.kiChamberOverloadBodyPercent() / 100.0);
             att.setBody(Math.max(1, att.getBody() - loss));
-            deny(charger, "messages.zenkai.ki_chamber.exploded");
+            deny(p, "messages.zenkai.ki_chamber.exploded");
         }
 
         float power = (float) ServerConfig.kiChamberOverloadPower();
         if (power <= 0f) return;
-        final ServerPlayer spared = charger;
-        // Quien cargaba ya pagó arriba, con suelo en 1: se le excluye del daño normal para que
+        // Quien estaba dentro ya pagó arriba, con suelo en 1: se le excluye del daño normal para que
         // la explosión no pueda matarlo según la armadura que lleve.
         net.minecraft.world.level.ExplosionDamageCalculator calc = new net.minecraft.world.level.ExplosionDamageCalculator() {
             @Override
             public boolean shouldDamageEntity(@NotNull net.minecraft.world.level.Explosion explosion,
                                               @NotNull net.minecraft.world.entity.Entity entity) {
-                return entity != spared;
+                return !paying.contains(entity);
             }
         };
-        level.explode(null, level.damageSources().explosion(null, null), calc,
-                worldPosition.getX() + 0.5, worldPosition.getY() + 1.0, worldPosition.getZ() + 0.5,
+        Vec3 c = chamberBox().getCenter();
+        level.explode(null, level.damageSources().explosion(null, null), calc, c.x, c.y, c.z,
                 power, false, grief ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
     }
-
     /** Suelta mejoras y batería al romper el bloque. Vacía las ranuras además de soltar. */
     public void dropContents() {
         if (level == null) return;
@@ -1113,16 +1372,20 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         }
     }
 
-    /** Reparte FE a los vecinos de las DOS mitades (misma lógica que el generador). */
+    /** Reparte FE a los vecinos de CADA pieza de la cámara (misma lógica que el generador). */
     private void pushToNeighbours(Level level, BlockPos pos) {
         if (energy.getEnergyStored() <= 0) return;
         int budget = feMaxPerTick();
-        for (int half = 0; half < 2 && budget > 0; half++) {
-            BlockPos from = half == 0 ? pos : pos.above();
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
+        java.util.List<BlockPos> from = new java.util.ArrayList<>();
+        if (g == null) from.add(pos);
+        else for (com.hmc.zenkai.feature.chamber.ChamberPiece m : g.members()) from.add(m.self().getBlockPos());
+        for (BlockPos fp : from) {
+            if (budget <= 0) return;
             for (Direction dir : Direction.values()) {
                 if (budget <= 0 || energy.getEnergyStored() <= 0) return;
-                BlockPos to = from.relative(dir);
-                if (to.equals(pos) || to.equals(pos.above())) continue;   // la otra mitad
+                BlockPos to = fp.relative(dir);
+                if (to.equals(pos) || (g != null && g.contains(to))) continue;   // otra pieza de la misma cámara
                 IEnergyStorage target = level.getCapability(
                         Capabilities.EnergyStorage.BLOCK, to, dir.getOpposite());
                 if (target == null || !target.canReceive()) continue;
@@ -1156,6 +1419,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         feCarry = Math.max(0, tag.getInt("FeCarry"));
         super.loadAdditional(tag, reg);
+        chamberManual = tag.getBoolean("ChamberManual");
         machineLock.load(tag);
         // El paquete de bloque trae SOLO GlowType (ver getUpdateTag): cada lectura tolera que falte el resto.
         if (tag.contains("Tank")) tank.readFromNBT(reg, tag.getCompound("Tank"));
@@ -1179,9 +1443,21 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         if (feCarry > 0) tag.putInt("FeCarry", feCarry);
         super.saveAdditional(tag, reg);
+        if (chamberManual) tag.putBoolean("ChamberManual", true);
         machineLock.save(tag);
-        tag.put("Tank", tank.writeToNBT(reg, new CompoundTag()));
-        energy.save(tag);
+        // Regla de las partes (ChamberPiece): formada, cada pieza (el guía también) guarda SU parte del total del guía.
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = chamberGroup;
+        if (g != null && g.valid() && g.leader() instanceof KiContainmentChamberBlockEntity l) {
+            int n = g.size(), i = Math.max(0, g.indexOf(this));
+            int mb = com.hmc.zenkai.feature.chamber.ChamberGroup.share(l.tank.getFluidAmount(), n, i);
+            FluidTank part = new FluidTank(Integer.MAX_VALUE);
+            if (mb > 0) part.setFluid(l.tank.getFluid().copyWithAmount(mb));
+            tag.put("Tank", part.writeToNBT(reg, new CompoundTag()));
+            tag.putInt("Energy", com.hmc.zenkai.feature.chamber.ChamberGroup.share(l.energy.get(), n, i));
+        } else {
+            tag.put("Tank", tank.writeToNBT(reg, new CompoundTag()));
+            energy.save(tag);
+        }
         tag.putBoolean("Convert", convert);
         tag.putBoolean("Force", forceSetting);
         tag.putBoolean("GraphView", graphView);
@@ -1211,7 +1487,8 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     /** El chunk se descarga con alguien sujeto: se le suelta, o se quedaría inmóvil para siempre. */
     @Override
     public void onChunkUnloaded() {
-        endSession();
+        endAllSessions();
+        com.hmc.zenkai.feature.chamber.ChamberFormation.pieceUnloaded(this);
         super.onChunkUnloaded();
     }
 
@@ -1247,7 +1524,12 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             BlockState st = getBlockState();
             boolean active = st.hasProperty(KiContainmentChamberBlock.ACTIVE)
                     && st.getValue(KiContainmentChamberBlock.ACTIVE);
-            return active ? state.setAndContinue(CHARGING) : PlayState.STOP;
+            if (!active) return PlayState.STOP;
+            int h = 1;   // alto de la cámara que se ve (cliente: solo estados de bloque)
+            if (level != null && com.hmc.zenkai.content.block.ChamberBlock.isFormed(st)) {
+                h = Math.max(1, Math.min(4, com.hmc.zenkai.content.block.ChamberBlock.sizeAt(level, com.hmc.zenkai.content.block.ChamberBlock.controllerPos(level, worldPosition))[1]));
+            }
+            return state.setAndContinue(CHARGING[h]);
         }));
         // Puerta: dos poses fijas; los 8 ticks de transición del controlador son el giro de las hojas.
         controllers.add(new AnimationController<>(this, "door", 8,
@@ -1274,28 +1556,35 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
      */
     public boolean testStartCharge(ServerPlayer sp, boolean force) {
         forceSetting = force;
-        if (denyReason(sp) != null) return false;
-        occupant = sp.getUUID();
-        begin(sp);
-        return true;
+        return testStart(sp);
     }
 
     /** Lo mismo con un mob; después se llama a testMobTick. */
-    public boolean testStartMob(LivingEntity e) {
+    public boolean testStartMob(LivingEntity e) { return testStart(e); }
+
+    private boolean testStart(LivingEntity e) {
         if (denyReason(e) != null) return false;
-        occupant = e.getUUID();
-        begin(e);
+        Session s = sessionOf(e.getUUID());
+        if (s == null) {
+            if (sizeReason(e, false) != null) return false;
+            s = new Session(e.getUUID(), squareFor(e, false));
+            sessions.add(s);
+        }
+        begin(s, e);
         return true;
     }
 
-    public void testMobTick(LivingEntity e) { tickMob(e); }
+    public void testMobTick(LivingEntity e) {
+        Session s = sessionOf(e.getUUID());
+        if (s != null) tickMob(s, e);
+    }
 
     /** Un tick del ticker real (detección de la puerta incluida). */
     public void testDetect() { detect(); }
 
     /** Un tick de calor de sobrecarga; devuelve el calor resultante. */
     public double testHeatTick(ServerPlayer sp) {
-        tickHeat(sp);
+        tickHeat();
         return heat;
     }
 

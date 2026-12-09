@@ -5,6 +5,9 @@
     "C": {
       "item": "zenkai:advanced_circuit"
     },
+    "E": {
+      "item": "zenkai:energy_crystal"
+    },
     "I": {
       "tag": "c:ingots/iron"
     },
@@ -13,9 +16,9 @@
     }
   },
   "pattern": [
-    "IRI",
+    "IEI",
     "RCR",
-    "IRI"
+    "IEI"
   ],
   "result": {
     "count": 1,

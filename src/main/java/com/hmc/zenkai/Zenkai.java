@@ -224,33 +224,21 @@ public class Zenkai {
             com.hmc.zenkai.compat.create.KiMotorFactory.registerCapabilities(event);
         }
 
-        // Cámara de contención de ki: fluido (solo extracción) y FE por las seis caras de las DOS
-        // mitades. El block entity vive en la inferior; la superior no tiene, así que se registra
-        // por BLOQUE y cada mitad busca el block entity de abajo.
-        event.registerBlock(Capabilities.FluidHandler.BLOCK,
-                (level, pos, state, be, side) -> level.getBlockEntity(
-                        com.hmc.zenkai.content.block.KiContainmentChamberBlock.lowerPos(state, pos))
-                        instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity chamber
-                        ? chamber.fluidHandler() : null,
-                ModBlocks.KI_CONTAINMENT_CHAMBER.get());
-        event.registerBlock(Capabilities.EnergyStorage.BLOCK,
-                (level, pos, state, be, side) -> level.getBlockEntity(
-                        com.hmc.zenkai.content.block.KiContainmentChamberBlock.lowerPos(state, pos))
-                        instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity chamber
-                        ? chamber.energyHandler() : null,
-                ModBlocks.KI_CONTAINMENT_CHAMBER.get());
-
-        // Tanque de recuperación (0.7.2): FE y agua por las seis caras de las DOS mitades (como la cámara de contención).
-        event.registerBlock(Capabilities.FluidHandler.BLOCK,
-                (level, pos, state, be, side) -> level.getBlockEntity(
-                        com.hmc.zenkai.content.block.TwoTallMachineBlock.lowerPos(state, pos))
-                        instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity tank ? tank.fluidHandler() : null,
-                ModBlocks.RECOVERY_TANK.get());
-        event.registerBlock(Capabilities.EnergyStorage.BLOCK,
-                (level, pos, state, be, side) -> level.getBlockEntity(
-                        com.hmc.zenkai.content.block.TwoTallMachineBlock.lowerPos(state, pos))
-                        instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity tank ? tank.energyHandler() : null,
-                ModBlocks.RECOVERY_TANK.get());
+        // Cámara de contención de ki y tanque de recuperación (multibloque desde la 0.7.2, ChamberBlock): fluido y FE
+        // por las seis caras de CADA pieza, que dan los del guía de su cámara. Pieza suelta (inerte): sin capability.
+        // Se invalidan al formarse o deshacerse la cámara (ChamberFormation).
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.KI_CONTAINMENT_CHAMBER.get(),
+                (be, side) -> be.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l
+                        ? l.fluidHandler() : null);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.KI_CONTAINMENT_CHAMBER.get(),
+                (be, side) -> be.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l
+                        ? l.energyHandler() : null);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.RECOVERY_TANK.get(),
+                (be, side) -> be.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l
+                        ? l.fluidHandler() : null);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.RECOVERY_TANK.get(),
+                (be, side) -> be.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l
+                        ? l.energyHandler() : null);
 
         // Cámara de gravedad: la consola acepta FE por cualquier cara (un cable bajo el suelo); los
         // puertos de la pared dan el búfer de la consola enlazada, solo por las caras abiertas.

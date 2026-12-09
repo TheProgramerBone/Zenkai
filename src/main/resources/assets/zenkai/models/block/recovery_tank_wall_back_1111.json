@@ -1,0 +1,63 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "zenkai:block/recovery_tank_side",
+    "side": "zenkai:block/recovery_tank_side",
+    "back": "zenkai:block/recovery_tank_back",
+    "top": "zenkai:block/recovery_tank_top",
+    "glass": "zenkai:block/recovery_tank_glass"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        15
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side",
+          "uv": [
+            12.0,
+            12.0,
+            16.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#back",
+          "uv": [
+            12.0,
+            12.0,
+            16.0,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0.0,
+            12.0,
+            0.25,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            3.75,
+            12.0,
+            4.0,
+            16.0
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -206,7 +206,10 @@ public final class MachineStateGameTests {
         done(helper);
     }
 
-    /** Máquinas de dos bloques, rompiendo la mitad de ARRIBA (el block entity vive abajo), y el Motor de Ki. */
+    /**
+     * Cámaras multibloque (0.7.2): cada pieza tiene su block entity y la de ARRIBA de una 1x1x2 formada se lleva su
+     * propio estado (aquí, el modo del candado) al romperla. Y el Motor de Ki.
+     */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void twoTallAndMotorKeepState(GameTestHelper helper) {
         ServerPlayer sp = player(helper, GameType.SURVIVAL);
@@ -216,10 +219,9 @@ public final class MachineStateGameTests {
                 helper.setBlock(AT, net.minecraft.world.level.block.Blocks.AIR);
                 helper.setBlock(AT.above(), net.minecraft.world.level.block.Blocks.AIR);
                 BlockPos abs = helper.absolutePos(AT);
-                helper.setBlock(AT, block);
-                block.setPlacedBy(helper.getLevel(), abs, helper.getLevel().getBlockState(abs), null, ItemStack.EMPTY);
-                var be = (com.hmc.zenkai.content.blockentity.LockableMachine) helper.getLevel().getBlockEntity(abs);
-                helper.assertTrue(be != null, "Tiene block entity: " + block);
+                ZenkaiGameTestHelpers.chamber(helper, block, AT);
+                var be = (com.hmc.zenkai.content.blockentity.LockableMachine) helper.getLevel().getBlockEntity(abs.above());
+                helper.assertTrue(be != null, "Cada pieza tiene block entity: " + block);
                 be.machineLock().setOwnerForTests(sp.getUUID(), "yo");   // sin dueño el candado no se guarda
                 be.machineLock().setMode(com.hmc.zenkai.content.blockentity.MachineLock.Mode.PARTY);
                 clear(helper);

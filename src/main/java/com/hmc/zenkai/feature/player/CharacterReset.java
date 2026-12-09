@@ -41,7 +41,8 @@ public final class CharacterReset {
 
     /** No se reinician: el cuerpo en brazos se suelta al morir, ki_shot/entity_stats no son del jugador y training es del
      *  jugador (récords y fatiga); rage_chronicle es la HISTORIA de las vidas (no concede nada al personaje nuevo). */
-    public static final Set<String> KEPT = Set.of("carried_body", "ki_shot", "entity_stats", "training", "rage_chronicle");
+    public static final Set<String> KEPT = Set.of("carried_body", "ki_shot", "entity_stats", "training", "rage_chronicle",
+            "chambers_migrated", "chunk_chambers_migrated");
 
     /** Solo los datos: sin mundo ni red, para poder comprobarlos en un gametest. */
     public static void resetData(ServerPlayer sp) {

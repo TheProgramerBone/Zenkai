@@ -47,14 +47,15 @@ public final class MachineLockEvents {
     }
 
     /**
-     * El block entity de la máquina en esa posición; la mitad de arriba de una máquina de dos alturas (cámara de
-     * contención, tanque de recuperación: {@link com.hmc.zenkai.content.block.TwoTallMachineBlock}) lo tiene debajo.
+     * El block entity de la máquina en esa posición; una pieza de cámara multibloque (cámara de contención, tanque de
+     * recuperación: {@link com.hmc.zenkai.content.block.ChamberBlock}) responde con el candado de su bloque guía, que es
+     * el que se ajusta en la pantalla. Una pieza recién colocada está suelta: es su propio guía y la reclama quien la pone.
      */
     @Nullable
     private static BlockEntity machineAt(LevelAccessor level, BlockPos pos) {
         net.minecraft.world.level.block.state.BlockState st = level.getBlockState(pos);
-        BlockPos at = st.getBlock() instanceof com.hmc.zenkai.content.block.TwoTallMachineBlock
-                ? com.hmc.zenkai.content.block.TwoTallMachineBlock.lowerPos(st, pos) : pos;
+        BlockPos at = st.getBlock() instanceof com.hmc.zenkai.content.block.ChamberBlock
+                ? com.hmc.zenkai.content.block.ChamberBlock.controllerPos(level, pos) : pos;
         BlockEntity be = level.getBlockEntity(at);
         return be instanceof LockableMachine ? be : null;
     }

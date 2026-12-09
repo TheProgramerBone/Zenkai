@@ -2,7 +2,6 @@ package com.hmc.zenkai.client.telemetry;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.overlay.ScouterClientState;
-import com.hmc.zenkai.content.block.KiContainmentChamberBlock;
 import com.hmc.zenkai.feature.telemetry.MachineAlertPacket;
 import com.hmc.zenkai.feature.telemetry.MachineReadoutPacket;
 import com.hmc.zenkai.feature.telemetry.MachineReadoutRequestPacket;
@@ -99,7 +98,8 @@ public final class ClientTelemetry {
         if (!(hr instanceof BlockHitResult bhr) || hr.getType() != HitResult.Type.BLOCK) return null;
         BlockPos pos = bhr.getBlockPos();
         BlockState st = mc.level.getBlockState(pos);
-        BlockPos at = st.getBlock() instanceof KiContainmentChamberBlock ? KiContainmentChamberBlock.lowerPos(st, pos) : pos;
+        BlockPos at = st.getBlock() instanceof com.hmc.zenkai.content.block.ChamberBlock
+                ? com.hmc.zenkai.content.block.ChamberBlock.controllerPos(mc.level, pos) : pos;
         BlockEntity be = mc.level.getBlockEntity(at);
         if (be == null) return null;
         ResourceLocation id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());

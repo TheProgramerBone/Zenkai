@@ -140,10 +140,7 @@ public final class MachineHistoryGameTests {
     /** El Ki que entra por tubería no es producción de esta cámara: la gráfica de Ki se queda en 0. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 200)
     public static void chamberIgnoresPipedKi(GameTestHelper h) {
-        BlockState lower = ModBlocks.KI_CONTAINMENT_CHAMBER.get().defaultBlockState();
-        h.setBlock(POS, lower);
-        h.setBlock(POS.above(), lower.setValue(KiContainmentChamberBlock.HALF, DoubleBlockHalf.UPPER));
-        KiContainmentChamberBlockEntity be = h.getBlockEntity(POS);
+        KiContainmentChamberBlockEntity be = ZenkaiGameTestHelpers.chamber(h, ModBlocks.KI_CONTAINMENT_CHAMBER.get(), POS);
         for (int i = 0; i < 3; i++) {
             final int k = i;
             h.runAfterDelay(5 + k * 20L, () -> be.tank().fill(new FluidStack(KiEnergyType.BASE.fluid().source().get(), 500),

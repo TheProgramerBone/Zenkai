@@ -620,7 +620,7 @@ public class ModBlocks {
             b -> new com.hmc.zenkai.content.item.KiChamberBlockItem(b.get(), new Item.Properties()));
 
     /** Tanque de recuperación (0.7.2): dos bloques de alto con puerta de cristal; cura body y stamina con FE y agua.
-     *  Arte provisional por modelos de bloque (tools/gen_recovery_tank_textures.py). */
+     *  Arte por modelos de bloque y blockstate multipart (tools/gen_recovery_tank_models.py). */
     public static final DeferredBlock<Block> RECOVERY_TANK = registerBlock("recovery_tank",
             () -> new com.hmc.zenkai.content.block.RecoveryTankBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)

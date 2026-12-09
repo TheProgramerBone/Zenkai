@@ -42,10 +42,7 @@ public final class KiChamberGameTests {
     private static final BlockPos POS = new BlockPos(1, 1, 1);
 
     private static KiContainmentChamberBlockEntity chamber(GameTestHelper helper) {
-        BlockState lower = ModBlocks.KI_CONTAINMENT_CHAMBER.get().defaultBlockState();
-        helper.setBlock(POS, lower);
-        helper.setBlock(POS.above(), lower.setValue(KiContainmentChamberBlock.HALF, DoubleBlockHalf.UPPER));
-        return helper.getBlockEntity(POS);
+        return ZenkaiGameTestHelpers.chamber(helper, ModBlocks.KI_CONTAINMENT_CHAMBER.get(), POS);
     }
 
     /** Jugador con el ki al máximo. */

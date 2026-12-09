@@ -69,8 +69,8 @@ public final class MachineReadouts {
     @Nullable
     public static BlockEntity source(Level level, BlockPos pos) {
         BlockState st = level.getBlockState(pos);
-        BlockPos at = st.getBlock() instanceof com.hmc.zenkai.content.block.TwoTallMachineBlock
-                ? com.hmc.zenkai.content.block.TwoTallMachineBlock.lowerPos(st, pos) : pos;
+        BlockPos at = st.getBlock() instanceof com.hmc.zenkai.content.block.ChamberBlock
+                ? com.hmc.zenkai.content.block.ChamberBlock.controllerPos(level, pos) : pos;
         BlockEntity be = level.getBlockEntity(at);
         if (be == null) return null;
         ResourceLocation id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());

@@ -97,6 +97,12 @@ public class MachineEnergy implements IEnergyStorage {
     /** Gasto interno de una cantidad ya validada (el llamador comprobó antes que había). */
     public void drain(long amount) { energy = (int) Math.max(0, energy - amount); }
 
+    /**
+     * Fija lo almacenado SIN recortar a la capacidad. Solo para reunir y repartir las partes de una cámara multibloque
+     * (ChamberPiece): al formarse, el guía suma las partes antes de que se fije la capacidad de la cámara entera.
+     */
+    public void setStored(int fe) { energy = Math.max(0, fe); }
+
     /** Solo para gametests y depuración: fija lo almacenado sin pasar por los topes. */
     public void setForTests(int fe) { energy = Math.max(0, Math.min(capacity(), fe)); }
 

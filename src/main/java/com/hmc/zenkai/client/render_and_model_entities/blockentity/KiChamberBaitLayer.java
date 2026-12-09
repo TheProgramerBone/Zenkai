@@ -31,7 +31,8 @@ public class KiChamberBaitLayer extends GeoRenderLayer<KiContainmentChamberBlock
                        RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer,
                        float partialTick, int packedLight, int packedOverlay) {
         ItemStack bait = be.bait();
-        if (bait.isEmpty() || be.getLevel() == null) return;
+        // Una sola vez por cámara: en la primera celda (la de abajo de la esquina guía).
+        if (bait.isEmpty() || be.getLevel() == null || KiChamberRenderer.CELL.index != 0) return;
         poseStack.pushPose();
         poseStack.translate(0.0, 0.07, 0.0);
         poseStack.mulPose(Axis.XP.rotationDegrees(-90f));   // de «mirando al frente» a «tumbado mirando arriba»
