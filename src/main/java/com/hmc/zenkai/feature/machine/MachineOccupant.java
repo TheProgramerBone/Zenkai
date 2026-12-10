@@ -32,19 +32,38 @@ public final class MachineOccupant {
     public static void sit(LivingEntity e, ServerLevel level, Vec3 seat, Direction facing) {
         e.stopRiding();
         if (e instanceof ServerPlayer sp) sp.teleportTo(level, seat.x, seat.y, seat.z, facing.toYRot(), 0f);
-        else e.moveTo(seat.x, seat.y, seat.z, facing.toYRot(), 0f);
+        else {
+            e.moveTo(seat.x, seat.y, seat.z, facing.toYRot(), 0f);
+            face(e, facing.toYRot());
+        }
         e.setDeltaMovement(Vec3.ZERO);
         StunState.hold(e, HOLD_TICKS, false);
     }
 
     /** Cada tick: si se movió, de vuelta al asiento (solo entonces: teletransportar siempre haría temblar la cámara). */
-    public static void keepSeated(LivingEntity e, Vec3 seat) {
+    public static void keepSeated(LivingEntity e, Vec3 seat, Direction facing) {
         if (e instanceof ServerPlayer sp) {
             if (sp.distanceToSqr(seat) > 0.01) sp.teleportTo(seat.x, seat.y, seat.z);
         } else {
             e.setPos(seat.x, seat.y, seat.z);
             e.setDeltaMovement(Vec3.ZERO);
+            face(e, facing.toYRot());
         }
+    }
+
+    /**
+     * Cuerpo y cabeza del mob mirando a {@code yaw} (la puerta). moveTo solo gira la yRot: lo que se dibuja es el giro del
+     * cuerpo y de la cabeza, y un mob sin IA (o con la IA parada por la sujeción) se quedaba mirando a donde miraba al
+     * entrar; un zombi de lado o de espaldas sacaba los brazos por el cristal o por la espalda de la cámara (captura del
+     * 2026-12-09). Cada tick, porque la IA que mira alrededor vuelve a girar la cabeza.
+     */
+    private static void face(LivingEntity e, float yaw) {
+        e.setYRot(yaw);
+        e.yRotO = yaw;
+        e.setYBodyRot(yaw);
+        e.yBodyRotO = yaw;
+        e.setYHeadRot(yaw);
+        e.yHeadRotO = yaw;
     }
 
     /** Quita la sujeción. Se puede llamar aunque ya esté suelto. */

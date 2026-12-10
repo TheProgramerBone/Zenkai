@@ -54,7 +54,8 @@ public class BarrierGeneratorMenu extends KiMachineMenu {
         super(ModMenuTypes.BARRIER_GENERATOR.get(), id, data, access, pos, MACHINE_SLOTS,
                 BarrierGeneratorBlockEntity::validFor, BarrierGeneratorBlockEntity::slotLimit);
         this.be = be;
-        addUpgradeSlotsOn(machine, TAB_MAIN, BarrierGeneratorBlockEntity.UPGRADES);
+        // Tira lateral (2026-12-09): almacenamiento y eficiencia a la tira; la batería bajo la barra de FE (página principal).
+        addUpgradeSlotsBatteryOn(machine, TAB_MAIN, BarrierGeneratorBlockEntity.UPGRADES);
         addMachineSlot(machine, BarrierGeneratorBlockEntity.SLOT_LENS, LENS_X, LENS_Y, TAB_MAIN);
         addPlayerInventory(inv);
         addDataSlots(data);

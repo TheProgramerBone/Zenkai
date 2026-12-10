@@ -204,6 +204,19 @@ public class JeiCompat implements IModPlugin {
 
     @Override
     public void registerGuiHandlers(@NotNull IGuiHandlerRegistration registration) {
+        // Tira lateral de las máquinas (mejoras, cupo…): JEI no sabe que sobresale del panel y pintaba su lista encima
+        // (captura del usuario 2026-12-09). JEI aplica un handler a las subclases (GuiContainerHandlers usa isInstance,
+        // comprobado con javap en jei 19.27), así que este basta para cada pantalla de TechPanelScreen.
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        Class<com.hmc.zenkai.client.gui.screens.TechPanelScreen<?>> techPanel =
+                (Class) com.hmc.zenkai.client.gui.screens.TechPanelScreen.class;
+        registration.addGuiContainerHandler(techPanel, new IGuiContainerHandler<>() {
+            @Override
+            public @NotNull List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(
+                    @NotNull com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> screen) {
+                return screen.sideTabAreas();
+            }
+        });
         // Triturador, Infusora y Estación de imbuido (barra de carga, solo en la pestaña Atributos): como la Fabricadora.
         progressArea(registration, com.hmc.zenkai.client.gui.screens.CrusherScreen.class,
                 com.hmc.zenkai.client.gui.screens.CrusherScreen.PROG_X, 57, 36, 6,

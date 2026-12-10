@@ -40,6 +40,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
@@ -244,9 +245,16 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     // UNA sola ranura de tolerancia (idea del usuario, 2026-11-23; antes una por tipo): cada nivel absorbe a los de
     // debajo. Las dos ranuras que se liberaron se QUITARON (decisión del usuario): las máquinas quedan con cuatro.
     public static final int SLOT_TOLERANCE = 0, SLOT_SPEED = 1, SLOT_STORAGE = 2, SLOT_BATTERY = 3;
-    /** Cebo (0.7.2): hasta BAIT_MAX de UN ítem. Es la quinta ranura de la pantalla; no es una mejora pero comparte handler y guardado. */
-    public static final int SLOT_BAIT = 4;
-    public static final int UPGRADE_SLOTS = 5;
+    /**
+     * Cebo (0.7.2): {@link #BAIT_SLOTS} ranuras seguidas desde SLOT_BAIT, cada una con hasta BAIT_MAX de un ítem (pedido del
+     * usuario 2026-12-09: hasta cuatro cebos distintos a la vez, en el hueco bajo los botones). No son mejoras pero comparten
+     * handler y guardado; las cámaras guardadas con una sola ranura crecen solas (MachineItemHandler tolera el tamaño viejo).
+     */
+    public static final int SLOT_BAIT = 4, BAIT_SLOTS = 4;
+    public static final int UPGRADE_SLOTS = SLOT_BAIT + BAIT_SLOTS;
+
+    /** ¿Es una de las ranuras de cebo? */
+    public static boolean isBaitSlot(int slot) { return slot >= SLOT_BAIT && slot < SLOT_BAIT + BAIT_SLOTS; }
     public static final int MAX_SPEED = 3, MAX_STORAGE = 4;
 
     /** Calor de sobrecarga: 0 fría, HEAT_ALARM empieza la alarma, HEAT_MAX explota. */
@@ -261,8 +269,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             case SLOT_STORAGE -> stack.is(com.hmc.zenkai.registry.ModItems.MACHINE_STORAGE_UPGRADE.get());
             // La cámara CARGA la batería con su búfer: vale cualquier ítem de cualquier mod al que se le pueda meter FE.
             case SLOT_BATTERY -> EnergyGeneratorBlockEntity.acceptsEnergy(stack);
-            case SLOT_BAIT -> isBaitItem(stack);
-            default -> false;
+            default -> isBaitSlot(slot) && isBaitItem(stack);
         };
     }
 
@@ -271,8 +278,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         return switch (slot) {
             case SLOT_SPEED -> MAX_SPEED;
             case SLOT_STORAGE -> MAX_STORAGE;
-            case SLOT_BAIT -> BAIT_MAX;
-            default -> 1;
+            default -> isBaitSlot(slot) ? BAIT_MAX : 1;
         };
     }
 
@@ -323,6 +329,15 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         final java.util.List<BlockPos> columns;
         /** Entró con correa («aunque no quepa»): no se le saca por tamaño. */
         boolean leashed;
+        /** Fijado en su columna pero SIN cargar: espera a que se cierre la puerta ({@link #closeAndStart}). */
+        boolean waiting;
+        int waitTicks;
+        /**
+         * Terminó (reserva, tanque lleno, vida en 1…) pero sigue sentado en su columna: la puerta solo se abre cuando han
+         * terminado TODOS (pedido del usuario 2026-12-09; antes se abría por cada uno y los mobs que aún cargaban veían la
+         * puerta abierta). Entonces salen todos por la puerta ({@link #release}).
+         */
+        boolean done;
         boolean charging, forcing;
         /** ¿La carga en curso llegó a drenar algo? Decide si al cortarse deja rebote. */
         boolean drainedSomething;
@@ -412,11 +427,59 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     @Nullable
     public KiEnergyType displayType() { return KiEnergyType.byOrdinal(monitorType); }
 
-    /** Servidor, cada tick: manda el paquete de bloque si el % o el tipo cambiaron, con el tope de ritmo de arriba. */
+    // ── Plano del monitor trasero (opción C del cupo, 2026-12-09) y tira de luz de la puerta ──
+    /** Estado de cada columna en el monitor y en la tira de la puerta: libre, de pie o fijada esperando, cargando, terminada. */
+    public static final int PLAN_FREE = 0, PLAN_STANDING = 1, PLAN_WORKING = 2, PLAN_DONE = 3;
+    /** Cada cuántos ticks se recalcula el plano (busca a los de pie: una consulta de entidades). */
+    private static final int PLAN_PERIOD = 5;
+    /** Lo último que se mandó (servidor) o se recibió (cliente), por casilla del plano (ChamberGroup#planCell). */
+    private int[] monitorPlan = new int[com.hmc.zenkai.feature.chamber.CupoView.CELLS];
+
+    /**
+     * El plano para el monitor: una casilla por columna en el orden de ChamberGroup#planCell (fila 0 = la de la puerta,
+     * de izquierda a derecha mirando hacia dentro). Las sesiones mandan; a quien está de pie (libre aún) se le marca en la
+     * columna que pisa.
+     */
+    private int[] computeMonitorPlan() {
+        int[] out = new int[com.hmc.zenkai.feature.chamber.CupoView.CELLS];
+        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
+        for (Session s : sessions) {
+            int code = s.waiting ? PLAN_STANDING : s.done || !s.charging ? PLAN_DONE : PLAN_WORKING;
+            for (BlockPos c : s.columns) {
+                int cell = g == null ? 0 : g.planCell(c);
+                if (cell >= 0 && cell < out.length) out[cell] = code;
+            }
+        }
+        if (isOpen()) {
+            for (LivingEntity e : standing()) {
+                BlockPos c = g == null ? worldPosition : g.columnOf(e);
+                if (c == null) continue;
+                int cell = g == null ? 0 : g.planCell(c);
+                if (cell >= 0 && cell < out.length && out[cell] == PLAN_FREE) out[cell] = PLAN_STANDING;
+            }
+        }
+        return out;
+    }
+
+    /** Cliente: el plano recibido (casillas de ChamberGroup#planCell; ver PLAN_*). */
+    public int[] displayPlan() { return monitorPlan; }
+
+    /** Servidor, cada tick: manda el paquete de bloque si el %, el tipo o el plano cambiaron, con el tope de ritmo de arriba. */
     private void tickMonitor(Level level) {
         int pct = monitorPercent(tank.getFluidAmount(), tank.getCapacity());
         KiEnergyType t = tankType();
         int type = t == null ? -1 : t.ordinal();
+        if (level.getGameTime() % PLAN_PERIOD == 0) {
+            int[] plan = computeMonitorPlan();
+            if (!java.util.Arrays.equals(plan, monitorPlan)) {   // quien entra o termina se ve al momento
+                monitorPlan = plan;
+                monitorPct = pct;
+                monitorType = type;
+                monitorSentAt = level.getGameTime();
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                return;
+            }
+        }
         if (pct == monitorPct && type == monitorType) return;
         long now = level.getGameTime();
         boolean edge = pct == 0 || pct == 100 || type != monitorType;
@@ -443,12 +506,13 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     /** Ajuste «Forzar» de la máquina: con él se carga por debajo de la reserva: ki hasta 0 y después vida. */
     private boolean forceSetting;
     /**
-     * CEBO (0.7.2): la ranura {@link #SLOT_BAIT} (hasta {@link #BAIT_MAX} de UN ítem), dibujado en el suelo de la máquina
-     * como en un marco de ítems. Con la puerta abierta, los animales a los que ese ítem les sirve de comida
-     * (Animal#isFood) se acercan a la puerta; cada uno que entra gasta una unidad. No alimenta nada más.
+     * CEBO (0.7.2): las ranuras {@link #SLOT_BAIT}.. (hasta cuatro ítems distintos, {@link #BAIT_MAX} de cada uno), dibujados
+     * en montones al FONDO del suelo de la máquina (KiChamberRenderer#renderBaits). Con la puerta abierta, los animales a
+     * los que alguno de ellos les sirve de comida (Animal#isFood) se acercan a la puerta; cada uno que entra gasta una
+     * unidad del primero que come. No alimenta nada más.
      */
     /** Lo último que se mandó al cliente para dibujarlo: el servidor solo reenvía el bloque si cambia. */
-    private ItemStack baitSent = ItemStack.EMPTY;
+    private final ItemStack[] baitSent = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
     public static final int BAIT_MAX = 64;
     /** Radio (bloques) en el que el cebo atrae, y cada cuántos ticks se reordena el camino (barato). */
     private static final double LURE_RADIUS = 8.0;
@@ -487,7 +551,10 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
                 case KiChamberMenu.D_RATE_HI -> totalMbPerSecond() >>> 16;
                 case KiChamberMenu.D_FE_RATE -> Math.min(lastFePerTick, Short.MAX_VALUE);
                 case KiChamberMenu.D_HEAT -> (int) Math.round(heat);
-                default -> 0;
+                case KiChamberMenu.D_CUPO -> cupoUsed();
+                case KiChamberMenu.D_CUPO_MAX -> group() != null ? group().columnsRearFirst().size() : 1;
+                case KiChamberMenu.D_PLAN_DOOR -> isOpen() ? 1 : 0;
+                default -> i >= KiChamberMenu.D_PLAN ? cupoSnapshot()[i - KiChamberMenu.D_PLAN] : 0;
             };
         }
 
@@ -513,8 +580,43 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     public boolean isForcing() { return anyForcing(); }
     /** Ocupantes sujetos ahora mismo. */
     public int occupantCount() { return sessions.size(); }
+    /** Foto del plano del cupo para la pantalla (ver CupoView). */
+    private int[] cupoSnapshot() {
+        java.util.List<com.hmc.zenkai.feature.chamber.CupoView.Occupant> occ = new java.util.ArrayList<>();
+        for (Session s : sessions) {
+            LivingEntity e = occupantEntity(s);
+            occ.add(new com.hmc.zenkai.feature.chamber.CupoView.Occupant(s.columns, s.waiting, e == null ? -1 : e.getId()));
+        }
+        return com.hmc.zenkai.feature.chamber.CupoView.snapshot(group(), worldPosition, standingCount(), occ);
+    }
+
+    /** Columnas ocupadas por las sesiones (una forma grande ocupa varias). */
+    public int cupoUsed() { int n = 0; for (Session s : sessions) n += s.columns.size(); return n; }
     public boolean isConverting() { return convert; }
     public ItemStackHandler upgradeHandler() { return upgrades; }
+
+    // Ranura de contenedor de fluido (2026-12-09): misma función que en KiMachineBlockEntity (un cubo con fluido de Ki se
+    // vacía solo en el tanque y el vacío se queda para recogerlo), aparte de las mejoras para no tocar sus índices ni su NBT.
+    private final ItemStackHandler fluidSlot = new ItemStackHandler(1) {
+        @Override public boolean isItemValid(int slot, @NotNull ItemStack stack) { return KiMachineBlockEntity.isKiContainer(stack); }
+        @Override public int getSlotLimit(int slot) { return 1; }
+        @Override protected void onContentsChanged(int slot) { markDirty(); }
+    };
+
+    public ItemStackHandler fluidSlot() { return fluidSlot; }
+
+    private void drainFluidSlot() {
+        ItemStack st = fluidSlot.getStackInSlot(0);
+        if (st.isEmpty()) return;
+        IFluidHandlerItem cap = st.getCapability(Capabilities.FluidHandler.ITEM);
+        if (cap == null) return;
+        FluidStack avail = cap.drain(KiMachineBlockEntity.FLUID_SLOT_RATE, IFluidHandler.FluidAction.SIMULATE);
+        if (avail.isEmpty()) return;
+        int ok = tank.fill(avail, IFluidHandler.FluidAction.SIMULATE);
+        if (ok <= 0) return;
+        tank.fill(cap.drain(ok, IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
+        fluidSlot.setStackInSlot(0, cap.getContainer());
+    }
     public double heat() { return heat; }
 
     /** ¿La máquina tolera este tipo de Ki? Base siempre; los demás, con su mejora puesta. */
@@ -643,30 +745,91 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         });
     }
 
-    /** Clic derecho, o el botón de la pantalla: con alguien dentro los libera a todos; si no, abre o cierra. */
-    public void toggleDoor() {
+    /** Para los gametests y el botón de la pantalla: lo mismo que el clic de alguien de fuera. */
+    public void toggleDoor() { toggleDoor(null); }
+
+    /**
+     * Clic derecho (reglas comunes en {@link com.hmc.zenkai.feature.chamber.ChamberDoor}). Puerta ABIERTA: la cierra y
+     * arranca a quien esté de pie dentro, sin soltar a nadie (antes soltaba al ocupante). Puerta CERRADA: la abre y libera;
+     * un ocupante que hace clic se va solo él y los demás siguen.
+     */
+    public void toggleDoor(@Nullable ServerPlayer by) {
+        if (isOpen()) { closeAndStart(by); return; }
+        Session mine = by == null ? null : sessionOf(by.getUUID());
+        if (mine != null && sessions.size() > 1) { eject(mine); return; }   // se va él solo, por la puerta y sin abrirla
         if (!sessions.isEmpty()) { release(); return; }
-        boolean open = !isOpen();
-        // Cerrar a mano «olvida» a los rechazados: al volver a abrir se les intenta atrapar otra vez.
-        if (!open) ignored.clear();
-        setOpen(open);
+        // Abrir a mano «olvida» a los rechazados: se les vuelve a contar al cerrar.
+        ignored.clear();
+        setOpen(true);
     }
 
     private void setOpen(boolean open) {
-        if (level == null) return;
-        BlockState st = getBlockState();
-        if (!st.hasProperty(KiContainmentChamberBlock.OPEN) || st.getValue(KiContainmentChamberBlock.OPEN) == open) return;
-        // El frente entero es la puerta: OPEN en cada pieza de la cámara (lo lee la colisión de cada una).
-        com.hmc.zenkai.feature.chamber.ChamberGroup g = group();
-        if (g == null) level.setBlock(worldPosition, st.setValue(KiContainmentChamberBlock.OPEN, open), 3);
-        else for (com.hmc.zenkai.feature.chamber.ChamberPiece m : g.members()) {
-            BlockPos q = m.self().getBlockPos();
-            BlockState ms = level.getBlockState(q);
-            if (ms.is(st.getBlock())) level.setBlock(q, ms.setValue(KiContainmentChamberBlock.OPEN, open), 3);
+        if (level != null) com.hmc.zenkai.feature.chamber.ChamberDoor.setOpen(level, worldPosition, group(), open);
+    }
+
+    /** Ticks seguidos con el cupo lleno de gente de pie y la puerta abierta (cierre automático). */
+    private int autoCloseTicks;
+
+    /**
+     * Cierra la puerta y sienta a los de pie válidos: es lo que arranca la carga (0.7.2, decisión del usuario del
+     * 2026-12-09: «puerta cerrada = trabajando»). A cada rechazado se le avisa; sin nadie válido la puerta se cierra
+     * igual, vacía.
+     */
+    public boolean closeAndStart(@Nullable ServerPlayer by) {
+        if (level == null) return false;
+        java.util.List<LivingEntity> valid = new java.util.ArrayList<>();
+        for (LivingEntity e : standing()) {
+            String reason = denyReason(e);
+            if (reason == null) {
+                String size = sizeReason(e, false);
+                if (size != null) reason = e instanceof ServerPlayer ? size : "";
+            }
+            if (reason == null) { valid.add(e); continue; }
+            ignored.add(e.getUUID());
+            if (e instanceof ServerPlayer sp && !reason.isEmpty()) deny(sp, reason);
         }
-        level.playSound(null, worldPosition,
-                open ? net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN : net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE,
-                net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1.3f);
+        // Sin nadie dentro la puerta también se cierra (pedido del usuario 2026-12-09): antes se quedaba abierta con un
+        // aviso. Cerrada y vacía no hace nada (la tira de luz se apaga) y el siguiente clic la abre.
+        setOpen(false);
+        for (LivingEntity e : valid) hold(e, true);
+        // Cerrada la puerta, arrancan todos los que esperan (los mobs fijados al entrar y los que acaban de sentarse).
+        for (Session s : java.util.List.copyOf(sessions)) if (s.waiting) startSession(s);
+        autoCloseTicks = 0;
+        return true;
+    }
+
+    /** Vivos DE PIE dentro (el centro bien dentro, no en el umbral), libres aún: sin sesión y sin estar rechazados. */
+    private java.util.List<LivingEntity> standing() {
+        if (level == null) return java.util.List.of();
+        AABB b = chamberBox();
+        AABB inner = new AABB(b.minX + 0.25, b.minY - 0.1, b.minZ + 0.25, b.maxX - 0.25, b.minY + 1.0, b.maxZ - 0.25);
+        return level.getEntitiesOfClass(LivingEntity.class, inner,
+                e -> extractable(e) && inner.contains(e.getX(), e.getY(), e.getZ()));
+    }
+
+    /** Los de pie que podrían empezar (sin avisos: los da {@link #closeAndStart}). */
+    private java.util.List<LivingEntity> validStanding() {
+        java.util.List<LivingEntity> out = new java.util.ArrayList<>();
+        for (LivingEntity e : standing()) {
+            if (denyReason(e) == null && sizeReason(e, false) == null) out.add(e);
+        }
+        return out;
+    }
+
+    /** Cuántos hay de pie dentro y válidos (para el cupo de la pantalla y el monitor). */
+    public int standingCount() { return validStanding().size(); }
+
+    /** Cierre automático: con todas las columnas cubiertas por gente de pie, tras un segundo de gracia. */
+    private void autoClose() {
+        if (level == null) return;
+        java.util.List<LivingEntity> valid = validStanding();
+        boolean waiting = anyWaiting();
+        if ((valid.isEmpty() && !waiting)
+                || !com.hmc.zenkai.feature.chamber.ChamberDoor.wouldFill(group(), worldPosition, valid, this::taken, waiting)) {
+            autoCloseTicks = 0;
+            return;
+        }
+        if (++autoCloseTicks >= com.hmc.zenkai.feature.chamber.ChamberDoor.FILL_GRACE_TICKS) closeAndStart(null);
     }
 
     /** ¿El centro de los pies de la entidad está dentro del volumen de la cámara? */
@@ -682,25 +845,32 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
                 && !ignored.contains(e.getUUID()) && sessionOf(e.getUUID()) == null;
     }
 
-    /**
-     * Con la puerta abierta: ¿ha entrado alguien? El centro tiene que estar bien dentro, no en el umbral. Uno por tick y
-     * solo si queda una columna libre.
-     */
-    private void detect() {
-        if (level == null || freeColumn() == null) return;
-        // Cualquier sitio de la planta, 0,25 hacia dentro de las paredes (no el umbral de la puerta).
-        AABB b = chamberBox();
-        AABB inner = new AABB(b.minX + 0.25, b.minY - 0.1, b.minZ + 0.25, b.maxX - 0.25, b.minY + 1.0, b.maxZ - 0.25);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, inner, this::extractable)) {
-            if (!inner.contains(e.getX(), e.getY(), e.getZ())) continue;
-            capture(e, true);
-            return;
-        }
-    }
-
     // ── Cebo y correa ────────────────────────────────────────────────────────
 
+    /** La primera ranura de cebo (gametests y sondas de una sola ranura). */
     public ItemStack bait() { return upgrades.getStackInSlot(SLOT_BAIT); }
+
+    /** Las ranuras de cebo, en orden (vacías incluidas): lo que dibuja el cliente. */
+    public java.util.List<ItemStack> baits() {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>(BAIT_SLOTS);
+        for (int i = 0; i < BAIT_SLOTS; i++) out.add(upgrades.getStackInSlot(SLOT_BAIT + i));
+        return out;
+    }
+
+    /** ¿Hay algún cebo puesto? */
+    public boolean hasBait() {
+        for (int i = 0; i < BAIT_SLOTS; i++) if (!upgrades.getStackInSlot(SLOT_BAIT + i).isEmpty()) return true;
+        return false;
+    }
+
+    /** La ranura del primer cebo que este animal come, o -1. */
+    private int baitSlotFor(Animal a) {
+        for (int i = 0; i < BAIT_SLOTS; i++) {
+            ItemStack b = upgrades.getStackInSlot(SLOT_BAIT + i);
+            if (!b.isEmpty() && a.isFood(b)) return SLOT_BAIT + i;
+        }
+        return -1;
+    }
 
     /**
      * ¿Vale este ítem como cebo? Solo comida de animales (etiqueta {@code zenkai:ki_chamber_bait}). Antes valía lo que no
@@ -712,37 +882,45 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     }
 
     /**
-     * Clic derecho con un ítem en la mano. Mismo ítem: se rellena hasta 64; otro distinto: se cambia y el
-     * anterior vuelve al inventario. @return true si hizo algo (el bloque entonces consume el clic).
+     * Clic derecho con un ítem en la mano: rellena hasta 64 la ranura que ya tiene ese ítem, o lo pone en la primera
+     * vacía. Con las cuatro ocupadas por otros cebos, cambia el de la ÚLTIMA y el anterior vuelve al inventario.
+     * @return true si hizo algo (el bloque entonces consume el clic).
      */
     public boolean useBait(ServerPlayer sp, ItemStack held) {
         if (!isBaitItem(held)) return false;
         boolean creative = sp.getAbilities().instabuild;
-        ItemStack cur = bait();
-        if (cur.isEmpty()) {
-            ItemStack put = held.copyWithCount(Math.min(BAIT_MAX, held.getCount()));
-            upgrades.setStackInSlot(SLOT_BAIT, put);
-            if (!creative) held.shrink(put.getCount());
-        } else if (ItemStack.isSameItemSameComponents(cur, held)) {
-            int move = Math.min(held.getCount(), BAIT_MAX - cur.getCount());
-            if (move <= 0) return false;
-            upgrades.setStackInSlot(SLOT_BAIT, cur.copyWithCount(cur.getCount() + move));
-            if (!creative) held.shrink(move);
-        } else {
-            ItemStack put = held.copyWithCount(Math.min(BAIT_MAX, held.getCount()));
-            upgrades.setStackInSlot(SLOT_BAIT, put);
-            if (!creative) held.shrink(put.getCount());
-            sp.getInventory().placeItemBackInInventory(cur);
+        int same = -1, empty = -1;
+        for (int i = SLOT_BAIT; i < SLOT_BAIT + BAIT_SLOTS; i++) {
+            ItemStack cur = upgrades.getStackInSlot(i);
+            if (cur.isEmpty()) { if (empty < 0) empty = i; }
+            else if (same < 0 && ItemStack.isSameItemSameComponents(cur, held) && cur.getCount() < BAIT_MAX) same = i;
         }
+        if (same >= 0) {
+            ItemStack cur = upgrades.getStackInSlot(same);
+            int move = Math.min(held.getCount(), BAIT_MAX - cur.getCount());
+            upgrades.setStackInSlot(same, cur.copyWithCount(cur.getCount() + move));
+            if (!creative) held.shrink(move);
+            return true;
+        }
+        int target = empty >= 0 ? empty : SLOT_BAIT + BAIT_SLOTS - 1;
+        ItemStack prev = upgrades.getStackInSlot(target);
+        // Las cuatro llenas del mismo ítem que se lleva en la mano: no hay nada que cambiar.
+        if (!prev.isEmpty() && ItemStack.isSameItemSameComponents(prev, held)) return false;
+        ItemStack put = held.copyWithCount(Math.min(BAIT_MAX, held.getCount()));
+        upgrades.setStackInSlot(target, put);
+        if (!creative) held.shrink(put.getCount());
+        if (!prev.isEmpty()) sp.getInventory().placeItemBackInInventory(prev);
         return true;
     }
 
-    /** Servidor, cada tick: si el cebo cambió (clic o pantalla), reenvía el bloque para que el cliente lo dibuje. Barato. */
+    /** Servidor, cada tick: si algún cebo cambió (clic, pantalla o un animal), reenvía el bloque para dibujarlo. Barato. */
     private void syncBait() {
-        ItemStack now = bait();
-        if (ItemStack.matches(now, baitSent)) return;
-        baitSent = now.copy();
-        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        boolean changed = false;
+        for (int i = 0; i < BAIT_SLOTS; i++) {
+            ItemStack now = upgrades.getStackInSlot(SLOT_BAIT + i);
+            if (!ItemStack.matches(now, baitSent[i])) { baitSent[i] = now.copy(); changed = true; }
+        }
+        if (changed && level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
     /** Hacia la puerta: a cada animal cercano que come el cebo se le manda al centro del hueco. */
@@ -762,7 +940,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     }
 
     private boolean lurable(Animal a) {
-        return extractable(a) && a.isFood(bait()) && !a.isPassenger() && a.getLeashHolder() == null
+        return extractable(a) && baitSlotFor(a) >= 0 && !a.isPassenger() && a.getLeashHolder() == null
                 && !a.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO) && a.getHealth() > 1f;
     }
 
@@ -789,7 +967,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         }
         best.dropLeash(true, !sp.getAbilities().instabuild);
         ignored.remove(best.getUUID());
-        capture(best, false);
+        hold(best, false);
         return true;
     }
 
@@ -799,12 +977,14 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     }
 
     /**
-     * Atrapa a quien entró: lo sienta en la columna libre más al fondo y arranca. La puerta se cierra sola cuando ya no
-     * queda columna libre (en la 1x1x2, con el primero: lo de siempre). Si no puede cargar, lo deja estar.
+     * FIJA a quien entró: lo sienta en la columna libre más al fondo y lo deja EN ESPERA (0.7.2, decisión del usuario del
+     * 2026-12-09: los mobs se fijan al entrar, así se ve cuántos caben, pero la máquina no arranca hasta que se cierre la
+     * puerta: {@link #closeAndStart}). Si no puede cargar, lo deja estar y devuelve null.
      */
-    private void capture(LivingEntity e, boolean walkedIn) {
-        if (level == null) return;
-        if (freeColumn() == null) return;
+    @Nullable
+    private Session hold(LivingEntity e, boolean walkedIn) {
+        if (level == null) return null;
+        if (freeColumn() == null) return null;
         String reason = denyReason(e);
         // Tamaño (pieza 4): el aviso solo a jugadores; un mob que no cabe se rechaza en silencio, como el de poca vida.
         if (reason == null) {
@@ -814,26 +994,65 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (reason != null) {
             ignored.add(e.getUUID());        // no se le vuelve a preguntar hasta que salga
             if (e instanceof ServerPlayer sp && !reason.isEmpty()) deny(sp, reason);
-            return;
+            return null;
         }
         java.util.List<BlockPos> columns = squareFor(e, !walkedIn);
-        if (columns == null) return;
+        if (columns == null) return null;
         Session s = new Session(e.getUUID(), columns);
         s.leashed = !walkedIn;
+        s.waiting = true;
         sessions.add(s);
         ignored.remove(e.getUUID());
-        // Un animal que ENTRÓ andando y come lo que hay de cebo se lo gasta (uno por cabeza). Con la correa no.
-        if (walkedIn && e instanceof Animal a && !bait().isEmpty() && a.isFood(bait())) {
-            bait().shrink(1);
-            markDirty();
+        // Un animal que ENTRÓ andando y come alguno de los cebos gasta una unidad del primero (uno por cabeza). Con la correa no.
+        if (walkedIn && e instanceof Animal a) {
+            int slot = baitSlotFor(a);
+            if (slot >= 0) {
+                upgrades.getStackInSlot(slot).shrink(1);
+                markDirty();
+            }
         }
-        if (freeColumn() == null) setOpen(false);
         if (e instanceof ServerPlayer sp) KiChamberSessions.enter(sp, this);
         // Asiento y sujeción comunes de las cámaras (MachineOccupant): sin andar, sin saltar, sin técnicas. Se suelta en
-        // endSession; pin() lo devuelve a su columna cada tick.
+        // endSession; el tick lo devuelve a su columna.
         com.hmc.zenkai.feature.machine.MachineOccupant.sit(e, (ServerLevel) level, s.seat(), facing());
+        markDirty();
+        return s;
+    }
+
+    /** Arranca la carga de una sesión en espera (la puerta ya está cerrada). Si dejó de poder cargar, se le suelta. */
+    private void startSession(Session s) {
+        LivingEntity e = occupantEntity(s);
+        if (e == null) { endSession(s); return; }
+        String reason = denyReason(e);
+        if (reason != null) {
+            if (e instanceof ServerPlayer sp && !reason.isEmpty()) deny(sp, reason);
+            eject(s);   // la puerta ya está cerrada: sale por ella
+            return;
+        }
+        s.waiting = false;
+        s.waitTicks = 0;
         begin(s, e);
         markDirty();
+    }
+
+    private boolean anyWaiting() {
+        for (Session s : sessions) if (s.waiting) return true;
+        return false;
+    }
+
+    /** Ticks que un mob fijado espera a que alguien cierre la puerta antes de soltarlo (2 min). */
+    public static final int WAIT_TIMEOUT_TICKS = 2400;
+
+    /**
+     * Con la puerta abierta: el mob (o el animal del cebo) que ha entrado queda fijado en la columna libre más al fondo y
+     * espera. Los jugadores no: se quedan de pie hasta que se cierre la puerta.
+     */
+    private void holdArrivals() {
+        for (LivingEntity e : standing()) {
+            if (freeColumn() == null) return;
+            if (e instanceof ServerPlayer) continue;
+            hold(e, true);
+        }
     }
 
     /** Tipo de Ki que da quien entra: el de su forma si es jugador; Base si es un mob. */
@@ -866,6 +1085,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     }
 
     private void begin(Session s, LivingEntity e) {
+        s.done = false;
         s.charging = true;
         s.forcing = false;
         s.lifeWarned = false;
@@ -886,24 +1106,55 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
 
     /** Devuelve al ocupante a su columna y mantiene la pose de cargar. Cada tick mientras está sujeto. */
     private void pin(Session s, LivingEntity e) {
-        com.hmc.zenkai.feature.machine.MachineOccupant.keepSeated(e, s.seat());
+        com.hmc.zenkai.feature.machine.MachineOccupant.keepSeated(e, s.seat(), facing());
         if (e instanceof ServerPlayer sp) {
             PlayerStatsAttachment.get(sp).setChargingKi(true);   // pose, aura y sonido; no recarga (KiChargeSystem)
         }
     }
 
-    /** Corta la carga de UN ocupante, le avisa, lo suelta y abre la puerta para que salga (los demás siguen). */
+    /**
+     * Corta la carga de UN ocupante y le avisa. Se queda SENTADO y sin cargar hasta que terminen los demás: la puerta se
+     * abre y salen todos juntos cuando no queda nadie trabajando (serverTick → {@link #release}). Un jugador que no quiera
+     * esperar sale con un clic en la puerta (toggleDoor: se va solo él, por la puerta).
+     */
     private void finish(Session s, @Nullable LivingEntity e, @Nullable String key) {
         ServerPlayer sp = e instanceof ServerPlayer p ? p : null;
         stopCharge(s, sp);
         if (sp != null && key != null) deny(sp, key);
-        endSession(s);
-        setOpen(true);
+        s.done = true;
+        if (sp != null) PlayerStatsAttachment.get(sp).setChargingKi(false);
+        markDirty();
     }
 
-    /** Libera a TODOS los de dentro y abre la puerta. */
+    /** ¿Hay ocupantes y han terminado todos? (nadie cargando ni a la espera de que se cierre la puerta) */
+    private boolean allDone() {
+        if (sessions.isEmpty()) return false;
+        for (Session s : sessions) if (!s.done) return false;
+        return true;
+    }
+
+    /**
+     * Saca a UN ocupante ya: corta, lo suelta y lo pone fuera, delante de la puerta (mini teletransporte, ChamberDoor
+     * #exitThroughDoor), sin abrirla. Para quien crece dentro o se va él solo con otros dentro.
+     */
+    private void eject(Session s) {
+        LivingEntity e = occupantEntity(s);
+        endSession(s);
+        exitThroughDoor(e);
+    }
+
+    /** Pone fuera por la puerta a quien siga dentro del volumen de la cámara (si ya salió por su cuenta, nada). */
+    private void exitThroughDoor(@Nullable LivingEntity e) {
+        if (e == null || !e.isAlive() || !(level instanceof ServerLevel sl) || !insideColumn(e)) return;
+        com.hmc.zenkai.feature.chamber.ChamberDoor.exitThroughDoor(sl, chamberBox(), facing(), e);
+    }
+
+    /** Libera a TODOS los de dentro: salen por la puerta y se abre. */
     public void release() {
+        java.util.List<LivingEntity> out = new java.util.ArrayList<>();
+        for (Session s : sessions) { LivingEntity e = occupantEntity(s); if (e != null) out.add(e); }
         endAllSessions();
+        for (LivingEntity e : out) exitThroughDoor(e);
         setOpen(true);
     }
 
@@ -1061,6 +1312,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (!com.hmc.zenkai.feature.chamber.ChamberFormation.tick(be) || !be.isChamberLeader()) return;
         be.upgrades.dropSpill(level, pos);   // lo que no encajó al cargar una cámara con la distribución vieja
         be.applyUpgradeLimits();
+        be.drainFluidSlot();
         be.syncBait();
 
         int tankBefore = be.tank.getFluidAmount();
@@ -1070,18 +1322,33 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             if (!be.sessionValid(e)) {
                 be.endSession(s);            // murió, se fue o se desconectó: la puerta se queda como está
             } else if (!be.stillFits(s, e)) {
-                // Creció dentro (una forma más grande, otro mod, una cría que se hace adulta): sale y la puerta se abre.
-                // Decisión del usuario (2026-12-09): sacarlo antes que buscarle otro hueco.
-                be.finish(s, e, e instanceof ServerPlayer ? "messages.zenkai.ki_chamber.outgrew" : null);
+                // Creció dentro (una forma más grande, otro mod, una cría que se hace adulta): sale por la puerta.
+                // Decisión del usuario (2026-12-09): sacarlo antes que buscarle otro hueco. Con más gente dentro la
+                // puerta sigue cerrada (solo se abre cuando terminan todos); si era el último, se abre.
+                if (e instanceof ServerPlayer sp) deny(sp, "messages.zenkai.ki_chamber.outgrew");
+                be.eject(s);
+                if (be.sessions.isEmpty()) be.setOpen(true);
+            } else if (s.done) {
+                // Terminó: sentado y quieto hasta que acaben los demás (sin pose de cargar).
+                com.hmc.zenkai.feature.machine.MachineOccupant.keepSeated(e, s.seat(), be.facing());
+            } else if (s.waiting) {
+                // Fijado a la espera de que se cierre la puerta: se queda en su columna, sin cargar ni pose de cargar.
+                com.hmc.zenkai.feature.machine.MachineOccupant.keepSeated(e, s.seat(), be.facing());
+                if (++s.waitTicks > WAIT_TIMEOUT_TICKS) be.eject(s);   // nadie cerró: se le suelta, por la puerta
             } else {
                 be.pin(s, e);
                 if (e instanceof ServerPlayer p) be.tickCharge(s, p);
                 else be.tickMob(s, e);
             }
         }
+        // Han terminado TODOS: salen por la puerta y se abre (nunca antes, aunque alguno acabe pronto).
+        if (!be.isOpen() && be.allDone()) be.release();
         if (be.isOpen()) {
-            be.detect();
-            if (!be.bait().isEmpty() && level.getGameTime() % LURE_PERIOD == 0) be.lureAnimals();
+            be.holdArrivals();
+            be.autoClose();
+            if (be.hasBait() && level.getGameTime() % LURE_PERIOD == 0) be.lureAnimals();
+        } else {
+            be.autoCloseTicks = 0;
         }
         if (!be.ignored.isEmpty() && level instanceof ServerLevel sl) {
             be.ignored.removeIf(id -> !(sl.getEntity(id) instanceof Entity ig) || !be.insideColumn(ig));
@@ -1302,7 +1569,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (heat >= HEAT_ALARM && t % 10 == 0) {
             // Alarma cada vez más aguda, y el aviso en la action bar de cada jugador de dentro.
             float pitch = 0.8f + (float) ((heat - HEAT_ALARM) / (HEAT_MAX - HEAT_ALARM)) * 1.0f;
-            level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BIT.value(),
+            level.playSound(null, worldPosition, com.hmc.zenkai.registry.ModSounds.CHAMBER_ALARM.get(),
                     net.minecraft.sounds.SoundSource.BLOCKS, 0.9f, pitch);
             for (ServerPlayer sp : occupantPlayers()) {
                 sp.displayClientMessage(Component.translatable("messages.zenkai.ki_chamber.overload",
@@ -1363,6 +1630,10 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     public void dropContents() {
         if (level == null) return;
         upgrades.dropSpill(level, worldPosition);
+        if (!fluidSlot.getStackInSlot(0).isEmpty()) {
+            net.minecraft.world.level.block.Block.popResource(level, worldPosition, fluidSlot.getStackInSlot(0));
+            fluidSlot.setStackInSlot(0, ItemStack.EMPTY);
+        }
         for (int i = 0; i < UPGRADE_SLOTS; i++) {
             ItemStack stack = upgrades.getStackInSlot(i);
             if (!stack.isEmpty()) {
@@ -1428,14 +1699,21 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (tag.contains("Force")) forceSetting = tag.getBoolean("Force");
         graphView = tag.getBoolean("GraphView");
         if (tag.contains("Upgrades")) upgrades.deserializeNBT(reg, tag.getCompound("Upgrades"));
+        if (tag.contains("FluidSlot")) fluidSlot.deserializeNBT(reg, tag.getCompound("FluidSlot"));
         if (tag.contains("Heat")) heat = tag.getDouble("Heat");
         glowType = tag.contains("GlowType") ? tag.getInt("GlowType") : -1;
-        if (!tag.contains("Upgrades")) {   // paquete de bloque (cliente): solo trae el cebo, para dibujarlo en el suelo
-            upgrades.setStackInSlot(SLOT_BAIT, tag.contains("Bait") ? ItemStack.parseOptional(reg, tag.getCompound("Bait")) : ItemStack.EMPTY);
+        if (!tag.contains("Upgrades")) {   // paquete de bloque (cliente): solo trae los cebos, para dibujarlos en el suelo
+            net.minecraft.nbt.ListTag list = tag.getList("Baits", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            for (int i = 0; i < BAIT_SLOTS; i++) {
+                upgrades.setStackInSlot(SLOT_BAIT + i,
+                        i < list.size() ? ItemStack.parseOptional(reg, list.getCompound(i)) : ItemStack.EMPTY);
+            }
         }
         if (tag.contains("MonPct")) {   // solo en el paquete de bloque (cliente)
             monitorPct = tag.getInt("MonPct");
             monitorType = tag.getInt("MonType");
+            int[] plan = tag.getIntArray("MonPlan");
+            monitorPlan = java.util.Arrays.copyOf(plan, com.hmc.zenkai.feature.chamber.CupoView.CELLS);
         }
     }
 
@@ -1462,6 +1740,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         tag.putBoolean("Force", forceSetting);
         tag.putBoolean("GraphView", graphView);
         tag.put("Upgrades", upgrades.serializeNBT(reg));
+        tag.put("FluidSlot", fluidSlot.serializeNBT(reg));
         tag.putDouble("Heat", heat);
         // GlowType NO se guarda: al recargar no hay sesión, así que la cámara arranca apagada.
     }
@@ -1470,12 +1749,17 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider reg) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("GlowType", glowType);
-        if (!bait().isEmpty()) tag.put("Bait", bait().save(reg));   // el cliente lo dibuja en el suelo
+        if (hasBait()) {   // el cliente los dibuja en el suelo; la posición en la lista es la de la ranura
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            for (ItemStack b : baits()) list.add(b.isEmpty() ? new CompoundTag() : b.save(reg));
+            tag.put("Baits", list);
+        }
         // Monitor (P6.5): el % se calcula aquí y no se lee de monitorPct, para que un jugador que carga el chunk lo vea
         // aunque el servidor aún no haya mandado nada.
         tag.putInt("MonPct", monitorPercent(tank.getFluidAmount(), tank.getCapacity()));
         KiEnergyType t = tankType();
         tag.putInt("MonType", t == null ? -1 : t.ordinal());
+        tag.putIntArray("MonPlan", computeMonitorPlan());
         return tag;
     }
 
@@ -1579,8 +1863,20 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (s != null) tickMob(s, e);
     }
 
-    /** Un tick del ticker real (detección de la puerta incluida). */
-    public void testDetect() { detect(); }
+    /**
+     * Cierra la puerta como el clic y sienta a los de pie válidos (0.7.2: entrar ya no arranca solo, lo hace el cierre).
+     * Se puede repetir con la puerta cerrada para sentar a los siguientes.
+     */
+    public void testDetect() { closeAndStart(null); }
+
+    /** Un tick de «fijar al mob que entra» (puerta abierta). */
+    public void testHoldArrivals() { holdArrivals(); }
+
+    /** ¿Está fijado pero sin cargar, esperando a que se cierre la puerta? */
+    public boolean testIsWaiting(LivingEntity e) { Session s = sessionOf(e.getUUID()); return s != null && s.waiting; }
+
+    /** Un tick de la detección del cierre automático (cupo lleno de gente de pie). */
+    public void testAutoCloseTick() { autoClose(); }
 
     /** Un tick de calor de sobrecarga; devuelve el calor resultante. */
     public double testHeatTick(ServerPlayer sp) {

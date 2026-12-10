@@ -127,7 +127,7 @@ public class KiContainmentChamberBlock extends ChamberBlock {
         // está en la forma), y como el ocupante no puede agacharse (está sujeto), su clic siempre es «abrir la puerta».
         if (sp.isShiftKeyDown()) be.openMenuFor(sp);
         else if (be.captureLeashed(sp)) { /* correa: metió a un mob atado */ }
-        else be.toggleDoor();
+        else be.toggleDoor(sp);
         return InteractionResult.CONSUME;
     }
 }

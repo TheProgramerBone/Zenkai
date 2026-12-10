@@ -55,6 +55,7 @@ public class KiInfuserMenu extends KiMachineMenu {
         addMachineSlot(machine, KiInfuserBlockEntity.SLOT_INPUT, IN_X, IN_Y, -1);
         addMachineSlot(machine, KiInfuserBlockEntity.SLOT_OUTPUT, OUT_X, OUT_Y, -1);
         addPlayerInventory(inv);
+        addFluidSlot();
         addDataSlots(data);
         this.level = inv.player.level();
     }

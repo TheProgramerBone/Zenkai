@@ -3,7 +3,9 @@ package com.hmc.zenkai.gametest;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.content.block.ChamberBlock;
+import com.hmc.zenkai.client.gui.menu.RecoveryTankMenu;
 import com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity;
+import com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity;
 import com.hmc.zenkai.feature.chamber.ChamberFormation;
 import com.hmc.zenkai.feature.chamber.ChamberPiece;
 import com.hmc.zenkai.feature.chamber.LegacyChamberItems;
@@ -230,6 +232,38 @@ public final class ChamberAssemblyGameTests {
         int added = LegacyChamberItems.migratePlayer(sp);
         h.assertTrue(added == 64, "Se cuentan las 64 piezas extra: " + added);
         h.assertTrue(sp.getInventory().getItem(0).getCount() == 64, "Sin ranuras libres el stack queda al tope (nada se pierde en silencio)");
+        h.succeed();
+    }
+
+    // ── Pantalla del tanque con varios pacientes ─────────────────────────────
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void tankScreenListsEveryPatient(GameTestHelper h) {
+        for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) {
+            h.setBlock(O.offset(x, y, z), ModBlocks.RECOVERY_TANK.get());
+        }
+        RecoveryTankBlockEntity be = h.getBlockEntity(O);
+        ChamberFormation.build(be);
+        RecoveryTankBlockEntity.serverTick(h.getLevel(), h.absolutePos(O), h.getBlockState(O), be);
+        be.fillEnergyForTests(100_000);
+        be.tank().fill(new FluidStack(com.hmc.zenkai.registry.ModFluids.HEALING_WATER.get(), 4000), IFluidHandler.FluidAction.EXECUTE);
+        be.toggleDoor();
+        ServerPlayer[] ps = new ServerPlayer[3];
+        for (int i = 0; i < 3; i++) {
+            ps[i] = ZenkaiGameTestHelpers.raceChosenPlayer(h);
+            var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(ps[i]);
+            att.setBody(1);
+            att.addStamina(-att.getStaminaMax());
+            h.assertTrue(be.admit(ps[i]), "Entra el paciente " + i);
+        }
+        RecoveryTankMenu menu = new RecoveryTankMenu(0, ps[0].getInventory(), be);
+        // Lo que viaja al cliente (ContainerData) y lo que lee la pantalla de él.
+        h.assertTrue(menu.patientCount() == 3, "La pantalla sabe que hay 3: " + menu.patientCount());
+        for (int i = 0; i < 3; i++) {
+            h.assertTrue(menu.patientEntityId(i) == ps[i].getId(), "Fila " + i + ": el paciente " + i + " (en orden de entrada)");
+            h.assertTrue(menu.patientBody(i) >= 0 && menu.patientStamina(i) >= 0, "Fila " + i + " con su cuerpo y su resistencia");
+        }
+        h.assertTrue(menu.patientEntityId(3) == -1, "Más allá del último, nada");
         h.succeed();
     }
 }

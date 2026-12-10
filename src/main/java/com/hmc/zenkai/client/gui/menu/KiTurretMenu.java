@@ -19,7 +19,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Objects;
 
 /**
- * Menú de la torreta de ki (0.7.2). this.slots: 0..4 mejoras · 5 lente · 6..41 inventario.
+ * Menú de la torreta de ki (0.7.2). this.slots: 0..4 mejoras (tolerancia, velocidad, almacenamiento y eficiencia en la tira
+ * lateral; batería bajo la barra de FE) · 5 lente · 6 módulo · mejoras del módulo · botín · inventario · contenedor de fluido.
  * LAS COORDENADAS SON PARTE DEL ASSET: tools/gen_lens_machine_screens.py.
  */
 public class KiTurretMenu extends KiMachineMenu {
@@ -54,7 +55,9 @@ public class KiTurretMenu extends KiMachineMenu {
     private KiTurretMenu(int id, Inventory inv, IItemHandler machine, ContainerData data, ContainerLevelAccess access, BlockPos pos) {
         super(ModMenuTypes.KI_TURRET.get(), id, data, access, pos, KiTurretBlockEntity.SLOTS,
                 KiTurretBlockEntity::validFor, KiTurretBlockEntity::slotLimit);
-        for (int i = 0; i < KiMachineBlockEntity.UPGRADE_SLOTS; i++) addMachineSlot(machine, i, UPG_X, UPG_Y + i * STEP, TAB_MAIN);
+        // Tira lateral (2026-12-09): tolerancia, velocidad, almacenamiento y eficiencia a la tira; la batería bajo la barra
+        // de FE, solo en la página principal. Mismo orden del handler (0..4): la posición en el menú sigue siendo el índice.
+        addUpgradeSlotsBatteryOn(machine, TAB_MAIN, 0, 1, 2, 3, 4);
         addMachineSlot(machine, KiTurretBlockEntity.SLOT_LENS, LENS_X, LENS_Y, TAB_MAIN);
         addMachineSlot(machine, KiTurretBlockEntity.SLOT_MODULE, MODULE_X, MODULE_Y, TAB_MAIN);
         for (int i = KiTurretBlockEntity.SLOT_RANGE; i <= KiTurretBlockEntity.SLOT_MULTISHOT; i++) {
@@ -70,6 +73,7 @@ public class KiTurretMenu extends KiMachineMenu {
             });
         }
         addPlayerInventory(inv);
+        addFluidSlot(TAB_MAIN);   // bajo el tanque de Ki, como en las demás máquinas de Ki
         addDataSlots(data);
     }
 

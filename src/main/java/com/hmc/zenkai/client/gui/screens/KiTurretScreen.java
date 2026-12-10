@@ -30,8 +30,11 @@ public class KiTurretScreen extends KiMachineScreen<KiTurretMenu> {
     private static final ResourceLocation LENS_GHOST =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/slot/empty_lens.png");
 
-    /** Panel (96,30)-(218,137) == gen_lens_machine_screens.py; texto con 5 px de margen. */
-    private static final int INFO_X = 101, INFO_Y = 36, INFO_LH = 11, INFO_R = 213;
+    /**
+     * Panel (96,30)-(238,137) == gen_lens_machine_screens.py; texto con 5 px de margen. Llega a 238 desde que las mejoras se
+     * fueron a la tira lateral (2026-12-09): 8 px hasta el borde, los mismos que hay a la izquierda hasta la barra de FE.
+     */
+    private static final int INFO_X = 101, INFO_Y = 36, INFO_LH = 11, INFO_R = 233;
 
     public KiTurretScreen(KiTurretMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -40,7 +43,7 @@ public class KiTurretScreen extends KiMachineScreen<KiTurretMenu> {
     private static final ResourceLocation BG_MODULE =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/screens/ki_turret_module.png");
     /** Botón de página, en la cabecera (mismo sitio que el de visualización de la barrera). */
-    private static final int PAGE_W = 66, PAGE_H = 14, PAGE_X = 218 - PAGE_W, PAGE_Y = 4;
+    private static final int PAGE_W = 66, PAGE_H = 14, PAGE_X = 238 - PAGE_W, PAGE_Y = 4;
     /** Tres ajustes en fila, centrados en el panel. */
     private static final int SET_W = 74, SET_H = 14, SET_GAP = 4, SET_X = 128 - (3 * SET_W + 2 * SET_GAP) / 2, SET_Y = 31;
     private static final int XP_W = 120, XP_H = 14, XP_X = 128 - XP_W / 2, XP_Y = 129;

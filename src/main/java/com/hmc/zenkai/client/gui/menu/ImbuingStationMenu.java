@@ -76,6 +76,7 @@ public class ImbuingStationMenu extends KiMachineMenu {
         addMachineSlot(machine, ImbuingStationBlockEntity.SLOT_INFUSE_PIECE, INFUSE_PIECE_X, INFUSE_PIECE_Y, TAB_INFUSE);
         addMachineSlot(machine, ImbuingStationBlockEntity.SLOT_INFUSE_INGOTS, INFUSE_INGOTS_X, INFUSE_INGOTS_Y, TAB_INFUSE);
         addPlayerInventory(inv);
+        addFluidSlot();
         addDataSlots(data);
     }
 

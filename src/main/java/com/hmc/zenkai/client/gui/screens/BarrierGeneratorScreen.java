@@ -46,15 +46,18 @@ public class BarrierGeneratorScreen extends KiMachineScreen<BarrierGeneratorMenu
     private static final ResourceLocation LENS_GHOST =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/slot/empty_lens.png");
 
-    /** Panel (66,30)-(218,137) == gen_lens_machine_screens.py; texto con 5 px de margen. */
-    private static final int INFO_X = 71, INFO_Y = 36, INFO_LH = 11, INFO_R = 213;
+    /**
+     * Panel (66,30)-(238,137) == gen_lens_machine_screens.py; texto con 5 px de margen. Llega a 238 desde que las mejoras se
+     * fueron a la tira lateral (2026-12-09): 8 px hasta el borde, los mismos que hay a la izquierda hasta la barra de FE.
+     */
+    private static final int INFO_X = 71, INFO_Y = 36, INFO_LH = 11, INFO_R = 233;
     private static final ResourceLocation BG_SETTINGS =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/screens/barrier_generator_settings.png");
     /**
      * Botón de página, a la derecha de la cabecera (el mismo sitio que el de la torreta). Con un título largo («GENERADOR DE
      * BARRERA») se estrecha por la izquierda: a lo ancho fijo, el piloto de la cabecera le caía encima.
      */
-    private static final int PAGE_W = 66, PAGE_H = 14, PAGE_X = 218 - PAGE_W, PAGE_Y = 4;
+    private static final int PAGE_W = 66, PAGE_H = 14, PAGE_X = 238 - PAGE_W, PAGE_Y = 4;
     /** Los dos ajustes en fila, centrados en la pantalla. */
     private static final int SET_W = 112, SET_H = 14, SET_GAP = 4, SET_X = 128 - (2 * SET_W + SET_GAP) / 2, SET_Y = 31;
     /** Panel de la lista (47,50)-(209,124) == LISTA del script; filas de 11 px. */
@@ -317,7 +320,7 @@ public class BarrierGeneratorScreen extends KiMachineScreen<BarrierGeneratorMenu
             drawAllowList(g);
             return;
         }
-        drawVBar(g, BAR_X, BAR_Y, BAR_W, BAR_H, menu.energyFraction(),
+        drawVBar(g, BAR_X, BAR_Y, BAR_W, barH(), menu.energyFraction(),
                 menu.isActive() ? ZenkaiTechPalette.LED_GREEN_MID : ZenkaiTechPalette.BAR_FILL);
         Component lensLabel = Component.translatable("screen.zenkai.ki_turret.lens_label");
         PanelText.onPanel(g, font, PanelText.fit(font, lensLabel, 40),
@@ -441,7 +444,7 @@ public class BarrierGeneratorScreen extends KiMachineScreen<BarrierGeneratorMenu
                     TipLine.of(Component.translatable("screen.zenkai.barrier_generator.radius_step.desc").withStyle(ChatFormatting.GRAY))));
             return;
         }
-        if (inside(lmx, lmy, BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_H + 2)) {
+        if (inside(lmx, lmy, BAR_X - 1, BAR_Y - 1, BAR_W + 2, barH() + 2)) {
             drawTooltip(g, mouseX, mouseY, List.of(
                     TipLine.of(Component.translatable("screen.zenkai.ki_chamber.fe").withStyle(ChatFormatting.BOLD)),
                     TipLine.of(Component.literal(ZenkaiNumbers.exact((long) menu.energy()) + " / "

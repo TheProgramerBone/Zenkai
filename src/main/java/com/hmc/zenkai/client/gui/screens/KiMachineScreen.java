@@ -51,6 +51,14 @@ public abstract class KiMachineScreen<M extends KiMachineMenu> extends TechPanel
             ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_battery.png") };
 
     @Override
+    protected @Nullable ResourceLocation slotGhost(net.minecraft.world.inventory.Slot slot) {
+        return slot == menu.fluidSlot() ? FLUID_GHOST : slotGhost(slot.getSlotIndex());
+    }
+
+    private static final ResourceLocation FLUID_GHOST =
+            ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_fluid_container.png");
+
+    @Override
     protected @Nullable ResourceLocation slotGhost(int handlerIndex) {
         if (handlerIndex < 0) return null;
         return handlerIndex < UPGRADE_GHOSTS.length ? UPGRADE_GHOSTS[handlerIndex] : workGhost(handlerIndex);
@@ -61,6 +69,26 @@ public abstract class KiMachineScreen<M extends KiMachineMenu> extends TechPanel
 
     protected KiMachineScreen(M menu, Inventory inv, Component title) {
         super(menu, inv, title);
+    }
+
+    /** Alto de las barras: 84 cuando la batería ocupa el hueco de debajo (distribución con tira), 104 si no. */
+    protected int barH() { return menu.hasStrip() ? KiMachineMenu.BAR_H_STRIP : BAR_H; }
+
+    @Override
+    protected List<Component> slotBoostLines(net.minecraft.world.inventory.Slot slot) {
+        int idx = menu.slots.indexOf(slot);
+        return idx < 0 || idx >= menu.upgradeSlotCount() ? List.of()
+                : com.hmc.zenkai.client.gui.UpgradeBoost.lines(slot.getSlotIndex(), slot.getItem(), false);
+    }
+
+    private List<SideTab> baseTabs;
+
+    /** La tira de mejoras (si la máquina la usa). Las pantallas con más pestañas la ponen la primera. */
+    @Override
+    protected List<SideTab> sideTabs() {
+        if (!menu.hasStrip()) return List.of();
+        if (baseTabs == null) baseTabs = List.of(new UpgradeSideTab(o -> menu.stripOpen = o, background(), menu.stripCount()));
+        return baseTabs;
     }
 
     /** Clave de la línea gris del tooltip del tanque (para qué usa el fluido esta máquina). */
@@ -75,10 +103,10 @@ public abstract class KiMachineScreen<M extends KiMachineMenu> extends TechPanel
 
     /** Barra de FE y tanque de Ki. */
     protected void drawMachineBars(GuiGraphics g, boolean working) {
-        drawVBar(g, BAR_X, BAR_Y, BAR_W, BAR_H, menu.energyFraction(),
+        drawVBar(g, BAR_X, BAR_Y, BAR_W, barH(), menu.energyFraction(),
                 working ? ZenkaiTechPalette.LED_GREEN_MID : ZenkaiTechPalette.BAR_FILL);
         KiEnergyType inTank = menu.tankType();
-        drawKiTank(g, TANK_X, BAR_Y, BAR_W, BAR_H, menu.tankFraction(), inTank == null ? null : sprite(inTank));
+        drawKiTank(g, TANK_X, BAR_Y, BAR_W, barH(), menu.tankFraction(), inTank == null ? null : sprite(inTank));
     }
 
     /**
@@ -87,14 +115,14 @@ public abstract class KiMachineScreen<M extends KiMachineMenu> extends TechPanel
      */
     protected boolean machineTooltip(GuiGraphics g, int mouseX, int mouseY) {
         int lmx = localMouseX(mouseX), lmy = localMouseY(mouseY);
-        if (inside(lmx, lmy, BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_H + 2)) {
+        if (inside(lmx, lmy, BAR_X - 1, BAR_Y - 1, BAR_W + 2, barH() + 2)) {
             drawTooltip(g, mouseX, mouseY, List.of(
                     TipLine.of(Component.translatable("screen.zenkai.ki_chamber.fe").withStyle(ChatFormatting.BOLD)),
                     TipLine.of(Component.literal(ZenkaiNumbers.exact((long) menu.energy()) + " / "
                             + ZenkaiNumbers.exact((long) menu.energyCapacity()) + " FE"))));
             return true;
         }
-        if (inside(lmx, lmy, TANK_X - 1, BAR_Y - 1, BAR_W + 2, BAR_H + 2)) {
+        if (inside(lmx, lmy, TANK_X - 1, BAR_Y - 1, BAR_W + 2, barH() + 2)) {
             KiEnergyType t = menu.tankType();
             Component name = t == null ? Component.translatable("screen.zenkai.ki_chamber.tank_empty")
                     : Component.translatable(t.langKey()).withStyle(s -> s.withColor(t.argb() & 0xFFFFFF));
@@ -115,6 +143,12 @@ public abstract class KiMachineScreen<M extends KiMachineMenu> extends TechPanel
     /** Nombre y descripción de la ranura vacía bajo el ratón (mejoras incluidas). */
     protected boolean emptySlotTooltip(GuiGraphics g, int mouseX, int mouseY) {
         if (hoveredSlot == null || hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return false;
+        if (hoveredSlot == menu.fluidSlot()) {
+            drawTooltip(g, mouseX, mouseY, List.of(
+                    TipLine.of(Component.translatable("screen.zenkai.fluid_slot").withStyle(ChatFormatting.BOLD)),
+                    TipLine.of(Component.translatable("screen.zenkai.fluid_slot.desc").withStyle(ChatFormatting.GRAY))));
+            return true;
+        }
         int idx = menu.slots.indexOf(hoveredSlot);
         // Las mejoras por índice del HANDLER (con solo algunas puestas no coincide con la posición en el menú); el resto,
         // por posición en el menú como siempre.

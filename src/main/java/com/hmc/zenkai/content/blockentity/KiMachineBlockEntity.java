@@ -17,6 +17,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
@@ -192,12 +193,53 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
         };
     }
 
+    // ── Ranura de contenedor de fluido (2026-12-09) ──────────────────────────
+    // Un cubo (o cualquier contenedor con la capability de fluido de ítem) lleno de fluido de Ki se vacía solo en el tanque,
+    // poco a poco; el contenedor vacío se queda en la ranura para que el jugador lo recoja. Ranura APARTE de `items` (no
+    // cambia los índices ni el NBT de ninguna máquina): se guarda en la clave «FluidSlot». Solo la usan las máquinas de Ki
+    // (el menú de las demás no la añade).
+
+    /** mB por tick que pasa del contenedor al tanque. */
+    public static final int FLUID_SLOT_RATE = 500;
+
+    /** ¿Es un contenedor con fluido de Ki dentro? (lo único que vale en la ranura). */
+    public static boolean isKiContainer(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        IFluidHandlerItem cap = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        if (cap == null) return false;
+        for (int i = 0; i < cap.getTanks(); i++) if (isKiFluid(cap.getFluidInTank(i))) return true;
+        return false;
+    }
+
+    private final ItemStackHandler fluidSlot = new ItemStackHandler(1) {
+        @Override public boolean isItemValid(int slot, @NotNull ItemStack stack) { return isKiContainer(stack); }
+        @Override public int getSlotLimit(int slot) { return 1; }
+        @Override protected void onContentsChanged(int slot) { setChanged(); }
+    };
+
+    public ItemStackHandler fluidSlot() { return fluidSlot; }
+
+    private void drainFluidSlot() {
+        ItemStack st = fluidSlot.getStackInSlot(0);
+        if (st.isEmpty()) return;
+        IFluidHandlerItem cap = st.getCapability(Capabilities.FluidHandler.ITEM);
+        if (cap == null) return;
+        FluidStack avail = cap.drain(FLUID_SLOT_RATE, IFluidHandler.FluidAction.SIMULATE);
+        if (avail.isEmpty()) return;
+        int ok = tank.fill(avail, IFluidHandler.FluidAction.SIMULATE);
+        if (ok <= 0) return;
+        FluidStack got = cap.drain(ok, IFluidHandler.FluidAction.EXECUTE);
+        tank.fill(got, IFluidHandler.FluidAction.EXECUTE);
+        fluidSlot.setStackInSlot(0, cap.getContainer());
+    }
+
     // ── Tick común ───────────────────────────────────────────────────────────
 
     /** Lo que cada tick hace cualquier máquina antes de su trabajo propio. Servidor. */
     protected void tickShared(Level level, BlockPos pos) {
         items.dropSpill(level, pos);   // lo que no encajó al cargar una máquina con la distribución vieja
         applyUpgradeLimits();
+        drainFluidSlot();
         drainBattery();
     }
 
@@ -292,6 +334,7 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
         if (tag.contains("Items")) {
             items.deserializeNBT(reg, tag.getCompound("Items"));
         }
+        if (tag.contains("FluidSlot")) fluidSlot.deserializeNBT(reg, tag.getCompound("FluidSlot"));
         if (tag.contains("Tank")) tank.readFromNBT(reg, tag.getCompound("Tank"));
         energy.load(tag);
         lastTab = tag.getInt("LastTab");
@@ -302,6 +345,7 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
         super.saveAdditional(tag, reg);
         machineLock.save(tag);
         tag.put("Items", items.serializeNBT(reg));
+        tag.put("FluidSlot", fluidSlot.serializeNBT(reg));
         tag.put("Tank", tank.writeToNBT(reg, new CompoundTag()));
         energy.save(tag);
         tag.putInt("LastTab", lastTab);
@@ -309,6 +353,7 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
 
     public void dropContents(Level level, BlockPos pos) {
         items.dropSpill(level, pos);
+        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), fluidSlot.getStackInSlot(0));
         for (int i = 0; i < items.getSlots(); i++) {
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), items.getStackInSlot(i));
         }

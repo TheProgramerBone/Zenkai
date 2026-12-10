@@ -1,6 +1,7 @@
 package com.hmc.zenkai.client.gui.screens;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.client.gui.NineSlice;
 import com.hmc.zenkai.client.gui.PanelText;
 import com.hmc.zenkai.client.gui.ZenkaiTechPalette;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -70,6 +71,7 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
         RenderSystem.enableBlend();
         g.setColor(1f, 1f, 1f, 1f);
         g.blit(background(), leftPos, topPos, 0, 0, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
+        drawSideTabs(g, mouseX, mouseY);
         drawSlotGhosts(g);
     }
 
@@ -84,6 +86,16 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
     /** Igual con la ranura entera, para pantallas donde dos handlers repiten índice (cámara de gravedad). */
     @org.jetbrains.annotations.Nullable
     protected ResourceLocation slotGhost(net.minecraft.world.inventory.Slot slot) { return slotGhost(slot.getSlotIndex()); }
+
+    /** Líneas que se añaden al tooltip del ítem de una ranura (p. ej. el bonus actual de una mejora). Por defecto, ninguna. */
+    protected List<Component> slotBoostLines(net.minecraft.world.inventory.Slot slot) { return List.of(); }
+
+    @Override
+    protected List<Component> getTooltipFromContainerItem(net.minecraft.world.item.ItemStack stack) {
+        List<Component> tip = new java.util.ArrayList<>(super.getTooltipFromContainerItem(stack));
+        if (hoveredSlot != null && hoveredSlot.getItem() == stack) tip.addAll(slotBoostLines(hoveredSlot));
+        return tip;
+    }
 
     protected void drawSlotGhosts(GuiGraphics g) {
         for (net.minecraft.world.inventory.Slot s : menu.slots) {
@@ -107,6 +119,187 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
         renderFloating(g, mouseX, mouseY);
         drawCutLabelTooltip(g, mouseX, mouseY);
         drawLockButton(g, mouseX, mouseY);
+        drawSideTabTooltips(g, mouseX, mouseY);
+    }
+
+    // ── Pestañas laterales: la «tira» de la máquina (0.7.2) ──────────────────
+    // Decisión del usuario (2026-12-09): lo que se consulta a ratos (mejoras, cupo…) vive en una tira extra pegada al panel y
+    // el panel se queda para lo que se mira siempre. Forma de «L invertida» (tira A de las maquetas, cabeza cian y icono
+    // propio de 20x20): la CABEZA (34x26, placa oscura con borde cian, como la del título) sobresale por arriba y por fuera y
+    // al pulsarla se despliega, hacia abajo, el CUERPO (bandeja gris con margen de 4 px, luz arriba, sombra abajo y remaches).
+    // Una cabeza empuja a las de debajo mientras su cuerpo está desplegado. Solo hay una abierta a la vez. Se dibuja en
+    // renderBg (debajo de ranuras e ítems: el cuerpo de las mejoras LLEVA ranuras de verdad).
+
+    /** Una pestaña de la tira: su icono (celda 20x20 de icons.png), el tamaño de su cuerpo y lo que dibuja dentro. */
+    public interface SideTab {
+        /** Ancho EXTERIOR del cuerpo: margen 4 + contenido + margen 4 + borde 2 (los 4 de la izquierda son el lado del panel). */
+        int bodyW();
+        /** Alto del CONTENIDO (sin los 4 + 4 de margen ni los bordes). */
+        int bodyH();
+        default int iconU() { return 220; }
+        default int iconV() { return 40; }
+        /** Icono de la cabeza en su celda de 20x20 (x, y = esquina). Por defecto, el de icons.png; el cupo dibuja su plano. */
+        default void drawIcon(GuiGraphics g, int x, int y) {
+            g.blit(ICONS, x, y, iconU(), iconV(), 20, 20, 256, 256);
+        }
+        /** Punto de aviso en la esquina de la cabeza (algo que atender). */
+        default boolean alert() { return false; }
+        Component title();
+        /** Contenido: (x, y) es la esquina del área interior (tras el margen); (mx, my) el ratón, absolutos. */
+        void drawBody(GuiGraphics g, int x, int y, int mx, int my);
+        /** Clic dentro del cuerpo abierto; true si lo gasta (si no, pasa a las ranuras de debajo). */
+        default boolean click(int x, int y, int mx, int my) { return false; }
+        /** El cuerpo ha terminado de abrirse (true) o empieza a cerrarse (false): las ranuras propias se activan o no. */
+        default void openChanged(boolean open) { }
+    }
+
+    /** Pestañas de esta pantalla, de arriba abajo. Por defecto, ninguna. */
+    protected List<SideTab> sideTabs() { return List.of(); }
+
+    public static final int HEAD_W = 34, HEAD_H = 26, TAB_TOP = 22, TAB_PAD = 4, ANIM_MS = 150;
+    private static final int TRAY = 0xFFC4C2BB, EDGE_DARK = 0xFF1E2021, CHASSIS_HI = 0xFFF0EFEA, CHASSIS_SHADE = 0xFFB9B7B0;
+    private int openTab = -1;
+    private float[] tabProgress = new float[0];
+    private boolean[] tabNotified = new boolean[0];
+    private long tabLastMs;
+
+    /** Solo para las capturas de desarrollo: abre la pestaña i de la tira. */
+    public void devOpenSideTab(int i) { openTab = i; }
+
+    private float ease(float t) { return 1f - (1f - t) * (1f - t); }
+
+    /** Alto exterior del cuerpo de una pestaña. */
+    private int bodyOuterH(SideTab t) { return t.bodyH() + 2 * TAB_PAD + 4; }
+
+    /** Esquina superior de la cabeza de la pestaña i (cada una se empuja por los cuerpos desplegados de las de arriba). */
+    private int headY(int i, List<SideTab> tabs) {
+        int y = topPos + TAB_TOP;
+        for (int j = 0; j < i; j++) y += HEAD_H + Math.round((bodyOuterH(tabs.get(j)) - 2) * ease(tabProgress[j]));
+        return y;
+    }
+
+    private int tabX() { return leftPos + PANEL_W; }
+
+    private void tickTabs(List<SideTab> tabs) {
+        if (tabProgress.length != tabs.size()) { tabProgress = new float[tabs.size()]; tabNotified = new boolean[tabs.size()]; }
+        long now = net.minecraft.Util.getMillis();
+        float dt = tabLastMs == 0 ? 0 : (now - tabLastMs) / (float) ANIM_MS;
+        tabLastMs = now;
+        for (int i = 0; i < tabs.size(); i++) {
+            tabProgress[i] = i == openTab ? Math.min(1f, tabProgress[i] + dt) : Math.max(0f, tabProgress[i] - dt);
+            boolean fully = tabProgress[i] >= 1f;
+            if (fully != tabNotified[i]) { tabNotified[i] = fully; tabs.get(i).openChanged(fully); }
+        }
+    }
+
+    private void drawSideTabs(GuiGraphics g, int mouseX, int mouseY) {
+        List<SideTab> tabs = sideTabs();
+        if (tabs.isEmpty()) return;
+        tickTabs(tabs);
+        int x = tabX();
+        for (int i = 0; i < tabs.size(); i++) {
+            SideTab t = tabs.get(i);
+            int y = headY(i, tabs);
+            float e = ease(tabProgress[i]);
+            int vis = Math.round((bodyOuterH(t) - 2) * e);
+            if (vis > 0) {
+                int by = y + HEAD_H - 2, bw = t.bodyW(), bh = vis + 2;
+                g.enableScissor(x, by, x + bw, by + bh);
+                int full = bodyOuterH(t);
+                g.fill(x, by, x + bw, by + full, EDGE_DARK);                        // borde (arriba, derecha y abajo)
+                g.fill(x, by + 2, x + bw - 2, by + full - 2, TRAY);                // bandeja; a la izquierda sin borde (el panel)
+                g.fill(x, by + 2, x + bw - 2, by + 3, CHASSIS_HI);                 // luz de arriba
+                g.fill(x, by + full - 3, x + bw - 2, by + full - 2, CHASSIS_SHADE); // sombra de abajo
+                int steel = 0xFF6E788C;
+                for (int[] r : new int[][]{{x + 3, by + 4}, {x + bw - 5, by + 4}, {x + 3, by + full - 6}, {x + bw - 5, by + full - 6}}) {
+                    g.fill(r[0], r[1], r[0] + 2, r[1] + 2, steel);
+                }
+                t.drawBody(g, x + TAB_PAD, by + 2 + TAB_PAD, mouseX, mouseY);
+                g.disableScissor();
+            }
+            // Cabeza: borde oscuro de 2, 1 px de pantalla, línea cian oscura de 1 y el fondo de pantalla.
+            boolean hover = mouseX >= x && mouseX < x + HEAD_W && mouseY >= y && mouseY < y + HEAD_H;
+            g.fill(x, y, x + HEAD_W, y + HEAD_H, EDGE_DARK);
+            g.fill(x + 2, y + 2, x + HEAD_W - 2, y + HEAD_H - 2, ZenkaiTechPalette.SCREEN_BG);
+            g.fill(x + 3, y + 3, x + HEAD_W - 3, y + HEAD_H - 3, ZenkaiTechPalette.CYAN_DARK);
+            g.fill(x + 4, y + 4, x + HEAD_W - 4, y + HEAD_H - 4, ZenkaiTechPalette.SCREEN_BG);
+            if (hover) g.fill(x + 4, y + 4, x + HEAD_W - 4, y + HEAD_H - 4, 0x20FFFFFF);
+            RenderSystem.enableBlend();
+            g.setColor(1f, 1f, 1f, 1f);
+            t.drawIcon(g, x + (HEAD_W - 20) / 2, y + (HEAD_H - 20) / 2);
+            if (t.alert()) g.fill(x + HEAD_W - 8, y + 5, x + HEAD_W - 5, y + 8, 0xFFE6B428);
+        }
+    }
+
+    private void drawSideTabTooltips(GuiGraphics g, int mouseX, int mouseY) {
+        List<SideTab> tabs = sideTabs();
+        if (tabs.isEmpty() || tabProgress.length != tabs.size()) return;
+        int x = tabX();
+        for (int i = 0; i < tabs.size(); i++) {
+            int y = headY(i, tabs);
+            if (i != openTab && mouseX >= x && mouseX < x + HEAD_W && mouseY >= y && mouseY < y + HEAD_H) {
+                drawTooltip(g, mouseX, mouseY, List.of(TipLine.of(tabs.get(i).title().copy().withStyle(ChatFormatting.BOLD))));
+            }
+        }
+    }
+
+    /** ¿El punto cae en alguna cabeza o cuerpo? (para que un clic ahí no cuente como «fuera» y suelte lo que se lleva). */
+    private boolean overSideTabs(double mx, double my) {
+        List<SideTab> tabs = sideTabs();
+        if (tabs.isEmpty() || tabProgress.length != tabs.size()) return false;
+        int x = tabX();
+        for (int i = 0; i < tabs.size(); i++) {
+            SideTab t = tabs.get(i);
+            int y = headY(i, tabs);
+            if (mx >= x && mx < x + HEAD_W && my >= y && my < y + HEAD_H) return true;
+            int vis = Math.round((bodyOuterH(t) - 2) * ease(tabProgress[i]));
+            if (vis > 0 && mx >= x && mx < x + t.bodyW() && my >= y + HEAD_H - 2 && my < y + HEAD_H + vis) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Rectángulos (absolutos) que ocupa la tira lateral ahora mismo: cada cabeza y el cuerpo abierto (o abriéndose). Los lee
+     * la compat de JEI (JeiCompat, getGuiExtraAreas) para que la lista de ingredientes se aparte y no se pinte encima ni
+     * debajo de la tira (captura del usuario, 2026-12-09: el cupo abierto quedaba sobre los bloques de JEI). Columna entera
+     * de la tira con el ancho del cuerpo más ancho: así JEI no recoloca su rejilla a cada fotograma de la animación.
+     */
+    public List<net.minecraft.client.renderer.Rect2i> sideTabAreas() {
+        List<SideTab> tabs = sideTabs();
+        if (tabs.isEmpty()) return List.of();
+        int x = tabX();
+        int maxW = HEAD_W, bottom = topPos + TAB_TOP;
+        for (int i = 0; i < tabs.size(); i++) {
+            SideTab t = tabs.get(i);
+            maxW = Math.max(maxW, t.bodyW());
+            bottom += HEAD_H;
+            if (i == openTab) bottom += bodyOuterH(t) - 2;   // el abierto, ya desplegado entero: JEI se aparta antes de la animación
+        }
+        return List.of(new net.minecraft.client.renderer.Rect2i(x, topPos + TAB_TOP, maxW, bottom - (topPos + TAB_TOP)));
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double mx, double my, int left, int top, int button) {
+        return super.hasClickedOutside(mx, my, left, top, button) && !overSideTabs(mx, my);
+    }
+
+    private boolean sideTabsClick(double mouseX, double mouseY) {
+        List<SideTab> tabs = sideTabs();
+        if (tabs.isEmpty() || tabProgress.length != tabs.size()) return false;
+        int x = tabX();
+        for (int i = 0; i < tabs.size(); i++) {
+            SideTab t = tabs.get(i);
+            int y = headY(i, tabs);
+            if (mouseX >= x && mouseX < x + HEAD_W && mouseY >= y && mouseY < y + HEAD_H) {
+                openTab = openTab == i ? -1 : i;
+                return true;
+            }
+            if (i == openTab && tabProgress[i] >= 1f && mouseX >= x && mouseX < x + t.bodyW()
+                    && mouseY >= y + HEAD_H - 2 && mouseY < y + HEAD_H + bodyOuterH(t) - 2) {
+                return t.click(x + TAB_PAD, y + HEAD_H - 2 + 2 + TAB_PAD, (int) mouseX, (int) mouseY);
+            }
+        }
+        return false;
     }
 
     // ── Candado del dueño (P6.2) ─────────────────────────────────────────────
@@ -165,6 +358,7 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && sideTabsClick(mouseX, mouseY)) return true;
         if (button == 0 && lockVisible() && overLock(mouseX, mouseY)) {
             net.minecraft.core.BlockPos pos = com.hmc.zenkai.client.machinelock.ClientMachineLock.pos();
             if (pos != null) {

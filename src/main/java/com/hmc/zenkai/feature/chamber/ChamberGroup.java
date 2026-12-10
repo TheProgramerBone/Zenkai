@@ -91,6 +91,17 @@ public final class ChamberGroup {
         return out;
     }
 
+    /**
+     * Casilla del plano de esta columna, como la ve quien está en la puerta mirando hacia dentro: fila 0 = la de la puerta,
+     * y dentro de la fila de izquierda a derecha. Índice = fila * ancho + columna.
+     */
+    public int planCell(BlockPos column) {
+        int row = depth(column), col = lateral(column);
+        // Mirando hacia dentro desde la puerta, el lado «derecho» cae del lado +lateral solo con frente SUR u OESTE.
+        if (facing == Direction.NORTH || facing == Direction.EAST) col = width - 1 - col;
+        return row * width + col;
+    }
+
     /** 0 = fila de la puerta, width-1 = fila del fondo. */
     private int depth(BlockPos p) {
         int dx = p.getX() - origin.getX(), dz = p.getZ() - origin.getZ();

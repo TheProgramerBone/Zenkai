@@ -1743,12 +1743,22 @@ public final class ScreenShots {
                         if (be != null && fill != null) fill.accept(be);
                         // La cámara de contención abre la pantalla agachado (clic normal = puerta): directo.
                         if (be instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity ch) { ch.openMenuFor(sp); return; }
+                        if (be instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity rt) { rt.openMenuFor(sp); return; }
                         level.getBlockState(pos).useWithoutItem(level, sp, new net.minecraft.world.phys.BlockHitResult(
                                 pos.getCenter(), net.minecraft.core.Direction.WEST, pos, false));
                     });
                     wait = 40;
                 });
-                PLAN.add(() -> { capture(mc, name); if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10; });
+                PLAN.add(() -> {
+                    capture(mc, name);
+                    // La tira lateral (2026-12-09): se abre la primera pestaña y se espera a que termine la animación.
+                    if (mc.screen instanceof com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> tp) { tp.devOpenSideTab(0); wait = 30; return; }
+                    if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10;
+                });
+                PLAN.add(() -> {
+                    if (mc.screen instanceof com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> tp) capture(mc, name + "_tira");
+                    if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10;
+                });
             }
         };
         java.util.function.Consumer<net.minecraft.world.level.block.entity.BlockEntity> ki = be -> {
@@ -1767,6 +1777,7 @@ public final class ScreenShots {
         B.shot("M4_imbuing_station", com.hmc.zenkai.registry.ModBlocks.IMBUING_STATION.get().defaultBlockState(), ki);
         B.shot("M5_ki_infuser", com.hmc.zenkai.registry.ModBlocks.KI_INFUSER.get().defaultBlockState(), ki);
         B.shot("M6_crusher", com.hmc.zenkai.registry.ModBlocks.CRUSHER.get().defaultBlockState(), ki);
+        B.shot("MB_recovery_tank", com.hmc.zenkai.registry.ModBlocks.RECOVERY_TANK.get().defaultBlockState(), null);
         B.shot("M7_gravity_console", com.hmc.zenkai.registry.ModBlocks.GRAVITY_CHAMBER.get().defaultBlockState(), null);
         B.shot("M8_energy_tank", com.hmc.zenkai.registry.ModBlocks.ENERGY_TANK.get().defaultBlockState(), null);
         B.shot("M9_fluid_tank", com.hmc.zenkai.registry.ModBlocks.FLUID_TANK.get().defaultBlockState(), null);
@@ -2155,8 +2166,10 @@ public final class ScreenShots {
             final String tag = (specs[i][0] == 0 ? "cont" : "tank") + w + "x" + w + "x" + h;
             // dx, dy, dz, yaw, pitch (desde el origen de la cámara; el frente mira a -x)
             float[][] views = { {-4.5f - h * 0.3f, 0.2f, w / 2f, -90f, 0f}, {w + 4.5f + h * 0.3f, 0.2f, w / 2f, 90f, 0f},
-                    {-2.5f - w, h + 1.5f, -2.5f, -45f, 35f}, {w + 2.5f + w, h + 1.5f, w + 2.5f, 135f, 35f} };
-            String[] names = { "front", "back", "top_front", "top_back" };
+                    {-2.5f - w, h + 1.5f, -2.5f, -45f, 35f}, {w + 2.5f + w, h + 1.5f, w + 2.5f, 135f, 35f},
+                    // A ras de suelo y con la mirada casi rasante sobre el borde (fallo de las líneas estiradas, 2026-12-09)
+                    {-2.5f, 0.35f, -1.5f, -50f, 14f}, {-1.8f, 0.2f, w / 2f, -90f, 6f} };
+            String[] names = { "front", "back", "top_front", "top_back", "low_a", "low_b" };
             for (int v = 0; v < views.length; v++) {
                 final float[] view = views[v];
                 final String name = names[v];
@@ -2189,10 +2202,358 @@ public final class ScreenShots {
         }
     }
 
+    /**
+     * Pestaña lateral del cupo (modo «cupo», mundo «new:»; 2026-12-09): una contención 2x2x2 con tres zombis fijados en
+     * espera y un tanque 2x2x3 con dos zombis heridos, cada una con su pantalla abierta por clic real y la pestaña del
+     * cupo pulsada, más la misma con el popup cerrado. Mide que el popup no tapa el panel y que el plano se lee.
+     */
+    private static void cupoPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        final BlockPos[] at = new BlockPos[2];
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);   // en Pacífico el zombi se borra
+            for (int i = 0; i < 2; i++) {
+                BlockPos origin = sp.blockPosition().offset(8, 0, i * 8);
+                at[i] = origin;
+                net.minecraft.world.level.block.Block blk = i == 0
+                        ? com.hmc.zenkai.registry.ModBlocks.KI_CONTAINMENT_CHAMBER.get()
+                        : com.hmc.zenkai.registry.ModBlocks.RECOVERY_TANK.get();
+                var st = blk.defaultBlockState().setValue(com.hmc.zenkai.content.block.ChamberBlock.FACING, net.minecraft.core.Direction.WEST);
+                int h = i == 0 ? 2 : 3;
+                for (int y = 0; y < h; y++) for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) level.setBlock(origin.offset(x, y, z), st, 3);
+                if (level.getBlockEntity(origin) instanceof com.hmc.zenkai.feature.chamber.ChamberPiece cp) com.hmc.zenkai.feature.chamber.ChamberFormation.build(cp);
+                int mobs = i == 0 ? 3 : 2;
+                double[][] spots = { {0.5, 0.5}, {1.5, 0.5}, {0.5, 1.5} };
+                for (int m = 0; m < mobs; m++) {
+                    var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                    if (z == null) continue;
+                    z.moveTo(origin.getX() + spots[m][0], origin.getY(), origin.getZ() + spots[m][1], 0f, 0f);
+                    z.setNoAi(true);
+                    z.setInvulnerable(true);
+                    z.setPersistenceRequired();
+                    if (i == 1) z.setHealth(2f);
+                    level.addFreshEntity(z);
+                }
+            }
+            if (level.getBlockEntity(at[0]) instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity c
+                    && c.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l) l.toggleDoor();
+            if (level.getBlockEntity(at[1]) instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity t
+                    && t.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l) l.toggleDoor();
+        }));
+        PLAN.add(() -> wait = 60);   // los mobs se fijan al entrar (holdArrivals, cada tick)
+        for (int i = 0; i < 2; i++) {
+            final int k = i;
+            final String tag = i == 0 ? "cont" : "tank";
+            PLAN.add(() -> {
+                mc.setScreen(null);
+                onServer(mc, sp -> {
+                    sp.teleportTo(sp.serverLevel(), at[k].getX() - 3, at[k].getY(), at[k].getZ() + 1, -90f, 0f);
+                    var be = sp.serverLevel().getBlockEntity(at[k]);
+                    if (be instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity c && c.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l) l.openMenuFor(sp);
+                    else if (be instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity t && t.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l) l.openMenuFor(sp);
+                });
+                wait = 30;
+            });
+            PLAN.add(() -> { capture(mc, "H0_cupo_" + tag + "_closed"); clickPanel(mc, 256 + 2 + 10, 22 + 10); wait = 30; });
+            PLAN.add(() -> { capture(mc, "H1_cupo_" + tag + "_open"); mc.setScreen(null); wait = 3; });
+        }
+    }
+
+    /**
+     * Cebos (modo «bait», mundo «new:»; 2026-12-09): contenciones de 1x1x2, 2x2x2 y 3x3x2 con la puerta abierta y cuatro
+     * cebos de 64, 30, 10 y 1 (montones al fondo que crecen con la cantidad), vistas desde la puerta (`I0_bait_w*`) y desde
+     * arriba en diagonal (`I1_bait_w*`); la pantalla de la 2x2 con las cuatro ranuras (`I2_gui`) y con la pestaña del cupo
+     * abierta (`I3_gui_cupo`: con JEI en run/mods, su lista debe apartarse de la tira).
+     */
+    private static void baitPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        final BlockPos[] at = new BlockPos[3];
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            var items = java.util.List.of(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.CARROT,
+                    net.minecraft.world.item.Items.APPLE, net.minecraft.world.item.Items.WHEAT_SEEDS);
+            int[] counts = {64, 30, 10, 1};
+            for (int i = 0; i < 3; i++) {
+                int w = i + 1;
+                BlockPos origin = sp.blockPosition().offset(6, 0, i * 6 - 6);
+                at[i] = origin;
+                var st = com.hmc.zenkai.registry.ModBlocks.KI_CONTAINMENT_CHAMBER.get().defaultBlockState()
+                        .setValue(com.hmc.zenkai.content.block.ChamberBlock.FACING, net.minecraft.core.Direction.WEST);
+                for (int y = 0; y < 2; y++) for (int x = 0; x < w; x++) for (int z = 0; z < w; z++) level.setBlock(origin.offset(x, y, z), st, 3);
+                if (level.getBlockEntity(origin) instanceof com.hmc.zenkai.feature.chamber.ChamberPiece cp) com.hmc.zenkai.feature.chamber.ChamberFormation.build(cp);
+                if (level.getBlockEntity(origin) instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity c
+                        && c.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l) {
+                    for (int b = 0; b < 4; b++) {
+                        l.upgradeHandler().setStackInSlot(com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity.SLOT_BAIT + b,
+                                new net.minecraft.world.item.ItemStack(items.get(b), counts[b]));
+                    }
+                    if (!l.isOpen()) l.toggleDoor();
+                }
+            }
+        }));
+        PLAN.add(() -> wait = 40);
+        for (int i = 0; i < 3; i++) {
+            final int k = i, w = i + 1;
+            PLAN.add(() -> {
+                onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[k].getX() - 1.6, at[k].getY(), at[k].getZ() + w / 2.0, -90f, 35f));
+                wait = 30;
+            });
+            PLAN.add(() -> { capture(mc, "I0_bait_w" + w); wait = 3; });
+            PLAN.add(() -> {
+                onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[k].getX() - 1.2, at[k].getY() + 2.6, at[k].getZ() - 0.8, -60f, 55f));
+                wait = 30;
+            });
+            PLAN.add(() -> { capture(mc, "I1_bait_w" + w); wait = 3; });
+        }
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                sp.teleportTo(sp.serverLevel(), at[1].getX() - 2, at[1].getY(), at[1].getZ() + 1, -90f, 0f);
+                if (sp.serverLevel().getBlockEntity(at[1]) instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity c
+                        && c.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l) l.openMenuFor(sp);
+            });
+            wait = 30;
+        });
+        PLAN.add(() -> { capture(mc, "I2_gui"); clickPanel(mc, 256 + 10, 22 + 26 + 10); wait = 30; });
+        PLAN.add(() -> { capture(mc, "I3_gui_cupo"); mc.setScreen(null); wait = 3; });
+    }
+
+    /**
+     * Lecturas y fluido de las cámaras (modo «chamberfx», mundo «new:»; 2026-12-09): una contención 2x2x2 y un tanque de
+     * recuperación 2x2x3 con zombis dentro. `J0`/`J1`: frente con la puerta abierta y gente de pie (tira ámbar) y espalda
+     * de la contención (plano C + barra fina); `J2`/`J3`: lo mismo con la puerta cerrada (trabajando). `J4..J8`: el tanque
+     * abierto (ámbar), llenándose, curando, vaciándose y otra vez abierto (verde).
+     */
+    private static void chamberFxPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        final BlockPos[] at = new BlockPos[2];
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(18000);   // de noche: se leen mejor las luces
+            level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+            for (int i = 0; i < 2; i++) {
+                BlockPos origin = sp.blockPosition().offset(6, 0, i * 7 - 3);
+                at[i] = origin;
+                net.minecraft.world.level.block.Block blk = i == 0
+                        ? com.hmc.zenkai.registry.ModBlocks.KI_CONTAINMENT_CHAMBER.get()
+                        : com.hmc.zenkai.registry.ModBlocks.RECOVERY_TANK.get();
+                var st = blk.defaultBlockState().setValue(com.hmc.zenkai.content.block.ChamberBlock.FACING, net.minecraft.core.Direction.WEST);
+                int h = i == 0 ? 2 : 3;
+                for (int y = 0; y < h; y++) for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) level.setBlock(origin.offset(x, y, z), st, 3);
+                if (level.getBlockEntity(origin) instanceof com.hmc.zenkai.feature.chamber.ChamberPiece cp) com.hmc.zenkai.feature.chamber.ChamberFormation.build(cp);
+                double[][] spots = { {0.5, 0.5}, {1.5, 1.5} };
+                for (double[] sp2 : spots) {
+                    var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                    if (z == null) continue;
+                    z.moveTo(origin.getX() + sp2[0], origin.getY(), origin.getZ() + sp2[1], 0f, 0f);
+                    z.setNoAi(true);
+                    z.setPersistenceRequired();
+                    if (i == 1) z.setHealth(4f);
+                    level.addFreshEntity(z);
+                }
+            }
+            if (level.getBlockEntity(at[0]) instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity c
+                    && c.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l) {
+                if (!l.isOpen()) l.toggleDoor();
+            }
+            if (level.getBlockEntity(at[1]) instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity t
+                    && t.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l) {
+                l.fillEnergyForTests(100_000);
+                l.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.hmc.zenkai.registry.ModFluids.HEALING_WATER.get(), 16_000),
+                        net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                if (!l.isOpen()) l.toggleDoor();
+            }
+        }));
+        PLAN.add(() -> wait = 40);
+        // Contención: frente y espalda, abierta y luego cerrada.
+        for (int phase = 0; phase < 2; phase++) {
+            final int ph = phase;
+            if (ph == 1) PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    if (sp.serverLevel().getBlockEntity(at[0]) instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity c
+                            && c.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l && l.isOpen()) l.toggleDoor();
+                });
+                wait = 40;
+            });
+            PLAN.add(() -> {
+                onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[0].getX() - 2.5, at[0].getY() + 0.5, at[0].getZ() + 1, -90f, -12f));
+                wait = 30;
+            });
+            PLAN.add(() -> { capture(mc, "J" + (ph * 2) + "_cont_front"); wait = 3; });
+            PLAN.add(() -> {
+                onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[0].getX() + 4.2, at[0].getY() + 0.3, at[0].getZ() + 1, 90f, -14f));
+                wait = 30;
+            });
+            PLAN.add(() -> { capture(mc, "J" + (ph * 2 + 1) + "_cont_back"); wait = 3; });
+        }
+        // Tanque: abierto, cierra y se ve el ciclo entero.
+        PLAN.add(() -> {
+            onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[1].getX() - 3.2, at[1].getY() + 0.8, at[1].getZ() + 1, -90f, -10f));
+            wait = 30;
+        });
+        PLAN.add(() -> { capture(mc, "J4_tank_open"); wait = 3; });
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                if (sp.serverLevel().getBlockEntity(at[1]) instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity t
+                        && t.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l) l.closeAndStart(null);
+            });
+            wait = 35;
+        });
+        PLAN.add(() -> { capture(mc, "J5_tank_filling"); wait = 50; });
+        PLAN.add(() -> { capture(mc, "J6_tank_healing"); wait = 3; });
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                if (sp.serverLevel().getBlockEntity(at[1]) instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity t
+                        && t.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l) l.abort();
+            });
+            wait = 10;
+        });
+        PLAN.add(() -> { capture(mc, "J7_tank_draining"); wait = 60; });
+        PLAN.add(() -> { capture(mc, "J8_tank_done"); wait = 3; });
+        // De día: un zombi dentro de cada cámara (puerta abierta, de pie) y otro de control fuera. Dentro NO deben arder:
+        // la tapa corta la luz del cielo (ChamberBlock#propagatesSkylightDown). Resultado en el log («[chamberfx] sol»).
+        final java.util.List<net.minecraft.world.entity.monster.Zombie> sun = new java.util.ArrayList<>();
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                var level = sp.serverLevel();
+                level.setDayTime(6000);
+                for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, sp.getBoundingBox().inflate(40))) e.discard();
+                BlockPos[] spots = { at[0], at[1], at[0].offset(-4, 0, -3) };
+                for (BlockPos b : spots) {
+                    var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                    if (z == null) continue;
+                    z.moveTo(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, 0f, 0f);
+                    z.setNoAi(true);
+                    z.setPersistenceRequired();
+                    level.addFreshEntity(z);
+                    sun.add(z);
+                }
+                sp.teleportTo(level, at[0].getX() - 4, at[0].getY() + 0.5, at[0].getZ() + 3, -120f, 5f);
+            });
+            wait = 100;
+        });
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                String[] names = {"contencion", "tanque", "fuera"};
+                for (int i = 0; i < sun.size(); i++) {
+                    var z = sun.get(i);
+                    BlockPos eye = BlockPos.containing(z.getX(), z.getEyeY(), z.getZ());
+                    com.hmc.zenkai.Zenkai.LOGGER.info("[chamberfx] sol {}: ardiendo={} cielo={} luzCielo={}", names[i], z.isOnFire(),
+                            z.level().canSeeSky(eye), z.level().getBrightness(net.minecraft.world.level.LightLayer.SKY, eye));
+                }
+            });
+            capture(mc, "J9_day_sun");
+            wait = 3;
+        });
+        // De día y de cerca: el tanque curando con el zombi dentro (cómo se ve el agua con luz de día) y la espalda de la
+        // contención con algo de fluido en el tanque (la barra fina del monitor).
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                var level = sp.serverLevel();
+                if (sun.size() > 1) sun.get(1).setHealth(4f);
+                if (level.getBlockEntity(at[1]) instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity t
+                        && t.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l) {
+                    l.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.hmc.zenkai.registry.ModFluids.HEALING_WATER.get(), 16_000),
+                            net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                    l.closeAndStart(null);
+                }
+                if (level.getBlockEntity(at[0]) instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity c
+                        && c.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l) {
+                    l.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(
+                            com.hmc.zenkai.feature.kichamber.KiEnergyType.BASE.fluid().source().get(), l.tank().getCapacity() * 2 / 5),
+                            net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                }
+                sp.teleportTo(level, at[1].getX() - 2.2, at[1].getY() + 0.9, at[1].getZ() + 1.3, -90f, 14f);
+            });
+            wait = 32;
+        });
+        PLAN.add(() -> { capture(mc, "J10_day_tank_filling"); wait = 60; });
+        PLAN.add(() -> { capture(mc, "J10b_day_tank_healing"); wait = 3; });
+        // Muro de lana roja detrás del tanque (2026-12-09, «a través del agua se ve el mundo de detrás»): si bajo el agua
+        // asoma rojo, el fluido tapa en profundidad la pared del fondo. Frente, en diagonal y de lado, con el agua arriba.
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                var level = sp.serverLevel();
+                for (int y = 0; y < 5; y++) for (int z = -2; z < 4; z++)
+                    level.setBlock(at[1].offset(3, y, z), net.minecraft.world.level.block.Blocks.RED_WOOL.defaultBlockState(), 3);
+                sp.teleportTo(level, at[1].getX() - 2.6, at[1].getY() + 1.2, at[1].getZ() + 1, -90f, 6f);
+            });
+            mc.options.hideGui = true;
+            wait = 20;
+        });
+        PLAN.add(() -> { capture(mc, "J12_tank_red_front"); wait = 3; });
+        PLAN.add(() -> {
+            onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[1].getX() - 2.2, at[1].getY() + 1.4, at[1].getZ() - 1.6, -55f, 10f));
+            wait = 20;
+        });
+        PLAN.add(() -> { capture(mc, "J13_tank_red_diag"); wait = 3; });
+        PLAN.add(() -> {
+            onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[1].getX() + 1, at[1].getY() + 1.4, at[1].getZ() - 2.8, 0f, 8f));
+            wait = 20;
+        });
+        PLAN.add(() -> { capture(mc, "J14_tank_red_side"); wait = 3; });
+        // Tanque 2x2x2 con el frente al NORTE y agua a medias (la captura del usuario del 2026-12-09: la pared norte del
+        // agua se apilaba en el bloque de abajo y salía doble). Dos aldeanos dentro; captura mientras se llena y llena.
+        final BlockPos[] north = new BlockPos[1];
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                var level = sp.serverLevel();
+                BlockPos o = at[1].offset(0, 0, -9);
+                north[0] = o;
+                var st = com.hmc.zenkai.registry.ModBlocks.RECOVERY_TANK.get().defaultBlockState()
+                        .setValue(com.hmc.zenkai.content.block.ChamberBlock.FACING, net.minecraft.core.Direction.NORTH);
+                for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) level.setBlock(o.offset(x, y, z), st, 3);
+                if (level.getBlockEntity(o) instanceof com.hmc.zenkai.feature.chamber.ChamberPiece cp) com.hmc.zenkai.feature.chamber.ChamberFormation.build(cp);
+                for (double[] p : new double[][]{{0.5, 1.5}, {1.5, 1.5}}) {
+                    var v = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+                    if (v == null) continue;
+                    v.moveTo(o.getX() + p[0], o.getY(), o.getZ() + p[1], 180f, 0f);
+                    v.setNoAi(true);
+                    v.setHealth(4f);
+                    level.addFreshEntity(v);
+                }
+                if (level.getBlockEntity(o) instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity t
+                        && t.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l) {
+                    l.fillEnergyForTests(100_000);
+                    l.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.hmc.zenkai.registry.ModFluids.HEALING_WATER.get(), 16_000),
+                            net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                    if (!l.isOpen()) l.toggleDoor();
+                }
+                sp.teleportTo(level, o.getX() + 1, o.getY() + 0.9, o.getZ() - 2.4, 0f, 12f);
+            });
+            wait = 40;
+        });
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                if (sp.serverLevel().getBlockEntity(north[0]) instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity t
+                        && t.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l) l.closeAndStart(null);
+            });
+            wait = 30;
+        });
+        PLAN.add(() -> { capture(mc, "J15_tank_north_half"); wait = 60; });
+        PLAN.add(() -> { capture(mc, "J16_tank_north_full"); wait = 3; });
+        PLAN.add(() -> {
+            onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), north[0].getX() - 1.4, north[0].getY() + 1.6, north[0].getZ() - 2.0, -35f, 20f));
+            wait = 20;
+        });
+        PLAN.add(() -> { capture(mc, "J17_tank_north_diag"); mc.options.hideGui = false; wait = 3; });
+        PLAN.add(() -> {
+            onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[0].getX() + 3.4, at[0].getY() + 0.6, at[0].getZ() + 1, 90f, -8f));
+            mc.options.hideGui = true;   // sin la mano delante del monitor
+            wait = 30;
+        });
+        PLAN.add(() -> { capture(mc, "J11_day_cont_back_bar"); mc.options.hideGui = false; wait = 3; });
+    }
+
     private static void buildPlan(Minecraft mc) {
         if (world.startsWith("new:")) {
             if ("chamber".equals(mode)) chamberPlan(mc);
             else if ("chambersizes".equals(mode)) chamberSizesPlan(mc);
+            else if ("cupo".equals(mode)) cupoPlan(mc);
+            else if ("bait".equals(mode)) baitPlan(mc);
+            else if ("chamberfx".equals(mode)) chamberFxPlan(mc);
             else if ("genes".equals(mode)) genesPlan(mc);
             else if ("tanks".equals(mode)) tanksPlan(mc);
             else if ("ctm".equals(mode)) ctmPlan(mc);

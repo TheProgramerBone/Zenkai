@@ -28,8 +28,18 @@ public class RecoveryTankMenu extends KiMachineMenu {
     public static final int D_FLAGS = KiMachineBlockEntity.SHARED_DATA, D_RATE = D_FLAGS + 1, D_CRYSTAL_SECONDS = D_FLAGS + 2,
             D_FLUID = D_FLAGS + 3, D_BODY_PCT = D_FLAGS + 4, D_STAMINA_PCT = D_FLAGS + 5,
             D_OCCUPANT_LO = D_FLAGS + 6, D_OCCUPANT_HI = D_FLAGS + 7;
-    public static final int DATA_SLOTS = D_FLAGS + 8;
-    public static final int F_HEALING = 1, F_OCCUPIED = 2, F_CRYSTAL = 4;
+    /** Cuántos pacientes enseña la lista de la pantalla; los demás van como «+N más». */
+    public static final int SHOWN = 3;
+    /** Número de pacientes y, desde D_EXTRA, cuatro datos por cada paciente a partir del segundo (id lo/hi, body, stamina). */
+    public static final int D_COUNT = D_FLAGS + 8, D_EXTRA = D_FLAGS + 9;
+    /** Cupo: columnas ocupadas y columnas totales de la cámara (0.7.2). */
+    public static final int D_CUPO = D_EXTRA + 4 * (SHOWN - 1), D_CUPO_MAX = D_CUPO + 1, D_PLAN_DOOR = D_CUPO + 2;
+    /** El plano del cupo (CupoView) empieza aquí. */
+    public static final int D_PLAN = D_CUPO + 3;
+    public static final int DATA_SLOTS = D_PLAN + com.hmc.zenkai.feature.chamber.CupoView.SLOTS;
+    /** Botón del menú: cerrar la puerta y empezar (o abrirla y soltar, como el clic en el bloque). */
+    public static final int BTN_DOOR = 0;
+    public static final int F_HEALING = 1, F_OCCUPIED = 2, F_CRYSTAL = 4, F_FILLING = 8, F_DRAINING = 16;
 
     /** Ranuras de máquina EN EL MENÚ: dos mejoras y el cristal. */
     public static final int MACHINE_SLOTS = RecoveryTankBlockEntity.UPGRADES.length + 1;
@@ -61,6 +71,9 @@ public class RecoveryTankMenu extends KiMachineMenu {
     public boolean isHealing() { return (data.get(D_FLAGS) & F_HEALING) != 0; }
     public boolean isOccupied() { return (data.get(D_FLAGS) & F_OCCUPIED) != 0; }
     public boolean crystalBurning() { return (data.get(D_FLAGS) & F_CRYSTAL) != 0; }
+    /** Fases del ciclo de la máquina (llenando / vaciando la cavidad). */
+    public boolean isFilling() { return (data.get(D_FLAGS) & F_FILLING) != 0; }
+    public boolean isDraining() { return (data.get(D_FLAGS) & F_DRAINING) != 0; }
     /** % por segundo con un decimal. */
     public double ratePercent() { return data.get(D_RATE) / 10.0; }
     public int crystalSeconds() { return data.get(D_CRYSTAL_SECONDS); }
@@ -70,6 +83,32 @@ public class RecoveryTankMenu extends KiMachineMenu {
     public int staminaPercent() { return (short) data.get(D_STAMINA_PCT); }
     /** Id de entidad del paciente en el cliente, o -1. */
     public int occupantEntityId() { return isOccupied() ? wide(D_OCCUPANT_LO, D_OCCUPANT_HI) : -1; }
+
+    public int patientCount() { return data.get(D_COUNT); }
+    public int cupoUsed() { return data.get(D_CUPO); }
+    public boolean doorOpenData() { return data.get(D_PLAN_DOOR) != 0; }
+    /** Lector del plano del cupo (índices de CupoView). */
+    public int cupoData(int k) { return data.get(D_PLAN + k); }
+
+    @Override
+    public boolean clickMenuButton(@NotNull Player player, int id) {
+        if (id != BTN_DOOR || !(player instanceof net.minecraft.server.level.ServerPlayer sp)) return false;
+        access.execute((lvl, p) -> {
+            if (lvl.getBlockEntity(p) instanceof RecoveryTankBlockEntity piece
+                    && piece.chamberLeader() instanceof RecoveryTankBlockEntity tank) tank.toggleDoor(sp);
+        });
+        return true;
+    }
+    public int cupoMax() { return Math.max(1, data.get(D_CUPO_MAX)); }
+
+    /** Id de entidad del paciente {@code i} (0..SHOWN-1) en el cliente, o -1 si no hay tantos. */
+    public int patientEntityId(int i) {
+        if (i >= patientCount()) return -1;
+        return i == 0 ? wide(D_OCCUPANT_LO, D_OCCUPANT_HI) : wide(D_EXTRA + 4 * (i - 1), D_EXTRA + 4 * (i - 1) + 1);
+    }
+
+    public int patientBody(int i) { return (short) data.get(i == 0 ? D_BODY_PCT : D_EXTRA + 4 * (i - 1) + 2); }
+    public int patientStamina(int i) { return (short) data.get(i == 0 ? D_STAMINA_PCT : D_EXTRA + 4 * (i - 1) + 3); }
 
     @Override
     public boolean stillValid(@NotNull Player player) {

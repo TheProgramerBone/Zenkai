@@ -6,6 +6,7 @@ import com.hmc.zenkai.client.gui.ZenkaiTechPalette;
 import com.hmc.zenkai.client.gui.buttons.ConfirmIconButton;
 import com.hmc.zenkai.client.gui.buttons.TechButton;
 import com.hmc.zenkai.client.gui.menu.KiChamberMenu;
+import com.hmc.zenkai.client.gui.menu.KiMachineMenu;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity;
 import com.hmc.zenkai.feature.kichamber.KiEnergyType;
@@ -51,7 +52,7 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
     // ── Layout (coordenadas del PNG) ─────────────────────────────────────────
 
     /** == BAR_X/BAR_Y y TANK_X/TANK_Y de gen_ki_chamber_screen.py. */
-    private static final int BAR_X = 18, BAR_Y = 32, BAR_W = 16, BAR_H = 104;
+    private static final int BAR_X = 18, BAR_Y = 32, BAR_W = 16, BAR_SHORT = KiMachineMenu.BAR_H_STRIP;   // 84: bajo la barra va la batería
     private static final int TANK_X = 42, TANK_Y = 32;
 
     private static final int BTN_X = 63, BTN_W = 52, BTN_H = 18;
@@ -89,6 +90,9 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
             "screen.zenkai.ki_chamber.slot.storage",
             "screen.zenkai.ki_chamber.slot.battery",
             "screen.zenkai.ki_chamber.slot.bait",
+            "screen.zenkai.ki_chamber.slot.bait",
+            "screen.zenkai.ki_chamber.slot.bait",
+            "screen.zenkai.ki_chamber.slot.bait",
     };
 
     private TechButton doorButton;
@@ -112,15 +116,30 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
     @Override
     protected ResourceLocation background() { return BG; }
 
-    /** Siluetas (estilo de los iconos de ranura de Curios) de las cuatro mejoras de la cámara (== SLOT_TOLERANCE..SLOT_BATTERY). */
+    private static final ResourceLocation BAIT_GHOST =
+            ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_bait.png");
+
+    /** Siluetas (estilo de los iconos de ranura de Curios) de cada ranura de la cámara, en el orden de SLOT_* (cuatro cebos al final). */
     private static final ResourceLocation[] UPGRADE_GHOSTS = {
             ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_tolerance.png"), ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_speed.png"),
             ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_storage.png"), ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_upgrade_battery.png"),
-            ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_bait.png") };
+            BAIT_GHOST, BAIT_GHOST, BAIT_GHOST, BAIT_GHOST };
+
+    @Override
+    protected @org.jetbrains.annotations.Nullable ResourceLocation slotGhost(net.minecraft.world.inventory.Slot slot) {
+        return slot == menu.fluidSlot()
+                ? ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "textures/slot/empty_fluid_container.png")
+                : slotGhost(slot.getSlotIndex());
+    }
 
     @Override
     protected @org.jetbrains.annotations.Nullable ResourceLocation slotGhost(int handlerIndex) {
         return handlerIndex >= 0 && handlerIndex < UPGRADE_GHOSTS.length ? UPGRADE_GHOSTS[handlerIndex] : null;
+    }
+
+    @Override
+    protected List<Component> slotBoostLines(net.minecraft.world.inventory.Slot slot) {
+        return com.hmc.zenkai.client.gui.UpgradeBoost.lines(slot.getSlotIndex(), slot.getItem(), true);
     }
 
     @Override
@@ -150,6 +169,17 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
                 });
         addRenderableWidget(viewButton);
         refresh();
+    }
+
+    private List<SideTab> tabs;
+
+    @Override
+    protected List<SideTab> sideTabs() {
+        if (tabs == null) {
+            tabs = List.of(new UpgradeSideTab(o -> menu.stripOpen = o, background(), KiChamberMenu.STRIP_SLOTS), new CupoSideTab(font, menu::cupoData, menu::cupoUsed, menu::cupoMax, menu::doorOpenData,
+                    ZenkaiTechPalette.KI_BASE, () -> press(KiChamberMenu.BTN_DOOR)));
+        }
+        return tabs;
     }
 
     private void press(int id) {
@@ -206,11 +236,11 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
         drawHeader(g, menu.isCharging());
         drawInventoryLabel(g, INV_LABEL_X, INV_LABEL_Y);
 
-        drawVBar(g, BAR_X, BAR_Y, BAR_W, BAR_H, menu.energyFraction(),
+        drawVBar(g, BAR_X, BAR_Y, BAR_W, BAR_SHORT, menu.energyFraction(),
                 menu.fePerTick() > 0 ? ZenkaiTechPalette.LED_GREEN_MID : ZenkaiTechPalette.BAR_FILL);
 
         KiEnergyType inTank = menu.tankType();
-        drawKiTank(g, TANK_X, TANK_Y, BAR_W, BAR_H, menu.tankFraction(),
+        drawKiTank(g, TANK_X, TANK_Y, BAR_W, BAR_SHORT, menu.tankFraction(),
                 inTank == null ? null : sprite(inTank));
 
         KiEnergyType mine = playerType();
@@ -221,6 +251,9 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
                 mine == null ? ZenkaiTechPalette.DENIED_ON_SCREEN : mine.argb());
         y = infoRow(g, y, "screen.zenkai.ki_chamber.ki",
                 Component.literal(Math.round(kiFraction() * 100f) + " %"), ZenkaiTechPalette.TEXT_ON_SCREEN);
+        y = infoRow(g, y, "screen.zenkai.ki_chamber.cupo",
+                Component.literal(ZenkaiNumbers.screen((long) menu.cupoUsed()) + " / " + ZenkaiNumbers.screen((long) menu.cupoMax())),
+                menu.cupoUsed() >= menu.cupoMax() ? ZenkaiTechPalette.MAXED_ON_SCREEN : ZenkaiTechPalette.TEXT_ON_SCREEN);
         y += 4;
         boolean charging = menu.isCharging();
         y = infoRow(g, y, "screen.zenkai.ki_chamber.output",
@@ -326,7 +359,7 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
                     menu.history(KiContainmentChamberBlockEntity.HISTORY_FE), "FE/t", ZenkaiTechPalette.LED_GREEN)) return;
         }
 
-        if (inside(lmx, lmy, BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_H + 2)) {
+        if (inside(lmx, lmy, BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_SHORT + 2)) {
             drawTooltip(g, mouseX, mouseY, List.of(
                     TipLine.of(Component.translatable("screen.zenkai.ki_chamber.fe").withStyle(ChatFormatting.BOLD)),
                     TipLine.of(Component.literal(ZenkaiNumbers.exact((long) menu.energy()) + " / "
@@ -334,7 +367,7 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
             return;
         }
 
-        if (inside(lmx, lmy, TANK_X - 1, TANK_Y - 1, BAR_W + 2, BAR_H + 2)) {
+        if (inside(lmx, lmy, TANK_X - 1, TANK_Y - 1, BAR_W + 2, BAR_SHORT + 2)) {
             KiEnergyType t = menu.tankType();
             Component name = t == null
                     ? Component.translatable("screen.zenkai.ki_chamber.tank_empty")
@@ -348,6 +381,12 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
 
         // Ranura vacía bajo el cursor: qué va ahí. Con ítem dentro manda el tooltip del propio ítem.
         if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
+            if (hoveredSlot == menu.fluidSlot()) {
+                drawTooltip(g, mouseX, mouseY, List.of(
+                        TipLine.of(Component.translatable("screen.zenkai.fluid_slot").withStyle(ChatFormatting.BOLD)),
+                        TipLine.of(Component.translatable("screen.zenkai.fluid_slot.desc").withStyle(ChatFormatting.GRAY))));
+                return;
+            }
             int idx = menu.slots.indexOf(hoveredSlot);
             if (idx >= 0 && idx < KiChamberMenu.MACHINE_SLOTS) {
                 drawTooltip(g, mouseX, mouseY, List.of(

@@ -15,7 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * C2S: bajar el % de poder en uso 5 puntos (tecla Z). Server clampa a 50.
+ * C2S: bajar el % de poder en uso 5 puntos (tecla Z). El servidor recorta a [0, techo]: puede llegar a 0, y por
+ * eso la maestría sube según el % (MasteryTicker.releaseFactor), o al 0 % se dominaría gratis.
  * Ya no manda mensaje de action bar: el cascarón circular del HUD (KiChargeGaugeOverlay) hace
  * un flash corto al detectar el cambio de powerPercent en el propio sync, así que el aviso de
  * texto aparte solo repetía la misma información con más parpadeo.

@@ -25,10 +25,10 @@ import java.util.Objects;
 
 /**
  * Menú de la cámara de contención de ki. DOS ZONAS dentro de this.slots:
- *   0..4    ranuras de la máquina en pirámide: tolerancia, velocidad y almacenamiento (fila de arriba),
- *           batería y cebo (fila de abajo). El orden es el de las constantes SLOT_* de
- *           KiContainmentChamberBlockEntity (una sola tolerancia desde el 2026-11-23; el cebo, 0.7.2).
- *   5..40   inventario y hotbar del jugador
+ *   0..7    ranuras de la máquina: tolerancia, velocidad y almacenamiento (en la tira lateral), batería y los
+ *           cuatro cebos. El orden es el de las constantes SLOT_* de KiContainmentChamberBlockEntity (una sola
+ *           tolerancia desde el 2026-11-23; el cebo, 0.7.2; cuatro cebos desde el 2026-12-09).
+ *   8..43   inventario y hotbar del jugador
  * LAS COORDENADAS DE LAS RANURAS SON PARTE DEL ASSET: cada una tiene su pozo pintado en
  * ki_chamber.png (tools/gen_ki_chamber_screen.py), en (x-1, y-1) y de 18x18.
  *
@@ -54,7 +54,11 @@ public class KiChamberMenu extends AbstractContainerMenu implements com.hmc.zenk
     public static final int D_FE_RATE = 12;
     /** Calor de sobrecarga, 0..100. */
     public static final int D_HEAT = 13;
-    public static final int DATA_SLOTS = 14;
+    /** Cupo: columnas ocupadas por las sesiones y columnas totales de la cámara (0.7.2). */
+    public static final int D_CUPO = 14, D_CUPO_MAX = 15, D_PLAN_DOOR = 16;
+    /** El plano del cupo (CupoView) empieza aquí. */
+    public static final int D_PLAN = 17;
+    public static final int DATA_SLOTS = D_PLAN + com.hmc.zenkai.feature.chamber.CupoView.SLOTS;
 
     public static final int F_CHARGING = 1, F_FORCING = 2, F_CONVERT = 4;
     /** Puerta abierta, ajuste Forzar encendido y alguien sujeto dentro. */
@@ -69,10 +73,23 @@ public class KiChamberMenu extends AbstractContainerMenu implements com.hmc.zenk
 
     // ── Layout (debe coincidir con ki_chamber.png, que hereda la bandeja del generador) ──
     /**
-     * == SLOT_POS de gen_ki_chamber_screen.py. Cinco ranuras en pirámide centrada (centro x = 90): arriba tolerancia, velocidad y
-     * almacenamiento; abajo batería y cebo. Entre el tanque y el panel de lectura quedan 3 px a cada lado de la fila de tres.
+     * Distribución de la tira (2026-12-09): tolerancia, velocidad y almacenamiento van a la tira lateral (260, 52 + 20·i,
+     * activas solo con ella abierta); la batería, bajo la barra de FE (18, 120). Los CUATRO cebos (2026-12-09, pedido del
+     * usuario: hasta cuatro tipos distintos) en rejilla 2x2 bajo los botones, centrada en ellos (x = 89, igual que el centro
+     * entre el tanque y el panel de lectura) y con la fila de abajo a la altura de la batería y del contenedor de fluido
+     * (y = 120), para que la fila inferior se lea como una sola.
      */
-    private static final int[][] SLOT_POS = {{63, 99}, {81, 99}, {99, 99}, {72, 118}, {90, 118}};
+    private static final int[][] SLOT_POS = {{KiMachineMenu.STRIP_X, KiMachineMenu.STRIP_Y},
+            {KiMachineMenu.STRIP_X, KiMachineMenu.STRIP_Y + KiMachineMenu.STRIP_STEP},
+            {KiMachineMenu.STRIP_X, KiMachineMenu.STRIP_Y + 2 * KiMachineMenu.STRIP_STEP},
+            {KiMachineMenu.BATT_X, KiMachineMenu.BATT_Y},
+            {72, 102}, {90, 102}, {72, 120}, {90, 120}};
+    /** Cuántas de las primeras ranuras van en la tira. */
+    public static final int STRIP_SLOTS = 3;
+    /** Cliente: la tira de mejoras está abierta. */
+    public boolean stripOpen;
+    @Nullable private Slot fluidSlot;
+    @Nullable public Slot fluidSlot() { return fluidSlot; }
 
     public static int slotX(int slot) { return SLOT_POS[slot][0]; }
     public static int slotY(int slot) { return SLOT_POS[slot][1]; }
@@ -123,6 +140,8 @@ public class KiChamberMenu extends AbstractContainerMenu implements com.hmc.zenk
                     return KiContainmentChamberBlockEntity.validFor(slot, stack);
                 }
 
+                @Override public boolean isActive() { return slot >= STRIP_SLOTS || stripOpen; }
+
                 @Override
                 public int getMaxStackSize() { return KiContainmentChamberBlockEntity.slotLimit(slot); }
 
@@ -141,6 +160,13 @@ public class KiChamberMenu extends AbstractContainerMenu implements com.hmc.zenk
         for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inv, col, INV_X + col * 18, HOTBAR_Y));
         }
+        // Contenedor de fluido bajo el tanque (2026-12-09): la última ranura, a la altura de la batería (simetría).
+        fluidSlot = addSlot(new SlotItemHandler(be != null ? be.fluidSlot() : new ItemStackHandler(1), 0,
+                KiMachineMenu.FLUID_X, KiMachineMenu.BATT_Y) {
+            @Override public boolean mayPlace(@NotNull ItemStack stack) { return com.hmc.zenkai.content.blockentity.KiMachineBlockEntity.isKiContainer(stack); }
+            @Override public int getMaxStackSize() { return 1; }
+            @Override public int getMaxStackSize(@NotNull ItemStack stack) { return 1; }
+        });
 
         addDataSlots(data);
     }
@@ -174,6 +200,11 @@ public class KiChamberMenu extends AbstractContainerMenu implements com.hmc.zenk
 
     /** Calor de sobrecarga, 0..100. */
     public int heat() { return data.get(D_HEAT); }
+    public int cupoUsed() { return data.get(D_CUPO); }
+    public boolean doorOpenData() { return data.get(D_PLAN_DOOR) != 0; }
+    /** Lector del plano del cupo (índices de CupoView). */
+    public int cupoData(int k) { return data.get(D_PLAN + k); }
+    public int cupoMax() { return Math.max(1, data.get(D_CUPO_MAX)); }
 
     /** ¿La máquina tolera este tipo? Se lee de la ranura de tolerancia, que ya se sincroniza sola. */
     public boolean tolerates(KiEnergyType type) {
@@ -206,7 +237,7 @@ public class KiChamberMenu extends AbstractContainerMenu implements com.hmc.zenk
     public boolean clickMenuButton(@NotNull Player player, int id) {
         if (be == null || !(player instanceof ServerPlayer sp)) return false;
         switch (id) {
-            case BTN_DOOR -> be.toggleDoor();
+            case BTN_DOOR -> be.toggleDoor(sp);
             case BTN_FORCE -> be.toggleForce();
             case BTN_CONVERT -> be.toggleConvert();
             case BTN_DUMP -> be.dumpTank();
@@ -235,12 +266,15 @@ public class KiChamberMenu extends AbstractContainerMenu implements com.hmc.zenk
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
 
-        if (index < MACHINE_SLOTS) {
+        if (index < MACHINE_SLOTS || slot == fluidSlot) {
             if (!moveItemStackTo(stack, INV_FIRST, INV_END, true)) return ItemStack.EMPTY;
         } else {
             boolean moved = false;
             for (int i = 0; i < MACHINE_SLOTS && !moved; i++) {
                 if (KiContainmentChamberBlockEntity.validFor(i, stack)) moved = moveItemStackTo(stack, i, i + 1, false);
+            }
+            if (!moved && fluidSlot != null && com.hmc.zenkai.content.blockentity.KiMachineBlockEntity.isKiContainer(stack) && !fluidSlot.hasItem()) {
+                moved = moveItemStackTo(stack, this.slots.indexOf(fluidSlot), this.slots.indexOf(fluidSlot) + 1, false);
             }
             if (!moved) return ItemStack.EMPTY;
         }

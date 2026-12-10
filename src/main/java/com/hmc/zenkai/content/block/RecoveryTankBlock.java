@@ -64,9 +64,11 @@ public class RecoveryTankBlock extends ChamberBlock {
             tryAssemble(sp, level, pos);
             return InteractionResult.CONSUME;
         }
-        // El paciente está sujeto y no puede agacharse: su clic siempre es «abrir la puerta» (sale).
+        // Puerta abierta: el clic la cierra y empieza el ciclo; cerrada: abre y corta (un paciente, sujeto y sin poder
+        // agacharse, se va solo él). Reglas en ChamberDoor.
         if (sp.isShiftKeyDown()) be.openMenuFor(sp);
-        else be.toggleDoor();
+        else if (be.captureLeashed(sp)) { /* correa: metió a un mob atado */ }
+        else be.toggleDoor(sp);
         return InteractionResult.CONSUME;
     }
 }

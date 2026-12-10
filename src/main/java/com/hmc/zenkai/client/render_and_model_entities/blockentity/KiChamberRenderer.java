@@ -50,7 +50,6 @@ public class KiChamberRenderer extends GeoBlockRenderer<KiContainmentChamberBloc
         super(new KiChamberModel());
         addRenderLayer(new KiChamberGlowLayer(this));
         addRenderLayer(new KiChamberMonitorLayer(this));   // % del tanque en la espalda y en la tira del frente (P6.5)
-        addRenderLayer(new KiChamberBaitLayer(this));   // el cebo en el suelo, antes del cristal
         addRenderLayer(new KiChamberGlassLayer(this));   // el cristal, siempre el último
     }
 
@@ -81,6 +80,7 @@ public class KiChamberRenderer extends GeoBlockRenderer<KiContainmentChamberBloc
         }
         BakedGeoModel model = getGeoModel().getBakedModel(KiChamberModel.MODEL);
         BlockPos origin = be.getBlockPos();
+        renderBait(be, w, f, poseStack, buffers);
         int index = 0;
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) for (int z = 0; z < w; z++, index++) {
             int a = x * fx + z * fz, r = x * rx + z * rz;
@@ -116,6 +116,63 @@ public class KiChamberRenderer extends GeoBlockRenderer<KiContainmentChamberBloc
             poseStack.popPose();
         }
     }
+
+    /**
+     * Cebos (0.7.2; cuatro tipos y al fondo desde el 2026-12-09, pedido del usuario): un MONTÓN por tipo, en fila contra la
+     * pared del FONDO (los animales que entran a comer avanzan hasta el fondo, como los ocupantes) y, a lo ancho, cada uno
+     * en su tramo de la pared, en el orden de las ranuras visto desde la puerta (de izquierda a derecha). El montón crece
+     * con la cantidad: 1 ítem con 1, uno más cada 9, 8 con 64 (sin dibujar nunca 64). Se dibuja aquí y no en una capa de
+     * GeckoLib porque a esa la pose le llega ya girada por FACING y centrada en una celda; aquí la pose es la esquina
+     * mínima de la cámara entera, sin girar.
+     */
+    private void renderBait(KiContainmentChamberBlockEntity be, int w, Direction f, PoseStack poseStack, MultiBufferSource buffers) {
+        if (be.getLevel() == null) return;
+        java.util.List<net.minecraft.world.item.ItemStack> piles = new java.util.ArrayList<>();
+        for (net.minecraft.world.item.ItemStack b : be.baits()) if (!b.isEmpty()) piles.add(b);
+        if (piles.isEmpty()) return;
+        double fx = f.getStepX(), fz = f.getStepZ();
+        // «Derecha» de quien está en la puerta mirando hacia DENTRO (mira hacia -f): (fz, -fx).
+        double rx = fz, rz = -fx;
+        double seg = (double) w / piles.size();
+        float scale = (float) Math.min(0.42, seg * 0.62);
+        // Del centro de la cámara al fondo, dejando sitio para el montón y la pared (1-2 px de grosor).
+        double depth = w / 2.0 - (0.14 + scale * 0.7);
+        double cx = w / 2.0 - fx * depth, cz = w / 2.0 - fz * depth;
+        var renderer = net.minecraft.client.Minecraft.getInstance().getItemRenderer();
+        for (int p = 0; p < piles.size(); p++) {
+            net.minecraft.world.item.ItemStack bait = piles.get(p);
+            double lat = -w / 2.0 + seg * (p + 0.5);
+            double px = cx + rx * lat, pz = cz + rz * lat;
+            int light = LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().offset(
+                    Math.max(0, Math.min(w - 1, (int) Math.floor(px))), 0, Math.max(0, Math.min(w - 1, (int) Math.floor(pz)))));
+            int n = pileSize(bait.getCount());
+            for (int i = 0; i < n; i++) {
+                float[] o = PILE[i];
+                // o[0] a lo ancho, o[1] hacia la puerta (positivo = se aleja de la pared), o[2] capa.
+                double ox = px + (rx * o[0] + fx * o[1]) * scale;
+                double oz = pz + (rz * o[0] + fz * o[1]) * scale;
+                poseStack.pushPose();
+                poseStack.translate(ox, 0.07 + o[2] * scale * 0.09, oz);
+                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180f - f.toYRot() + (i * 67 + p * 31) % 360));
+                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90f + (o[2] > 0 ? (i % 2 == 0 ? 12f : -10f) : 0f)));
+                poseStack.scale(scale, scale, scale);
+                renderer.renderStatic(bait, net.minecraft.world.item.ItemDisplayContext.FIXED, light,
+                        net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, poseStack, buffers, be.getLevel(),
+                        (int) be.getBlockPos().asLong() + p * 8 + i);
+                poseStack.popPose();
+            }
+        }
+    }
+
+    /** Ítems dibujados de un montón con {@code count} unidades: 1 con 1, uno más cada 9, 8 con 64. */
+    public static int pileSize(int count) {
+        return Math.max(1, Math.min(PILE.length, 1 + (count - 1) / 9));
+    }
+
+    /** Sitio de cada ítem del montón, en unidades del tamaño del ítem: {a lo ancho, hacia la puerta, capa}. Base de 4 y encima. */
+    private static final float[][] PILE = {
+            {0f, 0.15f, 0}, {0.45f, 0.25f, 0}, {-0.42f, 0.3f, 0}, {0.05f, 0.55f, 0},
+            {0.2f, 0.25f, 1}, {-0.2f, 0.35f, 1}, {0.02f, 0.45f, 2}, {0.05f, 0.3f, 3}};
 
     /**
      * Caja de render = la cámara entera (sin ampliarla, mirar solo la parte de arriba con el guía fuera de pantalla haría

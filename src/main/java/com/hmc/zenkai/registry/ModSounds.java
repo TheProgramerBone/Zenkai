@@ -130,6 +130,17 @@ public class ModSounds {
 
     public static Supplier<SoundEvent> machine(String name) { return MACHINE.get(name); }
 
+    // Cámaras (2026-12-09; antes, sonidos de vanilla): tools/gen_machine_sfx.py chambers.
+    public static final Supplier<SoundEvent> CHAMBER_DOOR_OPEN = registerSoundEvent("chamber_door_open");
+    public static final Supplier<SoundEvent> CHAMBER_DOOR_CLOSE = registerSoundEvent("chamber_door_close");
+    public static final Supplier<SoundEvent> CHAMBER_EXIT = registerSoundEvent("chamber_exit");
+    public static final Supplier<SoundEvent> CHAMBER_ALARM = registerSoundEvent("chamber_alarm");
+    public static final Supplier<SoundEvent> RECOVERY_TANK_FILL = registerSoundEvent("recovery_tank_fill");
+    public static final Supplier<SoundEvent> RECOVERY_TANK_DRAIN = registerSoundEvent("recovery_tank_drain");
+    public static final Supplier<SoundEvent> RECOVERY_TANK_HEAL_START = registerSoundEvent("recovery_tank_heal_start");
+    public static final Supplier<SoundEvent> RECOVERY_TANK_HEAL_PULSE = registerSoundEvent("recovery_tank_heal_pulse");
+    public static final Supplier<SoundEvent> RECOVERY_TANK_HEAL_STOP = registerSoundEvent("recovery_tank_heal_stop");
+
     private static Supplier<SoundEvent> registerSoundEvent(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, name);
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));

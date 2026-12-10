@@ -395,6 +395,10 @@ public class Zenkai {
             BlockEntityRenderers.register(ModBlockEntities.FLUID_TRANSPORT.get(),
                     com.hmc.zenkai.client.render_and_model_entities.blockentity.TankFillRenderer::new);
 
+            // Fluido que sube, se queda y baja dentro del tanque de recuperación (0.7.2).
+            BlockEntityRenderers.register(ModBlockEntities.RECOVERY_TANK.get(),
+                    com.hmc.zenkai.client.render_and_model_entities.blockentity.RecoveryTankFluidRenderer::new);
+
             // Monitor del atril de la consola de gravedad: la g de verdad sobre su pantalla (P6.5).
             BlockEntityRenderers.register(ModBlockEntities.GRAVITY_CHAMBER.get(),
                     com.hmc.zenkai.client.render_and_model_entities.blockentity.GravityConsoleMonitorRenderer::new);

@@ -72,10 +72,11 @@ public final class ChamberOccupantsGameTests {
         List<BlockPos> order = be.chamberGroup().columnsRearFirst();
         be.toggleDoor();
         Zombie first = zombieInside(h);
-        be.testDetect();
+        h.assertTrue(!be.isOccupant(first) && be.standingCount() == 1, "De pie dentro: libre, aún sin sesión");
+        be.testDetect();   // cerrar la puerta (el clic) es lo que lo sienta y arranca
         h.assertTrue(be.isOccupant(first), "El primero queda dentro");
         h.assertTrue(columnOf(first).equals(order.get(0)), "Y se sienta en la columna más al fondo: " + columnOf(first) + " vs " + order.get(0));
-        h.assertTrue(be.isOpen(), "Con columnas libres la puerta sigue abierta");
+        h.assertTrue(!be.isOpen(), "Cerrar la puerta es lo que arranca: queda cerrada");
         Zombie second = zombieInside(h);
         be.testDetect();
         h.assertTrue(be.isOccupant(second) && !columnOf(second).equals(columnOf(first)), "El segundo, en otra columna");
@@ -94,8 +95,12 @@ public final class ChamberOccupantsGameTests {
         h.succeed();
     }
 
+    /**
+     * Pedido del usuario (2026-12-09): la puerta se abre SOLO cuando han terminado todos. El que acaba antes se queda
+     * sentado sin cargar; al acabar el último salen los dos por la puerta (fuera de la cámara, delante del frente).
+     */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void whoFinishesLeavesAloneAndOpensTheDoor(GameTestHelper h) {
+    public static void doorOpensOnlyWhenEveryoneHasFinished(GameTestHelper h) {
         KiContainmentChamberBlockEntity be = square(h, ModBlocks.KI_CONTAINMENT_CHAMBER.get());
         Zombie a = zombieInside(h), b = zombieInside(h);
         h.assertTrue(!be.isOpen(), "Cerrada de serie");
@@ -104,9 +109,16 @@ public final class ChamberOccupantsGameTests {
         h.assertTrue(be.occupantCount() == 2 && be.isCharging(), "Dos cargando");
         a.setHealth(1f);
         be.testMobTick(a);
-        h.assertTrue(!be.isOccupant(a) && be.isOccupant(b), "Sale solo el que terminó");
-        h.assertTrue(be.isOpen(), "Y la puerta se abre para él");
+        tick(h, be);
+        h.assertTrue(be.isOccupant(a) && be.isOccupant(b), "El que terminó se queda sentado esperando al otro");
+        h.assertTrue(!be.isOpen(), "Y la puerta NO se abre mientras falte alguien");
         h.assertTrue(be.isCharging(), "El otro sigue cargando");
+        b.setHealth(1f);
+        tick(h, be);   // b termina en este tick y, al acabar el tick, salen todos
+        h.assertTrue(be.isFree() && be.isOpen(), "Terminaron los dos: salen y se abre");
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(h.absolutePos(O)).expandTowards(1, 1, 1);
+        h.assertTrue(!box.contains(a.position()) && !box.contains(b.position()),
+                "Salen por la puerta, fuera de la cámara: " + a.position() + " " + b.position());
         h.succeed();
     }
 
@@ -137,7 +149,7 @@ public final class ChamberOccupantsGameTests {
         RecoveryTankBlockEntity.serverTick(h.getLevel(), abs, h.getBlockState(O), be);   // capacidades de la 2x2x2
         be.fillEnergyForTests(100_000);
         be.tank().fill(new FluidStack(ModFluids.HEALING_WATER.get(), 4000), IFluidHandler.FluidAction.EXECUTE);
-        be.toggleDoor();   // abierta: con columnas libres no se cierra sola
+        be.toggleDoor();   // abierta: sentados a mano con columnas libres no se cierra sola
         ServerPlayer[] ps = new ServerPlayer[2];
         for (int i = 0; i < 2; i++) {
             ps[i] = ZenkaiGameTestHelpers.raceChosenPlayer(h);
@@ -148,12 +160,157 @@ public final class ChamberOccupantsGameTests {
         }
         h.assertTrue(be.patientCount() == 2 && be.isOpen(), "Dos dentro y la puerta sigue abierta (quedan columnas)");
         h.assertTrue(columnOf(ps[0]).equals(be.chamberGroup().columnsRearFirst().get(0)), "El primero, al fondo");
+        // Primero se llena la cavidad (se paga una vez); la cura empieza al terminar.
+        for (int i = 0; i < RecoveryTankBlockEntity.FILL_TICKS + 1; i++) RecoveryTankBlockEntity.serverTick(h.getLevel(), abs, h.getBlockState(O), be);
+        h.assertTrue(be.phase() == RecoveryTankBlockEntity.Phase.HEAL, "Llena: pasa a curar: " + be.phase());
         int fe0 = be.energyStored(), water0 = be.tank().getFluidAmount();
         for (int i = 0; i < 20; i++) RecoveryTankBlockEntity.serverTick(h.getLevel(), abs, h.getBlockState(O), be);
         int fe = fe0 - be.energyStored(), water = water0 - be.tank().getFluidAmount();
         h.assertTrue(fe == 2 * 20 * ServerConfig.recoveryTankFePerTick(), "FE por paciente: " + fe);
         h.assertTrue(water == 2 * ServerConfig.recoveryTankMbPerSecond(), "Agua por paciente: " + water);
         for (ServerPlayer p : ps) h.assertTrue(PlayerStatsAttachment.get(p).getBody() > 1, "Los dos se curan");
+        h.succeed();
+    }
+
+    // ── Puerta como interruptor y cupo (0.7.2, decisión del usuario 2026-12-09) ──────────────────────────
+
+    private static void tankTicks(GameTestHelper h, RecoveryTankBlockEntity be, int n) {
+        BlockPos abs = h.absolutePos(O);
+        for (int i = 0; i < n; i++) RecoveryTankBlockEntity.serverTick(h.getLevel(), abs, h.getBlockState(O), be);
+    }
+
+    private static ServerPlayer hurtPlayerAt(GameTestHelper h, double x, double z) {
+        ServerPlayer sp = ZenkaiGameTestHelpers.raceChosenPlayer(h);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        att.setBody(1);
+        att.addStamina(-att.getStaminaMax());
+        BlockPos abs = h.absolutePos(O);
+        sp.moveTo(abs.getX() + x, abs.getY(), abs.getZ() + z);
+        return sp;
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void clickOnAnOpenDoorClosesItAndNeverReleases(GameTestHelper h) {
+        KiContainmentChamberBlockEntity be = square(h, ModBlocks.KI_CONTAINMENT_CHAMBER.get());
+        be.toggleDoor();   // cerrada de serie: se abre
+        Zombie a = zombieInside(h);
+        h.assertTrue(be.testStartMob(a) && be.isOpen(), "Sentado a mano con la puerta abierta (quedan columnas)");
+        be.toggleDoor();
+        h.assertTrue(be.isOccupant(a) && !be.isOpen(), "Con la puerta ABIERTA el clic cierra: no suelta a quien está dentro");
+        be.toggleDoor();
+        h.assertTrue(be.isFree() && be.isOpen(), "Con la puerta CERRADA el clic abre y libera, como siempre");
+        h.succeed();
+    }
+
+    /** Pedido del usuario (2026-12-09): la puerta se cierra aunque no haya nadie dentro, y el siguiente clic la abre. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void emptyChamberDoorClosesAndReopens(GameTestHelper h) {
+        KiContainmentChamberBlockEntity be = square(h, ModBlocks.KI_CONTAINMENT_CHAMBER.get());
+        be.toggleDoor();   // cerrada de serie: se abre
+        h.assertTrue(be.isOpen(), "Abierta");
+        be.toggleDoor();
+        h.assertTrue(!be.isOpen() && be.isFree(), "Vacía, el clic la cierra igual");
+        be.toggleDoor();
+        h.assertTrue(be.isOpen(), "Cerrada y vacía, el clic la abre");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void fullCupoClosesTheContainmentDoorByItself(GameTestHelper h) {
+        KiContainmentChamberBlockEntity be = square(h, ModBlocks.KI_CONTAINMENT_CHAMBER.get());
+        be.toggleDoor();
+        for (int i = 0; i < 3; i++) zombieInside(h);
+        for (int i = 0; i < 40; i++) be.testAutoCloseTick();
+        h.assertTrue(be.isOpen() && be.isFree(), "Tres de pie en cuatro columnas: no se cierra ni empieza");
+        zombieInside(h);
+        for (int i = 0; i < com.hmc.zenkai.feature.chamber.ChamberDoor.FILL_GRACE_TICKS - 1; i++) be.testAutoCloseTick();
+        h.assertTrue(be.isOpen(), "Cupo lleno, pero dentro del segundo de gracia");
+        be.testAutoCloseTick();
+        h.assertTrue(!be.isOpen() && be.occupantCount() == 4, "Pasada la gracia se cierra sola y sienta a los cuatro: " + be.occupantCount());
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void tankStandingIsNotSeatedUntilTheDoorCloses(GameTestHelper h) {
+        RecoveryTankBlockEntity be = square(h, ModBlocks.RECOVERY_TANK.get());
+        tankTicks(h, be, 1);   // capacidades de la 2x2x2
+        be.fillEnergyForTests(100_000);
+        be.tank().fill(new FluidStack(ModFluids.HEALING_WATER.get(), 4000), IFluidHandler.FluidAction.EXECUTE);
+        be.toggleDoor();
+        ServerPlayer sp = hurtPlayerAt(h, 1.0, 1.0);
+        tankTicks(h, be, 5);
+        h.assertTrue(!be.isPatient(sp) && be.isOpen() && be.standingCount() == 1, "De pie: ni sentado ni cerrada");
+        be.toggleDoor(sp);   // el clic de quien está dentro, con la puerta abierta, cierra
+        h.assertTrue(be.isPatient(sp) && !be.isOpen(), "Al cerrar queda sentado");
+        tankTicks(h, be, 1);
+        h.assertTrue(be.phase() == RecoveryTankBlockEntity.Phase.FILL, "Y empieza llenándose: " + be.phase());
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void tankCycleFillsHealsDrainsAndOpens(GameTestHelper h) {
+        RecoveryTankBlockEntity be = square(h, ModBlocks.RECOVERY_TANK.get());
+        tankTicks(h, be, 1);
+        be.fillEnergyForTests(1_000_000);
+        be.tank().fill(new FluidStack(ModFluids.HEALING_WATER.get(), 4000), IFluidHandler.FluidAction.EXECUTE);
+        be.toggleDoor();
+        ServerPlayer sp = hurtPlayerAt(h, 1.0, 1.0);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        be.toggleDoor(sp);
+        int water0 = be.tank().getFluidAmount();
+        tankTicks(h, be, 1);
+        h.assertTrue(water0 - be.tank().getFluidAmount() == be.fillCost(), "Llenar cuesta " + be.fillCost() + " mB, una vez");
+        tankTicks(h, be, RecoveryTankBlockEntity.FILL_TICKS);
+        h.assertTrue(be.phase() == RecoveryTankBlockEntity.Phase.HEAL, "Terminada la llenada, cura: " + be.phase());
+        int body0 = att.getBody();
+        tankTicks(h, be, 20);
+        h.assertTrue(att.getBody() > body0, "Cura");
+        att.setBody(att.getBodyMax());
+        att.addStamina(att.getStaminaMax());
+        tankTicks(h, be, 1);
+        h.assertTrue(be.phase() == RecoveryTankBlockEntity.Phase.DRAIN && be.isPatient(sp) && !be.isOpen(),
+                "Curado del todo: se vacía con él dentro y la puerta cerrada: " + be.phase());
+        tankTicks(h, be, RecoveryTankBlockEntity.DRAIN_TICKS + 1);
+        h.assertTrue(be.isFree() && be.isOpen() && be.phase() == RecoveryTankBlockEntity.Phase.IDLE,
+                "Vacío: sale y se abre la puerta");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void tankWaitsForFluidBeforeFilling(GameTestHelper h) {
+        RecoveryTankBlockEntity be = square(h, ModBlocks.RECOVERY_TANK.get());
+        tankTicks(h, be, 1);
+        be.fillEnergyForTests(100_000);
+        be.tank().fill(new FluidStack(ModFluids.HEALING_WATER.get(), 5), IFluidHandler.FluidAction.EXECUTE);
+        ServerPlayer sp = hurtPlayerAt(h, 1.0, 1.0);
+        be.toggleDoor();
+        be.toggleDoor(sp);
+        tankTicks(h, be, RecoveryTankBlockEntity.FILL_TICKS + 5);
+        h.assertTrue(be.phase() == RecoveryTankBlockEntity.Phase.FILL && be.tank().getFluidAmount() == 5,
+                "Sin fluido para llenar la cavidad espera y no gasta: " + be.phase());
+        be.tank().fill(new FluidStack(ModFluids.HEALING_WATER.get(), 100), IFluidHandler.FluidAction.EXECUTE);
+        tankTicks(h, be, RecoveryTankBlockEntity.FILL_TICKS + 2);
+        h.assertTrue(be.phase() == RecoveryTankBlockEntity.Phase.HEAL, "Con fluido, llena y cura: " + be.phase());
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void tankClickLetsOneOccupantLeaveAndOutsiderAborts(GameTestHelper h) {
+        RecoveryTankBlockEntity be = square(h, ModBlocks.RECOVERY_TANK.get());
+        tankTicks(h, be, 1);
+        be.fillEnergyForTests(100_000);
+        be.tank().fill(new FluidStack(ModFluids.HEALING_WATER.get(), 4000), IFluidHandler.FluidAction.EXECUTE);
+        ServerPlayer a = hurtPlayerAt(h, 0.5, 0.5), b = hurtPlayerAt(h, 1.5, 1.5);
+        be.toggleDoor();
+        be.toggleDoor(a);
+        h.assertTrue(be.patientCount() == 2 && !be.isOpen(), "Los dos de pie quedan sentados al cerrar");
+        be.toggleDoor(a);
+        h.assertTrue(!be.isPatient(a) && be.isPatient(b) && !be.isOpen(), "El que hace clic se va solo; el otro sigue y la puerta no se abre");
+        be.toggleDoor();   // de fuera
+        tankTicks(h, be, 1);
+        h.assertTrue(be.phase() == RecoveryTankBlockEntity.Phase.DRAIN, "El clic de fuera corta: se vacía deprisa");
+        tankTicks(h, be, RecoveryTankBlockEntity.FAST_DRAIN_TICKS + 1);
+        h.assertTrue(be.isFree() && be.isOpen(), "Y sale y se abre");
         h.succeed();
     }
 
@@ -241,7 +398,7 @@ public final class ChamberOccupantsGameTests {
         h.assertTrue(be.isOccupant(z), "El zombi ocupa una columna");
         var horse = mobInside(h, net.minecraft.world.entity.EntityType.HORSE);
         be.testDetect();
-        h.assertTrue(!be.isOccupant(horse) && be.isOpen(), "Con una columna ocupada no queda un hueco de 2x2: el caballo no entra");
+        h.assertTrue(!be.isOccupant(horse), "Con una columna ocupada no queda un hueco de 2x2: el caballo no entra");
         h.succeed();
     }
 
@@ -320,8 +477,8 @@ public final class ChamberOccupantsGameTests {
         be.toggleDoor();
         Zombie z = zombieInside(h);
         be.testDetect();
-        h.assertTrue(be.isOccupant(z) && be.isOpen(), "Entra en una columna (quedan libres: la puerta sigue abierta)");
-        be.toggleDoor();                    // con gente dentro el clic suelta: lo metemos otra vez con la puerta cerrada
+        h.assertTrue(be.isOccupant(z) && !be.isOpen(), "Entra en una columna y la puerta queda cerrada");
+        be.toggleDoor();                    // cerrada con gente dentro: el clic suelta; lo metemos otra vez a mano
         h.assertTrue(be.testStartMob(z), "Sesión de nuevo");
         z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(2.0);
         z.refreshDimensions();
@@ -340,6 +497,44 @@ public final class ChamberOccupantsGameTests {
         sp.refreshDimensions();
         be.testTickPatients();
         h.assertTrue(be.patientCount() == 0 && be.isOpen(), "Se transformó en grande: sale y la puerta se abre");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void containmentMobIsHeldOnArrivalAndStartsOnClose(GameTestHelper h) {
+        KiContainmentChamberBlockEntity be = square(h, ModBlocks.KI_CONTAINMENT_CHAMBER.get());
+        be.toggleDoor();
+        Zombie z = zombieInside(h);
+        be.testHoldArrivals();
+        h.assertTrue(be.isOccupant(z) && be.testIsWaiting(z), "El mob que entra queda fijado, en espera");
+        h.assertTrue(be.isOpen(), "Y la puerta sigue abierta: no arranca sola con uno de cuatro");
+        float hp = z.getHealth();
+        for (int i = 0; i < 40; i++) be.testMobTick(z);
+        h.assertTrue(z.getHealth() == hp, "En espera no se le extrae nada");
+        Zombie second = zombieInside(h);
+        be.testHoldArrivals();
+        h.assertTrue(be.isOccupant(second) && be.occupantCount() == 2, "El siguiente también se fija, en otra columna");
+        be.testDetect();   // cerrar la puerta
+        h.assertTrue(!be.isOpen() && !be.testIsWaiting(z) && !be.testIsWaiting(second), "Al cerrar, arrancan los dos");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void tankHealsAMobAfterTheDoorCloses(GameTestHelper h) {
+        RecoveryTankBlockEntity be = square(h, ModBlocks.RECOVERY_TANK.get());
+        tankTicks(h, be, 1);
+        be.fillEnergyForTests(1_000_000);
+        be.tank().fill(new FluidStack(ModFluids.HEALING_WATER.get(), 4000), IFluidHandler.FluidAction.EXECUTE);
+        be.toggleDoor();
+        Zombie z = zombieInside(h);
+        z.setHealth(1f);
+        be.testHoldArrivals();
+        h.assertTrue(be.isPatient2(z) && be.testIsWaiting(z), "El mob herido queda fijado en espera");
+        tankTicks(h, be, 100);
+        h.assertTrue(z.getHealth() == 1f && be.phase() == RecoveryTankBlockEntity.Phase.IDLE, "Sin cerrar la puerta no hay ciclo");
+        be.toggleDoor();   // clic: cierra y empieza
+        tankTicks(h, be, RecoveryTankBlockEntity.FILL_TICKS + 1 + 400);
+        h.assertTrue(z.getHealth() > 1f, "Con la puerta cerrada se cura: " + z.getHealth());
         h.succeed();
     }
 }

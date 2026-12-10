@@ -17,8 +17,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -171,10 +172,143 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
          *  del mundo, para que se pague y se cure por tiempo curando de verdad (y los gametests, que tickean seguido, cuadren). */
         int healTicks;
         boolean healing;
+        /** Ya está curado del todo: espera dentro a que acaben los demás y se vacíe el tanque (ciclo de la máquina). */
+        boolean healed;
+        /** Mob fijado al entrar que espera a que se cierre la puerta (0.7.2): no cuenta para el ciclo hasta entonces. */
+        boolean waiting;
+        int waitTicks;
 
         Patient(UUID id, java.util.List<BlockPos> columns) { this.id = id; this.columns = java.util.List.copyOf(columns); }
 
         net.minecraft.world.phys.Vec3 seat() { return com.hmc.zenkai.feature.chamber.ChamberGroup.seatOf(columns); }
+    }
+
+    /**
+     * CICLO DE LA MÁQUINA (0.7.2, decisión del usuario 2026-12-09): al cerrarse la puerta el tanque se LLENA del fluido
+     * (se paga una vez, {@link #FILL_MB_PER_PIECE} por pieza), después CURA a todos y, cuando el último está curado, se
+     * VACÍA, se abre la puerta y los pacientes salen. Es de la máquina y no de cada paciente porque la cavidad es una.
+     */
+    public enum Phase { IDLE, FILL, HEAL, DRAIN }
+
+    /** Ticks que tarda en llenarse y en vaciarse (3 s); abortar con un clic vacía en {@link #FAST_DRAIN_TICKS}. */
+    public static final int FILL_TICKS = 60, DRAIN_TICKS = 60, FAST_DRAIN_TICKS = 20;
+    /** mB que cuesta llenar la cavidad, por pieza (la 1x1x2 = 2 piezas). Se consumen: el vaciado no los devuelve. */
+    public static final int FILL_MB_PER_PIECE = 10;
+
+    private Phase phase = Phase.IDLE;
+    /** FILL: ticks llenando (solo cuenta una vez pagado el fluido). */
+    private int phaseTicks;
+    /** DRAIN: ticks que faltan. */
+    private int drainLeft;
+    private boolean fillPaid;
+    /** Ticks seguidos con el cupo lleno de gente de pie y la puerta abierta (cierre automático). */
+    private int autoCloseTicks;
+
+    public Phase phase() { return phase; }
+
+    // ── Nivel de fluido en el cristal (solo para el renderer; viaja en el paquete de bloque, no se guarda) ──
+    private int syncedKey = -1;
+    /** Servidor y cliente: 0 vacío, 1 subiendo, 2 lleno, 3 bajando. */
+    private int cycleCode;
+    private long cycleStart;
+    private int cycleLen = 1;
+    private String cycleFluid = "";
+
+    /** Fracción de altura llena (0..1) en este instante; el cliente la interpola con la hora del mundo. */
+    public float fluidFraction(float partialTick) {
+        if (level == null) return 0f;
+        float t = (level.getGameTime() - cycleStart + partialTick) / Math.max(1, cycleLen);
+        return switch (cycleCode) {
+            case 1 -> Math.min(1f, Math.max(0f, t));
+            case 2 -> 1f;
+            case 3 -> Math.min(1f, Math.max(0f, 1f - t));
+            default -> 0f;
+        };
+    }
+
+    public String cycleFluidId() { return cycleFluid; }
+
+    // ── Tira de luz de la puerta (maqueta 04 del cupo, 2026-12-09): viaja en el paquete de bloque ──
+    public static final int DOOR_OFF = 0, DOOR_FREE = 1, DOOR_STANDING = 2, DOOR_WORKING = 3;
+    /** Servidor: lo último mandado; cliente: lo recibido. */
+    private int doorLight = DOOR_OFF;
+
+    /** Cliente: color que toca en la tira (DOOR_*). */
+    public int doorLight() { return doorLight; }
+
+    /** Apagada (cerrada y vacía), libre y abierta, alguien de pie o fijado con la puerta abierta, trabajando (cerrada con gente). */
+    private int computeDoorLight() {
+        if (isOpen()) return !patients.isEmpty() || !standing().isEmpty() ? DOOR_STANDING : DOOR_FREE;
+        return patients.isEmpty() ? DOOR_OFF : DOOR_WORKING;
+    }
+
+    /** Servidor, cada 5 ticks: si la tira cambió de color, reenvía el bloque. */
+    private void tickDoorLight(Level level) {
+        if (level.getGameTime() % 5 != 0) return;
+        int now = computeDoorLight();
+        if (now == doorLight) return;
+        doorLight = now;
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    /** Si cambió el tramo del ciclo (vaciar, subir, lleno, bajar), avisa al cliente con su hora de inicio y su duración. */
+    private void syncCycle() {
+        if (level == null || level.isClientSide) return;
+        int code = switch (phase) {
+            case FILL -> fillPaid ? 1 : 0;
+            case HEAL -> 2;
+            case DRAIN -> 3;
+            default -> 0;
+        };
+        if (code == syncedKey) return;
+        syncedKey = code;
+        cycleCode = code;
+        cycleStart = level.getGameTime();
+        cycleLen = code == 1 ? FILL_TICKS : code == 3 ? Math.max(1, drainLeft) : 1;
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    @Override
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider reg) {
+        CompoundTag t = new CompoundTag();
+        t.putInt("CycleCode", cycleCode);
+        t.putLong("CycleStart", cycleStart);
+        t.putInt("CycleLen", cycleLen);
+        t.putString("CycleFluid", cycleFluid);
+        t.putInt("DoorLight", level != null && !level.isClientSide ? computeDoorLight() : doorLight);
+        return t;
+    }
+
+    @Override
+    public void handleUpdateTag(@NotNull CompoundTag t, HolderLookup.@NotNull Provider reg) {
+        cycleCode = t.getInt("CycleCode");
+        cycleStart = t.getLong("CycleStart");
+        cycleLen = Math.max(1, t.getInt("CycleLen"));
+        cycleFluid = t.getString("CycleFluid");
+        doorLight = t.getInt("DoorLight");
+    }
+
+    @Override
+    public net.minecraft.network.protocol.@Nullable Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /**
+     * El paquete de bloque NO pasa por handleUpdateTag: el onDataPacket por defecto de NeoForge llama a loadWithComponents
+     * → loadAdditional, que no lee los Cycle*. Por eso el fluido del cristal nunca se veía subir ni bajar (solo al cargar el
+     * chunk, cuando sí se usa handleUpdateTag). Tampoco conviene mandarlo a loadAdditional: con la etiqueta parcial, el
+     * resto de la carga dejaría vacíos el tanque y el búfer del cliente.
+     */
+    @Override
+    public void onDataPacket(net.minecraft.network.@NotNull Connection net,
+                             net.minecraft.network.protocol.game.@NotNull ClientboundBlockEntityDataPacket pkt,
+                             HolderLookup.@NotNull Provider reg) {
+        handleUpdateTag(pkt.getTag(), reg);
+    }
+
+    /** mB de la llenada: 10 por pieza, mínimo 2 piezas (una suelta, en los gametests, paga como la 1x1x2). */
+    public int fillCost() {
+        return FILL_MB_PER_PIECE * Math.max(2, chamberGroup != null && chamberGroup.valid() ? chamberGroup.size() : 1);
     }
 
     private final java.util.List<Patient> patients = new java.util.ArrayList<>();
@@ -211,7 +345,7 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
 
     /** Columnas para este paciente (pieza 4): el cuadrado libre más al fondo de su tamaño, o null. Suelta, la pieza. */
     @Nullable
-    private java.util.List<BlockPos> squareFor(ServerPlayer sp) {
+    private java.util.List<BlockPos> squareFor(LivingEntity sp) {
         if (chamberGroup == null) return taken(worldPosition) ? null : java.util.List.of(worldPosition);
         return chamberGroup.freeSquare(com.hmc.zenkai.feature.chamber.ChamberGroup.footprint(sp), this::taken);
     }
@@ -220,16 +354,23 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
         public int get(int i) {
             return switch (i) {
                 case RecoveryTankMenu.D_FLAGS -> (anyHealing() ? RecoveryTankMenu.F_HEALING : 0)
+                        | (phase == Phase.FILL ? RecoveryTankMenu.F_FILLING : 0)
+                        | (phase == Phase.DRAIN ? RecoveryTankMenu.F_DRAINING : 0)
                         | (!patients.isEmpty() ? RecoveryTankMenu.F_OCCUPIED : 0)
                         | (crystalTicks > 0 ? RecoveryTankMenu.F_CRYSTAL : 0);
                 case RecoveryTankMenu.D_RATE -> rateTenths;
                 case RecoveryTankMenu.D_CRYSTAL_SECONDS -> (crystalTicks + 19) / 20;
                 case RecoveryTankMenu.D_FLUID -> fluidKind();
-                case RecoveryTankMenu.D_BODY_PCT -> occupantPercent(true);
-                case RecoveryTankMenu.D_STAMINA_PCT -> occupantPercent(false);
-                case RecoveryTankMenu.D_OCCUPANT_LO -> occupantEntityId() & 0xFFFF;
-                case RecoveryTankMenu.D_OCCUPANT_HI -> (occupantEntityId() >>> 16) & 0xFFFF;
-                default -> sharedData(i);
+                case RecoveryTankMenu.D_BODY_PCT -> occupantPercent(0, true);
+                case RecoveryTankMenu.D_STAMINA_PCT -> occupantPercent(0, false);
+                case RecoveryTankMenu.D_OCCUPANT_LO -> occupantEntityId(0) & 0xFFFF;
+                case RecoveryTankMenu.D_OCCUPANT_HI -> (occupantEntityId(0) >>> 16) & 0xFFFF;
+                case RecoveryTankMenu.D_COUNT -> patients.size();
+                case RecoveryTankMenu.D_CUPO -> cupoUsed();
+                case RecoveryTankMenu.D_CUPO_MAX -> chamberGroup != null ? chamberGroup.columnsRearFirst().size() : 1;
+                case RecoveryTankMenu.D_PLAN_DOOR -> isOpen() ? 1 : 0;
+                default -> i >= RecoveryTankMenu.D_PLAN ? cupoSnapshot()[i - RecoveryTankMenu.D_PLAN]
+                        : i >= RecoveryTankMenu.D_EXTRA && i < RecoveryTankMenu.D_CUPO ? extraPatientData(i - RecoveryTankMenu.D_EXTRA) : sharedData(i);
             };
         }
         @Override public void set(int i, int v) { }
@@ -246,7 +387,21 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
     public boolean isFree() { return patients.isEmpty(); }
     public boolean isHealing() { return anyHealing(); }
     public int patientCount() { return patients.size(); }
+    /** Foto del plano del cupo para la pantalla (ver CupoView). */
+    private int[] cupoSnapshot() {
+        java.util.List<com.hmc.zenkai.feature.chamber.CupoView.Occupant> occ = new java.util.ArrayList<>();
+        for (Patient p : patients) {
+            LivingEntity e = entityOf(p.id);
+            occ.add(new com.hmc.zenkai.feature.chamber.CupoView.Occupant(p.columns, p.waiting, e == null ? -1 : e.getId()));
+        }
+        return com.hmc.zenkai.feature.chamber.CupoView.snapshot(chamberGroup, worldPosition, standingCount(), occ);
+    }
+
+    /** Columnas ocupadas por los pacientes (una forma grande ocupa varias). */
+    public int cupoUsed() { int n = 0; for (Patient p : patients) n += p.columns.size(); return n; }
     public boolean isPatient(Player p) { return patientOf(p.getUUID()) != null; }
+    /** Lo mismo para cualquier ser vivo (un mob también es paciente). */
+    public boolean isPatient2(LivingEntity e) { return patientOf(e.getUUID()) != null; }
     public int crystalTicks() { return crystalTicks; }
 
     /** 0 vacío, 1 agua, 2 agua curativa (la base solo sabe leer fluidos de Ki en sharedData). */
@@ -257,31 +412,53 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
     }
 
     @Nullable
-    private ServerPlayer playerOf(UUID id) {
+    private LivingEntity entityOf(UUID id) {
         if (!(level instanceof ServerLevel sl)) return null;
-        if (sl.getEntity(id) instanceof ServerPlayer sp) return sp;   // en este nivel (también el de los gametests)
+        if (sl.getEntity(id) instanceof LivingEntity e) return e;   // en este nivel (también el de los gametests)
         return sl.getServer().getPlayerList().getPlayer(id);
     }
 
-    /** El paciente que enseña la pantalla: el primero que entró. */
     @Nullable
-    private ServerPlayer occupantPlayer() {
-        return patients.isEmpty() ? null : playerOf(patients.get(0).id);
+    private ServerPlayer playerOf(UUID id) {
+        return entityOf(id) instanceof ServerPlayer sp ? sp : null;
     }
 
-    private int occupantEntityId() {
-        ServerPlayer sp = occupantPlayer();
+    /** El paciente número {@code index} (en orden de entrada) para la pantalla, o null. */
+    @Nullable
+    private LivingEntity occupantPlayer(int index) {
+        return index >= patients.size() ? null : entityOf(patients.get(index).id);
+    }
+
+    private int occupantEntityId(int index) {
+        LivingEntity sp = occupantPlayer(index);
         return sp == null ? -1 : sp.getId();
     }
 
-    private int occupantPercent(boolean body) {
-        ServerPlayer sp = occupantPlayer();
-        if (sp == null) return -1;
+    private int occupantPercent(int index, boolean body) {
+        LivingEntity le = occupantPlayer(index);
+        if (le == null) return -1;
+        if (!(le instanceof ServerPlayer sp)) {   // un mob: solo tiene vida (la barra de stamina sale llena)
+            return body ? Math.round(100f * le.getHealth() / Math.max(1f, le.getMaxHealth())) : 100;
+        }
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen()) return Math.round(100f * sp.getHealth() / Math.max(1f, sp.getMaxHealth()));
         int max = body ? att.getBodyMax() : att.getStaminaMax();
         int cur = body ? att.getBody() : att.getStamina();
         return max <= 0 ? 100 : (int) Math.min(100, Math.round(100.0 * cur / max));
+    }
+
+    /**
+     * Pacientes 2.º y 3.º para la pantalla (la lista enseña hasta {@link RecoveryTankMenu#SHOWN}): cuatro valores cada uno,
+     * id de entidad en dos mitades, body y stamina. {@code k} = posición dentro del bloque de datos extra.
+     */
+    private int extraPatientData(int k) {
+        int index = 1 + k / 4;
+        return switch (k % 4) {
+            case 0 -> occupantEntityId(index) & 0xFFFF;
+            case 1 -> (occupantEntityId(index) >>> 16) & 0xFFFF;
+            case 2 -> occupantPercent(index, true);
+            default -> occupantPercent(index, false);
+        };
     }
 
     // ── Puerta ───────────────────────────────────────────────────────────────
@@ -291,27 +468,34 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
         return st.hasProperty(ChamberBlock.OPEN) && st.getValue(ChamberBlock.OPEN);
     }
 
-    /** Clic derecho: con alguien dentro los saca a todos; si no, abre o cierra. */
-    public void toggleDoor() {
-        if (!patients.isEmpty()) { release(); return; }
-        boolean open = !isOpen();
-        if (!open) ignored.clear();   // cerrar a mano «olvida» a los rechazados
-        setOpen(open);
+    /** Para los gametests y el botón sin jugador: lo mismo que el clic de alguien de fuera. */
+    public void toggleDoor() { toggleDoor(null); }
+
+    /**
+     * Clic derecho (reglas comunes en {@link com.hmc.zenkai.feature.chamber.ChamberDoor}): con la puerta ABIERTA, cierra y
+     * empieza el ciclo con quien esté de pie dentro (nunca suelta a nadie). Con la puerta CERRADA, abre: un paciente que
+     * se va él solo deja seguir a los demás; el clic de alguien de fuera corta el ciclo (se vacía rápido y se abre).
+     */
+    public void toggleDoor(@Nullable ServerPlayer by) {
+        if (isOpen()) { closeAndStart(by); return; }
+        Patient mine = by == null ? null : patientOf(by.getUUID());
+        if (mine != null && patients.size() > 1) { discharge(mine); return; }   // se va él solo, por la puerta
+        if (!patients.isEmpty()) { abort(); return; }
+        ignored.clear();   // abrir a mano «olvida» a los rechazados
+        setOpen(true);
     }
 
     private void setOpen(boolean open) {
-        if (level == null) return;
-        BlockState st = getBlockState();
-        if (!st.hasProperty(ChamberBlock.OPEN) || st.getValue(ChamberBlock.OPEN) == open) return;
-        // El frente entero es la puerta: OPEN en cada pieza de la cámara.
-        if (chamberGroup == null) level.setBlock(worldPosition, st.setValue(ChamberBlock.OPEN, open), 3);
-        else for (com.hmc.zenkai.feature.chamber.ChamberPiece m : chamberGroup.members()) {
-            BlockPos q = m.self().getBlockPos();
-            BlockState ms = level.getBlockState(q);
-            if (ms.is(st.getBlock())) level.setBlock(q, ms.setValue(ChamberBlock.OPEN, open), 3);
-        }
-        level.playSound(null, worldPosition, open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE,
-                SoundSource.BLOCKS, 0.8f, 1.3f);
+        if (level != null) com.hmc.zenkai.feature.chamber.ChamberDoor.setOpen(level, worldPosition, chamberGroup, open);
+    }
+
+    /** Corta el ciclo: el tanque se vacía deprisa y después se abre la puerta y salen. Sin pacientes, abre sin más. */
+    public void abort() {
+        if (patients.isEmpty() || phase == Phase.DRAIN) { if (patients.isEmpty()) release(); return; }
+        phase = Phase.DRAIN;
+        drainLeft = FAST_DRAIN_TICKS;
+        level.playSound(null, worldPosition, com.hmc.zenkai.registry.ModSounds.RECOVERY_TANK_DRAIN.get(), SoundSource.BLOCKS, 0.8f, 1.15f);
+        setChanged();
     }
 
     public void openMenuFor(ServerPlayer sp) {
@@ -321,64 +505,185 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
 
     // ── Paciente ─────────────────────────────────────────────────────────────
 
-    /** Con la puerta abierta y una columna libre: ¿ha entrado un jugador hasta dentro (no en el umbral)? Uno por tick. */
-    private void detect() {
-        if (level == null) return;
+    /** Jugadores y mobs DE PIE dentro (el centro bien dentro, no en el umbral), aún libres, sin sesión. Los rechazados no cuentan. */
+    private java.util.List<LivingEntity> standing() {
+        if (level == null) return java.util.List.of();
         AABB b = chamberBox();
-        if (freeColumn() != null) {
-            AABB inner = new AABB(b.minX + 0.25, b.minY - 0.1, b.minZ + 0.25, b.maxX - 0.25, b.minY + 1.0, b.maxZ - 0.25);
-            for (ServerPlayer sp : level.getEntitiesOfClass(ServerPlayer.class, inner,
-                    p -> p.isAlive() && !p.isSpectator() && !ignored.contains(p.getUUID()) && patientOf(p.getUUID()) == null)) {
-                if (!inner.contains(sp.getX(), sp.getY(), sp.getZ())) continue;
-                admit(sp);
-                break;
-            }
-        }
-        // El rechazado o liberado que ya salió de la cámara vuelve a contar.
-        if (!ignored.isEmpty() && level instanceof ServerLevel sl) {
-            AABB box = b.inflate(0.0, 0.1, 0.0);
-            ignored.removeIf(id -> !(sl.getEntity(id) instanceof Player p && box.contains(p.getX(), p.getY(), p.getZ())));
-        }
+        AABB inner = new AABB(b.minX + 0.25, b.minY - 0.1, b.minZ + 0.25, b.maxX - 0.25, b.minY + 1.0, b.maxZ - 0.25);
+        return level.getEntitiesOfClass(LivingEntity.class, inner,
+                p -> (p instanceof ServerPlayer || p instanceof Mob) && p.isAlive() && !p.isSpectator()
+                        && !ignored.contains(p.getUUID()) && patientOf(p.getUUID()) == null
+                        && inner.contains(p.getX(), p.getY(), p.getZ()));
     }
-    /** @return la clave del rechazo, o null si puede entrar. Pública para los gametests. */
-    @Nullable
-    public String denyReason(ServerPlayer sp) {
-        if (PlayerStatsAttachment.get(sp).flags().isDowned()) return "messages.zenkai.recovery_tank.downed";
-        if (RecoveryTankSessions.isInside(sp) || com.hmc.zenkai.feature.kichamber.KiChamberSessions.isInside(sp)) return "";
-        if (PoolHealing.isFull(sp)) return "messages.zenkai.recovery_tank.full_health";
-        // Tamaño (pieza 4): una forma grande ocupa el cuadrado de columnas que pisa, si cabe y queda un hueco así.
-        if (chamberGroup != null && !chamberGroup.fits(sp)) return "messages.zenkai.recovery_tank.too_big";
-        if (squareFor(sp) == null) return "messages.zenkai.recovery_tank.no_room";
-        return null;
+
+    /** Los de pie que podrían empezar (sin aviso: lo da {@link #closeAndStart}). */
+    private java.util.List<LivingEntity> validStanding() {
+        java.util.List<LivingEntity> out = new java.util.ArrayList<>();
+        for (LivingEntity sp : standing()) if (denyReason(sp) == null) out.add(sp);
+        return out;
+    }
+
+    /** Cuántos hay de pie dentro y válidos (para el cupo de la pantalla y el monitor). */
+    public int standingCount() { return validStanding().size(); }
+
+    private boolean anyWaiting() {
+        for (Patient p : patients) if (p.waiting) return true;
+        return false;
+    }
+
+    private boolean anyActive() {
+        for (Patient p : patients) if (!p.waiting) return true;
+        return false;
+    }
+
+    /** Ticks que un mob fijado espera a que alguien cierre la puerta antes de soltarlo (2 min). */
+    public static final int WAIT_TIMEOUT_TICKS = 2400;
+
+    /** Puerta abierta: el mob que entra andando queda fijado en la columna libre más al fondo y espera. Los jugadores no. */
+    private void holdArrivals() {
+        for (LivingEntity e : validStanding()) {
+            if (freeColumn() == null) return;
+            if (e instanceof Mob) admit(e, true);
+        }
     }
 
     /**
-     * Mete al jugador en la columna libre más al fondo (asiento y sesión). La puerta se cierra sola cuando ya no queda
-     * columna libre (en la 1x1x2, con el primero, como siempre). Pública para los gametests.
+     * Cierra la puerta y sienta a los de pie válidos: empieza el ciclo. A cada rechazado se le avisa (y no se le vuelve a
+     * contar hasta que salga). Sin nadie válido la puerta se cierra igual, vacía.
      */
-    public boolean admit(ServerPlayer sp) {
+    public boolean closeAndStart(@Nullable ServerPlayer by) {
+        if (level == null) return false;
+        java.util.List<LivingEntity> valid = new java.util.ArrayList<>();
+        for (LivingEntity sp : standing()) {
+            String reason = denyReason(sp);
+            if (reason == null) { valid.add(sp); continue; }
+            ignored.add(sp.getUUID());
+            if (sp instanceof ServerPlayer p && !reason.isEmpty()) NoticePacket.send(p, Component.translatable(reason));
+        }
+        // Sin nadie dentro la puerta también se cierra (pedido del usuario 2026-12-09): cerrada y vacía, el ciclo sigue en
+        // IDLE (tickCycle solo arranca con pacientes) y el siguiente clic la abre.
+        setOpen(false);
+        for (LivingEntity sp : valid) admit(sp);
+        for (Patient p : patients) { p.waiting = false; p.waitTicks = 0; }   // los mobs fijados arrancan con la puerta cerrada
+        autoCloseTicks = 0;
+        return true;
+    }
+
+    /** Cierre automático: con todas las columnas ocupadas por gente de pie o fijada, tras un segundo de gracia. */
+    private void autoClose() {
+        if (level == null || phase == Phase.DRAIN) { autoCloseTicks = 0; return; }
+        java.util.List<LivingEntity> valid = validStanding();
+        boolean waiting = anyWaiting();
+        if ((valid.isEmpty() && !waiting) || !com.hmc.zenkai.feature.chamber.ChamberDoor.wouldFill(chamberGroup, worldPosition, valid, this::taken, waiting)) {
+            autoCloseTicks = 0;
+            return;
+        }
+        if (++autoCloseTicks >= com.hmc.zenkai.feature.chamber.ChamberDoor.FILL_GRACE_TICKS) closeAndStart(null);
+    }
+
+    /** El rechazado o liberado que ya salió de la cámara vuelve a contar. */
+    private void forgetIgnoredOutside() {
+        if (ignored.isEmpty() || !(level instanceof ServerLevel sl)) return;
+        AABB box = chamberBox().inflate(0.0, 0.1, 0.0);
+        ignored.removeIf(id -> !(sl.getEntity(id) instanceof Player p && box.contains(p.getX(), p.getY(), p.getZ())));
+    }
+    /** @return la clave del rechazo ("" = rechazo en silencio), o null si puede entrar. Pública para los gametests. */
+    @Nullable
+    public String denyReason(LivingEntity e) {
+        if (e instanceof ServerPlayer sp) {
+            if (PlayerStatsAttachment.get(sp).flags().isDowned()) return "messages.zenkai.recovery_tank.downed";
+            if (RecoveryTankSessions.isInside(sp) || com.hmc.zenkai.feature.kichamber.KiChamberSessions.isInside(sp)) return "";
+            if (PoolHealing.isFull(sp)) return "messages.zenkai.recovery_tank.full_health";
+            if (chamberGroup != null && !chamberGroup.fits(sp)) return "messages.zenkai.recovery_tank.too_big";
+            if (squareFor(sp) == null) return "messages.zenkai.recovery_tank.no_room";
+            return null;
+        }
+        // Un mob (0.7.2): se cura su vida. Sin vida que curar, que no quepa o que esté en la cámara de ki: fuera en silencio.
+        if (!(e instanceof Mob) || e.getHealth() >= e.getMaxHealth()) return "";
+        if (chamberGroup != null && !chamberGroup.fits(e)) return "";
+        return squareFor(e) == null ? "" : null;
+    }
+
+    /** Mete a quien sea en la columna libre más al fondo, listo para el ciclo. Pública para los gametests. */
+    public boolean admit(LivingEntity sp) { return admit(sp, false); }
+
+    /**
+     * Mete al ocupante en la columna libre más al fondo (asiento y sesión). Con {@code waiting} (mob que entra andando o con
+     * correa) queda fijado pero el ciclo no cuenta con él hasta que se cierre la puerta. Sin espera, la puerta se cierra sola
+     * cuando ya no queda columna libre (en la 1x1x2, con el primero, como siempre).
+     */
+    private boolean admit(LivingEntity sp, boolean waiting) {
         if (level == null || patientOf(sp.getUUID()) != null) return false;
         if (freeColumn() == null) return false;
         String reason = denyReason(sp);
         if (reason != null) {
             ignored.add(sp.getUUID());
-            if (!reason.isEmpty()) NoticePacket.send(sp, Component.translatable(reason));
+            if (sp instanceof ServerPlayer p && !reason.isEmpty()) NoticePacket.send(p, Component.translatable(reason));
             return false;
         }
         Patient p = new Patient(sp.getUUID(), squareFor(sp));
+        p.waiting = waiting;
         patients.add(p);
         ignored.remove(sp.getUUID());
-        if (freeColumn() == null) setOpen(false);
-        RecoveryTankSessions.enter(sp, this);
+        if (!waiting && freeColumn() == null) setOpen(false);
+        if (sp instanceof Player pl) RecoveryTankSessions.enter(pl, this);
         MachineOccupant.sit(sp, (ServerLevel) level, p.seat(), facing());
         setChanged();
         return true;
     }
 
-    /** Suelta a TODOS los pacientes y abre la puerta. */
+    /**
+     * Correa: quien lleva mobs atados (el más cercano) los mete sin que tengan que caber por la puerta. @return true si
+     * trató la correa (el bloque entonces no abre ni cierra la puerta).
+     */
+    public boolean captureLeashed(ServerPlayer sp) {
+        if (level == null || freeColumn() == null) return false;
+        Mob best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Mob m : KiContainmentChamberBlockEntity.leashedBy(sp)) {
+            double d = m.distanceToSqr(MachineOccupant.seat(worldPosition));
+            if (d < bestD) { bestD = d; best = m; }
+        }
+        if (best == null) return false;
+        if (best.getHealth() >= best.getMaxHealth() || patientOf(best.getUUID()) != null) {
+            NoticePacket.send(sp, Component.translatable("messages.zenkai.recovery_tank.mob_unfit"));
+            return true;
+        }
+        if (squareFor(best) == null) {
+            NoticePacket.send(sp, Component.translatable("messages.zenkai.recovery_tank.no_room"));
+            return true;
+        }
+        best.dropLeash(true, !sp.getAbilities().instabuild);
+        ignored.remove(best.getUUID());
+        admit(best, true);
+        return true;
+    }
+
+    /** Suelta a TODOS los pacientes, vacía la cavidad de golpe y abre la puerta (fin del ciclo, o corte inmediato). */
     public void release() {
+        java.util.List<LivingEntity> out = new java.util.ArrayList<>();
+        for (Patient p : patients) { LivingEntity e = entityOf(p.id); if (e != null) out.add(e); }
         endSession();
+        resetCycle();
+        for (LivingEntity e : out) exitThroughDoor(e);
         setOpen(true);
+    }
+
+    /** Pone fuera por la puerta (mini teletransporte, ChamberDoor#exitThroughDoor) a quien siga dentro de la cámara. */
+    private void exitThroughDoor(@Nullable LivingEntity e) {
+        if (e == null || !e.isAlive() || !(level instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        AABB b = chamberBox();
+        if (e.getX() < b.minX || e.getX() > b.maxX || e.getZ() < b.minZ || e.getZ() > b.maxZ
+                || e.getY() < b.minY - 0.1 || e.getY() >= b.maxY) return;   // ya salió por su cuenta
+        com.hmc.zenkai.feature.chamber.ChamberDoor.exitThroughDoor(sl, b, facing(), e);
+    }
+
+    private void resetCycle() {
+        phase = Phase.IDLE;
+        phaseTicks = 0;
+        drainLeft = 0;
+        fillPaid = false;
+        autoCloseTicks = 0;
     }
 
     /** Cierra cada sesión sin tocar la puerta. Se puede llamar más de una vez. */
@@ -394,7 +699,7 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
 
     private void endSession(Patient p) {
         if (!patients.remove(p)) return;
-        ServerPlayer sp = playerOf(p.id);
+        LivingEntity sp = entityOf(p.id);
         if (sp != null) MachineOccupant.free(sp);
         RecoveryTankSessions.leave(p.id);
         ignored.add(p.id);
@@ -404,18 +709,31 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
 
     /** Suelta a UN paciente y abre la puerta para que salga (los demás siguen dentro). */
     /** ¿Sigue cabiendo en su cuadrado y en el tanque? */
-    private boolean stillFits(Patient p, ServerPlayer sp) {
+    private boolean stillFits(Patient p, LivingEntity sp) {
         if (chamberGroup == null) return true;
         int side = (int) Math.round(Math.sqrt(p.columns.size()));
         return com.hmc.zenkai.feature.chamber.ChamberGroup.footprint(sp) <= side && sp.getBbHeight() <= chamberGroup.height() + 0.01;
     }
 
+    /** Un tick de «fijar al mob que entra» (puerta abierta), para los gametests. */
+    public void testHoldArrivals() { holdArrivals(); }
+
+    /** ¿Está fijado sin curarse todavía, esperando a que se cierre la puerta? */
+    public boolean testIsWaiting(LivingEntity e) { Patient p = patientOf(e.getUUID()); return p != null && p.waiting; }
+
     /** Un tick de curación de los pacientes, para los gametests. */
     public void testTickPatients() { if (level != null) tickTank(level); }
 
+    /**
+     * Suelta a UN paciente y lo pone fuera por la puerta SIN abrirla: la puerta solo se abre cuando acaban todos (pedido
+     * del usuario 2026-12-09). Si era el último, el ciclo se vacía deprisa y abre (tickCycle); con la puerta ya abierta
+     * (esperaba a que se cerrara) sale igual por delante.
+     */
     private void discharge(Patient p) {
+        LivingEntity e = entityOf(p.id);
         endSession(p);
-        setOpen(true);
+        exitThroughDoor(e);
+        if (patients.isEmpty() && phase == Phase.IDLE) setOpen(true);
     }
     // ── Tick ─────────────────────────────────────────────────────────────────
 
@@ -424,6 +742,7 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
         if (!com.hmc.zenkai.feature.chamber.ChamberFormation.tick(be) || !be.isChamberLeader()) return;
         be.tickShared(level, pos);
         be.tickTank(level);
+        be.tickDoorLight(level);
         com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
 
@@ -431,24 +750,32 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
         boolean crystalBurning = false;
         for (Patient p : java.util.List.copyOf(patients)) {
             p.healing = false;
-            ServerPlayer sp = playerOf(p.id);
+            LivingEntity sp = entityOf(p.id);
             // Se fue (otra dimensión, muerte, teletransporte) o lo derribaron dentro: sale. El tanque no toca el derribo.
             if (sp == null || !sp.isAlive() || sp.level() != level || sp.distanceToSqr(p.seat()) > 4.0
-                    || PlayerStatsAttachment.get(sp).flags().isDowned()) {
+                    || sp instanceof ServerPlayer d && PlayerStatsAttachment.get(d).flags().isDowned()) {
                 discharge(p);
                 continue;
             }
             if (!stillFits(p, sp)) {
                 // Creció dentro (una forma más grande): sale y la puerta se abre (decisión del usuario, 2026-12-09).
-                NoticePacket.send(sp, Component.translatable("messages.zenkai.recovery_tank.outgrew"));
+                if (sp instanceof ServerPlayer pl) NoticePacket.send(pl, Component.translatable("messages.zenkai.recovery_tank.outgrew"));
                 discharge(p);
                 continue;
             }
-            MachineOccupant.keepSeated(sp, p.seat());
-            if (PoolHealing.isFull(sp)) {
-                telemetry.completed(level.getGameTime());
-                NoticePacket.send(sp, Component.translatable("messages.zenkai.recovery_tank.healed"));
-                discharge(p);
+            MachineOccupant.keepSeated(sp, p.seat(), facing());
+            if (p.waiting) {   // fijado a la espera de que se cierre la puerta: nadie lo cura todavía
+                if (++p.waitTicks > WAIT_TIMEOUT_TICKS) discharge(p);
+                continue;
+            }
+            if (phase != Phase.HEAL) continue;   // llenando o vaciando: ni se cura ni se cobra
+            boolean full = sp instanceof ServerPlayer pl ? PoolHealing.isFull(pl) : sp.getHealth() >= sp.getMaxHealth();
+            if (full) {
+                // Curado: se queda dentro hasta que acaben los demás y se vacíe la cavidad (tickCycle).
+                if (!p.healed) {
+                    p.healed = true;
+                    if (sp instanceof ServerPlayer pl) NoticePacket.send(pl, Component.translatable("messages.zenkai.recovery_tank.healed"));
+                }
                 continue;
             }
             int fluid = fluidKind();
@@ -473,22 +800,90 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
             rateTenths = (int) Math.round(perSecond * 10);
             p.healing = true;
             if (p.healTicks % HEAL_INTERVAL == 0) {
-                PoolHealing.heal(sp, perSecond / 100.0 * (HEAL_INTERVAL / 20.0), false,
-                        (float) (sp.getMaxHealth() * perSecond / 100.0 * (HEAL_INTERVAL / 20.0)));
+                float hp = (float) (sp.getMaxHealth() * perSecond / 100.0 * (HEAL_INTERVAL / 20.0));
+                if (sp instanceof ServerPlayer pl) PoolHealing.heal(pl, perSecond / 100.0 * (HEAL_INTERVAL / 20.0), false, hp);
+                else sp.heal(hp);
             }
             setChanged();
         }
         // El cristal arde una vez por tick para todos los pacientes, no uno por cabeza.
         if (crystalBurning) crystalTicks--;
 
-        if (anyHealing()) status = MachineStatus.WORKING;
+        tickCycle(level);
+
+        if (anyHealing() || phase == Phase.FILL && fillPaid || phase == Phase.DRAIN) status = MachineStatus.WORKING;
         else {
             rateTenths = 0;
-            if (patients.isEmpty()) status = MachineStatus.IDLE;
-            else if (fluidKind() == 0) status = MachineStatus.NO_FLUID;
+            if (patients.isEmpty() || !anyActive()) status = MachineStatus.IDLE;
+            else if (fluidKind() == 0 || phase == Phase.FILL) status = MachineStatus.NO_FLUID;
+            else if (phase == Phase.HEAL && allHealed()) status = MachineStatus.WORKING;
             else status = MachineStatus.NO_ENERGY;
         }
-        if (isOpen()) detect();
+        if (isOpen()) {
+            holdArrivals();
+            autoClose();
+            forgetIgnoredOutside();
+        } else {
+            autoCloseTicks = 0;
+        }
+    }
+
+    private boolean allHealed() {
+        if (!anyActive()) return false;
+        for (Patient p : patients) if (!p.waiting && !p.healed) return false;
+        return true;
+    }
+
+    /**
+     * El ciclo de la máquina (ver {@link Phase}). Los sonidos son los de vanilla como marcador: se cambian por las
+     * grabaciones propias (cargando el tanque, el zumbido de la cura, el vaciado) cuando estén.
+     */
+    private void tickCycle(Level level) {
+        if (!anyActive()) {
+            if (phase == Phase.IDLE) { syncCycle(); return; }
+            if (phase == Phase.FILL || phase == Phase.HEAL) {      // el último se fue: se vacía deprisa y se cierra el ciclo
+                phase = Phase.DRAIN;
+                drainLeft = FAST_DRAIN_TICKS;
+            }
+        } else if (phase == Phase.IDLE) {
+            phase = Phase.FILL;
+            phaseTicks = 0;
+            fillPaid = false;
+        }
+        switch (phase) {
+            case FILL -> {
+                if (!fillPaid) {
+                    int mb = fillCost();
+                    if (fluidKind() == 0 || tank.getFluidAmount() < mb) return;   // espera el fluido: NO_FLUID en pantalla
+                    cycleFluid = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(tank.getFluid().getFluid()).toString();
+                    tank.drain(mb, IFluidHandler.FluidAction.EXECUTE);
+                    fillPaid = true;
+                    level.playSound(null, worldPosition, com.hmc.zenkai.registry.ModSounds.RECOVERY_TANK_FILL.get(), SoundSource.BLOCKS, 0.8f, 1.0f);
+                    setChanged();
+                } else if (++phaseTicks >= FILL_TICKS) {
+                    phase = Phase.HEAL;
+                    level.playSound(null, worldPosition, com.hmc.zenkai.registry.ModSounds.RECOVERY_TANK_HEAL_START.get(), SoundSource.BLOCKS, 0.6f, 1.0f);
+                }
+            }
+            case HEAL -> {
+                if (allHealed()) {
+                    telemetry.completed(level.getGameTime());
+                    phase = Phase.DRAIN;
+                    drainLeft = DRAIN_TICKS;
+                    level.playSound(null, worldPosition, com.hmc.zenkai.registry.ModSounds.RECOVERY_TANK_DRAIN.get(), SoundSource.BLOCKS, 0.8f, 1.0f);
+                } else if (anyHealing() && level.getGameTime() % 40 == 0) {
+                    level.playSound(null, worldPosition, com.hmc.zenkai.registry.ModSounds.RECOVERY_TANK_HEAL_PULSE.get(), SoundSource.BLOCKS, 0.5f, 1.0f);
+                }
+            }
+            case DRAIN -> {
+                if (--drainLeft <= 0) {
+                    level.playSound(null, worldPosition, com.hmc.zenkai.registry.ModSounds.RECOVERY_TANK_HEAL_STOP.get(), SoundSource.BLOCKS, 0.6f, 1.0f);
+                    release();   // fin: salen todos y se abre la puerta
+                }
+            }
+            default -> { }
+        }
+        syncCycle();
     }
     /** % del máximo por segundo según el fluido (1 agua, 2 curativa) y el cristal. Estática para gametests y pantalla. */
     public static double ratePercent(int fluidKind, boolean crystal) {
@@ -496,11 +891,16 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
         return crystal ? base * ServerConfig.recoveryTankCrystalMult() : base;
     }
 
+    /** Progreso de la telemetría: el del paciente más atrás (con varios, lo que falta hasta que acabe el último). */
     @Override
     public float telemetryProgress() {
-        ServerPlayer sp = occupantPlayer();
-        if (sp == null) return -1f;
-        return Math.min(occupantPercent(true), occupantPercent(false)) / 100f;
+        float worst = -1f;
+        for (int i = 0; i < patients.size(); i++) {
+            if (occupantPlayer(i) == null) continue;
+            float f = Math.min(occupantPercent(i, true), occupantPercent(i, false)) / 100f;
+            worst = worst < 0 ? f : Math.min(worst, f);
+        }
+        return worst;
     }
 
     /** El chunk se descarga con alguien sujeto: se le suelta, o se quedaría inmóvil para siempre. */

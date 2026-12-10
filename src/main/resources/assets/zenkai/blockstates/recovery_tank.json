@@ -1067,62 +1067,6 @@
   {
    "when": {
     "west": "false",
-    "east": "false",
-    "facing": "north",
-    "north": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0000"
-   }
-  },
-  {
-   "when": {
-    "west": "false",
-    "east": "false",
-    "facing": "north",
-    "north": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0100"
-   }
-  },
-  {
-   "when": {
-    "west": "false",
-    "east": "false",
-    "facing": "north",
-    "north": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1000"
-   }
-  },
-  {
-   "when": {
-    "west": "false",
-    "east": "false",
-    "facing": "north",
-    "north": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1100"
-   }
-  },
-  {
-   "when": {
-    "west": "false",
     "east": "true",
     "facing": "north",
     "north": "false",
@@ -1142,62 +1086,6 @@
    },
    "apply": {
     "model": "zenkai:block/recovery_tank_rim_bottom_01"
-   }
-  },
-  {
-   "when": {
-    "west": "false",
-    "east": "true",
-    "facing": "north",
-    "north": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0001"
-   }
-  },
-  {
-   "when": {
-    "west": "false",
-    "east": "true",
-    "facing": "north",
-    "north": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0101"
-   }
-  },
-  {
-   "when": {
-    "west": "false",
-    "east": "true",
-    "facing": "north",
-    "north": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1001"
-   }
-  },
-  {
-   "when": {
-    "west": "false",
-    "east": "true",
-    "facing": "north",
-    "north": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1101"
    }
   },
   {
@@ -1227,62 +1115,6 @@
   {
    "when": {
     "west": "true",
-    "east": "false",
-    "facing": "north",
-    "north": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0010"
-   }
-  },
-  {
-   "when": {
-    "west": "true",
-    "east": "false",
-    "facing": "north",
-    "north": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0110"
-   }
-  },
-  {
-   "when": {
-    "west": "true",
-    "east": "false",
-    "facing": "north",
-    "north": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1010"
-   }
-  },
-  {
-   "when": {
-    "west": "true",
-    "east": "false",
-    "facing": "north",
-    "north": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1110"
-   }
-  },
-  {
-   "when": {
-    "west": "true",
     "east": "true",
     "facing": "north",
     "north": "false",
@@ -1306,62 +1138,6 @@
   },
   {
    "when": {
-    "west": "true",
-    "east": "true",
-    "facing": "north",
-    "north": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0011"
-   }
-  },
-  {
-   "when": {
-    "west": "true",
-    "east": "true",
-    "facing": "north",
-    "north": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0111"
-   }
-  },
-  {
-   "when": {
-    "west": "true",
-    "east": "true",
-    "facing": "north",
-    "north": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1011"
-   }
-  },
-  {
-   "when": {
-    "west": "true",
-    "east": "true",
-    "facing": "north",
-    "north": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1111"
-   }
-  },
-  {
-   "when": {
     "facing": "east",
     "west": "false",
     "up": "false",
@@ -2509,66 +2285,6 @@
   {
    "when": {
     "north": "false",
-    "south": "false",
-    "facing": "east",
-    "east": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0000",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "false",
-    "south": "false",
-    "facing": "east",
-    "east": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0100",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "false",
-    "south": "false",
-    "facing": "east",
-    "east": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1000",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "false",
-    "south": "false",
-    "facing": "east",
-    "east": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1100",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "false",
     "south": "true",
     "facing": "east",
     "east": "false",
@@ -2589,66 +2305,6 @@
    },
    "apply": {
     "model": "zenkai:block/recovery_tank_rim_bottom_01",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "false",
-    "south": "true",
-    "facing": "east",
-    "east": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0001",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "false",
-    "south": "true",
-    "facing": "east",
-    "east": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0101",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "false",
-    "south": "true",
-    "facing": "east",
-    "east": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1001",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "false",
-    "south": "true",
-    "facing": "east",
-    "east": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1101",
     "y": 90
    }
   },
@@ -2681,66 +2337,6 @@
   {
    "when": {
     "north": "true",
-    "south": "false",
-    "facing": "east",
-    "east": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0010",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "true",
-    "south": "false",
-    "facing": "east",
-    "east": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0110",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "true",
-    "south": "false",
-    "facing": "east",
-    "east": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1010",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "true",
-    "south": "false",
-    "facing": "east",
-    "east": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1110",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "true",
     "south": "true",
     "facing": "east",
     "east": "false",
@@ -2761,66 +2357,6 @@
    },
    "apply": {
     "model": "zenkai:block/recovery_tank_rim_bottom_11",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "true",
-    "south": "true",
-    "facing": "east",
-    "east": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0011",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "true",
-    "south": "true",
-    "facing": "east",
-    "east": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0111",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "true",
-    "south": "true",
-    "facing": "east",
-    "east": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1011",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "north": "true",
-    "south": "true",
-    "facing": "east",
-    "east": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1111",
     "y": 90
    }
   },
@@ -3973,66 +3509,6 @@
   {
    "when": {
     "east": "false",
-    "west": "false",
-    "facing": "south",
-    "south": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0000",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "false",
-    "west": "false",
-    "facing": "south",
-    "south": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0100",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "false",
-    "west": "false",
-    "facing": "south",
-    "south": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1000",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "false",
-    "west": "false",
-    "facing": "south",
-    "south": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1100",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "false",
     "west": "true",
     "facing": "south",
     "south": "false",
@@ -4053,66 +3529,6 @@
    },
    "apply": {
     "model": "zenkai:block/recovery_tank_rim_bottom_01",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "false",
-    "west": "true",
-    "facing": "south",
-    "south": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0001",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "false",
-    "west": "true",
-    "facing": "south",
-    "south": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0101",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "false",
-    "west": "true",
-    "facing": "south",
-    "south": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1001",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "false",
-    "west": "true",
-    "facing": "south",
-    "south": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1101",
     "y": 180
    }
   },
@@ -4145,66 +3561,6 @@
   {
    "when": {
     "east": "true",
-    "west": "false",
-    "facing": "south",
-    "south": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0010",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "true",
-    "west": "false",
-    "facing": "south",
-    "south": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0110",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "true",
-    "west": "false",
-    "facing": "south",
-    "south": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1010",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "true",
-    "west": "false",
-    "facing": "south",
-    "south": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1110",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "true",
     "west": "true",
     "facing": "south",
     "south": "false",
@@ -4225,66 +3581,6 @@
    },
    "apply": {
     "model": "zenkai:block/recovery_tank_rim_bottom_11",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "true",
-    "west": "true",
-    "facing": "south",
-    "south": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0011",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "true",
-    "west": "true",
-    "facing": "south",
-    "south": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0111",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "true",
-    "west": "true",
-    "facing": "south",
-    "south": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1011",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "east": "true",
-    "west": "true",
-    "facing": "south",
-    "south": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1111",
     "y": 180
    }
   },
@@ -5437,66 +4733,6 @@
   {
    "when": {
     "south": "false",
-    "north": "false",
-    "facing": "west",
-    "west": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0000",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "false",
-    "north": "false",
-    "facing": "west",
-    "west": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0100",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "false",
-    "north": "false",
-    "facing": "west",
-    "west": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1000",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "false",
-    "north": "false",
-    "facing": "west",
-    "west": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1100",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "false",
     "north": "true",
     "facing": "west",
     "west": "false",
@@ -5517,66 +4753,6 @@
    },
    "apply": {
     "model": "zenkai:block/recovery_tank_rim_bottom_01",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "false",
-    "north": "true",
-    "facing": "west",
-    "west": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0001",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "false",
-    "north": "true",
-    "facing": "west",
-    "west": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0101",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "false",
-    "north": "true",
-    "facing": "west",
-    "west": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1001",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "false",
-    "north": "true",
-    "facing": "west",
-    "west": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1101",
     "y": 270
    }
   },
@@ -5609,66 +4785,6 @@
   {
    "when": {
     "south": "true",
-    "north": "false",
-    "facing": "west",
-    "west": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0010",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "true",
-    "north": "false",
-    "facing": "west",
-    "west": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0110",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "true",
-    "north": "false",
-    "facing": "west",
-    "west": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1010",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "true",
-    "north": "false",
-    "facing": "west",
-    "west": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1110",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "true",
     "north": "true",
     "facing": "west",
     "west": "false",
@@ -5689,66 +4805,6 @@
    },
    "apply": {
     "model": "zenkai:block/recovery_tank_rim_bottom_11",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "true",
-    "north": "true",
-    "facing": "west",
-    "west": "false",
-    "up": "false",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0011",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "true",
-    "north": "true",
-    "facing": "west",
-    "west": "false",
-    "up": "false",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_0111",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "true",
-    "north": "true",
-    "facing": "west",
-    "west": "false",
-    "up": "true",
-    "down": "false",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1011",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "south": "true",
-    "north": "true",
-    "facing": "west",
-    "west": "false",
-    "up": "true",
-    "down": "true",
-    "open": "false"
-   },
-   "apply": {
-    "model": "zenkai:block/recovery_tank_glass_1111",
     "y": 270
    }
   }

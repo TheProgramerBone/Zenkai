@@ -54,6 +54,7 @@ public class CrusherMenu extends KiMachineMenu {
             addMachineSlot(machine, CrusherBlockEntity.SLOT_OUTPUT_FIRST + i, OUT_X + (i % 2) * STEP, OUT_Y + (i / 2) * STEP, -1);
         }
         addPlayerInventory(inv);
+        addFluidSlot();
         addDataSlots(data);
     }
 

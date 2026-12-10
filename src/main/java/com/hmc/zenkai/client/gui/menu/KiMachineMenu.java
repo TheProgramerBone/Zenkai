@@ -35,7 +35,7 @@ public abstract class KiMachineMenu extends AbstractContainerMenu {
     public static final int D_TANK_LO = 4, D_TANK_HI = 5, D_CAP_LO = 6, D_CAP_HI = 7, D_TANK_TYPE = 8;
 
     // ── Layout común (== tools/gen_armor_fabricator_screen.py) ───────────────
-    public static final int UPG_X = 226, UPG_Y = 32, STEP = 18;
+    public static final int STEP = 18;   // paso de una rejilla de ranuras (la columna de mejoras UPG_X/UPG_Y se fue a la tira lateral)
     private static final int INV_X = 47, INV_Y = 170, HOTBAR_Y = 229;
 
     protected final ContainerData data;
@@ -57,8 +57,68 @@ public abstract class KiMachineMenu extends AbstractContainerMenu {
         this.limit = limit;
     }
 
+    /**
+     * Las cinco de la base con la distribución de la «tira» (2026-12-09): la batería vive en el panel, bajo la barra de FE, y las
+     * cuatro mejoras en la tira lateral (TechPanelScreen.SideTab), que las activa al terminar de abrirse. Las coordenadas de la
+     * tira son parte del diseño: cabeza en y=22 de 26, cuerpo desde y=48, margen de 4 → primera ranura en (260, 52), paso 20.
+     */
     protected void addUpgradeSlots(IItemHandler machine) {
-        for (int i = 0; i < KiMachineBlockEntity.UPGRADE_SLOTS; i++) addMachineSlot(machine, i, UPG_X, UPG_Y + i * STEP, -1);
+        stripLayout = true;
+        for (int i = 0; i < KiMachineBlockEntity.UPGRADE_SLOTS; i++) {
+            if (i == KiMachineBlockEntity.SLOT_BATTERY) { addMachineSlot(machine, i, BATT_X, BATT_Y, -1); continue; }
+            Slot s = addStripSlot(machine, i, STRIP_X, STRIP_Y + i * STRIP_STEP);
+            stripSlots.add(s);
+        }
+    }
+
+    /**
+     * Ranura del contenedor de fluido (2026-12-09), bajo el tanque de Ki: a la MISMA altura que la batería bajo la barra de
+     * FE (y=120), así las dos filas de debajo quedan simétricas. Se añade la ÚLTIMA (tras el inventario), como la batería de
+     * la consola de gravedad, para no mover ningún índice de las ranuras de la máquina. Las máquinas de Ki la piden con
+     * {@link #addFluidSlot()} después de {@link #addPlayerInventory}.
+     */
+    public static final int FLUID_X = 42;
+    @Nullable private Slot fluidSlot;
+
+    @Nullable public Slot fluidSlot() { return fluidSlot; }
+
+    protected void addFluidSlot() { addFluidSlot(-1); }
+
+    /** Lo mismo, existiendo solo en la pestaña {@code onTab} (la torreta: en su página del Módulo ahí va el botín). */
+    protected void addFluidSlot(int onTab) {
+        IItemHandler h = access.evaluate((l, p) -> l.getBlockEntity(p) instanceof KiMachineBlockEntity m ? (IItemHandler) m.fluidSlot() : null)
+                .orElseGet(() -> new net.neoforged.neoforge.items.ItemStackHandler(1));
+        fluidSlot = addSlot(new SlotItemHandler(h, 0, FLUID_X, BATT_Y) {
+            @Override public boolean mayPlace(@NotNull ItemStack stack) { return KiMachineBlockEntity.isKiContainer(stack); }
+            @Override public int getMaxStackSize() { return 1; }
+            @Override public int getMaxStackSize(@NotNull ItemStack stack) { return 1; }
+            @Override public boolean isActive() { return onTab < 0 || onTab == tab; }
+        });
+    }
+
+    public static final int STRIP_X = 260, STRIP_Y = 52, STRIP_STEP = 20, BATT_X = 18, BATT_Y = 120;
+    /** Alto de las barras cuando bajo ellas hay una ranura (la batería): 84 en vez de 104. */
+    public static final int BAR_H_STRIP = 84;
+    private boolean stripLayout;
+    private final java.util.Set<Slot> stripSlots = new java.util.HashSet<>();
+    /** Cliente: la tira de mejoras está abierta (sus ranuras se dibujan y se pueden tocar). */
+    public boolean stripOpen;
+
+    /** ¿Usa la distribución con la batería en el panel y las mejoras en la tira? */
+    public boolean hasStrip() { return stripLayout; }
+
+    /** Cuántas ranuras lleva la tira (4 en las máquinas de la base, menos en las que usan solo algunas mejoras). */
+    public int stripCount() { return stripSlots.size(); }
+
+    private Slot addStripSlot(IItemHandler machine, int slot, int x, int y) {
+        return addSlot(new SlotItemHandler(machine, slot, x, y) {
+            @Override public boolean mayPlace(@NotNull ItemStack stack) { return valid.test(slot, stack); }
+            @Override public int getMaxStackSize() { return limit.applyAsInt(slot); }
+            @Override public int getMaxStackSize(@NotNull ItemStack stack) {
+                return Math.min(stack.getMaxStackSize(), limit.applyAsInt(slot));
+            }
+            @Override public boolean isActive() { return stripOpen; }
+        });
     }
 
     /**
@@ -69,12 +129,21 @@ public abstract class KiMachineMenu extends AbstractContainerMenu {
      * del handler de cada ranura, no su posición en el menú.
      */
     protected void addUpgradeSlots(IItemHandler machine, int... handlerSlots) {
-        addUpgradeSlotsOn(machine, -1, handlerSlots);
+        addUpgradeSlotsBatteryOn(machine, -1, handlerSlots);
     }
 
-    /** Lo mismo, pero existiendo solo en la pestaña {@code onTab} (la barrera las esconde en «Ajustes»). */
-    protected void addUpgradeSlotsOn(IItemHandler machine, int onTab, int... handlerSlots) {
-        for (int i = 0; i < handlerSlots.length; i++) addMachineSlot(machine, handlerSlots[i], UPG_X, UPG_Y + i * STEP, onTab);
+    /**
+     * Tira con la batería solo en la pestaña {@code batteryTab} (torreta y barrera, 2026-12-09: su segunda página no tiene la
+     * barra de FE debajo de la que va la batería). Las de la tira valen en cualquier página: la tira está fuera del panel.
+     */
+    protected void addUpgradeSlotsBatteryOn(IItemHandler machine, int batteryTab, int... handlerSlots) {
+        // Distribución de la tira (2026-12-09): la batería al panel y las demás a la tira, de arriba abajo y en el orden dado.
+        int n = 0;
+        for (int h : handlerSlots) {
+            if (h == KiMachineBlockEntity.SLOT_BATTERY) { addMachineSlot(machine, h, BATT_X, BATT_Y, batteryTab); continue; }
+            stripSlots.add(addStripSlot(machine, h, STRIP_X, STRIP_Y + n++ * STRIP_STEP));
+        }
+        stripLayout = n > 0;
         upgradeSlots = handlerSlots.length;
     }
 
@@ -139,12 +208,15 @@ public abstract class KiMachineMenu extends AbstractContainerMenu {
         ItemStack original = stack.copy();
         int invFirst = machineSlots, invEnd = machineSlots + 36;
 
-        if (index < machineSlots) {
+        if (index < machineSlots || slot == fluidSlot) {
             if (!moveItemStackTo(stack, invFirst, invEnd, true)) return ItemStack.EMPTY;
         } else {
             boolean moved = false;
             for (int i = 0; i < upgradeSlots && !moved; i++) {
-                if (this.slots.get(i).isActive() && valid.test(this.slots.get(i).getSlotIndex(), stack)) moved = moveItemStackTo(stack, i, i + 1, false);
+                if ((this.slots.get(i).isActive() || stripSlots.contains(this.slots.get(i))) && valid.test(this.slots.get(i).getSlotIndex(), stack)) moved = moveItemStackTo(stack, i, i + 1, false);
+            }
+            if (!moved && fluidSlot != null && fluidSlot.isActive() && KiMachineBlockEntity.isKiContainer(stack) && !fluidSlot.hasItem()) {
+                moved = moveItemStackTo(stack, this.slots.indexOf(fluidSlot), this.slots.indexOf(fluidSlot) + 1, false);
             }
             if (!moved) moved = moveIntoMachine(stack);
             if (!moved) return ItemStack.EMPTY;

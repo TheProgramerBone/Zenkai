@@ -166,7 +166,14 @@ public final class KiChamberGameTests {
         helper.assertTrue(be.tankType() == KiEnergyType.BASE && be.tank().getFluidAmount() > 0,
                 "En Base el tanque debe tener Ki Base; tiene " + be.tankType() + " x" + be.tank().getFluidAmount());
         helper.assertTrue(!be.testStartCharge(sp, false), "Bajo la reserva no se puede volver a cargar sin forzar");
-        helper.assertTrue(be.isOpen(), "Al terminar por su cuenta la puerta se abre sola");
+        // Terminó: sigue sentado hasta que acaben todos; con él solo, el siguiente tick lo saca por la puerta y abre.
+        helper.assertTrue(be.isOccupant(sp) && !be.isOpen(), "Al terminar se queda dentro hasta el tick de la máquina");
+        BlockPos abs = helper.absolutePos(POS);
+        sp.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5);   // el mock no está junto a la plantilla
+        KiContainmentChamberBlockEntity.serverTick(helper.getLevel(), abs, helper.getLevel().getBlockState(abs), be);
+        helper.assertTrue(be.isFree() && be.isOpen(), "Terminaron todos (él solo): sale y la puerta se abre");
+        helper.assertTrue(!new net.minecraft.world.phys.AABB(abs).expandTowards(0, 1, 0).contains(sp.position()),
+                "Sale por la puerta: queda fuera de la cámara; está en " + sp.position());
         helper.succeed();
     }
 
@@ -586,7 +593,7 @@ public final class KiChamberGameTests {
         helper.succeed();
     }
 
-    /** La puerta de verdad: abierta, atrapa al mob que está dentro, se cierra, y al abrirla lo suelta. */
+    /** La puerta de verdad: abierta, el mob espera de pie; al cerrarla (el clic) queda atrapado y arranca, y al abrirla lo suelta. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void doorCapturesWhoWalksInAndReleasesOnClick(GameTestHelper helper) {
         KiContainmentChamberBlockEntity be = chamber(helper);
@@ -595,9 +602,10 @@ public final class KiChamberGameTests {
         be.toggleDoor();
         helper.assertTrue(be.isOpen(), "Clic derecho abre la puerta");
         net.minecraft.world.entity.monster.Zombie zombie = ZenkaiGameTestHelpers.zombie(helper, POS);
+        helper.assertTrue(be.isFree() && be.standingCount() == 1, "De pie dentro no hay sesión: espera a que se cierre la puerta");
         be.testDetect();
 
-        helper.assertTrue(!be.isOpen(), "Con alguien dentro la puerta se cierra sola");
+        helper.assertTrue(!be.isOpen(), "Al cerrar la puerta se cierra con él dentro");
         helper.assertTrue(be.isOccupant(zombie) && be.isCharging(), "El mob queda atrapado y la extracción arranca sola");
         helper.assertTrue(com.hmc.zenkai.feature.combat.StunState.isStunned(zombie), "El ocupante queda sujeto");
 

@@ -32,6 +32,8 @@ public final class RecoveryTankGameTests {
     private RecoveryTankGameTests() {}
 
     private static final BlockPos POS = new BlockPos(1, 1, 1);
+    /** Ticks hasta que la cavidad está llena y empieza la cura (el primero la paga, los {@code FILL_TICKS} siguientes la llenan). */
+    private static final int FILL_AND_ONE = RecoveryTankBlockEntity.FILL_TICKS + 1;
 
     private static RecoveryTankBlockEntity tank(GameTestHelper helper, Fluid fluid) {
         RecoveryTankBlockEntity be = ZenkaiGameTestHelpers.chamber(helper, ModBlocks.RECOVERY_TANK.get(), POS);
@@ -77,13 +79,15 @@ public final class RecoveryTankGameTests {
         helper.assertTrue(be.admit(sp), "Un jugador herido entra");
         helper.assertTrue(RecoveryTankSessions.isInside(sp), "Queda en la sesión del tanque");
         helper.assertFalse(be.isOpen(), "La puerta se cierra al entrar");
+        run(helper, be, FILL_AND_ONE);   // primero se llena la cavidad; la cura empieza al terminar
         int body0 = att.getBody();
         run(helper, be, 20);
         int expected = (int) Math.round(att.getBodyMax() * 0.04);
         int healed = att.getBody() - body0;
         helper.assertTrue(Math.abs(healed - expected) <= 2, "Un segundo de agua cura ~4 %: " + healed + " de " + expected);
         helper.assertTrue(be.energyStored() == 100_000 - 20 * ServerConfig.recoveryTankFePerTick(), "Gasta 80 FE/t");
-        helper.assertTrue(be.tank().getFluidAmount() == 1000 - ServerConfig.recoveryTankMbPerSecond(), "Gasta 5 mB/s");
+        helper.assertTrue(be.tank().getFluidAmount() == 1000 - be.fillCost() - ServerConfig.recoveryTankMbPerSecond(),
+                "Gasta lo de llenar una vez y 5 mB/s curando: " + be.tank().getFluidAmount());
         be.release();
         helper.assertFalse(RecoveryTankSessions.isInside(sp), "Al soltarlo sale de la sesión");
         helper.assertTrue(be.isOpen(), "Al soltarlo se abre la puerta");
@@ -100,6 +104,7 @@ public final class RecoveryTankGameTests {
         ServerPlayer sp = hurtPlayer(helper);
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         be.admit(sp);
+        run(helper, be, FILL_AND_ONE);
         int body0 = att.getBody();
         run(helper, be, 20);
         int expected = (int) Math.round(att.getBodyMax() * 0.12);
@@ -123,8 +128,8 @@ public final class RecoveryTankGameTests {
         helper.assertTrue(be.admit(sp), "Herido entra");
         att.setBody(att.getBodyMax());
         att.addStamina(att.getStaminaMax());
-        run(helper, be, 1);
-        helper.assertTrue(be.isFree() && be.isOpen(), "Lleno: sale solo y se abre la puerta");
+        run(helper, be, FILL_AND_ONE + RecoveryTankBlockEntity.DRAIN_TICKS + 2);
+        helper.assertTrue(be.isFree() && be.isOpen(), "Lleno: se vacía el tanque, sale solo y se abre la puerta");
         helper.succeed();
     }
 }

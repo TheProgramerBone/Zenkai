@@ -71,6 +71,7 @@ public class ArmorFabricatorMenu extends KiMachineMenu {
         }
         addMachineSlot(machine, ArmorFabricatorBlockEntity.SLOT_OUTPUT, OUT_X, OUT_Y, -1);
         addPlayerInventory(inv);
+        addFluidSlot();
         addDataSlots(data);
     }
 

@@ -5,7 +5,9 @@ import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.forms.FormIds;
 import com.hmc.zenkai.feature.forms.KaiokenTier;
 import com.hmc.zenkai.feature.player.PlayerFormAttachment;
+import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.player.SyncPlayerFormPacket;
+import com.hmc.zenkai.feature.skills.SkillEffects;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -19,6 +21,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * La maestría de TÉCNICA se suma en el punto de uso (KiFirePacket / PhysicalCombatServer).
  * Sync: el mapa viaja dentro del NBT de PlayerFormAttachment; aquí se reenvía cada
  * SYNC_EVERY ticks mientras acumula (es dato de UI, no hace falta tick a tick).
+ * <p>
+ * RITMO POR % DE PODER (decisión del usuario, 2026-12-09): forma y Kaioken suben al ritmo de
+ * {@link #releaseFactor}. Antes la maestría ignoraba el % de poder, pero el coste no: el drenaje
+ * de la forma y la vida del Kaioken se multiplican por él desde 2026-10-12. Resultado: al 0 %
+ * la forma no costaba nada y la maestría subía entera, así que bastaba con transformarse, bajar
+ * el poder a 0 y dejar el juego quieto (también con Kaioken x20, que además rinde más por
+ * segundo). SIN suelo a propósito: cualquier suelo reabre ese AFK.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID)
 public final class MasteryTicker {
@@ -41,24 +50,46 @@ public final class MasteryTicker {
         if (!transformed && !tier.isOn()) return;   // ni forma ni kaioken: nada que acumular
 
         long t = sp.level().getGameTime();
-        if (t % ACCRUE_EVERY == 0) {
-            if (transformed) {
-                form.addFormMastery(form.getFormId(),
-                        (float) (ServerConfig.formMasteryPerMinute() / 60.0));
-                // Peldaños que despiertan por maestría (Namekiano Naranja): se miran al ritmo al que sube la maestría.
-                com.hmc.zenkai.feature.skilltree.MasteryAwakening.check(sp);
-            }
-            // Capas independientes: transformado CON kaioken entrena las dos a la vez.
-            if (tier.isOn()) {
-                // La maestría es general, pero el ESCALÓN decide el ritmo: es lo único que
-                // impide dominar el x20 haciendo AFK en x2.
-                form.addKaiokenMastery(
-                        (float) (KAIOKEN_MASTERY_PER_MINUTE / 60.0 * kaiokenGainMul(tier)));
-            }
-        }
+        if (t % ACCRUE_EVERY == 0) accrueOneSecond(sp);
         if (t % SYNC_EVERY == 0) {
             PacketDistributor.sendToPlayer(sp, SyncPlayerFormPacket.from(sp));
         }
+    }
+
+    /** Un segundo de maestría de forma y de Kaioken. Público para los gametests (sin esperar al reloj del mundo). */
+    public static void accrueOneSecond(ServerPlayer sp) {
+        PlayerFormAttachment form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
+        KaiokenTier tier = form.getKaioken();
+        boolean transformed = !FormIds.BASE.equals(form.getFormId());
+        double release = releaseFactor(PlayerStatsAttachment.get(sp));
+        if (release <= 0.0) return;   // poder a 0: ni coste ni maestría
+
+        if (transformed) {
+            form.addFormMastery(form.getFormId(),
+                    (float) (ServerConfig.formMasteryPerMinute() / 60.0 * release));
+            // Peldaños que despiertan por maestría (Namekiano Naranja): se miran al ritmo al que sube la maestría.
+            com.hmc.zenkai.feature.skilltree.MasteryAwakening.check(sp);
+        }
+        // Capas independientes: transformado CON kaioken entrena las dos a la vez.
+        if (tier.isOn()) {
+            // La maestría es general, pero el ESCALÓN decide el ritmo (impide dominar el x20
+            // haciendo AFK en x2) y el % de poder lo escala como al de la forma.
+            form.addKaiokenMastery(
+                    (float) (KAIOKEN_MASTERY_PER_MINUTE / 60.0 * kaiokenGainMul(tier) * release));
+        }
+    }
+
+    /**
+     * Fracción del ritmo de maestría según el % de poder, RELATIVA AL TECHO de Ki Control de cada jugador
+     * (50 % + 5 por nivel), en [0, 1]. Relativa y no a secas (decisión del usuario, 2026-12-09): a secas, un
+     * personaje nuevo, con techo en el 50 %, dominaría a mitad de ritmo, y Ki Control pasaría a ser un
+     * multiplicador de maestría escondido. Por encima del techo (overdrive de Beast o del Legendario Pleno)
+     * queda en 1: forzar ya tiene su propio coste y no entrena más. El Arcosiano que se contiene para cargar
+     * PP domina más despacio: intercambio aceptado por el usuario, sin excepción por forma.
+     */
+    public static double releaseFactor(PlayerStatsAttachment att) {
+        int ceiling = Math.max(1, SkillEffects.maxPowerPercent(att));
+        return Math.max(0.0, Math.min(1.0, att.getPowerPercent() / (double) ceiling));
     }
 
     /** Los escalones altos duran segundos, así que rinden más por segundo activo; si no,

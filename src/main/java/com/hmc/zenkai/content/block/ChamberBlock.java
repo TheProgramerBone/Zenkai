@@ -248,11 +248,18 @@ public abstract class ChamberBlock extends BaseEntityBlock {
         return st.is(block) && isFormed(st);
     }
 
-    /** El cristal deja pasar la luz: sin esto el ocupante se vería a oscuras. */
+    /**
+     * La tapa de la cámara (la pieza sin otra encima, {@code UP} = false) corta la luz directa del cielo; las de debajo la
+     * dejan pasar. Pedido del usuario (2026-12-09): de día, un zombi dentro ardía porque «veía el cielo» a través del
+     * cristal (Mob#isSunBurnTick → canSeeSky = luz de cielo 15 en sus ojos). Con la tapa así, dentro llega 14 (13, 12 más
+     * abajo): el ocupante se sigue viendo bien iluminado y ya no arde. Antes devolvía true siempre (sin luz se veía a oscuras;
+     * con 14 no). Va por ESTADO y no por posición a propósito: el juego cachea este valor por estado de bloque
+     * (BlockStateBase.Cache lo calcula con EmptyBlockGetter) y una consulta del bloque de arriba no se vería nunca.
+     */
     @Override
     protected boolean propagatesSkylightDown(@NotNull BlockState state, @NotNull BlockGetter level,
                                              @NotNull BlockPos pos) {
-        return true;
+        return state.getValue(UP);
     }
 
     @Override
