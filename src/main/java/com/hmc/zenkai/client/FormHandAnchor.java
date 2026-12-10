@@ -77,7 +77,7 @@ public final class FormHandAnchor {
         // el comportamiento vanilla.
         if (ZenkaiFirstPersonBody.isBodyPass(player)) return false;
         // Sin cuerpo racial pintado (opción desactivada o sin raza) el jugador se ve vanilla: mano vanilla.
-        if (!PlayerVisualAttachment.get(player).shouldRenderRaceSkin()
+        if (!PlayerVisualAttachment.get(player).shouldRenderRaceBody()
                 || !PlayerStatsAttachment.get(player).isRaceChosen()) return false;
 
         BakedGeoModel geo = chestModel(player);

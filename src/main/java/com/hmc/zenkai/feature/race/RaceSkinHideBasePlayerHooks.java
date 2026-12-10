@@ -67,6 +67,15 @@ public final class RaceSkinHideBasePlayerHooks {
         TOUCHED_THIS_FRAME.add(player.getUUID());
         PlayerModel<AbstractClientPlayer> model = e.getRenderer().getModel();
 
+        // Modo «Vanilla + cabeza Zenkai» (2026-12-09): fuera SOLO la cabeza y el sombrero de la skin (la cabeza la pone
+        // RaceSkinGeoArmorLayer); chaqueta, mangas, pantalón y capa siguen siendo lo que el jugador eligió. Post restaura
+        // con setAllVisible(true) igual que en el modo de raza.
+        if (visual.isHeadOnly()) {
+            model.head.visible = false;
+            model.hat.visible = false;
+            return;
+        }
+
         // Ocultar skin parts (cape, etc.) y modelo base completo
         // — aplica para cada una de las razas cuando customSkin=true,
         //   incluyendo Human (su "Race Skin" reemplaza el modelo vanilla)

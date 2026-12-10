@@ -139,6 +139,17 @@ public class PlayerFormAttachment {
     private boolean kaiokenSwitch = false;
 
     /**
+     * Escalón ELEGIDO del Kaioken (ordinal de KaiokenTier; OFF = «Paso a paso», sube de uno en uno). Con uno elegido la
+     * tecla de transformar salta directo a él (ver nextKaiokenTier). Lo elige el
+     * jugador en «Mis habilidades» (pedido del usuario 2026-12-09: escoger el Kaioken como se escoge una forma, sin
+     * depender de la rueda). Es una PREFERENCIA: resetAll (muerte, respec, cambio de raza) no la toca.
+     */
+    private KaiokenTier kaiokenCap = KaiokenTier.OFF;
+
+    /** true = el interruptor del Kaioken no sale en la rueda (se maneja desde «Mis habilidades»). Preferencia, como el tope. */
+    private boolean kaiokenHiddenInWheel = false;
+
+    /**
      * Volcado cada tick por OozaruSystem (ver esa clase): condición ambiental (raza + cola +
      * luna llena, OozaruConditions) para el PRIMER tramo del ritual de Oozaru. A diferencia de
      * transformHeld (la tecla H), esto NO lo controla el jugador — tiene prioridad ABSOLUTA
@@ -166,6 +177,8 @@ public class PlayerFormAttachment {
     public ResourceLocation getSelectedForm() { return selectedForm; }
     public ResourceLocation getHoldTargetForm() { return transforming ? holdTargetForm : null; }
     public boolean isKaiokenSwitch()      { return kaiokenSwitch; }
+    public KaiokenTier getKaiokenCap()    { return kaiokenCap; }
+    public boolean isKaiokenHiddenInWheel() { return kaiokenHiddenInWheel; }
     public boolean isOozaruForced()       { return oozaruForced; }
 
     /** Avance 0..1 de la carga de formas en curso (solo servidor); 0 sin carga o en la escalera del kaioken. */
@@ -222,6 +235,10 @@ public class PlayerFormAttachment {
     public void setSelectedForm(ResourceLocation id) { this.selectedForm = id; }
 
     public void setKaiokenSwitch(boolean v) { this.kaiokenSwitch = v; }
+
+    public void setKaiokenCap(KaiokenTier cap) { this.kaiokenCap = cap == null ? KaiokenTier.OFF : cap; }
+
+    public void setKaiokenHiddenInWheel(boolean v) { this.kaiokenHiddenInWheel = v; }
 
     /** Solo lo llama OozaruSystem. Ver el javadoc del campo. */
     public void setOozaruForced(boolean v) { this.oozaruForced = v; }
@@ -654,16 +671,24 @@ public class PlayerFormAttachment {
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
     }
 
-    /** Siguiente escalón de kaioken por encima del actual que permita su nivel. null si tope. */
+    /**
+     * Siguiente escalón de kaioken. Con un escalón ELEGIDO en «Mis habilidades» (kaiokenCap) la tecla salta directo a él,
+     * como la forma objetivo (pedido del usuario 2026-12-09: «que arranque en el x20», no subir x2 → x3 → …). Con OFF
+     * («Paso a paso») sube un escalón por vez, como siempre. null si no hay nada por encima que su nivel permita.
+     */
     private KaiokenTier nextKaiokenTier(Player p) {
         int lvl = SkillEffects.level(p, "kaioken");
+        KaiokenTier cur = getKaioken();
+        if (kaiokenCap.isOn()) {
+            return kaiokenCap.ordinal() > cur.ordinal() && kaiokenCap.allowedAt(lvl) ? kaiokenCap : null;
+        }
         KaiokenTier[] all = KaiokenTier.values();
-        for (int i = getKaioken().ordinal() + 1; i < all.length; i++) {
+        for (int i = cur.ordinal() + 1; i < all.length; i++) {
             if (lvl >= all[i].requiredLevel()) return all[i];
         }
         return null;
     }
-    
+
     /** Helper para CLIENTE/UI: mismo juez que el servidor, así la animación no miente. */
     public static boolean canTransformFrom(Player p, Race race, ResourceLocation current) {
         PlayerFormAttachment fm = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
@@ -861,6 +886,8 @@ public class PlayerFormAttachment {
         tag.putString("formId", formId.toString());
         tag.putInt("kaioken", getKaioken().ordinal());
         tag.putBoolean("kaiokenSwitch", kaiokenSwitch);
+        tag.putInt("kaiokenCap", kaiokenCap.ordinal());
+        tag.putBoolean("kaiokenHiddenInWheel", kaiokenHiddenInWheel);
         tag.putBoolean("oozaruForced", oozaruForced);
         tag.putLong("strainUntil", strainUntil);
         tag.putDouble("puCeiling", puCeiling);
@@ -895,6 +922,8 @@ public class PlayerFormAttachment {
 
         this.kaioken = KaiokenTier.byOrdinal(tag.getInt("kaioken"));
         this.kaiokenSwitch = tag.getBoolean("kaiokenSwitch");
+        this.kaiokenCap = KaiokenTier.byOrdinal(tag.getInt("kaiokenCap"));
+        this.kaiokenHiddenInWheel = tag.getBoolean("kaiokenHiddenInWheel");
         this.oozaruForced = tag.getBoolean("oozaruForced");
         this.selectedForm = tag.contains("selectedForm")
                 ? ResourceLocation.tryParse(tag.getString("selectedForm")) : null;

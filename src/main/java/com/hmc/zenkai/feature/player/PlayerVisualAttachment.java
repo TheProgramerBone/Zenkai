@@ -24,6 +24,12 @@ public class PlayerVisualAttachment {
     // simplemente los ignoran.)
     private boolean renderRaceSkin  = true;
     private boolean hideVanillaBody = true;
+    /**
+     * Tercera opción de cuerpo de Humano y Saiyan (pedido de jugadores, 2026-12-09): CABEZA del modelo de Zenkai (cara,
+     * parpadeo, expresiones, pelo) sobre el cuerpo de la skin vanilla. Solo cuenta con renderRaceSkin a true; el tono de la
+     * cabeza se elige a mano en la rejilla (decisión del usuario: sin leerlo de la skin).
+     */
+    private boolean headOnly = false;
 
     // ── Colores ───────────────────────────────────────────────────────────────
     private int skinColorRgb   = 0xD5A07A; // piel humana por defecto
@@ -96,6 +102,11 @@ public class PlayerVisualAttachment {
     public boolean shouldHideVanillaBody()       { return hideVanillaBody; }
     public void setRenderRaceSkin(boolean v)     { this.renderRaceSkin  = v; }
     public void setHideVanillaBody(boolean v)    { this.hideVanillaBody = v; }
+    /** ¿Modo «Vanilla + cabeza Zenkai»? (cabeza de raza, cuerpo de la skin vanilla). */
+    public boolean isHeadOnly()                  { return renderRaceSkin && headOnly; }
+    public void setHeadOnly(boolean v)           { this.headOnly = v; }
+    /** ¿Se pinta el CUERPO de raza (torso, brazos, piernas)? Falso con skin vanilla y en el modo solo cabeza. */
+    public boolean shouldRenderRaceBody()        { return renderRaceSkin && !headOnly; }
 
 
     public static int defaultSkinColorFor(Race race) {
@@ -274,6 +285,7 @@ public class PlayerVisualAttachment {
 
         tag.putBoolean("renderRaceSkin",  renderRaceSkin);
         tag.putBoolean("hideVanillaBody", hideVanillaBody);
+        tag.putBoolean("headOnly", headOnly);
 
         tag.putInt("skinColor",   skinColorRgb);
         tag.putInt("hairColor",   hairColorRgb);
@@ -321,6 +333,7 @@ public class PlayerVisualAttachment {
     public void load(CompoundTag tag) {
         if (tag.contains("renderRaceSkin"))  this.renderRaceSkin  = tag.getBoolean("renderRaceSkin");
         if (tag.contains("hideVanillaBody")) this.hideVanillaBody = tag.getBoolean("hideVanillaBody");
+        this.headOnly = tag.getBoolean("headOnly");
 
         if (tag.contains("skinColor"))   this.skinColorRgb   = tag.getInt("skinColor");
         if (tag.contains("hairColor"))   this.hairColorRgb   = tag.getInt("hairColor");
@@ -427,6 +440,7 @@ public class PlayerVisualAttachment {
         if (tag.contains("bodyOptions", Tag.TAG_COMPOUND)) loadBodyOptions(tag.getCompound("bodyOptions"));
         if (tag.contains("renderRaceSkin"))  setRenderRaceSkin(tag.getBoolean("renderRaceSkin"));
         if (tag.contains("hideVanillaBody")) setHideVanillaBody(tag.getBoolean("hideVanillaBody"));
+        if (tag.contains("headOnly")) setHeadOnly(tag.getBoolean("headOnly"));
 
         if (tag.contains("layerColors")) {
             int[] lc = tag.getIntArray("layerColors");

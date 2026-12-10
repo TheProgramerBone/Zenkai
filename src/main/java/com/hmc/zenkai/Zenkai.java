@@ -61,8 +61,6 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
-import terrablender.api.Regions;
-import terrablender.api.SurfaceRuleManager;
 
 @Mod(Zenkai.MOD_ID)
 public class Zenkai {
@@ -162,7 +160,7 @@ public class Zenkai {
             }
         });
 
-        // Worldgen (TerraBlender) — BUG real encontrado y arreglado el 2026-09-04: esto vivía
+        // Worldgen (Biolith desde 2026-12-10; antes TerraBlender) — BUG real encontrado y arreglado el 2026-09-04: esto vivía
         // dentro de onClientSetup (FMLClientSetupEvent, Dist.CLIENT-only), así que en un servidor
         // dedicado real ModOverworldRegion NUNCA se registraba con TerraBlender y rocky_wasteland
         // (y sus reglas de superficie) jamás habría aparecido en generación — solo "funcionaba"
@@ -176,12 +174,7 @@ public class Zenkai {
         // ya arreglado — el síntoma llevó directo a este bug de scope, no al mecanismo de clima que
         // se sospechaba al principio.
         event.enqueueWork(() -> {
-            Regions.register(new ModOverworldRegion());
-            SurfaceRuleManager.addSurfaceRules(
-                    SurfaceRuleManager.RuleCategory.OVERWORLD,
-                    MOD_ID,
-                    ModSurfaceRules.makeRules()
-            );
+            com.hmc.zenkai.worldgen.RockyWastelandPlacement.register();
         });
     }
 

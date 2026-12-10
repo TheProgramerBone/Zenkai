@@ -44,12 +44,12 @@ versionRange="[9.0.0,)"
 ordering="AFTER"
 side="BOTH"
 
-# TerraBlender
+# Biolith (colocación de biomas en el Overworld)
 [[dependencies.${mod_id}]]
-modId="terrablender"
+modId="biolith"
 type="required"
 reason="Necesario para la generación de biomas y mundo"
-versionRange="[4.1.0.8,)"
+versionRange="[3.0.12,3.1)"
 ordering="AFTER"
 side="BOTH"
 

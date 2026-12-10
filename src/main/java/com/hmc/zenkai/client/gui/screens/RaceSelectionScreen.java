@@ -106,7 +106,9 @@ public class RaceSelectionScreen extends Screen {
         return ok.length == 0 ? Race.values() : ok;
     }
     private int raceIndex = 0;
-    private boolean useCustomSkin = true;
+    /** Modo de cuerpo de Humano/Saiyan: 0 = raza, 1 = skin vanilla, 2 = skin vanilla + cabeza de Zenkai (2026-12-09). */
+    private int skinMode = 0;
+    private static final int SKIN_MODES = 3;
 
     // Recuerda la última raza aplicada para no resetear colores en cada repintado.
     private Race lastAppliedRace = null;
@@ -138,7 +140,7 @@ public class RaceSelectionScreen extends Screen {
         for (int i = 0; i < races.length; i++) {
             if (races[i] == cur) { raceIndex = i; break; }
         }
-        useCustomSkin = visual.shouldRenderRaceSkin();
+        skinMode = !visual.shouldRenderRaceSkin() ? 1 : visual.isHeadOnly() ? 2 : 0;
 
         int pl = panelLeft;
         int pt = panelTop;
@@ -153,9 +155,9 @@ public class RaceSelectionScreen extends Screen {
 
         int skinArrowY = pt + B2_VALUE_Y - 2;
         skinLeft  = new ArrowIconButton(pl + IN_X1 + PAD, skinArrowY,
-                ArrowIconButton.Dir.LEFT,  () -> { useCustomSkin = !useCustomSkin; applyPreview(); });
+                ArrowIconButton.Dir.LEFT,  () -> { skinMode = (skinMode + SKIN_MODES - 1) % SKIN_MODES; applyPreview(); });
         skinRight = new ArrowIconButton(pl + IN_X2 - PAD - ARROW_W, skinArrowY,
-                ArrowIconButton.Dir.RIGHT, () -> { useCustomSkin = !useCustomSkin; applyPreview(); });
+                ArrowIconButton.Dir.RIGHT, () -> { skinMode = (skinMode + 1) % SKIN_MODES; applyPreview(); });
         addRenderableWidget(skinLeft);
         addRenderableWidget(skinRight);
 
@@ -208,9 +210,11 @@ public class RaceSelectionScreen extends Screen {
             drawCenteredNoShadow(g, Component.translatable("screen.zenkai.label.skin"),
                     cx, pt + B2_TITLE_Y, COLOR_TITLE);
             PanelText.centeredOnPanel(g, mc.font,
-                    Component.translatable(useCustomSkin
-                            ? "screen.zenkai.skin.custom"
-                            : "screen.zenkai.skin.vanilla"),
+                    Component.translatable(switch (skinMode) {
+                        case 1 -> "screen.zenkai.skin.vanilla";
+                        case 2 -> "screen.zenkai.skin.head_only";
+                        default -> "screen.zenkai.skin.custom";
+                    }),
                     cx, pt + B2_VALUE_Y, COLOR_VALUE);
             g.fill(pl + IN_X1 + PAD, pt + div2Y, pl + IN_X2 - PAD, pt + div2Y + 1, ZenkaiPalette.SEPARATOR);
         }
@@ -325,13 +329,16 @@ public class RaceSelectionScreen extends Screen {
 
         setVisible(skinLeft, humanSaiyan);
         setVisible(skinRight, humanSaiyan);
-        if (!humanSaiyan) useCustomSkin = true;
+        if (!humanSaiyan) skinMode = 0;
         if (humanSaiyan) {
-            visual.setRenderRaceSkin(useCustomSkin);
-            visual.setHideVanillaBody(useCustomSkin);
+            // El modo solo cabeza lleva el «skin de raza» encendido (cara, pelo, ojos) y el cuerpo vanilla a la vista.
+            visual.setRenderRaceSkin(skinMode != 1);
+            visual.setHideVanillaBody(skinMode == 0);
+            visual.setHeadOnly(skinMode == 2);
         } else {
             visual.setRenderRaceSkin(true);
             visual.setHideVanillaBody(true);
+            visual.setHeadOnly(false);
         }
     }
 

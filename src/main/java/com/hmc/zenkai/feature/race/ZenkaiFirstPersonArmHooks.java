@@ -148,7 +148,7 @@ public final class ZenkaiFirstPersonArmHooks {
     public static boolean raceArmReplaced(Player player) {
         var visual = player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
         var stats  = player.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
-        if (!visual.shouldRenderRaceSkin() || !stats.isRaceChosen()) return false;
+        if (!visual.shouldRenderRaceBody() || !stats.isRaceChosen()) return false;
         return bodyFor(player).getItem() instanceof GeoLayerArmorItem;
     }
 
@@ -191,7 +191,7 @@ public final class ZenkaiFirstPersonArmHooks {
         Player player = e.getPlayer();
         var visual = player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
         var stats  = player.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
-        if (!visual.shouldRenderRaceSkin() || !stats.isRaceChosen()) return;
+        if (!visual.shouldRenderRaceBody() || !stats.isRaceChosen()) return;
 
         ItemStack body = bodyFor(player);
         if (!(body.getItem() instanceof GeoLayerArmorItem item)) return;

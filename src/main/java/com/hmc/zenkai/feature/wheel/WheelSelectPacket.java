@@ -6,6 +6,7 @@ import com.hmc.zenkai.feature.advancement.ZenkaiTriggers;
 import com.hmc.zenkai.feature.forms.FormDef;
 import com.hmc.zenkai.feature.forms.FormIds;
 import com.hmc.zenkai.feature.forms.FormRegistry;
+import com.hmc.zenkai.feature.forms.KaiokenTier;
 import com.hmc.zenkai.feature.player.PlayerFormAttachment;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
@@ -60,6 +61,10 @@ public record WheelSelectPacket(String kind, String value) implements CustomPack
             boolean changed = switch (pkt.kind()) {
                 case "FORM"    -> selectForm(sp, st.getRace(), fm, pkt.value());
                 case "KAIOKEN" -> toggleKaioken(sp, fm);
+                // Desde «Mis habilidades» (2026-12-09): el tope de la escalera y si el interruptor sale en la rueda.
+                // Comparten este packet porque son la misma elección que la rueda, hecha desde otro sitio.
+                case "KAIOKEN_CAP"   -> setKaiokenCap(sp, fm, pkt.value());
+                case "KAIOKEN_WHEEL" -> toggleKaiokenInWheel(sp, fm);
                 // flip ya sincroniza los STATS (ahí viven los interruptores); devolvemos
                 // false para no disparar además el sync de FORMA, que aquí no cambió.
                 case "TOGGLE"  -> {
@@ -111,6 +116,30 @@ public record WheelSelectPacket(String kind, String value) implements CustomPack
     private static boolean toggleKaioken(ServerPlayer sp, PlayerFormAttachment fm) {
         if (SkillEffects.level(sp, "kaioken") <= 0) return false;
         fm.setKaiokenSwitch(!fm.isKaiokenSwitch());
+        return true;
+    }
+
+    /**
+     * Fija el escalón tope (ordinal de KaiokenTier; 0 = sin tope). Se revalida contra el nivel de la habilidad: un
+     * cliente modificado no puede apuntar a un escalón que su nivel no permite (no lo subiría, pero tampoco se guarda).
+     * Bajar el tope NO baja el kaioken activo, igual que apagar el interruptor: solo limita la siguiente subida.
+     */
+    private static boolean setKaiokenCap(ServerPlayer sp, PlayerFormAttachment fm, String value) {
+        int lvl = SkillEffects.level(sp, "kaioken");
+        if (lvl <= 0) return false;
+        int ord;
+        try { ord = Integer.parseInt(value); } catch (NumberFormatException e) { return false; }
+        if (ord < 0 || ord >= KaiokenTier.values().length) return false;
+        KaiokenTier cap = KaiokenTier.byOrdinal(ord);
+        if (!cap.allowedAt(lvl) || cap == fm.getKaiokenCap()) return false;
+        fm.setKaiokenCap(cap);
+        return true;
+    }
+
+    /** Saca o mete el interruptor del Kaioken en la rueda. Con él fuera, se enciende desde «Mis habilidades». */
+    private static boolean toggleKaiokenInWheel(ServerPlayer sp, PlayerFormAttachment fm) {
+        if (SkillEffects.level(sp, "kaioken") <= 0) return false;
+        fm.setKaiokenHiddenInWheel(!fm.isKaiokenHiddenInWheel());
         return true;
     }
 

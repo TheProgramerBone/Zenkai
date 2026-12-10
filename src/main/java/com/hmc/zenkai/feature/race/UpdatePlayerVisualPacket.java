@@ -47,6 +47,8 @@ public record UpdatePlayerVisualPacket(CompoundTag data) implements CustomPacket
                 if (race != Race.HUMAN && race != Race.SAIYAN) {
                     visual.setRenderRaceSkin(true);
                     visual.setHideVanillaBody(true);
+                    // El modo solo cabeza tampoco: es una variante de la skin vanilla.
+                    visual.setHeadOnly(false);
                 }
                 // Un cliente modificado podría mandar un índice de cara baneado para su raza.
                 FaceBans.reconcile(race, visual);

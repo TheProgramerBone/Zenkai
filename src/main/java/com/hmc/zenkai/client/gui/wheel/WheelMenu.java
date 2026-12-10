@@ -308,6 +308,8 @@ public final class WheelMenu {
     private static WheelNode kaiokenToggle(Player p) {
         PlayerFormAttachment fm = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         if (SkillEffects.level(p, KAIOKEN_SKILL) <= 0) return null;
+        // Sacado de la rueda en «Mis habilidades» (2026-12-09): allí se enciende, junto con el tope.
+        if (fm.isKaiokenHiddenInWheel()) return null;
 
         boolean on = fm.isKaiokenSwitch();
         KaiokenTier tier = fm.getKaioken();

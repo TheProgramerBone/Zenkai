@@ -192,6 +192,8 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
     // ── Estado de la instancia ──
 
     private final List<Node> nodes = new ArrayList<>();
+    /** Popup del Kaioken (tope, rueda e interruptor), abierto con un clic en su nodo en «Mis habilidades». */
+    private final KaiokenPopup kaiokenPopup = new KaiokenPopup();
     /** Aristas de la vista «Mis habilidades» (claves de nodo origen → destino); la vista de maestros no las usa. */
     private final List<String[]> edges = new ArrayList<>();
     private @Nullable AtlasIconButton modeButton;
@@ -279,6 +281,8 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
         defSignature = signature();
         if (mineMode) buildMine(); else buildMasters();
     }
+
+    private static final String KAIOKEN = "kaioken";
 
     private static boolean isWeapon(@Nullable String id) {
         return id != null && (SkillToggles.KI_MAIN_WEAPONS.contains(id) || SkillEffects.KI_SHIELD.equals(id));
@@ -576,6 +580,7 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (tutorial != null && tutorial.mouseClicked()) return true;
+        if (kaiokenPopup.isOpen() && mc.player != null) return kaiokenPopup.mouseClicked(mx, my, mc.player);
         if (super.mouseClicked(mx, my, button)) return true;
         if (button == 1 && inViewport(mx, my) && !overHud(mx, my)) {
             onNodeRightClicked(nodeAt(mx, my));
@@ -593,6 +598,16 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
 
 
 
+
+    /** Esc con el popup del Kaioken abierto lo cierra a él, no la pantalla entera. */
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && kaiokenPopup.isOpen()) {
+            kaiokenPopup.close();
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
+    }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
@@ -643,6 +658,13 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
         if (mineMode && isWeapon(n.skillId()) && v.owned()) {
             confirming = null;
             PacketDistributor.sendToServer(new SkillTogglePacket(SkillToggles.WHEEL_PREFIX + n.skillId()));
+            return;
+        }
+        // Kaioken ya aprendido (2026-12-09): el clic abre su popup (tope, rueda, interruptor) en vez de armar una compra.
+        // Subir de nivel sigue siendo posible desde el árbol de maestros, donde este atajo no aplica.
+        if (mineMode && KAIOKEN.equals(n.skillId()) && v.owned()) {
+            confirming = null;
+            kaiokenPopup.toggle();
             return;
         }
         long now = Util.getMillis();
@@ -726,6 +748,11 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
         }
         if (tutorial != null && tutorial.active()) {
             tutorial.render(g, this.font, this.width, this.height);
+            return;
+        }
+        if (!mineMode) kaiokenPopup.close();
+        if (kaiokenPopup.isOpen() && mc.player != null) {
+            kaiokenPopup.render(g, this.font, mc.player, Math.round(vpCx()), Math.round(vpCy()), mx, my);
             return;
         }
         if (hover != null && !isOverWidget(mx, my)) drawTooltip(g, hover, mx, my);
@@ -1183,6 +1210,9 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
                 names.append(Component.translatable("master.zenkai." + others.get(i)));
             }
             lines.add(new TipLine(Component.translatable("screen.zenkai.skills_tree.also_taught", names), TIP_MUTED));
+        }
+        if (mineMode && KAIOKEN.equals(def.id()) && v.owned()) {
+            lines.add(new TipLine(Component.translatable("screen.zenkai.skills_tree.kaioken_hint"), TIP_HINT));
         }
         if (mineMode && isWeapon(def.id()) && v.owned()) {
             boolean on = mc.player != null && SkillToggles.inWheel(mc.player, def.id());

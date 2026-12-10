@@ -57,9 +57,11 @@ public class RaceSkinGeoArmorLayer extends RenderLayer<AbstractClientPlayer, Pla
         ItemStack head  = com.hmc.zenkai.feature.race.ZenkaiFirstPersonBody.isBodyPass(player)
                 ? ItemStack.EMPTY
                 : RaceBodyResolver.resolve(player, EquipmentSlot.HEAD);
-        ItemStack chest = RaceBodyResolver.resolve(player, EquipmentSlot.CHEST);
-        ItemStack legs  = RaceBodyResolver.resolve(player, EquipmentSlot.LEGS);
-        ItemStack feet  = RaceBodyResolver.resolve(player, EquipmentSlot.FEET);
+        // Modo «Vanilla + cabeza Zenkai» (2026-12-09): solo la cabeza de raza; torso, brazos y piernas son la skin vanilla.
+        boolean headOnly = visual.isHeadOnly();
+        ItemStack chest = headOnly ? ItemStack.EMPTY : RaceBodyResolver.resolve(player, EquipmentSlot.CHEST);
+        ItemStack legs  = headOnly ? ItemStack.EMPTY : RaceBodyResolver.resolve(player, EquipmentSlot.LEGS);
+        ItemStack feet  = headOnly ? ItemStack.EMPTY : RaceBodyResolver.resolve(player, EquipmentSlot.FEET);
 
         if (head.isEmpty() && chest.isEmpty() && legs.isEmpty() && feet.isEmpty()) return;
 

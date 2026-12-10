@@ -81,7 +81,7 @@ public final class ZenkaiFirstPersonBody {
         if (mc.player == null) return false;
         var visual = mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
         var stats  = mc.player.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
-        return visual.shouldRenderRaceSkin() && stats.isRaceChosen();
+        return visual.shouldRenderRaceBody() && stats.isRaceChosen();
     }
 
     // ── Pasada ────────────────────────────────────────────────────────────────
@@ -168,7 +168,7 @@ public final class ZenkaiFirstPersonBody {
     public static boolean hasRacialBody(AbstractClientPlayer p) {
         var visual = p.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
         var stats  = p.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
-        return visual.shouldRenderRaceSkin() && stats.isRaceChosen()
+        return visual.shouldRenderRaceBody() && stats.isRaceChosen()
                 && !RaceBodyResolver.resolve(p, EquipmentSlot.CHEST).isEmpty();
     }
 }

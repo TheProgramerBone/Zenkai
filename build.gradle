@@ -55,6 +55,13 @@ repositories {
         url = "https://maven.createmod.net"
     }
     maven {
+        name = "TerraformersMC (Biolith)"
+        url = "https://maven.terraformersmc.com/releases/"
+        content {
+            includeGroup("com.terraformersmc")
+        }
+    }
+    maven {
         name = "BlameJared (JEI)"
         url = "https://maven.blamejared.com"
     }
@@ -151,7 +158,8 @@ configurations {
 
 dependencies {
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
-    implementation "com.github.glitchfiend:TerraBlender-neoforge:${minecraft_version}-${terrablender_version}"
+    // Biolith (TerraformersMC): coloca rocky_wasteland en el Overworld (ver worldgen/RockyWastelandPlacement).
+    implementation "com.terraformersmc:biolith-neoforge:${biolith_version}"
     implementation "com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}"
 
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
