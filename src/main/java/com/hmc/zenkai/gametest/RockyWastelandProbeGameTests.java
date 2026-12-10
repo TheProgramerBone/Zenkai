@@ -35,8 +35,8 @@ import java.util.TreeMap;
  * <p>No puede pedirle el bioma a Biolith (Biolith solo actúa en el Overworld del mundo cargado, y el de los gametests es
  * plano): reconstruye la elección de vanilla para cada seed y le aplica la MISMA regla que registra
  * {@link RockyWastelandPlacement} ({@code PARENTS} + {@code inClimateBox}). Lo que afirma: ningún padre es un bioma de agua u
- * orilla (el candado 2), y el bioma existe en las seeds de referencia. La versión genérica por dimensión es la pieza 4
- * pendiente de {@code .claude/pendiente/prompt-biolith-y-dimensiones.md}.
+ * orilla (el candado 2), y el bioma existe en las seeds de referencia. La versión genérica por dimensión es
+ * {@code worldgen/BiomeProbe}.
  */
 @GameTestHolder(Zenkai.MOD_ID)
 @PrefixGameTestTemplate(false)

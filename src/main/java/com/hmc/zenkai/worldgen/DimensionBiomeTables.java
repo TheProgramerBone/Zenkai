@@ -1,0 +1,95 @@
+package com.hmc.zenkai.worldgen;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+
+import java.util.List;
+
+/**
+ * Reparto de biomas de las dimensiones propias como TABLA legible (herramienta interna, 2026-12-10; ver
+ * {@code .claude/docs/worldgen.md}, «Herramientas de dimensiones»). El datagen ({@code datagen/DimensionBiomeTableProvider}) escribe con
+ * ella {@code data/zenkai/dimension/namek.json} y {@code otherworld.json}; antes esos {@code parameters} se editaban a mano.
+ *
+ * <p>Cada fila es un bioma con su rango en cada eje de clima, en el orden de vanilla: temperatura, humedad,
+ * continentalidad, erosión, profundidad, rareza y {@code offset}. La salida de esta tanda es IDÉNTICA a los JSON que
+ * había (lo afirma {@code DimensionBiomeTableGameTests}): no cambia ningún mundo. Para rediseñar una dimensión se tocan
+ * estas filas y se mide con la sonda; las trampas de {@code worldgen.md} (orden de features, {@code default_block}) no
+ * dependen de esta tabla, que solo reparte biomas.
+ *
+ * <p>No es una API pública: si un addon necesitara añadir biomas a estas dimensiones, mirar antes si Biolith lo cubre.
+ */
+public final class DimensionBiomeTables {
+    private DimensionBiomeTables() {}
+
+    /** Rango [min, max] de un eje. */
+    public record Range(double min, double max) {}
+
+    public static Range r(double min, double max) {
+        return new Range(min, max);
+    }
+
+    /** Rango completo de un eje: el bioma no depende de él. */
+    public static final Range ANY = r(-1.0, 1.0);
+
+    public record Row(String biome, Range temperature, Range humidity, Range continentalness,
+                      Range erosion, Range depth, Range weirdness, double offset) {}
+
+    /** Una dimensión: su id de archivo, su {@code dimension_type}, su {@code noise_settings} y sus filas. */
+    public record Dimension(String name, String type, String settings, List<Row> rows) {}
+
+    //                                bioma                     temperatura      humedad         continentalidad     erosión          prof.    rareza  offset
+    public static final Dimension NAMEK = new Dimension("namek", "zenkai:namek_type", "zenkai:namek_noise", List.of(
+            new Row("zenkai:namek_ocean",  ANY,             ANY,            r(-1.2, -0.19),  ANY,             ANY,     ANY,    0.0),
+            new Row("zenkai:namek_shore",  ANY,             ANY,            r(-0.19, -0.11), ANY,             ANY,     ANY,    0.0),
+            new Row("zenkai:namek_hills",  ANY,             ANY,            r(-0.11, 1.0),   r(-1.0, 0.05),   ANY,     ANY,    0.0),
+            new Row("zenkai:namek_forest", ANY,             r(0.1, 1.0),    r(-0.11, 1.0),   r(0.05, 1.0),    ANY,     ANY,    0.0),
+            new Row("zenkai:namek_plains", ANY,             r(-1.0, 0.1),   r(-0.11, 1.0),   r(0.05, 1.0),    ANY,     ANY,    0.0)));
+
+    /** Otherworld: la superficie (depth < -0.5) es un solo bioma; el HFIL de abajo se reparte por temperatura y humedad. */
+    public static final Dimension OTHERWORLD = new Dimension("otherworld", "zenkai:otherworld_type", "zenkai:otherworld_noise", List.of(
+            new Row("zenkai:otherworld",         ANY,             ANY,            ANY, ANY, r(-1.0, -0.5), ANY, 0.0),
+            new Row("zenkai:hfil_frozen_lake",   r(-1.0, -0.55),  ANY,            ANY, ANY, r(-0.5, 1.0),  ANY, 0.0),
+            new Row("zenkai:hfil_needle_wastes", r(-0.55, -0.15), ANY,            ANY, ANY, r(-0.5, 1.0),  ANY, 0.0),
+            new Row("zenkai:hfil_blood_shore",   r(-0.15, 0.4),   r(-0.35, 1.0),  ANY, ANY, r(-0.5, 1.0),  ANY, 0.0),
+            new Row("zenkai:hfil_janemba_rift",  r(-0.15, 0.4),   r(-1.0, -0.35), ANY, ANY, r(-0.5, 1.0),  ANY, 0.0),
+            new Row("zenkai:hfil_cinder_dunes",  r(0.4, 1.0),     ANY,            ANY, ANY, r(-0.5, 1.0),  ANY, 0.0)));
+
+    public static final List<Dimension> ALL = List.of(NAMEK, OTHERWORLD);
+
+    /** El JSON entero de la dimensión ({@code data/zenkai/dimension/<name>.json}). */
+    public static JsonObject toJson(Dimension dim) {
+        JsonArray biomes = new JsonArray();
+        for (Row row : dim.rows()) {
+            JsonObject params = new JsonObject();
+            params.add("temperature", range(row.temperature()));
+            params.add("humidity", range(row.humidity()));
+            params.add("continentalness", range(row.continentalness()));
+            params.add("erosion", range(row.erosion()));
+            params.add("depth", range(row.depth()));
+            params.add("weirdness", range(row.weirdness()));
+            params.addProperty("offset", row.offset());
+            JsonObject entry = new JsonObject();
+            entry.addProperty("biome", row.biome());
+            entry.add("parameters", params);
+            biomes.add(entry);
+        }
+        JsonObject source = new JsonObject();
+        source.addProperty("type", "minecraft:multi_noise");
+        source.add("biomes", biomes);
+        JsonObject generator = new JsonObject();
+        generator.addProperty("type", "minecraft:noise");
+        generator.addProperty("settings", dim.settings());
+        generator.add("biome_source", source);
+        JsonObject root = new JsonObject();
+        root.addProperty("type", dim.type());
+        root.add("generator", generator);
+        return root;
+    }
+
+    private static JsonArray range(Range r) {
+        JsonArray a = new JsonArray();
+        a.add(r.min());
+        a.add(r.max());
+        return a;
+    }
+}

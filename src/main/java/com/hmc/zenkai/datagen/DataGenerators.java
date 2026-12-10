@@ -50,6 +50,7 @@ public class DataGenerators {
         generator.addProvider(event.includeServer(),
                 new ModAdvancementProvider(packOutput, datapackProvider.getRegistryProvider(), existingFileHelper));
         generator.addProvider(event.includeServer(), new ModEntityStatsProvider(packOutput));
+        generator.addProvider(event.includeServer(), new DimensionBiomeTableProvider(packOutput));
 
         // OJO: el lookup del datapackProvider, NO el base. rocky_wasteland es un bioma de
         // datapack, así que en el lookup base no existe y TagsProvider aborta el datagen

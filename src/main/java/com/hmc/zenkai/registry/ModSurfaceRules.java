@@ -22,7 +22,7 @@ public class ModSurfaceRules {
         // un yBlockCheck(63, 0) — cortar justo en la línea de agua — y se revirtió porque el
         // usuario pedía que el bloque rocoso siguiera hasta la orilla, como un acantilado
         // natural, en vez de un muro artificial justo en la costa. Con erosion en EROSION_5
-        // (ver ModOverworldRegion) esa costa ya no es tan abrupta, pero el bioma seguía
+        // (ver RockyWastelandPlacement) esa costa ya no es tan abrupta, pero el bioma seguía
         // pudiendo asignarse en valles bajos que acaban siendo literalmente OCÉANO (suelo
         // marino a bastante profundidad, no solo la orilla) — ROCKY_BLOCK tapizando el fondo
         // del mar lejos de cualquier costa. 55 es un punto intermedio a propósito: sigue
@@ -38,11 +38,13 @@ public class ModSurfaceRules {
 
         return SurfaceRules.ifTrue(
                 SurfaceRules.abovePreliminarySurface(),
-                SurfaceRules.ifTrue(
-                        SurfaceRules.isBiome(ModBiomes.ROCKY_WASTELAND),
-                        SurfaceRules.sequence(
-                                SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, rockySurfaceAboveFloor),
-                                SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, rockySurfaceAboveFloor)
+                SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(
+                                SurfaceRules.isBiome(ModBiomes.ROCKY_WASTELAND),
+                                SurfaceRules.sequence(
+                                        SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, rockySurfaceAboveFloor),
+                                        SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, rockySurfaceAboveFloor)
+                                )
                         )
                 )
         );
