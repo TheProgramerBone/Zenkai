@@ -103,12 +103,17 @@ public final class MachineStateGameTests {
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void creativeBreakDropsTheMachine(GameTestHelper helper) {
+    public static void creativeBreakDoesNotDropTheMachine(GameTestHelper helper) {
+        // En creativo romper NO devuelve el bloque (pedido del usuario 2026-12-10: antes se soltaba como una caja de
+        // shulker y se veía como un fallo). El contenido sale suelto, como el de un cofre: no se pierde.
         ServerPlayer sp = player(helper, GameType.CREATIVE);
         loadedTurret(helper);
         clear(helper);
         sp.gameMode.destroyBlock(helper.absolutePos(AT));
-        checkRestored(helper, sp, onlyDrop(helper, ModBlocks.KI_TURRET.get()));
+        helper.assertTrue(drops(helper).stream().noneMatch(e -> e.getItem().is(ModBlocks.KI_TURRET.get().asItem())),
+                "En creativo no cae la máquina");
+        helper.assertTrue(drops(helper).stream().anyMatch(e -> e.getItem().is(ModItems.TURRET_RANGE_UPGRADE.get())),
+                "En creativo el contenido sale suelto");
         done(helper);
     }
 
@@ -207,11 +212,49 @@ public final class MachineStateGameTests {
     }
 
     /**
-     * Cámaras multibloque (0.7.2): cada pieza tiene su block entity y la de ARRIBA de una 1x1x2 formada se lleva su
-     * propio estado (aquí, el modo del candado) al romperla. Y el Motor de Ki.
+     * Cámaras multibloque (0.7.2): la pieza rota de una cámara formada sale LIMPIA y apila aunque tenga ajustes (aquí, el
+     * modo del candado): solo viaja con estado la que guarda fluido o FE, y la de una cámara formada cede su parte a otra
+     * pieza (pedido del usuario 2026-12-10). En creativo no cae nada. Y el Motor de Ki.
+     */
+    /**
+     * Una 2x2x2 con ki rota pieza a pieza: el contenido entero acaba en UNA sola pieza, así que salen siete ítems limpios
+     * (apilan) y uno con estado que lleva los 4000 mB (decisión del usuario 2026-12-10; antes cada superviviente guardaba
+     * su parte y solo apilaba una).
      */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void twoTallAndMotorKeepState(GameTestHelper helper) {
+    public static void brokenChamberKeepsContentInOnePiece(GameTestHelper helper) {
+        ServerPlayer sp = player(helper, GameType.SURVIVAL);
+        Block block = ModBlocks.KI_CONTAINMENT_CHAMBER.get();
+        for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) helper.setBlock(AT.offset(x, y, z), block);
+        var leader = (com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity) helper.getBlockEntity(AT);
+        com.hmc.zenkai.feature.chamber.ChamberFormation.build(leader);
+        helper.assertTrue(leader.isChamberLeader(), "La 2x2x2 se forma");
+        leader.tank().setFluid(new net.neoforged.neoforge.fluids.FluidStack(
+                com.hmc.zenkai.feature.kichamber.KiEnergyType.BASE.fluid().source().get(), 4000));
+        clear(helper);
+        for (int y = 1; y >= 0; y--) for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) {
+            sp.gameMode.destroyBlock(helper.absolutePos(AT.offset(x, y, z)));
+        }
+        int clean = 0, withState = 0, mb = 0;
+        for (ItemEntity e : drops(helper)) {
+            ItemStack s = e.getItem();
+            if (!s.is(block.asItem())) continue;
+            if (s.has(DataComponents.BLOCK_ENTITY_DATA)) {
+                withState += s.getCount();
+                var tag = s.get(DataComponents.BLOCK_ENTITY_DATA).copyTag();
+                mb += tag.getCompound("Tank").getCompound("Fluid").getInt("amount");   // FluidTank#writeToNBT
+            } else {
+                clean += s.getCount();
+            }
+        }
+        helper.assertTrue(withState == 1 && clean == 7, "Una pieza con estado y siete limpias: con=" + withState + " limpias=" + clean);
+        helper.assertTrue(mb == 4000, "El ki entero va en esa pieza: " + mb + " mB");
+        clear(helper);
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void chamberPiecesStackAndMotorKeepsState(GameTestHelper helper) {
         ServerPlayer sp = player(helper, GameType.SURVIVAL);
         for (Block block : new Block[]{ModBlocks.RECOVERY_TANK.get(), ModBlocks.KI_CONTAINMENT_CHAMBER.get()}) {
             for (GameType mode : new GameType[]{GameType.SURVIVAL, GameType.CREATIVE}) {
@@ -222,12 +265,17 @@ public final class MachineStateGameTests {
                 ZenkaiGameTestHelpers.chamber(helper, block, AT);
                 var be = (com.hmc.zenkai.content.blockentity.LockableMachine) helper.getLevel().getBlockEntity(abs.above());
                 helper.assertTrue(be != null, "Cada pieza tiene block entity: " + block);
-                be.machineLock().setOwnerForTests(sp.getUUID(), "yo");   // sin dueño el candado no se guarda
+                be.machineLock().setOwnerForTests(sp.getUUID(), "yo");
                 be.machineLock().setMode(com.hmc.zenkai.content.blockentity.MachineLock.Mode.PARTY);
                 clear(helper);
                 sp.gameMode.destroyBlock(abs.above());
-                helper.assertTrue(onlyDrop(helper, block).has(DataComponents.BLOCK_ENTITY_DATA),
-                        "Conserva el candado rompiendo arriba en " + mode + ": " + block);
+                if (mode == GameType.CREATIVE) {
+                    helper.assertTrue(drops(helper).stream().noneMatch(e -> e.getItem().is(block.asItem())),
+                            "En creativo no cae la pieza: " + block);
+                } else {
+                    helper.assertTrue(!onlyDrop(helper, block).has(DataComponents.BLOCK_ENTITY_DATA),
+                            "La pieza rota sale limpia y apila: " + block);
+                }
             }
         }
         ZenkaiGameTestHelpers.gameType(sp, GameType.SURVIVAL);

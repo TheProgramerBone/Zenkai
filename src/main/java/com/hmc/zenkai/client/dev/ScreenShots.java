@@ -2186,6 +2186,31 @@ public final class ScreenShots {
                 });
                 PLAN.add(() -> { capture(mc, "E1_chsize_" + tag + "_" + name); wait = 3; });
             }
+            // DESDE DENTRO (pedido del usuario 2026-12-10: los fallos de las caras internas —zócalo, suelo, marco del
+            // techo— solo se ven desde el sitio del ocupante, y se repetían en las dos cámaras). Jugador volando en el centro
+            // de la cámara cerrada (su colisión es hueca para quien está dentro): suelo, techo, fondo, frente y lados, y en
+            // diagonal hacia las esquinas de abajo.
+            float[][] inside = { {90f, 85f}, {90f, -85f}, {90f, 25f}, {-90f, 25f}, {0f, 25f}, {180f, 25f},
+                    {45f, 55f}, {135f, 55f}, {45f, -50f} };
+            String[] insideNames = { "in_floor", "in_ceiling", "in_back", "in_front", "in_side_s", "in_side_n",
+                    "in_corner_a", "in_corner_b", "in_corner_up" };
+            for (int v = 0; v < inside.length; v++) {
+                final float[] view = inside[v];
+                final String name = insideNames[v];
+                PLAN.add(() -> {
+                    onServer(mc, sp -> {
+                        sp.getAbilities().mayfly = true;
+                        sp.getAbilities().flying = true;
+                        sp.onUpdateAbilities();
+                        // Pies en h/2 - 1 (como poco 0,05 sobre el suelo): ojos algo por encima de la mitad.
+                        double feet = Math.max(0.05, h / 2.0 - 1.0);
+                        sp.teleportTo(sp.serverLevel(), at[k].getX() + w / 2.0, at[k].getY() + feet,
+                                at[k].getZ() + w / 2.0, view[0], view[1]);
+                    });
+                    wait = 15;
+                });
+                PLAN.add(() -> { capture(mc, "E1_chsize_" + tag + "_" + name); wait = 3; });
+            }
             // Puerta abierta (solo la contención: el tanque la abre igual desde su block entity)
             PLAN.add(() -> {
                 onServer(mc, sp -> {

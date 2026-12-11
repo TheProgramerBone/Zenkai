@@ -58,11 +58,19 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
     private static final int BTN_X = 63, BTN_W = 52, BTN_H = 18;
     private static final int BTN_DOOR_Y = 34, BTN_FORCE_Y = 54, BTN_CONVERT_Y = 74;
 
-    private static final int INFO_X = 126, INFO_Y = 38, INFO_LH = 11;
+    // Filas de 10 px (2026-12-10): con 11 px y huecos de 4 y 6, la segunda línea de estado («¡Sin tolerancia!», la
+    // sobrecarga) caía FUERA del panel oscuro (su fondo está en y = 135) y el «—» de Convirtiendo rozaba la papelera.
+    // Ahora: 7 filas de 38 a 101, estado en 113, aviso en 123 (acaba en 131).
+    private static final int INFO_X = 126, INFO_Y = 38, INFO_LH = 10;
     private static final int INFO_RIGHT = 236;
+    private static final int INFO_GAP = 3, STATUS_GAP = 2;
 
     /** Papelera 16x16 (btn_trash, gris a propósito) en la esquina inferior derecha del panel de lectura. */
     private static final int TRASH_SIZE = 16, TRASH_X = INFO_RIGHT - TRASH_SIZE, TRASH_Y = 114;
+    /** Ancho de las dos líneas de estado: acaban antes de la papelera (lo cortado sale entero en el tooltip). */
+    private static final int STATUS_W = TRASH_X - 3 - INFO_X;
+    /** Líneas de estado recortadas en este fotograma: {y, texto}, para su tooltip. */
+    private final java.util.List<java.util.Map.Entry<Integer, Component>> cutStatus = new java.util.ArrayList<>();
     private static final ResourceLocation TRASH =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/buttons/btn_trash.png");
     private static final ResourceLocation TRASH_HL =
@@ -254,7 +262,7 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
         y = infoRow(g, y, "screen.zenkai.ki_chamber.cupo",
                 Component.literal(ZenkaiNumbers.screen((long) menu.cupoUsed()) + " / " + ZenkaiNumbers.screen((long) menu.cupoMax())),
                 menu.cupoUsed() >= menu.cupoMax() ? ZenkaiTechPalette.MAXED_ON_SCREEN : ZenkaiTechPalette.TEXT_ON_SCREEN);
-        y += 4;
+        y += INFO_GAP;
         boolean charging = menu.isCharging();
         y = infoRow(g, y, "screen.zenkai.ki_chamber.output",
                 Component.literal(charging ? ZenkaiNumbers.screen((long) menu.mbPerSecond()) + " mB/s" : "—"),
@@ -269,20 +277,27 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
                 Component.literal(menu.fePerTick() > 0 ? ZenkaiNumbers.screen((long) menu.fePerTick()) + " FE/t" : "—"),
                 menu.fePerTick() > 0 ? ZenkaiTechPalette.OK_ON_SCREEN : ZenkaiTechPalette.DIM_ON_SCREEN);
 
-        y += 6;
-        PanelText.onDark(g, font, statusLine(mine, inTank), INFO_X, y, statusColor(mine, inTank));
+        y += STATUS_GAP;
+        cutStatus.clear();
+        statusText(g, statusLine(mine, inTank), y, statusColor(mine, inTank));
 
         // Segunda línea, solo de aviso: el calor si ya lo hay, o que este tipo no está tolerado.
         // Va aparte del estado para que «Cargando...» y «SOBRECARGA 60 %» se lean a la vez.
         y += INFO_LH;
         if (menu.heat() > 0) {
             boolean blink = menu.heat() >= 40 && System.currentTimeMillis() / 300 % 2 == 0;
-            PanelText.onDark(g, font, Component.translatable("screen.zenkai.ki_chamber.overload", menu.heat()),
-                    INFO_X, y, blink ? ZenkaiTechPalette.TEXT_ON_SCREEN : ZenkaiTechPalette.DENIED_ON_SCREEN);
+            statusText(g, Component.translatable("screen.zenkai.ki_chamber.overload", menu.heat()), y,
+                    blink ? ZenkaiTechPalette.TEXT_ON_SCREEN : ZenkaiTechPalette.DENIED_ON_SCREEN);
         } else if (mine != null && !menu.tolerates(mine)) {
-            PanelText.onDark(g, font, Component.translatable("screen.zenkai.ki_chamber.no_tolerance"),
-                    INFO_X, y, ZenkaiTechPalette.DENIED_ON_SCREEN);
+            statusText(g, Component.translatable("screen.zenkai.ki_chamber.no_tolerance"), y,
+                    ZenkaiTechPalette.DENIED_ON_SCREEN);
         }
+    }
+
+    /** Línea de estado recortada antes de la papelera; si no cabe, se apunta para su tooltip. */
+    private void statusText(GuiGraphics g, Component text, int y, int color) {
+        if (PanelText.overflows(font, text, STATUS_W)) cutStatus.add(java.util.Map.entry(y, text));
+        PanelText.onDark(g, font, PanelText.fit(font, text, STATUS_W), INFO_X, y, color);
     }
 
     /** Vista Gráfica: Ki producido (color del tipo del tanque o, vacío, el de quien mira) y FE del conversor. */
@@ -357,6 +372,15 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
                     menu.history(KiContainmentChamberBlockEntity.HISTORY_KI), "mB/s", kiColors(t)[0])) return;
             if (historyTooltip(g, mouseX, mouseY, GRAPH_X, FE_GRAPH_Y, GRAPH_W, GRAPH_H,
                     menu.history(KiContainmentChamberBlockEntity.HISTORY_FE), "FE/t", ZenkaiTechPalette.LED_GREEN)) return;
+        }
+
+        if (!graphView) {   // texto recortado = tooltip con el texto entero
+            for (var cut : cutStatus) {
+                if (inside(lmx, lmy, INFO_X, cut.getKey() - 1, STATUS_W, INFO_LH)) {
+                    drawTooltip(g, mouseX, mouseY, List.of(TipLine.of(cut.getValue())));
+                    return;
+                }
+            }
         }
 
         if (inside(lmx, lmy, BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_SHORT + 2)) {

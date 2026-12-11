@@ -100,7 +100,21 @@ public final class ChamberFormation {
         ChamberGroup g = piece.chamberGroup();
         if (g != null && g.valid()) {
             List<ChamberPiece> members = new ArrayList<>(g.members());
-            dissolve(g, g.leader() == piece);
+            boolean leaderLeaving = g.leader() == piece;
+            dissolve(g, leaderLeaving);
+            // El fluido y la FE de la cámara, enteros, acaban en UNA sola pieza (el guía, o su sucesor si se iba el guía): la parte
+            // de la pieza rota y también la de cada pieza que queda (decisión del usuario 2026-12-10). Antes solo se pasaba la
+            // de la rota y dissolve dejaba su parte en cada superviviente: en una 2x2x2, al ir rompiendo, siete ítems salían
+            // con estado y no apilaban. Así las piezas rotas salen limpias y solo la última lleva el contenido.
+            // chamberAbsorb no pasa por fill: la pieza suelta puede guardar más de su tope sin recortarlo (no trabaja ni fija
+            // capacidad hasta formarse; al rehacer la cámara del mismo tamaño cabe todo). Todas las piezas están cargadas:
+            // una cámara que toca un chunk sin cargar no llega a formarse.
+            ChamberPiece heir = members.get(leaderLeaving ? 1 : 0);
+            if (heir != piece && !heir.self().isRemoved()) {
+                for (ChamberPiece m : members) {
+                    if (m != heir && !(m != piece && m.self().isRemoved())) heir.chamberAbsorb(m);
+                }
+            }
             // Como en Oritech: sin una pieza la estructura se desarma entera; el resto vuelve a ser módulos sueltos que
             // el jugador arma otra vez con clic (las de mundos viejos, sin marca, se rehacen solas).
             Level level = piece.self().getLevel();

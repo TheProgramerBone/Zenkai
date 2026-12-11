@@ -60,6 +60,10 @@ public final class MachineState {
     public static CompoundTag stateOf(BlockEntity be) {
         Level level = be.getLevel();
         if (level == null || !isMachine(be)) return null;
+        // Piezas de las cámaras multibloque (contención y recuperación): solo viajan con estado si guardan fluido o FE.
+        // Una pieza de cámara formada cede su parte a otra al romperse (ChamberFormation#pieceRemoved), así que su ítem
+        // sale limpio y apila; el contenido acaba en el de la última pieza (pedido del usuario 2026-12-10).
+        if (be instanceof com.hmc.zenkai.feature.chamber.ChamberPiece piece && !piece.chamberHoldsContent()) return null;
         CompoundTag tag = strip(be, be.saveCustomOnly(level.registryAccess()));
         BlockEntity fresh = be.getType().create(be.getBlockPos(), be.getBlockState());
         if (fresh == null) return null;

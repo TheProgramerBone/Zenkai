@@ -2,9 +2,7 @@ package com.hmc.zenkai.feature.machinestate;
 
 import com.hmc.zenkai.Zenkai;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
@@ -26,13 +24,10 @@ public final class MachineStateEvents {
         BlockPos pos = e.getPos();
         BlockEntity be = level.getBlockEntity(pos);
         if (!MachineState.isMachine(be) || !level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) return;
-        if (e.getPlayer().isCreative()) {
-            // Como una caja de shulker: en creativo no hay drop, así que el ítem con estado se suelta a mano.
-            ItemStack stack = MachineState.itemWithState(be.getBlockState().getBlock(), be);
-            if (stack.isEmpty()) return;
-            Block.popResource(level, pos, stack);
-            MachineState.keep(be);
-        } else if (state.canHarvestBlock(level, e.getPos(), e.getPlayer()) && MachineState.stateOf(be) != null) {
+        // En creativo no se devuelve nada (pedido del usuario 2026-12-10): antes se soltaba el ítem con estado como una
+        // caja de shulker y se veía como un fallo. Sin marca, onRemove suelta el contenido como un cofre: no se pierde.
+        if (e.getPlayer().isCreative()) return;
+        if (state.canHarvestBlock(level, e.getPos(), e.getPlayer()) && MachineState.stateOf(be) != null) {
             MachineState.keep(be);
         }
     }

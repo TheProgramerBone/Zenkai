@@ -14,8 +14,8 @@ import java.util.UUID;
  *
  * REGLA DE LAS PARTES (como los tanques de transporte): una cámara de n piezas guarda en cada pieza 1/n del fluido y de la
  * FE ({@link ChamberGroup#share}). Al formarse, el guía suma las partes; al deshacerse las reparte; al GUARDAR, cada pieza
- * escribe la parte que le toca en ese momento. Así romper una pieza se lleva su parte en el ítem, y una cámara partida
- * entre dos chunks no pierde ni duplica nada aunque solo cargue uno.
+ * escribe la parte que le toca en ese momento. Así una cámara partida entre dos chunks no pierde ni duplica nada aunque
+ * solo cargue uno. Romper una pieza NO se lleva su parte en el ítem: se la queda otra pieza de la cámara (2026-12-10).
  */
 public interface ChamberPiece {
 
@@ -46,6 +46,13 @@ public interface ChamberPiece {
 
     /** Guía, antes de repartir: cierra la sesión y suelta al ocupante. */
     void chamberDissolving();
+
+    /**
+     * ¿La pieza guarda fluido o FE propios? Solo entonces su ítem viaja con estado ({@code MachineState}); si no, sale
+     * limpio y apila. Al romper una pieza de una cámara formada su parte pasa a otra pieza ({@link ChamberFormation#pieceRemoved}),
+     * así que el contenido acaba en UN solo ítem: el de la última pieza.
+     */
+    boolean chamberHoldsContent();
 
     /** Suelta al suelo lo que la pieza tenga en sus ranuras (al romperla sin ítem que lo lleve). */
     void chamberDropContents();

@@ -195,8 +195,8 @@ public abstract class ChamberBlock extends BaseEntityBlock {
     /**
      * Al quitar una pieza su cámara se deshace (ver {@link ChamberFormation#pieceRemoved}: se cierra la sesión, la pieza
      * se queda con SU parte del fluido y la FE, y si era el bloque guía las mejoras pasan a la siguiente pieza) y lo que
-     * quede se vuelve a formar en el siguiente tick. Después, lo que la pieza tenga en sus ranuras cae al suelo, salvo que
-     * viaje dentro de su ítem ({@code MachineState}).
+     * quede se vuelve a formar en el siguiente tick. Su parte del fluido y la FE pasa a otra pieza de la cámara. Después, lo
+     * que la pieza tenga en sus ranuras cae al suelo, salvo que viaje dentro de su ítem ({@code MachineState}).
      */
     @Override
     protected void onRemove(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos,
@@ -268,7 +268,10 @@ public abstract class ChamberBlock extends BaseEntityBlock {
         return 1.0f;
     }
 
-    /** El ítem que se suelta lleva el estado de la pieza ({@code MachineState}): su parte del fluido y la FE. */
+    /**
+     * El ítem que se suelta lleva el estado de la pieza ({@code MachineState}) solo si guarda fluido o FE: la de una cámara
+     * formada ya cedió su parte a otra pieza ({@link ChamberFormation#pieceRemoved}) y sale limpia, apilable.
+     */
     @Override
     protected @NotNull java.util.List<net.minecraft.world.item.ItemStack> getDrops(
             @NotNull BlockState state, net.minecraft.world.level.storage.loot.LootParams.@NotNull Builder params) {

@@ -111,14 +111,19 @@ public final class ChamberFormationGameTests {
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void brokenPieceTakesItsShare(GameTestHelper h) {
+    /**
+     * Romper una pieza junta el contenido ENTERO en una sola pieza de las que quedan (el guía; decisión del usuario
+     * 2026-12-10): la rota sale vacía y las demás también, así sus ítems apilan. Antes la rota se llevaba 1/8 y cada
+     * superviviente su parte.
+     */
+    public static void brokenPieceLeavesContentInOnePiece(GameTestHelper h) {
         KiContainmentChamberBlockEntity be = prism(h, ModBlocks.KI_CONTAINMENT_CHAMBER.get(), 2, 2);
         be.tank().fill(ki(8001), IFluidHandler.FluidAction.EXECUTE);
         KiContainmentChamberBlockEntity top = h.getBlockEntity(O.offset(1, 1, 1));
         h.setBlock(O.offset(1, 1, 1), Blocks.AIR);
-        h.assertTrue(top.tank().getFluidAmount() == 1000, "La pieza rota se queda 1/8: " + top.tank().getFluidAmount());
-        ChamberFormation.build(piece(h, O));
-        h.assertTrue(totalKi(h, 2, 2) == 7001, "Las otras conservan el resto: " + totalKi(h, 2, 2));
+        h.assertTrue(top.tank().getFluidAmount() == 0, "La pieza rota sale vacía: " + top.tank().getFluidAmount());
+        h.assertTrue(be.tank().getFluidAmount() == 8001, "El guía se queda con el ki entero: " + be.tank().getFluidAmount());
+        h.assertTrue(totalKi(h, 2, 2) == 8001, "Nada se pierde ni se duplica: " + totalKi(h, 2, 2));
         h.succeed();
     }
 

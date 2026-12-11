@@ -118,6 +118,8 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
 
     @Override public void chamberDropContents() { if (level != null) dropContents(level, worldPosition); }
 
+    @Override public boolean chamberHoldsContent() { return !tank.isEmpty() || energy.get() > 0; }
+
     /** Capacidad de tanque y búfer = la de la config × piezas / 2 (la 1x1x2 queda igual que antes). */
     @Override
     protected double extraCapacityFactor() {

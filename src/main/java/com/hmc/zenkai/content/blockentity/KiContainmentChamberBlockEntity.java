@@ -199,6 +199,9 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     @Override
     public void chamberDropContents() { dropContents(); }
 
+    @Override
+    public boolean chamberHoldsContent() { return !tank.isEmpty() || energy.get() > 0; }
+
     /** Piezas de la cámara (1 si está suelta): capacidad = la de la config × piezas / 2 (la 1x1x2 queda igual que antes). */
     private int pieces() {
         return chamberGroup != null && chamberGroup.valid() ? chamberGroup.size() : 1;
