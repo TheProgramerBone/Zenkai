@@ -61,6 +61,9 @@ import org.jetbrains.annotations.Nullable;
  * Un ÚNICO botón "Back" (el de la barra inferior, sin fila "‹ Back" propia arriba — ver
  * AppearanceScreen) vuelve al mismo hub que la creó, y removed() solo revierte si ningún flag
  * de salida intencional (goingToHub/goingNext) se marcó antes.
+ *
+ * TIJERAS ({@link #openHeadOnly}): la pestaña Cabeza sola, sin hub, con "Cancelar" y "Confirmar"; solo se escriben las
+ * opciones de cuerpo y "Confirmar" las manda al servidor.
  */
 public class BodyColorsScreen extends Screen {
 
@@ -168,6 +171,8 @@ public class BodyColorsScreen extends Screen {
     private final CompoundTag visualSnapshot;
 
     private boolean goingToHub = false, goingNext = false;
+    /** Tijeras: solo la pestaña Cabeza (ver javadoc de la clase). */
+    private boolean headOnly;
     private int panelLeft, panelTop;
     private Race race = Race.HUMAN;
 
@@ -191,6 +196,7 @@ public class BodyColorsScreen extends Screen {
     private int tabBarH = 0;
 
     private java.util.List<Tab> visibleTabs() {
+        if (headOnly) return java.util.List.of(Tab.HEAD);
         java.util.List<Tab> out = new java.util.ArrayList<>(switch (race) {
             case HUMAN, SAIYAN, MAJIN -> java.util.List.of(Tab.SKIN, Tab.BODY);
             default -> java.util.List.of(Tab.COLORS); // Namek/Arcosiano: una fila de color por capa
@@ -257,7 +263,19 @@ public class BodyColorsScreen extends Screen {
     /** Rectángulos (x1, y1, x2, y2) de los controles de tono bloqueados, para el velo de render(). */
     private final java.util.List<int[]> lockedRects = new java.util.ArrayList<>();
 
-    public BodyColorsScreen(AppearanceScreen hub,
+    /** Tijeras en una raza sin peinados: elegir la opción de cabeza y guardarla con "Confirmar". */
+    public static void openHeadOnly() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        var stats  = mc.player.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
+        var visual = mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
+        BodyColorsScreen s = new BodyColorsScreen(null, stats.save(), visual.save());
+        s.headOnly = true;
+        faceView = false;
+        mc.setScreen(s);
+    }
+
+    public BodyColorsScreen(@Nullable AppearanceScreen hub,
                              @Nullable CompoundTag statsSnapshot, @Nullable CompoundTag visualSnapshot) {
         super(Component.translatable("screen.zenkai.appearance.title"));
         this.hub            = hub;
@@ -321,9 +339,10 @@ public class BodyColorsScreen extends Screen {
 
         addRenderableWidget(new TextOnlyButton(
                 panelLeft + IN_X1, panelTop + BTN_BAR_Y, BTN_W, 20,
-                Component.translatable("screen.zenkai.back"),
+                Component.translatable(headOnly ? "screen.zenkai.cancel" : "screen.zenkai.back"),
                 TEX_BTN, null,
                 () -> {
+                    if (headOnly) { onClose(); return; } // removed() revierte al snapshot
                     // Back vuelve a la ÚLTIMA pestaña de la cabeza, no al hub: el flujo es hub → cabeza (pestañas) → cuerpo → estilo.
                     goingToHub = true;
                     mc.setScreen(new HeadAppearanceScreen(hub, statsSnapshot, visualSnapshot, true));
@@ -331,9 +350,9 @@ public class BodyColorsScreen extends Screen {
 
         addRenderableWidget(new TextOnlyButton(
                 panelLeft + IN_X2 - BTN_W, panelTop + BTN_BAR_Y, BTN_W, 20,
-                Component.translatable("screen.zenkai.next"),
+                Component.translatable(headOnly ? "screen.zenkai.confirm" : "screen.zenkai.next"),
                 TEX_BTN, null,
-                this::goToStyle));
+                headOnly ? this::confirmHeadOnly : this::goToStyle));
     }
 
     /** Nombres CORTOS propios (no los form.zenkai.*): "Ver: Forma Final" con el prefijo no cabe bien en el
@@ -620,8 +639,8 @@ public class BodyColorsScreen extends Screen {
                 () -> { genderFemale = !genderFemale; closePicker(); applyPreview(); rebuildWidgets(); })
                 .onPanel());
         contentBottom = genderY + GENDER_ICON;
-        // Complexión (catálogo `build`: delgado/gordito del Majin y lo que vengan a añadir otras razas).
-        if (!com.hmc.zenkai.feature.race.body.BodyCatalog.options("build", race).isEmpty()) {
+        // Complexión (catálogo `build`): con una sola opción no hay nada que elegir y la fila no sale.
+        if (com.hmc.zenkai.feature.race.body.BodyCatalog.options("build", race).size() > 1) {
             contentBottom = addOptionRow("build", contentBottom + 8);
         }
     }
@@ -633,7 +652,7 @@ public class BodyColorsScreen extends Screen {
     }
 
     /**
-     * Una fila de botones de texto con las opciones del catálogo de esa categoría para la raza (la elegida resaltada).
+     * Filas de botones de texto con las opciones del catálogo de esa categoría para la raza (la elegida resaltada).
      * @return la Y donde termina la fila (o {@code y} si la raza no tiene opciones en esa categoría).
      */
     private int addOptionRow(String cat, int y) {
@@ -641,11 +660,13 @@ public class BodyColorsScreen extends Screen {
         if (options.isEmpty()) return y;
         String current = com.hmc.zenkai.feature.race.body.BodyCatalog.resolve(race, cat, bodyOptions.get(cat));
         int total = (IN_X2 - PAD) - (IN_X1 + PAD);
-        int gap = 6, w = (total - gap * (options.size() - 1)) / options.size();
+        // Con muchas opciones (las 6 de cabeza del Majin) una sola fila recortaría los nombres: tres por fila.
+        int perRow = options.size() > 4 ? 3 : options.size();
+        int gap = 6, w = (total - gap * (perRow - 1)) / perRow;
         int x0 = panelLeft + IN_X1 + PAD;
         for (int i = 0; i < options.size(); i++) {
             var opt = options.get(i);
-            var btn = new TextOnlyButton(x0 + i * (w + gap), y, w, 20,
+            var btn = new TextOnlyButton(x0 + (i % perRow) * (w + gap), y + (i / perRow) * 24, w, 20,
                     Component.translatable(opt.langKey()),
                     () -> { bodyOptions.put(cat, opt.name()); closePicker(); applyPreview(); rebuildWidgets(); })
                     .textColors(COLOR_TITLE, COLOR_VALUE, COLOR_MUTED).noShadow()
@@ -656,7 +677,7 @@ public class BodyColorsScreen extends Screen {
             }
             addRenderableWidget(btn);
         }
-        return y + 20;
+        return y + 20 + ((options.size() - 1) / perRow) * 24;
     }
 
     /** Botones Cara / Cuerpo del preview (mismo patrón que Head), pegados a la izquierda bajo el divisor. */
@@ -804,6 +825,8 @@ public class BodyColorsScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         var visual = mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
+        // Las tijeras solo cortan: ni color ni género.
+        if (headOnly) { bodyOptions.forEach(visual::setBodyOption); return; }
         visual.setSkinColorRgb(skinColor & 0xFFFFFF);
         visual.setCustomSkinColor(customSkinColor);
         // Majin: el pelo SIEMPRE toma el color de la piel (los mechones con color propio se respetan aparte).
@@ -832,6 +855,18 @@ public class BodyColorsScreen extends Screen {
         if (mc.player == null) return;
         goingNext = true;
         mc.setScreen(new StyleSelectionScreen(hub, statsSnapshot, visualSnapshot));
+    }
+
+    /** "Confirmar" de las tijeras: guarda la cabeza y cierra (removed() ya no revierte). */
+    private void confirmHeadOnly() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        applyPreview();
+        var visual = mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                com.hmc.zenkai.feature.race.UpdatePlayerVisualPacket.from(visual));
+        goingNext = true;
+        mc.setScreen(null);
     }
 
     @Override

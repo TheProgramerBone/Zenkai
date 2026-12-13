@@ -129,10 +129,9 @@ public class ServerConfig {
                         obj -> true);
         BANNED_RACES_RAW = BUILDER
                 .comment("Races players CANNOT pick in the race menu (names: human, saiyan, namekian, arcosian, majin).",
-                         "Only blocks choosing: characters that already have the race keep it. Majin is banned by default",
-                         "until its art direction is defined (see .claude/trabajo/pendientes/pendientes-0.7.0.md).")
+                         "Only blocks choosing: characters that already have the race keep it. Empty by default.")
                 .defineListAllowEmpty("banned_races",
-                        List.of("majin"),
+                        List.of(),
                         () -> "",
                         obj -> true);
         WHITELIST_ITEMS_RAW = BUILDER
@@ -1420,8 +1419,8 @@ public class ServerConfig {
 
     private static volatile Map<ResourceLocation, Integer> STACK_OVERRIDES = Collections.emptyMap();
     private static volatile Set<ResourceLocation> BANNED_ITEMS = Collections.emptySet();
-    /** Nombres en minúscula de BANNED_RACES_RAW; el default del RAW es ["majin"], y este arranque lo iguala. */
-    private static volatile Set<String> BANNED_RACES = Set.of("majin");
+    /** Nombres en minúscula de BANNED_RACES_RAW; el default del RAW es la lista vacía, y este arranque la iguala. */
+    private static volatile Set<String> BANNED_RACES = Set.of();
     private static volatile Set<ResourceLocation> WHITELIST_ITEMS = Collections.emptySet();
 
     // =====================================================================

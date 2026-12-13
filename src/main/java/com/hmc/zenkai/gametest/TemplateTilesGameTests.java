@@ -1,6 +1,10 @@
 package com.hmc.zenkai.gametest;
 
+import java.util.HashMap;
+import java.util.Map;
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.registry.commands.StructureSaveCommands;
+import com.hmc.zenkai.worldgen.structure.TemplateKeep;
 import com.hmc.zenkai.worldgen.structure.TemplateTiles;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
@@ -42,6 +46,75 @@ public final class TemplateTilesGameTests {
     private TemplateTilesGameTests() {}
 
     private static final String[] GIANTS = {"kami", "otherworld_palace", "kaiosama"};
+
+    /** Cada estructura gigante del mod cabe en el tope de guardado; si no, no se podría editar y volver a guardar. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void giantTemplatesCanBeSavedAgain(GameTestHelper h) {
+        for (String name : GIANTS) {
+            StructureTemplate t = h.getLevel().getStructureManager()
+                    .get(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, name)).orElse(null);
+            h.assertTrue(t != null, "falta la plantilla " + name);
+            var size = t.getSize();
+            int longest = Math.max(size.getX(), Math.max(size.getY(), size.getZ()));
+            h.assertTrue(longest <= StructureSaveCommands.MAX_AXIS,
+                    name + " mide " + longest + " y el guardado admite " + StructureSaveCommands.MAX_AXIS);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Volver a guardar desde el mundo: el ancla consumida y los huecos vacíos vuelven; lo construido sobre un hueco se
+     * queda, un ancla movida no se duplica y con un bloque encima se da por quitada.
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void resaveKeepsAnchorsAndVoids(GameTestHelper h) {
+        // x=0 ancla «a», x=1 ancla «b» (se mueve), x=2 ancla «c» (se quita), x=3 y x=4 huecos, x=5 piedra.
+        CompoundTag old = row(anchor(0, "a"), anchor(1, "b"), anchor(2, "c"), cell(5, 1));
+        CompoundTag fresh = row(cell(0, 0), cell(1, 0), cell(2, 1), cell(3, 0), cell(4, 1), cell(5, 1), anchor(6, "b"));
+        TemplateKeep.Kept kept = TemplateKeep.apply(TemplateKeep.read(old), fresh);
+
+        h.assertTrue(kept.anchors() == 1 && kept.voids() == 1, "conservado: " + kept);
+        Map<Integer, String> out = new HashMap<>();
+        ListTag palette = fresh.getList("palette", Tag.TAG_COMPOUND);
+        for (Tag t : fresh.getList("blocks", Tag.TAG_COMPOUND)) {
+            CompoundTag b = (CompoundTag) t;
+            String name = palette.getCompound(b.getInt("state")).getString("Name").replace("minecraft:", "");
+            out.put(b.getList("pos", Tag.TAG_INT).getInt(0), name + b.getCompound("nbt").getString("metadata"));
+        }
+        h.assertTrue(out.equals(Map.of(0, "structure_blocka", 1, "air", 2, "stone", 4, "stone", 5, "stone",
+                6, "structure_blockb")), "quedó " + out);
+        h.succeed();
+    }
+
+    /** Plantilla de una fila de 8: paleta aire, piedra, bloque de estructura. */
+    private static CompoundTag row(CompoundTag... cells) {
+        CompoundTag tag = new CompoundTag();
+        ListTag palette = new ListTag();
+        for (BlockState s : new BlockState[] {Blocks.AIR.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+                Blocks.STRUCTURE_BLOCK.defaultBlockState()}) palette.add(NbtUtils.writeBlockState(s));
+        ListTag blocks = new ListTag();
+        for (CompoundTag c : cells) blocks.add(c);
+        tag.put("size", ints(8, 1, 1));
+        tag.put("palette", palette);
+        tag.put("blocks", blocks);
+        return tag;
+    }
+
+    private static CompoundTag cell(int x, int state) {
+        CompoundTag c = new CompoundTag();
+        c.put("pos", ints(x, 0, 0));
+        c.putInt("state", state);
+        return c;
+    }
+
+    private static CompoundTag anchor(int x, String name) {
+        CompoundTag c = cell(x, 2);
+        CompoundTag nbt = new CompoundTag();
+        nbt.putString("mode", "DATA");
+        nbt.putString("metadata", name);
+        c.put("nbt", nbt);
+        return c;
+    }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void tilesReproduceTheWholeTemplate(GameTestHelper h) {

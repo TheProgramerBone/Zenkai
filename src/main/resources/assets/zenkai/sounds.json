@@ -150,7 +150,7 @@
   },
   "flight_sonic_boom": {
     "subtitle": "sounds.zenkai.flight_sonic_boom",
-    "sounds": ["minecraft:mob/warden/sonic_boom"]
+    "sounds": ["minecraft:mob/warden/sonic_boom1", "minecraft:mob/warden/sonic_boom2", "minecraft:mob/warden/sonic_boom3", "minecraft:mob/warden/sonic_boom4"]
   },
   "flight_landing": {
     "subtitle": "sounds.zenkai.flight_landing",

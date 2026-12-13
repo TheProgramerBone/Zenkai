@@ -1,6 +1,9 @@
 package com.hmc.zenkai.gametest;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.content.item.ScissorsItem;
+import com.hmc.zenkai.feature.Race;
+import com.hmc.zenkai.feature.race.body.BodyCatalog;
 import com.hmc.zenkai.feature.player.PlayerVisualAttachment;
 import com.hmc.zenkai.feature.race.face.FaceCategory;
 import net.minecraft.resources.ResourceLocation;
@@ -100,6 +103,31 @@ public final class PlayerVisualWhitelistGameTests {
         helper.assertTrue(v.getGender() == PlayerVisualAttachment.Gender.FEMALE, "gender inválido debe ignorarse");
         helper.assertTrue(v.layerColorCount() <= 16, "layerColors debe acotarse, tiene " + v.layerColorCount());
 
+        helper.succeed();
+    }
+
+    /** Tijeras: qué cortan en cada raza, y lo que el Majin confirma llega (y lo inventado no). */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void scissorsCutHairOrMajinHead(GameTestHelper helper) {
+        helper.assertTrue(ScissorsItem.cutFor(Race.MAJIN) == ScissorsItem.Cut.HEAD, "el Majin cambia la cabeza");
+        helper.assertTrue(ScissorsItem.cutFor(Race.HUMAN) == ScissorsItem.Cut.HAIR, "el humano cambia el pelo");
+        helper.assertTrue(ScissorsItem.cutFor(Race.SAIYAN) == ScissorsItem.Cut.HAIR, "el saiyan cambia el pelo");
+        helper.assertTrue(ScissorsItem.cutFor(Race.NAMEKIAN) == ScissorsItem.Cut.NOTHING, "el namekiano no corta nada");
+        helper.assertTrue(ScissorsItem.cutFor(Race.ARCOSIAN) == ScissorsItem.Cut.NOTHING, "el arcosiano no corta nada");
+
+        PlayerVisualAttachment v = new PlayerVisualAttachment();
+        for (String head : new String[]{"tail", "horns", "crest", "strands", "none", "antenna"}) {
+            PlayerVisualAttachment chosen = new PlayerVisualAttachment();
+            chosen.setBodyOption(BodyCatalog.HEAD, head);
+            v.loadCosmeticFromClient(chosen.save());
+            helper.assertTrue(head.equals(v.getBodyOption(BodyCatalog.HEAD)), "la cabeza " + head + " no llegó al servidor");
+        }
+        CompoundTag forged = v.save();
+        CompoundTag options = new CompoundTag();
+        options.putString(BodyCatalog.HEAD, "inventada");
+        forged.put("bodyOptions", options);
+        v.loadCosmeticFromClient(forged);
+        helper.assertTrue("antenna".equals(v.getBodyOption(BodyCatalog.HEAD)), "una opción fuera del catálogo no debe entrar");
         helper.succeed();
     }
 }

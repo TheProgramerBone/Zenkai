@@ -1117,7 +1117,7 @@ public class ModItems {
                             new Item.Properties(),
                             "geo/races/majin_player.geo.json",
                             "textures/models/races/majin/majin_player_colorable.png",
-                            ""
+                            "animations/races/majin.animation.json" // apéndices de cabeza
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
 
     public static final Supplier<GeoLayerArmorItem> MAJIN_RACE_CHESTPLATE =
@@ -1126,11 +1126,7 @@ public class ModItems {
                             new Item.Properties(),
                             "geo/races/majin_player.geo.json",
                             "textures/models/races/majin/majin_player_colorable.png",
-                            // "" hasta que exista animations/majin.animation.json: con una ruta
-                            // no vacía apuntando a un archivo ausente, GeckoLib lanza al
-                            // intentar cargar el controlador de animación — el mismo tipo de
-                            // crash que el modelo pendiente (ver RaceSkinSlots.backedOrEmpty),
-                            // pero ESTE no lo cubre ese filtro porque no depende del .geo.json.
+                            // Sin animación: los apéndices que se mueven van en el casco (huesos de la cabeza).
                             ""
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
 
@@ -1158,7 +1154,7 @@ public class ModItems {
                             new Item.Properties(),
                             "geo/races/majin_player_female.geo.json",
                             "textures/models/races/majin/majin_player_female_colorable.png",
-                            ""
+                            "animations/races/majin.animation.json" // apéndices de cabeza
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
 
     public static final Supplier<GeoLayerArmorItem> MAJIN_RACE_CHESTPLATE_FEMALE =

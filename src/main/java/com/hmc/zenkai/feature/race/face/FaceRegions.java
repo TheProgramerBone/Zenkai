@@ -82,7 +82,6 @@ public final class FaceRegions {
         // color "4" que la forma declara en layer_colors (la textura ya es el color final), como Golden/Black.
         put("geo/races/namek_orange_player.geo.json", 16, 16, 31, 31);
         putSkinLayer("geo/races/namek_orange_player.geo.json", 4);
-        // put("geo/races/majin_player.geo.json",                     x0, y0, x1, y1);
     }
 
     private static void putSkinLayer(String geoPath, int layerIndex) {

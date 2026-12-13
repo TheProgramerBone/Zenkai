@@ -1,6 +1,7 @@
 package com.hmc.zenkai.registry.commands;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.worldgen.structure.TemplateKeep;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ParsedCommandNode;
@@ -11,6 +12,7 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
@@ -45,6 +47,9 @@ import java.util.List;
  * tocar»), y las entidades solo con {@code entities}. Los bloques de estructura en modo Data viajan dentro (anclas de
  * {@code StructureAnchors}).
  *
+ * <p>Al sobrescribir una plantilla del mismo tamaño se conservan las anclas que el mundo ya consumió y los huecos que
+ * siguen vacíos: ver {@link TemplateKeep}.
+ *
  * <p>Dónde escribe:
  * <ul>
  *   <li>En el entorno de desarrollo (run/ junto a src/): en {@code src/main/resources/data/<ns>/structure/} (el archivo
@@ -63,10 +68,10 @@ public final class StructureSaveCommands {
 
     /**
      * Tope por eje. No es un límite del formato: evita que una coordenada mal tecleada (un 1000 por un 100) congele el
-     * servidor leyendo millones de bloques. 512 cubre la altura del mundo entera y de sobra lo que la generación puede
-     * colocar en horizontal (~±128 alrededor del ancla). Constante fija a propósito, no config.
+     * servidor leyendo millones de bloques. 1024 cubre la altura del mundo y la estructura más larga del mod (el palacio
+     * del Otro Mundo, 927 con su serpentina; con 512 no se podía volver a guardar). Constante fija a propósito, no config.
      */
-    private static final int MAX_AXIS = 512;
+    public static final int MAX_AXIS = 1024;
 
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("save")
@@ -100,16 +105,21 @@ public final class StructureSaveCommands {
         }
 
         StructureTemplateManager mgr = level.getStructureManager();
+        // La versión anterior se resume ANTES de rellenar (el gestor devuelve el mismo objeto que se va a pisar).
+        TemplateKeep.Previous previous = mgr.get(id)
+                .map(old -> TemplateKeep.read(old.save(new CompoundTag()))).orElse(null);
         StructureTemplate tpl = mgr.getOrCreate(id);
         tpl.fillFromWorld(level, new BlockPos(box.minX(), box.minY(), box.minZ()), size, entities, Blocks.STRUCTURE_VOID);
         tpl.setAuthor(src.getTextName());
+        CompoundTag tag = tpl.save(new CompoundTag());
+        TemplateKeep.Kept kept = previous == null ? new TemplateKeep.Kept(0, 0) : TemplateKeep.apply(previous, tag);
+        if (kept.anchors() > 0 || kept.voids() > 0) tpl.load(level.holderLookup(Registries.BLOCK), tag);
         // Los trozos en memoria de la versión anterior ya no valen; se rehacen desde esta al pedirlos.
         com.hmc.zenkai.worldgen.structure.TemplateTiles.invalidate(id);
 
         List<Path> written = new ArrayList<>();
         try {
             if (!FMLLoader.isProduction() && devProjectDir() != null) {
-                CompoundTag tag = tpl.save(new CompoundTag());
                 Path project = devProjectDir();
                 for (Path root : List.of(project.resolve("src/main/resources"), project.resolve("build/resources/main"))) {
                     if (!Files.isDirectory(root)) continue;
@@ -133,6 +143,10 @@ public final class StructureSaveCommands {
         String where = String.join(", ", written.stream().map(p -> p.toString().replace('\\', '/')).toList());
         src.sendSuccess(() -> Component.translatable("command.zenkai.struct.save.ok", id.toString(),
                 size.getX(), size.getY(), size.getZ(), where), true);
+        if (kept.anchors() > 0 || kept.voids() > 0) {
+            src.sendSuccess(() -> Component.translatable("command.zenkai.struct.save.kept",
+                    kept.anchors(), kept.voids()), true);
+        }
         return 1;
     }
 

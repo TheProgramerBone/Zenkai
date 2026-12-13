@@ -1,8 +1,7 @@
 {
   "races": [
     "human",
-    "saiyan",
-    "majin"
+    "saiyan"
   ],
   "sort": 600,
   "representation": "code",

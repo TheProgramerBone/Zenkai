@@ -2,6 +2,7 @@ package com.hmc.zenkai.content.item;
 
 import com.hmc.zenkai.feature.Race;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.race.body.BodyCatalog;
 import com.hmc.zenkai.feature.race.hair.HairCatalog;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -22,14 +23,24 @@ import java.util.List;
  * "Confirmar" (UpdatePlayerVisualPacket, que el servidor filtra con su lista blanca); "Cancelar" o
  * Escape lo deshacen.
  *
- * Razas sin pelo (Namekiano, Arcosiano): un aviso con una carita triste, sin abrir nada. El Majin
- * tiene su propio aviso: la idea del usuario es darle peinados con el tono fijo de su piel más
- * adelante (pendiente), así que no se le dice que "no hay nada que cortar".
+ * Raza sin peinados pero con varias opciones de cabeza en el catálogo de cuerpo (el Majin: la forma de la masa de su
+ * cabeza): abre solo la pestaña Cabeza, con los mismos "Confirmar" y "Cancelar".
+ *
+ * Sin una cosa ni la otra (Namekiano, Arcosiano): un aviso con una carita triste, sin abrir nada.
  */
 public class ScissorsItem extends Item {
 
     public ScissorsItem(Properties properties) {
         super(properties);
+    }
+
+    /** Lo que las tijeras pueden cambiar en una raza. */
+    public enum Cut { HAIR, HEAD, NOTHING }
+
+    /** El pelo manda; sin peinados, las opciones de cabeza (con una sola no hay nada que elegir). */
+    public static Cut cutFor(Race race) {
+        if (!HairCatalog.options(race).isEmpty()) return Cut.HAIR;
+        return BodyCatalog.options(BodyCatalog.HEAD, race).size() > 1 ? Cut.HEAD : Cut.NOTHING;
     }
 
     @Override
@@ -46,13 +57,14 @@ public class ScissorsItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         Race race = stats.getRace();
-        if (HairCatalog.options(race).isEmpty()) {
-            player.displayClientMessage(Component.translatable(race == Race.MAJIN
-                    ? "item.zenkai.scissors.majin_soon" : "item.zenkai.scissors.nothing_to_cut"), true);
+        Cut cut = cutFor(race);
+        if (cut == Cut.NOTHING) {
+            player.displayClientMessage(Component.translatable("item.zenkai.scissors.nothing_to_cut"), true);
             return InteractionResultHolder.fail(stack);
         }
         // La clase cliente solo se toca dentro de isClientSide (mismo truco que WeightArmorItem).
-        com.hmc.zenkai.client.gui.screens.HeadAppearanceScreen.openHairOnly();
+        if (cut == Cut.HAIR) com.hmc.zenkai.client.gui.screens.HeadAppearanceScreen.openHairOnly();
+        else com.hmc.zenkai.client.gui.screens.BodyColorsScreen.openHeadOnly();
         return InteractionResultHolder.success(stack);
     }
 
