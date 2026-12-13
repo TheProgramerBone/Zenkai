@@ -1,0 +1,16 @@
+{
+  "races": [
+    "majin"
+  ],
+  "sort": 20,
+  "bones": [
+    "majin_bicep_r",
+    "majin_bicep_l",
+    "majin_belly",
+    "majin_chest",
+    "majin_hips",
+    "majin_thigh_r",
+    "majin_thigh_l"
+  ],
+  "coming_soon": true
+}

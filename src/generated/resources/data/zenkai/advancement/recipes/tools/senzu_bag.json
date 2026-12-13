@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_senzu": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:senzu_bean"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:senzu_bag"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_senzu"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:senzu_bag"
+    ]
+  }
+}

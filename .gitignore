@@ -14,13 +14,17 @@ out
 .idea
 
 # gradle
-build
+# anclado a la raíz: sin la barra ocultaba data/.../zenkai_body_options/build
+/build
 .gradle
 
 # python (tools/gen_*.py scripts)
 __pycache__/
 *.pyc
-tools
+tools/*
+# Orden de assets: las reglas que replica util/AssetPaths.java
+!tools/organize_assets.py
+!tools/asset_shim.py
 
 # other
 eclipse

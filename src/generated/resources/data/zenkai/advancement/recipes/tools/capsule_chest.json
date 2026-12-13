@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_capsule_copper": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:capsule_copper"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:capsule_chest"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_capsule_copper"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:capsule_chest"
+    ]
+  }
+}
