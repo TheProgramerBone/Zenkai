@@ -72,8 +72,8 @@ import java.util.UUID;
  * Físicas por delante, Melee ya no puede desalojarlas; solo actúa de relleno cuando ninguna de
  * las dos tiene nada listo.
  *
- * MODELO: GeckoLib de verdad — geo/shadow_clone.geo.json (rig humanoide, copia EXACTA de
- * geo/saibaman.geo.json sin el 0.75 de escala: mismos huesos/proporciones que un jugador
+ * MODELO: GeckoLib de verdad — geo/entity/shadow_clone.geo.json (rig humanoide, copia EXACTA de
+ * geo/entity/saibaman.geo.json sin el 0.75 de escala: mismos huesos/proporciones que un jugador
  * vainilla) + {@link com.hmc.zenkai.client.render_and_model_entities.entity.PosedHumanoidGeoModel}
  * + textura FIJA totalmente negra (no el skin real del dueño). ANTES usaba {@code PlayerModel}
  * vainilla con un sampler propio a mano para reproducir clips — se abandonó tras confirmar

@@ -2,6 +2,6 @@
   "parent": "minecraft:block/crop",
   "render_type": "minecraft:cutout",
   "textures": {
-    "crop": "zenkai:block/namekian_herb_crop_stage2"
+    "crop": "zenkai:block/namek/namekian_herb_crop_stage2"
   }
 }

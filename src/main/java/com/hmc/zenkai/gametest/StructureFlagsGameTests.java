@@ -54,7 +54,7 @@ public final class StructureFlagsGameTests {
     }
 
     /**
-     * El servidor de gametests normalmente NO carga el Otherworld (ver docs/worldgen.md): entonces {@code restore} debe avisar
+     * El servidor de gametests normalmente NO carga el Otherworld (ver docs/mundo/worldgen.md): entonces {@code restore} debe avisar
      * de que la dimensión no está disponible sin lanzar ni colocar nada. Si algún día se carga, se comprueba la regla de verdad:
      * con la marca puesta y sin {@code force} solo avisa de que hace falta {@code force} (y NO coloca el palacio).
      */

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/armor_pattern_saiyan_armor"
+    "layer0": "zenkai:item/templates/armor_pattern_saiyan_armor"
   }
 }

@@ -355,7 +355,7 @@ public class ModBlocks {
     }
 
     // ── Piedra calcinada ──────────────────────────────────────────────────────
-    // Rediseño HFIL (ver .claude/docs/worldgen.md, fase 1). Roca base
+    // Rediseño HFIL (ver .claude/docs/mundo/worldgen.md, fase 1). Roca base
     // CÁLIDA: sustituye a minecraft:stone como default_block del Otherworld
     // (otherworld_noise.json) — arregla de paso la "mancha de piedra" (CLAUDE.md pendiente #2):
     // si algo se escapa del gate above_preliminary_surface, lo que se ve ya no es piedra gris
@@ -400,7 +400,7 @@ public class ModBlocks {
             registerHfilOres(HfilOres.Stone.PALE);
 
     // ── Ceniza ────────────────────────────────────────────────────────────────
-    // Rediseño HFIL, Fase 4 (ver .claude/docs/worldgen.md) —
+    // Rediseño HFIL, Fase 4 (ver .claude/docs/mundo/worldgen.md) —
     // hfil_dunes -> hfil_cinder_dunes: reemplaza red_sand/red_sandstone vainilla por ceniza
     // propia. HFIL_CINDER_SAND cae como arena de verdad (ColoredFallingBlock, mismo patrón que
     // NAMEKIAN_SAND) — es la capa de superficie. HFIL_CINDER_SANDSTONE es la capa compactada
@@ -475,7 +475,7 @@ public class ModBlocks {
                     .sound(SoundType.TUFF), true));
 
     // Pozas del HFIL inspiradas en los "infiernos" reales de Beppu (2026-10-02, ver
-    // .claude/docs/worldgen.md, propuesta A). Texturas: tools/gen_hfil_springs.py.
+    // .claude/docs/mundo/worldgen.md, propuesta A). Texturas: tools/gen_hfil_springs.py.
     /** Barro gris hirviendo (Oniishibozu Jigoku). Ver HfilBoilingMudBlock. */
     public static final DeferredBlock<Block> HFIL_BOILING_MUD = registerBlock("hfil_boiling_mud",
             () -> new HfilBoilingMudBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.MUD)
@@ -506,7 +506,7 @@ public class ModBlocks {
     // ── Janemba Rift ──────────────────────────────────────────────────────────
     // Janemba Rift (2026-10-04): la grieta de maldad que se libera de la máquina purificadora.
     // Texturas: tools/gen_hfil_janemba.py.
-    // Paleta de la referencia de Fusion Reborn (.claude/pendiente/referencia_janemba.png): terreno
+    // Paleta de la referencia de Fusion Reborn (.claude/referencias/imagenes/personajes/referencia_janemba.png): terreno
     // púrpura/rosa, suave y orgánico; NADA de estética Nether (sin lava, obsidiana ni piedra negra).
     // Cada material va seguido de su pulido y sus ladrillos. Cadena de recetas (ver
     // ModRecipeProvider.riftChain): natural → pulido → ladrillos, y el cantero salta pasos.

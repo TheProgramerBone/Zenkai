@@ -17,8 +17,8 @@ import java.util.Locale;
 
 /**
  * Editor de un {@code piece_connector} — a la vez sirve de recordatorio en juego de cómo
- * funciona el motor de piezas (ver {@code .claude/docs/piece-graph.md} y la sección 5 de
- * {@code .claude/tutoriales/tutoriales.md}): el texto de arriba explica el mecanismo de
+ * funciona el motor de piezas (ver {@code .claude/docs/mundo/piece-graph.md} y la sección 5 de
+ * {@code .claude/trabajo/guias-usuario/tutoriales.md}): el texto de arriba explica el mecanismo de
  * "palillo con color que engancha con otro palillo del mismo color" cada vez que se abre, no
  * solo la primera vez que se lee la documentación. El botón "?" junto al título amplía eso con
  * un ejemplo concreto de dos piezas encajando (por tooltip, sin otra pantalla).

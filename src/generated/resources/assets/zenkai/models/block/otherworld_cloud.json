@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "zenkai:block/otherworld_cloud"
+    "all": "zenkai:block/misc/otherworld_cloud"
   }
 }

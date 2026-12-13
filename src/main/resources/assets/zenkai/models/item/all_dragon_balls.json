@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/all_dragon_balls"
+    "layer0": "zenkai:item/dragon_balls/all_dragon_balls"
   }
 }

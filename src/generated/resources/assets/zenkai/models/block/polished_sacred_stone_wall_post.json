@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/template_wall_post",
   "textures": {
-    "wall": "zenkai:block/polished_sacred_stone"
+    "wall": "zenkai:block/sacred_stone/polished_sacred_stone"
   }
 }

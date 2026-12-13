@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * Efecto visual data-driven: qué partícula(s) + sonido dispara un impacto, cargado desde
  * datapack en vez de estar cableado en un {@code switch} de Java. Paso 1 del roadmap de
- * {@code .claude/pendiente/cobblemon-audit-vfx-animaciones.md} (§17/§20) — inspirado en el
+ * {@code .claude/trabajo/pendientes/cobblemon-audit-vfx-animaciones.md} (§17/§20) — inspirado en el
  * {@code .particle.json} de Cobblemon, pero deliberadamente MUCHO más simple: sin
  * emisores/curvas/formas paramétricas (eso es Snowstorm, sobre-ingeniería para el volumen de
  * efectos que tiene Zenkai, ver §19 del informe). Ruta:

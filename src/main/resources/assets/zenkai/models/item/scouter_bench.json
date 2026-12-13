@@ -2,7 +2,7 @@
   "parent": "builtin/entity",
   "gui_light": "front",
   "textures": {
-    "particle": "zenkai:block/scouter_bench"
+    "particle": "zenkai:block/machines/scouter_bench"
   },
   "display": {
     "gui": {

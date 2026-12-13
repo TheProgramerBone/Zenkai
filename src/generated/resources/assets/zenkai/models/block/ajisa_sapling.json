@@ -2,6 +2,6 @@
   "parent": "minecraft:block/cross",
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "zenkai:block/ajisa_sapling"
+    "cross": "zenkai:block/ajisa/ajisa_sapling"
   }
 }

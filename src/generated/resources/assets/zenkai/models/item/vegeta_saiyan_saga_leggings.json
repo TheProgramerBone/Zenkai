@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/vegeta_saiyan_saga_leggings"
+    "layer0": "zenkai:item/armor/vegeta_saiyan_saga_leggings"
   }
 }

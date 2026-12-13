@@ -31,9 +31,9 @@ import java.util.Set;
  * Carga los ESTILOS de aura de {@code assets/<ns>/zenkai_aura_styles/<aura_type>.json}. Listener de
  * recursos de CLIENTE: F3+T (o {@code /zenkaiaura reload}) los relee sin reiniciar. En un run de
  * desarrollo, recuerda que se lee {@code build/}: {@code ./gradlew processResources} antes de
- * recargar (ver .claude/docs/build-reload-y-datapacks.md).
+ * recargar (ver .claude/docs/general/build-reload-y-datapacks.md).
  * <p>
- * Formato (ver el detalle y ejemplos en .claude/docs/auras.md, "Aura compuesta"):
+ * Formato (ver el detalle y ejemplos en .claude/docs/combate/auras.md, "Aura compuesta"):
  * <pre>
  * {
  *   "family": "divine",                       // flame | divine | dark_dense

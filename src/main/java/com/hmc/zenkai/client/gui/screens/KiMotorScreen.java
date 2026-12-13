@@ -236,7 +236,7 @@ public class KiMotorScreen extends TechPanelScreen<KiMotorMenu> {
         KiEnergyType kiType = ki.isEmpty() ? null : KiEnergyType.ofFluid(ki.getFluid());
         drawKiTank(g, TANK_X, TANK_Y, BAR_W, BAR_H, fraction(ki.getAmount(), m.kiCapacity()),
                 kiType == null ? null : ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
-                        "block/" + kiType.fluidName() + "_still"));
+                        com.hmc.zenkai.util.AssetPaths.block(kiType.fluidName() + "_still")));
 
         // Columna central: etiqueta de la velocidad sobre la carcasa (oscuro, sin sombra).
         PanelText.onPanel(g, font, Component.translatable("screen.zenkai.ki_motor.speed"),

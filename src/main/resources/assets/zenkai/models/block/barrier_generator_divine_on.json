@@ -2,11 +2,11 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "zenkai:block/barrier_generator_side",
-    "front": "zenkai:block/barrier_generator_front",
-    "side": "zenkai:block/barrier_generator_side",
-    "top": "zenkai:block/barrier_generator_top",
-    "lens": "zenkai:block/lens_crystal_divine_pulse"
+    "particle": "zenkai:block/machines/barrier_generator_side",
+    "front": "zenkai:block/machines/barrier_generator_front",
+    "side": "zenkai:block/machines/barrier_generator_side",
+    "top": "zenkai:block/machines/barrier_generator_top",
+    "lens": "zenkai:block/machines/lens_crystal_divine_pulse"
   },
   "elements": [
     {

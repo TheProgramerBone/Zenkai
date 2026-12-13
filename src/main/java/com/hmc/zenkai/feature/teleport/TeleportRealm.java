@@ -15,7 +15,7 @@ import java.util.Locale;
  * fijo — pedido explícito del usuario ("que el uv del ícono se guíe por el nombre de la
  * dimensión independientemente del mod"). Antes NETHER/END/THIRD_PARTY vivían aquí también,
  * cada uno como caso especial; se retiraron al generalizar el sistema (ver
- * .claude/pendiente/instant-transmission-pendiente.md) — un solo mecanismo cubre ahora
+ * .claude/trabajo/pendientes/instant-transmission-pendiente.md) — un solo mecanismo cubre ahora
  * cualquier dimensión que no sea una de estas dos curadas.
  * `iconColumn`/`iconRow` sustituyen a `ordinal()` para la celda del atlas
  * (icons_instant_transmision.png): con el enum reducido a 2 valores, el ordinal ya no coincide

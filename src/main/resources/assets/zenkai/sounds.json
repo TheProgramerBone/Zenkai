@@ -2,142 +2,142 @@
   "dragon_ball_radar_use": {
     "subtitle": "sounds.zenkai.dragon_ball_radar_use",
     "sounds": [
-      "zenkai:dragon_ball_radar_use"
+      "zenkai:misc/dragon_ball_radar_use"
     ]
   },
   "dragon_ball_radar_searching": {
     "subtitle": "sounds.zenkai.dragon_ball_radar_searching",
     "sounds": [
-      "zenkai:dragon_ball_radar_searching"
+      "zenkai:misc/dragon_ball_radar_searching"
     ]
   },
   "dragon_ball_radar_close": {
     "subtitle": "sounds.zenkai.dragon_ball_radar_near",
     "sounds": [
-      "zenkai:dragon_ball_radar_near"
+      "zenkai:misc/dragon_ball_radar_near"
     ]
   },
   "hit": {
     "subtitle": "sounds.zenkai.hit",
-    "sounds": ["zenkai:hit1", "zenkai:hit2", "zenkai:hit3", "zenkai:hit4"]
+    "sounds": ["zenkai:combat/hit1", "zenkai:combat/hit2", "zenkai:combat/hit3", "zenkai:combat/hit4"]
   },
   "block": {
     "subtitle": "sounds.zenkai.block",
-    "sounds": ["zenkai:block1", "zenkai:block2", "zenkai:block3"]
+    "sounds": ["zenkai:combat/block1", "zenkai:combat/block2", "zenkai:combat/block3"]
   },
   "knockout": {
     "subtitle": "sounds.zenkai.knockout",
-    "sounds": ["zenkai:knockout"]
+    "sounds": ["zenkai:combat/knockout"]
   },
   "physical_impact": {
     "subtitle": "sounds.zenkai.physical_impact",
-    "sounds": ["zenkai:physicalimpact"]
+    "sounds": ["zenkai:combat/physicalimpact"]
   },
   "physical_impact_block": {
     "subtitle": "sounds.zenkai.physical_impact_block",
-    "sounds": ["zenkai:physicalimpactblock"]
+    "sounds": ["zenkai:combat/physicalimpactblock"]
   },
   "teleport": {
     "subtitle": "sounds.zenkai.teleport",
-    "sounds": ["zenkai:teleport"]
+    "sounds": ["zenkai:misc/teleport"]
   },
   "space_pod_launch": {
     "subtitle": "sounds.zenkai.space_pod_launch",
-    "sounds": ["zenkai:space_pod_launch"]
+    "sounds": ["zenkai:misc/space_pod_launch"]
   },
   "black_flash": {
     "subtitle": "sounds.zenkai.black_flash",
-    "sounds": ["zenkai:black_flash"]
+    "sounds": ["zenkai:combat/black_flash"]
   },
   "ki_charge_start": {
     "subtitle": "sounds.zenkai.ki_charge_start",
-    "sounds": ["zenkai:ki_charge_start"]
+    "sounds": ["zenkai:ki/ki_charge_start"]
   },
   "ki_charge": {
     "subtitle": "sounds.zenkai.ki_charge",
-    "sounds": [{ "name": "zenkai:ki_charge_loop", "stream": false }]
+    "sounds": [{ "name": "zenkai:ki/ki_charge_loop", "stream": false }]
   },
   "turbo_loop": {
     "subtitle": "sounds.zenkai.turbo_loop",
-    "sounds": [{ "name": "zenkai:ki_charge_loop", "stream": false }]
+    "sounds": [{ "name": "zenkai:ki/ki_charge_loop", "stream": false }]
   },
   "detransform": {
     "subtitle": "sounds.zenkai.detransform",
-    "sounds": ["zenkai:detransform"]
+    "sounds": ["zenkai:transform/detransform"]
   },
-  "ki_attack_charge_1": { "subtitle": "sounds.zenkai.ki_attack_charge", "sounds": ["zenkai:ki_attack_charge_1"] },
-  "ki_attack_charge_2": { "subtitle": "sounds.zenkai.ki_attack_charge", "sounds": ["zenkai:ki_attack_charge_2"] },
-  "ki_attack_charge_3": { "subtitle": "sounds.zenkai.ki_attack_charge", "sounds": ["zenkai:ki_attack_charge_3"] },
-  "ki_attack_charge_4": { "subtitle": "sounds.zenkai.ki_attack_charge", "sounds": ["zenkai:ki_attack_charge_4"] },
-  "ki_attack_charge_5": { "subtitle": "sounds.zenkai.ki_attack_charge", "sounds": ["zenkai:ki_attack_charge_5"] },
-  "ki_attack_release_1": { "subtitle": "sounds.zenkai.ki_attack_release", "sounds": ["zenkai:ki_attack_release_1"] },
-  "ki_attack_release_2": { "subtitle": "sounds.zenkai.ki_attack_release", "sounds": ["zenkai:ki_attack_release_2"] },
-  "ki_attack_release_3": { "subtitle": "sounds.zenkai.ki_attack_release", "sounds": ["zenkai:ki_attack_release_3"] },
-  "ki_attack_release_4": { "subtitle": "sounds.zenkai.ki_attack_release", "sounds": ["zenkai:ki_attack_release_4"] },
-  "ki_attack_release_5": { "subtitle": "sounds.zenkai.ki_attack_release", "sounds": ["zenkai:ki_attack_release_5"] },
-  "scouter_bench_open":    { "subtitle": "sounds.zenkai.scouter_bench_open",    "sounds": ["zenkai:scouter_bench_open"] },
-  "scouter_bench_insert":  { "subtitle": "sounds.zenkai.scouter_bench_insert",  "sounds": ["zenkai:scouter_bench_insert"] },
-  "scouter_bench_remove":  { "subtitle": "sounds.zenkai.scouter_bench_remove",  "sounds": ["zenkai:scouter_bench_remove"] },
-  "scouter_bench_start":   { "subtitle": "sounds.zenkai.scouter_bench_start",   "sounds": ["zenkai:scouter_bench_start"] },
-  "scouter_bench_working": { "subtitle": "sounds.zenkai.scouter_bench_working", "sounds": [{ "name": "zenkai:scouter_bench_working", "stream": false }] },
-  "scouter_bench_finish":  { "subtitle": "sounds.zenkai.scouter_bench_finish",  "sounds": ["zenkai:scouter_bench_finish"] },
-  "scouter_bench_cancel":  { "subtitle": "sounds.zenkai.scouter_bench_cancel",  "sounds": ["zenkai:scouter_bench_cancel"] },
-  "machine_generator_loop": { "subtitle": "sounds.zenkai.machine_generator_loop", "sounds": [{ "name": "zenkai:machine_generator_loop", "stream": false, "attenuation_distance": 12 }] },
-  "machine_generator_start": { "subtitle": "sounds.zenkai.machine_generator_start", "sounds": ["zenkai:machine_generator_start"] },
-  "machine_generator_stop": { "subtitle": "sounds.zenkai.machine_generator_stop", "sounds": ["zenkai:machine_generator_stop"] },
-  "machine_containment_loop": { "subtitle": "sounds.zenkai.machine_containment_loop", "sounds": [{ "name": "zenkai:machine_containment_loop", "stream": false, "attenuation_distance": 12 }] },
-  "machine_containment_start": { "subtitle": "sounds.zenkai.machine_containment_start", "sounds": ["zenkai:machine_containment_start"] },
-  "machine_containment_stop": { "subtitle": "sounds.zenkai.machine_containment_stop", "sounds": ["zenkai:machine_containment_stop"] },
-  "machine_gravity_loop": { "subtitle": "sounds.zenkai.machine_gravity_loop", "sounds": [{ "name": "zenkai:machine_gravity_loop", "stream": false, "attenuation_distance": 12 }] },
-  "machine_gravity_start": { "subtitle": "sounds.zenkai.machine_gravity_start", "sounds": ["zenkai:machine_gravity_start"] },
-  "machine_gravity_stop": { "subtitle": "sounds.zenkai.machine_gravity_stop", "sounds": ["zenkai:machine_gravity_stop"] },
-  "machine_fabricator_loop": { "subtitle": "sounds.zenkai.machine_fabricator_loop", "sounds": [{ "name": "zenkai:machine_fabricator_loop", "stream": false, "attenuation_distance": 12 }] },
-  "machine_fabricator_start": { "subtitle": "sounds.zenkai.machine_fabricator_start", "sounds": ["zenkai:machine_fabricator_start"] },
-  "machine_fabricator_stop": { "subtitle": "sounds.zenkai.machine_fabricator_stop", "sounds": ["zenkai:machine_fabricator_stop"] },
-  "machine_imbuing_loop": { "subtitle": "sounds.zenkai.machine_imbuing_loop", "sounds": [{ "name": "zenkai:machine_imbuing_loop", "stream": false, "attenuation_distance": 12 }] },
-  "machine_imbuing_start": { "subtitle": "sounds.zenkai.machine_imbuing_start", "sounds": ["zenkai:machine_imbuing_start"] },
-  "machine_imbuing_stop": { "subtitle": "sounds.zenkai.machine_imbuing_stop", "sounds": ["zenkai:machine_imbuing_stop"] },
-  "machine_infuser_loop": { "subtitle": "sounds.zenkai.machine_infuser_loop", "sounds": [{ "name": "zenkai:machine_infuser_loop", "stream": false, "attenuation_distance": 12 }] },
-  "machine_infuser_start": { "subtitle": "sounds.zenkai.machine_infuser_start", "sounds": ["zenkai:machine_infuser_start"] },
-  "machine_infuser_stop": { "subtitle": "sounds.zenkai.machine_infuser_stop", "sounds": ["zenkai:machine_infuser_stop"] },
-  "machine_crusher_loop": { "subtitle": "sounds.zenkai.machine_crusher_loop", "sounds": [{ "name": "zenkai:machine_crusher_loop", "stream": false, "attenuation_distance": 12 }] },
-  "machine_crusher_start": { "subtitle": "sounds.zenkai.machine_crusher_start", "sounds": ["zenkai:machine_crusher_start"] },
-  "machine_crusher_stop": { "subtitle": "sounds.zenkai.machine_crusher_stop", "sounds": ["zenkai:machine_crusher_stop"] },
-  "machine_ki_motor_loop": { "subtitle": "sounds.zenkai.machine_ki_motor_loop", "sounds": [{ "name": "zenkai:machine_ki_motor_loop", "stream": false, "attenuation_distance": 12 }] },
-  "machine_ki_motor_start": { "subtitle": "sounds.zenkai.machine_ki_motor_start", "sounds": ["zenkai:machine_ki_motor_start"] },
-  "machine_ki_motor_stop": { "subtitle": "sounds.zenkai.machine_ki_motor_stop", "sounds": ["zenkai:machine_ki_motor_stop"] },
-  "chamber_door_open": { "subtitle": "sounds.zenkai.chamber_door_open", "sounds": ["zenkai:chamber_door_open"] },
-  "chamber_door_close": { "subtitle": "sounds.zenkai.chamber_door_close", "sounds": ["zenkai:chamber_door_close"] },
-  "chamber_exit": { "subtitle": "sounds.zenkai.chamber_exit", "sounds": ["zenkai:chamber_exit"] },
-  "chamber_alarm": { "subtitle": "sounds.zenkai.chamber_alarm", "sounds": ["zenkai:chamber_alarm"] },
-  "recovery_tank_fill": { "subtitle": "sounds.zenkai.recovery_tank_fill", "sounds": ["zenkai:recovery_tank_fill"] },
-  "recovery_tank_drain": { "subtitle": "sounds.zenkai.recovery_tank_drain", "sounds": ["zenkai:recovery_tank_drain"] },
-  "recovery_tank_heal_start": { "subtitle": "sounds.zenkai.recovery_tank_heal_start", "sounds": ["zenkai:recovery_tank_heal_start"] },
-  "recovery_tank_heal_pulse": { "subtitle": "sounds.zenkai.recovery_tank_heal_pulse", "sounds": ["zenkai:recovery_tank_heal_pulse"] },
-  "recovery_tank_heal_stop": { "subtitle": "sounds.zenkai.recovery_tank_heal_stop", "sounds": ["zenkai:recovery_tank_heal_stop"] },
-  "scouter_bench_fail":    { "subtitle": "sounds.zenkai.scouter_bench_fail",    "sounds": ["zenkai:scouter_bench_fail"] },
+  "ki_attack_charge_1": { "subtitle": "sounds.zenkai.ki_attack_charge", "sounds": ["zenkai:ki/ki_attack_charge_1"] },
+  "ki_attack_charge_2": { "subtitle": "sounds.zenkai.ki_attack_charge", "sounds": ["zenkai:ki/ki_attack_charge_2"] },
+  "ki_attack_charge_3": { "subtitle": "sounds.zenkai.ki_attack_charge", "sounds": ["zenkai:ki/ki_attack_charge_3"] },
+  "ki_attack_charge_4": { "subtitle": "sounds.zenkai.ki_attack_charge", "sounds": ["zenkai:ki/ki_attack_charge_4"] },
+  "ki_attack_charge_5": { "subtitle": "sounds.zenkai.ki_attack_charge", "sounds": ["zenkai:ki/ki_attack_charge_5"] },
+  "ki_attack_release_1": { "subtitle": "sounds.zenkai.ki_attack_release", "sounds": ["zenkai:ki/ki_attack_release_1"] },
+  "ki_attack_release_2": { "subtitle": "sounds.zenkai.ki_attack_release", "sounds": ["zenkai:ki/ki_attack_release_2"] },
+  "ki_attack_release_3": { "subtitle": "sounds.zenkai.ki_attack_release", "sounds": ["zenkai:ki/ki_attack_release_3"] },
+  "ki_attack_release_4": { "subtitle": "sounds.zenkai.ki_attack_release", "sounds": ["zenkai:ki/ki_attack_release_4"] },
+  "ki_attack_release_5": { "subtitle": "sounds.zenkai.ki_attack_release", "sounds": ["zenkai:ki/ki_attack_release_5"] },
+  "scouter_bench_open":    { "subtitle": "sounds.zenkai.scouter_bench_open",    "sounds": ["zenkai:machines/scouter_bench_open"] },
+  "scouter_bench_insert":  { "subtitle": "sounds.zenkai.scouter_bench_insert",  "sounds": ["zenkai:machines/scouter_bench_insert"] },
+  "scouter_bench_remove":  { "subtitle": "sounds.zenkai.scouter_bench_remove",  "sounds": ["zenkai:machines/scouter_bench_remove"] },
+  "scouter_bench_start":   { "subtitle": "sounds.zenkai.scouter_bench_start",   "sounds": ["zenkai:machines/scouter_bench_start"] },
+  "scouter_bench_working": { "subtitle": "sounds.zenkai.scouter_bench_working", "sounds": [{ "name": "zenkai:machines/scouter_bench_working", "stream": false }] },
+  "scouter_bench_finish":  { "subtitle": "sounds.zenkai.scouter_bench_finish",  "sounds": ["zenkai:machines/scouter_bench_finish"] },
+  "scouter_bench_cancel":  { "subtitle": "sounds.zenkai.scouter_bench_cancel",  "sounds": ["zenkai:machines/scouter_bench_cancel"] },
+  "machine_generator_loop": { "subtitle": "sounds.zenkai.machine_generator_loop", "sounds": [{ "name": "zenkai:machines/machine_generator_loop", "stream": false, "attenuation_distance": 12 }] },
+  "machine_generator_start": { "subtitle": "sounds.zenkai.machine_generator_start", "sounds": ["zenkai:machines/machine_generator_start"] },
+  "machine_generator_stop": { "subtitle": "sounds.zenkai.machine_generator_stop", "sounds": ["zenkai:machines/machine_generator_stop"] },
+  "machine_containment_loop": { "subtitle": "sounds.zenkai.machine_containment_loop", "sounds": [{ "name": "zenkai:machines/machine_containment_loop", "stream": false, "attenuation_distance": 12 }] },
+  "machine_containment_start": { "subtitle": "sounds.zenkai.machine_containment_start", "sounds": ["zenkai:machines/machine_containment_start"] },
+  "machine_containment_stop": { "subtitle": "sounds.zenkai.machine_containment_stop", "sounds": ["zenkai:machines/machine_containment_stop"] },
+  "machine_gravity_loop": { "subtitle": "sounds.zenkai.machine_gravity_loop", "sounds": [{ "name": "zenkai:machines/machine_gravity_loop", "stream": false, "attenuation_distance": 12 }] },
+  "machine_gravity_start": { "subtitle": "sounds.zenkai.machine_gravity_start", "sounds": ["zenkai:machines/machine_gravity_start"] },
+  "machine_gravity_stop": { "subtitle": "sounds.zenkai.machine_gravity_stop", "sounds": ["zenkai:machines/machine_gravity_stop"] },
+  "machine_fabricator_loop": { "subtitle": "sounds.zenkai.machine_fabricator_loop", "sounds": [{ "name": "zenkai:machines/machine_fabricator_loop", "stream": false, "attenuation_distance": 12 }] },
+  "machine_fabricator_start": { "subtitle": "sounds.zenkai.machine_fabricator_start", "sounds": ["zenkai:machines/machine_fabricator_start"] },
+  "machine_fabricator_stop": { "subtitle": "sounds.zenkai.machine_fabricator_stop", "sounds": ["zenkai:machines/machine_fabricator_stop"] },
+  "machine_imbuing_loop": { "subtitle": "sounds.zenkai.machine_imbuing_loop", "sounds": [{ "name": "zenkai:machines/machine_imbuing_loop", "stream": false, "attenuation_distance": 12 }] },
+  "machine_imbuing_start": { "subtitle": "sounds.zenkai.machine_imbuing_start", "sounds": ["zenkai:machines/machine_imbuing_start"] },
+  "machine_imbuing_stop": { "subtitle": "sounds.zenkai.machine_imbuing_stop", "sounds": ["zenkai:machines/machine_imbuing_stop"] },
+  "machine_infuser_loop": { "subtitle": "sounds.zenkai.machine_infuser_loop", "sounds": [{ "name": "zenkai:machines/machine_infuser_loop", "stream": false, "attenuation_distance": 12 }] },
+  "machine_infuser_start": { "subtitle": "sounds.zenkai.machine_infuser_start", "sounds": ["zenkai:machines/machine_infuser_start"] },
+  "machine_infuser_stop": { "subtitle": "sounds.zenkai.machine_infuser_stop", "sounds": ["zenkai:machines/machine_infuser_stop"] },
+  "machine_crusher_loop": { "subtitle": "sounds.zenkai.machine_crusher_loop", "sounds": [{ "name": "zenkai:machines/machine_crusher_loop", "stream": false, "attenuation_distance": 12 }] },
+  "machine_crusher_start": { "subtitle": "sounds.zenkai.machine_crusher_start", "sounds": ["zenkai:machines/machine_crusher_start"] },
+  "machine_crusher_stop": { "subtitle": "sounds.zenkai.machine_crusher_stop", "sounds": ["zenkai:machines/machine_crusher_stop"] },
+  "machine_ki_motor_loop": { "subtitle": "sounds.zenkai.machine_ki_motor_loop", "sounds": [{ "name": "zenkai:machines/machine_ki_motor_loop", "stream": false, "attenuation_distance": 12 }] },
+  "machine_ki_motor_start": { "subtitle": "sounds.zenkai.machine_ki_motor_start", "sounds": ["zenkai:machines/machine_ki_motor_start"] },
+  "machine_ki_motor_stop": { "subtitle": "sounds.zenkai.machine_ki_motor_stop", "sounds": ["zenkai:machines/machine_ki_motor_stop"] },
+  "chamber_door_open": { "subtitle": "sounds.zenkai.chamber_door_open", "sounds": ["zenkai:machines/chamber_door_open"] },
+  "chamber_door_close": { "subtitle": "sounds.zenkai.chamber_door_close", "sounds": ["zenkai:machines/chamber_door_close"] },
+  "chamber_exit": { "subtitle": "sounds.zenkai.chamber_exit", "sounds": ["zenkai:machines/chamber_exit"] },
+  "chamber_alarm": { "subtitle": "sounds.zenkai.chamber_alarm", "sounds": ["zenkai:machines/chamber_alarm"] },
+  "recovery_tank_fill": { "subtitle": "sounds.zenkai.recovery_tank_fill", "sounds": ["zenkai:machines/recovery_tank_fill"] },
+  "recovery_tank_drain": { "subtitle": "sounds.zenkai.recovery_tank_drain", "sounds": ["zenkai:machines/recovery_tank_drain"] },
+  "recovery_tank_heal_start": { "subtitle": "sounds.zenkai.recovery_tank_heal_start", "sounds": ["zenkai:machines/recovery_tank_heal_start"] },
+  "recovery_tank_heal_pulse": { "subtitle": "sounds.zenkai.recovery_tank_heal_pulse", "sounds": ["zenkai:machines/recovery_tank_heal_pulse"] },
+  "recovery_tank_heal_stop": { "subtitle": "sounds.zenkai.recovery_tank_heal_stop", "sounds": ["zenkai:machines/recovery_tank_heal_stop"] },
+  "scouter_bench_fail":    { "subtitle": "sounds.zenkai.scouter_bench_fail",    "sounds": ["zenkai:machines/scouter_bench_fail"] },
   "specialist": {
     "subtitle": "sounds.zenkai.specialist",
     "sounds": [
-      "zenkai:specialist"
+      "zenkai:misc/specialist"
     ]
   },
   "dragon_ball_use": {
     "subtitle": "sounds.zenkai.dragon_ball_use",
     "sounds": [
-      "zenkai:dragon_ball_use"
+      "zenkai:misc/dragon_ball_use"
     ]
   },
   "senzu_eat": {
     "subtitle": "sounds.zenkai.senzu_eat",
     "sounds": [
-      "zenkai:senzu_eat"
+      "zenkai:misc/senzu_eat"
     ]
   },
   "wish_granted": {
     "subtitle": "sounds.zenkai.wish_granted",
     "sounds": [
-      "zenkai:wish_granted"
+      "zenkai:misc/wish_granted"
     ]
   },
   "flight_wind": {
@@ -158,62 +158,62 @@
   },
   "rage_heartbeat": {
     "subtitle": "sounds.zenkai.rage_heartbeat",
-    "sounds": ["zenkai:rage_heartbeat"]
+    "sounds": ["zenkai:rage/rage_heartbeat"]
   },
   "transform_rise_classic": {
     "subtitle": "sounds.zenkai.transform_rise",
-    "sounds": ["zenkai:transform_rise_classic"]
+    "sounds": ["zenkai:transform/transform_rise_classic"]
   },
   "transform_burst_classic": {
     "subtitle": "sounds.zenkai.transform_burst",
-    "sounds": ["zenkai:transform_burst_classic"]
+    "sounds": ["zenkai:transform/transform_burst_classic"]
   },
   "transform_rise_electric": {
     "subtitle": "sounds.zenkai.transform_rise",
-    "sounds": ["zenkai:transform_rise_electric"]
+    "sounds": ["zenkai:transform/transform_rise_electric"]
   },
   "transform_burst_electric": {
     "subtitle": "sounds.zenkai.transform_burst",
-    "sounds": ["zenkai:transform_burst_electric"]
+    "sounds": ["zenkai:transform/transform_burst_electric"]
   },
   "transform_rise_divine": {
     "subtitle": "sounds.zenkai.transform_rise",
-    "sounds": ["zenkai:transform_rise_divine"]
+    "sounds": ["zenkai:transform/transform_rise_divine"]
   },
   "transform_burst_divine": {
     "subtitle": "sounds.zenkai.transform_burst",
-    "sounds": ["zenkai:transform_burst_divine"]
+    "sounds": ["zenkai:transform/transform_burst_divine"]
   },
   "transform_rise_dark": {
     "subtitle": "sounds.zenkai.transform_rise",
-    "sounds": ["zenkai:transform_rise_dark"]
+    "sounds": ["zenkai:transform/transform_rise_dark"]
   },
   "transform_burst_dark": {
     "subtitle": "sounds.zenkai.transform_burst",
-    "sounds": ["zenkai:transform_burst_dark"]
+    "sounds": ["zenkai:transform/transform_burst_dark"]
   },
   "aura_loop_electric": {
     "subtitle": "sounds.zenkai.ki_charge",
-    "sounds": [{ "name": "zenkai:aura_loop_electric", "stream": false }]
+    "sounds": [{ "name": "zenkai:transform/aura_loop_electric", "stream": false }]
   },
   "aura_loop_divine": {
     "subtitle": "sounds.zenkai.ki_charge",
-    "sounds": [{ "name": "zenkai:aura_loop_divine", "stream": false }]
+    "sounds": [{ "name": "zenkai:transform/aura_loop_divine", "stream": false }]
   },
   "aura_loop_dark": {
     "subtitle": "sounds.zenkai.ki_charge",
-    "sounds": [{ "name": "zenkai:aura_loop_dark", "stream": false }]
+    "sounds": [{ "name": "zenkai:transform/aura_loop_dark", "stream": false }]
   },
   "rage_note_loss": {
     "subtitle": "sounds.zenkai.rage_note_loss",
-    "sounds": ["zenkai:rage_note_loss"]
+    "sounds": ["zenkai:rage/rage_note_loss"]
   },
   "rage_note_pet": {
     "subtitle": "sounds.zenkai.rage_note_pet",
-    "sounds": ["zenkai:rage_note_pet"]
+    "sounds": ["zenkai:rage/rage_note_pet"]
   },
   "rage_note_rescue": {
     "subtitle": "sounds.zenkai.rage_note_rescue",
-    "sounds": ["zenkai:rage_note_rescue"]
+    "sounds": ["zenkai:rage/rage_note_rescue"]
   }
 }

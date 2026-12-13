@@ -24,7 +24,7 @@ import net.neoforged.neoforge.fluids.FluidType;
 
 /**
  * Qué pasa cuando el agua curativa de Namek o el agua hirviendo del HFIL tocan otros fluidos (0.7.0).
- * La tabla completa y su justificación: {@code .claude/docs/interacciones-de-fluidos.md}.
+ * La tabla completa y su justificación: {@code .claude/docs/tecnologia/interacciones-de-fluidos.md}.
  *
  * Misma regla que {@code KiFluidInteractions}: el resultado NUNCA es un bloque exclusivo de otro
  * bioma o dimensión, ni un bloque propio del HFIL o de Namek (los dos fluidos tienen cubo: si dieran

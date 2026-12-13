@@ -34,9 +34,9 @@ import java.util.function.Consumer;
  * @param defaultFor razas para las que es la opción inicial al reconciliar
  * @param layers     capas en orden de pintado (la última queda encima), ver {@link FaceLayer}
  * @param variants   capas de EXPRESIÓN (2026-11-01): para cada expresión ({@code blink}, {@code hurt}, {@code tired},
- *                   {@code sleep}, {@code dead}) las capas con que se dibuja ESTE rasgo en lugar de las normales
+ *                   {@code charge}, {@code dead}, {@code stun}, {@code strain}, {@code shout}; ver FaceExpression) las capas con que se dibuja ESTE rasgo en lugar de las normales
  *                   (p. ej. un ojo con su {@code blink.png}). Sin variante, {@code FaceExpression} usa un rasgo
- *                   genérico (ojo cerrado, boca de grito...). Mismas reglas de capas que {@link #layers}.
+ *                   genérico (ojo cerrado, ojos apretados, boca de grito...). Mismas reglas de capas que {@link #layers}.
  * @param raceLayers capas ALTERNATIVAS por raza: el mismo rasgo dibujado distinto en una raza
  *                   (mismo id y nombre: el jugador no pierde su elección al cambiar de raza ni
  *                   ve duplicados en la lista). Raza ausente = {@link #layers}. Como cualquier

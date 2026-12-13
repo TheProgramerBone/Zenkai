@@ -34,7 +34,7 @@ import java.util.Random;
 
 /**
  * Render de proyectil de ki — reconstrucción completa del pipeline de VFX (2026-09-23, ver
- * .claude/pendiente si queda algún resumen de sesión; el diseño en sí vive aquí y en el resto del
+ * .claude/trabajo/pendientes si queda algún resumen de sesión; el diseño en sí vive aquí y en el resto del
  * paquete {@code kivfx}).
  *
  * EL CUERPO (malla + envolvente + núcleo, shader o respaldo) VIVE EN {@link KiVfxCompositeRenderer},

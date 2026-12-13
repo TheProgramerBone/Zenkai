@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/capsule_katchin"
+    "layer0": "zenkai:item/katchin/capsule_katchin"
   },
   "overrides": [
     {

@@ -2,7 +2,7 @@
   "parent": "builtin/entity",
   "gui_light": "front",
   "textures": {
-    "particle": "zenkai:block/energy_generator_side"
+    "particle": "zenkai:block/machines/energy_generator_side"
   },
   "display": {
     "gui": {

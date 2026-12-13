@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "zenkai:block/katchin_block"
+    "all": "zenkai:block/katchin/katchin_block"
   }
 }

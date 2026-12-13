@@ -29,7 +29,7 @@ import java.util.zip.Inflater;
  * los juegos de 4 formas {@code DMZF1:}/{@code DMZF4:}/{@code DMZF5:}).
  *
  * Escrito desde cero a partir del FORMATO (decodificado del jar 2.1.3 en 2026-10-12), sin código de
- * DragonMineZ (GPLv3): ver .claude/pendiente/pelo-importado-dmz-dbc.md §1 y §4.
+ * DragonMineZ (GPLv3): ver .claude/trabajo/pendientes/pelo-importado-dmz-dbc.md §1 y §4.
  *
  * Formato: prefijo + número gigante en base62 ({@code 0-9A-Za-z}, v1) o base64url
  * ({@code A-Za-z0-9-_}, v4/v5) -> bytes big-endian sin el byte de signo -> deflate crudo (sin

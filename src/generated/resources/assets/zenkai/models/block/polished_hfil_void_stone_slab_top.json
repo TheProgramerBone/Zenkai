@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/slab_top",
   "textures": {
-    "bottom": "zenkai:block/polished_hfil_void_stone",
-    "side": "zenkai:block/polished_hfil_void_stone",
-    "top": "zenkai:block/polished_hfil_void_stone"
+    "bottom": "zenkai:block/hfil/polished_hfil_void_stone",
+    "side": "zenkai:block/hfil/polished_hfil_void_stone",
+    "top": "zenkai:block/hfil/polished_hfil_void_stone"
   }
 }

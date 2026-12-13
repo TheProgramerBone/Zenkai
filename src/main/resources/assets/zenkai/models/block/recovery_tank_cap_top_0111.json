@@ -2,11 +2,11 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "zenkai:block/recovery_tank_side",
-    "side": "zenkai:block/recovery_tank_side",
-    "back": "zenkai:block/recovery_tank_back",
-    "top": "zenkai:block/recovery_tank_top",
-    "glass": "zenkai:block/recovery_tank_glass"
+    "particle": "zenkai:block/machines/recovery_tank_side",
+    "side": "zenkai:block/machines/recovery_tank_side",
+    "back": "zenkai:block/machines/recovery_tank_back",
+    "top": "zenkai:block/machines/recovery_tank_top",
+    "glass": "zenkai:block/machines/recovery_tank_glass"
   },
   "elements": [
     {

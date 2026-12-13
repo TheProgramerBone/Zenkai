@@ -125,7 +125,7 @@ public final class ClashRulesGameTests {
         helper.succeed();
     }
 
-    /** Los ejemplos del diseño (.claude/docs/combate-y-muerte.md, «Choque por equipos») con el bonus por defecto. */
+    /** Los ejemplos del diseño (.claude/docs/combate/combate-y-muerte.md, «Choque por equipos») con el bonus por defecto. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void outnumberedMultiplierMatchesDesign(GameTestHelper helper) {
         double b = 1.6;

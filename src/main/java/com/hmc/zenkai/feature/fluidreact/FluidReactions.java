@@ -28,7 +28,7 @@ import java.util.function.Predicate;
 /**
  * Transformaciones de BLOQUES SÓLIDOS junto a un fluido del mod (0.7.0). Las reacciones fluido contra
  * fluido viven en {@code KiFluidInteractions} y {@code HfilWaterInteractions}; la tabla completa y su
- * justificación, en {@code .claude/docs/interacciones-de-fluidos.md}.
+ * justificación, en {@code .claude/docs/tecnologia/interacciones-de-fluidos.md}.
  *
  * Identidad (decidida con el usuario, 2026-11-17): el KI fragmenta y transforma (y el súper «cuece»,
  * porque es calor), el AGUA HIRVIENDO deteriora (lixivia, ablanda, derrite, agrieta) y el AGUA CURATIVA

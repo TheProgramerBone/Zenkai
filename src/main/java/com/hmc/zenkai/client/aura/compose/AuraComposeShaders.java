@@ -103,7 +103,7 @@ public final class AuraComposeShaders extends RenderType {
             });
 
     private static final ResourceLocation NOISE_TEX =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/aura_noise.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/aura_noise.png");
 
     private static RenderType body(String name, java.util.function.Supplier<ShaderInstance> shader) {
         return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.QUADS,
@@ -136,7 +136,7 @@ public final class AuraComposeShaders extends RenderType {
 
     /** Atlas de motes, generado por tools/gen_aura_motes.py (única fuente del PNG). */
     public static final ResourceLocation MOTES_TEX =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/aura_motes.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/aura_motes.png");
 
     /** Billboards de motes: NEAREST (pixel art, sin suavizar), translúcido normal — nunca aditivo:
      *  cien chispas aditivas encima del aura lavan a blanco, la regla del aura. Sin lightmap: son

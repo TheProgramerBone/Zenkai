@@ -44,7 +44,7 @@ import java.util.Map;
  * de la combinada. El montaje (hojas y GIF) lo hace fuera del juego quien lo lance.
  * <p>
  * Modo {@code tune} (segunda línea del archivo): calibración contra las referencias de
- * .claude/imagenes_videos_referencias/aura vfx/. Cada línea siguiente es una variante
+ * .claude/referencias/imagenes/aura vfx/. Cada línea siguiente es una variante
  * {@code id | fps bandas3(0/1) tope relleno_arriba | param=valor b.clave=valor familia=id...}, con los parámetros de
  * {@code /zenkaiauraflame} ({@link AuraFlameTuning}); se reinician antes de cada variante. Solo
  * escenas SSJ1 y Kaioken de día y una foto de SSJ1 de noche.

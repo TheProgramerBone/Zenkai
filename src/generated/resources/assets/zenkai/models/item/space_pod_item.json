@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/space_pod_item"
+    "layer0": "zenkai:item/misc/space_pod_item"
   }
 }

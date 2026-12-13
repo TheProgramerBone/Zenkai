@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Transmisión Instantánea (ver .claude/pendiente/instant-transmission-pendiente.md). Dos
+ * Transmisión Instantánea (ver .claude/trabajo/pendientes/instant-transmission-pendiente.md). Dos
  * gestos independientes en/alrededor de la MISMA tecla (TAB), resueltos aquí:
  *  - TAB pulsado + CLIC DERECHO (InstantTransmissionConfirmPacket, mientras
  *    InstantTransmissionAttachment.holding sigue true) -> blink instantáneo a lo que esté en la

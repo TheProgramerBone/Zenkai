@@ -2,12 +2,12 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "zenkai:block/ki_turret_base_side",
-    "base_side": "zenkai:block/ki_turret_base_side",
-    "base_top": "zenkai:block/ki_turret_base_top",
-    "head": "zenkai:block/ki_turret_head",
-    "barrel": "zenkai:block/ki_turret_barrel",
-    "lens": "zenkai:block/lens_crystal_legendary"
+    "particle": "zenkai:block/machines/ki_turret_base_side",
+    "base_side": "zenkai:block/machines/ki_turret_base_side",
+    "base_top": "zenkai:block/machines/ki_turret_base_top",
+    "head": "zenkai:block/machines/ki_turret_head",
+    "barrel": "zenkai:block/machines/ki_turret_barrel",
+    "lens": "zenkai:block/machines/lens_crystal_legendary"
   },
   "elements": [
     {

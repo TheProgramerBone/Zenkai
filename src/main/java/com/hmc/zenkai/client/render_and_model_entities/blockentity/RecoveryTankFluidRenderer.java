@@ -106,7 +106,7 @@ public class RecoveryTankFluidRenderer implements BlockEntityRenderer<RecoveryTa
         }
     }
 
-    private static final ResourceLocation GLASS = ResourceLocation.fromNamespaceAndPath("zenkai", "block/recovery_tank_glass");
+    private static final ResourceLocation GLASS = ResourceLocation.fromNamespaceAndPath("zenkai", com.hmc.zenkai.util.AssetPaths.block("recovery_tank_glass"));
 
     /**
      * Cristal del frente (puerta cerrada), por celda, con la variante del atlas según qué lados dan a otra celda: la misma

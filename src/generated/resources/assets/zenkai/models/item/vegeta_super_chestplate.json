@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/vegeta_super_chestplate"
+    "layer0": "zenkai:item/armor/vegeta_super_chestplate"
   }
 }

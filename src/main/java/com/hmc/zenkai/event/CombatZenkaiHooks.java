@@ -634,7 +634,7 @@ public class CombatZenkaiHooks {
             finalDamage = Math.max(finalDamage, dmg * ServerConfig.minDamagePercent());
 
             // PvP: entre jugadores el daño se escala (combat.pvp_damage_scale, 0,5). Sin esto dos iguales se
-            // mataban en 1-2 s (simulación 2026-10-15, docs/combate-y-muerte.md). Solo jugador contra jugador:
+            // mataban en 1-2 s (simulación 2026-10-15, docs/combate/combate-y-muerte.md). Solo jugador contra jugador:
             // el PvE no cambia.
             if (e.getSource().getEntity() instanceof Player && e.getEntity() instanceof Player
                     && e.getSource().getEntity() != e.getEntity()) {

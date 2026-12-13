@@ -14,9 +14,9 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  * sigue al jugador) cuando turnsHead = true, igual que Shenlong/Namekian.
  *
  * Resuelve las rutas como:
- *   geo/&lt;modelName&gt;.geo.json
+ *   geo/entity/&lt;modelName&gt;.geo.json
  *   textures/entity/&lt;textureName&gt;.png
- *   animations/&lt;animName&gt;.animation.json
+ *   animations/entity/&lt;animName&gt;.animation.json
  *
  * Constructores:
  *   new GenericGeoModel&lt;&gt;("kintoun")                      // mismo nombre para los 3, sin head-turn, opaco
@@ -46,9 +46,9 @@ public class GenericGeoModel<T extends Entity & GeoAnimatable> extends Defaulted
     public GenericGeoModel(String modelName, String textureName, String animName,
                            boolean turnsHead, boolean translucent) {
         super(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, modelName), turnsHead);
-        this.modelRes     = id("geo/" + modelName + ".geo.json");
+        this.modelRes     = id("geo/entity/" + modelName + ".geo.json");
         this.textureRes   = id("textures/entity/" + textureName + ".png");
-        this.animationRes = id("animations/" + animName + ".animation.json");
+        this.animationRes = id("animations/entity/" + animName + ".animation.json");
         this.translucent  = translucent;
     }
 

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "zenkai:block/energy_crystal_ore"
+    "all": "zenkai:block/misc/energy_crystal_ore"
   }
 }

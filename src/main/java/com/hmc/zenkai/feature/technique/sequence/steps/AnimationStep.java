@@ -21,7 +21,7 @@ import java.util.concurrent.CompletableFuture;
  * se llama y cuánto se espera después — igual que {@code AnimationActionEffectKeyframe} de
  * Cobblemon orquesta CUÁNDO sin decidir CÓMO se anima cada Pokémon. Fingir un backend genérico
  * de "clip por nombre" que no existe habría sido peor que dejarlo así de explícito.
- * Ver {@code .claude/pendiente/cobblemon-audit-vfx-animaciones.md} §20 paso 3.
+ * Ver {@code .claude/trabajo/pendientes/cobblemon-audit-vfx-animaciones.md} §20 paso 3.
  */
 public record AnimationStep(Runnable onStart, int waitTicksAfter) implements SequenceStep {
     @Override

@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Fachada del skill tree de transformaciones (diseño:
- * {@code .claude/pendiente/skill-tree-transformaciones.md}). Quien quiera saber si el jugador
+ * {@code .claude/trabajo/pendientes/skill-tree-transformaciones.md}). Quien quiera saber si el jugador
  * POSEE un nodo (comprado) pregunta aquí; si puede USAR una forma sigue siendo
  * FormAccess.unlocked(), que además mira las condiciones (alineamiento, maestría, ritual…).
  * Es seguro leer desde el cliente: el attachment viaja en el sync de stats.
@@ -78,7 +78,7 @@ public final class SkillTree {
 
     /**
      * Garantiza God Ki a quien es una divinidad con cargo (isDivine, ver
-     * docs/jugador-razas-formas.md): regla de diseño §5. Lo llama FormSystem cada tick (barato:
+     * docs/jugador/jugador-razas-formas.md): regla de diseño §5. Lo llama FormSystem cada tick (barato:
      * dos lecturas) para cubrir cualquier vía por la que se active isDivine.
      */
     public static boolean ensureDivineGodKi(ServerPlayer sp) {

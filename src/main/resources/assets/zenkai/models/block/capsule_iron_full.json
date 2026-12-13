@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "capsule": "zenkai:block/capsule_iron",
-    "particle": "zenkai:block/capsule_iron"
+    "capsule": "zenkai:block/capsules/capsule_iron",
+    "particle": "zenkai:block/capsules/capsule_iron"
   },
   "elements": [
     {

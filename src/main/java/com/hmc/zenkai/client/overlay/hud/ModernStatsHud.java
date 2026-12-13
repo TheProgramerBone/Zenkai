@@ -20,7 +20,7 @@ import org.lwjgl.opengl.GL11;
 /**
  * HUD MODERNO de Body/Stamina/Ki, pixel art vanilla-like — el estilo por defecto. El minimalista
  * de siempre sigue en ClientZenkaiHooks.onRenderGui y se elige en la config de cliente
- * (hud.bars_style). Referencia: .claude/pendiente/Hoja de diseño HUD Zenkai en pixel art.png.
+ * (hud.bars_style). Referencia: .claude/trabajo/pendientes/Hoja de diseño HUD Zenkai en pixel art.png.
  * Sustituye a un primer intento "neón" (degradados y glow) que el usuario descartó el
  * 2026-10-09 porque "no se ve Minecraft".
  *

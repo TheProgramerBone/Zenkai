@@ -147,7 +147,7 @@ public final class ZenkaiPalAnimations {
      *  - es la capa de ki y la opción de cliente "animaciones de ki en 1ª persona" está apagada.
      * Consecuencia conocida de NONE: sin pasada corporal no hay huesos de mano que leer, así que
      * la bola de carga cae a su posición de respaldo delante de la cámara (ver
-     * .claude/docs/animaciones-y-modelos.md, "PAL filtra las capas...").
+     * .claude/docs/jugador/animaciones-y-modelos.md, "PAL filtra las capas...").
      */
     private static void applyFirstPersonModes(AbstractClientPlayer player) {
         boolean fastFlight = com.hmc.zenkai.client.ClientZenkaiPalTick.fastFlightMode;
@@ -585,7 +585,7 @@ public final class ZenkaiPalAnimations {
     /** Pose de carga, sostenida mientras dura el hold — tanto si termina en blink (toque
      *  rápido) como si llega a los 5s que arman el menú. Nombre de archivo/clip fijado en el
      *  plan de la Fase 1 antes de que existiera el .animation.json: ver
-     *  .claude/pendiente/instant-transmission-pendiente.md. */
+     *  .claude/trabajo/pendientes/instant-transmission-pendiente.md. */
     private static final ResourceLocation INSTANT_TRANSMISSION_CHARGE =
                 ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.instant_transmission_charge");
 

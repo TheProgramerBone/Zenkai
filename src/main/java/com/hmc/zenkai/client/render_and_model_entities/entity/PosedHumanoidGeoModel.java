@@ -8,7 +8,7 @@ import software.bernie.geckolib.animation.AnimationState;
 /**
  * {@link GenericGeoModel} + soporte de {@link PosedAttacker} para NPCs de combate GeckoLib con
  * rig humanoide (bone names/proporciones idénticos a un jugador vainilla, p. ej.
- * geo/shadow_clone.geo.json — copia exacta de saibaman.geo.json sin el 0.75 de escala). Pensado
+ * geo/entity/shadow_clone.geo.json — copia exacta de saibaman.geo.json sin el 0.75 de escala). Pensado
  * para ser la base de CUALQUIER futuro zenkaimob humanoide de combate, no solo
  * {@code ShadowCloneEntity} — pedido explícito del usuario: "todos los NPCs que se deriven de
  * este sistema serán GeckoLib humanoides".

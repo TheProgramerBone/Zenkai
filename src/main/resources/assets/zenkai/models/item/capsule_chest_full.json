@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/capsule_chest_full"
+    "layer0": "zenkai:item/capsules/capsule_chest_full"
   }
 }

@@ -14,7 +14,7 @@ import java.util.Set;
 /**
  * Submódulo de PlayerStatsAttachment: los NODOS del skill tree de transformaciones que el
  * jugador tiene (id del nodo -> nivel; las formas valen 1, los nodos con niveles como Poder
- * Arcosiano o las doctrinas guardan su nivel). Diseño: {@code .claude/pendiente/skill-tree-transformaciones.md}.
+ * Arcosiano o las doctrinas guardan su nivel). Diseño: {@code .claude/trabajo/pendientes/skill-tree-transformaciones.md}.
  *
  * Dos conjuntos, y la diferencia importa:
  *  - DERIVADOS: espejo de las skills heredadas (ultra_instinct, ultra_ego,

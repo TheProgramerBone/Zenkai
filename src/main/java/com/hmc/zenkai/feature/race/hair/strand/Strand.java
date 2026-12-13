@@ -3,7 +3,7 @@ package com.hmc.zenkai.feature.race.hair.strand;
 import java.util.List;
 
 /**
- * Un mechón del modelo común de pelo por mechones (plan .claude/pendiente/pelo-importado-dmz-dbc.md).
+ * Un mechón del modelo común de pelo por mechones (plan .claude/trabajo/pendientes/pelo-importado-dmz-dbc.md).
  *
  * Espacio: el de RENDER de GeckoLib relativo al pivote de la cabeza (px, Y arriba, frente = -Z,
  * X ya invertida respecto al .geo.json; el lado izquierdo del personaje es -X aquí y +X en el

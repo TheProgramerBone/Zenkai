@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/senzu_bag_full"
+    "layer0": "zenkai:item/senzu/senzu_bag_full"
   }
 }

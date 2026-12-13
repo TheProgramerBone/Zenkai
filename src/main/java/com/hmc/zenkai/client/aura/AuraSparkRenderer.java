@@ -50,7 +50,7 @@ public final class AuraSparkRenderer {
     private AuraSparkRenderer() {}
 
     private static final ResourceLocation RAYO_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/aura_rayo.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/aura_rayo.png");
 
     private static final float ALPHA_MUL = 1.35f;
     private static final int MAX_PER_PLAYER = 32;

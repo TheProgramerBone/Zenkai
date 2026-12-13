@@ -72,8 +72,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "down_normal": {
@@ -139,8 +139,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "down_pull": {
@@ -274,8 +274,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "down_push": {
@@ -400,8 +400,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "east_normal": {
@@ -467,8 +467,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "east_pull": {
@@ -602,8 +602,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "east_push": {
@@ -728,8 +728,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "north_normal": {
@@ -795,8 +795,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "north_pull": {
@@ -930,8 +930,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "north_push": {
@@ -1056,8 +1056,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "south_normal": {
@@ -1123,8 +1123,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "south_pull": {
@@ -1258,8 +1258,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "south_push": {
@@ -1384,8 +1384,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "up_normal": {
@@ -1451,8 +1451,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "up_pull": {
@@ -1586,8 +1586,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "up_push": {
@@ -1712,8 +1712,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "west_normal": {
@@ -1779,8 +1779,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "west_pull": {
@@ -1914,8 +1914,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     },
     "west_push": {
@@ -2040,8 +2040,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/energy_cable",
-        "particle": "zenkai:block/energy_cable"
+        "all": "zenkai:block/transport/energy_cable",
+        "particle": "zenkai:block/transport/energy_cable"
       }
     }
   },
@@ -2068,6 +2068,6 @@
   ],
   "loader": "neoforge:composite",
   "textures": {
-    "particle": "zenkai:block/energy_cable"
+    "particle": "zenkai:block/transport/energy_cable"
   }
 }

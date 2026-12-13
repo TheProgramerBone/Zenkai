@@ -72,8 +72,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "down_normal": {
@@ -139,8 +139,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "down_pull": {
@@ -274,8 +274,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "down_push": {
@@ -400,8 +400,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "east_normal": {
@@ -467,8 +467,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "east_pull": {
@@ -602,8 +602,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "east_push": {
@@ -728,8 +728,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "north_normal": {
@@ -795,8 +795,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "north_pull": {
@@ -930,8 +930,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "north_push": {
@@ -1056,8 +1056,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "south_normal": {
@@ -1123,8 +1123,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "south_pull": {
@@ -1258,8 +1258,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "south_push": {
@@ -1384,8 +1384,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "up_normal": {
@@ -1451,8 +1451,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "up_pull": {
@@ -1586,8 +1586,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "up_push": {
@@ -1712,8 +1712,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "west_normal": {
@@ -1779,8 +1779,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "west_pull": {
@@ -1914,8 +1914,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     },
     "west_push": {
@@ -2040,8 +2040,8 @@
         }
       ],
       "textures": {
-        "all": "zenkai:block/fluid_pipe",
-        "particle": "zenkai:block/fluid_pipe"
+        "all": "zenkai:block/transport/fluid_pipe",
+        "particle": "zenkai:block/transport/fluid_pipe"
       }
     }
   },
@@ -2068,6 +2068,6 @@
   ],
   "loader": "neoforge:composite",
   "textures": {
-    "particle": "zenkai:block/fluid_pipe"
+    "particle": "zenkai:block/transport/fluid_pipe"
   }
 }

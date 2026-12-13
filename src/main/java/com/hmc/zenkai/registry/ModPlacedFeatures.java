@@ -274,7 +274,7 @@ public class ModPlacedFeatures {
         // dominar el horizonte, no decoración de relleno — ver HfilSpikeFeature. Mismo
         // ClampedHeightmapPlacement que el resto del suelo del HFIL (evita que el origen del
         // clúster herede la altura de una isla flotante del Otherworld).
-        // Rediseño de identidad HFIL, Fase 3 (ver .claude/docs/worldgen.md):
+        // Rediseño de identidad HFIL, Fase 3 (ver .claude/docs/mundo/worldgen.md):
         // subido de 1/120 a 1/40 — con la identidad "Needle Wastes", los pinchos deben ser lo
         // que define el horizonte nada más entrar al bioma, no un evento raro/accesorio como
         // en el rediseño anterior. Sigue siendo bastante más raro que HFIL_BONE_PILE_KEY (1/16)

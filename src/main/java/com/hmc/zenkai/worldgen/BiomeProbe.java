@@ -19,7 +19,7 @@ import java.util.TreeMap;
 
 /**
  * Sonda genérica de biomas de una dimensión con generador de ruido (herramienta interna, 2026-12-10; ver
- * {@code .claude/docs/worldgen.md}, «Herramientas de dimensiones»): muestrea un cuadrado de una seed fija SIN generar chunks y devuelve
+ * {@code .claude/docs/mundo/worldgen.md}, «Herramientas de dimensiones»): muestrea un cuadrado de una seed fija SIN generar chunks y devuelve
  * por bioma el % de área y la Y media del suelo. Para rediseñar Namek, Otherworld o el HFIL: tocar
  * {@link DimensionBiomeTables}, correr la sonda antes y después y comparar.
  *

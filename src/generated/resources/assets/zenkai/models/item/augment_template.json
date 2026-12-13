@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/augment_template"
+    "layer0": "zenkai:item/templates/augment_template"
   }
 }

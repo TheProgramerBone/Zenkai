@@ -21,5 +21,9 @@
   },
   "aura_type": "namek_orange",
   "aura_rgb": "0xFF9933",
-  "scale": 1.5
+  "scale": 1.5,
+  "layer_colors": {
+    "0": "0xFFFFFF",
+    "4": "0xB0561F"
+  }
 }

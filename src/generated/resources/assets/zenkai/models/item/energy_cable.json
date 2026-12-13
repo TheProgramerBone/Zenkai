@@ -189,7 +189,7 @@
     }
   ],
   "textures": {
-    "all": "zenkai:block/energy_cable",
-    "particle": "zenkai:block/energy_cable"
+    "all": "zenkai:block/transport/energy_cable",
+    "particle": "zenkai:block/transport/energy_cable"
   }
 }

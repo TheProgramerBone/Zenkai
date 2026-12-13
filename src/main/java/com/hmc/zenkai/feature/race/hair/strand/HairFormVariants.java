@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * Qué variante de un juego de DMZ (base / SSJ / SSJ2 / SSJ3) se ve con cada forma de Zenkai
- * (.claude/docs/customizacion-pelo.md, sección "Pelo importado: formatos…", tabla de formas). La que el código no traiga cae a la
+ * (.claude/docs/jugador/customizacion-pelo.md, sección "Pelo importado: formatos…", tabla de formas). La que el código no traiga cae a la
  * anterior: SSJ3 -&gt; SSJ2 -&gt; SSJ -&gt; base (SSJ4 -&gt; SSJ). Las formas sin entrada usan la base,
  * teñida por la forma si esta declara hair_rgb.
  *

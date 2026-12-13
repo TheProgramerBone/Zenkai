@@ -27,7 +27,7 @@ import net.minecraft.world.item.ItemStack;
  *
  * "Toneladas ambientales" ({@link #ambientTons}) es la gravedad de un SITIO (el planeta de
  * Kaiosama, la dimensión de la HTC) o de una cámara de gravedad, convertida con
- * {@link #tonsForGravity} — ver .claude/docs/pesas-y-gravedad.md: un
+ * {@link #tonsForGravity} — ver .claude/docs/combate/pesas-y-gravedad.md: un
  * jugador ahí SUMA esa carga a la de su equipo, en vez de tener una curva de penalización propia
  * — un jugador con pesas físicas puestas y de pie en uno de esos sitios sufre las dos a la vez,
  * como en el canon.

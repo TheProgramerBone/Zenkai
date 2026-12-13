@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/button",
   "textures": {
-    "texture": "zenkai:block/ajisa_planks"
+    "texture": "zenkai:block/ajisa/ajisa_planks"
   }
 }

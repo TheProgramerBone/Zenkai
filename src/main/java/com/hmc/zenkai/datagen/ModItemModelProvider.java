@@ -10,6 +10,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.armortrim.TrimMaterials;
+import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
@@ -20,6 +21,19 @@ import java.util.LinkedHashMap;
 public class ModItemModelProvider extends ItemModelProvider {
     public ModItemModelProvider(PackOutput output, ExistingFileHelper existingFileHelper) {
         super(output, Zenkai.MOD_ID, existingFileHelper);
+    }
+
+    @Override
+    public ItemModelBuilder basicItem(ResourceLocation item) {
+        return getBuilder(item.toString())
+                .parent(new ModelFile.UncheckedModelFile("item/generated"))
+                .texture("layer0", ResourceLocation.fromNamespaceAndPath(item.getNamespace(),
+                        com.hmc.zenkai.util.AssetPaths.item(item.getPath())));
+    }
+
+    /** Textura propia en su carpeta de familia. Solo para texturas: un modelo padre va con modLoc. */
+    private ResourceLocation tex(String path) {
+        return modLoc(com.hmc.zenkai.util.AssetPaths.texture(path));
     }
 
     @Override
@@ -86,9 +100,9 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModBlocks.AJISA_DOOR.get().asItem());
 
         withExistingParent("ajisa_fence", mcLoc("block/fence_inventory"))
-                .texture("texture", modLoc("block/ajisa_planks"));
+                .texture("texture", tex("block/ajisa_planks"));
         withExistingParent("ajisa_button", mcLoc("block/button_inventory"))
-                .texture("texture", modLoc("block/ajisa_planks"));
+                .texture("texture", tex("block/ajisa_planks"));
         withExistingParent("ajisa_log", modLoc("block/ajisa_log"));
         withExistingParent("stripped_ajisa_log", modLoc("block/stripped_ajisa_log"));
         withExistingParent("ajisa_wood", modLoc("block/ajisa_wood"));
@@ -137,15 +151,15 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent("cut_katchin_stairs", modLoc("block/cut_katchin_stairs"));
         withExistingParent("cut_katchin_slab", modLoc("block/cut_katchin_slab"));
         withExistingParent("cut_katchin_wall", mcLoc("block/wall_inventory"))
-                .texture("wall", modLoc("block/cut_katchin"));
+                .texture("wall", tex("block/cut_katchin"));
         withExistingParent("katchin_pillar", modLoc("block/katchin_pillar"));
 
         withExistingParent("sacred_stone_wall", mcLoc("block/wall_inventory"))
-                .texture("wall", modLoc("block/sacred_stone_block"));
+                .texture("wall", tex("block/sacred_stone_block"));
         withExistingParent("polished_sacred_stone_wall", mcLoc("block/wall_inventory"))
-                .texture("wall", modLoc("block/polished_sacred_stone"));
+                .texture("wall", tex("block/polished_sacred_stone"));
         withExistingParent("sacred_stone_brick_wall", mcLoc("block/wall_inventory"))
-                .texture("wall", modLoc("block/sacred_stone_bricks"));
+                .texture("wall", tex("block/sacred_stone_bricks"));
         for (var v : com.hmc.zenkai.registry.VanillaColoredVariants.ALL) {
             String stairs = v.stairs().getId().getPath();
             String slab = v.slab().getId().getPath();
@@ -162,7 +176,7 @@ public class ModItemModelProvider extends ItemModelProvider {
             withExistingParent(slab,   modLoc("block/" + slab));
             // El muro no tiene modelo de inventario propio: se monta con la textura base.
             withExistingParent(wall, mcLoc("block/wall_inventory"))
-                    .texture("wall", modLoc("block/" + fam.name()));
+                    .texture("wall", tex("block/" + fam.name()));
         }
         registerRaceSkinModels();
     }
@@ -192,7 +206,7 @@ public class ModItemModelProvider extends ItemModelProvider {
 
             getBuilder(currentTrimName)
                     .parent(new ModelFile.UncheckedModelFile("item/generated"))
-                    .texture("layer0", armorItemResLoc.getNamespace() + ":item/" + armorItemResLoc.getPath())
+                    .texture("layer0", armorItemResLoc.getNamespace() + ":" + com.hmc.zenkai.util.AssetPaths.item(armorItemResLoc.getPath()))
                     .texture("layer1", trimResLoc);
 
             this.withExistingParent(itemDeferredItem.getId().getPath(),
@@ -202,14 +216,14 @@ public class ModItemModelProvider extends ItemModelProvider {
                     .predicate(mcLoc("trim_type"), trimValue).end()
                     .texture("layer0",
                             ResourceLocation.fromNamespaceAndPath(MOD_ID,
-                                    "item/" + itemDeferredItem.getId().getPath()));
+                                    com.hmc.zenkai.util.AssetPaths.item(itemDeferredItem.getId().getPath())));
         });
     }
 
     private void handheldItem(DeferredItem<?> item) {
         withExistingParent(item.getId().getPath(),
                 ResourceLocation.parse("item/handheld")).texture("layer0",
-                ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "item/" + item.getId().getPath()));
+                ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, com.hmc.zenkai.util.AssetPaths.item(item.getId().getPath())));
     }
 
     private static final LinkedHashMap<ResourceKey<TrimMaterial>, Float> trimMaterials = new LinkedHashMap<>();
@@ -282,7 +296,7 @@ public class ModItemModelProvider extends ItemModelProvider {
     }
 
     private void flatGroup(String texture, String... names) {
-        ResourceLocation tex = modLoc("item/" + texture);
+        ResourceLocation tex = tex("item/" + texture);
         for (String name : names) {
             withExistingParent(name, mcLoc("item/generated")).texture("layer0", tex);
         }

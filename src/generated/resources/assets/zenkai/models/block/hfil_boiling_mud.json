@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "zenkai:block/hfil_boiling_mud"
+    "all": "zenkai:block/hfil/hfil_boiling_mud"
   }
 }

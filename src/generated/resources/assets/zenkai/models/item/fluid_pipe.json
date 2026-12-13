@@ -189,7 +189,7 @@
     }
   ],
   "textures": {
-    "all": "zenkai:block/fluid_pipe",
-    "particle": "zenkai:block/fluid_pipe"
+    "all": "zenkai:block/transport/fluid_pipe",
+    "particle": "zenkai:block/transport/fluid_pipe"
   }
 }

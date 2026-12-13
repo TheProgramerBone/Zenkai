@@ -60,20 +60,20 @@ public final class KiVfxRenderTypes extends RenderType {
     private KiVfxRenderTypes() { super("", null, null, 0, false, false, null, null); }
 
     public static final ResourceLocation HALO_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/ki_halo.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/ki_halo.png");
     public static final ResourceLocation TRAIL_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/ki_trail_soft.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/ki_trail_soft.png");
     /** ki_energy.fsh la sample como Sampler0 para la capa de detalle opcional
      *  (KiVfxProfile.Shell.detailStrength). */
     public static final ResourceLocation DETAIL_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/ki_detail.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/ki_detail.png");
     /** Variante de la capa de detalle para KiVfxProfile.DetailTexture.LAVA (Supernova): placas
      *  agrietadas en vez de ruido genérico — ver tools/gen_ki_fx.py::gen_detail_lava(). */
     public static final ResourceLocation DETAIL_TEXTURE_LAVA =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/ki_detail_lava.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/ki_detail_lava.png");
     /** Textura de respaldo cuando el shader no compiló. */
     public static final ResourceLocation BALL_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/ki_ball.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/ki_ball.png");
 
     private static final ResourceLocation SHADER_ID =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "ki_energy");
@@ -458,7 +458,7 @@ public final class KiVfxRenderTypes extends RenderType {
      * {@code glPolygonMode} directo, no un {@code RenderStateShard}, porque
      * {@code RenderType.CompositeState} no expone un modo de relleno de polígono como shard —
      * única excepción del pipeline a "no pelear con el motor" (mismo criterio que el resto del
-     * pipeline de bloom, ver `.claude/docs/tecnicas-y-vfx.md`), aceptable por ser EXCLUSIVAMENTE
+     * pipeline de bloom, ver `.claude/docs/combate/tecnicas-y-vfx.md`), aceptable por ser EXCLUSIVAMENTE
      * una herramienta de depuración que nunca corre en la ruta normal, y siempre restaurada en un
      * {@code finally}.
      */

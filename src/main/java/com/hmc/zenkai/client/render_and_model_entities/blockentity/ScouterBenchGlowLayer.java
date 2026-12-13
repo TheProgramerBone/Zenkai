@@ -33,7 +33,7 @@ public class ScouterBenchGlowLayer extends GeoRenderLayer<ScouterBenchBlockEntit
     /** Máscara emisiva. Es una TEXTURA aquí, no una máscara que GeckoLib interprete. */
     private static final ResourceLocation GLOW =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
-                    "textures/block/scouter_bench_glowmask.png");
+                    "textures/block/machines/scouter_bench_glowmask.png");
 
     public ScouterBenchGlowLayer(GeoRenderer<ScouterBenchBlockEntity> renderer) {
         super(renderer);

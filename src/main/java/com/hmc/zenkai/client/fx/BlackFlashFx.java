@@ -28,7 +28,7 @@ import java.util.List;
 
 /**
  * Rayos del BLACK FLASH (2026-11-27, pedido del usuario junto a P4.6/P4.7). Referencia: el kokusen de Jujutsu Kaisen y sus
- * versiones de mod (cursedfate/JujutsuCraft en {@code mods de referencia/}): rayos NEGROS dentados con filo ROJO que saltan del
+ * versiones de mod (cursedfate/JujutsuCraft en {@code referencias/mods/}): rayos NEGROS dentados con filo ROJO que saltan del
  * punto del golpe, sobre la marcha hacia delante, y que cambian de forma varias veces en una fracción de segundo.
  *
  * <ul>

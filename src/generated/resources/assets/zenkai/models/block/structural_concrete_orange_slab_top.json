@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/slab_top",
   "textures": {
-    "bottom": "zenkai:block/structural_concrete_orange",
-    "side": "zenkai:block/structural_concrete_orange",
-    "top": "zenkai:block/structural_concrete_orange"
+    "bottom": "zenkai:block/concrete/structural_concrete_orange",
+    "side": "zenkai:block/concrete/structural_concrete_orange",
+    "top": "zenkai:block/concrete/structural_concrete_orange"
   }
 }

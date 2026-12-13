@@ -25,9 +25,9 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 public class KiChamberGlowLayer extends GeoRenderLayer<KiContainmentChamberBlockEntity> {
 
     private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
-            "textures/block/ki_containment_chamber_glowmask.png");
+            "textures/block/machines/ki_containment_chamber_glowmask.png");
     private static final ResourceLocation KI = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
-            "textures/block/ki_containment_chamber_ki.png");
+            "textures/block/machines/ki_containment_chamber_ki.png");
 
     public KiChamberGlowLayer(GeoRenderer<KiContainmentChamberBlockEntity> renderer) {
         super(renderer);

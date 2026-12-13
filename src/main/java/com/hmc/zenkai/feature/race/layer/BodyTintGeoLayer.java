@@ -61,7 +61,7 @@ public class BodyTintGeoLayer extends GeoRenderLayer<GeoLayerArmorItem> {
         //    pelaje desaparecía por completo en el cuerpo natural.
         // El pelo pintado va sobre la cabeza y no pisa el torso ni los brazos, así que dibujarlo tras el
         // pelaje no cambia nada visible. Si se añade otra capa nueva al cuerpo humano, repetir la captura
-        // (tools/FurShots, ver docs/herramientas-de-desarrollo.md) con cuerpo natural y teñible, ♂ y ♀.
+        // (tools/FurShots, ver docs/general/herramientas-de-desarrollo.md) con cuerpo natural y teñible, ♂ y ♀.
         boolean tint = animatable.hasBodyTint();
         if (tint) {
             for (RaceLayerDiscovery.Layer layer : RaceLayerDiscovery.layersFor(animatable)) {

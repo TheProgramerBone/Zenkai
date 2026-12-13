@@ -32,7 +32,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 public class KiChamberGlassLayer extends GeoRenderLayer<KiContainmentChamberBlockEntity> {
 
     private static final ResourceLocation GLASS = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
-            "textures/block/ki_containment_chamber_glass.png");
+            "textures/block/machines/ki_containment_chamber_glass.png");
 
     private static final float GLOW_MIN = 0.22f, GLOW_MAX = 0.34f;
     /** Periodo del pulso en ticks (lento: la cámara carga durante minutos, no es un destello). */

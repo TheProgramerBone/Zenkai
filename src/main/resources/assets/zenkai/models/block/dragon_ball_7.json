@@ -3,10 +3,10 @@
 	"credit": "Made with Blockbench",
 	"texture_size": [32, 32],
 	"textures": {
-		"1": "zenkai:block/dragon_ball_in",
-		"2": "zenkai:block/dragon_ball_star",
-		"3": "zenkai:block/dragon_ball_out",
-		"particle": "zenkai:block/dragon_ball_out"
+		"1": "zenkai:block/dragon_balls/dragon_ball_in",
+		"2": "zenkai:block/dragon_balls/dragon_ball_star",
+		"3": "zenkai:block/dragon_balls/dragon_ball_out",
+		"particle": "zenkai:block/dragon_balls/dragon_ball_out"
 	},
 	"render_type": "translucent",
 	"elements": [

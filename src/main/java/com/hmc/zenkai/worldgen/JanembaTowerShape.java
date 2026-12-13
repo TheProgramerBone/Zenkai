@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Torre orgánica del Janemba Rift: la torre del centro de la referencia de Fusion Reborn
- * (.claude/pendiente/referencia_janemba.png), un fuste violeta que se curva y se estrecha, con
+ * (.claude/referencias/imagenes/personajes/referencia_janemba.png), un fuste violeta que se curva y se estrecha, con
  * anillos abultados, punta afilada y, en la torre grande, una corona de picos y pinchos en la base.
  *
  * Hoy la usa la aguja de paisaje ({@link JanembaSpireFeature}, sin corona). La torre landmark con corona

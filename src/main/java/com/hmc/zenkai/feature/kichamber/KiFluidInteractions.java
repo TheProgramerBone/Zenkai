@@ -15,7 +15,7 @@ import net.neoforged.neoforge.fluids.FluidType;
 
 /**
  * Qué pasa cuando un fluido de Ki derramado toca agua, lava, otro ki o los fluidos de Namek y del HFIL.
- * La tabla completa y su justificación: {@code .claude/docs/interacciones-de-fluidos.md}.
+ * La tabla completa y su justificación: {@code .claude/docs/tecnologia/interacciones-de-fluidos.md}.
  *
  * REGLA DE DISEÑO (2026-11-17, tras la crítica habitual de «contenido que le quita la exclusividad a
  * los biomas y dimensiones»): el resultado NUNCA es un bloque exclusivo de un bioma o dimensión, ni

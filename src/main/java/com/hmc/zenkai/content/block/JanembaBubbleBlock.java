@@ -26,7 +26,7 @@ import java.util.List;
 
 /**
  * Gelatina de las esferas flotantes del Janemba Rift (referencia de Fusion Reborn,
- * .claude/pendiente/referencia_janemba.png): burbujas translúcidas, brillantes y de muchos colores.
+ * .claude/referencias/imagenes/personajes/referencia_janemba.png): burbujas translúcidas, brillantes y de muchos colores.
  *
  * POR QUÉ un bloque propio y no cristal tintado (la primera versión): el cristal vanilla dibuja el
  * marco de cada bloque, así que una esfera de cristal se leía como un montón de cajas de vidrio.

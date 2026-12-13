@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/constitution_blood"
+    "layer0": "zenkai:item/blood/constitution_blood"
   }
 }

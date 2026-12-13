@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * Absorción del Majin (diseño aceptado 2026-10-24, {@code .claude/pendiente/vision-y-backlog.md}): la
+ * Absorción del Majin (diseño aceptado 2026-10-24, {@code .claude/trabajo/pendientes/vision-y-backlog.md}): la
  * técnica INNATA de la raza ({@code PhysicalTechnique.ABSORB}, {@code innate_race: majin}), sin comprarla y sin tecla
  * propia: se enlaza a una casilla de combate como cualquier técnica física. El Majin ARROJA una masa del color de su
  * piel ({@link AbsorbMassEntity}); la primera criatura que toca se evalúa AL IMPACTO ({@link #onMassHit}) y, si cumple

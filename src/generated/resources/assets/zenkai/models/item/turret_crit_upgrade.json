@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/turret_crit_upgrade"
+    "layer0": "zenkai:item/upgrades/turret_crit_upgrade"
   }
 }

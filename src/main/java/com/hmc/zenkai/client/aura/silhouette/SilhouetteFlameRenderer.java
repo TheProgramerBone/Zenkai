@@ -119,7 +119,7 @@ public final class SilhouetteFlameRenderer {
     /** Holgura de la caja del cuerpo para el rectángulo de captura: pelo de punta, armas a la espalda, capas (bloques). */
     private static final float BOX_SIDE = 0.6f, BOX_TOP = 0.9f, BOX_BOTTOM = 0.15f;
     private static final ResourceLocation NOISE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/aura_noise.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/aura_noise.png");
 
     /**
      * Una ranura por jugador capturado este frame.

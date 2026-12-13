@@ -76,7 +76,7 @@ public final class AuraFlameRenderType extends RenderType {
     /** Ruido tileable del aura (NoiseTex de dbrebirth), generado por tools/gen_aura_noise.py —
      *  único origen del PNG, no editarlo a mano. */
     private static final ResourceLocation NOISE_TEX =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/aura_noise.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/aura_noise.png");
 
     /** Textura = solo el ruido (la forma sale entera del shader). blur=true: el ruido es un campo
      *  continuo. Sin lightmap (energía, no se oscurece de noche) y sin escritura de depth. */

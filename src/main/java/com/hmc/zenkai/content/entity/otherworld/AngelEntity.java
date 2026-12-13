@@ -38,7 +38,7 @@ import java.util.EnumSet;
  * deambular de reserva. Lo propio es {@link CircleHomeGoal} (prioridad 5, por delante del
  * deambular) y la melodía de tick().
  *
- * Tamaño de un Vex: SCALE 0.45 sobre el rig de jugador (geo/angel.geo.json, el de los ogros más
+ * Tamaño de un Vex: SCALE 0.45 sobre el rig de jugador (geo/entity/angel.geo.json, el de los ogros más
  * una trompeta dorada en el brazo derecho que toma el color del aro de la propia skin).
  *
  * MELODÍA: Minecraft 1.21.1 no tiene instrumento de trompeta en el bloque musical (comprobado en

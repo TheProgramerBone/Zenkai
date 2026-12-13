@@ -113,7 +113,7 @@ public final class BloodTextures {
         MISSING.clear();
     }
 
-    // ── Ruido (misma función en el cálculo de umbrales: ver .claude/mod-updates/0.6.0-dev-notes.md) ──
+    // ── Ruido (misma función en el cálculo de umbrales: ver .claude/trabajo/versiones/0.6.0-dev-notes.md) ──
 
     private static int hash(int x, int y, int seed) {
         int h = x * 374761393 + y * 668265263 + seed * 1442695041;

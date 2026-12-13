@@ -73,7 +73,7 @@ public final class ZenkaiFirstPersonArmHooks {
     // pose (offset + rotación de 3 ejes, calibrada a ojo SOLO para el brazo derecho con
     // /zenkaiarmright) sale mal en el izquierdo, porque un offset/rotación no se copia igual
     // entre dos huesos que son espejo geométrico el uno del otro.
-    // Verificado contra ".claude/mods de referencia/firstperson.geo.json" (un rig de mano en
+    // Verificado contra ".claude/referencias/mods/firstperson.geo.json" (un rig de mano en
     // 1ª persona de otro mod, ajeno a este): sus huesos "rightarm"/"leftarm" SÍ son el mismo
     // espejo que bipedRightArm/bipedLeftArm de aquí (pivot X negado, Y/Z de pivot iguales;
     // rotation X igual, Y/Z negados) — mismo patrón que un espejo respecto al plano X=0.
@@ -356,8 +356,13 @@ public final class ZenkaiFirstPersonArmHooks {
             GeoLayerArmorItem.ColorChannel ch = animatable.getColorChannel();
             if (ch == GeoLayerArmorItem.ColorChannel.NONE) return Color.WHITE;
             var visual = current.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
+            // La forma puede imponer el color de la capa 0 (Golden, Naranja: textura de color fijo); sin
+            // esto la mano multiplicaba el naranja por el verde de la piel del jugador.
+            var form = com.hmc.zenkai.feature.forms.FormDef.get(current.getData(
+                    ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
+            int formSkin = form == null ? -1 : form.layerColor(0);
             int rgb = switch (ch) {
-                case SKIN   -> visual.getSkinColorRgb();
+                case SKIN   -> formSkin >= 0 ? formSkin : visual.getSkinColorRgb();
                 case HAIR   -> visual.getHairColorRgb();
                 default     -> 0xFFFFFF;
             };

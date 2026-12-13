@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/scouter_broken",
-    "layer1": "zenkai:item/scouter_broken_tint"
+    "layer0": "zenkai:item/scouter/scouter_broken",
+    "layer1": "zenkai:item/scouter/scouter_broken_tint"
   }
 }

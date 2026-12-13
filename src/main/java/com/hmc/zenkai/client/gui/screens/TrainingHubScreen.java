@@ -167,7 +167,7 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
         tutorial.startIfFirstTime();
     }
 
-    /** Fondo del beige del panel (y=242 en el panel de 256, ver docs/gui.md). */
+    /** Fondo del beige del panel (y=242 en el panel de 256, ver docs/gui/gui.md). */
     private static final int IN_Y2_HUB = 242;
 
     private static com.hmc.zenkai.client.gui.widgets.TutorialOverlay.Step tutorialStep(

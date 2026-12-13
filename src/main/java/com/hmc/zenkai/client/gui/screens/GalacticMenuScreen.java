@@ -29,7 +29,7 @@ import java.util.List;
  * ki.
  * Tabla estática de {@link SpacePodDestination} (Tierra/Namek), sin el aparato de
  * descubrimiento/protectorKey/scroll de InstantTransmissionMenuScreen — decisión ya tomada en
- * .claude/pendiente/nave-espacial-menu-galactico.md: con 2-3 filas fijas no hace falta nada de
+ * .claude/trabajo/pendientes/nave-espacial-menu-galactico.md: con 2-3 filas fijas no hace falta nada de
  * eso. Yardrat es una fila fija "próximamente" sin SpacePodDestination real detrás.
  *
  * Íconos: 2026-09-11 se fusionó el atlas propio icons_galactic_menu.png dentro de

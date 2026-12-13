@@ -43,7 +43,7 @@ import java.util.stream.Stream;
 /**
  * HERRAMIENTA DE DESARROLLO (2026-11-26, P0.1 de {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}): puente por carpeta para
  * que un agente externo maneje un cliente ABIERTO sin reiniciarlo. Idea tomada del {@code PhotonMcpBridge} del mod de
- * Jujutsu Kaisen (auditoría en {@code .claude/mods de referencia/jujutsukaisen-0.0.0/AUDITORIA-zenkai.md}, §5); código propio.
+ * Jujutsu Kaisen (auditoría en {@code .claude/referencias/mods/jujutsukaisen-0.0.0/AUDITORIA-zenkai.md}, §5); código propio.
  *
  * <p>A diferencia de los arneses {@code *Shots} (abren un mundo, sacan capturas y CIERRAN el juego), este se queda escuchando:
  * cada iteración visual de datapack, JSON de VFX, aura por comando o textura recargable deja de pagar un arranque completo.
@@ -65,7 +65,7 @@ import java.util.stream.Stream;
  * Operaciones: {@code status}, {@code exec} (comando de SERVIDOR con su salida capturada), {@code client_cmd} (comando
  * enviado como si lo tecleara el jugador: sirve para los comandos de cliente como {@code /zenkaiaura}), {@code reload}
  * ({@code data}, {@code assets} o {@code all}), {@code camera}, {@code wait}, {@code screenshot}, {@code window}, {@code close_screen},
- * {@code open_world} y {@code quit}. Detalle de campos en {@code .claude/docs/herramientas-de-desarrollo.md} y cliente de
+ * {@code open_world} y {@code quit}. Detalle de campos en {@code .claude/docs/general/herramientas-de-desarrollo.md} y cliente de
  * línea de comandos en {@code tools/dev_bridge.py}.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)

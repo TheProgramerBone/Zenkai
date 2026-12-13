@@ -16,11 +16,11 @@ public class ScouterBenchItemModel extends GeoModel<ScouterBenchBlockItem> {
     // Cacheados: GeckoLib llama a los tres getters de abajo cada frame (mismo patrón que
     // GenericGeoModel ya usa para el resto de entidades).
     private static final ResourceLocation MODEL =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "geo/scouter_bench_item.geo.json");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "geo/block/scouter_bench_item.geo.json");
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/block/scouter_bench.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/block/machines/scouter_bench.png");
     private static final ResourceLocation ANIMATION =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "animations/scouter_bench.animation.json");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "animations/block/scouter_bench.animation.json");
 
     // GeckoLib 4.8 deja esta firma deprecada pero abstracta: hay que implementarla; el render usa la sobrecarga con renderer.
     @SuppressWarnings("deprecation")

@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "capsule": "zenkai:block/capsule_katchin",
-    "particle": "zenkai:block/capsule_katchin"
+    "capsule": "zenkai:block/katchin/capsule_katchin",
+    "particle": "zenkai:block/katchin/capsule_katchin"
   },
   "elements": [
     {

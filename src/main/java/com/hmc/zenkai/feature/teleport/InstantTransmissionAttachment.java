@@ -18,7 +18,7 @@ import java.util.Set;
 /**
  * Estado servidor de la Transmisión Instantánea. Attachment PROPIO, deliberadamente separado
  * de PlayerStatsAttachment (pedido explícito del usuario al diseñar la Fase 1 — ver
- * .claude/pendiente/instant-transmission-pendiente.md).
+ * .claude/trabajo/pendientes/instant-transmission-pendiente.md).
  *
  * Dos gestos en la MISMA tecla (TAB), resueltos por InstantTransmissionSystem:
  *  - mantener TAB pulsado y hacer CLIC DERECHO (sin soltar TAB) -> blink instantáneo a lo que

@@ -22,7 +22,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * <p>Resultado (2026-11-25): con suelo de piedra el agua vanilla y la curativa suben IGUAL (máximo 4,25 con el borde
  * en 3). El atasco real tenía otra causa: la tierra del fondo se convertía en barro, el jugador quedaba hundido y el
  * bloque de sus pies (sin fluido) lo dejaba fuera de la física de natación de NeoForge; ver
- * {@code .claude/docs/interacciones-de-fluidos.md}, «Trampa». Este test NO prueba suelos bajos (el barro de verdad
+ * {@code .claude/docs/tecnologia/interacciones-de-fluidos.md}, «Trampa». Este test NO prueba suelos bajos (el barro de verdad
  * hunde al jugador; aquí empieza sobre el bloque): se queda como guarda de las propiedades del fluido.</p>
  *
  * <p>El foso mide 1×1 de ancho y 1 de fondo: el fluido ocupa el bloque (3,2,3), rodeado por un anillo de piedra a la

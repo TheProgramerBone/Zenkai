@@ -130,7 +130,7 @@ public class ServerConfig {
         BANNED_RACES_RAW = BUILDER
                 .comment("Races players CANNOT pick in the race menu (names: human, saiyan, namekian, arcosian, majin).",
                          "Only blocks choosing: characters that already have the race keep it. Majin is banned by default",
-                         "until its art direction is defined (see .claude/pendiente/pendientes-0.7.0.md).")
+                         "until its art direction is defined (see .claude/trabajo/pendientes/pendientes-0.7.0.md).")
                 .defineListAllowEmpty("banned_races",
                         List.of("majin"),
                         () -> "",
@@ -954,7 +954,7 @@ public class ServerConfig {
             BUILDER.comment("Ki spent per point of BONUS damage added by Ki Infuse / Ki Fist. Higher = fewer empowered hits per bar.")
                     .defineInRange("cost.ki_per_bonus_damage", 0.30D, 0.0D, 10.0D);
 
-    // Balance PvP (2026-10-15, ver docs/combate-y-muerte.md "Fórmula de defensa única"). Los dos costes de ki de arriba
+    // Balance PvP (2026-10-15, ver docs/combate/combate-y-muerte.md "Fórmula de defensa única"). Los dos costes de ki de arriba
     // bajaron un 40 % a la vez (0.70 -> 0.42 y 0.50 -> 0.30): con combates más largos el ki se agotaba antes de matar.
     private static final ModConfigSpec.DoubleValue PVP_DAMAGE_SCALE_RAW =
             BUILDER.comment("Multiplier for damage dealt by a PLAYER to another PLAYER, after defense. 0.5 = PvP fights last about twice as long. Mobs and PvE are unaffected. 1.0 = off.")

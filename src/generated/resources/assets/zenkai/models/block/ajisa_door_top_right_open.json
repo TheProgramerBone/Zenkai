@@ -2,7 +2,7 @@
   "parent": "minecraft:block/door_top_right_open",
   "render_type": "minecraft:cutout",
   "textures": {
-    "bottom": "zenkai:block/ajisa_door_bottom",
-    "top": "zenkai:block/ajisa_door_top"
+    "bottom": "zenkai:block/ajisa/ajisa_door_bottom",
+    "top": "zenkai:block/ajisa/ajisa_door_top"
   }
 }

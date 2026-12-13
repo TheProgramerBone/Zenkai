@@ -106,4 +106,4 @@ catalogueImageIcon="assets/zenkai/icon.png"
 catalogueBackground = "assets/zenkai/background.png"
 
 [[mixins]]
-config="assets/zenkai/zenkai.mixins.json"
+config="zenkai.mixins.json"

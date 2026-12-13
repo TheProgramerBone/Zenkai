@@ -35,7 +35,7 @@ import net.minecraft.network.chat.Component;
  * ruta del archivo (namespace + subcarpeta/nombre sin extensión) — igual que una receta vainilla,
  * no un campo "id" dentro del JSON, porque el efecto no necesita conocer su propio nombre.
  *
- * Paso 1 del roadmap de {@code .claude/pendiente/cobblemon-audit-vfx-animaciones.md} (§20).
+ * Paso 1 del roadmap de {@code .claude/trabajo/pendientes/cobblemon-audit-vfx-animaciones.md} (§20).
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID)
 public final class ZenkaiVfxRegistry {

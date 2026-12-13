@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/healing_water_bucket"
+    "layer0": "zenkai:item/buckets/healing_water_bucket"
   }
 }

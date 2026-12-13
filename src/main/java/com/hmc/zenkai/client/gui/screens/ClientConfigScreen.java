@@ -107,9 +107,26 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
     // (ClientConfig.categoryOf), así que una opción nueva cae sola en su carpeta.
     /** Valor de la vista: la fila de acción (colocar el HUD). Las cabeceras de carpeta valen -(2 + índice). */
     private static final int ACTION = -1;
-    /** Carpetas en el orden en que se muestran. "other" recoge lo que no encaje en ninguna. */
-    private static final List<String> GROUPS = List.of("combat", "transformation", "ki", "aura", "fx",
-            "flight_fx", "face", "hud", "lock_on", "sense", "skill_tree", "meditation", "other");
+    /** ORDEN preferido de las carpetas conocidas. No es un filtro: una sección nueva del toml (primer tramo de la ruta)
+     *  sin sitio aquí tiene carpeta propia igualmente, detrás de estas (ver {@link #GROUPS}). Hasta el 2026-12-11 esta
+     *  lista SÍ filtraba y lo que no estaba caía en "other": la cámara al hombro (camera.*) acabó en «Otras» sin avisar. */
+    private static final List<String> GROUP_ORDER = List.of("combat", "transformation", "ki", "aura", "fx",
+            "flight_fx", "face", "hud", "lock_on", "camera", "sense", "skill_tree", "meditation");
+
+    /** Carpetas en el orden en que se muestran: las de {@link #GROUP_ORDER} que tengan opciones, luego cualquier
+     *  sección nueva en el orden de declaración de ClientConfig. Se calcula de ClientConfig.entries(), así que una opción
+     *  nueva cae sola en su carpeta (y una carpeta vacía no sale en el selector). */
+    private static final List<String> GROUPS = computeGroups();
+
+    private static List<String> computeGroups() {
+        java.util.LinkedHashSet<String> present = new java.util.LinkedHashSet<>();
+        for (var e : ClientConfig.entries()) present.add(groupOf(e));
+        present.add("hud"); // la fila de acción (colocar el HUD) vive en su carpeta aunque no hubiera opciones
+        List<String> out = new ArrayList<>();
+        for (String g : GROUP_ORDER) if (present.remove(g)) out.add(g);
+        out.addAll(present);
+        return List.copyOf(out);
+    }
 
     /** Carpeta elegida ("" = todas) y texto buscado. Sobreviven a rehacer los widgets. */
     private String groupFilter = "";
@@ -236,7 +253,15 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
             case "sense_ki", "scouter" -> "sense";
             default -> c;
         };
-        return GROUPS.contains(c) ? c : "other";
+        return c;
+    }
+
+    /** Nombre de la carpeta: su clave config.zenkai.group.*, o la propia sección legible si aún no tiene traducción
+     *  («new_section» → «New section»), para que una carpeta nueva nunca salga como clave cruda. */
+    private static Component groupName(String group) {
+        String fallback = group.isEmpty() ? group
+                : Character.toUpperCase(group.charAt(0)) + group.substring(1).replace('_', ' ');
+        return Component.translatableWithFallback(groupKey(group), fallback);
     }
 
     private static String groupKey(String group) { return "config.zenkai.group." + group; }
@@ -248,7 +273,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         if (net.minecraft.client.resources.language.I18n.exists(descKey)) {
             sb.append(' ').append(net.minecraft.client.resources.language.I18n.get(descKey));
         }
-        sb.append(' ').append(net.minecraft.client.resources.language.I18n.get(groupKey(group)));
+        sb.append(' ').append(groupName(group).getString());
         return sb.toString().toLowerCase(Locale.ROOT);
     }
 
@@ -318,8 +343,8 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
                 Component.empty(), () -> cycleGroup(1)) {
             @Override
             public @NotNull Component getMessage() {
-                Component name = Component.translatable(groupFilter.isEmpty()
-                        ? "config.zenkai.group.all" : groupKey(groupFilter));
+                Component name = groupFilter.isEmpty()
+                        ? Component.translatable("config.zenkai.group.all") : groupName(groupFilter);
                 return PanelText.fit(ClientConfigScreen.this.font, name, labelW - 2);
             }
         }.onPanel());
@@ -658,7 +683,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
             }
 
             if (index <= -2) { // cabecera de carpeta
-                Component name = Component.translatable(groupKey(GROUPS.get(-2 - index)));
+                Component name = groupName(GROUPS.get(-2 - index));
                 PanelText.onPanel(g, this.font, name, panelLeft + MARGIN, rowY + 4,
                         ZenkaiPalette.VALUE_ON_PANEL);
                 g.fill(bandLeft(), rowY + GROUP_H - 2, bandRight(), rowY + GROUP_H - 1, ZenkaiPalette.BAR_BG);

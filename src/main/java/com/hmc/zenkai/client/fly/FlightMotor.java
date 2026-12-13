@@ -5,6 +5,7 @@ import com.hmc.zenkai.client.CombatModeClientState;
 import com.hmc.zenkai.client.LockOnClientState;
 import com.hmc.zenkai.client.combat.GrabClientState;
 import com.hmc.zenkai.client.combat.StunClientState;
+import com.hmc.zenkai.config.ClientConfig;
 import com.hmc.zenkai.config.ServerConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -33,7 +34,7 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
  * bono, como el antiguo «vuelo suelto») con aceleración y frenado rápidos. Con LOCK-ON: A/D ORBITAN al fijado a radio
  * constante, W acerca hasta {@link #MELEE_RADIUS} y frena ahí (nunca se pasa de largo), S aleja. Así el PvP aéreo no
  * tiene el problema de Viltrumite (la dirección ES la cámara: para golpear hay que mirar al rival, y mirarlo te lanza
- * contra él; ver la auditoría en `mods de referencia/viltrumiteflight…/AUDITORIA-zenkai.md`).
+ * contra él; ver la auditoría en `referencias/mods/viltrumiteflight…/AUDITORIA-zenkai.md`).
  *
  * GOLPE RECIBIDO = HOVER (decisión del usuario): cualquier impulso que el SERVIDOR imponga al jugador (knockback, agarre,
  * remate, onda, dash propio) llega como ClientboundSetEntityMotionPacket (solo se manda al propio con hurtMarked) y
@@ -45,7 +46,7 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
  * movimiento y releerla encogía la velocidad tick a tick: la trampa de `refSpeed` de la guía). Para que el desplazamiento
  * del tick siguiente sea EXACTAMENTE {@link #vel}: el empuje de WASD de vanilla se anula en
  * {@link #onMovementInput} (se guardan antes las teclas) y el empuje vertical que vanilla suma con Espacio/Shift
- * ({@code ±flyingSpeed × 3}, LocalPlayer.aiStep) se descuenta al escribir. Espacio NO se anula: el doble toque para
+ * ({@code ±flyingSpeed × 3}, LocalPlayer.aiStep) se descuenta en ese mismo evento, con las teclas del tick que lo aplica. Espacio NO se anula: el doble toque para
  * aterrizar lo lee vanilla de ahí.
  *
  * SOLO jugador local: la posición es predicción de cliente y el servidor la acepta con abilities.flying. El servidor
@@ -77,6 +78,8 @@ public final class FlightMotor {
     private static final double TRAVEL_LERP = 0.3;
     private static final double HOVER_LERP = 0.45;
     private static final double COMBAT_LERP = 0.45;
+    /** Estilo creativo: planeo horizontal parecido al de vanilla (que amortigua ×0,91 por tick y tarda ~10 ticks en pararse). */
+    private static final double CREATIVE_LERP = 0.2;
 
     private static double throttle;
     private static boolean locked;
@@ -147,7 +150,8 @@ public final class FlightMotor {
 
     /** Control: fija o suelta el crucero (solo vuelo de viaje con el acelerador abierto). */
     public static void toggleLock(LocalPlayer p) {
-        if (CombatModeClientState.isActive() || throttle <= 0) return;
+        // En estilo creativo Control es el esprint (se mantiene), no un crucero fijo.
+        if (CombatModeClientState.isActive() || throttle <= 0 || ClientConfig.flightCreativeStyle()) return;
         locked = !locked;
         p.displayClientMessage(Component.translatable(locked ? "messages.zenkai.fly_cruise.on" : "messages.zenkai.fly_cruise.off")
                 .withStyle(locked ? ChatFormatting.AQUA : ChatFormatting.GRAY), true);
@@ -166,6 +170,15 @@ public final class FlightMotor {
         if (imposing && p.getAbilities().flying) {
             in.forwardImpulse = 0f;
             in.leftImpulse = 0f;
+            // Empuje vertical de vanilla (LocalPlayer.aiStep suma ±flyingSpeed × 3 con Espacio/Shift JUSTO DESPUÉS de este
+            // evento): se descuenta aquí, con las teclas de ESTE tick. Antes se descontaba al escribir la velocidad (fin del
+            // tick anterior) con las teclas de entonces, y cada pulsación o suelta de Espacio/Shift dejaba un tirón de
+            // 3 × flyingSpeed (grande con un techo de velocidad alto): el vuelo «se movía raro» al subir y bajar.
+            int vin = (in.jumping ? 1 : 0) - (in.shiftKeyDown ? 1 : 0);
+            if (vin != 0) {
+                Vec3 dm = p.getDeltaMovement();
+                p.setDeltaMovement(dm.x, dm.y - vin * p.getAbilities().getFlyingSpeed() * 3.0, dm.z);
+            }
         }
     }
 
@@ -236,8 +249,7 @@ public final class FlightMotor {
             launchTicks--;
             vel = new Vec3(vel.x * 0.85, launchVy * (1.0 - 0.75 * t), vel.z * 0.85);
             imposing = true;
-            int vinL = (p.input.jumping ? 1 : 0) - (p.input.shiftKeyDown ? 1 : 0);
-            p.setDeltaMovement(vel.x, vel.y - vinL * p.getAbilities().getFlyingSpeed() * 3.0, vel.z);
+            p.setDeltaMovement(vel);
             return;
         }
 
@@ -253,6 +265,14 @@ public final class FlightMotor {
             locked = false;
             desired = combatDesired(p, hover + (vMax - hover) * COMBAT_BONUS_FRACTION);
             lerp = COMBAT_LERP;
+        } else if (ClientConfig.flightCreativeStyle()) {
+            orbitRadius = -1;
+            locked = false;
+            updateCreativeThrottle();
+            double speed = hover + throttle * (vMax - hover);
+            // Vertical: como el esprint de creativo, que dobla la velocidad; con el techo entero subir y bajar era incontrolable.
+            desired = creativeDesired(p, speed, Math.min(speed, hover * 2.0));
+            lerp = CREATIVE_LERP;
         } else {
             orbitRadius = -1;
             updateThrottle(p);
@@ -260,12 +280,14 @@ public final class FlightMotor {
             lerp = throttle > 0 ? TRAVEL_LERP : HOVER_LERP;
         }
 
-        vel = new Vec3(Mth.lerp(lerp, vel.x, desired.x), Mth.lerp(lerp, vel.y, desired.y), Mth.lerp(lerp, vel.z, desired.z));
+        // En el estilo creativo la vertical responde rápido (como vanilla, que la amortigua ×0,6) aunque la horizontal planee.
+        double lerpY = combat || !ClientConfig.flightCreativeStyle() ? lerp : HOVER_LERP;
+        vel = new Vec3(Mth.lerp(lerp, vel.x, desired.x), Mth.lerp(lerpY, vel.y, desired.y), Mth.lerp(lerp, vel.z, desired.z));
         if (desired.lengthSqr() == 0.0 && vel.lengthSqr() < 1.0e-5) vel = Vec3.ZERO;
         imposing = true;
 
-        int vin = (p.input.jumping ? 1 : 0) - (p.input.shiftKeyDown ? 1 : 0);
-        p.setDeltaMovement(vel.x, vel.y - vin * fs * 3.0, vel.z);
+        // El empuje vertical de Espacio/Shift de vanilla se descuenta en onMovementInput, con las teclas del tick que lo aplica.
+        p.setDeltaMovement(vel);
     }
 
     /** Suelta el control: la física de vanilla manda y el motor se sincroniza con ella para retomar sin tirón. */
@@ -294,6 +316,34 @@ public final class FlightMotor {
         }
         throttle = Mth.clamp(throttle, 0.0, 1.0);
         if (throttle <= 0) locked = false;
+    }
+
+    /**
+     * Estilo creativo (opción de cliente {@code flight_fx.creative_style}): el acelerador solo se abre manteniendo la tecla de
+     * esprintar con W, y se cierra rápido al soltarla (como el esprint del vuelo creativo, que dobla la velocidad mientras dura).
+     * Se sigue usando el acelerador y no un booleano para que el servidor (turbo, hitbox), la pose tumbada, el viento y los
+     * efectos sónicos funcionen igual que en el crucero.
+     */
+    private static void updateCreativeThrottle() {
+        int up = Math.max(1, ServerConfig.flyRampUpTicks());
+        brakeLatch = false;
+        boolean sprint = Minecraft.getInstance().options.keySprint.isDown();
+        if (sprint && keyF) throttle += 1.0 / up;
+        else throttle -= 4.0 / up;
+        throttle = Mth.clamp(throttle, 0.0, 1.0);
+    }
+
+    /** Estilo creativo: WASD en horizontal según el yaw (mirar arriba o abajo NO cambia la altura), Espacio/Shift en vertical. */
+    private static Vec3 creativeDesired(LocalPlayer p, double speed, double vSpeed) {
+        double yaw = Math.toRadians(p.getYRot());
+        Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        int f = (keyF ? 1 : 0) - (keyB ? 1 : 0);
+        int s = (keyR ? 1 : 0) - (keyL ? 1 : 0);
+        int v = (p.input.jumping ? 1 : 0) - (p.input.shiftKeyDown ? 1 : 0);
+        Vec3 h = fwd.scale(f).add(right.scale(s));
+        if (h.lengthSqr() > 1.0e-6) h = h.normalize().scale(speed);
+        return new Vec3(h.x, v * vSpeed, h.z);
     }
 
     private static Vec3 travelDesired(LocalPlayer p, double hover, double vMax) {

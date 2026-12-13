@@ -35,7 +35,7 @@ import java.util.List;
 public final class MachRings {
     private MachRings() {}
 
-    private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/mach_ring.png");
+    private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/mach_ring.png");
     private static final int LIFE_TICKS = 10;
     private static final double[] BEHIND = {1.5, 3.0, 4.5};
     private static final int[] DELAY = {0, 2, 4};

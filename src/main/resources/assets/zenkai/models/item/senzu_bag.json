@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/senzu_bag"
+    "layer0": "zenkai:item/senzu/senzu_bag"
   },
   "overrides": [
     {

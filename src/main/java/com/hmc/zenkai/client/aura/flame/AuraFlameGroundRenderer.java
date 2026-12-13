@@ -50,7 +50,7 @@ public final class AuraFlameGroundRenderer {
     private AuraFlameGroundRenderer() {}
 
     private static final ResourceLocation TEX =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/aura_ground_burst.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/aura_ground_burst.png");
     /** Semilado de la estrella grande, en bloques, a escala de cuerpo 1 y escala de llama 1. Con
      *  el poder base (size 1.2) sale 1.5, el tamaño de la primera versión. */
     private static final float HALF = 1.25f;

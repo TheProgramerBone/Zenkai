@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * Ondulaciones del Janemba Rift: lo que quita la planitud del suelo púrpura de la referencia
  * (colinas suaves, superficies onduladas) SIN tocar la función de densidad del Otherworld, que
- * comparten los cinco biomas del HFIL y cuyo riesgo está documentado en docs/worldgen.md.
+ * comparten los cinco biomas del HFIL y cuyo riesgo está documentado en docs/mundo/worldgen.md.
  *
  * Una loma con joroba: dos campanas de coseno solapadas (una principal y otra menor desplazada),
  * cada una elíptica y girada, así que nunca sale una semiesfera reconocible. Cada columna se

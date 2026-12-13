@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "zenkai:block/ki_motor_side",
-    "front": "zenkai:block/ki_motor_front",
-    "back": "zenkai:block/ki_motor_back",
-    "side": "zenkai:block/ki_motor_side",
-    "top": "zenkai:block/ki_motor_top"
+    "particle": "zenkai:block/machines/ki_motor_side",
+    "front": "zenkai:block/machines/ki_motor_front",
+    "back": "zenkai:block/machines/ki_motor_back",
+    "side": "zenkai:block/machines/ki_motor_side",
+    "top": "zenkai:block/machines/ki_motor_top"
   },
   "elements": [
     {

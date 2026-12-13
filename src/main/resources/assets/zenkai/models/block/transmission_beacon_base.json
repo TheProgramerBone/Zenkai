@@ -2,10 +2,10 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "zenkai:block/transmission_beacon_side",
-    "side": "zenkai:block/transmission_beacon_side",
-    "top": "zenkai:block/transmission_beacon_top",
-    "lens": "zenkai:block/lens_crystal_base_pulse"
+    "particle": "zenkai:block/machines/transmission_beacon_side",
+    "side": "zenkai:block/machines/transmission_beacon_side",
+    "top": "zenkai:block/machines/transmission_beacon_top",
+    "lens": "zenkai:block/machines/lens_crystal_base_pulse"
   },
   "elements": [
     {

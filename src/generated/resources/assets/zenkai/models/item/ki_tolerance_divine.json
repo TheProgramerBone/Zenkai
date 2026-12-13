@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/ki_tolerance_divine"
+    "layer0": "zenkai:item/upgrades/ki_tolerance_divine"
   }
 }

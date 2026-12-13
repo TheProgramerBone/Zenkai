@@ -59,7 +59,7 @@ import java.util.UUID;
 
 /**
  * Consola de la cámara de gravedad (Fase 3 de la 0.7.0; diseño en pendientes-0.7.0.md §3.3 y
- * docs/pesas-y-gravedad.md).
+ * docs/combate/pesas-y-gravedad.md).
  *
  * SALA: esfera de radio R (3–10, se elige en la pantalla) con la consola en la capa más baja del
  * interior: centro = consola + (0, R−1, 0). La sala vale si el aire alrededor de la consola está

@@ -46,7 +46,7 @@ public class TankFillRenderer<T extends TransportBlockEntity> implements BlockEn
     private static final int FRAME = 7;
     /** Separación de la cara para no pelear en profundidad con el cristal. */
     private static final float EPS = 0.002f;
-    private static final ResourceLocation ENERGY_FILL = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "block/energy_tank_fill");
+    private static final ResourceLocation ENERGY_FILL = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, com.hmc.zenkai.util.AssetPaths.block("energy_tank_fill"));
 
     public TankFillRenderer(BlockEntityRendererProvider.Context ctx) {}
 

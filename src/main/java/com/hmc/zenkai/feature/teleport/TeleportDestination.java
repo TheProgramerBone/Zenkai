@@ -21,7 +21,7 @@ import java.util.Locale;
  * GenericDimensionRow/DimensionEntryTracker), esos dos casos vainilla-específicos se fusionaron
  * en el mismo mecanismo genérico que cubre Nether/End y cualquier dimensión de un mod de
  * terceros — ya no necesitan una entrada propia aquí. Ver
- * .claude/pendiente/instant-transmission-pendiente.md para el porqué del cambio.
+ * .claude/trabajo/pendientes/instant-transmission-pendiente.md para el porqué del cambio.
  * `iconColumn`/`iconRow` son EXPLÍCITOS por entrada (ya no una fórmula `5 + ordinal()` fija a la
  * fila v=0 de icons_instant_transmision.png) — mismo criterio que {@link GenericSubDestination}
  * y {@link TeleportRealm}: cada destino puede vivir en cualquier celda del atlas sin depender de

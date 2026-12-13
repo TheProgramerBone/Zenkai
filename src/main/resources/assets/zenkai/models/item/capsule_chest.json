@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/capsule_chest"
+    "layer0": "zenkai:item/capsules/capsule_chest"
   },
   "overrides": [
     {

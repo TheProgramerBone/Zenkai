@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/ki_legendary_bucket"
+    "layer0": "zenkai:item/buckets/ki_legendary_bucket"
   }
 }

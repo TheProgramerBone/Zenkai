@@ -11,7 +11,7 @@ import java.util.Locale;
  * sistema TOTALMENTE separado de TeleportDestination/TeleportRealm (Instant Transmission): no
  * hay descubrimiento ni protectorKey aquí, solo una tabla estática de destinos, decisión
  * explícita del usuario tras evaluar las dos opciones descritas en
- * .claude/pendiente/nave-espacial-menu-galactico.md ("no hace falta 'descubrir' un planeta al
+ * .claude/trabajo/pendientes/nave-espacial-menu-galactico.md ("no hace falta 'descubrir' un planeta al
  * que solo se llega en nave").
  * Yardrat queda FUERA de este enum a propósito: no existe todavía ni como dimensión, así que
  * GalacticMenuScreen lo pinta como una fila deshabilitada "próximamente" sin ningún

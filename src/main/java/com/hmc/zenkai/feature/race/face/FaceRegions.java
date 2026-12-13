@@ -23,7 +23,7 @@ import java.util.Map;
  *     textura. Si el PNG no es de 256, pasar su lado como quinto número.
  *  3. Si parte de la cara queda tapada por geometría (el casco arcosiano), se puede marcar solo
  *     la zona visible: los rasgos se escalan a ella (vecino más cercano). Para medir qué tapa:
- *     python .claude/workbench/tools/face_occlusion.py &lt;geo&gt;
+ *     python .claude/banco/cerrado/2026-10-tools/face_occlusion.py &lt;geo&gt;
  *
  * Sin entrada: el cliente lee la esquina de la cara del modelo horneado de GeckoLib (16×16 desde
  * el quad NORTH del primer cubo del hueso "head") y, si no puede, usa la canónica. La tabla
@@ -65,10 +65,11 @@ public final class FaceRegions {
         putSkinLayer("geo/races/arcosian_final_form_player.geo.json", 2);
 
         // Golden y Black Freezer: cabeza con el quad NORTH en uv [0,13] (sobre 128) → (0,26)-(15,41) en el
-        // PNG de 256 (medido: 16×16 opacos de 2 colores solo desde la fila 26). Su cara no es piel: boca y nariz toman el color "4" que la forma
+        // PNG de 256. La región recorta las 2 filas de arriba como la forma final (14 filas, (0,28)-(15,41); la cúpula
+        // head#1 las tapa), así los ojos caen dentro del panel violeta. Su cara no es piel: boca y nariz toman el color "4" que la forma
         // declara en layer_colors (no hay capa 4: la textura ya es el color final).
-        put("geo/races/arcosian_golden_form_player.geo.json", 0, 26, 15, 41);
-        put("geo/races/arcosian_black_form_player.geo.json", 0, 26, 15, 41);
+        put("geo/races/arcosian_golden_form_player.geo.json", 0, 28, 15, 41);
+        put("geo/races/arcosian_black_form_player.geo.json", 0, 28, 15, 41);
         putSkinLayer("geo/races/arcosian_golden_form_player.geo.json", 4);
         putSkinLayer("geo/races/arcosian_black_form_player.geo.json", 4);
 
@@ -77,7 +78,10 @@ public final class FaceRegions {
         // put("geo/forms/arcosian_fifth_form_player.geo.json",       x0, y0, x1, y1);
         // put("geo/forms/arcosian_golden_fifth_form_player.geo.json", x0, y0, x1, y1);
         // put("geo/forms/arcosian_black_fifth_form_player.geo.json",  x0, y0, x1, y1);
-        // put("geo/forms/namek_orange_player.geo.json",              x0, y0, x1, y1);
+        // Namekiano Naranja: geo propia copia de la del namekiano (cara canónica 16,16); boca y nariz toman el
+        // color "4" que la forma declara en layer_colors (la textura ya es el color final), como Golden/Black.
+        put("geo/races/namek_orange_player.geo.json", 16, 16, 31, 31);
+        putSkinLayer("geo/races/namek_orange_player.geo.json", 4);
         // put("geo/races/majin_player.geo.json",                     x0, y0, x1, y1);
     }
 

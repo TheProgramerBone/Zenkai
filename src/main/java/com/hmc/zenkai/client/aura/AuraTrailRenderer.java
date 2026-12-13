@@ -32,7 +32,7 @@ public final class AuraTrailRenderer {
     private AuraTrailRenderer() {}
 
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/ki_trail.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/ki_trail.png");
 
     private static final int MAX_POINTS = 16;
     private static final double MIN_STEP = 0.15;

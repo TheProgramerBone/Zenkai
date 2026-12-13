@@ -186,6 +186,12 @@ public final class ClientConfig {
             defineBool("flight_fx.landing_shockwave", "flight_fx_landing",
                     "Draw a dust shockwave ring when you land at high speed", true);
 
+    // Esquema de controles del vuelo de viaje (2026-12-11, pedido del usuario): opción de CLIENTE porque solo cambia cómo
+    // se lee el teclado; el techo de velocidad lo sigue fijando el servidor. Ver FlightMotor.creativeDesired.
+    private static final ModConfigSpec.BooleanValue FLIGHT_CREATIVE_STYLE =
+            defineBool("flight_fx.creative_style", "flight_creative_style",
+                    "Fly like vanilla creative mode: WASD move horizontally, Space/Shift go up and down, hold Sprint for full speed (no throttle or cruise). Combat mode flight is unchanged", false);
+
     // Efectos de cámara del vuelo (P2.7/P2.8 del plan de auditorías): opciones de CLIENTE porque pueden marear.
     private static final ModConfigSpec.BooleanValue FLIGHT_FX_CAMERA_ROLL =
             defineBool("flight_fx.camera_roll", "flight_fx_camera_roll",
@@ -369,7 +375,8 @@ public final class ClientConfig {
     // ── Cara y cuerpo (2026-11-01) ──
     private static final ModConfigSpec.BooleanValue FACE_EXPRESSIONS =
             defineBool("face.expressions", "face_expressions",
-                    "Facial expressions: blinking, pain, tiredness, sleeping, dying and ki charging", true);
+                    "Facial expressions: blinking, pain, tiredness, being stunned, Kaioken, shouting when transforming or "
+                            + "firing a beam, sleeping and dying", true);
     private static final ModConfigSpec.IntValue FACE_PAIN_THRESHOLD =
             defineInt("face.pain_threshold_percent", "face_pain_threshold",
                     "A single hit makes a body show the pain expression when it takes at least this percent of its "
@@ -674,6 +681,7 @@ public final class ClientConfig {
         SPEC.save();
         return hidden;
     }
+    public static boolean flightCreativeStyle() { return FLIGHT_CREATIVE_STYLE.get(); }
     public static boolean flightFxDust() { return FLIGHT_FX_DUST.get(); }
     public static boolean flightFxSonicBoom() { return FLIGHT_FX_SONIC_BOOM.get(); }
     public static boolean flightFxLanding() { return FLIGHT_FX_LANDING.get(); }

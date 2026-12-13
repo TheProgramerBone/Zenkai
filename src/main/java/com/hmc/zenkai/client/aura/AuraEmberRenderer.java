@@ -36,7 +36,7 @@ public final class AuraEmberRenderer {
     private AuraEmberRenderer() {}
 
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/aura_ember.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/vfx/aura_ember.png");
 
     private static final float ALPHA_MUL = 0.95f;
     private static final int MAX_PER_PLAYER = 20;

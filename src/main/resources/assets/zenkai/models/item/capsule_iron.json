@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/capsule_iron"
+    "layer0": "zenkai:item/capsules/capsule_iron"
   },
   "overrides": [
     {

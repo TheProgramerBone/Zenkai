@@ -12,7 +12,7 @@ import java.util.function.Consumer;
  *
  * Escrito desde cero a partir del FORMATO (JRMCore 1.3.51 para la cadena y npcdbc 1.2.1 para las
  * tablas de anclas, leídos en 2026-10-12). No se copia código ni se empaqueta ningún código de
- * DBC: la licencia de JinRyuu lo prohíbe (ver .claude/pendiente/pelo-importado-dmz-dbc.md §4).
+ * DBC: la licencia de JinRyuu lo prohíbe (ver .claude/trabajo/pendientes/pelo-importado-dmz-dbc.md §4).
  *
  * G2: 56 mechones x 7 campos de 2 dígitos (l X Y Z B P T) + "20". l = largo (0 = ausente), X/Y/Z =
  * rotación (v-50)·0,1 rad acotada a 18..82, B = curvatura, P = reparto de la curvatura entre los

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/dirty_raw_katchin"
+    "layer0": "zenkai:item/katchin/dirty_raw_katchin"
   }
 }

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "zenkai:block/polished_hfil_corrupted_flesh"
+    "all": "zenkai:block/hfil/polished_hfil_corrupted_flesh"
   }
 }

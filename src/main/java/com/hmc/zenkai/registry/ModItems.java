@@ -452,13 +452,13 @@ public class ModItems {
     // las de Piccolo, así que llevar las dos a tope da 2100 t y no hay hueco entre tramos.
     public static final DeferredItem<WeightArmorItem> WEIGHTED_STRAPS =
             ITEMS.register("weighted_straps", () -> new WeightArmorItem(
-                    "geo/weighted_straps.geo.json",
+                    "geo/item/weighted_straps.geo.json",
                     "textures/models/armor/weighted_straps.png",
                     5.0, 100.0));
 
     public static final DeferredItem<WeightArmorItem> WEIGHTED_CAPE =
             ITEMS.register("weighted_cape", () -> new WeightArmorItem(
-                    "geo/weighted_cape.geo.json",
+                    "geo/item/weighted_cape.geo.json",
                     "textures/models/armor/weighted_cape.png",
                     100.0, 2000.0));
 
@@ -540,26 +540,27 @@ public class ModItems {
                             ""
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
 
-    // Namekiano Naranja (namek_orange). A diferencia de namek_giant/namek_god (que SÍ reusan
-    // el cuerpo base a propósito, ver body_items:{} en su JSON), esta forma cambia de modelo
-    // propio, solo que ligeramente más grande que el namekiano base (el "scale" real vive en
-    // namek_orange.json, no aquí). Pendiente: sin .geo.json/textura todavía, ver
-    // .claude/pendiente/arte-y-modelos.md — el sistema de RaceSkinSlots.backedOrEmpty
-    // (mismo que protege a Majin) evita que crashee o se vea nada raro mientras tanto.
+    // Namekiano Naranja (namek_orange). Misma lógica que Golden/Black del Arcosiano: geo PROPIA en
+    // races/ (copia del cuerpo del namekiano, talla normal; el tamaño lo da "scale" en namek_orange.json),
+    // textura de color fijo en orange_form/ (el base recoloreado), región de cara en FaceRegions y
+    // layer_colors del JSON de la forma: "0" = blanco (el tinte de piel verde no multiplica el naranja)
+    // y "4" = color de boca/nariz.
     public static final Supplier<GeoLayerArmorItem> NAMEK_ORANGE_HELMET =
             ITEMS.register("namek_orange_helmet", () ->
                     new GeoLayerArmorItem(ModArmorMaterials.RACE_ARMOR_MATERIAL, ArmorItem.Type.HELMET,
                             new Item.Properties(),
-                            "geo/forms/namek_orange_player.geo.json",
+                            "geo/races/namek_orange_player.geo.json",
                             "textures/models/races/namekian/orange_form/namek_orange_player_layer_0.png",
                             ""
-                    ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
+                    ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint()
+                            .hideOnHelmet("antena1", "antena2", "orejaiz", "orejade")
+                            .hideOnEarGear("orejaiz"));
 
     public static final Supplier<GeoLayerArmorItem> NAMEK_ORANGE_CHESTPLATE =
             ITEMS.register("namek_orange_chestplate", () ->
                     new GeoLayerArmorItem(ModArmorMaterials.RACE_ARMOR_MATERIAL, ArmorItem.Type.CHESTPLATE,
                             new Item.Properties(),
-                            "geo/forms/namek_orange_player.geo.json",
+                            "geo/races/namek_orange_player.geo.json",
                             "textures/models/races/namekian/orange_form/namek_orange_player_layer_0.png",
                             ""
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
@@ -568,7 +569,7 @@ public class ModItems {
             ITEMS.register("namek_orange_leggings", () ->
                     new GeoLayerArmorItem(ModArmorMaterials.RACE_ARMOR_MATERIAL, ArmorItem.Type.LEGGINGS,
                             new Item.Properties(),
-                            "geo/forms/namek_orange_player.geo.json",
+                            "geo/races/namek_orange_player.geo.json",
                             "textures/models/races/namekian/orange_form/namek_orange_player_layer_0.png",
                             ""
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
@@ -577,7 +578,7 @@ public class ModItems {
             ITEMS.register("namek_orange_boots", () ->
                     new GeoLayerArmorItem(ModArmorMaterials.RACE_ARMOR_MATERIAL, ArmorItem.Type.BOOTS,
                             new Item.Properties(),
-                            "geo/forms/namek_orange_player.geo.json",
+                            "geo/races/namek_orange_player.geo.json",
                             "textures/models/races/namekian/orange_form/namek_orange_player_layer_0.png",
                             ""
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
@@ -743,7 +744,7 @@ public class ModItems {
                             new Item.Properties(),
                             "geo/races/arcosian_first_form_player.geo.json",
                             "textures/models/races/arcosian/first_form/arcosian_first_form_player_layer_0.png",
-                            "animations/freezer.animation.json"
+                            "animations/races/freezer.animation.json"
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
 
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_RACE_LEGGINGS =
@@ -770,7 +771,7 @@ public class ModItems {
     // no hay ninguna que reuse el cuerpo de arcosian_first_form_player. second/third/final ya
     // tienen geo y textura en geo/races + textures/models/races (capas con
     // tools/gen_arcosian_form_layers.py); golden/black/fifth siguen registradas sin
-    // .geo.json/textura (rutas geo/forms), ver .claude/pendiente/arte-y-modelos.md — el sistema
+    // .geo.json/textura (rutas geo/forms), ver .claude/trabajo/pendientes/arte-y-modelos.md — el sistema
     // de RaceSkinSlots.backedOrEmpty evita que crashee o se vea nada raro mientras tanto.
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_SECOND_FORM_HELMET =
             ITEMS.register("arcosian_second_form_helmet", () ->
@@ -788,7 +789,7 @@ public class ModItems {
                             new Item.Properties(),
                             "geo/races/arcosian_second_form_player.geo.json",
                             "textures/models/races/arcosian/second_form/arcosian_second_form_player_layer_0.png",
-                            "animations/freezer.animation.json"
+                            "animations/races/freezer.animation.json"
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
 
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_SECOND_FORM_LEGGINGS =
@@ -825,7 +826,7 @@ public class ModItems {
                             new Item.Properties(),
                             "geo/races/arcosian_third_form_player.geo.json",
                             "textures/models/races/arcosian/third_form/arcosian_third_form_player_layer_0.png",
-                            "animations/freezer.animation.json"
+                            "animations/races/freezer.animation.json"
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
 
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_THIRD_FORM_LEGGINGS =
@@ -862,7 +863,7 @@ public class ModItems {
                             new Item.Properties(),
                             "geo/races/arcosian_final_form_player.geo.json",
                             "textures/models/races/arcosian/final_form/arcosian_final_form_player_layer_0.png",
-                            "animations/freezer.animation.json"
+                            "animations/races/freezer.animation.json"
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
 
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_FINAL_FORM_LEGGINGS =
@@ -899,7 +900,7 @@ public class ModItems {
                             new Item.Properties(),
                             "geo/races/arcosian_golden_form_player.geo.json",
                             "textures/models/races/arcosian/golden_form/arcosian_golden_form_player_layer_0.png",
-                            "animations/freezer.animation.json"
+                            "animations/races/freezer.animation.json"
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
 
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_GOLDEN_FORM_LEGGINGS =
@@ -936,7 +937,7 @@ public class ModItems {
                             new Item.Properties(),
                             "geo/races/arcosian_black_form_player.geo.json",
                             "textures/models/races/arcosian/black_form/arcosian_black_form_player_layer_0.png",
-                            "animations/freezer.animation.json"
+                            "animations/races/freezer.animation.json"
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint());
 
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_BLACK_FORM_LEGGINGS =
@@ -986,15 +987,15 @@ public class ModItems {
         return new GeoLayerArmorItem(ModArmorMaterials.RACE_ARMOR_MATERIAL, type, new Item.Properties(),
                 "geo/races/oozaru_player.geo.json",
                 "textures/models/races/saiyan/oozaru/" + texture + "_player.png",
-                animated ? "animations/oozaru.animation.json" : "");
+                animated ? "animations/races/oozaru.animation.json" : "");
     }
 
-    // Fifth Form Path (0.3.0, .claude/docs/jugador-razas-formas.md): dos
+    // Fifth Form Path (0.3.0, .claude/docs/jugador/jugador-razas-formas.md): dos
     // formas nuevas tras black_form — golden_fifth_form (extensión mortal) y black_fifth_form
     // (primera forma divina del Arcosiano). Mismo patrón exacto que las 5 formas Arcosian ya
     // existentes: sin .geo.json/textura todavía, cae limpio al cuerpo de black_form vía el
     // mismo fallback (RaceSkinSlots.backedOrEmpty) — no crashea, ver
-    // .claude/pendiente/arte-y-modelos.md.
+    // .claude/trabajo/pendientes/arte-y-modelos.md.
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_GOLDEN_FIFTH_FORM_HELMET =
             ITEMS.register("arcosian_golden_fifth_form_helmet", () ->
                     new GeoLayerArmorItem(ModArmorMaterials.RACE_ARMOR_MATERIAL, ArmorItem.Type.HELMET,
@@ -1192,7 +1193,7 @@ public class ModItems {
             ITEMS.register("halo", () -> new GeoLayerArmorItem(
                     ArmorMaterials.LEATHER, ArmorItem.Type.HELMET,
                     new Item.Properties(),
-                    "geo/halo.geo.json",
+                    "geo/item/halo.geo.json",
                     "textures/models/races/common/halo.png",
                     ""));
 
@@ -1200,7 +1201,7 @@ public class ModItems {
             ITEMS.register("scouter", () -> new ScouterItem(
                     ArmorMaterials.IRON,
                     new Item.Properties(),
-                    "geo/scouter.geo.json",
+                    "geo/item/scouter.geo.json",
                     "textures/models/armor/scouter.png"));
 
     // Pelo GENÉRICO (S5, 2026-10-01): UN item para cualquier peinado del catálogo de datapack
@@ -1240,7 +1241,7 @@ public class ModItems {
                             new Item.Properties(),
                             "geo/tail/tail_loose.geo.json",
                             "textures/customization/tail/tail_loose.png",
-                            "animations/tail_loose.animation.json"
+                            "animations/races/tail_loose.animation.json"
                     ));
 
     public static void register(IEventBus eventBus) {

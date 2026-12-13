@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/template_wall_side",
   "textures": {
-    "wall": "zenkai:block/sacred_stone_block"
+    "wall": "zenkai:block/sacred_stone/sacred_stone_block"
   }
 }

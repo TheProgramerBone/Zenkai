@@ -43,7 +43,7 @@ import java.util.List;
  * </ul>
  *
  * NADA de API de block entity aquí (ni tocadiscos con disco, ni carteles): en worldgen el block
- * entity vive en un ProtoChunk SIN nivel (level == null) y crashea — ver .claude/docs/worldgen.md.
+ * entity vive en un ProtoChunk SIN nivel (level == null) y crashea — ver .claude/docs/mundo/worldgen.md.
  * La música la ponen los ángeles.
  *
  * Cada chunk que solapa la pieza llama a postProcess: los bloques se filtran por {@code chunkBox},

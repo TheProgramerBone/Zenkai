@@ -37,7 +37,7 @@ import java.util.stream.Stream;
 import java.util.zip.Deflater;
 
 /**
- * Importador de pelo DMZ/DBC (formatos en .claude/pendiente/pelo-importado-dmz-dbc.md §1-3).
+ * Importador de pelo DMZ/DBC (formatos en .claude/trabajo/pendientes/pelo-importado-dmz-dbc.md §1-3).
  *
  * Solo códigos SINTÉTICOS generados aquí: ningún preset de DragonMineZ ni de Dragon Block C entra
  * en el repo (licencias, §6 del plan). La fidelidad con códigos reales se comprueba a mano fuera

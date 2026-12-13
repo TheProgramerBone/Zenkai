@@ -11,18 +11,18 @@ public class AllDragonBallsModel extends GeoModel<AllDragonBallsEntity> {
     // ResourceLocation por llamada era trabajo repetido sin motivo (mismo patrón que
     // GenericGeoModel ya usa para el resto de entidades).
     private static final ResourceLocation MODEL =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "geo/all_dragon_balls.geo.json");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "geo/block/all_dragon_balls.geo.json");
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/block/all_dragon_balls_texture.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/block/dragon_balls/all_dragon_balls_texture.png");
     private static final ResourceLocation ANIMATION =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "animations/all_dragon_balls.animation.json");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "animations/block/all_dragon_balls.animation.json");
 
     private static final ResourceLocation NAMEK_MODEL =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "geo/namek_all_dragon_balls.geo.json");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "geo/block/namek_all_dragon_balls.geo.json");
     private static final ResourceLocation NAMEK_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/block/namek_all_dragon_balls_texture.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/block/dragon_balls/namek_all_dragon_balls_texture.png");
     private static final ResourceLocation NAMEK_ANIMATION =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "animations/namek_all_dragon_balls.animation.json");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "animations/block/namek_all_dragon_balls.animation.json");
 
     /** ¿Es el bloque de Namek? Tiene su propio modelo (PLACEHOLDER, lo sustituirá el usuario). */
     private static boolean isNamek(AllDragonBallsEntity be) {

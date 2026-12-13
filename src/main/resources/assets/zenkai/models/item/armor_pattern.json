@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/armor_pattern"
+    "layer0": "zenkai:item/templates/armor_pattern"
   },
   "overrides": [
     {

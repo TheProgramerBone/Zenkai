@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/training_drone_2"
+    "layer0": "zenkai:item/training/training_drone_2"
   }
 }

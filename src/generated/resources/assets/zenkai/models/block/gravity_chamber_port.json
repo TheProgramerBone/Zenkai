@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "zenkai:block/gravity_chamber_port"
+    "all": "zenkai:block/machines/gravity_chamber_port"
   }
 }

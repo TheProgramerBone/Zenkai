@@ -43,7 +43,7 @@ public class NamekLensItem extends Item {
             tooltip.add(Component.translatable("item.zenkai.namek_lens.blank_hint").withStyle(ChatFormatting.GRAY));
             return;
         }
-        // Color del tipo en la ETIQUETA (regla de docs/gui-tecnologia.md), el resto en gris.
+        // Color del tipo en la ETIQUETA (regla de docs/gui/gui-tecnologia.md), el resto en gris.
         tooltip.add(Component.translatable("item.zenkai.namek_lens.tier",
                         Component.translatable(type.langKey()).withStyle(Style.EMPTY.withColor(type.argb() & 0xFFFFFF)))
                 .withStyle(ChatFormatting.GRAY));

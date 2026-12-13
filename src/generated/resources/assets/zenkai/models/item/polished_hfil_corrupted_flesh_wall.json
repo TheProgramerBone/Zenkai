@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/wall_inventory",
   "textures": {
-    "wall": "zenkai:block/polished_hfil_corrupted_flesh"
+    "wall": "zenkai:block/hfil/polished_hfil_corrupted_flesh"
   }
 }

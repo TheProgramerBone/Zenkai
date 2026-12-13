@@ -34,7 +34,7 @@ import java.util.function.Predicate;
  * Mojones y pozas de Beppu del HFIL (propuestas C y A, 2026-10-02).
  *
  * POR QUÉ HACE FALTA el test de orden: runGameTestServer NO carga la dimensión del Otherworld
- * (ver .claude/docs/worldgen.md), así que un "Feature order cycle found" entre los biomas del
+ * (ver .claude/docs/mundo/worldgen.md), así que un "Feature order cycle found" entre los biomas del
  * HFIL no saltaría en ningún test ni en el build — solo al entrar al HFIL en juego, como crash.
  * Aquí se ejecuta el MISMO FeatureSorter que usa el generador, sobre los 4 biomas reales del
  * biome_source de otherworld.json.

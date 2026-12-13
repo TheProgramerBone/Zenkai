@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/vegeta_namek_saga_chestplate"
+    "layer0": "zenkai:item/armor/vegeta_namek_saga_chestplate"
   }
 }

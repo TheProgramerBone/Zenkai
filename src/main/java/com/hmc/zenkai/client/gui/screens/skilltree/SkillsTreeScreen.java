@@ -50,7 +50,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Pestaña HABILIDADES: el árbol de skills POR MAESTRO (diseño cerrado: {@code .claude/archivo/2026-10-25-skill-tree-cerrado/skill-tree.md} §5; guía: docs/gui-skill-trees.md).
+ * Pestaña HABILIDADES: el árbol de skills POR MAESTRO (diseño cerrado: {@code .claude/archivo/2026-10-25-skill-tree-cerrado/skill-tree.md} §5; guía: docs/gui/gui-skill-trees.md).
  * Sustituye a la lista de texto con «+» (SkillsScreen) y NO comparte código con
  * {@link SkillTreeScreen}: aquella pantalla está atada a formas, God Ki y secretos y el usuario
  * aprobó su aspecto, así que aquí solo se copia lo genérico (pan/zoom en escalones, tooltip,
@@ -556,7 +556,7 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
 
     /**
      * Textura entera estirada a un rectángulo, con alfa por COLOR DE VÉRTICE (no g.setColor + blit:
-     * con eso el fundido entre fondos no se mezclaba; ver docs/gui-skill-trees.md). Pinta DENTRO del scissor del lienzo.
+     * con eso el fundido entre fondos no se mezclaba; ver docs/gui/gui-skill-trees.md). Pinta DENTRO del scissor del lienzo.
      */
     private static void quad(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int h, float alpha) {
         if (alpha <= 0.003f) return;

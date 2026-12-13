@@ -21,12 +21,23 @@ public class ModBlockStateProvider extends BlockStateProvider {
     }
 
     @Override
+    public ResourceLocation blockTexture(Block block) {
+        ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+        return ResourceLocation.fromNamespaceAndPath(id.getNamespace(), com.hmc.zenkai.util.AssetPaths.block(id.getPath()));
+    }
+
+    /** Textura propia en su carpeta de familia. Solo para texturas: un modelo padre va con modLoc. */
+    private ResourceLocation tex(String path) {
+        return modLoc(com.hmc.zenkai.util.AssetPaths.texture(path));
+    }
+
+    @Override
     protected void registerStatesAndModels() {
         blockWithItem(ModBlocks.NAMEKIAN_DIRT);
         simpleBlockWithItem(ModBlocks.NAMEKIAN_DIRT_PATH.get(),
                 models().withExistingParent("namekian_dirt_path", mcLoc("block/dirt_path"))
-                        .texture("top",  modLoc("block/namekian_dirt_path_top"))
-                        .texture("side", modLoc("block/namekian_dirt_path_side")));
+                        .texture("top",  tex("block/namekian_dirt_path_top"))
+                        .texture("side", tex("block/namekian_dirt_path_side")));
         blockWithItem(ModBlocks.KATCHIN_ORE);
         blockWithItem(ModBlocks.DEEPSLATE_KATCHIN_ORE);
         blockWithItem(ModBlocks.KATCHIN_BLOCK);
@@ -35,11 +46,11 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // petición del usuario («que sea parte del sprite y no una capa superior»).
         ModBlocks.INFUSED_KATCHIN_BLOCKS.values().forEach(this::blockWithItem);
         blockWithItem(ModBlocks.CUT_KATCHIN);
-        stairsBlock((StairBlock) ModBlocks.CUT_KATCHIN_STAIRS.get(), modLoc("block/cut_katchin"));
-        slabBlock((SlabBlock) ModBlocks.CUT_KATCHIN_SLAB.get(), modLoc("block/cut_katchin"), modLoc("block/cut_katchin"));
-        wallBlock((WallBlock) ModBlocks.CUT_KATCHIN_WALL.get(), modLoc("block/cut_katchin"));
+        stairsBlock((StairBlock) ModBlocks.CUT_KATCHIN_STAIRS.get(), tex("block/cut_katchin"));
+        slabBlock((SlabBlock) ModBlocks.CUT_KATCHIN_SLAB.get(), modLoc("block/cut_katchin"), tex("block/cut_katchin"));
+        wallBlock((WallBlock) ModBlocks.CUT_KATCHIN_WALL.get(), tex("block/cut_katchin"));
         axisBlock((RotatedPillarBlock) ModBlocks.KATCHIN_PILLAR.get(),
-                modLoc("block/katchin_pillar"), modLoc("block/katchin_pillar_top"));
+                tex("block/katchin_pillar"), tex("block/katchin_pillar_top"));
         blockWithItem(ModBlocks.NAMEKIAN_STONE);
         blockWithItem(ModBlocks.NAMEKIAN_COBBLESTONE);
         blockWithItem(ModBlocks.NAMEKIAN_SAND);
@@ -56,7 +67,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         net.neoforged.neoforge.client.model.generators.ModelFile[] nest = new net.neoforged.neoforge.client.model.generators.ModelFile[4];
         for (int i = 0; i < nest.length; i++) {
             nest[i] = models().cubeBottomTop("saibaman_nest_" + i,
-                    modLoc("block/saibaman_nest_side"), modLoc("block/rocky_block"), modLoc("block/saibaman_nest_top_" + i));
+                    tex("block/saibaman_nest_side"), tex("block/rocky_block"), tex("block/saibaman_nest_top_" + i));
         }
         getVariantBuilder(ModBlocks.SAIBAMAN_NEST.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(nest[state.getValue(com.hmc.zenkai.content.block.SaibamanNestBlock.CHARGE)]).build());
@@ -67,16 +78,16 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.HFIL_BLOOD_ICE);
         blockWithItem(ModBlocks.HFIL_SULFUR_CRUST);
         simpleBlockWithItem(ModBlocks.HFIL_FUMAROLE.get(), models().cubeBottomTop("hfil_fumarole",
-                modLoc("block/hfil_sulfur_crust"), modLoc("block/hfil_sulfur_crust"),
-                modLoc("block/hfil_fumarole_top")));
+                tex("block/hfil_sulfur_crust"), tex("block/hfil_sulfur_crust"),
+                tex("block/hfil_fumarole_top")));
         // Menas del HFIL: textura = id (tools/gen_hfil_ores.py). La redstone tiene LIT, pero
         // como la vanilla usa el mismo modelo encendida y apagada.
         // Las de ceniza, de tres caras como su arenisca (si no, el canto del lateral sale arriba).
         ModBlocks.HFIL_ORES.forEach((stone, m) -> m.values().forEach(ore -> {
             if (stone != com.hmc.zenkai.registry.HfilOres.Stone.CINDER) { blockWithItem(ore); return; }
             String id = ore.getId().getPath();
-            simpleBlockWithItem(ore.get(), models().cubeBottomTop(id, modLoc("block/" + id),
-                    modLoc("block/" + id + "_bottom"), modLoc("block/" + id + "_top")));
+            simpleBlockWithItem(ore.get(), models().cubeBottomTop(id, tex("block/" + id),
+                    tex("block/" + id + "_bottom"), tex("block/" + id + "_top")));
         }));
         // Géiser: un modelo por suelo (GROUND), hecho del MISMO bloque que el bioma donde sale —
         // costados y base = ese bloque, arriba = ese bloque con la boca. Mismo modelo en las 16
@@ -89,7 +100,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 case CINDER -> "block/hfil_cinder_sand";
             };
             geyserModels.put(g, models().cubeBottomTop("hfil_geyser_" + g.getSerializedName(),
-                    modLoc(base), modLoc(base), modLoc("block/hfil_geyser_top_" + g.getSerializedName())));
+                    tex(base), tex(base), tex("block/hfil_geyser_top_" + g.getSerializedName())));
         }
         getVariantBuilder(ModBlocks.HFIL_GEYSER.get()).forAllStates(s -> ConfiguredModel.builder()
                 .modelFile(geyserModels.get(s.getValue(HfilGeyserBlock.GROUND))).build());
@@ -103,13 +114,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // cliente (JanembaBubbleColors), no el modelo.
         simpleBlockWithItem(ModBlocks.HFIL_JANEMBA_BUBBLE.get(),
                 models().withExistingParent("hfil_janemba_bubble", mcLoc("block/leaves"))
-                        .texture("all", modLoc("block/hfil_janemba_bubble"))
+                        .texture("all", tex("block/hfil_janemba_bubble"))
                         .renderType("translucent"));
         blockWithItem(ModBlocks.HFIL_CINDER_SAND);
         // Tres caras como la arenisca vanilla: con cubeAll arriba y abajo salía el canto del lateral.
         simpleBlockWithItem(ModBlocks.HFIL_CINDER_SANDSTONE.get(), models().cubeBottomTop("hfil_cinder_sandstone",
-                modLoc("block/hfil_cinder_sandstone"), modLoc("block/hfil_cinder_sandstone_bottom"),
-                modLoc("block/hfil_cinder_sandstone_top")));
+                tex("block/hfil_cinder_sandstone"), tex("block/hfil_cinder_sandstone_bottom"),
+                tex("block/hfil_cinder_sandstone_top")));
         blockWithItem(ModBlocks.HTC_BLOCK);
         blockWithItem(ModBlocks.HTC_PORTAL);
         // Escaleras/losas de lana, terracota y concreto vanilla: texturas de Mojang tal cual, y el
@@ -120,10 +131,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
             slabBlock(v.slab().get(), tex, tex);
         }
         for (var fam : ModBlocks.buildingFamilies()) {
-            ResourceLocation tex = modLoc("block/" + fam.name());
+            ResourceLocation tex = tex("block/" + fam.name());
             if (fam.block() == ModBlocks.CUT_HFIL_CINDER_SANDSTONE) {
                 // Como cut_sandstone vanilla: lateral cortado, arriba y abajo la cara lisa de la arenisca.
-                ResourceLocation end = modLoc("block/hfil_cinder_sandstone_top");
+                ResourceLocation end = tex("block/hfil_cinder_sandstone_top");
                 simpleBlockWithItem(fam.block().get(), models().cubeColumn(fam.name(), tex, end));
                 stairsBlock(fam.stairs().get(), tex, end, end);
                 slabBlock(fam.slab().get(), modLoc("block/" + fam.name()), tex, end, end);
@@ -132,17 +143,17 @@ public class ModBlockStateProvider extends BlockStateProvider {
             }
             blockWithItem(fam.block());
             stairsBlock(fam.stairs().get(), tex);
-            slabBlock(fam.slab().get(), tex, tex);
+            slabBlock(fam.slab().get(), modLoc("block/" + fam.name()), tex);
             wallBlock(fam.wall().get(), tex);
         }
         blockWithItem(ModBlocks.OTHERWORLD_CLOUD);
-        var energyOreModel = models().cubeAll("energy_crystal_ore", modLoc("block/energy_crystal_ore"));
+        var energyOreModel = models().cubeAll("energy_crystal_ore", tex("block/energy_crystal_ore"));
         getVariantBuilder(ModBlocks.ENERGY_CRYSTAL_ORE.get())
                 .forAllStates(s -> ConfiguredModel.builder().modelFile(energyOreModel).build());
         simpleBlockItem(ModBlocks.ENERGY_CRYSTAL_ORE.get(), energyOreModel);
 
-        var lampOn  = models().cubeAll("namekian_lamp", modLoc("block/namekian_lamp"));
-        var lampOff = models().cubeAll("namekian_lamp_off", modLoc("block/namekian_lamp_off"));
+        var lampOn  = models().cubeAll("namekian_lamp", tex("block/namekian_lamp"));
+        var lampOff = models().cubeAll("namekian_lamp_off", tex("block/namekian_lamp_off"));
         getVariantBuilder(ModBlocks.NAMEKIAN_LAMP.get())
                 .forAllStates(s -> ConfiguredModel.builder()
                         .modelFile(s.getValue(NamekianLampBlock.LIT) ? lampOn : lampOff)
@@ -152,7 +163,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // Lámina imitadora: la plantilla es una alfombra girada hacia FACING (la cara vista). Con un bloque copiado
         // el modelo lo arma client/model/CopycatSheetModel; el fluido, la oclusión y la lana no cambian el modelo.
         var copycat = models().withExistingParent("copycat_sheet", mcLoc("block/carpet"))
-                .texture("wool", modLoc("block/copycat_sheet"));
+                .texture("wool", tex("block/copycat_sheet"));
         // Multipart: una alfombra girada por cada lado con lámina (la plantilla mira hacia fuera de ese lado).
         var copycatParts = getMultipartBuilder(ModBlocks.COPYCAT_SHEET.get());
         for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
@@ -169,36 +180,36 @@ public class ModBlockStateProvider extends BlockStateProvider {
         logBlock((RotatedPillarBlock) ModBlocks.AJISA_LOG.get());
         logBlock((RotatedPillarBlock) ModBlocks.STRIPPED_AJISA_LOG.get());
         axisBlock((RotatedPillarBlock) ModBlocks.AJISA_WOOD.get(),
-                modLoc("block/ajisa_log"), modLoc("block/ajisa_log"));
+                tex("block/ajisa_log"), tex("block/ajisa_log"));
         axisBlock((RotatedPillarBlock) ModBlocks.STRIPPED_AJISA_WOOD.get(),
-                modLoc("block/stripped_ajisa_log"), modLoc("block/stripped_ajisa_log"));
+                tex("block/stripped_ajisa_log"), tex("block/stripped_ajisa_log"));
 
         blockWithItem(ModBlocks.AJISA_PLANKS);
 
         simpleBlockWithItem(ModBlocks.AJISA_LEAVES.get(),
-                models().cubeAll("ajisa_leaves", modLoc("block/ajisa_leaves")).renderType("cutout_mipped"));
+                models().cubeAll("ajisa_leaves", tex("block/ajisa_leaves")).renderType("cutout_mipped"));
 
         simpleBlock(ModBlocks.AJISA_SAPLING.get(),
-                models().cross("ajisa_sapling", modLoc("block/ajisa_sapling")).renderType("cutout"));
+                models().cross("ajisa_sapling", tex("block/ajisa_sapling")).renderType("cutout"));
         itemModels().getBuilder("ajisa_sapling")
                 .parent(itemModels().getExistingFile(mcLoc("item/generated")))
-                .texture("layer0", modLoc("block/ajisa_sapling"));
+                .texture("layer0", tex("block/ajisa_sapling"));
         simpleBlock(ModBlocks.AJISA_FLOWER.get(),
-                models().cross("ajisa_flower", modLoc("block/ajisa_flower")).renderType("cutout"));
+                models().cross("ajisa_flower", tex("block/ajisa_flower")).renderType("cutout"));
         itemModels().getBuilder("ajisa_flower")
                 .parent(itemModels().getExistingFile(mcLoc("item/generated")))
-                .texture("layer0", modLoc("block/ajisa_flower"));
+                .texture("layer0", tex("block/ajisa_flower"));
 
-        stairsBlock((StairBlock) ModBlocks.AJISA_STAIRS.get(), modLoc("block/ajisa_planks"));
-        slabBlock((SlabBlock) ModBlocks.AJISA_SLAB.get(), modLoc("block/ajisa_planks"), modLoc("block/ajisa_planks"));
-        fenceBlock((FenceBlock) ModBlocks.AJISA_FENCE.get(), modLoc("block/ajisa_planks"));
-        fenceGateBlock((FenceGateBlock) ModBlocks.AJISA_FENCE_GATE.get(), modLoc("block/ajisa_planks"));
+        stairsBlock((StairBlock) ModBlocks.AJISA_STAIRS.get(), tex("block/ajisa_planks"));
+        slabBlock((SlabBlock) ModBlocks.AJISA_SLAB.get(), modLoc("block/ajisa_planks"), tex("block/ajisa_planks"));
+        fenceBlock((FenceBlock) ModBlocks.AJISA_FENCE.get(), tex("block/ajisa_planks"));
+        fenceGateBlock((FenceGateBlock) ModBlocks.AJISA_FENCE_GATE.get(), tex("block/ajisa_planks"));
         doorBlockWithRenderType((DoorBlock) ModBlocks.AJISA_DOOR.get(),
-                modLoc("block/ajisa_door_bottom"), modLoc("block/ajisa_door_top"), "cutout");
+                tex("block/ajisa_door_bottom"), tex("block/ajisa_door_top"), "cutout");
         trapdoorBlockWithRenderType((TrapDoorBlock) ModBlocks.AJISA_TRAPDOOR.get(),
-                modLoc("block/ajisa_trapdoor"), true, "cutout");
-        buttonBlock((ButtonBlock) ModBlocks.AJISA_BUTTON.get(), modLoc("block/ajisa_planks"));
-        pressurePlateBlock((PressurePlateBlock) ModBlocks.AJISA_PRESSURE_PLATE.get(), modLoc("block/ajisa_planks"));
+                tex("block/ajisa_trapdoor"), true, "cutout");
+        buttonBlock((ButtonBlock) ModBlocks.AJISA_BUTTON.get(), tex("block/ajisa_planks"));
+        pressurePlateBlock((PressurePlateBlock) ModBlocks.AJISA_PRESSURE_PLATE.get(), tex("block/ajisa_planks"));
 
         blockWithItem(ModBlocks.NAMEK_CRYSTAL_ORE);
         blockWithItem(ModBlocks.SACRED_STONE_ORE);
@@ -208,17 +219,17 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.POLISHED_SACRED_STONE);
         blockWithItem(ModBlocks.SACRED_STONE_BRICKS);
 
-        stairsBlock((StairBlock) ModBlocks.SACRED_STONE_STAIRS.get(), modLoc("block/sacred_stone_block"));
-        slabBlock((SlabBlock) ModBlocks.SACRED_STONE_SLAB.get(), modLoc("block/sacred_stone_block"), modLoc("block/sacred_stone_block"));
-        wallBlock((WallBlock) ModBlocks.SACRED_STONE_WALL.get(), modLoc("block/sacred_stone_block"));
+        stairsBlock((StairBlock) ModBlocks.SACRED_STONE_STAIRS.get(), tex("block/sacred_stone_block"));
+        slabBlock((SlabBlock) ModBlocks.SACRED_STONE_SLAB.get(), modLoc("block/sacred_stone_block"), tex("block/sacred_stone_block"));
+        wallBlock((WallBlock) ModBlocks.SACRED_STONE_WALL.get(), tex("block/sacred_stone_block"));
 
-        stairsBlock((StairBlock) ModBlocks.POLISHED_SACRED_STONE_STAIRS.get(), modLoc("block/polished_sacred_stone"));
-        slabBlock((SlabBlock) ModBlocks.POLISHED_SACRED_STONE_SLAB.get(), modLoc("block/polished_sacred_stone"), modLoc("block/polished_sacred_stone"));
-        wallBlock((WallBlock) ModBlocks.POLISHED_SACRED_STONE_WALL.get(), modLoc("block/polished_sacred_stone"));
+        stairsBlock((StairBlock) ModBlocks.POLISHED_SACRED_STONE_STAIRS.get(), tex("block/polished_sacred_stone"));
+        slabBlock((SlabBlock) ModBlocks.POLISHED_SACRED_STONE_SLAB.get(), modLoc("block/polished_sacred_stone"), tex("block/polished_sacred_stone"));
+        wallBlock((WallBlock) ModBlocks.POLISHED_SACRED_STONE_WALL.get(), tex("block/polished_sacred_stone"));
 
-        stairsBlock((StairBlock) ModBlocks.SACRED_STONE_BRICK_STAIRS.get(), modLoc("block/sacred_stone_bricks"));
-        slabBlock((SlabBlock) ModBlocks.SACRED_STONE_BRICK_SLAB.get(), modLoc("block/sacred_stone_bricks"), modLoc("block/sacred_stone_bricks"));
-        wallBlock((WallBlock) ModBlocks.SACRED_STONE_BRICK_WALL.get(), modLoc("block/sacred_stone_bricks"));
+        stairsBlock((StairBlock) ModBlocks.SACRED_STONE_BRICK_STAIRS.get(), tex("block/sacred_stone_bricks"));
+        slabBlock((SlabBlock) ModBlocks.SACRED_STONE_BRICK_SLAB.get(), modLoc("block/sacred_stone_bricks"), tex("block/sacred_stone_bricks"));
+        wallBlock((WallBlock) ModBlocks.SACRED_STONE_BRICK_WALL.get(), tex("block/sacred_stone_bricks"));
 
         // Un modelo POR ESTADO y con nombre propio. Generar los dos con el mismo nombre hace
         // que el segundo sobrescriba al primero en disco y el bloque apagado acabe con la
@@ -226,45 +237,45 @@ public class ModBlockStateProvider extends BlockStateProvider {
         horizontalBlock(ModBlocks.ENERGY_GENERATOR.get(), state ->
                 state.getValue(EnergyGeneratorBlock.LIT)
                         ? models().orientable("energy_generator_on",
-                        modLoc("block/energy_generator_side_on"),
-                        modLoc("block/energy_generator_front"),
-                        modLoc("block/energy_generator_top_on"))   // rejilla animada (gen_energy_generator_grill.py)
+                        tex("block/energy_generator_side_on"),
+                        tex("block/energy_generator_front"),
+                        tex("block/energy_generator_top_on"))   // rejilla animada (gen_energy_generator_grill.py)
                         : models().orientable("energy_generator",
-                        modLoc("block/energy_generator_side"),
-                        modLoc("block/energy_generator_front"),
-                        modLoc("block/energy_generator_top")));
+                        tex("block/energy_generator_side"),
+                        tex("block/energy_generator_front"),
+                        tex("block/energy_generator_top")));
 
         // Máquina de fabricación (Fase 5b): cubo orientable con cara frontal encendida al fabricar.
-        ModelFile fabOff = models().orientable("armor_fabricator", modLoc("block/armor_fabricator_side"),
-                modLoc("block/armor_fabricator_front"), modLoc("block/armor_fabricator_top"));
-        ModelFile fabOn = models().orientable("armor_fabricator_on", modLoc("block/armor_fabricator_side"),
-                modLoc("block/armor_fabricator_front_on"), modLoc("block/armor_fabricator_top"));
+        ModelFile fabOff = models().orientable("armor_fabricator", tex("block/armor_fabricator_side"),
+                tex("block/armor_fabricator_front"), tex("block/armor_fabricator_top"));
+        ModelFile fabOn = models().orientable("armor_fabricator_on", tex("block/armor_fabricator_side"),
+                tex("block/armor_fabricator_front_on"), tex("block/armor_fabricator_top"));
         horizontalBlock(ModBlocks.ARMOR_FABRICATOR.get(),
                 state -> state.getValue(com.hmc.zenkai.content.block.ArmorFabricatorBlock.LIT) ? fabOn : fabOff);
         simpleBlockItem(ModBlocks.ARMOR_FABRICATOR.get(), fabOff);
         // Estación de imbuido (2026-11-23): mismo cuerpo que la fabricadora, frente y tapa propios (arte provisional,
         // tools/gen_imbuing_station_textures.py).
-        ModelFile stOff = models().orientable("imbuing_station", modLoc("block/armor_fabricator_side"),
-                modLoc("block/imbuing_station_front"), modLoc("block/imbuing_station_top"));
-        ModelFile stOn = models().orientable("imbuing_station_on", modLoc("block/armor_fabricator_side"),
-                modLoc("block/imbuing_station_front_on"), modLoc("block/imbuing_station_top"));
+        ModelFile stOff = models().orientable("imbuing_station", tex("block/armor_fabricator_side"),
+                tex("block/imbuing_station_front"), tex("block/imbuing_station_top"));
+        ModelFile stOn = models().orientable("imbuing_station_on", tex("block/armor_fabricator_side"),
+                tex("block/imbuing_station_front_on"), tex("block/imbuing_station_top"));
         horizontalBlock(ModBlocks.IMBUING_STATION.get(),
                 state -> state.getValue(com.hmc.zenkai.content.block.ImbuingStationBlock.LIT) ? stOn : stOff);
         simpleBlockItem(ModBlocks.IMBUING_STATION.get(), stOff);
         // Triturador (Fase 5d): mismo cuerpo, frente con rodillos (provisional, tools/gen_crusher_textures.py).
-        ModelFile crOff = models().orientable("crusher", modLoc("block/armor_fabricator_side"),
-                modLoc("block/crusher_front"), modLoc("block/crusher_top"));
-        ModelFile crOn = models().orientable("crusher_on", modLoc("block/armor_fabricator_side"),
-                modLoc("block/crusher_front_on"), modLoc("block/crusher_top"));
+        ModelFile crOff = models().orientable("crusher", tex("block/armor_fabricator_side"),
+                tex("block/crusher_front"), tex("block/crusher_top"));
+        ModelFile crOn = models().orientable("crusher_on", tex("block/armor_fabricator_side"),
+                tex("block/crusher_front_on"), tex("block/crusher_top"));
         horizontalBlock(ModBlocks.CRUSHER.get(),
                 state -> state.getValue(com.hmc.zenkai.content.block.CrusherBlock.LIT) ? crOn : crOff);
         simpleBlockItem(ModBlocks.CRUSHER.get(), crOff);
 
         // Infusora de Ki (Fase 5c): igual que la de fabricación, con su cara de cristal.
-        ModelFile infOff = models().orientable("ki_infuser", modLoc("block/ki_infuser_side"),
-                modLoc("block/ki_infuser_front"), modLoc("block/ki_infuser_top"));
-        ModelFile infOn = models().orientable("ki_infuser_on", modLoc("block/ki_infuser_side"),
-                modLoc("block/ki_infuser_front_on"), modLoc("block/ki_infuser_top"));
+        ModelFile infOff = models().orientable("ki_infuser", tex("block/ki_infuser_side"),
+                tex("block/ki_infuser_front"), tex("block/ki_infuser_top"));
+        ModelFile infOn = models().orientable("ki_infuser_on", tex("block/ki_infuser_side"),
+                tex("block/ki_infuser_front_on"), tex("block/ki_infuser_top"));
         horizontalBlock(ModBlocks.KI_INFUSER.get(),
                 state -> state.getValue(com.hmc.zenkai.content.block.KiInfuserBlock.LIT) ? infOn : infOff);
         simpleBlockItem(ModBlocks.KI_INFUSER.get(), infOff);
@@ -275,7 +286,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 models().getExistingFile(modLoc(state.getValue(com.hmc.zenkai.content.block.GravityChamberBlock.ACTIVE)
                         ? "block/gravity_chamber_on" : "block/gravity_chamber")));
         simpleBlockWithItem(ModBlocks.GRAVITY_CHAMBER_PORT.get(),
-                models().cubeAll("gravity_chamber_port", modLoc("block/gravity_chamber_port")));
+                models().cubeAll("gravity_chamber_port", tex("block/gravity_chamber_port")));
 
         transportCable(ModBlocks.ENERGY_CABLE, "energy_cable");
         transportCable(ModBlocks.FLUID_PIPE, "fluid_pipe");
@@ -290,9 +301,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // sola textura para las 6 caras — no se distinguía hacia dónde apuntaba el conector con
         // solo mirarlo, justo lo que hace falta ver al construir una pieza a mano.
         directionalBlock(ModBlocks.PIECE_CONNECTOR.get(), models().cubeBottomTop("piece_connector",
-                modLoc("block/piece_connector_side"),
-                modLoc("block/piece_connector_side"),
-                modLoc("block/piece_connector_front")));
+                tex("block/piece_connector_side"),
+                tex("block/piece_connector_side"),
+                tex("block/piece_connector_front")));
 
         // El fluido en sí lo pinta LiquidBlockRenderer (ver HealingWaterFluidClientExtensions),
         // NUNCA este modelo — pero BlockStateModelLoader igual pide un modelo para CADA valor
@@ -341,7 +352,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
      * TransportGeometry, las mismas que usan la forma y el clic.
      */
     private void transportCable(DeferredBlock<Block> block, String name) {
-        ResourceLocation tex = modLoc("block/" + name);
+        ResourceLocation tex = tex("block/" + name);
         var loader = models().getBuilder(name).texture("particle", tex)
                 .customLoader(net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder::begin);
 
@@ -388,9 +399,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
      * Qué piezas se ven lo decide TransportBakedModel con los datos del block entity.
      */
     private void transportTank(DeferredBlock<Block> block, String name) {
-        ResourceLocation side = modLoc("block/" + name + "_side");
-        ResourceLocation top = modLoc("block/" + name + "_top");
-        ResourceLocation particle = modLoc("block/" + name + "_particle");   // el atlas entero daría trozos de marco
+        ResourceLocation side = tex("block/" + name + "_side");
+        ResourceLocation top = tex("block/" + name + "_top");
+        ResourceLocation particle = tex("block/" + name + "_particle");   // el atlas entero daría trozos de marco
 
         var loader = models().getBuilder(name).texture("particle", particle)
                 .customLoader(net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder::begin);
@@ -408,7 +419,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 com.hmc.zenkai.feature.transport.Look.PUSH,
                 com.hmc.zenkai.feature.transport.Look.PULL,
                 com.hmc.zenkai.feature.transport.Look.NONE}) {
-            ResourceLocation plateTex = modLoc("block/" + name + "_io_" + look.part());
+            ResourceLocation plateTex = tex("block/" + name + "_io_" + look.part());
             for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
                 float o = d.getAxisDirection() == net.minecraft.core.Direction.AxisDirection.POSITIVE ? 16.02f : -0.02f;
                 var plate = part(plateTex).texture("particle", particle).renderType("cutout");
@@ -443,7 +454,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         getVariantBuilder(block).forAllStates(state -> {
             int age = state.getValue(NamekianHerbCropBlock.AGE);
             return ConfiguredModel.builder().modelFile(
-                    models().crop(modelName + age, modLoc("block/" + textureName + age)).renderType("cutout")).build();
+                    models().crop(modelName + age, tex("block/" + textureName + age)).renderType("cutout")).build();
         });
     }
 }

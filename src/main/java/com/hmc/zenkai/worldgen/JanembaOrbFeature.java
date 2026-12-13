@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * Esferas de colores del Janemba Rift: lo más reconocible de la referencia de Fusion Reborn
- * (.claude/pendiente/referencia_janemba.png), burbujas brillantes de gelatina de muchos tamaños y
+ * (.claude/referencias/imagenes/personajes/referencia_janemba.png), burbujas brillantes de gelatina de muchos tamaños y
  * colores repartidas por el aire. Solo bloques (decisión del usuario, 2026-10-05: sin render de
  * cliente ni entidades).
  *

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/turret_lens_effect_upgrade"
+    "layer0": "zenkai:item/upgrades/turret_lens_effect_upgrade"
   }
 }

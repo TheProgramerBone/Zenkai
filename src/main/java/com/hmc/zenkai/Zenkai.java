@@ -505,7 +505,7 @@ public class Zenkai {
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("toribot", true), 0.5f));
 
             // Ya NO PlayerModel vainilla — ver el javadoc de PosedHumanoidGeoModel/
-            // ShadowCloneEntity: rig humanoide GeckoLib idéntico a geo/saibaman.geo.json (sin el
+            // ShadowCloneEntity: rig humanoide GeckoLib idéntico a geo/entity/saibaman.geo.json (sin el
             // 0.75 de escala), reusa attack.strike/move.walk de zenkai_animations.animation.json
             // de verdad (triggerAnim ya no es inerte como con PlayerModel).
             EntityRenderers.register(ModEntities.SHADOW_CLONE.get(),

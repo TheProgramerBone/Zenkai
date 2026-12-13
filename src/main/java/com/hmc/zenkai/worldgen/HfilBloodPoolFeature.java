@@ -19,7 +19,7 @@ import javax.annotation.Nullable;
 
 /**
  * Charco de sangre del HFIL, ABIERTO de verdad — sustituye a {@code Feature.LAKE} (ver
- * .claude/docs/worldgen.md, Fase 5 del rework). El motivo del
+ * .claude/docs/mundo/worldgen.md, Fase 5 del rework). El motivo del
  * cambio: {@code LakeFeature.Configuration} solo expone dos {@code BlockStateProvider} (fluido +
  * barrier) — la FORMA del hueco y la decisión de taparlo con barrier por arriba son internas de
  * {@code LakeFeature} y no configurables. En juego eso se veía como un disco maroon tapado
@@ -76,7 +76,7 @@ public class HfilBloodPoolFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * Huesos hundidos en el borde del charco — variedad "cementerio", pieza 4 de
-     * .claude/pendiente (sesión de variedad por bioma). Nota de diseño explícita: NO se apoyan en
+     * .claude/trabajo/pendientes (sesión de variedad por bioma). Nota de diseño explícita: NO se apoyan en
      * HFIL_SCORCHED_STONE (el rojo de esa piedra no combina con el agua roja del charco) sino en
      * un pequeño parche de arena — encaja además con el propio nombre "Blood Shore" (orilla).
      * Solo afecta a la decoración normal ({@code place()}), no a {@code carve()} (compartido con
@@ -110,7 +110,7 @@ public class HfilBloodPoolFeature extends Feature<NoneFeatureConfiguration> {
     /**
      * Cava y rellena la cubeta — cuerpo compartido con {@code place()} de arriba, extraído para
      * que {@code BloodPondPiece} (el landmark de la Fase 6, ver
-     * .claude/docs/worldgen.md) pueda generar el MISMO tipo de
+     * .claude/docs/mundo/worldgen.md) pueda generar el MISMO tipo de
      * charco abierto a un tamaño fijo mayor, en vez de reimplementar el algoritmo. {@code
      * chunkBox}, si no es null, filtra cada bloque colocado (uso de {@code StructurePiece},
      * cuyo {@code postProcess} puede llamarse una vez por cada chunk que solape la pieza — sin

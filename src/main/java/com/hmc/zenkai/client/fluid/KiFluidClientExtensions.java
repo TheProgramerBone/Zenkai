@@ -17,8 +17,8 @@ public final class KiFluidClientExtensions implements IClientFluidTypeExtensions
 
     /** @param name id del fluido sin namespace: ki_base, ki_super, ki_divine o ki_legendary. */
     public KiFluidClientExtensions(String name) {
-        this.still = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "block/" + name + "_still");
-        this.flow = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "block/" + name + "_flow");
+        this.still = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, com.hmc.zenkai.util.AssetPaths.block(name + "_still"));
+        this.flow = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, com.hmc.zenkai.util.AssetPaths.block(name + "_flow"));
     }
 
     @Override

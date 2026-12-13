@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/cube_column",
   "textures": {
-    "end": "zenkai:block/ajisa_log",
-    "side": "zenkai:block/ajisa_log"
+    "end": "zenkai:block/ajisa/ajisa_log",
+    "side": "zenkai:block/ajisa/ajisa_log"
   }
 }

@@ -29,7 +29,7 @@ import java.util.List;
 
 /**
  * Sentir Ki «Resonancia»: cada presencia percibida es un ECO (núcleo en rombo + ondas que se
- * abren), no una barra de vida. Dirección de arte en .claude/docs/ki-sense-resonancia.md.
+ * abren), no una barra de vida. Dirección de arte en .claude/docs/combate/ki-sense-resonancia.md.
  *
  * POR QUÉ EN PANTALLA: la versión en el mundo (quads con RenderType.text/textSeeThrough en
  * AFTER_PARTICLES) salió emborronada en juego —un degradado vertical de ~14 px en una barra de 4—,

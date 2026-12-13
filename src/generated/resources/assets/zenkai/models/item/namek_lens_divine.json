@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zenkai:item/namek_lens_divine"
+    "layer0": "zenkai:item/lenses/namek_lens_divine"
   }
 }

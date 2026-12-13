@@ -39,7 +39,7 @@ public final class AuraSkirtRenderer {
     static {
         for (int i = 0; i < AuraTuning.SHEET_FRAMES; i++) {
             SHEET[i] = ResourceLocation.fromNamespaceAndPath(
-                    Zenkai.MOD_ID, "textures/entity/aura_flame_" + i + ".png");
+                    Zenkai.MOD_ID, "textures/entity/vfx/aura_flame_" + i + ".png");
         }
     }
 

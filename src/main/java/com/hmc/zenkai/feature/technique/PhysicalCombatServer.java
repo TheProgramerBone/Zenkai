@@ -1647,7 +1647,7 @@ public final class PhysicalCombatServer {
      *
      *  Partículas: {@link ZenkaiVfxEffect} data-driven desde
      *  {@code data/zenkai/zenkai_vfx_effects/physical_impact/<id>.json} — primer efecto migrado
-     *  al formato propuesto en {@code .claude/pendiente/cobblemon-audit-vfx-animaciones.md}
+     *  al formato propuesto en {@code .claude/trabajo/pendientes/cobblemon-audit-vfx-animaciones.md}
      *  (§17/§20, paso 1). Antes era un {@code switch} fijo en Java (flash/chispas/dispersión por
      *  técnica); ahora es la MISMA forma pero editable sin recompilar. Sin JSON para una técnica
      *  (datapack roto o borrado a mano), se avisa y no se dibuja nada — no hay fallback a un

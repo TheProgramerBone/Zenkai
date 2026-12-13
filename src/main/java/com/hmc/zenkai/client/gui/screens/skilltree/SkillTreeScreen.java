@@ -52,10 +52,10 @@ import java.util.Set;
 
 /**
  * Pestaña TRANSFORMACIONES: el skill tree de transformaciones de TU raza más las rutas
- * universales (diseño: {@code .claude/pendiente/skill-tree-transformaciones.md}; F2 la pantalla
+ * universales (diseño: {@code .claude/trabajo/pendientes/skill-tree-transformaciones.md}; F2 la pantalla
  * base, F2b su aspecto, §9).
  *
- *  - El lienzo galáctico tapa el beige ENTERO del panel (x=12..243, y=13..242, ver docs/gui.md);
+ *  - El lienzo galáctico tapa el beige ENTERO del panel (x=12..243, y=13..242, ver docs/gui/gui.md);
  *    no hay panel de información aparte: TP y MND van en placas dentro del lienzo y lo demás en
  *    el tooltip del nodo (maestría incluida, lo que era la pestaña MASTERY).
  *  - Fondo por RAMA (técnica de la pestaña de advancements de Alex's Caves, ver
@@ -964,7 +964,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         int startX = x1 + Math.floorMod(-sx, tile) - tile;
         int startY = y1 + Math.floorMod(-sy, tile) - tile;
         // Alfa por COLOR DE VÉRTICE y no con g.setColor + g.blit: con eso el fundido entre fondos no se
-        // mezclaba (el color cambiaba de golpe; medido con SkillTreeShots «fade»). Ver docs/gui-skill-trees.md.
+        // mezclaba (el color cambiaba de golpe; medido con SkillTreeShots «fade»). Ver docs/gui/gui-skill-trees.md.
         if (alpha <= 0.003f) return;
         g.flush();
         RenderSystem.enableBlend();

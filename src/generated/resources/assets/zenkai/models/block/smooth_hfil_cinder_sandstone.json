@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "zenkai:block/smooth_hfil_cinder_sandstone"
+    "all": "zenkai:block/hfil/smooth_hfil_cinder_sandstone"
   }
 }

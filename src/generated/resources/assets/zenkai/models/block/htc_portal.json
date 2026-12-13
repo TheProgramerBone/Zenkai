@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "zenkai:block/htc_portal"
+    "all": "zenkai:block/misc/htc_portal"
   }
 }

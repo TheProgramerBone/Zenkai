@@ -63,7 +63,7 @@ public class ModSounds {
     public static final Supplier<SoundEvent> TURBO_LOOP = registerSoundEvent("turbo_loop");
     /** Registrado para la futura Transmisión Instantánea (teletransporte) — todavía SIN
      *  cablear a ningún sitio, esa feature no existe aún. Ver
-     *  .claude/pendiente/instant-transmission-pendiente.md. */
+     *  .claude/trabajo/pendientes/instant-transmission-pendiente.md. */
     public static final Supplier<SoundEvent> TELEPORT = registerSoundEvent("teleport");
     /** Despegue de la SpacePod (menú galáctico) — suena desde SpacePodEntity.beginLaunch, dura
      *  lo mismo que la cuenta atrás (3s). Placeholder sintético, ver

@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Reparto de biomas de las dimensiones propias como TABLA legible (herramienta interna, 2026-12-10; ver
- * {@code .claude/docs/worldgen.md}, «Herramientas de dimensiones»). El datagen ({@code datagen/DimensionBiomeTableProvider}) escribe con
+ * {@code .claude/docs/mundo/worldgen.md}, «Herramientas de dimensiones»). El datagen ({@code datagen/DimensionBiomeTableProvider}) escribe con
  * ella {@code data/zenkai/dimension/namek.json} y {@code otherworld.json}; antes esos {@code parameters} se editaban a mano.
  *
  * <p>Cada fila es un bioma con su rango en cada eje de clima, en el orden de vanilla: temperatura, humedad,

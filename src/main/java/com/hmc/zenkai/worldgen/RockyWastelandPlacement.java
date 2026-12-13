@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * Colocación de {@code zenkai:rocky_wasteland} en el Overworld con Biolith (sustituye a la región de TerraBlender,
- * 2026-12-10; historia y cifras en {@code .claude/docs/worldgen.md}, «Rocky Wasteland (Biolith)»).
+ * 2026-12-10; historia y cifras en {@code .claude/docs/mundo/worldgen.md}, «Rocky Wasteland (Biolith)»).
  *
  * <p><b>Por qué subbiomas y no {@code BiomePlacement.addOverworld}.</b> {@code addOverworld} mete un punto más en la lista de
  * vecino más cercano de vanilla (leído con javap en Biolith 3.0.12: {@code writeBiomeEntries} lo añade a la misma

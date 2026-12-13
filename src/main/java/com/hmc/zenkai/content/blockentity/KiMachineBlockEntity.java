@@ -30,7 +30,7 @@ import java.util.function.IntUnaryOperator;
 /**
  * Base de las máquinas de Ki que CONSUMEN FE y fluido de Ki (2026-11-23; nació al separar la máquina de fabricación y se
  * generalizó para que hacer una máquina nueva sea rellenar huecos). Hoy la usan la Fabricadora, la Estación de imbuido y
- * la Infusora de Ki. Guía paso a paso: docs/maquinas-y-energia.md, «Base común de las máquinas».
+ * la Infusora de Ki. Guía paso a paso: docs/tecnologia/maquinas-y-energia.md, «Base común de las máquinas».
  *
  * Lo que da hecho:
  * - Ranuras 0..3 = las cuatro mejoras de la cámara de contención con su mismo significado (tolerancia, velocidad,

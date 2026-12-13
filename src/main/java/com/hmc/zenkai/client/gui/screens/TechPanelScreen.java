@@ -435,7 +435,7 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
 
     /**
      * Tanque de fluido de Ki: hermano de drawVBar (mismo marco y fondo), con el sprite del fluido
-     * dentro y el cristal encima. Especificación en .claude/docs/gui-tecnologia.md («Tanque de fluido de Ki»).
+     * dentro y el cristal encima. Especificación en .claude/docs/gui/gui-tecnologia.md («Tanque de fluido de Ki»).
      * Tres capas: marco y fondo; el sprite still del fluido repetido en celdas de 16 px desde
      * abajo, SIN tinte (el color ya viene en el sprite); y el cristal tech_tank.png repetido de
      * abajo arriba, de modo que con 104 px de alto las marcas mayores caen en 1/4, 1/2 y 3/4.

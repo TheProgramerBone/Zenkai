@@ -188,7 +188,7 @@ public final class ZenkaiUiCredits {
 
         // ── Compatibilidad (importar en la pestaña Pelo) ─────────────────────────────────
         // Solo se lee el FORMATO de sus códigos de pelo; el lector y el convertidor son propios
-        // y no se empaqueta ningún peinado de estos mods (.claude/pendiente/pelo-importado-dmz-dbc.md §4).
+        // y no se empaqueta ningún peinado de estos mods (.claude/trabajo/pendientes/pelo-importado-dmz-dbc.md §4).
         credit(Category.COMPAT, "DragonMineZ hair codes", "DragonMineZ team",
                 "DMZ1/4/5/22 and DMZF hair code format (DragonMineZ 2.1 and 2.2), imported in the Hair tab");
         // La carpeta DragonMineZ de la pestaña Pelo SÍ trae contenido suyo (27 peinados, GPLv3, ver

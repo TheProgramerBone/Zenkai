@@ -39,7 +39,7 @@ public final class MachineMonitor {
     private MachineMonitor() {}
 
     public static final ResourceLocation ATLAS =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/block/machine_monitor_glyphs.png");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/block/machines/machine_monitor_glyphs.png");
     private static final float ATLAS_W = 128f, ATLAS_H = 8f, CELL = 8f;
     /** Alto de cada glifo en texeles. */
     public static final int GLYPH_H = 5;

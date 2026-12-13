@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/slab",
   "textures": {
-    "bottom": "zenkai:block/polished_sacred_stone",
-    "side": "zenkai:block/polished_sacred_stone",
-    "top": "zenkai:block/polished_sacred_stone"
+    "bottom": "zenkai:block/sacred_stone/polished_sacred_stone",
+    "side": "zenkai:block/sacred_stone/polished_sacred_stone",
+    "top": "zenkai:block/sacred_stone/polished_sacred_stone"
   }
 }

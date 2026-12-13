@@ -77,8 +77,8 @@
     }
   ],
   "textures": {
-    "particle": "zenkai:block/energy_tank_particle",
-    "side": "zenkai:block/energy_tank_side",
-    "top": "zenkai:block/energy_tank_top"
+    "particle": "zenkai:block/transport/energy_tank_particle",
+    "side": "zenkai:block/transport/energy_tank_side",
+    "top": "zenkai:block/transport/energy_tank_top"
   }
 }

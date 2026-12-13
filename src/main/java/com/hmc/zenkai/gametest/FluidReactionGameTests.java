@@ -11,7 +11,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Interacciones de los fluidos del mod (0.7.0, .claude/docs/interacciones-de-fluidos.md). Las de fluido
+ * Interacciones de los fluidos del mod (0.7.0, .claude/docs/tecnologia/interacciones-de-fluidos.md). Las de fluido
  * contra fluido se resuelven en el onPlace del segundo bloque, así que se comprueban en el acto; las de
  * bloques sólidos usan la regla inmediata (hormigón en polvo) para no depender del azar.
  */

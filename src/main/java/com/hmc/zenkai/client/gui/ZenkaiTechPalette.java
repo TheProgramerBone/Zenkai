@@ -5,7 +5,7 @@ package com.hmc.zenkai.client.gui;
  * aparato en vez de personaje. ZenkaiPalette sigue siendo la de las pantallas de raza, ki,
  * transformaciones y deseos — beige, marrones y dorados. Las dos conviven; ninguna pantalla
  * debe mezclar constantes de ambas.
- * Los tonos NO están inventados: salen de textures/block/scouter_bench.png, que es el aparato
+ * Los tonos NO están inventados: salen de textures/block/machines/scouter_bench.png, que es el aparato
  * de verdad. Blanco plástico de laboratorio, negro azulado de pantalla, azul acero para
  * herrajes, cian de lectura y pilotos verde y rojo.
  * ═══ REGLA DE SOMBRA (es la de ZenkaiPalette AL REVÉS, y por eso hay que leerla) ═══

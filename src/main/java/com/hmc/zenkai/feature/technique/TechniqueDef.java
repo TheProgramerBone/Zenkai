@@ -59,7 +59,7 @@ import java.util.Map;
  * (las demás ni la ven ni pueden aprenderla), pero NO la regala: se compra normal (con su {@code master} si lo tiene). Es lo que
  * usa la Luna Falsa: solo la aprende un Saiyan, y se la enseña Tori-Bot.
  *
- * FORMA de una técnica ki (0.3.0, ver {@code .claude/pendiente/verificar-y-deuda.md} §2):
+ * FORMA de una técnica ki (0.3.0, ver {@code .claude/trabajo/pendientes/verificar-y-deuda.md} §2):
  * lo que antes eran 6 switch exhaustivos de {@link KiTechniqueType} ahora son datos aquí —
  * {@code travels}, {@code projectileSizeBase/Step}, {@code explosionRadiusMult}, {@code aoeFactor},
  * {@code aoeEdgeFalloff}, {@code chargeShowsRealSize}, {@code animOverride}, {@code allowedEffects}

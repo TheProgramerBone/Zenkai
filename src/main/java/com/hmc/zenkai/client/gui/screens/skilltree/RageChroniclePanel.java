@@ -24,7 +24,7 @@ import java.util.List;
  * ni repite nada: la crónica es historia, no una fuente de poder. Los datos llegan por {@link RageChronicleClientState} (el
  * servidor los manda bajo demanda al abrir la vista).
  *
- * Diseño aprobado en .claude/workbench/rage-cronica/maqueta_cronica.png (estados B, C y D). Geometría en px de un panel de 256
+ * Diseño aprobado en .claude/banco/cerrado/2026-11-rage-cronica/maqueta_cronica.png (estados B, C y D). Geometría en px de un panel de 256
  * (visor: x 12..244, y 13..243): título a vpTop+30, lista de vpTop+43 a vpBottom-35, filas de 30 px. Debajo, los dos
  * enfriamientos en su placa, que deja libre el botón de volver (esquina de abajo a la derecha). Familia de la placa del skill tree: texto CON sombra, colores
  * {@code CHRONICLE_*}/semánticos de ZenkaiPalette.

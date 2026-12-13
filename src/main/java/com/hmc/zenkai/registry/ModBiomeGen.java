@@ -40,12 +40,12 @@ public final class ModBiomeGen {
     private static final int NAMEK_GRASS   = 1725043; // #1A5273
     private static final int NAMEK_FOLIAGE = 2055820; // #1F5E8C
 
-    // Rediseño HFIL fase 1 (ver .claude/docs/worldgen.md): ceniza
+    // Rediseño HFIL fase 1 (ver .claude/docs/mundo/worldgen.md): ceniza
     // cayendo pasivamente, nativo de BiomeSpecialEffects (sin entidad ni tick propio que
     // mantener). Probabilidad base calcada de minecraft:nether_wastes (0.00625) en vez de
     // inventar un número — incluso en un bioma pensado para verse denso, esa cifra ya se lee
     // claramente sin saturar la pantalla.
-    // Personalidad por bioma (ver .claude/pendiente): la densidad ya no es un único valor
+    // Personalidad por bioma (ver .claude/trabajo/pendientes): la densidad ya no es un único valor
     // uniforme en los 3 biomas — blood_shore es un charco tranquilo (ceniza ligera), cinder_dunes
     // es viento y ceniza en el aire por diseño (densa), needle_wastes se queda con el valor base.
     private static final AmbientParticleSettings HFIL_ASH_PARTICLES_LIGHT =
@@ -130,7 +130,7 @@ public final class ModBiomeGen {
      * abajo), manantiales y cada uno de los ores vanilla + Katchin.
      * Sin discos blandos: arcilla y arena junto al agua no pegan en el infierno.
      * NO incluye lagos (ni de lava ni de sangre): personalidad por bioma (ver
-     * .claude/pendiente) — cada variante decide su propio lago exclusivo en su función, en vez
+     * .claude/trabajo/pendientes) — cada variante decide su propio lago exclusivo en su función, en vez
      * de que los 3 compartan el mismo set. BiomeDefaultFeatures.addDefaultCarversAndLakes NO
      * separa cuevas de lagos en dos funciones públicas (verificado en su fuente: un único
      * función que añade los 3 carvers Y los 2 lagos de lava juntos), así que aquí se replican a
@@ -251,7 +251,7 @@ public final class ModBiomeGen {
     }
 
     /**
-     * Rediseño de identidad HFIL (ver .claude/docs/worldgen.md, Fase 2) —
+     * Rediseño de identidad HFIL (ver .claude/docs/mundo/worldgen.md, Fase 2) —
      * antes "hfil_badlands": pintaba terracota bandeada de vainilla ({@code minecraft:bandlands}
      * en la surface_rule), la identidad prestada más obvia de los 3 biomas del HFIL, sin relación
      * con el imaginario de Dragon Ball. Ahora es la identidad "Blood Pond": el charco de sangre
@@ -259,7 +259,7 @@ public final class ModBiomeGen {
      * (HFIL_SCORCHED_STONE, ver la surface_rule de otherworld_noise.json). El rename es solo de
      * identidad — la forma de terreno/densidad no cambia (ver la sección 2 de la propuesta, no se
      * toca la función de densidad por el riesgo documentado en CLAUDE.md).
-     * Personalidad por bioma (ver .claude/pendiente): el lago de sangre pasa a ser EXCLUSIVO de
+     * Personalidad por bioma (ver .claude/trabajo/pendientes): el lago de sangre pasa a ser EXCLUSIVO de
      * aquí (ya no lo comparte con needle_wastes/cinder_dunes vía hfilBase — ver el javadoc de
      * hfilBase). Se quitan los troncos caídos (se quedan solo en needle_wastes, ver esa función)
      * y las matas secas (un charco húmedo no pega con vegetación árida); la decoración de
@@ -304,7 +304,7 @@ public final class ModBiomeGen {
     }
 
     /**
-     * Rediseño de identidad HFIL (ver .claude/docs/worldgen.md, Fase 3) —
+     * Rediseño de identidad HFIL (ver .claude/docs/mundo/worldgen.md, Fase 3) —
      * antes "hfil_wastes". Los pinchos (HFIL_SPIKE_KEY) ya vivían exclusivamente aquí desde
      * Ronda 5 del rediseño anterior; esta fase solo sube su frecuencia (ver ModPlacedFeatures)
      * para que definan el horizonte nada más entrar, en vez de ser un evento raro, y afloja la
@@ -358,7 +358,7 @@ public final class ModBiomeGen {
     }
 
     /**
-     * Rediseño de identidad HFIL (ver .claude/docs/worldgen.md, Fase 4) —
+     * Rediseño de identidad HFIL (ver .claude/docs/mundo/worldgen.md, Fase 4) —
      * antes "hfil_dunes": dunas literalmente de {@code minecraft:red_sand}/{@code red_sandstone},
      * el más "prestado" de los 3 biomas (ni siquiera llevaba HFIL_SCORCHED_STONE visible en
      * superficie, la arena lo tapaba). Ahora la arena/arenisca son bloques propios
@@ -368,7 +368,7 @@ public final class ModBiomeGen {
      * HFIL_ASH_PARTICLES aquí también (antes era el único de los 3 sin ceniza ambiental — la
      * razón original, "ya se lee como arena en el aire", se debilita ahora que la arena misma es
      * ceniza). Sin vegetación salvo algún matojo.
-     * Personalidad por bioma (ver .claude/pendiente): los lagos de lava vanilla (las mismas 2
+     * Personalidad por bioma (ver .claude/trabajo/pendientes): los lagos de lava vanilla (las mismas 2
      * placed features que BiomeDefaultFeatures.addDefaultCarversAndLakes añadía antes en
      * hfilBase, compartidas por los 3 — ver el javadoc de hfilBase) pasan a ser EXCLUSIVOS de
      * aquí — dunas de ceniza con huecos de lava, no el charco de sangre. Se quitan los troncos
@@ -418,7 +418,7 @@ public final class ModBiomeGen {
     }
 
     /**
-     * Infierno helado — propuesta D (2026-10-02, ver .claude/docs/worldgen.md).
+     * Infierno helado — propuesta D (2026-10-02, ver .claude/docs/mundo/worldgen.md).
      * Referencias: el infierno de hielo de Dragon Ball GT (Goku contra Freezer y Cell, con una
      * zona helada junto a la de lava) y el Guren, el "infierno del loto rojo" de los infiernos
      * fríos budistas, donde el frío agrieta la piel como pétalos rojos. El Blood Pond, congelado:
@@ -448,7 +448,7 @@ public final class ModBiomeGen {
     /**
      * Janemba Rift: el Otro Mundo de Dragon Ball Z: Fusion Reborn, deformado por la maldad que se
      * libera de la máquina purificadora de almas. REHECHO ENTERO el 2026-10-05 sobre la referencia
-     * .claude/pendiente/referencia_janemba.png (decisión del usuario: cualquier elemento del bioma
+     * .claude/referencias/imagenes/personajes/referencia_janemba.png (decisión del usuario: cualquier elemento del bioma
      * sale de la imagen; lo que no está en ella se quitó: la Lentitud, las venas luminosas y la
      * Compuerta de púrpur). La regla de arte: la referencia manda sobre lo que se asocia con
      * "infierno". Sin lava (ni manantiales: hfilBase con lavaSprings=false), obsidiana, fuego ni
@@ -456,7 +456,7 @@ public final class ModBiomeGen {
      *
      * Suelo: franjas onduladas de carne rosa y piedra violeta (surface_rule de
      * otherworld_noise.json). Sin tocar la densidad compartida del HFIL (riesgo del "bache", ver
-     * docs/worldgen.md): el relieve lo ponen features, por escala:
+     * docs/mundo/worldgen.md): el relieve lo ponen features, por escala:
      * <ul>
      *   <li>terreno: montículos bajos con joroba (JanembaMoundFeature), uno cada 2 chunks;</li>
      *   <li>grande: agujas sin corona (JanembaSpireFeature), crestas de pinchos

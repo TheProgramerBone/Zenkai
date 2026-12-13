@@ -45,7 +45,7 @@ import java.util.Map;
  *     energía flotando sobre el círculo arrasado.</li>
  * </ul>
  * Quien tiene la cámara DENTRO de la cúpula la ve muy atenuada: sin eso la luz tapaba la pantalla entera (misma lección que
- * «Técnicas pegadas al dueño» en docs/tecnicas-y-vfx.md). En primera persona propia tampoco salen las motas ni los rayos de la
+ * «Técnicas pegadas al dueño» en docs/combate/tecnicas-y-vfx.md). En primera persona propia tampoco salen las motas ni los rayos de la
  * carga (taparían la vista); el suelo sí.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)

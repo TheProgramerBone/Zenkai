@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/wall_inventory",
   "textures": {
-    "wall": "zenkai:block/structural_concrete_dark_red"
+    "wall": "zenkai:block/concrete/structural_concrete_dark_red"
   }
 }

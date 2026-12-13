@@ -18,7 +18,7 @@ import java.util.List;
  * NO confundir: patrón = diseño (qué armadura); plantilla = atributos (reiniciar, copiar, transferir, aumentar; Fase 5c).
  *
  * Arte definitivo (2026-11-25): cada set sale de una hoja de referencia de 4 vistas de
- * {@code .claude/pendiente/referencias_armaduras} con la skill {@code armor-from-reference}. Los tres sets provisionales sobre
+ * {@code .claude/referencias/armaduras} con la skill {@code armor-from-reference}. Los tres sets provisionales sobre
  * el modelo vanilla (saiyan_armor de 4 piezas, namek_clothes, training_gi) se BORRARON sin migración (decisión del usuario:
  * la 0.7.0 no está publicada).
  */

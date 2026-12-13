@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/carpet",
   "textures": {
-    "wool": "zenkai:block/copycat_sheet"
+    "wool": "zenkai:block/misc/copycat_sheet"
   }
 }

@@ -176,7 +176,7 @@ public abstract class KiMachineScreen<M extends KiMachineMenu> extends TechPanel
     }
 
     protected static ResourceLocation sprite(KiEnergyType type) {
-        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "block/" + type.fluidName() + "_still");
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, com.hmc.zenkai.util.AssetPaths.block(type.fluidName() + "_still"));
     }
 
     protected static boolean inside(int mx, int my, int x, int y, int w, int h) {

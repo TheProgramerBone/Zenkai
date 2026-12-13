@@ -1,15 +1,15 @@
 {
   "parent": "block/block",
   "textures": {
-    "particle": "zenkai:block/gravity_chamber_side_vent",
-    "front": "zenkai:block/gravity_chamber_front",
-    "back": "zenkai:block/gravity_chamber_back",
-    "west": "zenkai:block/gravity_chamber_side_vent",
-    "east": "zenkai:block/gravity_chamber_side_hatch",
-    "top": "zenkai:block/gravity_chamber_top",
-    "under": "zenkai:block/gravity_chamber_under",
-    "rim": "zenkai:block/gravity_chamber_rim",
-    "screen": "zenkai:block/gravity_chamber_screen"
+    "particle": "zenkai:block/machines/gravity_chamber_side_vent",
+    "front": "zenkai:block/machines/gravity_chamber_front",
+    "back": "zenkai:block/machines/gravity_chamber_back",
+    "west": "zenkai:block/machines/gravity_chamber_side_vent",
+    "east": "zenkai:block/machines/gravity_chamber_side_hatch",
+    "top": "zenkai:block/machines/gravity_chamber_top",
+    "under": "zenkai:block/machines/gravity_chamber_under",
+    "rim": "zenkai:block/machines/gravity_chamber_rim",
+    "screen": "zenkai:block/machines/gravity_chamber_screen"
   },
   "elements": [
     {

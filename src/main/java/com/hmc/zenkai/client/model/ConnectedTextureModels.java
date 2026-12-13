@@ -148,7 +148,7 @@ public final class ConnectedTextureModels {
     }
 
     private static ResourceLocation baseTexture(String name) {
-        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "block/" + name);
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, com.hmc.zenkai.util.AssetPaths.block(name));
     }
 
     private static ResourceLocation[] pieces(ResourceLocation base, boolean redrawnInside) {

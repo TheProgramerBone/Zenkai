@@ -30,7 +30,7 @@ public class TrainingDroneRenderer extends GenericGeoRenderer<TrainingDroneEntit
     }
 
     private static ResourceLocation tex(String path) {
-        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/" + path + ".png");
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/drone/" + path + ".png");
     }
 
     private static final ResourceLocation[] WEAR = {

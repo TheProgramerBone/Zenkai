@@ -42,7 +42,7 @@ import java.util.UUID;
  * momento: puede bloquear, parar o esquivarlo (p. ej. con Transmisión Instantánea) — no recibe el
  * golpe de una sola vez.
  *
- * EQUIPOS (choque por equipos, ver .claude/docs/combate-y-muerte.md): el choque son
+ * EQUIPOS (choque por equipos, ver .claude/docs/combate/combate-y-muerte.md): el choque son
  * dos {@link Side}, cada uno con 1..N {@link Participant}. El primero de cada lado es el LÍDER —
  * quien disparó el haz original: su proyectil es el que se retiene, se relanza o se disipa, y es
  * el blanco del golpe de vuelta si su lado pierde. La puntuación de un lado es la suma de sus

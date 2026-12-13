@@ -31,7 +31,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * colocar bloques, y {@code SegmentPiece} solo estampa un NBT tal cual. Hecho a mano, mismo
  * estilo ligero que {@code HfilSpikeFeature}/{@code HfilBonePileFeature}: sin jigsaw, sin
  * asset NBT (a diferencia del plan original del rework del HFIL, ya retirado de
- * .claude/pendiente/, que proponía un NBT para el cartel/plataforma —
+ * .claude/trabajo/pendientes/, que proponía un NBT para el cartel/plataforma —
  * innecesario aquí porque toda la geometría es simple y fija, ver esa sección para el porqué no
  * hacía falta la complejidad de un asset NBT + script de generación para esto).
  *

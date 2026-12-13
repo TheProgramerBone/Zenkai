@@ -18,7 +18,7 @@ import java.util.WeakHashMap;
 /**
  * Pose de la cola en la CINTURA (petición del usuario, 2026-10-11: un solo ítem de cola; antes había
  * un ítem y un modelo "tail_waist" aparte). La pose vive como clip "misc.waist" en
- * animations/tail_loose.animation.json, generado por tools/gen_tail_loose.py, pero NO lo reproduce
+ * animations/races/tail_loose.animation.json, generado por tools/gen_tail_loose.py, pero NO lo reproduce
  * un controlador: el estado de animación de un GeoLayerArmorItem es UNO, compartido por todos los
  * jugadores, así que un controlador que eligiera el clip según el estilo de cada jugador haría saltar
  * la cola de uno a la pose del otro. En su lugar GeoLayerArmorModel.setCustomAnimations la aplica en
@@ -41,7 +41,7 @@ public final class TailWaistPose {
     private TailWaistPose() {}
 
     private static final ResourceLocation ANIM =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "animations/tail_loose.animation.json");
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "animations/races/tail_loose.animation.json");
     private static final String CLIP = "misc.waist";
     private static final String TIP = "tail_tip";
     /** Vaivén de la punta: grados y segundos por ciclo (el resto de la cadena queda quieta). */

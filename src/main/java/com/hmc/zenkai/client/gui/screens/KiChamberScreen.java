@@ -332,7 +332,7 @@ public class KiChamberScreen extends TechPanelScreen<KiChamberMenu> {
     }
 
     private static ResourceLocation sprite(KiEnergyType type) {
-        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "block/" + type.fluidName() + "_still");
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, com.hmc.zenkai.util.AssetPaths.block(type.fluidName() + "_still"));
     }
 
     /** Una línea con lo que pasa AHORA, por orden de gravedad. Primero la máquina; si está libre, quien mira. */
