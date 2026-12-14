@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,6 +21,8 @@ import java.util.function.Predicate;
  * recta junto a una de esquina, que tiene otra forma pero la misma contrahuella).
  */
 final class HalfBlockGrid {
+    private static final List<AABB> FULL = List.of(new AABB(0, 0, 0, 1, 1, 1));
+
     private final BitSet group = new BitSet(216);
     private final BitSet occupied = new BitSet(216);
 
@@ -32,7 +35,8 @@ final class HalfBlockGrid {
             boolean g = inGroup.test(st);
             VoxelShape shape = g ? st.getShape(level, m) : st.canOcclude() ? st.getOcclusionShape(level, m) : null;
             if (shape == null || shape.isEmpty()) continue;
-            List<AABB> boxes = shape.toAabbs();
+            // El cubo entero (el caso común en una pared) no necesita desglosar la forma en cajas.
+            List<AABB> boxes = shape == Shapes.block() ? FULL : shape.toAabbs();
             for (int ox = 0; ox < 2; ox++) for (int oy = 0; oy < 2; oy++) for (int oz = 0; oz < 2; oz++) {
                 double cx = ox * 0.5 + 0.25, cy = oy * 0.5 + 0.25, cz = oz * 0.5 + 0.25;
                 boolean in = false;

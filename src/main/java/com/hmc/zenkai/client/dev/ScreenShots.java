@@ -761,6 +761,27 @@ public final class ScreenShots {
             }
             for (int x = 0; x < 4; x++) states.put(o.offset(25 + x, 0, 0),
                     com.hmc.zenkai.registry.ModBlocks.CUT_KATCHIN_WALL.get().defaultBlockState());
+            // Concreto estructural (x 82+): bloque, slab y escaleras de un color mezclados, y otro color pegado.
+            for (var fam : com.hmc.zenkai.registry.ModBlocks.STRUCTURAL_CONCRETE_FAMILIES) {
+                boolean red = fam.name().endsWith("_red") && !fam.name().endsWith("_dark_red");
+                if (!red && !fam.name().endsWith("_white")) continue;
+                var full = fam.block().get().defaultBlockState();
+                var slab = fam.slab().get().defaultBlockState();
+                var st = fam.stairs().get().defaultBlockState().setValue(facing, net.minecraft.core.Direction.SOUTH);
+                if (!red) {
+                    for (int k = 0; k < 3; k++) states.put(o.offset(88, k, 3), full);
+                    states.put(o.offset(88, 0, 2), slab);
+                    continue;
+                }
+                states.put(o.offset(94, 0, 0), st); // escalera suelta: su lateral en L
+                for (int x = 82; x < 88; x++) {
+                    states.put(o.offset(x, 0, 0), x < 85 ? slab : st);
+                    states.put(o.offset(x, 0, 1), x < 84 ? st : full);
+                    states.put(o.offset(x, 1, 2), x < 85 ? slab : st);
+                    states.put(o.offset(x, 0, 2), full);
+                    for (int k = 0; k < 3; k++) states.put(o.offset(x, k, 3), full);
+                }
+            }
             states.forEach((q, st) -> level.setBlock(q, st, 3));
             for (BlockPos q : states.keySet()) {
                 var st = level.getBlockState(q);
@@ -781,12 +802,15 @@ public final class ScreenShots {
                 { 43f, 2.5f, -2f, -40f, 30f }, { 6.8f, 0.9f, 0.5f, 90f, 5f }, { 3.8f, 1.3f, -1.2f, -45f, 15f },
                 { 45.5f, 0.6f, -0.7f, 0f, 62f }, { 45.5f, 1.2f, 0.2f, 0f, 75f }, { 7.4f, 0.0f, 0.5f, 90f, 32f },
                 { 50.5f, 1.4f, -2.2f, -35f, 35f }, { 55.5f, 1.4f, -2.2f, -35f, 35f }, { 60.5f, 1.4f, -2.2f, -35f, 35f },
-                { 65.5f, 1.4f, -2.2f, -35f, 35f }, { 70.5f, 1.4f, -2.2f, -35f, 35f }, { 75.5f, 1.4f, -2.2f, -35f, 35f } };
+                { 65.5f, 1.4f, -2.2f, -35f, 35f }, { 70.5f, 1.4f, -2.2f, -35f, 35f }, { 75.5f, 1.4f, -2.2f, -35f, 35f },
+                { 85f, 1.6f, -3f, 0f, 25f }, { 80f, 1.8f, -2f, -55f, 28f }, { 85.5f, 3.5f, -1f, 0f, 55f },
+                { 96.2f, 0f, 0.5f, 90f, 36f } };
         String[] names = { "stairs_front", "stairs_diag", "stairs_top_half", "stairs_side", "staircase",
                 "wall_front", "wall_diag", "wall_side", "wall_top", "wall_katchin", "wall_hfil_a", "wall_hfil_b",
                 "pyramid_front", "pyramid_top", "pyramid_diag", "lone_side", "lone_diag",
                 "tread_close", "tread_top_close", "lone_side_close",
-                "pyr_katchin", "pyr_pale", "pyr_scorched", "pyr_void", "pyr_flesh", "pyr_blue" };
+                "pyr_katchin", "pyr_pale", "pyr_scorched", "pyr_void", "pyr_flesh", "pyr_blue",
+                "concrete_front", "concrete_diag", "concrete_top", "concrete_lone" };
         for (int v = 0; v < views.length; v++) {
             final float[] view = views[v];
             final String name = names[v];

@@ -21,6 +21,7 @@ import net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 /**
  * Bloques con textura conectada ({@link ConnectedTextureModel}): piedra sagrada pulida, katchin cortado y
@@ -29,7 +30,8 @@ import java.util.function.BiPredicate;
  * bloques de cristal de energía y de Namek se probaron y se descartaron: ningún relleno convenció). Cada uno
  * se une SOLO consigo mismo: el bloque con el bloque; el slab con slabs del mismo tipo (inferior con
  * inferior, superior con superior, doble con doble). Las escaleras de estas texturas se unen con
- * escaleras del mismo bloque por su forma real ({@link #connectStairs}); los muros de estas texturas no se unen,
+ * escaleras del mismo bloque por su forma real ({@link #connectStairs}). La excepción es el concreto estructural
+ * (2026-12-13): bloque, slab y escaleras de un color se unen entre sí por su forma ({@link #connectShapes}); los muros de estas texturas no se unen,
  * pero llevan el marco entero en el poste y en la cabeza de los brazos ({@link #frameWall}).
  *
  * <p>Las piezas de textura salen de {@code tools/gen_connected_textures.py} (un perfil por textura: ancho
@@ -57,10 +59,9 @@ public final class ConnectedTextureModels {
         connectFamily(event, ModBlocks.POLISHED_HFIL_CORRUPTED_FLESH, true);
         connectFamily(event, ModBlocks.POLISHED_HFIL_JANEMBA_BLUE_MASS, true);
         // Concreto estructural (2026-12-05): panel liso con marco de 2 px en los 17 colores; cada color se une
-        // solo consigo mismo, con sus escaleras, slabs y muros como las piedras pulidas.
+        // solo consigo mismo; dentro de un color, bloque, slab y escaleras forman un grupo (2026-12-13).
         for (ModBlocks.ConcreteFamily fam : ModBlocks.STRUCTURAL_CONCRETE_FAMILIES) {
-            connect(event, fam.name(), fam.block().get(), fam.slab().get(), false);
-            connectStairs(event, fam.name(), fam.stairs().get(), false);
+            connectShapes(event, fam);
             frameWall(event, fam.name(), fam.wall().get());
         }
         connectVanillaGlass(event);
@@ -147,6 +148,21 @@ public final class ConnectedTextureModels {
         }
     }
 
+    /**
+     * Ancho del marco de cada textura, {arriba, derecha, abajo, izquierda}: debe coincidir con su perfil de
+     * {@code tools/gen_connected_textures.py}.
+     */
+    private static int[] frameWidths(String name) {
+        return switch (name) {
+            case "cut_katchin" -> new int[]{3, 3, 3, 3};
+            case "polished_hfil_pale_stone", "polished_hfil_scorched_stone",
+                 "polished_hfil_janemba_blue_mass" -> new int[]{1, 1, 1, 1};
+            case "polished_hfil_void_stone" -> new int[]{1, 1, 2, 2};
+            case "polished_hfil_corrupted_flesh" -> new int[]{1, 1, 2, 1};
+            default -> new int[]{2, 2, 2, 2}; // piedra sagrada pulida y concreto estructural
+        };
+    }
+
     private static ResourceLocation baseTexture(String name) {
         return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, com.hmc.zenkai.util.AssetPaths.block(name));
     }
@@ -164,17 +180,39 @@ public final class ConnectedTextureModels {
      * Escaleras con textura conectada (piedra sagrada pulida, katchin cortado y las cinco pulidas del HFIL, peticiones
      * del usuario 2026-12-05): el marco sigue la
      * forma real de cada superficie, con cualquier escalera del mismo bloque (recta, de esquina, invertida) cuya cara
-     * quede en el mismo plano ({@link StairsConnectedTextureModel}).
+     * quede en el mismo plano ({@link ShapeConnectedTextureModel}).
      */
     private static void connectStairs(ModelEvent.ModifyBakingResult event, String name, Block stairs,
                                       boolean redrawnInside) {
         ResourceLocation base = baseTexture(name);
-        ResourceLocation[] variants = pieces(base, redrawnInside);
-        for (BlockState state : stairs.getStateDefinition().getPossibleStates()) {
+        wrapShape(event, stairs, base, pieces(base, redrawnInside), state -> state.is(stairs), true, frameWidths(name));
+    }
+
+    /**
+     * Concreto estructural: bloque, slab y escaleras del MISMO color se unen entre sí allí donde su superficie sigue
+     * en el mismo plano; otro color, igual que cualquier otro bloque, deja el marco. Como en las escaleras, el marco
+     * va solo por las aristas salientes (tampoco entre un suelo y una pared del mismo color).
+     */
+    private static void connectShapes(ModelEvent.ModifyBakingResult event, ModBlocks.ConcreteFamily fam) {
+        Block block = fam.block().get(), slab = fam.slab().get(), stairs = fam.stairs().get();
+        ResourceLocation base = baseTexture(fam.name());
+        ResourceLocation[] variants = pieces(base, false);
+        int[] frame = frameWidths(fam.name());
+        Predicate<BlockState> group = state -> state.is(block) || state.is(slab) || state.is(stairs);
+        // El bloque entero sin caras parciales: la lámina imitadora lo copia y sus cantos de 1 px no se remapean.
+        wrapShape(event, block, base, variants, group, false, frame);
+        wrapShape(event, slab, base, variants, group, true, frame);
+        wrapShape(event, stairs, base, variants, group, true, frame);
+    }
+
+    private static void wrapShape(ModelEvent.ModifyBakingResult event, Block block, ResourceLocation base,
+                                  ResourceLocation[] variants, Predicate<BlockState> group, boolean framedParts,
+                                  int[] frame) {
+        for (BlockState state : block.getStateDefinition().getPossibleStates()) {
             ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
             BakedModel baked = event.getModels().get(key);
             if (baked != null && !(baked instanceof ConnectedTextureModel)) {
-                event.getModels().put(key, new StairsConnectedTextureModel(baked, base, variants, stairs));
+                event.getModels().put(key, new ShapeConnectedTextureModel(baked, base, variants, group, framedParts, frame));
             }
         }
     }

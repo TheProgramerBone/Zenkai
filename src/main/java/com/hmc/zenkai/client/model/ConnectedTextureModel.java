@@ -183,10 +183,18 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
      * del bloque. Si al final no hay nada que cambiar, va el quad original.
      */
     /**
-     * Rejilla de medios bloques alrededor del bloque, si el modelo une por la forma real ({@link StairsConnectedTextureModel});
+     * Rejilla de medios bloques alrededor del bloque, si el modelo une por la forma real ({@link ShapeConnectedTextureModel});
      * con ella cada trozo decide sus uniones mirando la celda de al lado en vez de la máscara por cara.
      */
     protected @Nullable HalfBlockGrid halfBlockGrid(ModelData data) {
+        return null;
+    }
+
+    /**
+     * Ancho en píxeles (de 16) del marco de la textura: {arriba, derecha, abajo, izquierda}. Solo lo da el modelo que
+     * une por la forma, para cerrar los huecos de esquina interior que caen en mitad de una cara ({@link #innerCorners}).
+     */
+    protected @Nullable int[] frame() {
         return null;
     }
 
@@ -281,23 +289,124 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
                 boolean ha = joins[qu][qv][0], hb = joins[qu][qv][1], hd = joins[qu][qv][2];
                 TextureAtlasSprite target = !ha && !hb ? alone : ha && !hb ? s[1] : !ha ? s[2] : hd ? s[4] : s[3];
 
-                int[] nv = v.clone();
-                for (int i = 0; i < 4; i++) {
-                    boolean lowU = u[i] <= uMin + eps;
-                    boolean lowV = w[i] <= vMin + eps;
-                    float nu = lowU ? gu[0] : gu[1];
-                    float nw = lowV ? gv[0] : gv[1];
-                    int o = i * stride;
-                    for (int k = 0; k < 3; k++) {
-                        float val = p[0][k] + dPdu[k] * (nu - u[0]) + dPdv[k] * (nw - w[0]);
-                        nv[o + IQuadTransformer.POSITION + k] = Float.floatToRawIntBits(val);
-                    }
-                    nv[o + IQuadTransformer.UV0] = Float.floatToRawIntBits(target.getU(lowU ? gu[2] : gu[3]));
-                    nv[o + IQuadTransformer.UV0 + 1] = Float.floatToRawIntBits(target.getV(lowV ? gv[2] : gv[3]));
+                // {u0, u1, v0, v1} en geometría de cada hueco de esquina que tapa este trozo (ninguno casi siempre).
+                List<float[]> patches = grid == null ? List.of()
+                        : innerCorners(grid, face, uDir, vDir, gu, gv, uMin, uMax, vMin, vMax, p[0], u[0], w[0], dPdu, dPdv);
+                if (patches.isEmpty()) {
+                    out.add(piece(q, p[0], u, w, uMin, vMin, dPdu, dPdv, gu, gv, target));
+                    continue;
                 }
-                out.add(new BakedQuad(nv, q.getTintIndex(), q.getDirection(), target, q.isShade(), q.hasAmbientOcclusion()));
+                // Se trocea por los bordes de los huecos: dentro de uno va la esquina interior, fuera la pieza.
+                float[] cutU = cuts(gu, patches, 0), cutV = cuts(gv, patches, 2);
+                for (int i = 0; i + 1 < cutU.length; i++) {
+                    if (cutU[i + 1] - cutU[i] < eps) continue;
+                    for (int j = 0; j + 1 < cutV.length; j++) {
+                        if (cutV[j + 1] - cutV[j] < eps) continue;
+                        float mu = (cutU[i] + cutU[i + 1]) * 0.5f, mv = (cutV[j] + cutV[j + 1]) * 0.5f;
+                        float[] hole = null;
+                        for (float[] r : patches) {
+                            if (mu > r[0] && mu < r[1] && mv > r[2] && mv < r[3]) { hole = r; break; }
+                        }
+                        float[] su = sub(gu, cutU[i], cutU[i + 1]), sv = sub(gv, cutV[j], cutV[j + 1]);
+                        if (hole != null) {
+                            // La misma esquina de la pieza «corner»: textura desplazada desde su borde.
+                            su = new float[]{cutU[i], cutU[i + 1], hole[4] + cutU[i] - hole[0], hole[4] + cutU[i + 1] - hole[0]};
+                            sv = new float[]{cutV[j], cutV[j + 1], hole[5] + cutV[j] - hole[2], hole[5] + cutV[j + 1] - hole[2]};
+                        }
+                        out.add(piece(q, p[0], u, w, uMin, vMin, dPdu, dPdv, su, sv, hole != null ? s[3] : target));
+                    }
+                }
             }
         }
+    }
+
+    /**
+     * Copia del quad reducida al tramo de geometría {@code gu}/{@code gv} ({desde, hasta, textura desde, textura
+     * hasta} en coordenadas de textura del quad original) y pintada con {@code target}.
+     */
+    private static BakedQuad piece(BakedQuad q, float[] origin, float[] u, float[] w, float uMin, float vMin,
+                                   float[] dPdu, float[] dPdv, float[] gu, float[] gv, TextureAtlasSprite target) {
+        int[] nv = q.getVertices().clone();
+        for (int i = 0; i < 4; i++) {
+            boolean lowU = u[i] <= uMin + 1e-4f;
+            boolean lowV = w[i] <= vMin + 1e-4f;
+            float nu = lowU ? gu[0] : gu[1];
+            float nw = lowV ? gv[0] : gv[1];
+            int o = i * IQuadTransformer.STRIDE;
+            for (int k = 0; k < 3; k++) {
+                float val = origin[k] + dPdu[k] * (nu - u[0]) + dPdv[k] * (nw - w[0]);
+                nv[o + IQuadTransformer.POSITION + k] = Float.floatToRawIntBits(val);
+            }
+            nv[o + IQuadTransformer.UV0] = Float.floatToRawIntBits(target.getU(lowU ? gu[2] : gu[3]));
+            nv[o + IQuadTransformer.UV0 + 1] = Float.floatToRawIntBits(target.getV(lowV ? gv[2] : gv[3]));
+        }
+        return new BakedQuad(nv, q.getTintIndex(), q.getDirection(), target, q.isShade(), q.hasAmbientOcclusion());
+    }
+
+    /**
+     * Huecos de esquina interior dentro de un trozo. Pasa cuando dos marcos se encuentran en mitad de una cara (el
+     * lateral en L de una escalera: baja el del escalón alto y sigue el de la huella) y queda sin pintar el cuadrito
+     * donde se cruzan: ninguna pieza lo lleva, porque las esquinas de las piezas caen en las esquinas de la textura.
+     * Para cada esquina del trozo que sea un vértice de la rejilla de medios bloques y esté en un borde del quad, se
+     * mira la celda del trozo: si la superficie sigue hacia los dos lados pero no en diagonal, ese cuadrito toma la
+     * esquina de la pieza «corner». Devuelve {u0, u1, v0, v1, textura u en u0, textura v en v0} por hueco.
+     */
+    private List<float[]> innerCorners(HalfBlockGrid grid, Direction face, Direction uDir, Direction vDir,
+                                       float[] gu, float[] gv, float uMin, float uMax, float vMin, float vMax,
+                                       float[] origin, float u0, float v0, float[] dPdu, float[] dPdv) {
+        int[] frame = frame();
+        if (frame == null) return List.of();
+        final float eps = 1e-4f;
+        List<float[]> out = new ArrayList<>(1);
+        for (int cu = 0; cu < 2; cu++) {
+            for (int cv = 0; cv < 2; cv++) {
+                float u = gu[cu], v = gv[cv];
+                if (Math.abs(u - (cu == 0 ? uMin : uMax)) > eps && Math.abs(v - (cv == 0 ? vMin : vMax)) > eps) continue;
+                // Si la esquina ya es esquina de la textura, la pieza «corner» del trozo la pinta sola.
+                float tu = gu[2 + cu], tv = gv[2 + cv];
+                if ((tu < eps || tu > 1 - eps) && (tv < eps || tv > 1 - eps)) continue;
+                Direction a = cu == 0 ? uDir.getOpposite() : uDir;
+                Direction b = cv == 0 ? vDir.getOpposite() : vDir;
+                float[] c = new float[3];
+                for (int k = 0; k < 3; k++) c[k] = origin[k] + dPdu[k] * (u - u0) + dPdv[k] * (v - v0);
+                if (!onHalfGrid(c, a) || !onHalfGrid(c, b)) continue;
+                // Del vértice al centro de la celda de medio bloque del trozo.
+                c[0] -= 0.25f * (a.getStepX() + b.getStepX());
+                c[1] -= 0.25f * (a.getStepY() + b.getStepY());
+                c[2] -= 0.25f * (a.getStepZ() + b.getStepZ());
+                if (!grid.continues(c, face, a, null) || !grid.continues(c, face, b, null)
+                        || grid.continues(c, face, a, b)) continue;
+                float w = Math.min(frame[cu == 0 ? 3 : 1] / 16f, gu[1] - gu[0]);
+                float h = Math.min(frame[cv == 0 ? 0 : 2] / 16f, gv[1] - gv[0]);
+                out.add(new float[]{cu == 0 ? u : u - w, cu == 0 ? u + w : u, cv == 0 ? v : v - h, cv == 0 ? v + h : v,
+                        cu == 0 ? 0f : 1f - w, cv == 0 ? 0f : 1f - h});
+            }
+        }
+        return out;
+    }
+
+    private static boolean onHalfGrid(float[] c, Direction d) {
+        float x = c[d.getAxis().ordinal()] * 2f;
+        return Math.abs(x - Math.round(x)) < 1e-3f;
+    }
+
+    /** Bordes del trozo {@code g} y de los huecos en un eje ({@code at} = 0 para u, 2 para v), ordenados. */
+    private static float[] cuts(float[] g, List<float[]> patches, int at) {
+        float[] out = new float[2 + patches.size() * 2];
+        out[0] = g[0];
+        out[1] = g[1];
+        for (int i = 0; i < patches.size(); i++) {
+            out[2 + i * 2] = patches.get(i)[at];
+            out[3 + i * 2] = patches.get(i)[at + 1];
+        }
+        java.util.Arrays.sort(out);
+        return out;
+    }
+
+    /** Subtramo {@code from}–{@code to} de {@code g}, con su textura interpolada. */
+    private static float[] sub(float[] g, float from, float to) {
+        float k = (g[3] - g[2]) / (g[1] - g[0]);
+        return new float[]{from, to, g[2] + (from - g[0]) * k, g[2] + (to - g[0]) * k};
     }
 
     /**
