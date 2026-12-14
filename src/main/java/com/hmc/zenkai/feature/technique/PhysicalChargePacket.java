@@ -14,18 +14,19 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * C2S: el jugador empieza (true) o abandona (false) la carga de HEAVY_BLOW. SOLO avisa del momento: el
+ * C2S: el jugador empieza (true) o abandona (false) la carga de HEAVY_BLOW o de una técnica del Majin. SOLO avisa del momento: el
  * nivel de carga lo calcula el servidor con su propio reloj al llegar el PhysicalFirePacket, así que
  * un cliente tramposo no puede declarar un nivel. Soltar con éxito no necesita este packet: el
  * PhysicalFirePacket consume la carga.
  */
-public record PhysicalChargePacket(boolean start) implements CustomPacketPayload {
+public record PhysicalChargePacket(boolean start, int tech) implements CustomPacketPayload {
 
     public static final Type<PhysicalChargePacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "physical_charge"));
 
     public static final StreamCodec<FriendlyByteBuf, PhysicalChargePacket> STREAM_CODEC =
             StreamCodec.composite(ByteBufCodecs.BOOL, PhysicalChargePacket::start,
+                    ByteBufCodecs.VAR_INT, PhysicalChargePacket::tech,
                     PhysicalChargePacket::new);
 
     @Override
@@ -40,8 +41,10 @@ public record PhysicalChargePacket(boolean start) implements CustomPacketPayload
             }
             // Mismas condiciones de fondo que el golpe: sin ellas no se arma ninguna carga.
             if (!CombatModeServerState.isActive(sp.getUUID()) || StunState.isStunned(sp)) return;
-            if (!PlayerStatsAttachment.get(sp).techniques().isUnlocked(PhysicalTechnique.HEAVY_BLOW)) return;
-            PhysicalCombatServer.beginCharge(sp);
+            PhysicalTechnique t = PhysicalTechnique.byOrdinal(pkt.tech());
+            if (!PlayerStatsAttachment.get(sp).techniques().isUnlocked(t)) return;
+            if (t == PhysicalTechnique.HEAVY_BLOW) PhysicalCombatServer.beginCharge(sp);
+            else if (t.chargesRange() && PhysicalCombatServer.isReady(sp, t)) PhysicalCombatServer.beginRangeCharge(sp, t);
         });
     }
 }

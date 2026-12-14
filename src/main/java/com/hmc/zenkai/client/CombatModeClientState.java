@@ -226,8 +226,9 @@ public final class CombatModeClientState {
                 // Las teclas de slot son propias del mod (reasignables en Controles), no las de la
                 // hotbar vanilla.
                 while (KeyBindings.COMBAT_SLOTS[i].consumeClick()) {
-                    if (binds.physicalBinding(i) != null) {
-                        // FÍSICA: se ejecuta A LA PRIMERA pulsación
+                    PhysicalTechnique slotPhys = binds.physicalBinding(i);
+                    if (slotPhys != null && !slotPhys.chargesRange()) {
+                        // FÍSICA: se ejecuta A LA PRIMERA pulsación (las del Majin van como las de ki, abajo)
                         selected = i;
                         cancelCharge();
                         pressedSelected = true;
@@ -249,14 +250,24 @@ public final class CombatModeClientState {
             var techniques = att.techniques();
             PhysicalTechnique phys = techniques.physicalBinding(selected);
             if (phys != null) {
-                if (phys == PhysicalTechnique.HEAVY_BLOW
+                if (phys.chargesRange() && PHYS_READY_AT.getOrDefault(phys.ordinal(), 0L) <= mc.level.getGameTime()) {
+                    // Sale al SOLTAR la tecla; sostenerla alarga el alcance.
+                    if (heavyChargeKey < 0) {
+                        heavyChargeKey = selected;
+                        chargedPhys = phys;
+                        PacketDistributor.sendToServer(
+                                new com.hmc.zenkai.feature.technique.PhysicalChargePacket(true, phys.ordinal()));
+                        com.hmc.zenkai.client.combat.MajinCastClient.localStart(phys);
+                    }
+                } else if (phys == PhysicalTechnique.HEAVY_BLOW
                         && com.hmc.zenkai.config.ServerConfig.heavyMaxLevel() > 0) {
                     // HEAVY_BLOW se CARGA: el golpe sale al SOLTAR la tecla (un toque corto sale igual de
                     // rápido, sin cargar). El servidor mide el tiempo; aquí solo se avisa del inicio.
                     if (heavyChargeKey < 0) {
                         heavyChargeKey = selected;
+                        chargedPhys = phys;
                         PacketDistributor.sendToServer(
-                                new com.hmc.zenkai.feature.technique.PhysicalChargePacket(true));
+                                new com.hmc.zenkai.feature.technique.PhysicalChargePacket(true, phys.ordinal()));
                         com.hmc.zenkai.client.combat.HeavyChargeClient.localStart();
                     }
                 } else {
@@ -279,18 +290,19 @@ public final class CombatModeClientState {
             }
         }
 
-        // ── Carga de HEAVY_BLOW: soltar la tecla de la casilla = golpear (con el nivel que mida el servidor). ──
+        // ── Carga de HEAVY_BLOW y de las técnicas del Majin: soltar la tecla de la casilla = golpear (con el nivel que mida el servidor). ──
         if (heavyChargeKey >= 0) {
             boolean held = heavyChargeKey < KeyBindings.COMBAT_SLOTS.length
                     && KeyBindings.COMBAT_SLOTS[heavyChargeKey].isDown();
             if (!active || !inGame || mc.level == null) {
                 PacketDistributor.sendToServer(
-                        new com.hmc.zenkai.feature.technique.PhysicalChargePacket(false));
+                        new com.hmc.zenkai.feature.technique.PhysicalChargePacket(false, chargedPhys.ordinal()));
                 heavyChargeKey = -1;
                 com.hmc.zenkai.client.combat.HeavyChargeClient.localEnd();
+                com.hmc.zenkai.client.combat.MajinCastClient.localCancel();
             } else if (!held) {
                 heavyChargeKey = -1;
-                firePhysicalNow(mc, PhysicalTechnique.HEAVY_BLOW);
+                firePhysicalNow(mc, chargedPhys);
                 com.hmc.zenkai.client.combat.HeavyChargeClient.localEnd();
             }
         }
@@ -396,6 +408,8 @@ public final class CombatModeClientState {
 
     /** Casilla de la que se mantiene la carga de HEAVY_BLOW (-1 = ninguna). */
     private static int heavyChargeKey = -1;
+    /** La técnica de esa carga. */
+    private static PhysicalTechnique chargedPhys = PhysicalTechnique.HEAVY_BLOW;
 
     /** Dispara una física: cooldown optimista, animación local y packet. Mismas guardas que el servidor
      *  (ActionRules); si fallan, no se manda nada y se cancela la carga que hubiera armada en el servidor. */
@@ -455,9 +469,16 @@ public final class CombatModeClientState {
             PacketDistributor.sendToServer(new PhysicalFirePacket(phys.ordinal()));
             PHYS_READY_AT.put(phys.ordinal(), now + phys.cooldownTicks()); // optimista
             ZenkaiPalAnimations.playPhysical(mc.player, phys); // anim local (sync remoto: fase 6)
+            if (phys.chargesRange()) com.hmc.zenkai.client.combat.MajinCastClient.localRelease(phys);
         } else if (phys == PhysicalTechnique.HEAVY_BLOW) {
-            PacketDistributor.sendToServer(new com.hmc.zenkai.feature.technique.PhysicalChargePacket(false));
+            PacketDistributor.sendToServer(
+                    new com.hmc.zenkai.feature.technique.PhysicalChargePacket(false, phys.ordinal()));
         } else {
+            if (phys.chargesRange()) {
+                PacketDistributor.sendToServer(
+                        new com.hmc.zenkai.feature.technique.PhysicalChargePacket(false, phys.ordinal()));
+                com.hmc.zenkai.client.combat.MajinCastClient.localCancel();
+            }
             // P6.1: el jugador tiene que saber por qué no salió y cuánto falta (antes solo la evasiva, P1.4, por la action bar).
             noticeReject(verdict, net.minecraft.network.chat.Component.translatable(phys.nameKey()),
                     PHYS_READY_AT.getOrDefault(phys.ordinal(), 0L) - now, false);

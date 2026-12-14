@@ -1,0 +1,10 @@
+{
+  "tp_cost": 0,
+  "mind_req": 0,
+  "damage_mult": 1.8,
+  "stamina_pct": 5.0,
+  "cooldown_ticks": 400,
+  "range": 16.0,
+  "anim_ticks": 14,
+  "innate_race": "majin"
+}

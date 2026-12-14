@@ -72,6 +72,7 @@ public final class SkillTree {
         if (!e.ownNode() || att.getTP() < e.cost() || att.mindFree() < e.mindDelta()) return false;
         att.addTP(-e.cost());
         att.skillTree().setOwned(node.id(), e.targetLevel());
+        com.hmc.zenkai.feature.technique.InnateTechniques.ensure(sp, att);   // la técnica de un nodo llega al instante
         PlayerLifeCycle.sync(sp);
         return true;
     }

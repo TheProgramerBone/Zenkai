@@ -53,6 +53,7 @@ public final class SkillTreeShots {
     private static boolean iconsOnly;
     private static boolean majinOnly;
     private static boolean opened;
+    private static boolean castOnly;
     private static int ticks, step, wait;
     private static final List<Runnable> PLAN = new ArrayList<>();
 
@@ -73,6 +74,7 @@ public final class SkillTreeShots {
                     mastersOnly = lines.size() > 1 && lines.get(1).trim().equals("masters"); // solo los retratos de los maestros
                     addonsOnly = lines.size() > 1 && lines.get(1).trim().equals("addons"); // packs integrados de ejemplo: ramas hermanas de dos autores
                     majinOnly = lines.size() > 1 && lines.get(1).trim().equals("majin"); // árbol de transformaciones del Majin (centrado de iconos)
+                    castOnly = lines.size() > 1 && lines.get(1).trim().equals("majincast"); // apéndice y pose del Majin, de perfil
                     iconsOnly = lines.size() > 1 && lines.get(1).trim().equals("icons"); // pasivas de cada raza + icono de la técnica Absorción
                     perfOnly = lines.size() > 1 && lines.get(1).trim().equals("perf"); // tiempos de fotograma de SkillsTreeScreen
                     longOnly = lines.size() > 1 && lines.get(1).trim().equals("longtransform"); // secuencia larga de la primera transformación (3.ª persona, fotogramas)
@@ -309,6 +311,153 @@ public final class SkillTreeShots {
             });
             PLAN.add(() -> capture(mc, "majin_" + f));
         }
+        for (String f : new String[]{"node/tech_absorb", "node/tech_candy_beam"}) {
+            PLAN.add(() -> {
+                if (mc.screen instanceof SkillTreeScreen s) {
+                    int[] p = s.devFocus(ResourceLocation.parse("zenkai:" + f));
+                    SkillTreeScreen.devMouse = p == null ? null : new int[]{p[0] + 3, p[1] + 3};
+                    if (p == null) Zenkai.LOGGER.info("[TREESHOTS] majin sin nodo: {}", f);
+                }
+                wait = 30;
+            });
+            PLAN.add(() -> capture(mc, "majin_" + f.substring(5)));
+        }
+        // Rayo de caramelo: un zombi delante, convertido a cámara lenta (prueba también CandyTurnRenderMixin).
+        PLAN.add(() -> {
+            SkillTreeScreen.devMouse = null;
+            mc.setScreen(null);
+            mc.options.hideGui = true;
+            var server = mc.getSingleplayerServer();
+            server.execute(() -> {
+                var sp = server.getPlayerList().getPlayers().getFirst();
+                sp.teleportTo(sp.serverLevel(), sp.getX(), sp.getY(), sp.getZ(), 0f, 8f);
+                var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(sp.serverLevel());
+                z.setPos(sp.getX(), sp.getY(), sp.getZ() + 3);
+                z.setNoAi(true);
+                z.setNoGravity(true);
+                z.addTag("zenkai_shots");
+                sp.serverLevel().addFreshEntity(z);
+            });
+            wait = 60;
+        });
+        PLAN.add(() -> capture(mc, "candy_0_before"));
+        PLAN.add(() -> {
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e instanceof net.minecraft.world.entity.monster.Zombie) {
+                    com.hmc.zenkai.client.fx.CandyTurnFx.start(e.getId(), 20, 6f);
+                }
+            }
+            wait = 50;
+        });
+        PLAN.add(() -> { capture(mc, "candy_1_tinted"); wait = 60; });
+        PLAN.add(() -> capture(mc, "candy_2_shrunk"));
+    }
+
+    /** Rayo de caramelo y Absorción visto de perfil: reposo, carga y lanzamiento, con antena y con cola. */
+    private static void castPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.MAJIN, 2, false, false, false, sp -> {}); wait = WAIT; });
+        PLAN.add(() -> {
+            mc.setScreen(null);
+            mc.options.hideGui = true;
+            var server = mc.getSingleplayerServer();
+            server.execute(() -> {
+                var sp = server.getPlayerList().getPlayers().getFirst();
+                sp.teleportTo(sp.serverLevel(), sp.getX(), sp.getY(), sp.getZ(), 0f, 0f);
+                var cam = new net.minecraft.world.entity.decoration.ArmorStand(sp.serverLevel(),
+                        sp.getX() - 2.6, sp.getY() + 0.1, sp.getZ() + 0.3);
+                cam.setInvisible(true);
+                cam.setNoGravity(true);
+                cam.setYRot(-90f);
+                cam.setYHeadRot(-90f);
+                cam.addTag("zenkai_cam");
+                sp.serverLevel().addFreshEntity(cam);
+            });
+            wait = 40;
+        });
+        PLAN.add(() -> {
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e instanceof net.minecraft.world.entity.decoration.ArmorStand stand && stand.isInvisible()) {
+                    mc.setCameraEntity(stand);
+                }
+            }
+            wait = 20;
+        });
+        for (String head : new String[]{"tail", "antenna"}) {
+            PLAN.add(() -> {
+                com.hmc.zenkai.feature.player.PlayerVisualAttachment.get(mc.player).setBodyOption("head", head);
+                wait = 20;
+            });
+            PLAN.add(() -> capture(mc, "cast_" + head + "_0_rest"));
+            PLAN.add(() -> {
+                com.hmc.zenkai.client.combat.MajinCastClient.localStart(
+                        com.hmc.zenkai.feature.technique.PhysicalTechnique.CANDY_BEAM);
+                wait = 20;
+            });
+            PLAN.add(() -> capture(mc, "cast_" + head + "_1_charge"));
+            PLAN.add(() -> {
+                var t = com.hmc.zenkai.feature.technique.PhysicalTechnique.CANDY_BEAM;
+                com.hmc.zenkai.event.ZenkaiPalAnimations.playPhysical(mc.player, t);
+                com.hmc.zenkai.client.combat.MajinCastClient.localRelease(t);
+                wait = 4;
+            });
+            PLAN.add(() -> {
+                var server = mc.getSingleplayerServer();
+                server.execute(() -> {
+                    var sp = server.getPlayerList().getPlayers().getFirst();
+                    com.hmc.zenkai.feature.player.PlayerVisualAttachment.get(sp).setBodyOption("head", head);
+                    com.hmc.zenkai.feature.race.MajinCandyBeam.cast(sp, 1.0, 1.0);
+                });
+                wait = 2;
+            });
+            PLAN.add(() -> { capture(mc, "cast_" + head + "_2_release"); wait = 40; });
+        }
+        PLAN.add(() -> {
+            com.hmc.zenkai.client.combat.MajinCastClient.localStart(
+                    com.hmc.zenkai.feature.technique.PhysicalTechnique.ABSORB);
+            wait = 20;
+        });
+        PLAN.add(() -> capture(mc, "cast_absorb_1_charge"));
+        PLAN.add(() -> {
+            var t = com.hmc.zenkai.feature.technique.PhysicalTechnique.ABSORB;
+            com.hmc.zenkai.event.ZenkaiPalAnimations.playPhysical(mc.player, t);
+            com.hmc.zenkai.client.combat.MajinCastClient.localRelease(t);
+            wait = 5;
+        });
+        PLAN.add(() -> capture(mc, "cast_absorb_2_release"));
+        PLAN.add(() -> {
+            var server = mc.getSingleplayerServer();
+            server.execute(() -> {
+                var sp = server.getPlayerList().getPlayers().getFirst();
+                var level = sp.serverLevel();
+                for (var old : level.getEntities(net.minecraft.world.entity.EntityType.ZOMBIE, x -> true)) old.discard();
+                for (var old : level.getEntities(net.minecraft.world.entity.EntityType.IRON_GOLEM, x -> true)) old.discard();
+                var att = PlayerStatsAttachment.get(sp);
+                att.skillTree().setOwned(com.hmc.zenkai.feature.skilltree.SkillTreeData.forTechnique("absorb").node(), 1);
+                com.hmc.zenkai.feature.technique.InnateTechniques.ensure(sp, att);
+                att.flags().clearAbsorbedTypes();
+                // El zombi ya cobrado (solo gota), la oveja nueva (las dos) y un golem sano y fuerte (solo flecha).
+                att.flags().addAbsorbedType("minecraft:zombie");
+                for (var at : com.hmc.zenkai.feature.ZenkaiAttributes.values()) att.setAttribute(at, 8);
+                att.techniques().bindPhysical(0, com.hmc.zenkai.feature.technique.PhysicalTechnique.ABSORB);
+                com.hmc.zenkai.feature.combat.CombatModeServerState.update(sp, true);
+                com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
+                sp.teleportTo(level, sp.getX(), sp.getY(), sp.getZ(), 0f, 5f);
+                var types = java.util.List.of(net.minecraft.world.entity.EntityType.ZOMBIE,
+                        net.minecraft.world.entity.EntityType.SHEEP, net.minecraft.world.entity.EntityType.IRON_GOLEM);
+                for (int i = 0; i < types.size(); i++) {
+                    var m = (net.minecraft.world.entity.Mob) types.get(i).create(level);
+                    m.setPos(sp.getX() + 2.5 - i * 2.5, sp.getY(), sp.getZ() + 6);
+                    m.setNoAi(true);
+                    level.addFreshEntity(m);
+                }
+            });
+            mc.setCameraEntity(mc.player);
+            mc.options.hideGui = false;
+            wait = 20;
+        });
+        PLAN.add(() -> { if (!com.hmc.zenkai.client.CombatModeClientState.isActive()) {
+            com.hmc.zenkai.client.CombatModeClientState.toggle(mc); } wait = 40; });
+        PLAN.add(() -> capture(mc, "marks"));
     }
 
     private static void buy(Minecraft mc, String node) {
@@ -364,6 +513,7 @@ public final class SkillTreeShots {
 
     private static void buildPlan(Minecraft mc) {
         if (majinOnly) { majinPlan(mc); return; }
+        if (castOnly) { castPlan(mc); return; }
         if (iconsOnly) { iconsPlan(mc); return; }
         if (fadeOnly) { fadePlan(mc); return; }
         if (skillsOnly) { skillsPlan(mc); return; }

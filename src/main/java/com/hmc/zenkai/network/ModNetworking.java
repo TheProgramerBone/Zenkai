@@ -796,6 +796,18 @@ public class ModNetworking {
 
         // Estado de la carga de HEAVY_BLOW (pose y efectos de carga para quien carga y quien lo ve).
         registrar.playToClient(
+                com.hmc.zenkai.feature.race.MajinMarksPacket.TYPE,
+                com.hmc.zenkai.feature.race.MajinMarksPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.race.MajinMarksPacket::handle);
+        registrar.playToServer(
+                com.hmc.zenkai.feature.race.MajinMarksRequestPacket.TYPE,
+                com.hmc.zenkai.feature.race.MajinMarksRequestPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.race.MajinMarksRequestPacket::handle);
+        registrar.playToClient(
+                com.hmc.zenkai.feature.technique.MajinCastPacket.TYPE,
+                com.hmc.zenkai.feature.technique.MajinCastPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.technique.MajinCastPacket::handle);
+        registrar.playToClient(
                 com.hmc.zenkai.feature.technique.HeavyChargeStatePacket.TYPE,
                 com.hmc.zenkai.feature.technique.HeavyChargeStatePacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.technique.HeavyChargeStatePacket::handle);
@@ -892,6 +904,12 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.technique.KiExplosionFxPacket.TYPE,
                 com.hmc.zenkai.feature.technique.KiExplosionFxPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.technique.KiExplosionFxPacket::handle);
+
+        // Rayo de caramelo: la presa se tiñe y se encoge mientras se vuelve dulce.
+        registrar.playToClient(
+                com.hmc.zenkai.feature.race.CandyTurnPacket.TYPE,
+                com.hmc.zenkai.feature.race.CandyTurnPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.race.CandyTurnPacket::handle);
 
         // P4.6/P4.7 (2026-11-27): onda de choque, fotograma de impacto y rayos del Black Flash.
         registrar.playToClient(

@@ -463,7 +463,7 @@ public final class PhysicalCombatServer {
         // movimiento sale igual: la estamina ya se pagó.
         double fistBonus = 0.0;
         double raw = KiFist.rawBonus(sp, att);
-        if (raw > 0.0 && t != PhysicalTechnique.ABSORB && t != PhysicalTechnique.FALSE_MOON) {
+        if (raw > 0.0 && t != PhysicalTechnique.ABSORB && t != PhysicalTechnique.FALSE_MOON && t != PhysicalTechnique.CANDY_BEAM) {
             double effective = raw * t.dmgMult() * MasteryEffects.techCostFactor(att, t.name());
             int kiCost = Math.min(KiInfusion.kiCost(att, effective),
                     (int) (att.getEnergyMax() * MAX_COST_PCT_OF_POOL));
@@ -483,7 +483,8 @@ public final class PhysicalCombatServer {
                 * MasteryEffects.techDamageFactor(att, t.name());
         // Orden de multiplicadores fijado en ComboTracker: combo × carga (× Black Flash, que no aplica aquí).
         // La evasiva no golpea: ni suma ni alimenta la cadena.
-        if (t != PhysicalTechnique.EVADE && t != PhysicalTechnique.ABSORB && t != PhysicalTechnique.FALSE_MOON) str *= ComboTracker.registerHit(sp);
+        if (t != PhysicalTechnique.EVADE && t != PhysicalTechnique.ABSORB && t != PhysicalTechnique.FALSE_MOON
+                && t != PhysicalTechnique.CANDY_BEAM) str *= ComboTracker.registerHit(sp);
         int chargeLevel = t == PhysicalTechnique.HEAVY_BLOW ? consumeChargeLevel(sp) : 0;
         if (chargeLevel > 0) {
             str *= 1.0 + chargeLevel * ServerConfig.heavyDamagePerLevel();
@@ -550,7 +551,15 @@ public final class PhysicalCombatServer {
             case DIVE -> startDive(sp, str, t);
             case GRAB -> startGrab(sp, str, t);
             case EVADE -> startEvade(sp, str, t);
-            case ABSORB -> com.hmc.zenkai.feature.race.MajinAbsorption.throwMass(sp);
+            case ABSORB -> {
+                double reach = releaseRange(sp, t);
+                atContact(sp, t, str, look, () -> com.hmc.zenkai.feature.race.MajinAbsorption.throwMass(sp, reach));
+            }
+            case CANDY_BEAM -> {
+                double reach = releaseRange(sp, t);
+                double damage = att.computeKiPowerFinal() * t.dmgMult() * MasteryEffects.techDamageFactor(att, t.name());
+                atContact(sp, t, str, look, () -> com.hmc.zenkai.feature.race.MajinCandyBeam.cast(sp, damage, reach));
+            }
             case FALSE_MOON -> com.hmc.zenkai.feature.forms.FalseMoon.cast(sp);
         }
         ZenkaiTriggers.TECHNIQUE_USED.get().trigger(sp,
@@ -590,12 +599,13 @@ public final class PhysicalCombatServer {
     /** Mantiene la carga de HEAVY_BLOW: se pierde al quedar aturdido, derribado, bloqueando o fuera de combate,
      *  y cada nivel alcanzado suena más agudo. */
     private static void tickCharge(ServerPlayer sp) {
-        if (!CHARGE_START.containsKey(sp.getUUID())) return;
+        if (!isCharging(sp)) return;
         if (StunState.isStunned(sp) || PlayerStatsAttachment.get(sp).flags().isDowned()
                 || KiCombatServer.isBlocking(sp) || !CombatModeServerState.isActive(sp.getUUID())) {
             cancelCharge(sp);
             return;
         }
+        if (!CHARGE_START.containsKey(sp.getUUID())) return;
         int level = chargeLevelOf(sp);
         boolean levelUp = level > CHARGE_ANNOUNCED.getOrDefault(sp.getUUID(), 0);
         // Primitivas pixeladas de la carga (P4.1): anillos que implosionan hacia el puño y trazos de succión, en bucle, más una
@@ -767,15 +777,36 @@ public final class PhysicalCombatServer {
     /** Como {@link #cancelCharge(UUID)}, y avisa a quien lo ve de que la pose y los efectos de carga terminan. */
     public static void cancelCharge(ServerPlayer sp) {
         boolean was = CHARGE_START.containsKey(sp.getUUID());
+        RangeCharge range = RANGE_CHARGE.get(sp.getUUID());
+        if (range != null) MajinCastPacket.send(sp, range.tech(), MajinCastPacket.CANCEL);
         cancelCharge(sp.getUUID());
         if (was) HeavyChargeStatePacket.send(sp, HeavyChargeStatePacket.ENDED, ServerConfig.heavyMaxLevel());
     }
 
-    public static boolean isCharging(ServerPlayer sp) { return CHARGE_START.containsKey(sp.getUUID()); }
+    public static boolean isCharging(ServerPlayer sp) {
+        return CHARGE_START.containsKey(sp.getUUID()) || RANGE_CHARGE.containsKey(sp.getUUID());
+    }
+
+    /** Carga de alcance en curso (técnicas del Majin): la técnica y el gameTime en que empezó. */
+    private record RangeCharge(PhysicalTechnique tech, long start) {}
+    private static final Map<UUID, RangeCharge> RANGE_CHARGE = new HashMap<>();
+
+    public static void beginRangeCharge(ServerPlayer sp, PhysicalTechnique t) {
+        RANGE_CHARGE.put(sp.getUUID(), new RangeCharge(t, sp.level().getGameTime()));
+        MajinCastPacket.send(sp, t, MajinCastPacket.CHARGE);
+    }
+
+    /** Multiplicador de alcance al lanzar; apaga la carga y avisa del lanzamiento. Sin carga previa, alcance normal. */
+    private static double releaseRange(ServerPlayer sp, PhysicalTechnique t) {
+        RangeCharge c = RANGE_CHARGE.remove(sp.getUUID());
+        MajinCastPacket.send(sp, t, MajinCastPacket.RELEASE);
+        return c == null || c.tech() != t ? 1.0 : PhysicalTechnique.rangeChargeMult(sp.level().getGameTime() - c.start());
+    }
 
     public static void cancelCharge(UUID id) {
         CHARGE_START.remove(id);
         CHARGE_ANNOUNCED.remove(id);
+        RANGE_CHARGE.remove(id);
     }
 
     private static int chargeLevelOf(ServerPlayer sp) {
@@ -1074,6 +1105,8 @@ public final class PhysicalCombatServer {
         } else if (t == PhysicalTechnique.FALSE_MOON) {
             // Solo un Saiyan la lanza; sin serlo no se gasta estamina ni enfriamiento.
             return com.hmc.zenkai.feature.forms.FalseMoon.canCast(sp) ? ActionReject.OK : ActionReject.NO_RESOURCE;
+        } else if (t == PhysicalTechnique.CANDY_BEAM) {
+            return com.hmc.zenkai.feature.race.MajinCandyBeam.canCast(sp) ? ActionReject.OK : ActionReject.NO_RESOURCE;
         } else if (t == PhysicalTechnique.ABSORB) {
             // Sin ser Majin o sin el ki que cuesta NO se gasta estamina ni enfriamiento (MajinAbsorption avisa del
             // motivo). A quién se absorbe se decide al impacto de la masa, no aquí.
@@ -1638,6 +1671,12 @@ public final class PhysicalCombatServer {
         withBridge(1.0, () -> target.hurt(sp.damageSources().source(type, sp), (float) dmg));
     }
 
+    /** Golpe de una técnica que resuelve otra clase (hoy el Rayo de caramelo): mismo puente, defensa e impacto que las demás. */
+    public static void techniqueHit(ServerPlayer sp, LivingEntity target, double dmg, PhysicalTechnique t,
+                                    ResourceKey<DamageType> type) {
+        withBridge(t.dmgMult(), () -> hit(sp, target, dmg, t, type));
+    }
+
     /** ÚNICO sitio donde se dibuja el impacto de una técnica física DE UN JUGADOR (partículas +
      *  sonido). El tinte sale del aura del ATACANTE, resuelto en servidor: viaja en el packet
      *  de partículas, así que el conjunto de clientes ve el mismo color — por eso esto exige un
@@ -1695,6 +1734,7 @@ public final class PhysicalCombatServer {
             case EVADE      -> new Vol(0.6f, 1.5f);
             case ABSORB     -> new Vol(0.8f, 0.6f);
             case FALSE_MOON -> new Vol(0.5f, 1.0f);
+            case CANDY_BEAM -> new Vol(0.8f, 1.6f);
         };
         boolean blocked = target instanceof ServerPlayer defSp
                 ? KiCombatServer.isBlocking(defSp)
@@ -1737,6 +1777,7 @@ public final class PhysicalCombatServer {
             case EVADE -> ModDamageTypes.DASH_PUNCH;   // no daña: el tipo no se usa nunca
             case ABSORB -> ModDamageTypes.GRAB;        // absorber mata por MajinAbsorption, no por hit()
             case FALSE_MOON -> ModDamageTypes.GRAB;    // no daña: el tipo no se usa nunca
+            case CANDY_BEAM -> ModDamageTypes.CANDY_BEAM;
         };
     }
 

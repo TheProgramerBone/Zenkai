@@ -76,6 +76,34 @@ final class SkillTreeArt {
         g.setColor(1f, 1f, 1f, 1f);
     }
 
+    /** Esquina del nine-slice del marco: remache, filete y el anillo oscuro del interior; lo de en medio es liso. */
+    private static final int FRAME_SLICE = 11;
+
+    /**
+     * Marco de {@code size} px de GUI, mayor que la celda: las esquinas van 1:1 y solo se estiran los tramos lisos. Lo usan
+     * los nodos de técnica, cuyo icono de 20 px no cabe en el hueco de 16 del marco normal.
+     */
+    static void frame(GuiGraphics g, Frame frame, boolean ornate, int x, int y, int size,
+                      float r, float gr, float b, float a) {
+        int u = frame.ordinal() * FRAME_TEX, v = ornate ? FRAME_TEX : 0;
+        int[] src = {0, FRAME_SLICE, FRAME_TEX - FRAME_SLICE, FRAME_TEX};
+        int[] dst = {0, FRAME_SLICE, size * 2 - FRAME_SLICE, size * 2};
+        RenderSystem.enableBlend();
+        g.setColor(r, gr, b, a);
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(x, y, 0);
+        pose.scale(0.5f, 0.5f, 1f);
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                g.blit(FRAMES, dst[i], dst[j], dst[i + 1] - dst[i], dst[j + 1] - dst[j], u + src[i], v + src[j],
+                        src[i + 1] - src[i], src[j + 1] - src[j], FRAMES_W, FRAMES_H);
+            }
+        }
+        pose.popPose();
+        g.setColor(1f, 1f, 1f, 1f);
+    }
+
     // ── Temas de fondo por rama ──────────────────────────────────────────────
 
     /**

@@ -84,13 +84,25 @@ public final class DownedSystem {
         if (!PENDING_OUTRIGHT_KILL.remove(p.getUUID()) || !(p instanceof ServerPlayer sp)) {
             return false;
         }
-        PlayerStatsAttachment att = c.att();
-        clearDowned(p, att);
+        killOutright(sp, DeathCauseTracker.take(sp.getUUID()));
+        return true;
+    }
+
+    /**
+     * Muerte real YA, sin pasar por el derribado: el golpe overkill de un inmortal (en su tick limpio) y el jugador que un
+     * Majin se traga o convierte en caramelo (MajinAbsorption.consume). Nunca se llama desde dentro de hurt(): ver
+     * PENDING_OUTRIGHT_KILL. En el Otro Mundo se re-ancla en vez de morir, y un Totem of Undying lo salva.
+     * @return true si murió de verdad.
+     */
+    public static boolean killOutright(ServerPlayer sp, DamageSource cause) {
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        PENDING_OUTRIGHT_KILL.remove(sp.getUUID());
+        clearDowned(sp, att);
         // En el Otro Mundo no hay una segunda muerte que dar: el equivalente es el mismo
         // reseteo que ya usa OtherworldManager para cualquier golpe que lo tumbe allí.
         if (att.isInOtherworld()) {
             OtherworldManager.keepInOtherworld(sp);
-            return true;
+            return false;
         }
         // Totem of Undying. Mismo chequeo a mano y por el mismo motivo que handleDowned: esta
         // muerte sale de un tick limpio, o sea FUERA de hurt(), que es el único sitio donde
@@ -102,16 +114,14 @@ public final class DownedSystem {
             DeathCauseTracker.take(sp.getUUID());
             att.setBody(CombatZenkaiHooks.downedReviveBody(att));
             ZenkaiTriggers.MILESTONE.get().trigger(sp, ZenkaiTriggers.Kinds.REVIVED);
-            PlayerLifeCycle.syncIfServer(p);
-            return true;
+            PlayerLifeCycle.syncIfServer(sp);
+            return false;
         }
+        att.setBody(0);
         DownedDeathGuard.allowRealDeath(sp);
         sp.setHealth(0.0F);
-        DamageSource cause = DeathCauseTracker.take(sp.getUUID());
         // Mismo registro manual que handleDowned, y por el mismo motivo: sin él el mensaje de
-        // muerte de este camino (overkill sobre un inmortal) caería siempre al genérico, porque
-        // applyToZenkaiVictim ya anuló el daño real antes de que LivingEntity.actuallyHurt
-        // pudiera llamar a recordDamage() por su cuenta.
+        // muerte de este camino caería siempre al genérico, porque nada llama a recordDamage().
         if (cause != null) sp.getCombatTracker().recordDamage(cause, 1.0F);
         sp.die(cause != null ? cause : sp.damageSources().generic());
         return true;

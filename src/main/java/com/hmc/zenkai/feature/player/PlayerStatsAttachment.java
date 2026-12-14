@@ -488,12 +488,12 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
         if (tag.contains("skills"))     skills.load(tag.getCompound("skills"));
         // Partidas anteriores al skill tree (sin "skillTree") o con una regla de derivación vieja:
         // se migran desde las skills. El resto confía en lo guardado/sincronizado.
+        if (tag.contains("techniques")) techniques.load(tag.getCompound("techniques"));
         if (tag.contains("skillTree")) skillTree.load(tag.getCompound("skillTree"));
         else if (tag.contains("race")) skillTree.setVersion(0);   // guardado real anterior al árbol: migrar desde el principio
         if (skillTree.version() < PlayerSkillTree.VERSION) {
             com.hmc.zenkai.feature.skilltree.SkillTreeMigration.migrate(this);
         }
-        if (tag.contains("techniques")) techniques.load(tag.getCompound("techniques"));
         lastSummonTick = tag.contains("lastSummonTick") ? tag.getLong("lastSummonTick") : Long.MIN_VALUE;
         lastDescendTick = tag.contains("lastDescendTick") ? tag.getLong("lastDescendTick") : Long.MIN_VALUE;
         setAlignment(tag.contains("alignment") ? tag.getInt("alignment") : 0);

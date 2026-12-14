@@ -52,6 +52,19 @@ public final class KiVfxTuningCommand {
                                 .then(Commands.argument("slow", FloatArgumentType.floatArg(1f, 20f))
                                         .executes(ctx -> blackFlash(ctx, FloatArgumentType.getFloat(ctx, "distance"),
                                                 FloatArgumentType.getFloat(ctx, "slow"))))))
+                // /zkvfx candybeam [distancia] [lento]: el zigzag del Rayo de caramelo delante de la cámara, sin lanzar nada.
+                .then(Commands.literal("candybeam")
+                        .executes(ctx -> candyBeam(ctx, 8f, 1))
+                        .then(Commands.argument("distance", FloatArgumentType.floatArg(2f, 16f))
+                                .executes(ctx -> candyBeam(ctx, FloatArgumentType.getFloat(ctx, "distance"), 1))
+                                .then(Commands.argument("slow", FloatArgumentType.floatArg(1f, 20f))
+                                        .executes(ctx -> candyBeam(ctx, FloatArgumentType.getFloat(ctx, "distance"),
+                                                Math.round(FloatArgumentType.getFloat(ctx, "slow")))))))
+                // /zkvfx candyturn [lento]: tiñe y encoge la criatura que estás mirando, sin lanzar nada ni hacerle daño.
+                .then(Commands.literal("candyturn")
+                        .executes(ctx -> candyTurn(1f))
+                        .then(Commands.argument("slow", FloatArgumentType.floatArg(1f, 20f))
+                                .executes(ctx -> candyTurn(FloatArgumentType.getFloat(ctx, "slow")))))
                 // /zkvfx light [radio] [segundos] [distancia]: luz de ki de prueba (P4.8) delante de la cámara, sin lanzar nada.
                 .then(Commands.literal("light")
                         .executes(ctx -> light(ctx, 8f, 10f, 4f))
@@ -174,6 +187,18 @@ public final class KiVfxTuningCommand {
      * (máx. 25 % por golpe perfecto con Ki Infuse). Reproduce lo que manda {@code BlackFlash.fx} en servidor: chispas rojas, sonido y el impacto en el mundo ({@code BlackFlashFx}: estrella, anillo y rayos). {@code lento}
      * frena el reloj de los efectos (2-20 veces) para poder ver la estrella y los rayos, que duran 0,18 y 0,45 s.
      */
+    private static int candyBeam(CommandContext<CommandSourceStack> ctx, float distance, int slow) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return 0;
+        var look = mc.player.getLookAngle();
+        var side = look.cross(new net.minecraft.world.phys.Vec3(0, 1, 0)).normalize();
+        // Sale un poco por encima y a un lado de los ojos: de frente se vería como un punto.
+        var from = mc.player.getEyePosition().add(look.scale(1.5)).add(side.scale(-1.5)).add(0, 0.4, 0);
+        var to = mc.player.getEyePosition().add(look.scale(distance)).add(side.scale(1.5));
+        mc.level.addEntity(com.hmc.zenkai.content.entity.technique.CandyBeamEntity.preview(mc.level, from, to, 0xFF6EBE, slow));
+        return 1;
+    }
+
     /** {@code /zkvfx presence}: fuerza la viñeta de presencia; sube y baja con su suavizado normal (~1 s / ~2 s). */
     private static int presence(CommandContext<CommandSourceStack> ctx, float level, float seconds) {
         com.hmc.zenkai.client.fx.PresenceVignette.debugForce(level, seconds);
@@ -384,5 +409,12 @@ public final class KiVfxTuningCommand {
     private static int fail(CommandContext<CommandSourceStack> ctx, String msg) {
         ctx.getSource().sendFailure(Component.literal("[zkvfx] " + msg));
         return 0;
+    }
+
+    private static int candyTurn(float slow) {
+        var looked = net.minecraft.client.Minecraft.getInstance().crosshairPickEntity;
+        if (looked != null) com.hmc.zenkai.client.fx.CandyTurnFx.start(looked.getId(),
+                com.hmc.zenkai.feature.race.MajinCandyBeam.TURN_TICKS, slow);
+        return looked == null ? 0 : 1;
     }
 }

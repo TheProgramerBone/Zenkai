@@ -7,6 +7,7 @@
     "ServerPlayerHardcoreMixin",
     "client.PlayerModelHideMixin",
     "client.AbsorbHiddenMixin",
+    "client.CandyTurnRenderMixin",
     "client.MouseHandlerMixin",
     "client.CameraShakeMixin",
     "client.CinematicCameraMixin",

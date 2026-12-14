@@ -1,0 +1,12 @@
+{
+  "node": "zenkai:node/tech_absorb",
+  "race": "majin",
+  "technique": "absorb",
+  "max_level": 1,
+  "tp_cost": [
+    1500
+  ],
+  "mind_req": [
+    8
+  ]
+}

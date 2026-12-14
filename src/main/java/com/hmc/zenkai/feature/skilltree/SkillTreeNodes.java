@@ -64,7 +64,10 @@ public final class SkillTreeNodes {
         /** Nodo con niveles que refleja una skill (Poder Arcosiano, God Ki, UI, UE, Mystic). */
         LEVELED,
         /** Pasiva de raza (F4): nodo propio con niveles, el 1 gratis desde el inicio. */
-        PASSIVE
+        PASSIVE,
+        /** Enseña una técnica física de la raza (Absorción, Rayo de caramelo, Luna Falsa): nodo propio de un nivel.
+         *  {@code skill} lleva aquí el id de la técnica. */
+        TECHNIQUE
     }
 
     /**
@@ -150,6 +153,8 @@ public final class SkillTreeNodes {
         ResourceLocation passive = passiveNode(race);
         if (SkillTreeData.get(passive) != null) put(out, new Node(passive, Kind.PASSIVE, ROOT, null, null));
 
+        addTechniques(out, race);
+
         if (race == Race.ARCOSIAN && SkillDef.get(ArcosianPowerSystem.SKILL) != null) {
             put(out, new Node(SkillTreeMigration.NODE_ARCOSIAN_POWER, Kind.LEVELED, ROOT, null,
                     ArcosianPowerSystem.SKILL));
@@ -215,6 +220,27 @@ public final class SkillTreeNodes {
         addDoctrine(out, race, SkillTreeMigration.NODE_ULTRA_EGO, SkillEffects.ULTRA_EGO,
                 FormIds.ULTRA_EGO, false, godKi);
         return new ArrayList<>(out.values());
+    }
+
+    /** Nodos de técnica de la raza: primero los que cuelgan de la Base y después sus hijos (padres antes que hijos). */
+    private static void addTechniques(Map<ResourceLocation, Node> out, Race race) {
+        List<SkillTreeData> pending = new ArrayList<>();
+        for (SkillTreeData d : SkillTreeData.all().values()) {
+            if (d.technique() != null && d.race() == race) pending.add(d);
+        }
+        pending.sort(java.util.Comparator.comparing(SkillTreeData::node));
+        boolean placed = true;
+        while (placed) {
+            placed = false;
+            for (java.util.Iterator<SkillTreeData> it = pending.iterator(); it.hasNext(); ) {
+                SkillTreeData d = it.next();
+                ResourceLocation parent = d.parent() == null ? ROOT : d.parent();
+                if (!out.containsKey(parent)) continue;
+                put(out, new Node(d.node(), Kind.TECHNIQUE, parent, null, d.technique()));
+                it.remove();
+                placed = true;
+            }
+        }
     }
 
     /**
@@ -305,6 +331,7 @@ public final class SkillTreeNodes {
         if (n.kind() == Kind.ROOT || n.kind() == Kind.PASSIVE) return true; // la pasiva viene con la raza
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
         if (att.skillTree().owns(n.id())) return true;
+        if (n.kind() == Kind.TECHNIQUE) return false;
         // Oozaru y Súper Oozaru están fuera de la cadena: FormAccess.unlocked() les da true de
         // oficio (depthOf <= 0). Oozaru viene con la raza (le pasa a cualquier saiyan con cola
         // bajo la luna llena): siempre poseído. Súper Oozaru se domina con SSJ1
@@ -343,6 +370,14 @@ public final class SkillTreeNodes {
             if (level >= max) return info(State.OWNED, level, max);
             if (!requirementsMet(p, data)) return info(State.NEED_REQS, level, max);
             return purchaseOwn(att, data, level, level + 1, max);
+        }
+
+        if (n.kind() == Kind.TECHNIQUE) {
+            if (owned(p, n)) return info(State.OWNED, 1, 1);
+            if (data == null) return info(State.LOCKED, 0, 1);
+            if (n.parent() != null && !ownedParent(p, race, n.parent())) return info(State.LOCKED, 0, 1);
+            if (!requirementsMet(p, data)) return info(State.NEED_REQS, 0, 1);
+            return purchaseOwn(att, data, 0, 1, 1);
         }
 
         if (n.kind() == Kind.LEVELED) {

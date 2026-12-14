@@ -1735,7 +1735,7 @@ public class ServerConfig {
     private static volatile double MAJIN_REFORM_BODY = 0.15D;
     private static volatile int MAJIN_REFORM_COOLDOWN = 300;
     private static final int MAJIN_MASS_CAP = 5;
-    private static final double MAJIN_MASS_SECONDS = 120.0D;
+    private static final double MAJIN_MASS_SECONDS = 300.0D;
     private static final double MAJIN_MASS_STAT_PER_STACK = 0.04D;
     private static final int MAJIN_VORAZ_EXTRA_CAP = 2;
     private static final double MAJIN_SACIADO_DURATION_MULT = 2.0D;

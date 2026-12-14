@@ -36,6 +36,8 @@ public class GeoLayerArmorModel extends GeoModel<GeoLayerArmorItem> {
         if (animatable == com.hmc.zenkai.registry.ModItems.TAIL_LOOSE.get()) {
             TailWaistPose.apply(this, animationState.getAnimationTick());
         }
+        // Apéndice del Majin arqueado al lanzar (el modelo se comparte: se fija en cada pintado, también a reposo).
+        AppendagePose.apply(this, animationState);
         // Pelo por mechones: balanceo, inercia y aleteo al cargar ki (HairMotion).
         if (animatable == com.hmc.zenkai.registry.ModItems.HAIR.get()) {
             com.hmc.zenkai.client.hair.HairMotion.apply(this);

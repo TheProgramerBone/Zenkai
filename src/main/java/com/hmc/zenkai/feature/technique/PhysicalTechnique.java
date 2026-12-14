@@ -36,9 +36,12 @@ public enum PhysicalTechnique {
     /** Absorción del Majin (técnica INNATA de la raza, ver TechniqueDef.innateRace y MajinAbsorption): mata al objetivo
      *  debilitado que mira y suma masa. Va el ÚLTIMA: el ordinal viaja en estados de acción y NBT. */
     ABSORB,
-    /** Luna Falsa (Saiyan, la enseña Tori-Bot): lanza una esfera que queda flotando ~1 min y hace de luna llena para el Oozaru
+    /** Luna Falsa (Saiyan, se aprende en el árbol de transformaciones): lanza una esfera que queda flotando ~1 min y hace de luna llena para el Oozaru
      *  (ver FalseMoon). Va ÚLTIMA: el ordinal viaja en estados de acción y NBT. */
-    FALSE_MOON;
+    FALSE_MOON,
+    /** Rayo de caramelo del Majin (se aprende en el árbol; ver MajinCandyBeam). Va ÚLTIMA: el ordinal
+     *  viaja en estados de acción y NBT. */
+    CANDY_BEAM;
 
     private final String id;
 
@@ -67,6 +70,24 @@ public enum PhysicalTechnique {
     public TechniqueDef def() { return TechniqueDef.get(TechniqueDef.Kind.PHYSICAL, id); }
 
     /** false = sin JSON: técnica desactivada en cualquier parte. */
+    /** Carga de alcance de las técnicas del Majin: a partir de estos ticks ya no gana más, y cuánto multiplica entonces. */
+    public static final int RANGE_CHARGE_TICKS = 30;
+    public static final double RANGE_CHARGE_MAX = 2.0;
+
+    /**
+     * Se lanzan como las de ki: la primera pulsación selecciona, la segunda lanza al SOLTAR (un toque sale enseguida) y
+     * sostenerla solo alarga el alcance.
+     */
+    public boolean chargesRange() {
+        return this == ABSORB || this == CANDY_BEAM;
+    }
+
+    /** Multiplicador de alcance tras {@code held} ticks de carga. */
+    public static double rangeChargeMult(long held) {
+        double ratio = Math.max(0.0, Math.min(1.0, held / (double) RANGE_CHARGE_TICKS));
+        return 1.0 + (RANGE_CHARGE_MAX - 1.0) * ratio;
+    }
+
     public boolean enabled() { return def() != null; }
 
     /** TP de desbloqueo. MAX_VALUE si está desactivada. */

@@ -337,7 +337,18 @@
                 86,
                 0
               ]
-            },
+            }
+          ]
+        },
+        {
+          "name": "majin_antenna_stalk",
+          "parent": "majin_antenna_1",
+          "pivot": [
+            0,
+            34,
+            1
+          ],
+          "cubes": [
             {
               "origin": [
                 -1.5,
@@ -358,7 +369,7 @@
         },
         {
           "name": "majin_antenna_2",
-          "parent": "majin_antenna_1",
+          "parent": "majin_antenna_stalk",
           "pivot": [
             0,
             34,
@@ -451,7 +462,18 @@
                 86,
                 0
               ]
-            },
+            }
+          ]
+        },
+        {
+          "name": "majin_tail_stalk",
+          "parent": "majin_tail_1",
+          "pivot": [
+            0,
+            34,
+            1
+          ],
+          "cubes": [
             {
               "origin": [
                 -1.5,
@@ -472,7 +494,7 @@
         },
         {
           "name": "majin_tail_2",
-          "parent": "majin_tail_1",
+          "parent": "majin_tail_stalk",
           "pivot": [
             0,
             34,

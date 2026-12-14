@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client.gui.screens.skilltree;
 
+import com.hmc.zenkai.feature.technique.PhysicalTechnique;
 import com.hmc.zenkai.client.gui.PanelText;
 import com.hmc.zenkai.client.gui.ScreenTitle;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
@@ -96,6 +97,10 @@ public class SkillTreeScreen extends TreeCanvasScreen {
     /** Medidas en coordenadas de MUNDO (zoom 1 = px de GUI). */
     private static final int NODE = 24;
     private static final int ICON = 16;
+    /** Los iconos de técnica (textures/gui/technique_physical) miden 20 y se pintan 1:1. */
+    private static final int TECH_ICON = 20;
+    /** Lado de un nodo de técnica: el hueco del marco es el lado menos 8, justo para el icono de 20. */
+    private static final int TECH_NODE = TECH_ICON + 8;
     private static final int COL = 46;
     private static final int ROW = 40;
     private static final long DOUBLE_CLICK_MS = 300L;
@@ -368,7 +373,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
     private int @Nullable [] nodeRect(ResourceLocation id) {
         float[] p = pos.get(id);
         if (p == null) return null;
-        int s = Math.round(NODE * zoom()) + 4;
+        int s = Math.round(nodeSize(byId.get(id)) * zoom()) + 4;
         return new int[]{Math.round(toScreenX(p[0])) - s / 2, Math.round(toScreenY(p[1])) - s / 2, s, s};
     }
 
@@ -483,6 +488,10 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         if (n.kind() == Kind.LEVELED || n.kind() == Kind.PASSIVE) return true;
         FormDef d = n.form() == null ? null : FormDef.get(n.form());
         return d != null && (d.divineTier() || d.tier() != FormDef.Tier.NONE);
+    }
+
+    private static int nodeSize(@Nullable Node n) {
+        return n != null && n.kind() == Kind.TECHNIQUE ? TECH_NODE : NODE;
     }
 
     // ── Geometría derivada ───────────────────────────────────────────────────
@@ -697,9 +706,9 @@ public class SkillTreeScreen extends TreeCanvasScreen {
     private @Nullable ResourceLocation nodeAt(double mx, double my) {
         if (chronicleOpen || !inViewport(mx, my) || overHud(mx, my) || pastChain(mx)) return null;
         float wx = toWorldX(mx), wy = toWorldY(my);
-        float half = NODE / 2f;
         for (var e : pos.entrySet()) {
             if (behindChain(e.getKey())) continue;
+            float half = nodeSize(byId.get(e.getKey())) / 2f;
             float[] p = e.getValue();
             if (Math.abs(wx - p[0]) <= half && Math.abs(wy - p[1]) <= half) return e.getKey();
         }
@@ -1013,34 +1022,39 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         boolean owned = e.state() == State.OWNED || e.level() > 0;
         Frame frame = frameOf(n);
         int accent = SkillTreeArt.accent(frame);
-        int x = Math.round(p[0] - NODE / 2f), y = Math.round(p[1] - NODE / 2f);
+        int size = nodeSize(n);
+        int x = Math.round(p[0] - size / 2f), y = Math.round(p[1] - size / 2f);
         boolean fx = !ClientConfig.skillTreeReducedFx();
         float reveal = revealProgress(n.id());
 
         // Resplandor suave (F6, «difuminar los cuadrados»): capas de alfa decreciente con las
         // esquinas recortadas en vez de un cuadrado plano detrás del marco.
-        if (owned) softGlow(g, x, y, accent, 0x50);
+        if (owned) softGlow(g, x, y, size, accent, 0x50);
         int tier = tierLevel(n);
         if (tier > 0 && (owned || e.state() == State.AVAILABLE)) {
             // Formas poderosas: el halo late, más fuerte y más rápido cuanto más alto el tier.
             int a = fx ? (int) (0x28 + tier * 0x14 * (0.5 + 0.5 * Math.sin(Util.getMillis() / (900.0 - tier * 180.0))))
                     : 0x30 + tier * 0x0C;
-            softGlow(g, x - 1, y - 1, accent, a);
+            softGlow(g, x - 1, y - 1, size, accent, a);
         }
 
         if (n.id().equals(confirming)) {
-            ring(g, x - 2, y - 2, NODE + 4, pulse(CONFIRM_RING, 500L));
+            ring(g, x - 2, y - 2, size + 4, pulse(CONFIRM_RING, 500L));
         } else if (n.id().equals(selected)) {
-            ring(g, x - 2, y - 2, NODE + 4, SELECT_RING);
+            ring(g, x - 2, y - 2, size + 4, SELECT_RING);
         } else if (e.state() == State.AVAILABLE) {
-            ring(g, x - 2, y - 2, NODE + 4, pulse(AVAILABLE_RING, 1200L));
+            ring(g, x - 2, y - 2, size + 4, pulse(AVAILABLE_RING, 1200L));
         }
 
         // Marco (oscurecido si no se posee) e icono (más oscuro cuanto más lejos esté).
         float fb = owned ? 1f : 0.55f;
-        SkillTreeArt.blitTinted(g, SkillTreeArt.FRAMES, x, y, frame.ordinal() * SkillTreeArt.FRAME_TEX,
-                ornate(n) ? SkillTreeArt.FRAME_TEX : 0, SkillTreeArt.FRAME_TEX, SkillTreeArt.FRAME_TEX,
-                SkillTreeArt.FRAMES_W, SkillTreeArt.FRAMES_H, fb, fb, fb * 1.05f, reveal);
+        if (size == NODE) {
+            SkillTreeArt.blitTinted(g, SkillTreeArt.FRAMES, x, y, frame.ordinal() * SkillTreeArt.FRAME_TEX,
+                    ornate(n) ? SkillTreeArt.FRAME_TEX : 0, SkillTreeArt.FRAME_TEX, SkillTreeArt.FRAME_TEX,
+                    SkillTreeArt.FRAMES_W, SkillTreeArt.FRAMES_H, fb, fb, fb * 1.05f, reveal);
+        } else {
+            SkillTreeArt.frame(g, frame, ornate(n), x, y, size, fb, fb, fb * 1.05f, reveal);
+        }
         float ib = owned ? 1f : switch (e.state()) {
             case AVAILABLE, NEED_TP, NEED_MIND -> 0.8f;
             case CONDITION, NEED_REQS -> 0.55f;
@@ -1058,35 +1072,47 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             ig *= ((tint >> 8) & 0xFF) / 255f;
             ibl *= (tint & 0xFF) / 255f;
         }
-        int inset = (NODE - ICON) / 2;
+        int inset = (size - ICON) / 2;
         if (n.kind() == Kind.ROOT && mc.player != null) {
             // La Base es la cara de la SKIN del jugador (no la del modelo de su raza), pedido del usuario.
             net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, mc.player.getSkin(), x + inset, y + inset, ICON);
+        } else if (n.kind() == Kind.TECHNIQUE) {
+            // Icono de la técnica a sus 20 px (sin escalar), centrado en el nodo y con el brillo del estado.
+            PhysicalTechnique t = PhysicalTechnique.byName(n.skill());
+            if (t != null) {
+                RenderSystem.enableBlend();
+                g.setColor(ib, ib, ib, 1f);
+                g.blit(ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID,
+                        "textures/gui/technique_physical/" + t.id() + ".png"),
+                        x + (size - TECH_ICON) / 2, y + (size - TECH_ICON) / 2, 0f, 0f, TECH_ICON, TECH_ICON, TECH_ICON, TECH_ICON);
+                g.setColor(1f, 1f, 1f, 1f);
+            }
         } else {
             if (passiveIcon >= 0) SkillTreeArt.skillIcon(g, passiveIcon, x + inset, y + inset, ib);
             else if (formIcon != null && formIcon.texture() != null) SkillTreeArt.customIcon(g, formIcon, x + inset, y + inset, ir, ig, ibl);
             else SkillTreeArt.icon(g, icon, x + inset, y + inset, ir, ig, ibl);
         }
-        if (hovered) g.fill(x + inset, y + inset, x + inset + ICON, y + inset + ICON, ZenkaiPalette.HOVER_VEIL);
+        int veil = size - 8;
+        if (hovered) g.fill(x + 4, y + 4, x + 4 + veil, y + 4 + veil, ZenkaiPalette.HOVER_VEIL);
 
         // Destellos que orbitan los marcos de tier alto (ULTRA el que más).
-        if (fx && tier >= 2 && owned) sparkles(g, x, y, tier, accent, n.id().hashCode());
+        if (fx && tier >= 2 && owned) sparkles(g, x, y, size, tier, accent, n.id().hashCode());
 
         // Revelado (F3): el nodo aparece con un destello que se abre y se apaga.
         if (reveal < 1f) {
             int grow = Math.round(reveal * 14f);
             int a = (int) (0xC0 * (1f - reveal));
-            ring(g, x - 2 - grow, y - 2 - grow, NODE + 4 + grow * 2, (a << 24) | 0xFFFFFF);
-            softGlow(g, x, y, 0xFFFFFF, (int) (0x90 * (1f - reveal)));
+            ring(g, x - 2 - grow, y - 2 - grow, size + 4 + grow * 2, (a << 24) | 0xFFFFFF);
+            softGlow(g, x, y, size, 0xFFFFFF, (int) (0x90 * (1f - reveal)));
         }
 
         // Insignia de estado en la esquina inferior derecha.
         if (e.state() == State.LOCKED || e.state() == State.NEED_MASTER || e.state() == State.NEED_REQS) {
-            SkillTreeArt.blit(g, SkillTreeArt.HUD, x + NODE - 8, y + NODE - 9, SkillTreeArt.LOCK_U,
+            SkillTreeArt.blit(g, SkillTreeArt.HUD, x + size - 8, y + size - 9, SkillTreeArt.LOCK_U,
                     SkillTreeArt.LOCK_V, SkillTreeArt.LOCK_W, SkillTreeArt.LOCK_H,
                     SkillTreeArt.HUD_W, SkillTreeArt.HUD_H);
         } else if (e.state() == State.CONDITION && !owned) {
-            SkillTreeArt.blit(g, SkillTreeArt.HUD, x + NODE - 8, y + NODE - 9, SkillTreeArt.QUESTION_U,
+            SkillTreeArt.blit(g, SkillTreeArt.HUD, x + size - 8, y + size - 9, SkillTreeArt.QUESTION_U,
                     SkillTreeArt.QUESTION_V, SkillTreeArt.QUESTION_W, SkillTreeArt.QUESTION_H,
                     SkillTreeArt.HUD_W, SkillTreeArt.HUD_H);
         }
@@ -1094,16 +1120,16 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         // Forma oculta de la rueda: una barra diagonal roja en la esquina superior derecha.
         if (wheelHidden(n)) {
             for (int i = 0; i < 9; i++) {
-                int px = x + NODE - 11 + i, py = y + 2 + i;
+                int px = x + size - 11 + i, py = y + 2 + i;
                 g.fill(px - 1, py - 1, px + 2, py + 2, 0xCC000000);
             }
-            for (int i = 0; i < 9; i++) g.fill(x + NODE - 11 + i, y + 2 + i, x + NODE - 10 + i, y + 3 + i, 0xFFE05050);
+            for (int i = 0; i < 9; i++) g.fill(x + size - 11 + i, y + 2 + i, x + size - 10 + i, y + 3 + i, 0xFFE05050);
         }
 
         // Progreso de un nodo con niveles (doctrinas, pasiva): barrita bajo el marco.
-        int labelY = y + NODE + 2;
+        int labelY = y + size + 2;
         if ((n.kind() == Kind.LEVELED || n.kind() == Kind.PASSIVE) && e.maxLevel() > 1) {
-            int w = NODE - 4;
+            int w = size - 4;
             g.fill(x + 2, labelY, x + 2 + w, labelY + 2, 0xFF000000);
             int filled = Math.round(w * Math.min(1f, e.level() / (float) e.maxLevel()));
             if (filled > 0) g.fill(x + 2, labelY, x + 2 + filled, labelY + 2, accent);
@@ -1115,32 +1141,32 @@ public class SkillTreeScreen extends TreeCanvasScreen {
 
     /** Resplandor sin esquinas duras: tres marcos concéntricos de alfa decreciente, cada uno con
      *  las esquinas recortadas, alrededor del nodo, y un velo tenue detrás. */
-    private static void softGlow(GuiGraphics g, int x, int y, int rgb, int alpha) {
+    private static void softGlow(GuiGraphics g, int x, int y, int size, int rgb, int alpha) {
         if (alpha <= 0) return;
         for (int i = 3; i >= 1; i--) {
             int a = Math.max(0, Math.min(255, alpha * (4 - i) / 4));
             int c = (a << 24) | (rgb & 0xFFFFFF);
-            int x1 = x - i, y1 = y - i, x2 = x + NODE + i, y2 = y + NODE + i;
+            int x1 = x - i, y1 = y - i, x2 = x + size + i, y2 = y + size + i;
             g.fill(x1 + i + 1, y1, x2 - i - 1, y1 + 1, c);
             g.fill(x1 + i + 1, y2 - 1, x2 - i - 1, y2, c);
             g.fill(x1, y1 + i + 1, x1 + 1, y2 - i - 1, c);
             g.fill(x2 - 1, y1 + i + 1, x2, y2 - i - 1, c);
         }
-        g.fill(x, y, x + NODE, y + NODE, ((Math.min(255, alpha) / 2) << 24) | (rgb & 0xFFFFFF));
+        g.fill(x, y, x + size, y + size, ((Math.min(255, alpha) / 2) << 24) | (rgb & 0xFFFFFF));
     }
 
     /** Píxeles brillantes que dan la vuelta al marco; más y más rápidos con el tier. */
-    private static void sparkles(GuiGraphics g, int x, int y, int tier, int rgb, int seed) {
+    private static void sparkles(GuiGraphics g, int x, int y, int size, int tier, int rgb, int seed) {
         int count = tier * 2;
         double t = Util.getMillis() / (2600.0 - tier * 500.0);
-        int per = 4 * (NODE + 2);
+        int per = 4 * (size + 2);
         for (int i = 0; i < count; i++) {
             int d = Math.floorMod((int) ((t + i / (double) count) * per) + seed, per);
             int sx, sy;
-            if (d < NODE + 2) { sx = x - 1 + d; sy = y - 1; }
-            else if (d < 2 * (NODE + 2)) { sx = x + NODE; sy = y - 1 + d - (NODE + 2); }
-            else if (d < 3 * (NODE + 2)) { sx = x + NODE - (d - 2 * (NODE + 2)); sy = y + NODE; }
-            else { sx = x - 1; sy = y + NODE - (d - 3 * (NODE + 2)); }
+            if (d < size + 2) { sx = x - 1 + d; sy = y - 1; }
+            else if (d < 2 * (size + 2)) { sx = x + size; sy = y - 1 + d - (size + 2); }
+            else if (d < 3 * (size + 2)) { sx = x + size - (d - 2 * (size + 2)); sy = y + size; }
+            else { sx = x - 1; sy = y + size - (d - 3 * (size + 2)); }
             g.fill(sx, sy, sx + 1, sy + 1, 0xFFFFFFFF);
             g.fill(sx - 1, sy, sx, sy + 1, (0x90 << 24) | (rgb & 0xFFFFFF));
         }
@@ -1392,6 +1418,14 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.source", n.form().getNamespace()), TIP_HINT));
         }
         if (n.kind() == Kind.PASSIVE) addPassiveLines(lines, e);
+        if (n.kind() == Kind.TECHNIQUE) {
+            PhysicalTechnique t = PhysicalTechnique.byName(n.skill());
+            if (t != null) {
+                for (var seq : this.font.split(Component.translatable(t.descKey()), TIP_WRAP)) {
+                    lines.add(new TipLine(seqToComponent(seq).copy().withStyle(net.minecraft.ChatFormatting.RESET), TIP_BODY));
+                }
+            }
+        }
         if (SkillTreeMigration.NODE_ARCOSIAN_POWER.equals(n.id()) && e.level() > 0) addPowerPointLines(lines);
 
         // Requisitos tipo advancement (F3): verde lo cumplido, rojo lo que falta.
@@ -1585,6 +1619,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         }
         if (n.kind() == Kind.PASSIVE) return Component.translatable(RacePassives.nameKey(att.getRace()));
         if (n.form() != null) return Component.translatable(FormDef.nameKey(n.form()));
+        if (n.kind() == Kind.TECHNIQUE) return Component.translatable("physical.zenkai." + n.skill());
         SkillDef def = n.skill() == null ? null : SkillDef.get(n.skill());
         return def == null ? Component.literal(n.id().toString()) : Component.translatable(def.nameKey());
     }

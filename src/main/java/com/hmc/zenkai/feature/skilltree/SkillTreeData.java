@@ -42,6 +42,7 @@ import java.util.Set;
  *   "secret": true, "reveal": [ ...requisitos... ]    no se dibuja hasta cumplir "reveal"
  *   "acquisition": ["tp", "ritual"]                   vías; cualquiera distinta de "tp" regala el nodo
  *   "race": "saiyan"                                  nodos propios de una raza (pasivas)
+ *   "technique": "absorb", "parent": "zenkai:..."      nodo que ENSEÑA una técnica física; cuelga de "parent" o de la Base
  *   "max_level": 4, "tp_cost": [..], "mind_req": [..], "values": {"clave": [..]}   nodos con niveles propios
  * </pre>
  *
@@ -59,7 +60,9 @@ public record SkillTreeData(ResourceLocation node,
                             int maxLevel,
                             List<Integer> tpCost,
                             List<Integer> mindReq,
-                            Map<String, List<Double>> values) {
+                            Map<String, List<Double>> values,
+                            @Nullable String technique,
+                            @Nullable ResourceLocation parent) {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-SkillTree");
 
@@ -105,6 +108,12 @@ public record SkillTreeData(ResourceLocation node,
         });
         ALL = Collections.unmodifiableMap(out);
         RAW = Collections.unmodifiableMap(kept);
+    }
+
+    /** Nodo que enseña la técnica física {@code techniqueId}, o null si ninguna rama del árbol la da. */
+    public static @Nullable SkillTreeData forTechnique(String techniqueId) {
+        for (SkillTreeData d : ALL.values()) if (techniqueId.equals(d.technique())) return d;
+        return null;
     }
 
     // ── Atajos de lectura ────────────────────────────────────────────────────
@@ -182,7 +191,9 @@ public record SkillTreeData(ResourceLocation node,
                 race,
                 GsonHelper.getAsInt(o, "max_level", Math.max(1, tp.size())),
                 tp, ints(o, "mind_req"),
-                Collections.unmodifiableMap(values));
+                Collections.unmodifiableMap(values),
+                o.has("technique") ? GsonHelper.getAsString(o, "technique") : null,
+                o.has("parent") ? ResourceLocation.parse(GsonHelper.getAsString(o, "parent")) : null);
     }
 
     private static List<Integer> ints(JsonObject o, String key) {

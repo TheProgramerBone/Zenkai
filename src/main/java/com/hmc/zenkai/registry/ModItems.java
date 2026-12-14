@@ -47,6 +47,18 @@ public class ModItems {
             props -> new BlockItem(ModBlocks.NAMEK_ALL_DRAGON_BALLS.get(), props),
             new Item.Properties().stacksTo(1));
 
+    /** Caramelo del Rayo de caramelo del Majin (ver MajinCandyItem). */
+    public static final DeferredItem<Item> MAJIN_CANDY = ITEMS.registerItem("majin_candy",
+            com.hmc.zenkai.content.item.MajinCandyItem::new, new Item.Properties().stacksTo(16)
+                    .food(new net.minecraft.world.food.FoodProperties.Builder()
+                            .nutrition(4).saturationModifier(0.3f).alwaysEdible().fast().build()));
+
+    /** Lo que deja una presa de al menos la mitad del PL del Majin: la misma masa que el caramelo, más comida. */
+    public static final DeferredItem<Item> MAJIN_CHOCOLATE = ITEMS.registerItem("majin_chocolate",
+            com.hmc.zenkai.content.item.MajinCandyItem::new, new Item.Properties().stacksTo(16)
+                    .food(new net.minecraft.world.food.FoodProperties.Builder()
+                            .nutrition(8).saturationModifier(0.6f).alwaysEdible().fast().build()));
+
     /** Tijeras: abren solo la pestaña Pelo de la apariencia (ScissorsItem). */
     public static final DeferredItem<Item> SCISSORS = ITEMS.registerItem("scissors",
             com.hmc.zenkai.content.item.ScissorsItem::new, new Item.Properties().stacksTo(1));

@@ -1,11 +1,22 @@
 package com.hmc.zenkai.gametest;
 
+import com.hmc.zenkai.feature.skilltree.SkillTreeData;
+import com.hmc.zenkai.feature.combat.StunState;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.content.entity.technique.AbsorbMassEntity;
 import com.hmc.zenkai.feature.Race;
 import com.hmc.zenkai.feature.ZenkaiAttributes;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.race.MajinAbsorption;
+import com.hmc.zenkai.feature.race.MajinCandyBeam;
+import com.hmc.zenkai.feature.race.MajinMarks;
+import com.hmc.zenkai.feature.skilltree.SkillTreeNodes;
+import com.hmc.zenkai.feature.technique.InnateTechniques;
+import com.hmc.zenkai.feature.technique.PhysicalTechnique;
+import com.hmc.zenkai.registry.ModItems;
+import com.hmc.zenkai.registry.ModTags;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import com.hmc.zenkai.feature.race.MajinCatalog;
 import com.hmc.zenkai.registry.ModEntities;
 import net.minecraft.gametest.framework.GameTest;
@@ -79,6 +90,27 @@ public final class MajinAbsorptionGameTests {
         MajinCatalog.forget(sp);
         helper.assertTrue(att.flags().getAbsorbedPoints().isEmpty() && att.getAbsorbBonus(ZenkaiAttributes.DEXTERITY) == 0,
                 "el borrón entero quita también los puntos");
+        helper.succeed();
+    }
+
+    /** Las marcas sobre la presa: se puede tragar y aún debe su bono; la segunda se apaga al cobrarlo. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void preyMarksFollowRuleAndCatalog(GameTestHelper helper) {
+        ServerPlayer sp = strongMajin(helper);
+        LivingEntity zombie = helper.spawn(EntityType.ZOMBIE, 1, 2, 1);
+        int both = MajinMarks.CATCHABLE | MajinMarks.BONUS;
+        helper.assertTrue(MajinMarks.marks(sp, zombie, PhysicalTechnique.ABSORB) == both, "zombi nuevo y dominado: las dos");
+        MajinCatalog.record(sp, EntityType.ZOMBIE);
+        helper.assertTrue(MajinMarks.marks(sp, zombie, PhysicalTechnique.ABSORB) == MajinMarks.CATCHABLE,
+                "cobrado el bono solo queda la gota");
+        LivingEntity wither = helper.spawn(EntityType.WITHER, 1, 2, 1);
+        helper.assertTrue(MajinMarks.marks(sp, wither, PhysicalTechnique.CANDY_BEAM) == MajinMarks.BONUS,
+                "a un jefe sano no se le puede tragar, pero sigue debiendo el bono");
+        LivingEntity stand = helper.spawn(EntityType.ARMOR_STAND, 1, 2, 1);
+        helper.assertTrue(MajinMarks.marks(sp, stand, PhysicalTechnique.ABSORB) == 0, "lo intocable no lleva marcas");
+        zombie.discard();
+        wither.discard();
+        stand.discard();
         helper.succeed();
     }
 
@@ -198,5 +230,121 @@ public final class MajinAbsorptionGameTests {
         helper.assertTrue(zoglin.containsKey(ZenkaiAttributes.STRENGTH) && zoglin.containsKey(ZenkaiAttributes.CONSTITUTION),
                 "el zoglin pega y aguanta: " + zoglin);
         helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void cloudsShadowsAndBodiesAreImmune(GameTestHelper helper) {
+        ServerPlayer sp = strongMajin(helper);
+        refused(helper, sp, ModEntities.KINTOUN.get());
+        refused(helper, sp, ModEntities.SHADOW_KINTOUN.get());
+        refused(helper, sp, ModEntities.SHADOW_CLONE.get());
+        helper.assertTrue(ModEntities.PLAYER_BODY.get().is(ModTags.EntityTypes.ABSORB_IMMUNE),
+                "los cuerpos de jugador están vetados");
+        sp.discard();
+        helper.succeed();
+    }
+
+    /** El rayo paraliza, convierte y deja el dulce según el PL; a un jefe solo le hace daño. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void candyBeamTurnsPreyIntoSweetsButNotBosses(GameTestHelper helper) {
+        ServerPlayer sp = strongMajin(helper);
+        var wither = helper.spawnWithNoFreeWill(EntityType.WITHER, 1, 2, 1);
+        wither.setHealth(1);
+        helper.assertTrue(!MajinCandyBeam.strike(sp, wither, 0) && !MajinCandyBeam.isTurning(wither), "un jefe no se convierte");
+        wither.discard();
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 2, 2, 2);
+        var box = zombie.getBoundingBox().inflate(2);
+        helper.assertTrue(MajinCandyBeam.strike(sp, zombie, 0), "el zombi sí");
+        helper.assertTrue(zombie.isAlive() && MajinCandyBeam.isTurning(zombie) && StunState.isStunned(zombie),
+                "primero queda paralizado");
+        helper.runAfterDelay(MajinCandyBeam.TURN_TICKS + 5, () -> {
+            helper.assertTrue(!zombie.isAlive() && zombie.isRemoved(), "convertido, sin cadáver");
+            var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, box,
+                    i -> i.getItem().is(ModItems.MAJIN_CANDY.get()));
+            helper.assertTrue(drops.size() == 1, "presa flaca: caramelo: " + drops.size());
+            helper.assertTrue(PlayerStatsAttachment.get(sp).flags().getAbsorbedTypes().isEmpty(), "el rayo no suma al catálogo");
+            drops.getFirst().discard();
+            sp.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Golpear al Majin durante la conversión la corta: la presa queda viva y libre. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void hittingTheMajinBreaksTheCandyBeam(GameTestHelper helper) {
+        ServerPlayer sp = strongMajin(helper);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        att.setBody(att.getBodyMax());
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 2, 2, 2);
+        helper.assertTrue(MajinCandyBeam.strike(sp, zombie, 0), "empieza");
+        helper.runAfterDelay(5, () -> att.setBody(att.getBodyMax() / 2));
+        helper.runAfterDelay(MajinCandyBeam.TURN_TICKS + 5, () -> {
+            helper.assertTrue(zombie.isAlive() && !MajinCandyBeam.isTurning(zombie) && !StunState.isStunned(zombie), "libre");
+            zombie.discard();
+            sp.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void candyFeedsMassOnlyToMajin(GameTestHelper helper) {
+        ServerPlayer sp = strongMajin(helper);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        var candy = ModItems.MAJIN_CANDY.get();
+        candy.finishUsingItem(new ItemStack(candy), helper.getLevel(), sp);
+        helper.assertTrue(att.flags().getAbsorbMass() == 1, "a un Majin le da una pila");
+        att.setRace(Race.HUMAN);
+        att.flags().setAbsorbMass(0);
+        sp.getFoodData().setFoodLevel(10);
+        var stack = new ItemStack(candy, 2);
+        candy.finishUsingItem(stack, helper.getLevel(), sp);
+        helper.assertTrue(att.flags().getAbsorbMass() == 0, "a otra raza no le da masa");
+        helper.assertTrue(sp.getFoodData().getFoodLevel() == 14 && stack.getCount() == 1, "pero la alimenta");
+        sp.discard();
+        helper.succeed();
+    }
+
+    /** Absorción y rayo se aprenden en el árbol (el rayo detrás de la Absorción) y se olvidan al perder el nodo. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void majinTechniquesComeFromTreeNodes(GameTestHelper helper) {
+        ServerPlayer sp = strongMajin(helper);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        var absorb = PhysicalTechnique.ABSORB;
+        var beam = PhysicalTechnique.CANDY_BEAM;
+        InnateTechniques.ensure(sp, att);
+        helper.assertTrue(!att.techniques().isUnlocked(absorb) && !att.techniques().isUnlocked(beam), "no se regalan");
+        var absorbNode = SkillTreeNodes.find(Race.MAJIN, SkillTreeData.forTechnique("absorb").node());
+        var beamNode = SkillTreeNodes.find(Race.MAJIN, SkillTreeData.forTechnique("candy_beam").node());
+        helper.assertTrue(absorbNode != null && beamNode != null, "los dos nodos están en el árbol Majin");
+        att.addTP(100_000);
+        helper.assertTrue(SkillTreeNodes.evaluate(sp, beamNode).state() == SkillTreeNodes.State.LOCKED, "el rayo pide la Absorción");
+        helper.assertTrue(SkillTreeNodes.evaluate(sp, absorbNode).purchasable(), "la Absorción se puede comprar");
+        att.skillTree().setOwned(absorbNode.id(), 1);
+        helper.assertTrue(SkillTreeNodes.evaluate(sp, beamNode).purchasable(), "y entonces el rayo");
+        att.skillTree().setOwned(beamNode.id(), 1);
+        InnateTechniques.ensure(sp, att);
+        helper.assertTrue(att.techniques().isUnlocked(absorb) && att.techniques().isUnlocked(beam), "comprados, se tienen");
+        att.skillTree().clear();
+        InnateTechniques.ensure(sp, att);
+        helper.assertTrue(!att.techniques().isUnlocked(absorb) && !att.techniques().isUnlocked(beam), "sin nodo, se olvidan");
+        sp.discard();
+        helper.succeed();
+    }
+
+    /** Un jugador sano tragado muere de verdad (no queda derribado) y hay premio. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 200)
+    public static void swallowedPlayerDiesOutright(GameTestHelper helper) {
+        ServerPlayer sp = strongMajin(helper);
+        ServerPlayer victim = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        // Recién entrado un jugador es invulnerable unos segundos.
+        helper.runAfterDelay(80, () -> {
+            var prey = MajinAbsorption.consume(sp, victim);
+            helper.assertTrue(prey != null, "hay premio");
+            helper.assertTrue(!victim.isAlive(), "muerto");
+            helper.assertTrue(!PlayerStatsAttachment.get(victim).flags().isDowned(), "sin derribado");
+            victim.discard();
+            sp.discard();
+            helper.succeed();
+        });
     }
 }

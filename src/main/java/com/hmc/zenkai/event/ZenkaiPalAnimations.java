@@ -318,8 +318,26 @@ public final class ZenkaiPalAnimations {
         }
         // El golpe pesado va con la mano principal: zurdo = clip espejado.
         if (t == PhysicalTechnique.HEAVY_BLOW) clip = handed(player, "phys_heavy_blow");
+        // La Absorción lanza con la mano principal: zurdo = clip espejado.
+        if (t == PhysicalTechnique.ABSORB) clip = handed(player, "phys_absorb");
         GRAB_CHARGING.remove(player.getId());
         ZenkaiTransitions.playFrom(c, clip, ZenkaiTransitions.PHYS, fromTick);
+    }
+
+    /** Pose de carga de las técnicas del Majin, sostenida hasta el lanzamiento. */
+    public static void playMajinCharge(AbstractClientPlayer player, PhysicalTechnique t) {
+        var c = (PlayerAnimationController) PlayerAnimationAccess
+                .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_CHARGE_LAYER);
+        if (c == null) return;
+        ResourceLocation clip = t == PhysicalTechnique.ABSORB ? handed(player, "phys_absorb_charge")
+                : ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.phys_candy_beam_charge");
+        ZenkaiTransitions.play(c, clip, 3);
+    }
+
+    public static void stopMajinCharge(AbstractClientPlayer player) {
+        var c = (PlayerAnimationController) PlayerAnimationAccess
+                .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_CHARGE_LAYER);
+        if (c != null) ZenkaiTransitions.stop(c, ZenkaiTransitions.PHYS);
     }
 
     /** Agarre + picado: subes con el rival sujeto con los dos brazos y lo estampas de cabeza (no es la patada). */

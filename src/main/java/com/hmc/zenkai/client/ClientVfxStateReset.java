@@ -48,6 +48,7 @@ public final class ClientVfxStateReset {
             AuraEmberRenderer.clear(id);
             KiChargeClientState.forget(id);
             com.hmc.zenkai.client.combat.HeavyChargeClient.forget(id);
+            com.hmc.zenkai.client.combat.MajinCastClient.forget(id);
         });
     }
 }

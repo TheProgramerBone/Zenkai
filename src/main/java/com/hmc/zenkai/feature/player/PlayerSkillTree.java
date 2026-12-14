@@ -37,7 +37,7 @@ public final class PlayerSkillTree {
      */
     // 3: Gigante Namekiano como interruptor. 4 (0.7.0): Súper Namekiano delante de Naranja (SkillTreeMigration.migrate).
     // 5 (0.7.0): la skill super_forms desaparece; cada peldaño de la cadena mortal es un nodo PROPIO (SkillTreeMigration.migrate).
-    public static final int VERSION = 5;
+    public static final int VERSION = 6;
 
     private final Map<ResourceLocation, Integer> derived = new LinkedHashMap<>();
     private final Map<ResourceLocation, Integer> owned = new LinkedHashMap<>();

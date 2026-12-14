@@ -74,6 +74,9 @@ public class ModTags {
         /** Entidades que una cápsula Hoi-Poi NO guarda: jefes, maestros, Shenlong, cuerpos de jugador… (P10/P18). */
         public static final TagKey<EntityType<?>> CAPSULE_BLACKLIST = createTag("capsule_blacklist");
 
+        /** Ni la Absorción ni el Rayo de caramelo del Majin los tocan (cuerpos de jugador, nubes voladoras). Ampliable por datapack. */
+        public static final TagKey<EntityType<?>> ABSORB_IMMUNE = createTag("absorb_immune");
+
         private static TagKey<EntityType<?>> createTag(String name) {
             return TagKey.create(Registries.ENTITY_TYPE,
                     ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, name));

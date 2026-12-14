@@ -30,7 +30,9 @@ public record PhysicalFirePacket(int tech) implements CustomPacketPayload {
             com.hmc.zenkai.feature.action.ActionResolver.firePhysical(sp, t);
             // Un HEAVY_BLOW rechazado (recarga, estamina...) no consume la carga: se cierra aquí para que los demás no vean
             // la pose de carga colgada (el golpe aceptado ya la consumió en execute).
-            if (t == PhysicalTechnique.HEAVY_BLOW && PhysicalCombatServer.isCharging(sp)) PhysicalCombatServer.cancelCharge(sp);
+            if ((t == PhysicalTechnique.HEAVY_BLOW || t.chargesRange()) && PhysicalCombatServer.isCharging(sp)) {
+                PhysicalCombatServer.cancelCharge(sp);
+            }
         });
     }
 }

@@ -430,6 +430,9 @@ public class Zenkai {
             EntityRenderers.register(ModEntities.FALSE_MOON.get(),
                     com.hmc.zenkai.client.render_and_model_entities.entity.FalseMoonRenderer::new);
 
+            EntityRenderers.register(ModEntities.CANDY_BEAM.get(),
+                    com.hmc.zenkai.client.render_and_model_entities.entity.CandyBeamRenderer::new);
+
             EntityRenderers.register(ModEntities.ABSORB_MASS.get(),
                     com.hmc.zenkai.client.render_and_model_entities.entity.AbsorbMassRenderer::new);
 

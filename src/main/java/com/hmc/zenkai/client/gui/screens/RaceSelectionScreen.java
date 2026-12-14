@@ -308,6 +308,7 @@ public class RaceSelectionScreen extends Screen {
         Race r = races[raceIndex];
         boolean humanSaiyan = (r == Race.HUMAN || r == Race.SAIYAN);
         stats.setRaceChosen(true);
+        visual.onRaceChanged(stats.getRace(), r);
         stats.setRace(r);
 
         // Al CAMBIAR de raza, fija los colores por defecto de ESA raza (cada raza tiene su look base).

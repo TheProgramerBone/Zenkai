@@ -92,15 +92,15 @@ public final class FalseMoonGameTests {
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void techniqueIsSaiyanOnlyAndTaughtByToriBot(GameTestHelper helper) {
+    public static void techniqueIsSaiyanOnlyAndLearnedInTheTree(GameTestHelper helper) {
         PhysicalTechnique t = PhysicalTechnique.FALSE_MOON;
         helper.assertTrue(t.enabled(), "false_moon.json debe estar cargado");
-        helper.assertTrue("toribot".equals(t.master()), "La enseña Tori-Bot; master=" + t.master());
-        helper.assertTrue("saiyan".equals(t.requiredRace()), "Solo Saiyan; requiredRace=" + t.requiredRace());
+        helper.assertTrue(t.master().isEmpty(), "Ya no la enseña un maestro; master=" + t.master());
         helper.assertTrue(t.special(), "Va en la categoría Especial");
         helper.assertTrue(InnateTechniques.availableTo(t, Race.SAIYAN), "Un Saiyan la ve");
         helper.assertTrue(!InnateTechniques.availableTo(t, Race.HUMAN), "Un Humano no");
-        helper.assertTrue(t.innateRace().isEmpty(), "No es innata: se compra");
+        var node = com.hmc.zenkai.feature.skilltree.SkillTreeData.forTechnique(t.id());
+        helper.assertTrue(node != null && node.race() == Race.SAIYAN, "La da un nodo del árbol Saiyan");
         helper.succeed();
     }
 }

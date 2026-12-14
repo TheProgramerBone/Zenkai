@@ -1,0 +1,12 @@
+{
+  "node": "zenkai:node/tech_false_moon",
+  "race": "saiyan",
+  "technique": "false_moon",
+  "max_level": 1,
+  "tp_cost": [
+    800
+  ],
+  "mind_req": [
+    10
+  ]
+}

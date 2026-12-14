@@ -2,6 +2,14 @@ package com.hmc.zenkai.feature.race;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.config.ServerConfig;
+import com.hmc.zenkai.event.tick.DownedSystem;
+import com.hmc.zenkai.feature.combat.DashServer;
+import com.hmc.zenkai.feature.longtransform.LongTransformProtection;
+import com.hmc.zenkai.feature.party.PartyService;
+import com.hmc.zenkai.feature.technique.PhysicalCombatServer;
+import com.hmc.zenkai.registry.ModGameRules;
+import com.hmc.zenkai.registry.ModTags;
+import net.minecraft.world.damagesource.DamageSource;
 import com.hmc.zenkai.content.entity.ZenkaiDefaultNPC;
 import com.hmc.zenkai.content.entity.misc.ShadowCloneEntity;
 import com.hmc.zenkai.content.entity.misc.TrainingDroneEntity;
@@ -77,7 +85,8 @@ public final class MajinAbsorption {
 
     @SubscribeEvent
     public static void onCocoonedHurt(LivingIncomingDamageEvent e) {
-        if (!e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && AbsorbMassEntity.isCocooned(e.getEntity())) {
+        if (!e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && (AbsorbMassEntity.isCocooned(e.getEntity()) || MajinCandyBeam.isTurning(e.getEntity()))) {
             e.setCanceled(true);
         }
     }
@@ -254,13 +263,18 @@ public final class MajinAbsorption {
      * enfriamiento: cobra el ki y arroja la masa hacia donde mira.
      */
     public static void throwMass(ServerPlayer sp) {
+        throwMass(sp, 1.0);
+    }
+
+    /** {@code reach}: multiplicador de alcance por la carga (PhysicalTechnique.rangeChargeMult). */
+    public static void throwMass(ServerPlayer sp, double reach) {
         if (!canThrow(sp)) return;
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         att.consumeEnergy(kiCost(att));
         // Una sola masa suelta por Majin: la anterior que siga por ahí se deshace al arrojar otra.
         for (AbsorbMassEntity old : sp.serverLevel().getEntities(ModEntities.ABSORB_MASS.get(),
                 m -> m.isIdleMassOf(sp.getUUID()))) old.discard();
-        double range = PhysicalTechnique.ABSORB.range();
+        double range = PhysicalTechnique.ABSORB.range() * reach;
         Vec3 look = sp.getLookAngle();
         AbsorbMassEntity mass = new AbsorbMassEntity(ModEntities.ABSORB_MASS.get(), sp.level());
         mass.configure(sp, (int) Math.ceil(range / MASS_SPEED), look.scale(MASS_SPEED), massColor(sp));
@@ -283,20 +297,31 @@ public final class MajinAbsorption {
 
     /**
      * Criaturas que nunca se tragan: maestros y demás NPC invulnerables, mascotas con dueño, soportes de armadura,
-     * muñecos, clones y drones. El dragón del End tampoco: matarlo por aquí se saltaría su muerte y el portal.
+     * muñecos, clones (la sombra de entrenamiento), drones y lo que lleve el tag {@code zenkai:absorb_immune} (cuerpos de
+     * jugador, nubes voladoras). El dragón del End tampoco: matarlo por aquí se saltaría su muerte y el portal.
      */
     private static boolean untouchable(ServerPlayer owner, LivingEntity target) {
         if (target instanceof ZenkaiDefaultNPC || target instanceof ArmorStand || target instanceof EnderDragon
                 || target instanceof TrainingDummyEntity || target instanceof ShadowCloneEntity
-                || target instanceof TrainingDroneEntity) return true;
+                || target instanceof TrainingDroneEntity || target.getType().is(ModTags.EntityTypes.ABSORB_IMMUNE)) return true;
         if (target instanceof OwnableEntity pet && pet.getOwnerUUID() != null) return true;
         if (target instanceof Player other && (other.isCreative() || other.isSpectator())) return true;
+        // Un jugador tragado muere sin pasar por la tubería de daño (consume): lo que allí lo protegería se mira aquí.
+        if (target instanceof ServerPlayer victim && (!owner.canHarmPlayer(victim)
+                || PartyService.friendlyFireBlocked(owner, victim)
+                || LongTransformProtection.isProtected(victim)
+                || PlayerStatsAttachment.get(victim).isInOtherworld())) return true;
         return target.isInvulnerableTo(owner.damageSources().playerAttack(owner));
+    }
+
+    /** ¿Podría este Majin tragarse alguna vez a {@code target}, dejando aparte PL, vida y lo pasajero? */
+    static boolean canEverSwallow(ServerPlayer owner, LivingEntity target) {
+        return !untouchable(owner, target) && !(target instanceof ServerPlayer && !ServerConfig.majinAbsorbPvp());
     }
 
     /** Por qué NO se puede absorber a {@code target} (clave de lang) o null si SÍ. */
     public static String refusal(ServerPlayer owner, LivingEntity target) {
-        if (untouchable(owner, target) || AbsorbMassEntity.isCocooned(target)) return "messages.zenkai.absorb.impossible";
+        if (untouchable(owner, target) || AbsorbMassEntity.isCocooned(target) || MajinCandyBeam.isTurning(target)) return "messages.zenkai.absorb.impossible";
         if (target instanceof ServerPlayer && !ServerConfig.majinAbsorbPvp()) return "messages.zenkai.absorb.pvp_off";
         long myPl = Math.max(1L, PlayerStatsAttachment.get(owner).getPowerLevel());
         long theirPl = powerLevelOf(target);
@@ -305,12 +330,26 @@ public final class MajinAbsorption {
         if (!boss && myPl >= theirPl * ServerConfig.majinAbsorbDominantPlRatio()) return null;
         if (theirPl > myPl * ServerConfig.majinAbsorbMaxPlRatio()) return "messages.zenkai.absorb.too_strong";
         double maxHealth = boss ? BOSS_MAX_HEALTH : ServerConfig.majinAbsorbMaxHealthPct() / 100.0;
-        return target.getHealth() > target.getMaxHealth() * maxHealth ? "messages.zenkai.absorb.too_healthy" : null;
+        return healthRatio(target) > maxHealth ? "messages.zenkai.absorb.too_healthy" : null;
+    }
+
+    /** Fracción de vida que le queda. A un jugador con raza se le mira el Body: sus corazones solo lo espejan si la config quiere. */
+    private static double healthRatio(LivingEntity target) {
+        if (target instanceof ServerPlayer p && ModGameRules.enableRaceBoosts(p.server)) {
+            PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
+            if (att.isRaceChosen() && att.getBodyMax() > 0) return att.getBody() / (double) att.getBodyMax();
+        }
+        return target.getHealth() / (double) target.getMaxHealth();
     }
 
     /** La masa alcanzó a {@code target}. @return true si puede envolverlo; si no, avisa y salpica. */
     public static boolean tryCatch(ServerPlayer owner, LivingEntity target) {
         String refused = refusal(owner, target);
+        // En plena Evasiva o embestida no hay quien lo agarre.
+        if (refused == null && target instanceof ServerPlayer p
+                && (PhysicalCombatServer.hasIFrames(p.getUUID()) || DashServer.hasIFrames(p))) {
+            refused = "messages.zenkai.absorb.dodged";
+        }
         if (refused != null) {
             owner.displayClientMessage(Component.translatable(refused), true);
             impactFx(owner.serverLevel(), target, massColor(owner), false);
@@ -329,11 +368,26 @@ public final class MajinAbsorption {
         }
         Prey prey = new Prey(target.getType(), target.getType().getDescription(), powerLevelOf(target));
         impactFx(owner.serverLevel(), target, massColor(owner), true);
-        // Muere como si lo hubiera matado el Majin (TP y botín normales); a un mob que lo aguante se le fuerza. A un
-        // jugador no: si un tótem lo salva, se ha salvado.
-        target.hurt(owner.damageSources().playerAttack(owner), Float.MAX_VALUE);
-        if (target.isAlive() && !(target instanceof Player)) target.kill();
+        DamageSource cause = owner.damageSources().playerAttack(owner);
+        // A un jugador se le mata directo, sin derribado. Con hurt() no vale: la tubería de combate cambia la cifra por la de
+        // un puñetazo del Majin, así que la presa se quedaba en pie o derribada y no había premio. Lo salvan un tótem o su
+        // Reforma (a un inmortal la Reforma no le vale, igual que ante un golpe overkill).
+        if (target instanceof ServerPlayer victim) {
+            if (!PlayerStatsAttachment.get(victim).isImmortal() && tryReform(victim)) return null;
+            return DownedSystem.killOutright(victim, cause) ? prey : null;
+        }
+        // Muere como si lo hubiera matado el Majin (TP y botín normales); a un mob que lo aguante se le fuerza.
+        target.hurt(cause, Float.MAX_VALUE);
+        if (target.isAlive()) target.kill();
         return target.isAlive() ? null : prey;
+    }
+
+    /** Una pila más (hasta el tope de la forma) y el reloj de todas vuelve a empezar. No sincroniza. */
+    public static void addMass(ServerPlayer owner) {
+        ResourceLocation form = formOf(owner);
+        PlayerStateFlags f = PlayerStatsAttachment.get(owner).flags();
+        f.setAbsorbMass(Math.min(massCap(form), liveStacks(owner) + 1));
+        f.setAbsorbMassUntil(owner.level().getGameTime() + Math.round(durationTicks(form)));
     }
 
     /** La masa volvió al Majin: catálogo (puntos permanentes) y, si la presa era digna, una pila de masa. */
@@ -346,8 +400,7 @@ public final class MajinAbsorption {
         boolean worthy = plRatio >= MASS_WORTHY_RATIO;
 
         if (worthy) {
-            f.setAbsorbMass(Math.min(massCap(form), liveStacks(owner) + 1));
-            f.setAbsorbMassUntil(owner.level().getGameTime() + Math.round(durationTicks(form)));
+            addMass(owner);
             if (DEVORADOR.equals(form)) {
                 // Roba un % del poder del objetivo como stats temporales y recupera ki (alarga la forma).
                 double steal = Math.min(ServerConfig.majinLegendStealPerAbsorbMax(), plRatio * ServerConfig.majinLegendStealRatio());
@@ -392,7 +445,7 @@ public final class MajinAbsorption {
     }
 
     /** PL del objetivo: el de su EntityStats si lo tiene, el de un jugador, o su vida máxima por el factor vainilla. */
-    private static long powerLevelOf(LivingEntity e) {
+    static long powerLevelOf(LivingEntity e) {
         if (e instanceof ServerPlayer other) return Math.max(1L, PlayerStatsAttachment.get(other).getPowerLevel());
         if (e.hasData(ZenkaiDataAttachments.ENTITY_STATS.get())) {
             EntityStats st = e.getData(ZenkaiDataAttachments.ENTITY_STATS.get());

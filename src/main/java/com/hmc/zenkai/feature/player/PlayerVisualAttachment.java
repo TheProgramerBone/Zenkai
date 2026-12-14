@@ -33,7 +33,8 @@ public class PlayerVisualAttachment {
 
     // ── Colores ───────────────────────────────────────────────────────────────
     private int skinColorRgb   = 0xD5A07A; // piel humana por defecto
-    private int hairColorRgb   = 0x000000; // negro por defecto
+    private static final int DEFAULT_HAIR_RGB = 0x000000; // negro
+    private int hairColorRgb   = DEFAULT_HAIR_RGB;
     /**
      * Colores propios de los mechones de un pelo por código (StrandColors): true = como los trae
      * el código (p. ej. blanco con dos mechones negros), false = entero del color de pelo. Por
@@ -129,6 +130,11 @@ public class PlayerVisualAttachment {
     public boolean isHairStrandColors()        { return hairStrandColors; }
     public void setHairStrandColors(boolean v) { this.hairStrandColors = v; }
     public void setHairColorRgb(int rgb)       { this.hairColorRgb   = rgb & 0xFFFFFF; }
+
+    /** En un Majin el pelo es del color de la piel: al dejar la raza se vuelve al de serie o el peinado queda rosado. */
+    public void onRaceChanged(Race from, Race to) {
+        if (from == Race.MAJIN && to != Race.MAJIN) setHairColorRgb(DEFAULT_HAIR_RGB);
+    }
 
     public int  getEyeColorRgb()               { return eyeColorRgb; }
     public void setEyeColorRgb(int rgb)        { this.eyeColorRgb    = rgb & 0xFFFFFF; }

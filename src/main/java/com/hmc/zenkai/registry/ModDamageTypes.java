@@ -70,6 +70,8 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> LIGHT_BLADE = key("light_blade");
     public static final ResourceKey<DamageType> DIVE = key("dive");
     public static final ResourceKey<DamageType> GRAB = key("grab");
+    /** Daño del Rayo de caramelo a quien no se puede convertir. */
+    public static final ResourceKey<DamageType> CANDY_BEAM = key("candy_beam");
     /** Impacto del rival lanzado por un Agarre contra el suelo, una pared u otra entidad. */
     public static final ResourceKey<DamageType> SLAM = key("slam");
     public static final ResourceKey<DamageType> PARRY = key("parry");

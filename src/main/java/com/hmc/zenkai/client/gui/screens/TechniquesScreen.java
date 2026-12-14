@@ -422,7 +422,8 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
             }
             case SPECIAL -> {
                 for (PhysicalTechnique t : PhysicalTechnique.values()) {
-                    if (t.enabled() && InnateTechniques.availableTo(t, att.getRace()) && t.special()) {
+                    if (t.enabled() && InnateTechniques.availableTo(t, att.getRace()) && t.special()
+                            && (com.hmc.zenkai.feature.skilltree.SkillTreeData.forTechnique(t.id()) == null || tech.isUnlocked(t))) {
                         rows.add(new Row.Phys(t, false));
                     }
                 }

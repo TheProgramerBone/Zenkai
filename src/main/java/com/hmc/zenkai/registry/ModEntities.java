@@ -123,6 +123,16 @@ public class ModEntities {
                     .noSave()
                     .build("false_moon"));
 
+    /** Dibujo del Rayo de caramelo (ver CandyBeamEntity): vive unas décimas. */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.technique.CandyBeamEntity>> CANDY_BEAM =
+            ENTITY_TYPES.register("candy_beam", () -> EntityType.Builder
+                    .<com.hmc.zenkai.content.entity.technique.CandyBeamEntity>of(
+                            com.hmc.zenkai.content.entity.technique.CandyBeamEntity::new, MobCategory.MISC)
+                    .sized(0.2f, 0.2f)
+                    .clientTrackingRange(6)
+                    .noSave()
+                    .build("candy_beam"));
+
     /** Masa de la técnica ABSORB del Majin (ver AbsorbMassEntity): como la hoja de luz, la mueve el cliente por su cuenta. */
     public static final Supplier<EntityType<com.hmc.zenkai.content.entity.technique.AbsorbMassEntity>> ABSORB_MASS =
             ENTITY_TYPES.register("absorb_mass", () -> EntityType.Builder

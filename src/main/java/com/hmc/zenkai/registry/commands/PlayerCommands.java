@@ -85,7 +85,9 @@ public final class PlayerCommands {
             ctx.getSource().sendFailure(Component.translatable("command.zenkai.player.unknown_race", raceName));
             return 0;
         }
-        sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).setRace(r);
+        var stats = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
+        sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).onRaceChanged(stats.getRace(), r);
+        stats.setRace(r);
         com.hmc.zenkai.feature.race.FaceBans.reconcile(r, sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()));
         PlayerLifeCycle.sync(sp);
         PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);

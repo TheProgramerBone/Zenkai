@@ -1,0 +1,78 @@
+package com.hmc.zenkai.feature.race;
+
+import com.hmc.zenkai.config.ServerConfig;
+import com.hmc.zenkai.feature.Race;
+import com.hmc.zenkai.feature.armor.ImbuedAttributes;
+import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.technique.PhysicalTechnique;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Qué marca lleva encima cada presa mientras el Majin tiene seleccionada la Absorción o el Rayo de caramelo. Lo decide el
+ * servidor con las mismas reglas que el golpe ({@link MajinAbsorption#refusal}): el cliente no sabe el PL, la vida real
+ * ni a quién protege la party.
+ */
+public final class MajinMarks {
+    private MajinMarks() {}
+
+    /** Se puede absorber (o volver dulce) ahora mismo. */
+    public static final int CATCHABLE = 1;
+    /** Ese tipo de criatura todavía no ha pagado sus puntos permanentes. */
+    public static final int BONUS = 2;
+
+    /** Como mucho estas presas por petición, las más cercanas. */
+    private static final int MAX_MARKS = 40;
+    private static final int MIN_TICKS_BETWEEN = 8;
+
+    private static final Map<ServerPlayer, Long> LAST = new WeakHashMap<>();
+
+    /** Marcas (bits) de una presa para la técnica seleccionada; 0 = ninguna. */
+    public static int marks(ServerPlayer owner, LivingEntity target, PhysicalTechnique tech) {
+        if (!MajinAbsorption.canEverSwallow(owner, target)) return 0;
+        int bits = 0;
+        boolean boss = MajinCatalog.isBoss(target.getType());
+        if (!(boss && tech == PhysicalTechnique.CANDY_BEAM) && MajinAbsorption.refusal(owner, target) == null) {
+            bits |= CATCHABLE;
+        }
+        var type = target.getType();
+        boolean taken = PlayerStatsAttachment.get(owner).flags().getAbsorbedTypes()
+                .contains(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
+        if (!taken && java.util.Arrays.stream(ImbuedAttributes.IMBUABLE)
+                .anyMatch(a -> MajinCatalog.yieldFor(type).getOrDefault(a, 0) > 0)) {
+            bits |= BONUS;
+        }
+        return bits;
+    }
+
+    /** Presas a la vista y al alcance máximo (cargado), de cerca a lejos: id de entidad y bits. */
+    public static Map<Integer, Integer> scan(ServerPlayer sp, PhysicalTechnique tech) {
+        Map<Integer, Integer> out = new LinkedHashMap<>();
+        if (!tech.chargesRange() || !ServerConfig.majinAbsorbEnabled()) return out;
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        if (att.getRace() != Race.MAJIN || !att.techniques().isUnlocked(tech)) return out;
+        long now = sp.level().getGameTime();
+        Long last = LAST.get(sp);
+        if (last != null && now >= last && now - last < MIN_TICKS_BETWEEN) return out;
+        LAST.put(sp, now);
+
+        double reach = tech.range() * PhysicalTechnique.RANGE_CHARGE_MAX;
+        sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(reach),
+                        e -> e != sp && e.isAlive() && !e.isInvisible() && e.distanceToSqr(sp) <= reach * reach)
+                .stream()
+                .sorted(Comparator.comparingDouble(e -> e.distanceToSqr(sp)))
+                .filter(sp::hasLineOfSight)
+                .forEach(e -> {
+                    if (out.size() >= MAX_MARKS) return;
+                    int bits = marks(sp, e, tech);
+                    if (bits != 0) out.put(e.getId(), bits);
+                });
+        return out;
+    }
+}

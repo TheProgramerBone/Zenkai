@@ -1,0 +1,13 @@
+{
+  "node": "zenkai:node/tech_candy_beam",
+  "race": "majin",
+  "technique": "candy_beam",
+  "parent": "zenkai:node/tech_absorb",
+  "max_level": 1,
+  "tp_cost": [
+    6000
+  ],
+  "mind_req": [
+    14
+  ]
+}

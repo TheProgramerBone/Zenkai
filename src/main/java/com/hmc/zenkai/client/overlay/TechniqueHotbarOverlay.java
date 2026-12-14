@@ -211,6 +211,16 @@ public final class TechniqueHotbarOverlay {
 
     // ── Carga: FIJA bajo la mira ─────────────────────────────────────────────
 
+    /** Carga de alcance de las técnicas del Majin: la misma barra, con lo que lleva cargado. */
+    private static void renderRangeCharge(GuiGraphics g, Minecraft mc) {
+        float ratio = com.hmc.zenkai.client.combat.MajinCastClient.localChargeRatio();
+        if (ratio < 0F) return;
+        int bx = g.guiWidth() / 2 - ChargeBar.W / 2;
+        int by = g.guiHeight() / 2 + 12;
+        ChargeBar.render(g, bx, by, ratio, 0.0, 0xFF6EBE);
+        g.drawString(mc.font, ZenkaiNumbers.percent(ratio), bx + 2, by + ChargeBar.H + 2, 0xFFFFFFFF);
+    }
+
     /**
      * Carga FIJA bajo la mira (rediseño 2026-12-01, maqueta S elegida por el usuario): la barra simétrica
      * {@link ChargeBar} en el lenguaje de las barras del HUD y, debajo, dos filas: % a la izquierda y ◆coste a la
@@ -218,7 +228,10 @@ public final class TechniqueHotbarOverlay {
      * vez; el texto lleva la sombra vanilla y no hay placa detrás, así que se lee igual sobre cielo claro y sobre arena.
      */
     private static void renderCharge(GuiGraphics g, Minecraft mc, PlayerStatsAttachment att) {
-        if (!CombatModeClientState.isCharging()) return;
+        if (!CombatModeClientState.isCharging()) {
+            renderRangeCharge(g, mc);
+            return;
+        }
 
         KiTechnique t = att.techniques().slot(CombatModeClientState.chargingSlot());
         double ratio = CombatModeClientState.chargeRatio(mc);

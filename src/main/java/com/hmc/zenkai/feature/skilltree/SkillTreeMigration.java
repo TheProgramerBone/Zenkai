@@ -41,6 +41,9 @@ public final class SkillTreeMigration {
     /** Gigante Namekiano: interruptor comprable (skill namek_giant), colgado de la Base. */
     public static final ResourceLocation NODE_NAMEK_GIANT = node("namek_giant");
 
+    /** Nodo que enseña la Luna Falsa (zenkai_skill_tree/tech_false_moon.json). */
+    public static final ResourceLocation NODE_FALSE_MOON = node("tech_false_moon");
+
     static ResourceLocation node(String path) {
         return ResourceLocation.fromNamespaceAndPath("zenkai", "node/" + path);
     }
@@ -167,6 +170,11 @@ public final class SkillTreeMigration {
                 for (int i = 0; i < waived - 1 && i < chain.size(); i++) att.skillTree().setMindWaived(chain.get(i), true);
             }
             sk.revoke(LEGACY_SUPER_FORMS);
+        }
+        // v5 → v6 (0.7.2): la Luna Falsa pasa de enseñarla Tori-Bot a ser un nodo del árbol. Quien ya la sabía la conserva.
+        if (version < 6 && att.isRaceChosen() && att.getRace() == Race.SAIYAN
+                && att.techniques().isUnlocked(com.hmc.zenkai.feature.technique.PhysicalTechnique.FALSE_MOON)) {
+            att.skillTree().setOwned(NODE_FALSE_MOON, 1);
         }
         refresh(att);
         att.skillTree().setVersion(com.hmc.zenkai.feature.player.PlayerSkillTree.VERSION);
