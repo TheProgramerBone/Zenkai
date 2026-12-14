@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:is_nether",
+      "required": false
+    },
+    "zenkai:hfil_blood_shore",
+    "zenkai:hfil_needle_wastes",
+    "zenkai:hfil_cinder_dunes",
+    "zenkai:hfil_frozen_lake",
+    "zenkai:hfil_janemba_rift"
+  ]
+}

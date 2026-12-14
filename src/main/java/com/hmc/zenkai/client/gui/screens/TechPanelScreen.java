@@ -66,11 +66,34 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
         this.topPos = (this.height - PANEL_H) / 2;
     }
 
+    /** Un fluido a la vista en un medidor, en coordenadas de pantalla: para R / U de un visor de recetas. */
+    public record FluidArea(net.minecraft.client.renderer.Rect2i area, net.minecraft.world.level.material.Fluid fluid) {}
+
+    private final List<FluidArea> fluidAreas = new java.util.ArrayList<>();
+
+    /** El fluido del medidor que hay bajo el ratón, o null (un medidor vacío no cuenta). */
+    public @org.jetbrains.annotations.Nullable FluidArea fluidUnder(double mouseX, double mouseY) {
+        for (FluidArea a : fluidAreas) {
+            var r = a.area();
+            if (mouseX >= r.getX() && mouseX < r.getX() + r.getWidth() && mouseY >= r.getY()
+                    && mouseY < r.getY() + r.getHeight()) return a;
+        }
+        return null;
+    }
+
+    /** Solo para las capturas automáticas. */
+    public List<FluidArea> devFluidAreas() { return fluidAreas; }
+
+    private void markFluid(int x, int y, int w, int h, net.minecraft.world.level.material.Fluid fluid) {
+        fluidAreas.add(new FluidArea(new net.minecraft.client.renderer.Rect2i(leftPos + x, topPos + y, w, h), fluid));
+    }
+
     @Override
     protected void renderBg(@NotNull GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         RenderSystem.enableBlend();
         g.setColor(1f, 1f, 1f, 1f);
         g.blit(background(), leftPos, topPos, 0, 0, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
+        fluidAreas.clear();   // los vuelven a apuntar los medidores, en renderLabels
         drawSideTabs(g, mouseX, mouseY);
         drawSlotGhosts(g);
     }
@@ -149,6 +172,8 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
         void drawBody(GuiGraphics g, int x, int y, int mx, int my);
         /** Clic dentro del cuerpo abierto; true si lo gasta (si no, pasa a las ranuras de debajo). */
         default boolean click(int x, int y, int mx, int my) { return false; }
+        /** Tooltip de lo que hay bajo el ratón dentro del cuerpo abierto; (x, y) como en drawBody. */
+        default List<Component> tooltip(int x, int y, int mx, int my) { return List.of(); }
         /** El cuerpo ha terminado de abrirse (true) o empieza a cerrarse (false): las ranuras propias se activan o no. */
         default void openChanged(boolean open) { }
     }
@@ -156,126 +181,57 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
     /** Pestañas de esta pantalla, de arriba abajo. Por defecto, ninguna. */
     protected List<SideTab> sideTabs() { return List.of(); }
 
-    public static final int HEAD_W = 34, HEAD_H = 26, TAB_TOP = 22, TAB_PAD = 4, ANIM_MS = 150;
-    private static final int TRAY = 0xFFC4C2BB, EDGE_DARK = 0xFF1E2021, CHASSIS_HI = 0xFFF0EFEA, CHASSIS_SHADE = 0xFFB9B7B0;
-    private int openTab = -1;
-    private float[] tabProgress = new float[0];
-    private boolean[] tabNotified = new boolean[0];
-    private long tabLastMs;
+    public static final int HEAD_W = 34, HEAD_H = 26, TAB_TOP = 22, TAB_PAD = 4;
+    private final SideTabColumn rightColumn = new SideTabColumn(false), leftColumn = new SideTabColumn(true);
+    @Nullable private PortsSideTab portsTab;
 
-    /** Solo para las capturas de desarrollo: abre la pestaña i de la tira. */
-    public void devOpenSideTab(int i) { openTab = i; }
-
-    private float ease(float t) { return 1f - (1f - t) * (1f - t); }
-
-    /** Alto exterior del cuerpo de una pestaña. */
-    private int bodyOuterH(SideTab t) { return t.bodyH() + 2 * TAB_PAD + 4; }
-
-    /** Esquina superior de la cabeza de la pestaña i (cada una se empuja por los cuerpos desplegados de las de arriba). */
-    private int headY(int i, List<SideTab> tabs) {
-        int y = topPos + TAB_TOP;
-        for (int j = 0; j < i; j++) y += HEAD_H + Math.round((bodyOuterH(tabs.get(j)) - 2) * ease(tabProgress[j]));
-        return y;
+    /**
+     * Pestañas de la IZQUIERDA: la de puertos, si la máquina abierta los tiene. La posición sale del candado, que solo
+     * mandan las máquinas con dueño (por eso la puerta es lockable: en las demás pantallas sería la última abierta).
+     */
+    protected List<SideTab> leftTabs() {
+        if (portsTab == null && lockable()) {
+            portsTab = PortsSideTab.of(com.hmc.zenkai.client.machinelock.ClientMachineLock.pos());
+        }
+        return portsTab == null ? List.of() : List.of(portsTab);
     }
 
-    private int tabX() { return leftPos + PANEL_W; }
+    /** Solo para las capturas de desarrollo: abre la pestaña i de la tira (derecha) o la de puertos. */
+    public void devOpenSideTab(int i) { rightColumn.open(i); }
 
-    private void tickTabs(List<SideTab> tabs) {
-        if (tabProgress.length != tabs.size()) { tabProgress = new float[tabs.size()]; tabNotified = new boolean[tabs.size()]; }
-        long now = net.minecraft.Util.getMillis();
-        float dt = tabLastMs == 0 ? 0 : (now - tabLastMs) / (float) ANIM_MS;
-        tabLastMs = now;
-        for (int i = 0; i < tabs.size(); i++) {
-            tabProgress[i] = i == openTab ? Math.min(1f, tabProgress[i] + dt) : Math.max(0f, tabProgress[i] - dt);
-            boolean fully = tabProgress[i] >= 1f;
-            if (fully != tabNotified[i]) { tabNotified[i] = fully; tabs.get(i).openChanged(fully); }
-        }
+    public void devOpenPortsTab(int channel) {
+        leftColumn.open(0);
+        if (!leftTabs().isEmpty() && leftTabs().get(0) instanceof PortsSideTab p) p.devSelect(channel);
     }
 
     private void drawSideTabs(GuiGraphics g, int mouseX, int mouseY) {
-        List<SideTab> tabs = sideTabs();
-        if (tabs.isEmpty()) return;
-        tickTabs(tabs);
-        int x = tabX();
-        for (int i = 0; i < tabs.size(); i++) {
-            SideTab t = tabs.get(i);
-            int y = headY(i, tabs);
-            float e = ease(tabProgress[i]);
-            int vis = Math.round((bodyOuterH(t) - 2) * e);
-            if (vis > 0) {
-                int by = y + HEAD_H - 2, bw = t.bodyW(), bh = vis + 2;
-                g.enableScissor(x, by, x + bw, by + bh);
-                int full = bodyOuterH(t);
-                g.fill(x, by, x + bw, by + full, EDGE_DARK);                        // borde (arriba, derecha y abajo)
-                g.fill(x, by + 2, x + bw - 2, by + full - 2, TRAY);                // bandeja; a la izquierda sin borde (el panel)
-                g.fill(x, by + 2, x + bw - 2, by + 3, CHASSIS_HI);                 // luz de arriba
-                g.fill(x, by + full - 3, x + bw - 2, by + full - 2, CHASSIS_SHADE); // sombra de abajo
-                int steel = 0xFF6E788C;
-                for (int[] r : new int[][]{{x + 3, by + 4}, {x + bw - 5, by + 4}, {x + 3, by + full - 6}, {x + bw - 5, by + full - 6}}) {
-                    g.fill(r[0], r[1], r[0] + 2, r[1] + 2, steel);
-                }
-                t.drawBody(g, x + TAB_PAD, by + 2 + TAB_PAD, mouseX, mouseY);
-                g.disableScissor();
-            }
-            // Cabeza: borde oscuro de 2, 1 px de pantalla, línea cian oscura de 1 y el fondo de pantalla.
-            boolean hover = mouseX >= x && mouseX < x + HEAD_W && mouseY >= y && mouseY < y + HEAD_H;
-            g.fill(x, y, x + HEAD_W, y + HEAD_H, EDGE_DARK);
-            g.fill(x + 2, y + 2, x + HEAD_W - 2, y + HEAD_H - 2, ZenkaiTechPalette.SCREEN_BG);
-            g.fill(x + 3, y + 3, x + HEAD_W - 3, y + HEAD_H - 3, ZenkaiTechPalette.CYAN_DARK);
-            g.fill(x + 4, y + 4, x + HEAD_W - 4, y + HEAD_H - 4, ZenkaiTechPalette.SCREEN_BG);
-            if (hover) g.fill(x + 4, y + 4, x + HEAD_W - 4, y + HEAD_H - 4, 0x20FFFFFF);
-            RenderSystem.enableBlend();
-            g.setColor(1f, 1f, 1f, 1f);
-            t.drawIcon(g, x + (HEAD_W - 20) / 2, y + (HEAD_H - 20) / 2);
-            if (t.alert()) g.fill(x + HEAD_W - 8, y + 5, x + HEAD_W - 5, y + 8, 0xFFE6B428);
-        }
+        rightColumn.draw(g, sideTabs(), leftPos + PANEL_W, topPos, mouseX, mouseY);
+        leftColumn.draw(g, leftTabs(), leftPos, topPos, mouseX, mouseY);
     }
 
     private void drawSideTabTooltips(GuiGraphics g, int mouseX, int mouseY) {
-        List<SideTab> tabs = sideTabs();
-        if (tabs.isEmpty() || tabProgress.length != tabs.size()) return;
-        int x = tabX();
-        for (int i = 0; i < tabs.size(); i++) {
-            int y = headY(i, tabs);
-            if (i != openTab && mouseX >= x && mouseX < x + HEAD_W && mouseY >= y && mouseY < y + HEAD_H) {
-                drawTooltip(g, mouseX, mouseY, List.of(TipLine.of(tabs.get(i).title().copy().withStyle(ChatFormatting.BOLD))));
-            }
-        }
+        List<Component> lines = rightColumn.tooltip(sideTabs(), leftPos + PANEL_W, topPos, mouseX, mouseY);
+        if (lines.isEmpty()) lines = leftColumn.tooltip(leftTabs(), leftPos, topPos, mouseX, mouseY);
+        if (!lines.isEmpty()) drawTooltip(g, mouseX, mouseY, lines.stream().map(TipLine::of).toList());
     }
 
-    /** ¿El punto cae en alguna cabeza o cuerpo? (para que un clic ahí no cuente como «fuera» y suelte lo que se lleva). */
-    private boolean overSideTabs(double mx, double my) {
-        List<SideTab> tabs = sideTabs();
-        if (tabs.isEmpty() || tabProgress.length != tabs.size()) return false;
-        int x = tabX();
-        for (int i = 0; i < tabs.size(); i++) {
-            SideTab t = tabs.get(i);
-            int y = headY(i, tabs);
-            if (mx >= x && mx < x + HEAD_W && my >= y && my < y + HEAD_H) return true;
-            int vis = Math.round((bodyOuterH(t) - 2) * ease(tabProgress[i]));
-            if (vis > 0 && mx >= x && mx < x + t.bodyW() && my >= y + HEAD_H - 2 && my < y + HEAD_H + vis) return true;
-        }
-        return false;
+    /** ¿El punto cae en alguna cabeza o cuerpo de las dos columnas? */
+    protected boolean overSideTabs(double mx, double my) {
+        return rightColumn.over(sideTabs(), leftPos + PANEL_W, topPos, mx, my)
+                || leftColumn.over(leftTabs(), leftPos, topPos, mx, my);
     }
 
     /**
-     * Rectángulos (absolutos) que ocupa la tira lateral ahora mismo: cada cabeza y el cuerpo abierto (o abriéndose). Los lee
-     * la compat de JEI (JeiCompat, getGuiExtraAreas) para que la lista de ingredientes se aparte y no se pinte encima ni
-     * debajo de la tira (captura del usuario, 2026-12-09: el cupo abierto quedaba sobre los bloques de JEI). Columna entera
-     * de la tira con el ancho del cuerpo más ancho: así JEI no recoloca su rejilla a cada fotograma de la animación.
+     * Rectángulos (absolutos) que ocupan las dos columnas de pestañas. Los lee la compat de JEI (JeiCompat,
+     * getGuiExtraAreas) para que la lista de ingredientes se aparte y no se pinte encima ni debajo.
      */
     public List<net.minecraft.client.renderer.Rect2i> sideTabAreas() {
-        List<SideTab> tabs = sideTabs();
-        if (tabs.isEmpty()) return List.of();
-        int x = tabX();
-        int maxW = HEAD_W, bottom = topPos + TAB_TOP;
-        for (int i = 0; i < tabs.size(); i++) {
-            SideTab t = tabs.get(i);
-            maxW = Math.max(maxW, t.bodyW());
-            bottom += HEAD_H;
-            if (i == openTab) bottom += bodyOuterH(t) - 2;   // el abierto, ya desplegado entero: JEI se aparta antes de la animación
-        }
-        return List.of(new net.minecraft.client.renderer.Rect2i(x, topPos + TAB_TOP, maxW, bottom - (topPos + TAB_TOP)));
+        List<net.minecraft.client.renderer.Rect2i> out = new java.util.ArrayList<>(2);
+        var right = rightColumn.area(sideTabs(), leftPos + PANEL_W, topPos);
+        if (right != null) out.add(right);
+        var left = leftColumn.area(leftTabs(), leftPos, topPos);
+        if (left != null) out.add(left);
+        return out;
     }
 
     @Override
@@ -284,22 +240,8 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
     }
 
     private boolean sideTabsClick(double mouseX, double mouseY) {
-        List<SideTab> tabs = sideTabs();
-        if (tabs.isEmpty() || tabProgress.length != tabs.size()) return false;
-        int x = tabX();
-        for (int i = 0; i < tabs.size(); i++) {
-            SideTab t = tabs.get(i);
-            int y = headY(i, tabs);
-            if (mouseX >= x && mouseX < x + HEAD_W && mouseY >= y && mouseY < y + HEAD_H) {
-                openTab = openTab == i ? -1 : i;
-                return true;
-            }
-            if (i == openTab && tabProgress[i] >= 1f && mouseX >= x && mouseX < x + t.bodyW()
-                    && mouseY >= y + HEAD_H - 2 && mouseY < y + HEAD_H + bodyOuterH(t) - 2) {
-                return t.click(x + TAB_PAD, y + HEAD_H - 2 + 2 + TAB_PAD, (int) mouseX, (int) mouseY);
-            }
-        }
-        return false;
+        return rightColumn.click(sideTabs(), leftPos + PANEL_W, topPos, mouseX, mouseY)
+                || leftColumn.click(leftTabs(), leftPos, topPos, mouseX, mouseY);
     }
 
     // ── Candado del dueño (P6.2) ─────────────────────────────────────────────
@@ -359,6 +301,7 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && sideTabsClick(mouseX, mouseY)) return true;
+        if (button == 1 && portsTab != null && overSideTabs(mouseX, mouseY) && portsTab.rightClick(mouseX, mouseY)) return true;
         if (button == 0 && lockVisible() && overLock(mouseX, mouseY)) {
             net.minecraft.core.BlockPos pos = com.hmc.zenkai.client.machinelock.ClientMachineLock.pos();
             if (pos != null) {
@@ -453,6 +396,9 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
 
         int filled = Math.round(h * Math.max(0f, Math.min(1f, fraction)));
         if (filled > 0 && stillSprite != null && minecraft != null) {
+            for (var t : com.hmc.zenkai.feature.kichamber.KiEnergyType.values()) {
+                if (stillSprite.equals(KiMachineScreen.sprite(t))) markFluid(x, y, w, h, t.fluid().source().get());
+            }
             net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = minecraft
                     .getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).apply(stillSprite);
             g.enableScissor(leftPos + x, topPos + y + h - filled, leftPos + x + w, topPos + y + h);
@@ -485,6 +431,7 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
         g.fill(x, y, x + w, y + h, ZenkaiTechPalette.BAR_BG);
         int filled = Math.round(h * Math.max(0f, Math.min(1f, fraction)));
         if (filled > 0 && fluid != net.minecraft.world.level.material.Fluids.EMPTY && minecraft != null) {
+            markFluid(x, y, w, h, fluid);
             var ext = net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid);
             var stack = new net.neoforged.neoforge.fluids.FluidStack(fluid, 1000);
             net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = minecraft
@@ -586,16 +533,7 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
      */
     protected void drawHistoryFrame(GuiGraphics g, int left, int right, int headY, int footY,
                                     Component label, @Nullable Component current, int currentColor, int scale) {
-        // Con cifras de 5 dígitos «Ki producido 19999 mB/s» no cabe en los 110 px del panel: la etiqueta se recorta ante
-        // la cifra (la cifra manda) y el texto entero sale al pasar el ratón (regla «texto recortado = tooltip»).
-        int avail = right - left - (current == null ? 0 : font.width(current) + 4);
-        if (PanelText.overflows(font, label, avail)) {
-            cutLabels.add(new CutLabel(left, headY, avail, label));
-            PanelText.onDark(g, font, PanelText.fit(font, label, avail), left, headY, ZenkaiTechPalette.DIM_ON_SCREEN);
-        } else {
-            PanelText.onDark(g, font, label, left, headY, ZenkaiTechPalette.DIM_ON_SCREEN);
-        }
-        if (current != null) PanelText.rightOnDark(g, font, current, right, headY, currentColor);
+        labelValue(g, left, right, headY, label, current, currentColor);
         if (footY >= 0) {
             PanelText.onDark(g, font, Component.translatable("screen.zenkai.history.span",
                     com.hmc.zenkai.util.ZenkaiNumbers.screen((long) com.hmc.zenkai.feature.telemetry.MachineHistory.SAMPLES)),
@@ -603,6 +541,22 @@ public abstract class TechPanelScreen<M extends AbstractContainerMenu>
             PanelText.rightOnDark(g, font, Component.translatable("screen.zenkai.history.max",
                     com.hmc.zenkai.util.ZenkaiNumbers.screen((long) scale)), right, footY, ZenkaiTechPalette.DIM_ON_SCREEN);
         }
+    }
+
+    /**
+     * Fila «etiqueta … cifra» de un panel oscuro entre dos bordes (local al panel). La cifra manda: la etiqueta se recorta
+     * ante ella y entera sale al pasar el ratón (con cifras de 5 dígitos «Ki producido 19999 mB/s» no cabe en 110 px).
+     */
+    protected void labelValue(GuiGraphics g, int left, int right, int y, Component label, @Nullable Component value,
+                              int valueColor) {
+        int avail = right - left - (value == null ? 0 : font.width(value) + 4);
+        if (PanelText.overflows(font, label, avail)) {
+            cutLabels.add(new CutLabel(left, y, avail, label));
+            PanelText.onDark(g, font, PanelText.fit(font, label, avail), left, y, ZenkaiTechPalette.DIM_ON_SCREEN);
+        } else {
+            PanelText.onDark(g, font, label, left, y, ZenkaiTechPalette.DIM_ON_SCREEN);
+        }
+        if (value != null) PanelText.rightOnDark(g, font, value, right, y, valueColor);
     }
 
     /** Etiqueta de gráfica recortada en este fotograma (local al panel), para su tooltip. */

@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client.gui.screens;
 
+import com.hmc.zenkai.feature.mastery.MasteryEffects;
 import com.hmc.zenkai.client.gui.ScreenTitle;
 import com.hmc.zenkai.client.gui.StatBar;
 import com.hmc.zenkai.client.gui.NineSlice;
@@ -380,7 +381,8 @@ public class StatsScreen extends ZenkaiMenuScreen {
         int ax = left + BTN_W * 2 + 8;
         for (ZenkaiAttributes a : ORDER) {
             int raw = att.getAttribute(a);
-            int arm = att.getArmorBonus(a);
+            // Puntos que no se compran: armadura imbuida y catálogo de presas del Majin.
+            int arm = att.getArmorBonus(a) + att.getAbsorbBonus(a);
             int eff = att.getEffectiveAttribute(a);
             // La forma se nota cuando el efectivo no es propios + armadura; sin forma, el bono de la armadura ya va en
             // el «+N» verde y repetir «150 (100) +50» solo metería ruido.
@@ -682,7 +684,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
                 ? panelLeft - POPUP_W - POPUP_GAP
                 : panelLeft + BG_W + POPUP_GAP;
         x = Mth.clamp(x, 2, this.width - POPUP_W - 2);
-        int y = panelTop + CONTENT_TOP;
+        int y = Math.max(2, Math.min(panelTop + CONTENT_TOP, this.height - h - 2));
 
         // Marco con la placa de TP/MND del skill tree (hud.png): misma familia visual que ese menú.
         NineSlice.plateFrame(g, x, y, POPUP_W, h);
@@ -732,30 +734,22 @@ public class StatsScreen extends ZenkaiMenuScreen {
     private List<Row> buildStatRows() {
         assert mc.player != null;
         List<Row> out = new ArrayList<>();
-        boolean majin = mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).isMajinControlled();
-
         out.add(Row.header("screen.zenkai.stats_screen.section.offense", ZenkaiPalette.SECTION_COMBAT));
         out.add(bigVal("screen.zenkai.stats_screen.stat.melee", att.computeMeleeFinal(), ZenkaiPalette.TEXT));
         out.add(bigVal("screen.zenkai.stats_screen.stat.defense", att.computeDefenseFinal(), ZenkaiPalette.TEXT));
         out.add(bigVal("screen.zenkai.stats_screen.stat.ki_power", att.computeKiPowerFinal(), ZenkaiPalette.TEXT));
-        if (majin) {
-            out.add(val("screen.zenkai.stats_screen.majin_boost",
-                    "+" + Math.round(ServerConfig.majinStatBonus() * 100) + "%", ZenkaiPalette.ERROR));
-        }
+        addBonusRows(out);
 
         // Sección de estados especiales: solo aparece si hay algo que enseñar, igual que la
         // sección de Carga solo aparece con pesas puestas — nada de una cabecera vacía.
         boolean divine = att.isDivine();
-        boolean legendary = att.isLegendary();
         // Rebote de genes: la explicación vive aquí, en el hover (decisión del usuario 2026-12-07). El tiempo que queda
         // no se repite: ya lo da el icono del efecto en el inventario.
         boolean rebound = mc.player.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
-        if (divine || legendary || majin || rebound) {
+        if (divine || rebound) {
             out.add(Row.header("screen.zenkai.stats_screen.section.status", ZenkaiPalette.SECTION_STATUS));
             String active = Component.translatable("screen.zenkai.stats_screen.status.active").getString();
             if (divine) out.add(val("screen.zenkai.stats_screen.status.divine", active, ZenkaiPalette.MAXED));
-            if (legendary) out.add(val("screen.zenkai.stats_screen.status.legendary", active, ZenkaiPalette.OK));
-            if (majin) out.add(val("screen.zenkai.stats_screen.status.majin", active, ZenkaiPalette.ERROR));
             if (rebound) out.add(Row.tip(
                     Component.translatable("screen.zenkai.stats_screen.status.genes.label"),
                     Component.translatable("screen.zenkai.stats_screen.status.genes.value"), ZenkaiPalette.ERROR,
@@ -790,6 +784,44 @@ public class StatsScreen extends ZenkaiMenuScreen {
         return out;
     }
 
+    /**
+     * De dónde sale el multiplicador de melee, defensa y poder de ki ahora mismo: la forma, lo que se le suma, lo que la
+     * multiplica y el total. Las filas vienen de {@code MasteryEffects.statBreakdown}, la misma lista con la que se
+     * calcula. Cada una explica al ratón de qué viene.
+     */
+    private void addBonusRows(List<Row> out) {
+        assert mc.player != null;
+        List<Row> rows = new ArrayList<>();
+        for (MasteryEffects.StatBonus b : MasteryEffects.statBreakdown(mc.player)) {
+            boolean form = b.source() == MasteryEffects.Source.FORM;
+            if (form && b.value() <= 0.0) continue;
+            String value = form ? "x" + ZenkaiNumbers.fmt2(1.0 + b.value())
+                    : b.multiplies() ? "x" + ZenkaiNumbers.fmt2(b.value())
+                    : "+" + ZenkaiNumbers.fmt2(b.value());
+            boolean bad = b.multiplies() && b.value() < 1.0;
+            rows.add(bonusRow(b.source().name().toLowerCase(Locale.ROOT), value,
+                    bad ? ZenkaiPalette.ERROR : ZenkaiPalette.OK));
+        }
+        double weights = att.getWeightFactor();
+        if (weights < 0.999) rows.add(bonusRow("weights", "x" + ZenkaiNumbers.fmt2(weights), ZenkaiPalette.ERROR));
+        int release = att.getPowerPercent();
+        if (release != 100) {
+            rows.add(bonusRow("release", "x" + ZenkaiNumbers.fmt2(release / 100.0),
+                    release < 100 ? ZenkaiPalette.ERROR : ZenkaiPalette.OK));
+        }
+        if (rows.isEmpty()) return;
+        out.add(Row.header("screen.zenkai.stats_screen.section.bonuses", ZenkaiPalette.SECTION_FORM));
+        out.addAll(rows);
+        out.add(bonusRow("total", "x" + ZenkaiNumbers.fmt2(att.getStatMultiplier() * weights * release / 100.0),
+                ZenkaiPalette.MAXED));
+    }
+
+    private Row bonusRow(String key, String value, int color) {
+        String base = "screen.zenkai.stats_screen.bonus." + key;
+        return Row.tip(Component.translatable(base), Component.literal(value), color,
+                Component.translatable(base + ".desc"));
+    }
+
     /** Popup derecho: lo que ANTES vivía en el tooltip del render y se perdía al moverse. */
     private List<Row> buildProgressRows(PlayerFormAttachment form) {
         assert mc.player != null;
@@ -797,7 +829,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
 
         out.add(Row.header("screen.zenkai.stats_screen.section.form", ZenkaiPalette.SECTION_FORM));
         out.add(Row.of(formName(form.getFormId()),
-                Component.literal("x" + ZenkaiNumbers.fmt2(att.getStatMultiplier())), ZenkaiPalette.OK));
+                Component.literal("x" + ZenkaiNumbers.fmt2(1.0 + form.formStatPercent(att.getRace()))), ZenkaiPalette.OK));
         out.add(Row.bar(Component.translatable("screen.zenkai.stats_screen.mastery_short.label"),
                 Component.literal(fmt(form.getFormMastery(form.getFormId())) + "%"),
                 ZenkaiPalette.GOLD, form.getFormMastery(form.getFormId()), ZenkaiPalette.BAR_MASTERY));
@@ -1017,12 +1049,14 @@ public class StatsScreen extends ZenkaiMenuScreen {
         // de una fila que ya dice "STR: 5" es ruido. Con separadores de miles, que es como se
         // lee un número de siete cifras sin contarlas.
         int raw = att.getAttribute(attr), eff = att.getEffectiveAttribute(attr);
-        int arm = att.getArmorBonus(attr);
-        if (arm > 0) {
+        int arm = att.getArmorBonus(attr), prey = att.getAbsorbBonus(attr);
+        if (arm > 0 || prey > 0) {
             // Desglose cuando hay armadura imbuida: propios (los que cuestan TP), armadura y el efectivo que pega.
             out.add(Component.translatable("tooltip.zenkai.attr.own", ZenkaiNumbers.exact(raw))
                     .withStyle(net.minecraft.ChatFormatting.WHITE));
-            out.add(Component.translatable("tooltip.zenkai.attr.armor", ZenkaiNumbers.exact(arm))
+            if (arm > 0) out.add(Component.translatable("tooltip.zenkai.attr.armor", ZenkaiNumbers.exact(arm))
+                    .withStyle(net.minecraft.ChatFormatting.GREEN));
+            if (prey > 0) out.add(Component.translatable("tooltip.zenkai.attr.absorbed", ZenkaiNumbers.exact(prey))
                     .withStyle(net.minecraft.ChatFormatting.GREEN));
             out.add(Component.translatable("tooltip.zenkai.attr.effective", ZenkaiNumbers.exact(eff))
                     .withStyle(net.minecraft.ChatFormatting.GOLD));

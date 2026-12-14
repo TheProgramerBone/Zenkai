@@ -83,6 +83,7 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
         crystalTicks = Math.max(crystalTicks, m.crystalTicks);
         m.crystalTicks = 0;
         TransportBlockEntity.moveSlots(m.items, items, level, m.worldPosition);
+        com.hmc.zenkai.feature.sideconfig.Ports.absorb(this, m);
         m.setChanged();
         setChanged();
     }
@@ -102,6 +103,7 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
         m.energy.setStored(com.hmc.zenkai.feature.chamber.ChamberGroup.share(releaseFe, count, index));
         if (successor && m != this) {
             TransportBlockEntity.moveSlots(items, m.items, level, m.worldPosition);
+            com.hmc.zenkai.feature.sideconfig.Ports.handOver(this, m);
             m.crystalTicks = crystalTicks;
             m.machineLock.setMode(machineLock.mode());
         }

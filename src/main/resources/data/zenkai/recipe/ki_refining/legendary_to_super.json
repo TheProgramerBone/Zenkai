@@ -1,0 +1,14 @@
+{
+  "type": "zenkai:ki_refining",
+  "input": {
+    "ki": "legendary",
+    "amount": 1000
+  },
+  "output": {
+    "ki": "super",
+    "amount": 1000
+  },
+  "energy": 2000,
+  "ticks": 20,
+  "min_lens": "base"
+}

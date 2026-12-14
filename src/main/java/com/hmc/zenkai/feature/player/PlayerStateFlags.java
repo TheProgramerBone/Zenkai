@@ -124,7 +124,8 @@ public class PlayerStateFlags {
      *  el transporte de red: el cliente calcula el mismo bono de stats que el servidor. */
     private int absorbMass = 0;
     private long absorbMassUntil = 0L;
-    private int absorbedTotal = 0;
+    /** Tipos de criatura absorbidos alguna vez, en orden (ver MajinCatalog). */
+    private final java.util.LinkedHashSet<String> absorbedTypes = new java.util.LinkedHashSet<>();
     /** Poder robado a lo absorbido con «Majin Devorador» (fracción aditiva de stats); caduca con la masa. */
     private double absorbStolen = 0.0;
     public double getAbsorbStolen() { return absorbStolen; }
@@ -133,8 +134,21 @@ public class PlayerStateFlags {
     public void setAbsorbMass(int v) { this.absorbMass = Math.max(0, v); }
     public long getAbsorbMassUntil() { return absorbMassUntil; }
     public void setAbsorbMassUntil(long v) { this.absorbMassUntil = v; }
-    public int getAbsorbedTotal() { return absorbedTotal; }
-    public void setAbsorbedTotal(int v) { this.absorbedTotal = Math.max(0, v); }
+    public java.util.Set<String> getAbsorbedTypes() { return java.util.Collections.unmodifiableSet(absorbedTypes); }
+    /** @return true si era un tipo nuevo. */
+    public boolean addAbsorbedType(String id) { return absorbedTypes.add(id); }
+    public void clearAbsorbedTypes() { absorbedTypes.clear(); }
+
+    /** Puntos de atributo ganados con el catálogo. Aparte de los tipos: olvidar las criaturas no los quita. */
+    private final java.util.EnumMap<com.hmc.zenkai.feature.ZenkaiAttributes, Integer> absorbedPoints =
+            new java.util.EnumMap<>(com.hmc.zenkai.feature.ZenkaiAttributes.class);
+    public java.util.Map<com.hmc.zenkai.feature.ZenkaiAttributes, Integer> getAbsorbedPoints() {
+        return java.util.Collections.unmodifiableMap(absorbedPoints);
+    }
+    public void addAbsorbedPoints(java.util.Map<com.hmc.zenkai.feature.ZenkaiAttributes, Integer> points) {
+        points.forEach((a, v) -> { if (v > 0) absorbedPoints.merge(a, v, Integer::sum); });
+    }
+    public void clearAbsorbedPoints() { absorbedPoints.clear(); }
 
     /** Barra de calor de Ultra Instinct, 0-100 (ver OverlayMetersSystem). */
     private double uiHeat = 0.0;
@@ -177,6 +191,11 @@ public class PlayerStateFlags {
     /** gameTime en que el derribado termina y muere de verdad si no lo curan. */
     private long downedUntil = 0L;
 
+    /** Fin del zenkai racial (gameTime): solo para que el cliente lo enseñe; el servidor manda con su propio estado. */
+    private long zenkaiUntil;
+    public long getZenkaiUntil() { return zenkaiUntil; }
+    public void setZenkaiUntil(long v) { zenkaiUntil = v; }
+
     public boolean isImmortal()  { return isImmortal; }
     public boolean isDivine()    { return isDivine; }
     public boolean isLegendary() { return isLegendary; }
@@ -193,6 +212,11 @@ public class PlayerStateFlags {
     public long getDownedUntil()  { return downedUntil; }
     public long getGodKiRitualUntil() { return godKiRitualUntil; }
     public void setGodKiRitualUntil(long t) { this.godKiRitualUntil = t; }
+    /** gameTime desde el que «Reforma» (Majin Primigenio) vuelve a estar lista. */
+    private long majinReformReadyAt = 0L;
+    public long getMajinReformReadyAt()  { return majinReformReadyAt; }
+    public void setMajinReformReadyAt(long t) { this.majinReformReadyAt = t; }
+
     public long getInCombatUntil()  { return inCombatUntil; }
     public void setInCombatUntil(long t) { this.inCombatUntil = t; }
     public boolean isHardcoreDeath() { return hardcoreDeath; }
@@ -277,6 +301,7 @@ public class PlayerStateFlags {
         tag.putBoolean("downed", downed);
         tag.putLong("downedUntil", downedUntil);
         tag.putLong("inCombatUntil", inCombatUntil);
+        tag.putLong("majinReformReadyAt", majinReformReadyAt);
         tag.putLong("godKiRitualUntil", godKiRitualUntil);
         tag.putBoolean("hardcoreDeath", hardcoreDeath);
         tag.putBoolean("hasBrokenOverdriveOnce", hasBrokenOverdriveOnce);
@@ -300,8 +325,14 @@ public class PlayerStateFlags {
         tag.putDouble("arcosianPp", arcosianPp);
         tag.putInt("absorbMass", absorbMass);
         tag.putLong("absorbMassUntil", absorbMassUntil);
-        tag.putInt("absorbedTotal", absorbedTotal);
+        net.minecraft.nbt.ListTag absorbed = new net.minecraft.nbt.ListTag();
+        for (String id : absorbedTypes) absorbed.add(net.minecraft.nbt.StringTag.valueOf(id));
+        tag.put("absorbedTypes", absorbed);
+        CompoundTag points = new CompoundTag();
+        absorbedPoints.forEach((a, v) -> points.putInt(a.name(), v));
+        tag.put("absorbedPoints", points);
         tag.putDouble("absorbStolen", absorbStolen);
+        tag.putLong("zenkaiUntil", zenkaiUntil);
         tag.putDouble("uiHeat", uiHeat);
         tag.putDouble("ueCharge", ueCharge);
         tag.putBoolean("receivedKaioWeights", receivedKaioWeights);
@@ -333,8 +364,17 @@ public class PlayerStateFlags {
         this.arcosianPp = tag.getDouble("arcosianPp");
         this.absorbMass = tag.getInt("absorbMass");
         this.absorbMassUntil = tag.getLong("absorbMassUntil");
-        this.absorbedTotal = tag.getInt("absorbedTotal");
+        this.absorbedTypes.clear();
+        for (net.minecraft.nbt.Tag id : tag.getList("absorbedTypes", net.minecraft.nbt.Tag.TAG_STRING)) {
+            this.absorbedTypes.add(id.getAsString());
+        }
+        this.absorbedPoints.clear();
+        CompoundTag points = tag.getCompound("absorbedPoints");
+        for (com.hmc.zenkai.feature.ZenkaiAttributes a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) {
+            if (points.getInt(a.name()) > 0) this.absorbedPoints.put(a, points.getInt(a.name()));
+        }
         this.absorbStolen = tag.getDouble("absorbStolen");
+        this.zenkaiUntil = tag.getLong("zenkaiUntil");
         this.uiHeat = tag.getDouble("uiHeat");
         this.ueCharge = tag.getDouble("ueCharge");
         this.receivedKaioWeights = tag.getBoolean("receivedKaioWeights");
@@ -350,6 +390,7 @@ public class PlayerStateFlags {
         this.downed = tag.getBoolean("downed");
         this.downedUntil = tag.getLong("downedUntil");
         this.inCombatUntil = tag.getLong("inCombatUntil");
+        this.majinReformReadyAt = tag.getLong("majinReformReadyAt");
         this.godKiRitualUntil = tag.getLong("godKiRitualUntil");
         this.hardcoreDeath = tag.getBoolean("hardcoreDeath");
         this.hasBrokenOverdriveOnce = tag.getBoolean("hasBrokenOverdriveOnce");

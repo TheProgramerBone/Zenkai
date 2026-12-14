@@ -16,7 +16,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Lista blanca de UpdatePlayerVisualPacket (PlayerVisualAttachment.loadCosmeticFromClient).
  * Antes el servidor hacía load() del NBT completo del cliente: un cliente modificado podía
- * escribir majinControlled (PersistentEffectsSystem añade/quita el efecto MAJIN según ese flag)
+ * escribir majinMark (PersistentEffectsSystem añade/quita el efecto MAJIN según ese flag)
  * y el resto de campos que solo fija el servidor. Lógica pura sobre el attachment, sin jugador.
  */
 @GameTestHolder(Zenkai.MOD_ID)
@@ -30,24 +30,24 @@ public final class PlayerVisualWhitelistGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void clientCannotWriteServerOnlyFields(GameTestHelper helper) {
         PlayerVisualAttachment v = new PlayerVisualAttachment();
-        v.setMajinControlled(true);
+        v.setMajinMark(true);
         v.setTailStyleId("waist");
 
         // Lo que mandaría un cliente modificado: el NBT de un visual "limpio" con cada campo cambiado.
         PlayerVisualAttachment forged = new PlayerVisualAttachment();
-        forged.setMajinControlled(false);
+        forged.setMajinMark(false);
         forged.setTailStyleId("loose");
         v.loadCosmeticFromClient(forged.save());
 
-        helper.assertTrue(v.isMajinControlled(), "majinControlled no debe poder venir del cliente");
+        helper.assertTrue(v.hasMajinMark(), "majinMark no debe poder venir del cliente");
         helper.assertTrue("waist".equals(v.getTailStyleId()), "tailStyleId no debe poder venir del cliente");
 
-        // Y a la inversa: un cliente no puede ACTIVARSE majinControlled.
+        // Y a la inversa: un cliente no puede ACTIVARSE majinMark.
         PlayerVisualAttachment clean = new PlayerVisualAttachment();
         PlayerVisualAttachment forgedOn = new PlayerVisualAttachment();
-        forgedOn.setMajinControlled(true);
+        forgedOn.setMajinMark(true);
         clean.loadCosmeticFromClient(forgedOn.save());
-        helper.assertTrue(!clean.isMajinControlled(), "un cliente no debe poder ponerse majinControlled");
+        helper.assertTrue(!clean.hasMajinMark(), "un cliente no debe poder ponerse majinMark");
 
         helper.succeed();
     }
@@ -103,6 +103,21 @@ public final class PlayerVisualWhitelistGameTests {
         helper.assertTrue(v.getGender() == PlayerVisualAttachment.Gender.FEMALE, "gender inválido debe ignorarse");
         helper.assertTrue(v.layerColorCount() <= 16, "layerColors debe acotarse, tiene " + v.layerColorCount());
 
+        helper.succeed();
+    }
+
+    /** La marca Majin se guarda como «majin_mark» y las partidas con la clave vieja la conservan. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void majinMarkSurvivesOldSaves(GameTestHelper helper) {
+        CompoundTag old = new CompoundTag();
+        old.putBoolean("majinControlled", true);
+        PlayerVisualAttachment v = new PlayerVisualAttachment();
+        v.load(old);
+        helper.assertTrue(v.hasMajinMark(), "una partida con la clave vieja debe conservar la marca");
+
+        PlayerVisualAttachment again = new PlayerVisualAttachment();
+        again.load(v.save());
+        helper.assertTrue(again.hasMajinMark() && v.save().contains("majin_mark"), "la marca debe guardarse como majin_mark");
         helper.succeed();
     }
 

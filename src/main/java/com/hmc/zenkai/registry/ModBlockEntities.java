@@ -70,6 +70,16 @@ public class ModBlockEntities {
                     .of(com.hmc.zenkai.content.blockentity.KiInfuserBlockEntity::new, ModBlocks.KI_INFUSER.get())
                     .build(null));
 
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.KiCondenserBlockEntity>> KI_CONDENSER =
+            BLOCK_ENTITIES.register("ki_condenser", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.KiCondenserBlockEntity::new, ModBlocks.KI_CONDENSER.get())
+                    .build(null));
+
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.KiRefinerBlockEntity>> KI_REFINER =
+            BLOCK_ENTITIES.register("ki_refiner", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.KiRefinerBlockEntity::new, ModBlocks.KI_REFINER.get())
+                    .build(null));
+
     public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity>> BARRIER_GENERATOR =
             BLOCK_ENTITIES.register("barrier_generator", () -> BlockEntityType.Builder
                     .of(com.hmc.zenkai.content.blockentity.BarrierGeneratorBlockEntity::new, ModBlocks.BARRIER_GENERATOR.get())
@@ -112,6 +122,11 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("fluid_transport", () -> BlockEntityType.Builder
                     .of(com.hmc.zenkai.content.blockentity.FluidTransportBlockEntity::new,
                             ModBlocks.FLUID_PIPE.get(), ModBlocks.FLUID_TANK.get())
+                    .build(null));
+
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.ItemTransportBlockEntity>> ITEM_TRANSPORT =
+            BLOCK_ENTITIES.register("item_transport", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.ItemTransportBlockEntity::new, ModBlocks.ITEM_PIPE.get())
                     .build(null));
 
     public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.GravityChamberBlockEntity>> GRAVITY_CHAMBER =

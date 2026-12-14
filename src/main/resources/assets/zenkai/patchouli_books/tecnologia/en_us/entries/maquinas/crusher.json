@@ -2,7 +2,7 @@
   "name": "block.zenkai.crusher",
   "icon": "zenkai:crusher",
   "category": "zenkai:maquinas",
-  "sortnum": 12,
+  "sortnum": 14,
   "pages": [
     {
       "type": "zenkai:chain",

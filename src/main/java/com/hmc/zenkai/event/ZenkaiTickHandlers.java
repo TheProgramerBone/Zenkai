@@ -87,6 +87,7 @@ public class ZenkaiTickHandlers {
         InstantTransmissionSystem.tick(c);
         TeleportDiscoverySystem.tick(c);
         RacePassiveSystem.tick(c);
+        com.hmc.zenkai.event.tick.MajinRepairSystem.tick(c);
         RegenSystem.tick(c);
         // Sondeo de logros: 1x/s. No va por evento porque los stats cambian por media docena
         // de vías (entrenar, comprar, transformarse, ponerse pesas) y enganchar cada una sería

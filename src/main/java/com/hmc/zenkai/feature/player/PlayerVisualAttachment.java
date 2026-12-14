@@ -274,10 +274,11 @@ public class PlayerVisualAttachment {
     public boolean removeMarking(ResourceLocation id) { return markings.remove(id); }
     public void clearMarkings() { markings.clear(); }
 
-    private boolean majinControlled = false;
+    /** Marca Majin (maldición/posesión de Babidi). Es un estado, no la raza. */
+    private boolean majinMark = false;
 
-    public boolean isMajinControlled()        { return majinControlled; }
-    public void    setMajinControlled(boolean v) { this.majinControlled = v; }
+    public boolean hasMajinMark()        { return majinMark; }
+    public void    setMajinMark(boolean v) { this.majinMark = v; }
 
     // ── NBT ──────────────────────────────────────────────────────────────────
     public CompoundTag save() {
@@ -303,7 +304,7 @@ public class PlayerVisualAttachment {
         tag.putBoolean("customAuraColor", customAuraColor);
         tag.putString("gender", gender.name());
         tag.put("bodyOptions", saveBodyOptions());
-        tag.putBoolean("majinControlled", majinControlled);
+        tag.putBoolean("majin_mark", majinMark);
         net.minecraft.nbt.ListTag marks = new net.minecraft.nbt.ListTag();
         for (ResourceLocation m : markings) marks.add(net.minecraft.nbt.StringTag.valueOf(m.toString()));
         tag.put("markings", marks);
@@ -354,7 +355,8 @@ public class PlayerVisualAttachment {
         if (tag.contains("hairStyleId")) this.hairStyleId = normalizeHairStyle(tag.getString("hairStyleId"));
         if (tag.contains("tailStyleId")) this.tailStyleId = tag.getString("tailStyleId");
 
-        this.majinControlled = tag.contains("majinControlled") && tag.getBoolean("majinControlled");
+        // «majinControlled» es la clave de las partidas anteriores a la 0.7.2: sin esto perderían la marca.
+        this.majinMark = tag.getBoolean(tag.contains("majin_mark") ? "majin_mark" : "majinControlled");
         if (tag.contains("markings", Tag.TAG_LIST)) {
             markings.clear();
             for (net.minecraft.nbt.Tag t : tag.getList("markings", Tag.TAG_STRING)) {
@@ -394,7 +396,7 @@ public class PlayerVisualAttachment {
      *
      * Por qué no {@code load()}: antes el servidor hacía {@code load(pkt.data)} con el NBT
      * completo, y eso dejaba al cliente escribir campos que fija SOLO el servidor —
-     * majinControlled (PersistentEffectsSystem añade/quita el efecto MAJIN según ese flag, así
+     * majinMark (PersistentEffectsSystem añade/quita el efecto MAJIN según ese flag, así
      * que un cliente modificado podía quitarse la maldición de Babidi o ponérsela) y
      * tailStyleId (lo cambia WheelSelectPacket).
      * Un campo cosmético nuevo que el cliente deba poder elegir hay que añadirlo AQUÍ a mano.

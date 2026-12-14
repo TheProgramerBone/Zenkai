@@ -51,7 +51,8 @@ import java.util.UUID;
  * segundo durante el trabajo; para eso está ContainerData, que solo llega a quien tiene
  * la pantalla abierta.
  */
-public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements GeoBlockEntity, LockableMachine {
+public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements GeoBlockEntity, LockableMachine,
+        com.hmc.zenkai.feature.sideconfig.PortMachine {
 
     /** Dueño y candado (P6.2): ver MachineLock. */
     protected final MachineLock machineLock = new MachineLock(this::setChanged);
@@ -166,6 +167,21 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
         @Override public void set(int i, int v) { /* solo lectura desde el cliente */ }
         @Override public int getCount() { return ScouterBenchMenu.DATA_SLOTS; }
     };
+
+    // ── Puertos (PortMachine) ────────────────────────────────────────────────
+    private final com.hmc.zenkai.feature.sideconfig.PortConfig portConfig = new com.hmc.zenkai.feature.sideconfig.PortConfig(com.hmc.zenkai.feature.sideconfig.PortSpec.POWERED_OPEN_TOP);
+
+    @Override
+    public com.hmc.zenkai.feature.sideconfig.PortConfig ownPorts() { return portConfig; }
+
+    @Override
+    public boolean portFaces3d() { return true; }
+
+    @Override
+    public float portFaceHeight() { return 1.4f; }
+
+    @Override
+    public net.neoforged.neoforge.energy.IEnergyStorage fullEnergy() { return energy; }
 
     public ScouterBenchBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SCOUTER_BENCH.get(), pos, state);
@@ -328,6 +344,7 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
                                   ScouterBenchBlockEntity be) {
         // Telemetría (P6.3) ANTES del retorno de «sin trabajo»: la lectura de estado también cuenta con el banco parado.
         com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
+        com.hmc.zenkai.feature.sideconfig.Ports.serverTick(be);
         be.drainBattery();   // antes del retorno de «sin trabajo»: la batería también carga el búfer con el banco parado
         if (be.job == JOB_NONE) return;
 
@@ -462,6 +479,7 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
         pause = PauseReason.byId(tag.getInt("Pause"));
         energySpent = tag.getInt("EnergySpent");
         energy.load(tag);
+        portConfig.load(tag);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         // Arranca con el estado REAL del slot. Sin esto, cargar una partida con el scouter
         // dentro haría sonar "insert" en el primer setChanged, porque hadScouter estaría en
@@ -479,6 +497,7 @@ public class ScouterBenchBlockEntity extends BaseContainerBlockEntity implements
         tag.putInt("Pause", pause.ordinal());
         tag.putInt("EnergySpent", energySpent);
         energy.save(tag);
+        portConfig.save(tag);
         if (owner != null) tag.putUUID("Owner", owner);
     }
 

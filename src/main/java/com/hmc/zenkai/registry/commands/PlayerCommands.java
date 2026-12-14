@@ -108,6 +108,24 @@ public final class PlayerCommands {
         return 1;
     }
 
+    /** Olvida las criaturas absorbidas por un Majin; los puntos se quedan y cada una puede volver a darlos. */
+    public static int resetAbsorbed(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
+        com.hmc.zenkai.feature.race.MajinCatalog.forgetCreatures(sp);
+        PlayerLifeCycle.sync(sp);
+        ctx.getSource().sendSuccess(
+                () -> Component.translatable("command.zenkai.player.absorbed_reset", sp.getGameProfile().getName()), true);
+        return 1;
+    }
+
+    /** Como {@link #resetAbsorbed}, y además quita los puntos ganados y la masa. */
+    public static int resetAbsorbedAll(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
+        com.hmc.zenkai.feature.race.MajinCatalog.forget(sp);
+        PlayerLifeCycle.sync(sp);
+        ctx.getSource().sendSuccess(
+                () -> Component.translatable("command.zenkai.player.absorbed_reset_all", sp.getGameProfile().getName()), true);
+        return 1;
+    }
+
     /** Respec: devuelve los TP invertidos sin tocar raza ni estilo. */
     public static int resetStats(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
         sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).respec();
@@ -134,6 +152,8 @@ public final class PlayerCommands {
         // ── Stats ─────────────────────────────────────────────────────────────
         var att = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
         att.skills().clear();
+        // Catálogo de presas del Majin: sin esto el personaje nuevo, si volvía a ser Majin, recuperaba los puntos.
+        com.hmc.zenkai.feature.race.MajinCatalog.forget(sp);
         // Técnicas físicas y de ki aprendidas: submódulo aparte de las habilidades, así que
         // skills().clear() no las toca. Un reset "full" que las dejara vivas no sería full.
         att.techniques().clearAll();
@@ -157,7 +177,7 @@ public final class PlayerCommands {
         att.setDivine(false);
         // "Majin" no tiene flag propio en PlayerStatsAttachment (ese campo se eliminó por
         // vestigial, no representaba nada) — el estado real es
-        // PlayerVisualAttachment.isMajinControlled, y ese YA queda limpio más abajo cuando el
+        // PlayerVisualAttachment.hasMajinMark, y ese YA queda limpio más abajo cuando el
         // reset recarga el attachment visual entero con los valores por defecto.
         // Ritual de Oozaru: un reset "full" que dejara esto vivo permitiría re-desbloquear
         // SSJ4 sin repetir el ritual en cuanto se re-comprara el nivel — no sería full. La
@@ -220,12 +240,12 @@ public final class PlayerCommands {
         var visual = sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
         visual.load(new PlayerVisualAttachment().save());
         PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);
-        // El load() de arriba ya deja majinControlled=false en el attachment, pero NO quita el
+        // El load() de arriba ya deja majinMark=false en el attachment, pero NO quita el
         // MobEffectInstance si el jugador tenía Majin activo — sin este removeEffect síncrono,
         // el propio tick del efecto (MajinEffect.applyEffectTick, que corre ANTES que
         // PersistentEffectsSystem dentro del mismo tick de juego) lo detecta todavía presente y
         // vuelve a poner el flag en true, deshaciendo el reset. Ver el javadoc de
-        // MajinEffect.setControlled para el porqué exacto de la condición de carrera.
+        // MajinEffect.setMark para el porqué exacto de la condición de carrera.
         sp.removeEffect(ModEffects.MAJIN);
 
         ctx.getSource().sendSuccess(

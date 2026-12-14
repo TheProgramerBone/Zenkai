@@ -20,10 +20,10 @@ import java.util.Locale;
 
 /**
  * Llave de Zenkai (0.7.0), al estilo del Configurator de Mekanism (decidido con el usuario el
- * 2026-11-17, tras probar una pantalla de caras en cruz y descartarla para la llave). Tres MODOS que se
+ * 2026-11-17, tras probar una pantalla de caras en cruz y descartarla para la llave). Cuatro MODOS que se
  * alternan con agachado + clic derecho al aire:
- *   ENERGÍA / FLUIDO → clic derecho en una cara cambia ese puerto en ese canal (en tanques y cables manda
- *                      su único canal; el motor tiene los dos);
+ *   ENERGÍA / FLUIDO / ÍTEMS → clic derecho en una cara cambia ese puerto en ese canal (en un bloque de un solo
+ *                      canal manda el suyo);
  *   ROTAR            → clic derecho gira el bloque (el Motor de Ki lo gira Create).
  * En cualquier modo, agachado + clic derecho en un bloque lo desmonta.
  * Mientras se lleva en un modo de configurar, WrenchOverlay sombrea las caras con el color de su modo.
@@ -37,10 +37,22 @@ public class WrenchItem extends Item {
     /** Cada modo con su color, para distinguirlo de un vistazo en la action bar y el tooltip (petición del
      *  usuario, 2026-11-17): energía en verde (las barras de FE), fluido en aguamarina, rotar en dorado. */
     public enum Mode {
-        ENERGY(ChatFormatting.GREEN), FLUID(ChatFormatting.AQUA), ROTATE(ChatFormatting.GOLD);
+        // ITEMS va al final porque el ítem guarda el ordinal; el orden al alternar lo pone next().
+        ENERGY(ChatFormatting.GREEN), FLUID(ChatFormatting.AQUA), ROTATE(ChatFormatting.GOLD),
+        ITEMS(ChatFormatting.LIGHT_PURPLE);
 
         private final ChatFormatting color;
         Mode(ChatFormatting color) { this.color = color; }
+
+        /** Orden al alternar: los tres canales juntos y Rotar al final. */
+        public Mode next() {
+            return switch (this) {
+                case ENERGY -> FLUID;
+                case FLUID -> ITEMS;
+                case ITEMS -> ROTATE;
+                case ROTATE -> ENERGY;
+            };
+        }
 
         public String langKey() { return "item.zenkai.wrench.mode." + name().toLowerCase(Locale.ROOT); }
         /** Nombre del modo ya coloreado. */
@@ -65,14 +77,16 @@ public class WrenchItem extends Item {
     }
 
     /** Id del componente donde el Configurator de Mekanism guarda su modo (se lee por nombre: sin dependencia). */
+    private static final net.minecraft.resources.ResourceLocation MEK_CONFIGURATOR =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mekanism", "configurator");
     private static final net.minecraft.resources.ResourceLocation MEK_MODE =
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mekanism", "configurator_mode");
 
     /**
-     * El modo del Configurator de Mekanism traducido a los de esta llave: Configurar energía → ENERGY,
-     * Configurar fluidos → FLUID, Rotar → ROTATE. Cualquier otro (objetos, químicos, calor, vacío, llave) o un
-     * ítem que no sea el Configurator: null, y Zenkai no toca el clic. Sin el componente el Configurator está
-     * en su modo por defecto (objetos), así que tampoco es nuestro.
+     * El modo del Configurator de Mekanism traducido a los de esta llave: Configurar energía → ENERGY, fluidos →
+     * FLUID, objetos → ITEMS, Rotar → ROTATE. Cualquier otro (químicos, calor, vacío, llave) o un ítem que no sea el
+     * Configurator: null, y Zenkai no toca el clic. Sin el componente, un Configurator está en su modo por defecto
+     * (objetos).
      */
     @SuppressWarnings("unchecked")
     @org.jetbrains.annotations.Nullable
@@ -81,21 +95,33 @@ public class WrenchItem extends Item {
                 net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(MEK_MODE);
         if (type == null) return null;
         Object v = stack.get(type);
-        if (v == null) return null;
+        if (v == null) return MEK_CONFIGURATOR.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem())) ? Mode.ITEMS : null;
         String name = v instanceof net.minecraft.util.StringRepresentable sr ? sr.getSerializedName() : v.toString();
         return switch (name.toLowerCase(Locale.ROOT)) {
             case "configurate_energy" -> Mode.ENERGY;
             case "configurate_fluids" -> Mode.FLUID;
+            case "configurate_items" -> Mode.ITEMS;
             case "rotate" -> Mode.ROTATE;
             default -> null;
         };
     }
 
-    /** El canal que la llave toca en este bloque: el del modo si lo tiene, si no el único que tenga. */
+    /**
+     * El canal que la llave toca en este bloque: el del modo si lo tiene; si no, el único que tenga. En modo ÍTEMS
+     * sobre un bloque de varios canales sin ítems: null (no se cambia otra cosa sin querer).
+     */
+    @org.jetbrains.annotations.Nullable
     public static SideConfigurable.Channel channelFor(ItemStack stack, SideConfigurable cfg) {
         Mode m = stack.getItem() instanceof WrenchItem ? mode(stack) : mekanismMode(stack);
-        SideConfigurable.Channel wanted = m == Mode.FLUID ? SideConfigurable.Channel.FLUID : SideConfigurable.Channel.ENERGY;
-        return cfg.sideChannels().contains(wanted) ? wanted : cfg.sideChannels().get(0);
+        SideConfigurable.Channel wanted = m == Mode.FLUID ? SideConfigurable.Channel.FLUID
+                : m == Mode.ITEMS ? SideConfigurable.Channel.ITEMS : SideConfigurable.Channel.ENERGY;
+        var channels = cfg.sideChannels();
+        if (channels.contains(wanted)) return wanted;
+        // En ÍTEMS no se cae a otro canal en las máquinas: se avisa. Los transportes (un solo canal, sin ítems) sí.
+        if (channels.isEmpty() || m == Mode.ITEMS
+                && (channels.size() > 1 || cfg instanceof com.hmc.zenkai.feature.sideconfig.PortMachine)) return null;
+        return channels.get(0);
     }
 
     @Override
@@ -103,7 +129,7 @@ public class WrenchItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!player.isShiftKeyDown()) return InteractionResultHolder.pass(stack);
         if (!level.isClientSide) {
-            Mode next = Mode.values()[(mode(stack).ordinal() + 1) % Mode.values().length];
+            Mode next = mode(stack).next();
             CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(MODE_KEY, next.ordinal()));
             player.displayClientMessage(Component.translatable("item.zenkai.wrench.mode", next.label()), true);
             level.playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.4f, 1.6f);

@@ -2,7 +2,7 @@
   "name": "item.zenkai.capsule_iron",
   "icon": "zenkai:capsule_iron",
   "category": "zenkai:capsulas",
-  "sortnum": 31,
+  "sortnum": 34,
   "pages": [
     {
       "type": "zenkai:chain",

@@ -2,7 +2,7 @@
   "name": "block.zenkai.recovery_tank",
   "icon": "zenkai:recovery_tank",
   "category": "zenkai:maquinas",
-  "sortnum": 14,
+  "sortnum": 17,
   "pages": [
     {
       "type": "zenkai:chain",

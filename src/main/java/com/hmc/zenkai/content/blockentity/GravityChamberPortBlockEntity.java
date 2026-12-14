@@ -1,6 +1,6 @@
 package com.hmc.zenkai.content.blockentity;
 
-import com.hmc.zenkai.feature.sideconfig.SideConfigurable;
+import com.hmc.zenkai.feature.sideconfig.SideModeConfigurable;
 import com.hmc.zenkai.feature.transport.SideMode;
 import com.hmc.zenkai.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -34,7 +34,7 @@ import java.util.List;
  * enlaza los puertos que tocan el interior y desenlaza los que ya no. La capability además comprueba
  * que la consola siga reconociendo este puerto, por si el enlace guardado quedó viejo.
  */
-public class GravityChamberPortBlockEntity extends BlockEntity implements SideConfigurable {
+public class GravityChamberPortBlockEntity extends BlockEntity implements SideModeConfigurable {
 
     @Nullable private BlockPos controller;
     private final SideMode[] modes = new SideMode[6];

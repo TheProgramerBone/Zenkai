@@ -6,6 +6,7 @@
   "client": [
     "ServerPlayerHardcoreMixin",
     "client.PlayerModelHideMixin",
+    "client.AbsorbHiddenMixin",
     "client.MouseHandlerMixin",
     "client.CameraShakeMixin",
     "client.CinematicCameraMixin",
@@ -17,14 +18,18 @@
     "client.SoundPitchMixin",
     "client.ClientLevelRevealMixin",
     "client.BlockEntityDataRevealMixin",
-    "client.CopycatSheetDripMixin"
+    "client.CopycatSheetDripMixin",
+    "client.CreativeModeInventoryScreenAccessor",
+    "client.CreativeItemPickerMenuMixin"
   ],
   "mixins": [
     "EndGatewayBlockMixin",
     "VibrationOcclusionMixin",
     "MobStunnedAiMixin",
     "ZombieVillagerInvoker",
-    "LivingEntityPlayerCreditAccessor"
+    "LivingEntityPlayerCreditAccessor",
+    "RegistryDataLoaderStabilityMixin",
+    "WorldDimensionsStabilityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

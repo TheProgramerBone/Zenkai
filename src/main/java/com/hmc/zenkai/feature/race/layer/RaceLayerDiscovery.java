@@ -95,7 +95,8 @@ public final class RaceLayerDiscovery {
                         com.hmc.zenkai.client.hair.HairTransition.peek(player));
             }
             int formSkin = form == null ? -1 : form.layerColor(0);
-            return formSkin >= 0 ? formSkin : att.getSkinColorRgb();
+            if (formSkin >= 0) return formSkin;
+            return com.hmc.zenkai.feature.race.MajinFormLook.skin(player, att.getSkinColorRgb());
         }
     }
 

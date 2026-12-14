@@ -127,7 +127,7 @@ public final class ClientZenkaiHooks {
     private static final IconUV ICON_KAIOKEN = IconUV.grid(2, 2);
     public static final IconUV ICON_KI_CHARGE = IconUV.grid(0, 2);
     private static final IconUV ICON_LEGENDARY = IconUV.grid(5, 2);
-    // "Majin" en el HUD es SOLO PlayerVisualAttachment.isMajinControlled (la maldición/
+    // "Majin" en el HUD es SOLO PlayerVisualAttachment.hasMajinMark (la maldición/
     // posesión, ver MajinEffect/PersistentEffectsSystem). PlayerStateFlags llegó a tener un
     // campo isMajin aparte que no representaba nada real; se eliminó para no confundir los dos.
     private static final IconUV ICON_MAJIN = IconUV.grid(4, 0);
@@ -195,6 +195,8 @@ public final class ClientZenkaiHooks {
     public static void onRenderGui(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+
+        com.hmc.zenkai.client.overlay.hud.BadgeTooltips.clear();
 
         // F1: ocultar HUD vanilla → también ocultar el tuyo
         if (mc.options.hideGui) return;
@@ -311,17 +313,22 @@ public final class ClientZenkaiHooks {
 
     /** Un icono de estado del HUD: celda del atlas + etiqueta corta opcional ("x20", "12s").
      *  Los dos estilos (minimalista y ModernStatsHud) pintan la MISMA lista, cada uno a su manera. */
-    public record Badge(IconUV icon, String label, int labelColor, ResourceLocation form) {
-        public Badge(IconUV icon, String label, int labelColor) { this(icon, label, labelColor, null); }
-        static Badge of(IconUV icon) { return new Badge(icon, null, 0, null); }
+    public record Badge(String id, IconUV icon, String label, int labelColor, ResourceLocation form) {
+        public Badge(String id, IconUV icon, String label, int labelColor) { this(id, icon, label, labelColor, null); }
+        static Badge of(String id, IconUV icon) { return new Badge(id, icon, null, 0, null); }
         /** Insignia con el ICONO DE LA FORMA del atlas del árbol (se actualiza sola si cambia el arte) y un número debajo. */
-        static Badge ofForm(ResourceLocation form, String label, int labelColor) {
-            return new Badge(null, label, labelColor, form);
+        static Badge ofForm(String id, ResourceLocation form, String label, int labelColor) {
+            return new Badge(id, null, label, labelColor, form);
         }
     }
 
+    /** Cabeza que encabeza la insignia de masa del Majin (la de Masa Voraz, la forma de la masa). */
+    private static final ResourceLocation MASS_BADGE =
+            ResourceLocation.fromNamespaceAndPath("zenkai", "majin_super");
+
     /** Dibuja una insignia: el icono del atlas de la HUD o, si es de una forma, el del atlas del árbol. */
     public static void drawBadge(GuiGraphics g, int x, int y, Badge b) {
+        com.hmc.zenkai.client.overlay.hud.BadgeTooltips.track(g, x, y, ICON_DRAW, b.id());
         if (b.form() != null) {
             com.hmc.zenkai.feature.forms.FormDef d = com.hmc.zenkai.feature.forms.FormDef.get(b.form());
             com.hmc.zenkai.client.gui.screens.skilltree.FormIcons.draw(g, b.form(), x, y, ICON_DRAW,
@@ -340,12 +347,12 @@ public final class ClientZenkaiHooks {
         java.util.List<Badge> out = new java.util.ArrayList<>();
 
         // --- Estados "especiales" (antes de acciones, misma altura) ---
-        if (form.isTransforming()) out.add(Badge.of(ICON_TRANSFORMING));
-        if (stats.isDivine()) out.add(Badge.of(ICON_DIVINE));
-        if (mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).isMajinControlled()) {
-            out.add(Badge.of(ICON_MAJIN));
+        if (form.isTransforming()) out.add(Badge.of("transforming", ICON_TRANSFORMING));
+        if (stats.isDivine()) out.add(Badge.of("divine", ICON_DIVINE));
+        if (mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).hasMajinMark()) {
+            out.add(Badge.of("majin", ICON_MAJIN));
         }
-        if (AuraClientState.localTurbo) out.add(Badge.of(ICON_TURBO));
+        if (AuraClientState.localTurbo) out.add(Badge.of("turbo", ICON_TURBO));
 
         // Visita a la Tierra (muerte permanente): el tiempo que queda, en días y, con menos de uno, en horas de
         // Minecraft. El último tramo parpadea en rojo para que el regreso al Otherworld no pille por sorpresa.
@@ -353,15 +360,15 @@ public final class ClientZenkaiHooks {
         if (visitLeft > 0L && stats.flags().isInOtherworld()) {
             boolean warn = visitLeft <= EARTH_VISIT_WARN_TICKS;
             int color = !warn ? 0xFFC8EBFF : (System.currentTimeMillis() / 350 % 2 == 0 ? 0xFFFF4040 : 0xFF9A1E1E);
-            out.add(new Badge(ICON_EARTH_VISIT, com.hmc.zenkai.feature.player.EarthVisit.remainingLabel(visitLeft), color));
+            out.add(new Badge("earth_visit", ICON_EARTH_VISIT, com.hmc.zenkai.feature.player.EarthVisit.remainingLabel(visitLeft), color));
         }
 
         // Excluyentes por construcción: el strain nace en el instante en que el kaioken se
         // apaga por agotamiento, así que nunca coinciden y comparten hueco en la fila.
         if (tier.isOn()) {
-            out.add(new Badge(ICON_KAIOKEN, tier.label(), 0xFFFF8866));
+            out.add(new Badge("kaioken", ICON_KAIOKEN, tier.label(), 0xFFFF8866));
         } else if (strained) {
-            out.add(new Badge(ICON_STRAIN, Math.round(form.strainSecondsLeft(now)) + "s", C_BODY_STRAIN));
+            out.add(new Badge("strain", ICON_STRAIN, Math.round(form.strainSecondsLeft(now)) + "s", C_BODY_STRAIN));
         }
 
         // (El rebote de genes de la cámara no tiene insignia aquí: lo enseña el icono del efecto «Genes rebrotando».)
@@ -370,29 +377,37 @@ public final class ClientZenkaiHooks {
         ResourceLocation fid = form.getFormId();
         if (com.hmc.zenkai.feature.forms.FormIds.ARCOSIAN_LEGENDARY.equals(fid)) {
             // Contención Rota: tensión que queda antes del colapso, en segundos.
-            out.add(Badge.ofForm(fid, Math.round(form.tensionSecondsLeft(now)) + "s", 0xFFFF5544));
+            out.add(Badge.ofForm("rupture", fid, Math.round(form.tensionSecondsLeft(now)) + "s", 0xFFFF5544));
         } else if (com.hmc.zenkai.feature.forms.FormIds.HUMAN_GOD.equals(fid)) {
             // Voluntad colectiva (human_god): bono de stats de aliados / impulso (sincronizado desde el servidor).
-            out.add(Badge.ofForm(fid, "+" + Math.round(form.getWillBonus() * 100.0) + "%", 0xFFFFE680));
+            out.add(Badge.ofForm("will", fid, "+" + Math.round(form.getWillBonus() * 100.0) + "%", 0xFFFFE680));
         } else if (com.hmc.zenkai.feature.forms.FormIds.MAJIN_LEGENDARY.equals(fid)) {
             // Majin Devorador: poder robado vivo (caduca con la masa).
             double stolen = com.hmc.zenkai.feature.race.MajinAbsorption.liveStacks(mc.player) > 0
                     ? stats.flags().getAbsorbStolen() : 0.0;
-            out.add(Badge.ofForm(fid, "+" + Math.round(stolen * 100.0) + "%", 0xFFFF8FC8));
+            out.add(Badge.ofForm("stolen", fid, "+" + Math.round(stolen * 100.0) + "%", 0xFFFF8FC8));
+        } else if (stats.getRace() == com.hmc.zenkai.feature.Race.MAJIN) {
+            int mass = com.hmc.zenkai.feature.race.MajinAbsorption.liveStacks(mc.player);
+            if (mass > 0) {
+                // Pilas y lo que les queda; en los últimos 10 s parpadea en rojo. Majin Primigenio no la pierde.
+                int left = com.hmc.zenkai.feature.race.MajinAbsorption.massSecondsLeft(mc.player);
+                int color = left < 0 || left > 10 || System.currentTimeMillis() / 350 % 2 != 0 ? 0xFFFF8FC8 : 0xFFFF4040;
+                out.add(Badge.ofForm("mass", MASS_BADGE, left < 0 ? "x" + mass : "x" + mass + " " + left + "s", color));
+            }
         }
-        if (stats.isImmortal()) out.add(Badge.of(ICON_IMMORTAL));
-        if (stats.isLegendary()) out.add(Badge.of(ICON_LEGENDARY));
+        if (stats.isImmortal()) out.add(Badge.of("immortal", ICON_IMMORTAL));
+        if (stats.isLegendary()) out.add(Badge.of("legendary", ICON_LEGENDARY));
 
         // Oozaru/Super Oozaru: se dispara solo por la luna (OozaruSystem), no por la rueda, así
         // que el jugador necesita un aviso propio — también mientras el gui de transformación
         // automática está en curso (oozaruForced), antes incluso de que formId cambie.
         ResourceLocation formId = form.getFormId();
         if (form.isOozaruForced() || FormIds.OOZARU.equals(formId) || FormIds.SUPER_OOZARU.equals(formId)) {
-            out.add(Badge.of(ICON_MOON));
+            out.add(Badge.of("moon", ICON_MOON));
         }
 
         if (InCombatState.isInCombat(mc.player)) {
-            out.add(new Badge(ICON_IN_COMBAT, InCombatState.secondsLeft(mc.player) + "s", 0xFFFF8866));
+            out.add(new Badge("combat", ICON_IN_COMBAT, InCombatState.secondsLeft(mc.player) + "s", 0xFFFF8866));
         }
 
         // Aturdido (StunState): estrellas con los segundos que faltan, con un decimal.
@@ -400,24 +415,24 @@ public final class ClientZenkaiHooks {
         int stunLeft = com.hmc.zenkai.client.combat.StunClientState.showsStun(mc.player.getId())
                 ? com.hmc.zenkai.client.combat.StunClientState.remainingTicks(mc.player.getId()) : 0;
         if (stunLeft > 0) {
-            out.add(new Badge(ICON_STUNNED,
+            out.add(new Badge("stunned", ICON_STUNNED,
                     String.format(java.util.Locale.ROOT, "%.1f", stunLeft / 20.0f), 0xFFFFE066));
         } else {
             // Inmunidad posterior: explica por qué un golpe a la guardia rota ya no aturde.
             int immune = com.hmc.zenkai.client.combat.StunClientState.immunityRemainingTicks(mc.player.getId());
             if (immune > 0) {
-                out.add(new Badge(ICON_STUN_IMMUNE,
+                out.add(new Badge("stun_immune", ICON_STUN_IMMUNE,
                         String.format(java.util.Locale.ROOT, "%.1f", immune / 20.0f), 0xFF9BE8FF));
             }
         }
 
         // --- Acciones (misma altura) ---
-        if (ClientZenkaiPalTick.fastFlightMode && SkillEffects.canFly(mc.player)) out.add(Badge.of(ICON_FLY));
-        if (stats.isChargingKi()) out.add(Badge.of(ICON_KI_CHARGE));
+        if (ClientZenkaiPalTick.fastFlightMode && SkillEffects.canFly(mc.player)) out.add(Badge.of("fly", ICON_FLY));
+        if (stats.isChargingKi()) out.add(Badge.of("ki_charge", ICON_KI_CHARGE));
 
         if (InstantTransmissionClientState.onCooldown()) {
             int secondsLeft = (InstantTransmissionClientState.cooldownTicks() + 19) / 20;
-            out.add(new Badge(ICON_INSTANT_TRANSMISSION, secondsLeft + "s", 0xFFAAAAFF));
+            out.add(new Badge("transmission", ICON_INSTANT_TRANSMISSION, secondsLeft + "s", 0xFFAAAAFF));
         }
 
         // Parry FALLIDO: la ventana se cerró sin parar nada (o se pulsó en cooldown). Mano tachada
@@ -425,7 +440,7 @@ public final class ClientZenkaiHooks {
         // «2s» a secas no dejaba ver cuándo vuelve.
         int parryCd = ParryClientState.cooldownTicks();
         if (parryCd > 0) {
-            out.add(new Badge(ICON_PARRY_FAILED,
+            out.add(new Badge("parry_failed", ICON_PARRY_FAILED,
                     String.format(java.util.Locale.ROOT, "%.1f", parryCd / 20.0f), 0xFFFF6666));
         }
         return out;

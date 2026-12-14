@@ -34,6 +34,9 @@ public class PlayerRaceStats {
      */
     private final EnumMap<ZenkaiAttributes, Integer> armorBonus = new EnumMap<>(ZenkaiAttributes.class);
 
+    /** Puntos del catálogo de presas del Majin (MajinCatalog): misma capa y mismas reglas que el bono de armadura. */
+    private final EnumMap<ZenkaiAttributes, Integer> absorbBonus = new EnumMap<>(ZenkaiAttributes.class);
+
     /**
      * TP REALMENTE gastado en atributos. Es lo que devuelve el respec.
      * Antes el respec devolvía `sum(invested)`, o sea el NÚMERO DE PUNTOS. Con la curva
@@ -129,8 +132,21 @@ public class PlayerRaceStats {
     /** Bono de armadura en este atributo (0 sin armaduras imbuidas). */
     public int getArmorBonus(ZenkaiAttributes a) { return armorBonus.getOrDefault(a, 0); }
 
-    /** Puntos propios + armadura. Es lo que alimenta StatSynergy, los pools y el drenaje de formas/Kaioken. */
-    public int getAttributeWithArmor(ZenkaiAttributes a) { return getAttribute(a) + getArmorBonus(a); }
+    /** Puntos del catálogo de presas en este atributo (0 si no es Majin). */
+    public int getAbsorbBonus(ZenkaiAttributes a) { return absorbBonus.getOrDefault(a, 0); }
+
+    /** Puntos propios + armadura + catálogo del Majin. Alimenta StatSynergy, los pools y el drenaje de formas/Kaioken. */
+    public int getAttributeWithArmor(ZenkaiAttributes a) { return getAttribute(a) + getArmorBonus(a) + getAbsorbBonus(a); }
+
+    /** Como {@link #setArmorBonus}, para el catálogo de presas. */
+    public boolean setAbsorbBonus(Map<ZenkaiAttributes, Integer> bonus) {
+        boolean changed = false;
+        for (ZenkaiAttributes a : ZenkaiAttributes.values()) {
+            int v = Math.max(0, bonus.getOrDefault(a, 0));
+            if (absorbBonus.getOrDefault(a, 0) != v) { absorbBonus.put(a, v); changed = true; }
+        }
+        return changed;
+    }
 
     /**
      * Sustituye el bono de armadura entero. Devuelve true si cambió algo (quien llama recalcula pools y sincroniza solo
@@ -395,6 +411,9 @@ public class PlayerRaceStats {
         CompoundTag arm = new CompoundTag();
         for (var e : armorBonus.entrySet()) if (e.getValue() > 0) arm.putInt(e.getKey().name(), e.getValue());
         tag.put("armorBonus", arm);
+        CompoundTag absorb = new CompoundTag();
+        for (var e : absorbBonus.entrySet()) if (e.getValue() > 0) absorb.putInt(e.getKey().name(), e.getValue());
+        tag.put("absorbBonus", absorb);
 
         return tag;
     }
@@ -417,6 +436,8 @@ public class PlayerRaceStats {
 
         CompoundTag arm = tag.getCompound("armorBonus");
         for (ZenkaiAttributes a : ZenkaiAttributes.values()) armorBonus.put(a, Math.max(0, arm.getInt(a.name())));
+        CompoundTag absorb = tag.getCompound("absorbBonus");
+        for (ZenkaiAttributes a : ZenkaiAttributes.values()) absorbBonus.put(a, Math.max(0, absorb.getInt(a.name())));
 
         this.refundCarry = tag.getDouble("refundCarry");
 

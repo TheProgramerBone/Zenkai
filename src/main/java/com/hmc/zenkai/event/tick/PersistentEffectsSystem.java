@@ -29,11 +29,11 @@ public final class PersistentEffectsSystem {
         // cuando corre el tick de vainilla anterior a este, `applyEffectTick` lo ve presente y
         // vuelve a poner el flag en true ANTES de que esta rama llegue a ejecutarse — el
         // comando/reset "no hacía nada" en la práctica. Cualquier código que active/desactive
-        // Majin DEBE pasar por MajinEffect.setControlled(sp, value), que quita el
+        // Majin DEBE pasar por MajinEffect.setMark(sp, value), que quita el
         // MobEffectInstance de forma SÍNCRONA en la misma llamada (ver su javadoc) — esta rama
         // solo cubre el caso de que el efecto se haya quitado por FUERA de ese camino (leche,
         // /effect clear) sin que nadie haya tocado el flag.
-        if (c.visual().isMajinControlled()) {
+        if (c.visual().hasMajinMark()) {
             if (!c.p().hasEffect(ModEffects.MAJIN)) {
                 c.p().addEffect(new MobEffectInstance(ModEffects.MAJIN,
                         MobEffectInstance.INFINITE_DURATION, 0, true, false, false));

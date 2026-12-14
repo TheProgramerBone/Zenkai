@@ -2,7 +2,7 @@
   "name": "block.zenkai.armor_fabricator",
   "icon": "zenkai:armor_fabricator",
   "category": "zenkai:maquinas",
-  "sortnum": 9,
+  "sortnum": 11,
   "pages": [
     {
       "type": "zenkai:chain",

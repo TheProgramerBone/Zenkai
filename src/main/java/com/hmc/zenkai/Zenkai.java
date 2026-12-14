@@ -179,33 +179,42 @@ public class Zenkai {
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        // El banco de scouter acepta FE por las seis caras. No hay lado privilegiado: es un
-        // consumidor, y obligar a conectar por una cara concreta solo estorba al construir.
-        event.registerBlockEntity(
-                Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.SCOUTER_BENCH.get(),
-                (be, side) -> be.energyHandler());
+        // Máquinas: puertos por grupo (feature/sideconfig/PortMachine). Cada cara da el handler de SU grupo; de fábrica es
+        // lo de siempre (las seis caras). En las cámaras multibloque cada pieza da lo del guía y una suelta, nada.
+        // Ojo: el reparto a bloques pegados del generador y la contención NO va por aquí, lo empujan ellos en su tick.
+        var e = com.hmc.zenkai.feature.sideconfig.SideConfigurable.Channel.ENERGY;
+        var f = com.hmc.zenkai.feature.sideconfig.SideConfigurable.Channel.FLUID;
+        var it = com.hmc.zenkai.feature.sideconfig.SideConfigurable.Channel.ITEMS;
+        // Banco de scouter y barrera: solo consumen FE.
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.SCOUTER_BENCH.get(), e);
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.BARRIER_GENERATOR.get(), e);
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.GRAVITY_CHAMBER.get(), e);
+        // Generador: entra combustible y sale FE (un cable de Mekanism puede tirar de él).
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.ENERGY_GENERATOR.get(), e, it);
+        // Cámara de contención y tanque de recuperación (multibloque). Se invalidan al formarse o deshacerse la cámara.
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.KI_CONTAINMENT_CHAMBER.get(), e, f);
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.RECOVERY_TANK.get(), e, f);
+        // Fabricadora e imbuido: FE y fluido. Triturador e infusora: además ítems (entra por la entrada, sale por las
+        // salidas). Torreta: su botín solo se saca y la lente se pone a mano.
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.ARMOR_FABRICATOR.get(), e, f);
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.IMBUING_STATION.get(), e, f);
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.CRUSHER.get(), e, f, it);
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.KI_INFUSER.get(), e, f, it);
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.KI_TURRET.get(), e, f, it);
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.KI_CONDENSER.get(), e, f);
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.KI_REFINER.get(), e, f, it);
 
-        // El generador expone su búfer por las seis caras para que un cable de Mekanism
-        // pueda tirar de él. El reparto a bloques pegados NO va por aquí: eso lo empuja el
-        // propio BE en su tick, porque el banco de scouter no sabe pedir energía.
-        event.registerBlockEntity(
-                Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.ENERGY_GENERATOR.get(),
-                (be, side) -> be.energyHandler());
-
-        // Cara de automatización. El handler filtra: entra combustible, sale solo lo que ya
-        // no arde. Ver AutomationHandler en el block entity.
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                ModBlockEntities.ENERGY_GENERATOR.get(),
-                (be, side) -> be.automationHandler());
+        // Puertos de la pared de la cámara de gravedad: el búfer de la consola enlazada, solo por las caras abiertas.
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
+                ModBlockEntities.GRAVITY_CHAMBER_PORT.get(), (be, side) -> be.energyAt(side));
 
         // Cables, tuberías y tanques: la capability por cara solo existe si la cara está en modo NORMAL.
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
                 ModBlockEntities.ENERGY_TRANSPORT.get(), (be, side) -> be.energyAt(side));
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
                 ModBlockEntities.FLUID_TRANSPORT.get(), (be, side) -> be.fluidAt(side));
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.ITEM_TRANSPORT.get(), (be, side) -> be.itemsAt(side));
 
         // Batería: capability ESTÁNDAR de energía de ítem, para que la cargue cualquier mod.
         event.registerItem(Capabilities.EnergyStorage.ITEM,
@@ -217,64 +226,6 @@ public class Zenkai {
             com.hmc.zenkai.compat.create.KiMotorFactory.registerCapabilities(event);
         }
 
-        // Cámara de contención de ki y tanque de recuperación (multibloque desde la 0.7.2, ChamberBlock): fluido y FE
-        // por las seis caras de CADA pieza, que dan los del guía de su cámara. Pieza suelta (inerte): sin capability.
-        // Se invalidan al formarse o deshacerse la cámara (ChamberFormation).
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.KI_CONTAINMENT_CHAMBER.get(),
-                (be, side) -> be.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l
-                        ? l.fluidHandler() : null);
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.KI_CONTAINMENT_CHAMBER.get(),
-                (be, side) -> be.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.KiContainmentChamberBlockEntity l
-                        ? l.energyHandler() : null);
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.RECOVERY_TANK.get(),
-                (be, side) -> be.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l
-                        ? l.fluidHandler() : null);
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.RECOVERY_TANK.get(),
-                (be, side) -> be.chamberLeader() instanceof com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity l
-                        ? l.energyHandler() : null);
-
-        // Cámara de gravedad: la consola acepta FE por cualquier cara (un cable bajo el suelo); los
-        // puertos de la pared dan el búfer de la consola enlazada, solo por las caras abiertas.
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.GRAVITY_CHAMBER.get(), (be, side) -> be.energyHandler());
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.GRAVITY_CHAMBER_PORT.get(), (be, side) -> be.energyAt(side));
-
-        // Máquina de fabricación (Fase 5b): FE y fluido de Ki por cualquier cara.
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.ARMOR_FABRICATOR.get(), (be, side) -> be.energyHandler());
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
-                ModBlockEntities.ARMOR_FABRICATOR.get(), (be, side) -> be.fluidHandler());
-        // Generador de barrera (0.7.2): solo FE.
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.BARRIER_GENERATOR.get(), (be, side) -> be.energyHandler());
-        // Torreta de ki (0.7.2): FE y fluido de Ki por cualquier cara (la lente se pone a mano).
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.KI_TURRET.get(), (be, side) -> be.energyHandler());
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
-                ModBlockEntities.KI_TURRET.get(), (be, side) -> be.fluidHandler());
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
-                ModBlockEntities.KI_TURRET.get(), (be, side) -> be.lootHandler());
-        // Triturador (Fase 5d): FE, fluido de Ki (turbo) e ítems (entra por la entrada, sale por las salidas).
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.CRUSHER.get(), (be, side) -> be.energyHandler());
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
-                ModBlockEntities.CRUSHER.get(), (be, side) -> be.fluidHandler());
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
-                ModBlockEntities.CRUSHER.get(), (be, side) -> be.automationHandler());
-        // Estación de imbuido (separada de la fabricadora el 2026-11-23): igual, FE y fluido por cualquier cara.
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.IMBUING_STATION.get(), (be, side) -> be.energyHandler());
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
-                ModBlockEntities.IMBUING_STATION.get(), (be, side) -> be.fluidHandler());
-
-        // Infusora de Ki (Fase 5c): FE, fluido de Ki e ítems (entra por la entrada, sale por la salida) por cualquier cara.
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.KI_INFUSER.get(), (be, side) -> be.energyHandler());
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
-                ModBlockEntities.KI_INFUSER.get(), (be, side) -> be.fluidHandler());
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
-                ModBlockEntities.KI_INFUSER.get(), (be, side) -> be.automationHandler());
     }
 
     // ── Setup exclusivo de cliente ────────────────────────────────────────────
@@ -299,6 +250,8 @@ public class Zenkai {
             event.register(ModMenuTypes.KI_TURRET.get(), com.hmc.zenkai.client.gui.screens.KiTurretScreen::new);
             event.register(ModMenuTypes.BARRIER_GENERATOR.get(), com.hmc.zenkai.client.gui.screens.BarrierGeneratorScreen::new);
             event.register(ModMenuTypes.KI_INFUSER.get(), com.hmc.zenkai.client.gui.screens.KiInfuserScreen::new);
+            event.register(ModMenuTypes.KI_CONDENSER.get(), com.hmc.zenkai.client.gui.screens.KiCondenserScreen::new);
+            event.register(ModMenuTypes.KI_REFINER.get(), com.hmc.zenkai.client.gui.screens.KiRefinerScreen::new);
         }
 
         @SubscribeEvent

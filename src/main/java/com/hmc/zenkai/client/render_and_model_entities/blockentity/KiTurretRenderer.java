@@ -63,6 +63,12 @@ public class KiTurretRenderer implements BlockEntityRenderer<KiTurretBlockEntity
 
     public KiTurretRenderer(BlockEntityRendererProvider.Context ctx) { }
 
+    /** El cabezal de la lente puesta en {@code state} (también para el dibujo de las caras en la pestaña de puertos). */
+    public static BakedModel headModel(BlockState state) {
+        LensLook lens = state.hasProperty(LensLook.PROPERTY) ? state.getValue(LensLook.PROPERTY) : LensLook.NONE;
+        return Minecraft.getInstance().getModelManager().getModel(HEADS[lens.ordinal()]);
+    }
+
     @Override
     public void render(@NotNull KiTurretBlockEntity be, float partialTick, @NotNull PoseStack pose,
                        @NotNull MultiBufferSource buffers, int light, int overlay) {
@@ -70,7 +76,6 @@ public class KiTurretRenderer implements BlockEntityRenderer<KiTurretBlockEntity
         com.hmc.zenkai.client.fx.GpuProfiler.begin(com.hmc.zenkai.client.fx.GpuProfiler.Stage.TURRET_HEAD);
         BlockState state = be.getBlockState();
         Direction facing = state.hasProperty(KiMachineBlock.FACING) ? state.getValue(KiMachineBlock.FACING) : Direction.NORTH;
-        LensLook lens = state.hasProperty(LensLook.PROPERTY) ? state.getValue(LensLook.PROPERTY) : LensLook.NONE;
 
         // Ángulo deseado: hacia el objetivo, o al frente en reposo.
         float restYaw = yawTowards(facing.getStepX(), facing.getStepZ());
@@ -101,7 +106,7 @@ public class KiTurretRenderer implements BlockEntityRenderer<KiTurretBlockEntity
         float sinceShot = be.ticksSinceShot(be.getLevel().getGameTime()) + partialTick;
         float recoil = sinceShot < RECOIL_TICKS ? RECOIL_DEPTH * (1f - sinceShot / RECOIL_TICKS) : 0f;
 
-        BakedModel model = Minecraft.getInstance().getModelManager().getModel(HEADS[lens.ordinal()]);
+        BakedModel model = headModel(state);
         int lit = LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().above());
         pose.pushPose();
         pose.translate(PIVOT_X, KiTurretBlockEntity.MUZZLE_Y, PIVOT_Z);

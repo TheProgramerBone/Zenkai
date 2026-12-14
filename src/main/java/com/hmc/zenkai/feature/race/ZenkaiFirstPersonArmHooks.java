@@ -275,6 +275,15 @@ public final class ZenkaiFirstPersonArmHooks {
                     }
                     passColor = null;
                 }
+                // Trazos y brillo del Majin según su forma, como en tercera persona.
+                for (var pass : MajinFormLook.passes(player, item.getTexturePath(), MajinFormLook.skin(player,
+                        player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).getSkinColorRgb()))) {
+                    passColor = pass.argb() & 0xFFFFFF;
+                    int passLight = pass.glow() ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : light;
+                    RenderType rtF = RaceRenderTypes.viewOffset(pass.texture());
+                    render(poseStack, item, buffers, rtF, buffers.getBuffer(rtF), passLight, OverlayTexture.NO_OVERLAY);
+                }
+                passColor = null;
 
                 poseStack.popPose();
 
@@ -362,7 +371,7 @@ public final class ZenkaiFirstPersonArmHooks {
                     ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
             int formSkin = form == null ? -1 : form.layerColor(0);
             int rgb = switch (ch) {
-                case SKIN   -> formSkin >= 0 ? formSkin : visual.getSkinColorRgb();
+                case SKIN   -> formSkin >= 0 ? formSkin : MajinFormLook.skin(current, visual.getSkinColorRgb());
                 case HAIR   -> visual.getHairColorRgb();
                 default     -> 0xFFFFFF;
             };

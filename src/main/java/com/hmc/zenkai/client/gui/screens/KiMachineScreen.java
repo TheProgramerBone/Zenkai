@@ -52,7 +52,7 @@ public abstract class KiMachineScreen<M extends KiMachineMenu> extends TechPanel
 
     @Override
     protected @Nullable ResourceLocation slotGhost(net.minecraft.world.inventory.Slot slot) {
-        return slot == menu.fluidSlot() ? FLUID_GHOST : slotGhost(slot.getSlotIndex());
+        return menu.isFluidSlot(slot) ? FLUID_GHOST : slotGhost(slot.getSlotIndex());
     }
 
     private static final ResourceLocation FLUID_GHOST =
@@ -140,13 +140,17 @@ public abstract class KiMachineScreen<M extends KiMachineMenu> extends TechPanel
         return emptySlotTooltip(g, mouseX, mouseY);
     }
 
+    /** Clave (y {@code .desc}) de una ranura de contenedor vacía. */
+    protected String fluidSlotKey(boolean second) { return "screen.zenkai.fluid_slot"; }
+
     /** Nombre y descripción de la ranura vacía bajo el ratón (mejoras incluidas). */
     protected boolean emptySlotTooltip(GuiGraphics g, int mouseX, int mouseY) {
         if (hoveredSlot == null || hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return false;
-        if (hoveredSlot == menu.fluidSlot()) {
+        if (menu.isFluidSlot(hoveredSlot)) {
+            String key = fluidSlotKey(hoveredSlot == menu.fluidSlot2());
             drawTooltip(g, mouseX, mouseY, List.of(
-                    TipLine.of(Component.translatable("screen.zenkai.fluid_slot").withStyle(ChatFormatting.BOLD)),
-                    TipLine.of(Component.translatable("screen.zenkai.fluid_slot.desc").withStyle(ChatFormatting.GRAY))));
+                    TipLine.of(Component.translatable(key).withStyle(ChatFormatting.BOLD)),
+                    TipLine.of(Component.translatable(key + ".desc").withStyle(ChatFormatting.GRAY))));
             return true;
         }
         int idx = menu.slots.indexOf(hoveredSlot);

@@ -1,6 +1,7 @@
 package com.hmc.zenkai.registry;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.feature.ZenkaiAttributes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.Registries;
@@ -75,9 +76,29 @@ public final class ModDataMaps {
                     .synced(BloodSource.CODEC.listOf(), false)
                     .build();
 
+    /** Nombre del atributo en minúsculas ("strength"). */
+    private static final Codec<ZenkaiAttributes> ATTRIBUTE_CODEC = Codec.STRING.comapFlatMap(name -> {
+        for (ZenkaiAttributes a : ZenkaiAttributes.values()) {
+            if (a.name().equalsIgnoreCase(name)) return com.mojang.serialization.DataResult.success(a);
+        }
+        return com.mojang.serialization.DataResult.error(() -> "Atributo desconocido: " + name);
+    }, a -> a.name().toLowerCase(java.util.Locale.ROOT));
+
+    /**
+     * Puntos permanentes que da un tipo de criatura al catálogo de presas del Majin (feature/race/MajinCatalog), la
+     * primera vez que la absorbe. Ejemplo: {@code {"dexterity": 2}}. Mind no cuenta.
+     */
+    public static final DataMapType<net.minecraft.world.entity.EntityType<?>, java.util.Map<ZenkaiAttributes, Integer>> ABSORB_YIELDS =
+            DataMapType.builder(
+                    ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "absorb_yields"),
+                    Registries.ENTITY_TYPE,
+                    Codec.unboundedMap(ATTRIBUTE_CODEC, Codec.intRange(0, 1000)))
+                    .build();
+
     @SubscribeEvent
     public static void onRegister(RegisterDataMapTypesEvent event) {
         event.register(MODEL_CREDITS);
         event.register(BLOOD_SOURCES);
+        event.register(ABSORB_YIELDS);
     }
 }

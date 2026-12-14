@@ -106,7 +106,8 @@ public class JeiCompat implements IModPlugin {
         registration.addRecipeCategories(new ArmorFabricationCategory(gui), new ArmorImbuingCategory(gui),
                 new BloodDropsCategory(gui), new com.hmc.zenkai.compat.jei.KiInfusionCategory(gui),
                 new com.hmc.zenkai.compat.jei.TemplateDuplicationCategory(gui),
-                new com.hmc.zenkai.compat.jei.CrushingCategory(gui));
+                new com.hmc.zenkai.compat.jei.CrushingCategory(gui),
+                new com.hmc.zenkai.compat.jei.KiRefiningCategory(gui));
     }
 
     @Override
@@ -150,6 +151,25 @@ public class JeiCompat implements IModPlugin {
                 new ArrayList<>(recipes.getAllRecipesFor(ModRecipes.KI_INFUSION.get())));
         registration.addRecipes(com.hmc.zenkai.compat.jei.TemplateDuplicationCategory.TYPE,
                 new ArrayList<>(recipes.getAllRecipesFor(ModRecipes.TEMPLATE_DUPLICATION.get())));
+        // Refinador (0.7.2 §3.8) y, para el condensador (no tiene recetas), la página de información con su desglose.
+        registration.addRecipes(com.hmc.zenkai.compat.jei.KiRefiningCategory.TYPE,
+                new ArrayList<>(recipes.getAllRecipesFor(ModRecipes.KI_REFINING.get())));
+        registration.addIngredientInfo(new ItemStack(ModBlocks.KI_CONDENSER.get()), mezz.jei.api.constants.VanillaTypes.ITEM_STACK,
+                net.minecraft.network.chat.Component.translatable("jei.zenkai.ki_condenser.info",
+                        com.hmc.zenkai.util.ZenkaiNumbers.screen(
+                                com.hmc.zenkai.config.ServerConfig.kiCondenserMbPerSecond()),
+                        com.hmc.zenkai.util.ZenkaiNumbers.screen(
+                                (long) com.hmc.zenkai.config.ServerConfig.kiCondenserFePerTick())));
+        // Página de usos de cada fluido de Ki (y de su cubo): casi ninguno de sus consumidores es una receta.
+        for (KiEnergyType t : KiEnergyType.values()) {
+            var text = net.minecraft.network.chat.Component.translatable("jei.zenkai.ki_fluid.info",
+                    com.hmc.zenkai.util.ZenkaiNumbers.screen((long) com.hmc.zenkai.config.ServerConfig.kiChamberFePerMb(t.ordinal())),
+                    com.hmc.zenkai.util.ZenkaiNumbers.screen((long) com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.MB_PER_SHOT));
+            registration.addIngredientInfo(new net.neoforged.neoforge.fluids.FluidStack(t.fluid().source().get(), 1000),
+                    mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, text);
+            registration.addIngredientInfo(new ItemStack(t.fluid().source().get().getBucket()),
+                    mezz.jei.api.constants.VanillaTypes.ITEM_STACK, text);
+        }
         // Triturador (Fase 5d).
         registration.addRecipes(com.hmc.zenkai.compat.jei.CrushingCategory.TYPE,
                 new ArrayList<>(recipes.getAllRecipesFor(ModRecipes.CRUSHING.get())));
@@ -172,6 +192,7 @@ public class JeiCompat implements IModPlugin {
         registration.addRecipeCatalyst(ModBlocks.IMBUING_STATION.get(), ArmorImbuingCategory.TYPE);
         registration.addRecipeCatalyst(ModBlocks.KI_INFUSER.get(), com.hmc.zenkai.compat.jei.KiInfusionCategory.TYPE);
         registration.addRecipeCatalyst(ModBlocks.CRUSHER.get(), com.hmc.zenkai.compat.jei.CrushingCategory.TYPE);
+        registration.addRecipeCatalyst(ModBlocks.KI_REFINER.get(), com.hmc.zenkai.compat.jei.KiRefiningCategory.TYPE);
     }
 
     /** Zona clicable sobre una barra de progreso (coordenadas de la pantalla): abre las recetas de su categoría. */
@@ -216,6 +237,17 @@ public class JeiCompat implements IModPlugin {
                     @NotNull com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> screen) {
                 return screen.sideTabAreas();
             }
+
+            // R / U sobre el fluido de cualquier medidor de una máquina (pedido del usuario 2026-12-14).
+            @Override
+            public java.util.Optional<? extends mezz.jei.api.runtime.IClickableIngredient<?>> getClickableIngredientUnderMouse(
+                    mezz.jei.api.gui.builder.@NotNull IClickableIngredientFactory factory,
+                    @NotNull com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> screen, double mouseX, double mouseY) {
+                var a = screen.fluidUnder(mouseX, mouseY);
+                if (a == null) return java.util.Optional.empty();
+                return factory.createBuilder(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK,
+                        new net.neoforged.neoforge.fluids.FluidStack(a.fluid(), 1000)).buildWithArea(a.area());
+            }
         });
         // Triturador, Infusora y Estación de imbuido (barra de carga, solo en la pestaña Atributos): como la Fabricadora.
         progressArea(registration, com.hmc.zenkai.client.gui.screens.CrusherScreen.class,
@@ -224,6 +256,10 @@ public class JeiCompat implements IModPlugin {
         progressArea(registration, com.hmc.zenkai.client.gui.screens.KiInfuserScreen.class,
                 com.hmc.zenkai.client.gui.screens.KiInfuserScreen.PROG_X, 57, 32, 6,
                 com.hmc.zenkai.compat.jei.KiInfusionCategory.TYPE, s -> true);
+        progressArea(registration, com.hmc.zenkai.client.gui.screens.KiRefinerScreen.class,
+                com.hmc.zenkai.client.gui.screens.KiRefinerScreen.PROG_X, com.hmc.zenkai.client.gui.screens.KiRefinerScreen.PROG_Y,
+                com.hmc.zenkai.client.gui.screens.KiRefinerScreen.PROG_W, com.hmc.zenkai.client.gui.screens.KiRefinerScreen.PROG_H,
+                com.hmc.zenkai.compat.jei.KiRefiningCategory.TYPE, s -> true);
         progressArea(registration, com.hmc.zenkai.client.gui.screens.ImbuingStationScreen.class,
                 com.hmc.zenkai.client.gui.screens.ImbuingStationScreen.CHARGE_X, 56, 16, 4,
                 ArmorImbuingCategory.TYPE,

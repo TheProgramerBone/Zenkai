@@ -2,7 +2,7 @@
   "name": "item.zenkai.genes_antibiotic",
   "icon": "zenkai:genes_antibiotic",
   "category": "zenkai:ki_liquido",
-  "sortnum": 6,
+  "sortnum": 8,
   "pages": [
     {
       "type": "zenkai:chain",

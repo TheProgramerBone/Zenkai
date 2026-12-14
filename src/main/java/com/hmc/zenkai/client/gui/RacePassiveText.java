@@ -72,6 +72,8 @@ public final class RacePassiveText {
                         pct(RacePassives.valueAt(race, "phys_reduction", level, RacePassives.MAJIN_PHYSICAL_REDUCTION))));
                 out.add(effect(race, "regen",
                         num(RacePassives.valueAt(race, "regen_per_second", level, RacePassives.MAJIN_PASSIVE_REGEN) * 100.0)));
+                out.add(effect(race, "repair",
+                        num(RacePassives.valueAt(race, "armor_repair", level, RacePassives.MAJIN_ARMOR_REPAIR))));
             }
         }
         return out;

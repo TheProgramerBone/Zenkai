@@ -1,5 +1,7 @@
 package com.hmc.zenkai.feature.mastery;
 
+import java.util.ArrayList;
+import java.util.List;
 import com.hmc.zenkai.content.effect.MajinEffect;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.event.tick.ArcosianPowerSystem;
@@ -77,24 +79,70 @@ public final class MasteryEffects {
                 ? ServerConfig.namekGiantStatBonus() : 0.0;
     }
 
-    public static double formStatFactor(Player p) {
+    /** Qué es cada aporte al multiplicador de stats; el nombre en minúsculas es su clave de lang. */
+    public enum Source {
+        FORM, KAIOKEN, ARCOSIAN_PP, OVERDRIVE, ULTRA_EGO, NAMEK_GIANT, MASS, STOLEN, WILL,
+        MAJIN, LEGENDARY, STRAIN, ZENKAI
+    }
+
+    /**
+     * Un aporte al multiplicador. Los que no multiplican se SUMAN a la base 1 ({@code value} es la fracción); los que
+     * multiplican llevan en {@code value} el factor entero (1,2 = +20 %).
+     */
+    public record StatBonus(Source source, double value, boolean multiplies) {}
+
+    /**
+     * Cada cosa que ahora mismo mueve el multiplicador de stats, salvo el zenkai racial (ver {@link #statBreakdown}).
+     * Es la ÚNICA lista: {@link #formStatFactor} sale de aquí y la pantalla de stats la enseña tal cual, así que no
+     * pueden contar cosas distintas. La forma va siempre primero, aunque valga 0.
+     */
+    private static List<StatBonus> formBonuses(Player p) {
         PlayerFormAttachment form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
-        double f = 1.0 + form.totalStatPercent(com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(p).getRace())
-                + ArcosianPowerSystem.statBonus(p) + beastOverdriveBonus(p, form)
-                + OverlayMetersSystem.ueStatBonus(p)
-                + namekGiantBonus(p)
-                + com.hmc.zenkai.feature.race.MajinAbsorption.statBonus(p)
-                + com.hmc.zenkai.feature.forms.HumanWill.bonus(p);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
+        List<StatBonus> out = new ArrayList<>();
+        out.add(new StatBonus(Source.FORM, form.formStatPercent(att.getRace()), false));
+        add(out, Source.KAIOKEN, form.getKaioken().statPercent());
+        add(out, Source.ARCOSIAN_PP, ArcosianPowerSystem.statBonus(p));
+        add(out, Source.OVERDRIVE, beastOverdriveBonus(p, form));
+        add(out, Source.ULTRA_EGO, OverlayMetersSystem.ueStatBonus(p));
+        add(out, Source.NAMEK_GIANT, namekGiantBonus(p));
+        double mass = com.hmc.zenkai.feature.race.MajinAbsorption.statBonus(p);
+        double stolen = com.hmc.zenkai.feature.race.MajinAbsorption.stolenBonus(p);
+        add(out, Source.MASS, mass - stolen);
+        add(out, Source.STOLEN, stolen);
+        add(out, Source.WILL, com.hmc.zenkai.feature.forms.HumanWill.bonus(p));
         if (MajinEffect.isActive(p)) {
-            f *= 1.0 + ServerConfig.majinStatBonus();
+            out.add(new StatBonus(Source.MAJIN, 1.0 + ServerConfig.majinStatBonus(), true));
         }
         // Estado Legendario (el deseo): bono propio, menor que el Majin porque abre más caminos.
-        if (PlayerStatsAttachment.get(p).isLegendary()) {
-            f *= 1.0 + ServerConfig.legendaryStateStatBonus();
+        if (att.isLegendary()) {
+            out.add(new StatBonus(Source.LEGENDARY, 1.0 + ServerConfig.legendaryStateStatBonus(), true));
         }
         // Fatiga por agotar el kaioken. Va aquí porque FormSystem vuelca este valor en
         // setStatMultiplier cada tick: así el castigo se propaga solo al PL, al daño y a la GUI.
-        if (form.isStrained(p.level().getGameTime())) f *= 0.9;
-        return f;
+        if (form.isStrained(p.level().getGameTime())) out.add(new StatBonus(Source.STRAIN, 0.9, true));
+        return out;
+    }
+
+    private static void add(List<StatBonus> out, Source source, double fraction) {
+        if (fraction > 1.0e-9) out.add(new StatBonus(source, fraction, false));
+    }
+
+    /** {@link #formBonuses} más el zenkai racial: el desglose entero del multiplicador, para la pantalla de stats. */
+    public static List<StatBonus> statBreakdown(Player p) {
+        List<StatBonus> out = formBonuses(p);
+        double zenkai = com.hmc.zenkai.event.tick.RacePassiveSystem.zenkaiMultiplier(p);
+        if (zenkai > 1.0) out.add(new StatBonus(Source.ZENKAI, zenkai, true));
+        return out;
+    }
+
+    /** (1 + lo que suma) por cada factor. Sin el zenkai, que no es de maestría y lo pone quien llama. */
+    public static double formStatFactor(Player p) {
+        double sum = 1.0, mult = 1.0;
+        for (StatBonus b : formBonuses(p)) {
+            if (b.multiplies()) mult *= b.value();
+            else sum += b.value();
+        }
+        return sum * mult;
     }
 }

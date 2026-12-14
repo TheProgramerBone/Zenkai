@@ -1400,6 +1400,37 @@ public final class ScreenShots {
         }
     }
 
+    /** Tubería de ítems (modo «itempipe», con mundo «new:»): cofre, tres tuberías y barril, con la llave, y su escena. */
+    private static void itemPipePlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        final BlockPos[] at = new BlockPos[1];
+        PLAN.add(() -> onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            BlockPos o = sp.blockPosition().offset(3, 0, 0);
+            at[0] = o;
+            level.setBlock(o.north(2), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            for (int z = -1; z <= 1; z++) {
+                level.setBlock(o.offset(0, 0, z), com.hmc.zenkai.registry.ModBlocks.ITEM_PIPE.get().defaultBlockState(), 3);
+            }
+            level.setBlock(o.south(2), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+            if (level.getBlockEntity(o.north()) instanceof com.hmc.zenkai.content.blockentity.TransportBlockEntity t) {
+                t.setMode(net.minecraft.core.Direction.NORTH, com.hmc.zenkai.feature.transport.SideMode.PULL);
+            }
+            sp.getInventory().selected = 0;
+            sp.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.WRENCH.get()));
+            sp.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModBlocks.ITEM_PIPE.get(), 6));
+            lookAt(sp, o, -2.4, 0.6, 1.0);
+        }));
+        PLAN.add(() -> wait = 50);
+        PLAN.add(() -> { capture(mc, "A0_item_pipes"); wait = 3; });
+        PLAN.add(() -> {
+            PonderBridge.open(mc, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModBlocks.ITEM_PIPE.get()));
+            wait = 80;
+        });
+        PLAN.add(() -> { PonderBridge.seek(mc, 260); wait = 40; });
+        PLAN.add(() -> { capture(mc, "A1_item_pipes_ponder"); mc.setScreen(null); wait = 10; });
+    }
+
     /**
      * Llave y ranuras (modo «wrench», con mundo «new:»): sombreado de puertos con la llave en la mano sobre un
      * tanque con una cara de cada modo y sobre el Motor de Ki (canal energía y canal fluido), y las pantallas del
@@ -1424,7 +1455,7 @@ public final class ScreenShots {
             if (net.neoforged.fml.ModList.get().isLoaded("create")) {
                 level.setBlock(at[1], com.hmc.zenkai.registry.ModBlocks.KI_MOTOR.get().defaultBlockState()
                         .setValue(com.hmc.zenkai.compat.create.KiMotorBlock.FACING, net.minecraft.core.Direction.EAST), 3);
-                if (level.getBlockEntity(at[1]) instanceof com.hmc.zenkai.feature.sideconfig.SideConfigurable c) {
+                if (level.getBlockEntity(at[1]) instanceof com.hmc.zenkai.feature.sideconfig.SideModeConfigurable c) {
                     c.setSideMode(com.hmc.zenkai.feature.sideconfig.SideConfigurable.Channel.ENERGY,
                             net.minecraft.core.Direction.WEST, com.hmc.zenkai.feature.transport.SideMode.PULL);
                     c.setSideMode(com.hmc.zenkai.feature.sideconfig.SideConfigurable.Channel.FLUID,
@@ -1747,6 +1778,8 @@ public final class ScreenShots {
         var B = new Object() {
             void shot(String name, net.minecraft.world.level.block.state.BlockState state,
                       java.util.function.Consumer<net.minecraft.world.level.block.entity.BlockEntity> fill) {
+                // Modo «portfaces»: solo las que no son un cubo (la cruz las dibuja en 3D).
+                if ("portfaces".equals(mode) && !(name.startsWith("M1_") || name.startsWith("M7_") || name.startsWith("MC_"))) return;
                 PLAN.add(() -> {
                     mc.setScreen(null);
                     onServer(mc, sp -> {
@@ -1775,9 +1808,27 @@ public final class ScreenShots {
                 });
                 PLAN.add(() -> {
                     capture(mc, name);
-                    // La tira lateral (2026-12-09): se abre la primera pestaña y se espera a que termine la animación.
-                    if (mc.screen instanceof com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> tp) { tp.devOpenSideTab(0); wait = 30; return; }
-                    if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10;
+                    // La tira de puertos (izquierda), canal por canal: energía, fluido e ítems.
+                    if (mc.screen instanceof com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> tp) { tp.devOpenPortsTab(0); wait = 30; }
+                });
+                PLAN.add(() -> {
+                    if (mc.screen instanceof com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> tp) {
+                        capture(mc, name + "_puertos");
+                        tp.devOpenPortsTab(1); wait = 8;
+                    }
+                });
+                PLAN.add(() -> {
+                    if (mc.screen instanceof com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> tp) {
+                        capture(mc, name + "_puertos_fluido");
+                        tp.devOpenPortsTab(2); wait = 8;
+                    }
+                });
+                PLAN.add(() -> {
+                    if (mc.screen instanceof com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> tp) {
+                        capture(mc, name + "_puertos_items");
+                        // Las dos tiras a la vez (2026-12-09 la derecha): se abre la primera pestaña y se espera la animación.
+                        tp.devOpenSideTab(0); wait = 30;
+                    }
                 });
                 PLAN.add(() -> {
                     if (mc.screen instanceof com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> tp) capture(mc, name + "_tira");
@@ -1801,10 +1852,37 @@ public final class ScreenShots {
         B.shot("M4_imbuing_station", com.hmc.zenkai.registry.ModBlocks.IMBUING_STATION.get().defaultBlockState(), ki);
         B.shot("M5_ki_infuser", com.hmc.zenkai.registry.ModBlocks.KI_INFUSER.get().defaultBlockState(), ki);
         B.shot("M6_crusher", com.hmc.zenkai.registry.ModBlocks.CRUSHER.get().defaultBlockState(), ki);
+        B.shot("MR_condenser", com.hmc.zenkai.registry.ModBlocks.KI_CONDENSER.get().defaultBlockState(), ScreenShots::fillCondenser);
+        B.shot("MR_refiner", com.hmc.zenkai.registry.ModBlocks.KI_REFINER.get().defaultBlockState(), be -> fillRefiner(be, true));
+        B.shot("MR_refiner_falta", com.hmc.zenkai.registry.ModBlocks.KI_REFINER.get().defaultBlockState(), be -> fillRefiner(be, false));
+        B.shot("MR_condenser_grafica", com.hmc.zenkai.registry.ModBlocks.KI_CONDENSER.get().defaultBlockState(), be -> {
+            fillCondenser(be);
+            com.hmc.zenkai.client.gui.screens.KiCondenserScreen.devSetGraphView(true);
+        });
+        B.shot("MR_refiner_grafica", com.hmc.zenkai.registry.ModBlocks.KI_REFINER.get().defaultBlockState(), be -> {
+            fillRefiner(be, true);
+            com.hmc.zenkai.client.gui.screens.KiRefinerScreen.devSetGraphView(true);
+        });
+        refineryBlocksShot(mc);
+        if (net.neoforged.fml.ModList.get().isLoaded("jei")) fluidUsesShot(mc);
         B.shot("MB_recovery_tank", com.hmc.zenkai.registry.ModBlocks.RECOVERY_TANK.get().defaultBlockState(), null);
         B.shot("M7_gravity_console", com.hmc.zenkai.registry.ModBlocks.GRAVITY_CHAMBER.get().defaultBlockState(), null);
+        B.shot("MC_turret", com.hmc.zenkai.registry.ModBlocks.KI_TURRET.get().defaultBlockState(), ki);
+        B.shot("MC_turret_collector", com.hmc.zenkai.registry.ModBlocks.KI_TURRET.get().defaultBlockState(), be -> {
+            ki.accept(be);
+            if (be instanceof com.hmc.zenkai.content.blockentity.KiTurretBlockEntity t) {
+                t.items().setStackInSlot(com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.SLOT_LENS,
+                        new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.NAMEK_LENSES.get(com.hmc.zenkai.feature.kichamber.KiEnergyType.SUPER).get()));
+                t.items().setStackInSlot(com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.SLOT_MODULE,
+                        new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.TURRET_MODULE.get()));
+                t.items().setStackInSlot(com.hmc.zenkai.content.blockentity.KiTurretBlockEntity.SLOT_COLLECTOR,
+                        new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.TURRET_COLLECTOR_UPGRADE.get()));
+            }
+        });
+        B.shot("MC_barrier", com.hmc.zenkai.registry.ModBlocks.BARRIER_GENERATOR.get().defaultBlockState(), null);
         B.shot("M8_energy_tank", com.hmc.zenkai.registry.ModBlocks.ENERGY_TANK.get().defaultBlockState(), null);
         B.shot("M9_fluid_tank", com.hmc.zenkai.registry.ModBlocks.FLUID_TANK.get().defaultBlockState(), null);
+        if ("portfaces".equals(mode)) return;
         if (net.neoforged.fml.ModList.get().isLoaded("create")) {
             final BlockPos[] motor = new BlockPos[1];
             PLAN.add(() -> onServer(mc, sp -> {
@@ -1812,7 +1890,11 @@ public final class ScreenShots {
                 sp.serverLevel().setBlock(motor[0], com.hmc.zenkai.registry.ModBlocks.KI_MOTOR.get().defaultBlockState(), 3);
             }));
             PLAN.add(() -> { mc.setScreen(com.hmc.zenkai.client.gui.screens.KiMotorScreen.forShots(motor[0])); wait = 30; });
-            PLAN.add(() -> { capture(mc, "MA_ki_motor"); mc.setScreen(null); wait = 5; });
+            PLAN.add(() -> {
+                capture(mc, "MA_ki_motor");
+                if (mc.screen instanceof com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> tp) { tp.devOpenPortsTab(0); wait = 30; }
+            });
+            PLAN.add(() -> { capture(mc, "MA_ki_motor_puertos"); mc.setScreen(null); wait = 5; });
         }
         if (net.neoforged.fml.ModList.get().isLoaded("jei")) {
             for (int c = 3; c <= 4; c++) {
@@ -1823,8 +1905,118 @@ public final class ScreenShots {
         }
     }
 
+    /** U de verdad sobre el tanque de entrada del refinador: tiene que abrir los usos de ese fluido en JEI. */
+    private static void fluidUsesShot(Minecraft mc) {
+        PLAN.add(() -> {
+            mc.setScreen(null);
+            onServer(mc, sp -> {
+                var level = sp.serverLevel();
+                BlockPos pos = sp.blockPosition().offset(2, 0, 0);
+                level.setBlock(pos, com.hmc.zenkai.registry.ModBlocks.KI_REFINER.get().defaultBlockState(), 3);
+                fillRefiner(level.getBlockEntity(pos), true);
+                level.getBlockState(pos).useWithoutItem(level, sp, new net.minecraft.world.phys.BlockHitResult(
+                        pos.getCenter(), net.minecraft.core.Direction.WEST, pos, false));
+            });
+            wait = 40;
+        });
+        PLAN.add(() -> {
+            if (!(mc.screen instanceof com.hmc.zenkai.client.gui.screens.TechPanelScreen<?> tp) || tp.devFluidAreas().isEmpty()) return;
+            var r = tp.devFluidAreas().get(0).area();
+            double scale = mc.getWindow().getGuiScale();
+            org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(),
+                    (r.getX() + r.getWidth() / 2.0) * scale, (r.getY() + r.getHeight() - 4) * scale);
+            wait = 20;
+        });
+        PLAN.add(() -> {
+            capture(mc, "MU_antes");
+            int key = org.lwjgl.glfw.GLFW.GLFW_KEY_U;
+            mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, org.lwjgl.glfw.GLFW.glfwGetKeyScancode(key), 1, 0);
+            wait = 30;
+        });
+        PLAN.add(() -> {
+            capture(mc, "MU_usos");
+            mc.setScreen(null);
+            wait = 10;
+        });
+    }
+
+    private static void fillKi(net.neoforged.neoforge.fluids.capability.templates.FluidTank tank,
+                               com.hmc.zenkai.feature.kichamber.KiEnergyType type, int mb) {
+        tank.fill(new net.neoforged.neoforge.fluids.FluidStack(type.fluid().source().get(), mb),
+                net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+    }
+
+    private static net.minecraft.world.item.ItemStack namekLens(com.hmc.zenkai.feature.kichamber.KiEnergyType type) {
+        return new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.NAMEK_LENSES.get(type).get());
+    }
+
+    private static void fillCondenser(net.minecraft.world.level.block.entity.BlockEntity be) {
+        if (!(be instanceof com.hmc.zenkai.content.blockentity.KiCondenserBlockEntity c)) return;
+        c.fillEnergyForTests(60_000);
+        c.items().setStackInSlot(com.hmc.zenkai.content.blockentity.KiCondenserBlockEntity.SLOT_LENS,
+                namekLens(com.hmc.zenkai.feature.kichamber.KiEnergyType.DIVINE));
+        fillKi(c.tank(), com.hmc.zenkai.feature.kichamber.KiEnergyType.BASE, 5_000);
+        fillKi(c.trace(), com.hmc.zenkai.feature.kichamber.KiEnergyType.SUPER, 220);
+    }
+
+    private static void fillRefiner(net.minecraft.world.level.block.entity.BlockEntity be, boolean seeded) {
+        if (!(be instanceof com.hmc.zenkai.content.blockentity.KiRefinerBlockEntity r)) return;
+        r.fillEnergyForTests(100_000);
+        // Un cristal a medias, para ver la barra de lotes bajo su ranura.
+        var tag = r.saveCustomOnly(be.getLevel().registryAccess());
+        tag.putInt("CatalystLeft", 3);
+        r.loadCustomOnly(tag, be.getLevel().registryAccess());
+        r.items().setStackInSlot(com.hmc.zenkai.content.blockentity.KiRefinerBlockEntity.SLOT_LENS,
+                namekLens(com.hmc.zenkai.feature.kichamber.KiEnergyType.DIVINE));
+        r.items().setStackInSlot(com.hmc.zenkai.content.blockentity.KiRefinerBlockEntity.SLOT_CATALYST,
+                new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.NAMEK_CRYSTAL.get(), 8));
+        fillKi(r.tank(), com.hmc.zenkai.feature.kichamber.KiEnergyType.SUPER, 8_000);
+        if (seeded) fillKi(r.seedTank(), com.hmc.zenkai.feature.kichamber.KiEnergyType.DIVINE, 300);
+    }
+
+    /** Los bloques en el mundo: condensador produciendo y el refinador con la escotilla vacía, Divina y Legendaria. */
+    private static void refineryBlocksShot(Minecraft mc) {
+        PLAN.add(() -> {
+            mc.setScreen(null);
+            onServer(mc, sp -> {
+                var level = sp.serverLevel();
+                BlockPos at = sp.blockPosition().offset(3, 0, -3);
+                for (int dx = -4; dx <= 4; dx++) {
+                    for (int dy = 0; dy <= 1; dy++) {
+                        for (int dz = -1; dz <= 7; dz++) {
+                            level.setBlock(at.offset(dx - 1, dy, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    }
+                }
+                var west = net.minecraft.core.Direction.WEST;
+                level.setBlock(at, com.hmc.zenkai.registry.ModBlocks.KI_CONDENSER.get().defaultBlockState()
+                        .setValue(com.hmc.zenkai.content.block.KiCondenserBlock.FACING, west), 3);
+                fillCondenser(level.getBlockEntity(at));
+                var hatches = new com.hmc.zenkai.feature.kichamber.KiEnergyType[]{null,
+                        com.hmc.zenkai.feature.kichamber.KiEnergyType.DIVINE, com.hmc.zenkai.feature.kichamber.KiEnergyType.LEGENDARY};
+                for (int i = 0; i < hatches.length; i++) {
+                    BlockPos pos = at.offset(0, 0, 2 + i * 2);
+                    level.setBlock(pos, com.hmc.zenkai.registry.ModBlocks.KI_REFINER.get().defaultBlockState()
+                            .setValue(com.hmc.zenkai.content.block.KiRefinerBlock.FACING, west), 3);
+                    if (hatches[i] != null && level.getBlockEntity(pos)
+                            instanceof com.hmc.zenkai.content.blockentity.KiRefinerBlockEntity r) {
+                        fillKi(r.seedTank(), hatches[i], 100);
+                    }
+                }
+                sp.teleportTo(level, at.getX() - 4.5, at.getY() + 1.5, at.getZ() + 4.0, -90f, 40f);
+            });
+            mc.options.hideGui = true;
+            wait = 60;
+        });
+        PLAN.add(() -> {
+            capture(mc, "MR_blocks");
+            mc.options.hideGui = false;
+            wait = 5;
+        });
+    }
+
     /**
-     * Banco de scouter (modo «scouterbench», con mundo «new:»; 2026-11-29, columna sin barra de avance y pestaña de color
+     * Banco de scouter (modo «scouterbench", con mundo «new:»; 2026-11-29, columna sin barra de avance y pestaña de color
      * «A · columna lateral»): S0 la pantalla con un scouter puesto; S1 el panel del tinte abierto por clic real en su botón,
      * con 4 tintes verdes en su hueco y los otros dos vacíos (siluetas). Prefijo S.
      */
@@ -2614,8 +2806,9 @@ public final class ScreenShots {
             else if ("tech".equals(mode)) techPlan(mc);
             else if ("wrench".equals(mode)) wrenchPlan(mc);
             else if ("ponder".equals(mode)) ponderPlan(mc);
+            else if ("itempipe".equals(mode)) itemPipePlan(mc);
             else if ("fabricator".equals(mode)) fabricatorPlan(mc);
-            else if ("machines".equals(mode)) machinesPlan(mc);
+            else if ("machines".equals(mode) || "portfaces".equals(mode)) machinesPlan(mc);
             else if ("capsule".equals(mode)) capsulePlan(mc);
             else if ("scouterbench".equals(mode)) scouterBenchPlan(mc);
             else if ("basescreens".equals(mode)) baseScreensPlan(mc);

@@ -51,7 +51,7 @@ import java.util.List;
  * ({@link #LOOK_PROPERTY}) y lo usa para la forma. El blockstate no lleva nada.
  */
 public abstract class TransportBlockEntity extends BlockEntity
-        implements com.hmc.zenkai.feature.sideconfig.SideConfigurable {
+        implements com.hmc.zenkai.feature.sideconfig.SideModeConfigurable {
 
     /** Aspecto empaquetado de las seis caras, para el modelo. */
     public static final ModelProperty<Integer> LOOK_PROPERTY = new ModelProperty<>();
@@ -259,7 +259,11 @@ public abstract class TransportBlockEntity extends BlockEntity
 
     @Override
     public java.util.List<Channel> sideChannels() {
-        return java.util.List.of(kind() == TransportBlock.Kind.ENERGY ? Channel.ENERGY : Channel.FLUID);
+        return java.util.List.of(switch (kind()) {
+            case ENERGY -> Channel.ENERGY;
+            case FLUID -> Channel.FLUID;
+            case ITEM -> Channel.ITEMS;
+        });
     }
 
     @Override
@@ -335,9 +339,11 @@ public abstract class TransportBlockEntity extends BlockEntity
         if (nb instanceof TransportBlockEntity o && o.kind() == kind()) {
             connected = o.isCable() ? joinsByModes(o, d) && compatibleContents(o) : o.mode(opp) != SideMode.NONE;
         } else {
-            connected = kind() == TransportBlock.Kind.ENERGY
-                    ? level.getCapability(Capabilities.EnergyStorage.BLOCK, np, opp) != null
-                    : level.getCapability(Capabilities.FluidHandler.BLOCK, np, opp) != null;
+            connected = switch (kind()) {
+                case ENERGY -> level.getCapability(Capabilities.EnergyStorage.BLOCK, np, opp) != null;
+                case FLUID -> level.getCapability(Capabilities.FluidHandler.BLOCK, np, opp) != null;
+                case ITEM -> level.getCapability(Capabilities.ItemHandler.BLOCK, np, opp) != null;
+            };
         }
         return connected ? Look.NORMAL : Look.OFF;
     }

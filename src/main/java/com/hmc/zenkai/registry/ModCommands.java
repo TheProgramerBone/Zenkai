@@ -140,6 +140,8 @@ public class ModCommands {
                 // Resetea el progreso del jugador.
                 // /zenkai reset stats [objetivos] → devuelve los TP invertidos (respec)
                 // /zenkai reset full  [objetivos] → borra raza, estilo, stats, TP y apariencia
+                // /zenkai reset absorbed [objetivos] → olvida las criaturas absorbidas por un Majin (conserva los puntos)
+                // /zenkai reset absorbed_points [objetivos] → olvida las criaturas Y quita los puntos ganados
                 // /zenkai reset summon [objetivos] → quita el cooldown de invocar al dragón
                 // /zenkai reset visit  [objetivos] → quita la espera entre visitas a la Tierra (Uranai Baba)
                 .then(Commands.literal("reset")
@@ -154,6 +156,14 @@ public class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.players())
                                         .executes(ctx -> ConfirmCommands.request(ctx, Component.translatable("command.zenkai.reset.full.confirm_many", targets(ctx).size()),
                                                 () -> forEach(ctx, targets(ctx), PlayerCommands::resetFull)))))
+                        .then(Commands.literal("absorbed")
+                                .executes(ctx -> PlayerCommands.resetAbsorbed(ctx, ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.players())
+                                        .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetAbsorbed))))
+                        .then(Commands.literal("absorbed_points")
+                                .executes(ctx -> PlayerCommands.resetAbsorbedAll(ctx, ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.players())
+                                        .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetAbsorbedAll))))
                         .then(Commands.literal("training_fatigue")
                                 .executes(ctx -> PlayerCommands.resetTrainingFatigue(ctx, ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.players())
@@ -454,7 +464,7 @@ public class ModCommands {
                         // aún no existe). Hasta que esa vía real exista, este comando es la
                         // única forma de probar el HUD. Borrar cada rama cuando su mecanismo
                         // real quede implementado. NO hay un tercer estado "majin" aparte de
-                        // isMajinControlled (ver la rama "majin" más abajo) — PlayerStateFlags
+                        // hasMajinMark (ver la rama "majin" más abajo) — PlayerStateFlags
                         // llegó a tener un campo isMajin aparte que no representaba nada real;
                         // se eliminó (junto con su reset en PlayerCommands.resetFull()) para no volver a
                         // confundir los dos.
@@ -501,7 +511,7 @@ public class ModCommands {
                         // A diferencia de divine/legendary de arriba, "majin" SÍ tiene un
                         // mecanismo real ya implementado: PersistentEffectsSystem.tick()
                         // reaplica ModEffects.MAJIN cada tick mientras
-                        // PlayerVisualAttachment.isMajinControlled() sea true, Y AHORA TAMBIÉN
+                        // PlayerVisualAttachment.hasMajinMark() sea true, Y AHORA TAMBIÉN
                         // lo retira en cuanto el flag pasa a false (antes solo lo hacía la
                         // rama "true" — sin remove, MajinEffect.applyEffectTick() reactivaba el
                         // flag solo, deshaciendo tanto este comando como /zenkai reset un tick
@@ -511,12 +521,12 @@ public class ModCommands {
                         // construir, así que no hay nada "que borrar más adelante".
                         .then(Commands.literal("majin")
                                 .then(Commands.argument("value", BoolArgumentType.bool())
-                                        .executes(ctx -> DebugCommands.debugSetMajinControlled(ctx,
+                                        .executes(ctx -> DebugCommands.debugSetMajinMark(ctx,
                                                 ctx.getSource().getPlayerOrException(),
                                                 BoolArgumentType.getBool(ctx, "value")))
                                         .then(Commands.argument("player", EntityArgument.players())
                                                 .executes(ctx -> forEach(ctx, targets(ctx),
-                                                        (c, sp) -> DebugCommands.debugSetMajinControlled(c, sp,
+                                                        (c, sp) -> DebugCommands.debugSetMajinMark(c, sp,
                                                                 BoolArgumentType.getBool(c, "value")))))))
                         // ── /zenkai debug connector set <socket> ──────────────────────
                         // Atajo sin abrir PieceConnectorScreen (clic derecho normal en el

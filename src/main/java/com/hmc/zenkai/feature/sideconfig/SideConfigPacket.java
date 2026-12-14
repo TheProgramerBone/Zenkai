@@ -1,7 +1,6 @@
 package com.hmc.zenkai.feature.sideconfig;
 
 import com.hmc.zenkai.Zenkai;
-import com.hmc.zenkai.feature.transport.SideMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
@@ -16,9 +15,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * C2S: un clic en una cara de la pantalla de caras. El cliente solo pide «siguiente» o «anterior»
  * (nunca un modo concreto): así dos clics seguidos antes de que vuelva el sync no se pisan, y el
- * servidor decide sobre SU estado. Valida alcance, carga del chunk, canal y cara bloqueada.
+ * servidor decide sobre SU estado. Valida alcance, carga del chunk, candado, canal y cara bloqueada.
+ * Con {@code face} = {@link #TOGGLE_EJECT} no cambia una cara: alterna la expulsión del canal.
  */
 public record SideConfigPacket(BlockPos pos, int channel, int face, boolean backwards) implements CustomPacketPayload {
+
+    public static final int TOGGLE_EJECT = -1;
 
     public static final Type<SideConfigPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "side_config"));
@@ -40,16 +42,24 @@ public record SideConfigPacket(BlockPos pos, int channel, int face, boolean back
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             // Mismo alcance que un contenedor: un cliente modificado no reconfigura bloques lejanos.
             if (sp.distanceToSqr(p.pos().getCenter()) > 64.0 || !sp.level().isLoaded(p.pos())) return;
-            if (!(sp.level().getBlockEntity(p.pos()) instanceof SideConfigurable cfg)) return;
+            var be = sp.level().getBlockEntity(p.pos());
+            if (!(be instanceof SideConfigurable cfg) || !Ports.canConfigure(sp, be)) return;
             SideConfigurable.Channel[] channels = SideConfigurable.Channel.values();
             Direction[] faces = Direction.values();
-            if (p.channel() < 0 || p.channel() >= channels.length || p.face() < 0 || p.face() >= faces.length) return;
+            if (p.channel() < 0 || p.channel() >= channels.length || p.face() >= faces.length) return;
             SideConfigurable.Channel channel = channels[p.channel()];
-            Direction face = faces[p.face()];
-            if (!cfg.sideChannels().contains(channel) || cfg.sideLocked(face)) return;
+            if (!cfg.sideChannels().contains(channel)) return;
 
-            SideMode now = cfg.sideMode(channel, face);
-            cfg.setSideMode(channel, face, p.backwards() ? now.prev() : now.next());
+            if (p.face() == TOGGLE_EJECT) {
+                if (!(cfg instanceof PortMachine m) || !m.ports().spec().canEject(channel)) return;
+                m.ports().setEject(channel, !m.ports().ejects(channel));
+                m.portOwner().portsChanged();
+            } else {
+                if (p.face() < 0) return;
+                Direction face = faces[p.face()];
+                if (cfg.sideLocked(channel, face)) return;
+                cfg.cycleSide(channel, face, p.backwards());
+            }
             sp.level().playSound(null, p.pos(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.4f);
         });
     }

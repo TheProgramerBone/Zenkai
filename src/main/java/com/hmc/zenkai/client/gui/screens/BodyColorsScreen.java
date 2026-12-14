@@ -648,7 +648,81 @@ public class BodyColorsScreen extends Screen {
     // ── Pestaña Cabeza (Majin): apéndice que hereda el movimiento de la cabeza y se tiñe con la piel ──
 
     private void buildHeadTab() {
-        contentBottom = addOptionRow(com.hmc.zenkai.feature.race.body.BodyCatalog.HEAD, rowsTop() + 6);
+        String cat = com.hmc.zenkai.feature.race.body.BodyCatalog.HEAD;
+        var options = com.hmc.zenkai.feature.race.body.BodyCatalog.options(cat, race);
+        int y = rowsTop() + 4;
+        contentBottom = y;
+        if (options.isEmpty()) return;
+        String current = com.hmc.zenkai.feature.race.body.BodyCatalog.resolve(race, cat, bodyOptions.get(cat));
+        int total = (IN_X2 - PAD) - (IN_X1 + PAD);
+        int perRow = Math.min(3, options.size());
+        int w = (total - THUMB_GAP * (perRow - 1)) / perRow;
+        // Centradas con el ancho que ocupan de verdad: el reparto entero puede sobrar un par de píxeles.
+        int x0 = panelLeft + (BG_W - (perRow * w + (perRow - 1) * THUMB_GAP)) / 2;
+        for (int i = 0; i < options.size(); i++) {
+            var opt = options.get(i);
+            var thumb = new HeadThumb(x0 + (i % perRow) * (w + THUMB_GAP), y + (i / perRow) * (THUMB_H + THUMB_GAP),
+                    w, opt.name(), Component.translatable(opt.langKey()), opt.name().equals(current),
+                    () -> { bodyOptions.put(cat, opt.name()); closePicker(); applyPreview(); rebuildWidgets(); });
+            thumb.active = !opt.comingSoon();
+            thumb.setTooltip(Tooltip.create(Component.translatable(
+                    opt.comingSoon() ? "screen.zenkai.body.coming_soon" : opt.langKey())));
+            addRenderableWidget(thumb);
+        }
+        contentBottom = y + THUMB_H + ((options.size() - 1) / perRow) * (THUMB_H + THUMB_GAP);
+    }
+
+    private static final int THUMB_H = 42, THUMB_GAP = 6;
+    /** Zoom, altura y giro (tres cuartos, para que se vea lo que cuelga por detrás) de la cabeza en miniatura. */
+    private static final int THUMB_SCALE = 34;
+    private static final float THUMB_Y_OFFSET = 0.72f, THUMB_ANGLE = 1.0f;
+
+    /**
+     * Miniatura en vivo de una opción de cabeza: el propio jugador con esa opción puesta solo mientras se pinta
+     * (mismo truco que la vista previa de forma del arcosiano). El nombre va en el tooltip.
+     */
+    private static final class HeadThumb extends net.minecraft.client.gui.components.AbstractButton {
+        private final String option;
+        private final boolean chosen;
+        private final Runnable press;
+
+        HeadThumb(int x, int y, int w, String option, Component name, boolean chosen, Runnable press) {
+            super(x, y, w, THUMB_H, name);
+            this.option = option;
+            this.chosen = chosen;
+            this.press = press;
+        }
+
+        @Override public void onPress() { press.run(); }
+
+        @Override
+        protected void renderWidget(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            int x1 = getX(), y1 = getY(), x2 = x1 + width, y2 = y1 + height;
+            NineSlice.plateBorder(g, x1, y1, width, height);
+            if (chosen || isHoveredOrFocused()) {
+                int c = chosen ? (0xFF000000 | COLOR_VALUE) : (0xFF000000 | COLOR_MUTED);
+                g.renderOutline(x1 + 2, y1 + 2, width - 4, height - 4, c);
+            }
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null) return;
+            var visual = mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
+            String cat = com.hmc.zenkai.feature.race.body.BodyCatalog.HEAD;
+            // La efectiva, no la guardada: sin elección previa es null y setBodyOption no sabe volver a «ninguna».
+            String before = com.hmc.zenkai.feature.race.body.BodyCatalog.resolve(
+                    mc.player.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).getRace(), cat, visual.getBodyOption(cat));
+            visual.setBodyOption(cat, option);
+            try {
+                InventoryScreen.renderEntityInInventoryFollowsAngle(g, x1 + 3, y1 + 3, x2 - 3, y2 - 3,
+                        THUMB_SCALE, THUMB_Y_OFFSET, THUMB_ANGLE, 0f, mc.player);
+            } finally {
+                visual.setBodyOption(cat, before);
+            }
+        }
+
+        @Override
+        protected void updateWidgetNarration(@NotNull net.minecraft.client.gui.narration.NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
     }
 
     /**

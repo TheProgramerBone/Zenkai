@@ -2,7 +2,7 @@
   "name": "item.zenkai.training_drone",
   "icon": "zenkai:training_drone",
   "category": "zenkai:gravedad",
-  "sortnum": 40,
+  "sortnum": 43,
   "pages": [
     {
       "type": "zenkai:chain",

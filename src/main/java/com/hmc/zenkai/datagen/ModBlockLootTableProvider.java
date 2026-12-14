@@ -124,6 +124,8 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.KI_TURRET.get());
         dropSelf(ModBlocks.BARRIER_GENERATOR.get());
         dropSelf(ModBlocks.KI_INFUSER.get());
+        dropSelf(ModBlocks.KI_CONDENSER.get());
+        dropSelf(ModBlocks.KI_REFINER.get());
         dropSelf(ModBlocks.CUT_KATCHIN.get());
         dropSelf(ModBlocks.CUT_KATCHIN_STAIRS.get());
         dropSelf(ModBlocks.CUT_KATCHIN_WALL.get());
@@ -138,6 +140,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.GRAVITY_CHAMBER_PORT.get());
         dropSelf(ModBlocks.ENERGY_CABLE.get());
         dropSelf(ModBlocks.FLUID_PIPE.get());
+        dropSelf(ModBlocks.ITEM_PIPE.get());
         // Los tanques sueltan su contenido y los modos de cara dentro del ítem.
         add(ModBlocks.ENERGY_TANK.get(), this::transportTankTable);
         add(ModBlocks.FLUID_TANK.get(), this::transportTankTable);

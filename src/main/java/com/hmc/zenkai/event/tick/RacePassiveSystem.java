@@ -54,6 +54,7 @@ public final class RacePassiveSystem {
 
     /** ¿Tiene el zenkai activo ahora mismo? Lo consulta FormSystem para el multiplicador. */
     public static boolean zenkaiActive(Player p) {
+        if (p.level().isClientSide()) return zenkaiSecondsLeft(p) > 0;
         ZenkaiState s = STATES.get(p.getUUID());
         return s != null && s.activeTicks > 0;
     }
@@ -65,6 +66,10 @@ public final class RacePassiveSystem {
 
     /** Segundos restantes del zenkai. Para la pantalla de stats. */
     public static int zenkaiSecondsLeft(Player p) {
+        if (p.level().isClientSide()) {
+            long left = PlayerStatsAttachment.get(p).flags().getZenkaiUntil() - p.level().getGameTime();
+            return (int) Math.max(0, (left + 19) / 20);
+        }
         ZenkaiState s = STATES.get(p.getUUID());
         return s == null ? 0 : Math.max(0, s.activeTicks / 20);
     }
@@ -134,6 +139,8 @@ public final class RacePassiveSystem {
         s.lastTriggerTick = now;
 
         if (p instanceof ServerPlayer sp) {
+            PlayerStatsAttachment.get(sp).flags().setZenkaiUntil(now + s.activeTicks);
+            com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
             sp.displayClientMessage(Component.translatable("message.zenkai.zenkai_triggered",
                     Math.round(RacePassives.zenkaiBonus(p) * 100)), true);
         }

@@ -36,7 +36,7 @@ public class PlayerLifeCycle {
         att.flags().setDownedUntil(0L);
         att.refillOnRespawn();
         var visual = p.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
-        visual.setMajinControlled(false);
+        visual.setMajinMark(false);
         syncIfServer(p);          // stats
         syncVisualIfServer(p);    // visual
     }
@@ -47,7 +47,7 @@ public class PlayerLifeCycle {
         PlayerStatsAttachment att = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
         att.setImmortal(false);
         sp.removeEffect(ModEffects.IMMORTALITY);
-        sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).setMajinControlled(false);
+        sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).setMajinMark(false);
         sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).clearStrain();
         sp.removeEffect(ModEffects.MAJIN);
         att.skills().clearToggles();

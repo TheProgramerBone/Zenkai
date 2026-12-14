@@ -118,7 +118,8 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
                 player.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
         int formSkin = form == null ? -1 : form.layerColor(0);
         int rgb = switch (ch) {
-            case SKIN   -> formSkin >= 0 ? formSkin : visual.getSkinColorRgb();
+            case SKIN   -> formSkin >= 0 ? formSkin
+                    : com.hmc.zenkai.feature.race.MajinFormLook.skin(player, visual.getSkinColorRgb());
             case HAIR   -> visual.getHairColorRgb();
             default     -> 0xFFFFFF;
         };
@@ -168,6 +169,20 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
                 model.getBone(bone).ifPresent(b -> {
                     b.setHidden(hideOpt);
                     b.setChildrenHidden(hideOpt);
+                });
+            }
+        }
+        // Apéndice del Majin más largo o recogido según la forma. El modelo se comparte entre pintados: se fija
+        // en cada uno, también a 1 para quien no lo cambia.
+        float appendage = getCurrentEntity() instanceof Player owner
+                ? com.hmc.zenkai.feature.race.MajinFormLook.appendageScale(owner) : 1f;
+        for (var def : com.hmc.zenkai.feature.race.body.BodyCatalog.all()) {
+            if (!com.hmc.zenkai.feature.race.body.BodyCatalog.HEAD.equals(def.category())) continue;
+            for (String name : def.bones()) {
+                model.getBone(name).ifPresent(b -> {
+                    b.setScaleX(appendage);
+                    b.setScaleY(appendage);
+                    b.setScaleZ(appendage);
                 });
             }
         }

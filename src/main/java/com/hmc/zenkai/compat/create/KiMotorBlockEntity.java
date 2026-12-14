@@ -42,7 +42,7 @@ import java.util.List;
  * SALE (Normal o Empujar) y el fluido no se usa.
  */
 public class KiMotorBlockEntity extends GeneratingKineticBlockEntity
-        implements KiMotorControl, com.hmc.zenkai.feature.sideconfig.SideConfigurable {
+        implements KiMotorControl, com.hmc.zenkai.feature.sideconfig.SideModeConfigurable {
 
     // Mode y RPM_STEPS se heredan de KiMotorControl (KiMotorBlockEntity.Mode sigue valiendo).
 

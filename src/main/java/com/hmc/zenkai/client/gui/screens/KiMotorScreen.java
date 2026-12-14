@@ -8,17 +8,12 @@ import com.hmc.zenkai.compat.create.KiMotorActionPacket;
 import com.hmc.zenkai.compat.create.KiMotorControl;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.kichamber.KiEnergyType;
-import com.hmc.zenkai.feature.transport.SideMode;
-import com.hmc.zenkai.feature.sideconfig.SideConfigurable;
-import com.hmc.zenkai.client.gui.widgets.SideConfigWidget;
 import com.hmc.zenkai.util.ZenkaiNumbers;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import com.hmc.zenkai.client.gui.menu.KiMotorMenu;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -32,8 +27,8 @@ import java.util.Locale;
 
 /**
  * Pantalla del Motor de Ki (compat con Create). Familia TECNOLÓGICA. Desde la 0.7.2 tiene MENÚ ({@link KiMotorMenu}: la
- * ranura de la batería y el inventario) y por eso extiende TechPanelScreen como las demás máquinas. La bandeja de abajo
- * alterna entre PUERTOS (la cruz de caras) e INVENTARIO con un botón de la cabecera, como la cámara de gravedad con sus vistas.
+ * ranura de la batería y el inventario) y por eso extiende TechPanelScreen como las demás máquinas. Sus puertos viven en la
+ * tira de la izquierda (PortsSideTab), con el vocabulario de transporte.
  *
  * QUÉ SALE DE DÓNDE. El estado se lee cada frame del block entity del CLIENTE, que el servidor
  * mantiene al día con sendData (al cambiar un ajuste y cada 10 ticks si se movió el FE, el tanque,
@@ -45,9 +40,7 @@ import java.util.Locale;
  *   arriba izquierda   barra de FE y tanque de ki (pozos heredados de la cámara de contención);
  *   columna central    modo, sentido y las cuatro velocidades;
  *   pantalla derecha   lectura: modo, RPM, capacidad, carga, FE, FE/t, ki y estado;
- *   bandeja inferior   PUERTOS: la cruz de caras (SideConfigWidget, la misma que abre la llave) con
- *                      dos pestañas, Energía y Fluido de Ki, y la leyenda de colores. Hasta el
- *                      2026-11-17 era una tabla de 6x2 botones; el usuario pidió el estilo Mekanism.
+ *   bandeja inferior   el inventario del jugador.
  *
  * Render-order: variante A (renderBackground = dim de vanilla + panel; render = widgets + texto).
  */
@@ -70,36 +63,23 @@ public class KiMotorScreen extends TechPanelScreen<KiMotorMenu> {
     /** Pantalla de lectura. */
     private static final int INFO_X = 126, INFO_Y = 36, INFO_LH = 11, INFO_RIGHT = 236;
 
-    /** Bandeja de puertos (== TRAY_* de gen_ki_motor_screen.py): título, pestañas, cruz y leyenda. */
-    private static final int PORTS_TITLE_X = 12, PORTS_TITLE_Y = 162;
-    // Pestañas a la izquierda, leyenda en medio y la cruz pegada a la derecha: con la leyenda a la
-    // derecha «Desconectada» se salía de la bandeja (capturas del 2026-11-17).
-    private static final int TAB_X = 12, TAB_Y = 178, TAB_W = 76, TAB_H = 16, TAB_STEP = 20;
-    private static final int CROSS_X = 180, CROSS_Y = 164;
-    private static final int LEGEND_X = 96, LEGEND_Y = 168, LEGEND_LH = 14;
-
     private final BlockPos pos;
-    /** Pozo de un hueco de inventario de ki_chamber.png (46,169): con la vista de inventario se pintan los 36 pozos de la bandeja. */
-    private static final ResourceLocation WELL_SRC =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/screens/ki_chamber.png");
-    private static final int WELL_U = 46, WELL_V = 169;
     private static final ResourceLocation BATTERY_GHOST =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/slot/empty_upgrade_battery.png");
-    private static final int VIEW_X = 164, VIEW_Y = 4, VIEW_W = 80, VIEW_H = 13;
-    private TechButton viewButton;
-
     private TechButton modeButton, reverseButton;
     private final TechButton[] rpmButtons = new TechButton[KiMotorControl.RPM_STEPS.length];
-    private TechButton energyTab, fluidTab;
-    private final SideConfigWidget cross;
+    @Nullable private PortsSideTab motorPorts;
 
     public KiMotorScreen(KiMotorMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         this.pos = menu.pos();
-        // Frente de la cruz = la cara que mira al jugador al abrir (igual que con la llave).
-        Direction front = net.minecraft.client.Minecraft.getInstance().player != null
-                ? net.minecraft.client.Minecraft.getInstance().player.getDirection().getOpposite() : Direction.NORTH;
-        this.cross = new SideConfigWidget(pos, front, SideConfigurable.Channel.ENERGY);
+    }
+
+    /** El motor no tiene candado: la posición de sus puertos sale del menú. */
+    @Override
+    protected List<SideTab> leftTabs() {
+        if (motorPorts == null) motorPorts = PortsSideTab.of(pos);
+        return motorPorts == null ? List.of() : List.of(motorPorts);
     }
 
     /** Para el arnés de capturas (client/dev): abre la pantalla sin pasar por el servidor. */
@@ -151,15 +131,6 @@ public class KiMotorScreen extends TechPanelScreen<KiMotorMenu> {
                     () -> send(KiMotorActionPacket.SET_SPEED, step)));
         }
 
-        energyTab = addRenderableWidget(new TechButton(leftPos + TAB_X, topPos + TAB_Y, TAB_W, TAB_H,
-                Component.translatable(SideConfigurable.Channel.ENERGY.langKey()), TechButton.Kind.SECONDARY,
-                () -> cross.setChannel(SideConfigurable.Channel.ENERGY)));
-        fluidTab = addRenderableWidget(new TechButton(leftPos + TAB_X, topPos + TAB_Y + TAB_STEP, TAB_W, TAB_H,
-                Component.translatable("screen.zenkai.ki_motor.port.fluid_tab"), TechButton.Kind.SECONDARY,
-                () -> cross.setChannel(SideConfigurable.Channel.FLUID)));
-        viewButton = addRenderableWidget(new TechButton(leftPos + VIEW_X, topPos + VIEW_Y, VIEW_W, VIEW_H,
-                Component.empty(), TechButton.Kind.SECONDARY, () -> menu.setInventoryView(!menu.inventoryView())));
-        cross.setPosition(leftPos + CROSS_X, topPos + CROSS_Y);
         refresh();
     }
 
@@ -171,9 +142,6 @@ public class KiMotorScreen extends TechPanelScreen<KiMotorMenu> {
 
     /** Único sitio que decide el texto y el estado de cada botón. */
     private void refresh() {
-        boolean inv = menu.inventoryView();
-        viewButton.setMessage(Component.translatable(inv ? "screen.zenkai.ki_motor.view.ports" : "screen.zenkai.ki_motor.view.inventory"));
-        energyTab.visible = fluidTab.visible = !inv;   // las pestañas de puertos solo viven en la vista de puertos
         KiMotorControl m = motor();
         if (m == null) return;
         boolean motorMode = m.mode() == KiMotorControl.Mode.MOTOR;
@@ -187,33 +155,15 @@ public class KiMotorScreen extends TechPanelScreen<KiMotorMenu> {
         for (int i = 0; i < rpmButtons.length; i++) {
             rpmButtons[i].active = motorMode && i != m.speedStep();
         }
-        // La pestaña activa se apaga, como el selector de RPM.
-        energyTab.active = cross.channel() != SideConfigurable.Channel.ENERGY;
-        fluidTab.active = cross.channel() != SideConfigurable.Channel.FLUID;
     }
 
     // ── Dibujo ───────────────────────────────────────────────────────────────
 
-    /** Fondo de la familia y, en la vista de inventario, los 36 pozos de la bandeja (el PNG los tiene vacíos). */
-    @Override
-    protected void renderBg(@NotNull GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(g, partialTick, mouseX, mouseY);
-        if (!menu.inventoryView()) return;
-        RenderSystem.enableBlend();
-        g.setColor(1f, 1f, 1f, 1f);
-        for (int i = KiMotorMenu.INV_FIRST; i < KiMotorMenu.INV_END; i++) {
-            var sl = menu.slots.get(i);
-            g.blit(WELL_SRC, leftPos + sl.x - 1, topPos + sl.y - 1, WELL_U, WELL_V, 18, 18, PANEL_W, PANEL_H);
-        }
-    }
-
-    /** La cruz y los tooltips van en coordenadas absolutas, por encima de los ítems. */
+    /** Los tooltips van en coordenadas absolutas, por encima de los ítems. */
     @Override
     protected void renderFloating(@NotNull GuiGraphics g, int mouseX, int mouseY) {
         KiMotorControl m = motor();
-        if (m == null) return;
-        if (!menu.inventoryView()) cross.render(g, mouseX, mouseY);
-        renderTooltips(g, m, mouseX, mouseY);
+        if (m != null) renderTooltips(g, m, mouseX, mouseY);
     }
 
     /** Todo el contenido propio, en coordenadas LOCALES (vanilla traslada al panel antes de llamar). */
@@ -268,21 +218,7 @@ public class KiMotorScreen extends TechPanelScreen<KiMotorMenu> {
         y += 6;
         PanelText.onDark(g, font, statusLine(m), INFO_X, y, statusColor(m));
 
-        if (menu.inventoryView()) {
-            drawInventoryLabel(g, KiMotorMenu.INV_X, 157);
-            return;
-        }
-        // Bandeja de puertos (carcasa: oscuro y sin sombra). La cruz se pinta en renderFloating, en absolutas.
-        PanelText.onPanel(g, font, Component.translatable("screen.zenkai.ki_motor.ports")
-                .withStyle(ChatFormatting.BOLD), PORTS_TITLE_X, PORTS_TITLE_Y, ZenkaiTechPalette.LABEL_ON_CHASSIS);
-        int ly = LEGEND_Y;
-        for (SideMode sm : SideMode.values()) {
-            g.fill(LEGEND_X, ly, LEGEND_X + 9, ly + 9, ZenkaiTechPalette.EDGE_DARK);
-            g.fill(LEGEND_X + 1, ly + 1, LEGEND_X + 8, ly + 8, SideConfigWidget.frameColor(sm));
-            PanelText.onPanel(g, font, Component.translatable(sm.langKey()), LEGEND_X + 13, ly + 1,
-                    ZenkaiTechPalette.BODY_ON_CHASSIS);
-            ly += LEGEND_LH;
-        }
+        drawInventoryLabel(g, KiMotorMenu.INV_X, 157);
     }
 
     private static String formatRate(int x10) {
@@ -346,21 +282,11 @@ public class KiMotorScreen extends TechPanelScreen<KiMotorMenu> {
         } else if (modeButton.isMouseOver(mouseX, mouseY)) {
             lines.add(Component.translatable("screen.zenkai.ki_motor.mode.tip.motor").withStyle(ChatFormatting.GRAY));
             lines.add(Component.translatable("screen.zenkai.ki_motor.mode.tip.generator").withStyle(ChatFormatting.GRAY));
-        } else if (!menu.inventoryView() && fluidTab.isMouseOver(mouseX, mouseY) && m.mode() == KiMotorControl.Mode.GENERATOR) {
-            lines.add(Component.translatable("screen.zenkai.ki_motor.port.fluid_unused").withStyle(ChatFormatting.GRAY));
-        } else if (!menu.inventoryView()) {
-            lines.addAll(cross.tooltip(mouseX, mouseY));
         }
         if (!lines.isEmpty()) g.renderComponentTooltip(font, lines, mouseX, mouseY);
     }
 
     private static boolean inside(int mx, int my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
-    }
-
-    @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (!menu.inventoryView() && cross.mouseClicked(mx, my, button)) return true;
-        return super.mouseClicked(mx, my, button);
     }
 }

@@ -2,7 +2,7 @@
   "name": "item.zenkai.capsule_chest",
   "icon": "zenkai:capsule_chest",
   "category": "zenkai:capsulas",
-  "sortnum": 37,
+  "sortnum": 40,
   "pages": [
     {
       "type": "zenkai:chain",

@@ -57,6 +57,10 @@ public final class RacePassives {
     /** Regeneración de body extra por segundo, en fracción del máximo. Independiente de la
      *  comida: Buu no come para regenerarse. */
     public static final double MAJIN_PASSIVE_REGEN = 0.004;
+    /** Durabilidad que recupera cada pieza puesta por pulso fuera de combate (MajinRepairSystem). */
+    public static final double MAJIN_ARMOR_REPAIR = 1.0;
+    /** Ki que cuesta cada punto de durabilidad reparado, en fracción del ki máximo. */
+    public static final double MAJIN_ARMOR_REPAIR_KI = 0.001;
 
     // ── ARCOSIAN: Sangre fría ────────────────────────────────────────────────
     /** Descuento sobre el coste de ki. Se multiplica con el kiCostMult del datapack. */
@@ -180,6 +184,11 @@ public final class RacePassives {
     /** Regeneración pasiva del majin por segundo, en fracción del máximo. */
     public static double majinPassiveRegen(Player p) {
         return value(p, "regen_per_second", MAJIN_PASSIVE_REGEN);
+    }
+
+    /** Puntos de durabilidad por pieza y pulso, según el nivel de la pasiva del majin. */
+    public static int majinArmorRepair(Player p) {
+        return (int) Math.round(value(p, "armor_repair", MAJIN_ARMOR_REPAIR));
     }
 
     /** Multiplicador de la regeneración de estamina por raza. */

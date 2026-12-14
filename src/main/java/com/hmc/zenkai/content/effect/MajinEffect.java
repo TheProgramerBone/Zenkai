@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Marca Majin ("controlado por Babidi"). Mientras dura:
  *  - Alineamiento CLAVADO en -100 (se re-fuerza y AlignmentManager ignora kills).
- *  - Aura roja + badge (flag majinControlled en PlayerVisualAttachment, sync a trackers).
+ *  - Aura roja + badge (flag majinMark en PlayerVisualAttachment, sync a trackers).
  *  - Boost de stats (StatsConfig.majinStatBonus, vía MasteryEffects.formStatFactor).
  *
  * PERSISTENTE como la inmortalidad: el flag es la fuente de verdad; si quitan el efecto
@@ -40,8 +40,8 @@ public class MajinEffect extends MobEffect {
         // PersistentEffectsSystem (PlayerTickEvent.Post) lo quita en cuanto ve el flag apagado.
         if (blockedByLegendary(sp)) {
             PlayerVisualAttachment v = PlayerVisualAttachment.get(sp);
-            if (v.isMajinControlled()) {
-                v.setMajinControlled(false);
+            if (v.hasMajinMark()) {
+                v.setMajinMark(false);
                 PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);
             }
             return true;
@@ -52,8 +52,8 @@ public class MajinEffect extends MobEffect {
         }
 
         PlayerVisualAttachment visual = PlayerVisualAttachment.get(sp);
-        if (!visual.isMajinControlled()) {
-            visual.setMajinControlled(true);
+        if (!visual.hasMajinMark()) {
+            visual.setMajinMark(true);
             // A trackers Y a sí mismo: el aura roja y el badge los ve cualquiera cerca.
             PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);
         }
@@ -94,10 +94,10 @@ public class MajinEffect extends MobEffect {
      * el {@code MobEffectInstance} aquí mismo, de forma síncrona, no queda ninguna ventana en la
      * que el efecto pueda seguir vivo para volver a reafirmar el flag.
      */
-    public static void setControlled(ServerPlayer sp, boolean value) {
+    public static void setMark(ServerPlayer sp, boolean value) {
         if (value && blockedByLegendary(sp)) value = false;
         PlayerVisualAttachment visual = PlayerVisualAttachment.get(sp);
-        visual.setMajinControlled(value);
+        visual.setMajinMark(value);
         if (value) {
             if (!sp.hasEffect(ModEffects.MAJIN)) {
                 sp.addEffect(new MobEffectInstance(ModEffects.MAJIN,

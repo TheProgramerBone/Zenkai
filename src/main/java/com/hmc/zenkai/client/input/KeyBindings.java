@@ -290,7 +290,8 @@ public final class KeyBindings {
         ScouterClientState.tick(mc);
         CombatModeClientState.tick(mc);
         PlayerStatsAttachment stats = player.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
-        stats.setStatMultiplier(MasteryEffects.formStatFactor(player));
+        stats.setStatMultiplier(MasteryEffects.formStatFactor(player)
+                * com.hmc.zenkai.event.tick.RacePassiveSystem.zenkaiMultiplier(player));
         // Espejo cliente de las pesas: weightLoad y weightFactor son derivados de servidor y
         // NO viajan en el sync de stats. Sin esto, el menú y el scouter mostrarían el PL sin
         // penalizar mientras el servidor aplica la penalización de verdad.

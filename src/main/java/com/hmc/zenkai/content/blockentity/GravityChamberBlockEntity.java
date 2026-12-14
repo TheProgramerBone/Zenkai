@@ -84,7 +84,8 @@ import java.util.UUID;
  * objetos por celda) y sin cargar chunks; las entidades se repasan cada 5 ticks; los modificadores solo se
  * reescriben si cambian; al cliente solo viaja lo visible y solo cuando cambia.
  */
-public class GravityChamberBlockEntity extends BlockEntity implements MenuProvider, LockableMachine {
+public class GravityChamberBlockEntity extends BlockEntity implements MenuProvider, LockableMachine,
+        com.hmc.zenkai.feature.sideconfig.PortMachine {
 
     /** Dueño y candado (P6.2): ver MachineLock. */
     protected final MachineLock machineLock = new MachineLock(this::setChanged);
@@ -226,6 +227,18 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
     private int shellRadius = -1;
     private long[] missingCache = new long[0];
     private long missingAt = Long.MIN_VALUE;
+
+    // ── Puertos (PortMachine) ────────────────────────────────────────────────
+    private final com.hmc.zenkai.feature.sideconfig.PortConfig portConfig = new com.hmc.zenkai.feature.sideconfig.PortConfig(com.hmc.zenkai.feature.sideconfig.PortSpec.CONSOLE);
+
+    @Override
+    public com.hmc.zenkai.feature.sideconfig.PortConfig ownPorts() { return portConfig; }
+
+    @Override
+    public boolean portFaces3d() { return true; }
+
+    @Override
+    public IEnergyStorage fullEnergy() { return energy; }
 
     public GravityChamberBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.GRAVITY_CHAMBER.get(), pos, state);
@@ -392,6 +405,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, GravityChamberBlockEntity be) {
         long now = level.getGameTime();
+        com.hmc.zenkai.feature.sideconfig.Ports.serverTick(be);
         // Escalonado por posición: varias consolas no validan en el mismo tick.
         if (be.needsValidate || (now + (pos.asLong() & 0x7FFFFFFF)) % VALIDATE_INTERVAL == 0) {
             be.needsValidate = false;
@@ -771,6 +785,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         super.saveAdditional(tag, reg);
         machineLock.save(tag);
         energy.save(tag);
+        portConfig.save(tag);
         tag.put("Upgrade", upgrade.serializeNBT(reg));
         tag.put("Battery", battery.serializeNBT(reg));
         tag.putInt("TargetG", targetG);
@@ -789,6 +804,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
         super.loadAdditional(tag, reg);
         machineLock.load(tag);
         energy.load(tag);
+        portConfig.load(tag);
         if (tag.contains("Upgrade")) ItemHandlers.loadKeepingSize(upgrade, reg, tag.getCompound("Upgrade"));
         if (tag.contains("Battery")) ItemHandlers.loadKeepingSize(battery, reg, tag.getCompound("Battery"));
         targetG = Math.max(1, Math.min(500, tag.contains("TargetG") ? tag.getInt("TargetG") : 10));

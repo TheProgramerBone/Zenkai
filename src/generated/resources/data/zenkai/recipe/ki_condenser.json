@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "zenkai:basic_circuit"
+    },
+    "E": {
+      "item": "zenkai:energy_crystal"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "K": {
+      "item": "zenkai:katchin_ingot"
+    }
+  },
+  "pattern": [
+    "KGK",
+    "GEG",
+    "KBK"
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:ki_condenser"
+  }
+}

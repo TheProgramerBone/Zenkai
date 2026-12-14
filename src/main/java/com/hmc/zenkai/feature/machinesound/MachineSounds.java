@@ -25,7 +25,8 @@ import java.util.function.Supplier;
  */
 public enum MachineSounds {
     GENERATOR("generator"), CONTAINMENT("containment"), GRAVITY("gravity"), FABRICATOR("fabricator"),
-    IMBUING("imbuing"), INFUSER("infuser"), CRUSHER("crusher"), KI_MOTOR("ki_motor");
+    IMBUING("imbuing"), INFUSER("infuser"), CRUSHER("crusher"), KI_MOTOR("ki_motor"),
+    CONDENSER("condenser"), REFINER("refiner");
 
     private static final MachineSounds[] VALUES = values();
 

@@ -147,6 +147,14 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
         return true;
     }
 
+    public int  getAbsorbBonus(ZenkaiAttributes a)        { return raceStats.getAbsorbBonus(a); }
+    /** Sustituye el bono del catálogo de presas; recalcula los pools solo si cambió. Devuelve si cambió. */
+    public boolean setAbsorbBonus(java.util.Map<ZenkaiAttributes, Integer> bonus) {
+        if (!raceStats.setAbsorbBonus(bonus)) return false;
+        applyRecalc();
+        return true;
+    }
+
     public int  getTP()              { return raceStats.getTP(); }
     public void addTP(int amount)    { raceStats.addTP(amount); }
 

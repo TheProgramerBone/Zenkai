@@ -110,6 +110,12 @@ public class KiInfuserBlockEntity extends KiMachineBlockEntity {
 
     // ── Accesos ──────────────────────────────────────────────────────────────
     public IItemHandler automationHandler() { return automation; }
+
+    @Override
+    protected com.hmc.zenkai.feature.sideconfig.PortSpec portSpec() { return com.hmc.zenkai.feature.sideconfig.PortSpec.ITEM_MACHINE; }
+
+    @Override
+    public IItemHandler fullItems() { return automation; }
     public ContainerData containerData() { return data; }
     public int progress() { return progress; }
 

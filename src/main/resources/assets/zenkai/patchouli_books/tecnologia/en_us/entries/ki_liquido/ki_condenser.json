@@ -1,0 +1,26 @@
+{
+  "name": "block.zenkai.ki_condenser",
+  "icon": "zenkai:ki_condenser",
+  "category": "zenkai:ki_liquido",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:ki_condenser",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.ki_condenser"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:ki_condenser",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.ki_condenser"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:ki_condenser": 0
+  },
+  "advancement": "zenkai:guide/got_katchin"
+}

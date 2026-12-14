@@ -29,7 +29,13 @@ public enum MachineStatus {
     /** Le falta fluido de Ki para la receta. */
     NO_FLUID,
     /** La salida está llena: el trabajo espera a que alguien la vacíe. */
-    OUTPUT_FULL;
+    OUTPUT_FULL,
+    /** El refinador sin lente, o con una que no llega a lo que se le pide. */
+    NO_LENS,
+    /** El refinador sin la siembra del tipo al que quiere subir. */
+    NO_SEED,
+    /** El refinador sin cristal que haga de catalizador. */
+    NO_CATALYST;
 
     private static final MachineStatus[] VALUES = values();
 

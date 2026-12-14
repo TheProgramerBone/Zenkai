@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "facing=east,lit=false,seed=divine": {
+      "model": "zenkai:block/ki_refiner_divine",
+      "y": 90
+    },
+    "facing=east,lit=false,seed=empty": {
+      "model": "zenkai:block/ki_refiner",
+      "y": 90
+    },
+    "facing=east,lit=false,seed=legendary": {
+      "model": "zenkai:block/ki_refiner_legendary",
+      "y": 90
+    },
+    "facing=east,lit=true,seed=divine": {
+      "model": "zenkai:block/ki_refiner_on_divine",
+      "y": 90
+    },
+    "facing=east,lit=true,seed=empty": {
+      "model": "zenkai:block/ki_refiner_on",
+      "y": 90
+    },
+    "facing=east,lit=true,seed=legendary": {
+      "model": "zenkai:block/ki_refiner_on_legendary",
+      "y": 90
+    },
+    "facing=north,lit=false,seed=divine": {
+      "model": "zenkai:block/ki_refiner_divine"
+    },
+    "facing=north,lit=false,seed=empty": {
+      "model": "zenkai:block/ki_refiner"
+    },
+    "facing=north,lit=false,seed=legendary": {
+      "model": "zenkai:block/ki_refiner_legendary"
+    },
+    "facing=north,lit=true,seed=divine": {
+      "model": "zenkai:block/ki_refiner_on_divine"
+    },
+    "facing=north,lit=true,seed=empty": {
+      "model": "zenkai:block/ki_refiner_on"
+    },
+    "facing=north,lit=true,seed=legendary": {
+      "model": "zenkai:block/ki_refiner_on_legendary"
+    },
+    "facing=south,lit=false,seed=divine": {
+      "model": "zenkai:block/ki_refiner_divine",
+      "y": 180
+    },
+    "facing=south,lit=false,seed=empty": {
+      "model": "zenkai:block/ki_refiner",
+      "y": 180
+    },
+    "facing=south,lit=false,seed=legendary": {
+      "model": "zenkai:block/ki_refiner_legendary",
+      "y": 180
+    },
+    "facing=south,lit=true,seed=divine": {
+      "model": "zenkai:block/ki_refiner_on_divine",
+      "y": 180
+    },
+    "facing=south,lit=true,seed=empty": {
+      "model": "zenkai:block/ki_refiner_on",
+      "y": 180
+    },
+    "facing=south,lit=true,seed=legendary": {
+      "model": "zenkai:block/ki_refiner_on_legendary",
+      "y": 180
+    },
+    "facing=west,lit=false,seed=divine": {
+      "model": "zenkai:block/ki_refiner_divine",
+      "y": 270
+    },
+    "facing=west,lit=false,seed=empty": {
+      "model": "zenkai:block/ki_refiner",
+      "y": 270
+    },
+    "facing=west,lit=false,seed=legendary": {
+      "model": "zenkai:block/ki_refiner_legendary",
+      "y": 270
+    },
+    "facing=west,lit=true,seed=divine": {
+      "model": "zenkai:block/ki_refiner_on_divine",
+      "y": 270
+    },
+    "facing=west,lit=true,seed=empty": {
+      "model": "zenkai:block/ki_refiner_on",
+      "y": 270
+    },
+    "facing=west,lit=true,seed=legendary": {
+      "model": "zenkai:block/ki_refiner_on_legendary",
+      "y": 270
+    }
+  }
+}

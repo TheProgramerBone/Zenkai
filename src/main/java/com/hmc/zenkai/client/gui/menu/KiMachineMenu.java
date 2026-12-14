@@ -29,7 +29,35 @@ import java.util.function.IntUnaryOperator;
  * Las ranuras de una pestaña oculta se desactivan con Slot.isActive: ni se dibujan ni se pueden tocar. La pestaña vive en
  * el menú y se cambia en los DOS lados (el cliente la pone al pulsar, el servidor al recibir el botón vanilla).
  */
-public abstract class KiMachineMenu extends AbstractContainerMenu {
+public abstract class KiMachineMenu extends AbstractContainerMenu
+        implements com.hmc.zenkai.feature.telemetry.MachineHistory.Viewer {
+
+    @Nullable private com.hmc.zenkai.feature.telemetry.MachineHistory.Sender historySender;
+    private int[] history = new int[com.hmc.zenkai.feature.telemetry.MachineHistory.SAMPLES];
+
+    /** Las máquinas con gráfica lo llaman al final de su constructor (en el cliente no hace nada). */
+    protected void trackHistory(Player player) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+        access.execute((l, p) -> {
+            if (l.getBlockEntity(p) instanceof KiMachineBlockEntity be && be.history() != null) {
+                historySender = new com.hmc.zenkai.feature.telemetry.MachineHistory.Sender(be.history(), sp);
+            }
+        });
+    }
+
+    /** Cliente: la serie de la gráfica (mB producidos por segundo). */
+    public int[] history() { return history; }
+
+    @Override
+    public void acceptHistory(int[][] series) {
+        if (series.length > 0) history = series[0];
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (historySender != null) historySender.broadcast(containerId);
+    }
 
     public static final int D_FE_LO = 0, D_FE_HI = 1, D_FE_CAP_LO = 2, D_FE_CAP_HI = 3;
     public static final int D_TANK_LO = 4, D_TANK_HI = 5, D_CAP_LO = 6, D_CAP_HI = 7, D_TANK_TYPE = 8;
@@ -81,6 +109,35 @@ public abstract class KiMachineMenu extends AbstractContainerMenu {
     @Nullable private Slot fluidSlot;
 
     @Nullable public Slot fluidSlot() { return fluidSlot; }
+
+    @Nullable private Slot fluidSlot2;
+
+    @Nullable public Slot fluidSlot2() { return fluidSlot2; }
+
+    public boolean isFluidSlot(Slot s) { return s != null && (s == fluidSlot || s == fluidSlot2); }
+
+    /**
+     * Ranuras de contenedor de las máquinas con varios tanques, en la columna {@code x} y {@code x2} (-1 = no hay
+     * segunda). Lo que admite cada una lo decide el handler del block entity.
+     */
+    protected void addFluidSlots(int x, int x2) {
+        fluidSlot = addContainerSlot(x, false);
+        if (x2 >= 0) fluidSlot2 = addContainerSlot(x2, true);
+    }
+
+    private Slot addContainerSlot(int x, boolean second) {
+        IItemHandler h = access.evaluate((l, p) -> l.getBlockEntity(p) instanceof KiMachineBlockEntity m
+                        ? (IItemHandler) (second ? m.fluidSlot2() : m.fluidSlot()) : null)
+                .orElseGet(() -> new net.neoforged.neoforge.items.ItemStackHandler(1));
+        return addSlot(new SlotItemHandler(h, 0, x, BATT_Y) {
+            @Override public boolean mayPlace(@NotNull ItemStack stack) { return containerFits(second, stack); }
+            @Override public int getMaxStackSize() { return 1; }
+            @Override public int getMaxStackSize(@NotNull ItemStack stack) { return 1; }
+        });
+    }
+
+    /** ¿Ese contenedor vale en la ranura? El cliente no tiene el handler real: cada menú lo repite aquí. */
+    protected boolean containerFits(boolean second, ItemStack stack) { return KiMachineBlockEntity.isKiContainer(stack); }
 
     protected void addFluidSlot() { addFluidSlot(-1); }
 
@@ -208,15 +265,16 @@ public abstract class KiMachineMenu extends AbstractContainerMenu {
         ItemStack original = stack.copy();
         int invFirst = machineSlots, invEnd = machineSlots + 36;
 
-        if (index < machineSlots || slot == fluidSlot) {
+        if (index < machineSlots || isFluidSlot(slot)) {
             if (!moveItemStackTo(stack, invFirst, invEnd, true)) return ItemStack.EMPTY;
         } else {
             boolean moved = false;
             for (int i = 0; i < upgradeSlots && !moved; i++) {
                 if ((this.slots.get(i).isActive() || stripSlots.contains(this.slots.get(i))) && valid.test(this.slots.get(i).getSlotIndex(), stack)) moved = moveItemStackTo(stack, i, i + 1, false);
             }
-            if (!moved && fluidSlot != null && fluidSlot.isActive() && KiMachineBlockEntity.isKiContainer(stack) && !fluidSlot.hasItem()) {
-                moved = moveItemStackTo(stack, this.slots.indexOf(fluidSlot), this.slots.indexOf(fluidSlot) + 1, false);
+            for (Slot fs : new Slot[]{fluidSlot, fluidSlot2}) {
+                if (moved || fs == null || !fs.isActive() || fs.hasItem() || !fs.mayPlace(stack)) continue;
+                moved = moveItemStackTo(stack, this.slots.indexOf(fs), this.slots.indexOf(fs) + 1, false);
             }
             if (!moved) moved = moveIntoMachine(stack);
             if (!moved) return ItemStack.EMPTY;

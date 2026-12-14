@@ -30,8 +30,8 @@ BLOCK = [
     (r"^structural_concrete_", "concrete"),
     (r"sacred_stone", "sacred_stone"),
     (r"^saibaman_", "saibaman"),
-    (r"^(energy_cable|fluid_pipe|energy_tank|fluid_tank)", "transport"),
-    (r"^(armor_fabricator|barrier_generator|crusher|energy_generator|imbuing_station|ki_infuser|ki_motor|"
+    (r"^(energy_cable|fluid_pipe|item_pipe|energy_tank|fluid_tank)", "transport"),
+    (r"^(armor_fabricator|barrier_generator|crusher|energy_generator|imbuing_station|ki_infuser|ki_condenser|ki_refiner|ki_motor|"
      r"gravity_chamber|recovery_tank|transmission_beacon|ki_turret|lens_crystal|machine_monitor|scouter_bench|"
      r"ki_containment_chamber)", "machines"),
     (r"", "misc"),

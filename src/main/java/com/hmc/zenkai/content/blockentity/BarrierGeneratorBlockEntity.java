@@ -132,6 +132,16 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         @Override public int getCount() { return BarrierGeneratorMenu.DATA_SLOTS; }
     };
 
+    @Override
+    protected com.hmc.zenkai.feature.sideconfig.PortSpec portSpec() { return com.hmc.zenkai.feature.sideconfig.PortSpec.POWERED_OPEN_TOP; }
+
+    @Override
+    public boolean portFaces3d() { return true; }
+
+    /** Sin tanque que enseñar ni que conectar (su filtro no admite ningún fluido). */
+    @Override
+    public net.neoforged.neoforge.fluids.capability.IFluidHandler fullFluid() { return null; }
+
     public BarrierGeneratorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.BARRIER_GENERATOR.get(), pos, state, WORKSHOP_LIMITS, SLOTS, BarrierGeneratorBlockEntity::validFor,
                 BarrierGeneratorBlockEntity::validFor, BarrierGeneratorBlockEntity::slotLimit, s -> false);

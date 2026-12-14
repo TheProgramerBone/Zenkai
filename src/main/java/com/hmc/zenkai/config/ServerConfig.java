@@ -590,6 +590,14 @@ public class ServerConfig {
 
 
 
+    // Condensador de Ki (0.7.2 §3.8): lo único que se balancea; lente, entorno y trazas son constantes (CondenserMath).
+    private static final ModConfigSpec.DoubleValue KI_CONDENSER_MB_PER_SECOND =
+            BUILDER.comment("Millibuckets of base Ki a Ki Condenser makes per second before lens, biome, night and speed upgrades.")
+                    .defineInRange("ki_condenser.base_mb_per_second", 6.0D, 0.1D, 100.0D);
+    private static final ModConfigSpec.IntValue KI_CONDENSER_FE_PER_TICK =
+            BUILDER.comment("FE per tick a Ki Condenser spends while it works (speed upgrades multiply it).")
+                    .defineInRange("ki_condenser.fe_per_tick", 24, 1, 10_000);
+
     // FE por mB de cada fluido de Ki (conversor de la cámara de contención y Motor de Ki). Una lista para los cuatro
     // (2026-12-08, §3.8): antes eran dos claves sueltas (Base y Divina) y Super y Legendaria fijas en código. Divina 32 y
     // Legendaria 16 («igual pero distinta»: la Divina gana en eficiencia). Los cuatro dividen el tope de 64 FE/t.
@@ -699,6 +707,19 @@ public class ServerConfig {
     public static int    kiInfuserMaxReceive()   { return techRate(4_096); }
     public static int    kiInfuserTankCapacity() { return techCap(8_000); }
 
+    public static int    kiRefinerFeCapacity()     { return techCap(100_000); }
+    public static int    kiRefinerMaxReceive()     { return techRate(4_096); }
+    public static int    kiRefinerTankCapacity()   { return techCap(8_000); }
+
+    public static int    kiCondenserFeCapacity()   { return techCap(100_000); }
+    public static int    kiCondenserMaxReceive()   { return techRate(4_096); }
+    public static int    kiCondenserTankCapacity() { return techCap(8_000); }
+    /** El multiplicador global de caudal escala consumo y producción a la vez: la FE por mB no cambia. */
+    public static int    kiCondenserFePerTick()    { return techRate(SPEC.isLoaded() ? KI_CONDENSER_FE_PER_TICK.get() : 24); }
+    public static double kiCondenserMbPerSecond() {
+        return SPEC.isLoaded() ? KI_CONDENSER_MB_PER_SECOND.get() * TECH_RATE_MULTIPLIER.get() : 6.0D;
+    }
+
     // Tanque de recuperación (0.7.2, cifras aprobadas por el usuario el 2026-12-07). Constantes por la regla de «pocas
     // opciones»; capacidad y entrada las escalan tech.*. Curación en % del máximo por segundo de body y stamina.
     public static double recoveryTankHealWater()        { return (4.0); }
@@ -735,6 +756,8 @@ public class ServerConfig {
     public static int energyTankRate()      { return techRate(10_000); }
     public static int fluidPipeCapacity()   { return techCap(1_000); }
     public static int fluidPipeRate()       { return techRate(500); }
+    /** Ítems que una cara en Tirar saca cada {@code ItemNetwork.PULL_EVERY} ticks. */
+    public static int itemPipeRate()        { return techRate(16); }
     public static int fluidTankCapacity()   { return techCap(32_000); }
     public static int fluidTankRate()       { return techRate(2_000); }
     public static double kiChamberMbPerKi()         { return (1.0); }
@@ -1185,6 +1208,14 @@ public class ServerConfig {
     private static final ModConfigSpec.BooleanValue MAJIN_ABSORB_PVP_RAW =
             BUILDER.comment("Majin Absorption: whether other PLAYERS can be absorbed (they die). Off by default; mobs are always valid.")
                     .define("majin.absorb_pvp", false);
+
+    private static final ModConfigSpec.DoubleValue MAJIN_REFORM_BODY_RAW =
+            BUILDER.comment("Reform (Primeval Majin): fraction of max body restored per mass stack spent (up to 4) when a hit would knock you down.")
+                    .defineInRange("majin.reform_body_per_stack", 0.15D, 0.0D, 1.0D);
+
+    private static final ModConfigSpec.IntValue MAJIN_REFORM_COOLDOWN_RAW =
+            BUILDER.comment("Reform: cooldown in seconds.")
+                    .defineInRange("majin.reform_cooldown_seconds", 300, 0, 86400);
 
 
 
@@ -1701,11 +1732,11 @@ public class ServerConfig {
     private static final double MAJIN_ABSORB_MAX_PL_RATIO = 1.5D;
     private static final double MAJIN_ABSORB_KI_COST_PCT = 15.0D;
     private static volatile boolean MAJIN_ABSORB_PVP = false;
+    private static volatile double MAJIN_REFORM_BODY = 0.15D;
+    private static volatile int MAJIN_REFORM_COOLDOWN = 300;
     private static final int MAJIN_MASS_CAP = 5;
     private static final double MAJIN_MASS_SECONDS = 120.0D;
     private static final double MAJIN_MASS_STAT_PER_STACK = 0.04D;
-    private static final double MAJIN_MASS_PERM_PER_ABSORB = 0.002D;
-    private static final double MAJIN_MASS_PERM_CAP = 0.05D;
     private static final int MAJIN_VORAZ_EXTRA_CAP = 2;
     private static final double MAJIN_SACIADO_DURATION_MULT = 2.0D;
     private static final double MAJIN_PRIMITIVO_BONUS_MULT = 1.5D;
@@ -1862,6 +1893,8 @@ public class ServerConfig {
         BEAST_MASTERY_REQ = BEAST_MASTERY_REQ_RAW.get();
         MAJIN_ABSORB_ENABLED = MAJIN_ABSORB_ENABLED_RAW.get();
         MAJIN_ABSORB_PVP = MAJIN_ABSORB_PVP_RAW.get();
+        MAJIN_REFORM_BODY = MAJIN_REFORM_BODY_RAW.get();
+        MAJIN_REFORM_COOLDOWN = MAJIN_REFORM_COOLDOWN_RAW.get();
         FORM_DRAIN_SCALE = FORM_DRAIN_SCALE_RAW.get();
         FORM_DRAIN_SPI_MIN = FORM_DRAIN_SPI_MIN_RAW.get();
         FORM_DRAIN_SPI_MAX = FORM_DRAIN_SPI_MAX_RAW.get();
@@ -2340,11 +2373,11 @@ public class ServerConfig {
     public static double majinAbsorbMaxPlRatio() { return MAJIN_ABSORB_MAX_PL_RATIO; }
     public static double majinAbsorbKiCostPct() { return MAJIN_ABSORB_KI_COST_PCT; }
     public static boolean majinAbsorbPvp() { return MAJIN_ABSORB_PVP; }
+    public static double majinReformBodyPerStack() { return MAJIN_REFORM_BODY; }
+    public static int majinReformCooldownSeconds() { return MAJIN_REFORM_COOLDOWN; }
     public static int majinMassCap() { return MAJIN_MASS_CAP; }
     public static double majinMassSeconds() { return MAJIN_MASS_SECONDS; }
     public static double majinMassStatPerStack() { return MAJIN_MASS_STAT_PER_STACK; }
-    public static double majinMassPermanentPerAbsorb() { return MAJIN_MASS_PERM_PER_ABSORB; }
-    public static double majinMassPermanentCap() { return MAJIN_MASS_PERM_CAP; }
     public static int majinVorazExtraCap() { return MAJIN_VORAZ_EXTRA_CAP; }
     public static double majinSaciadoDurationMult() { return MAJIN_SACIADO_DURATION_MULT; }
     public static double majinPrimitivoBonusMult() { return MAJIN_PRIMITIVO_BONUS_MULT; }

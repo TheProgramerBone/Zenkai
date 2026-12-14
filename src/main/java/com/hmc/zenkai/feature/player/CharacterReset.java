@@ -25,6 +25,7 @@ import java.util.Set;
  *  - un porcentaje de los PUNTOS INVERTIDOS en cada atributo (no del atributo final: se suman a la base de la raza nueva);
  *  - las técnicas de ki y físicas ya aprendidas, con un porcentaje de su maestría;
  *  - el alineamiento, acercado a neutro;
+ *  - de los puntos ganados con la Absorción del Majin, el mismo porcentaje (las criaturas absorbidas sí se olvidan);
  *  - lo que es del jugador y no del personaje: maestros conocidos, récords y fatiga de Training (la fatiga se conserva para que
  *    morir no sirva de reinicio), biblioteca de peinados importados, party y cuerpos.
  *
@@ -69,6 +70,12 @@ public final class CharacterReset {
 
         // Karma acercado a neutro (la división entera trunca hacia cero en los dos signos).
         fresh.setAlignment(old.getAlignment() * ServerConfig.PERMADEATH_REINC_ALIGNMENT_PERCENT.get() / 100);
+
+        // Absorción del Majin: las criaturas se olvidan (vuelven a contar como nuevas) y de los puntos ganados queda el mismo
+        // porcentaje que de los comprados, redondeado hacia abajo.
+        EnumMap<ZenkaiAttributes, Integer> absorbed = new EnumMap<>(ZenkaiAttributes.class);
+        old.flags().getAbsorbedPoints().forEach((a, v) -> absorbed.put(a, (int) ((long) v * attrPct / 100L)));
+        fresh.flags().addAbsorbedPoints(absorbed);
 
         // Maestros ya conocidos: conocerlos es historia del jugador; que te enseñen lo decide su admisión.
         for (String m : old.getMetMasters()) fresh.markMasterMet(m);

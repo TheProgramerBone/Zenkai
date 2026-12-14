@@ -2,7 +2,7 @@
   "name": "block.zenkai.barrier_generator",
   "icon": "zenkai:barrier_generator",
   "category": "zenkai:maquinas",
-  "sortnum": 24,
+  "sortnum": 27,
   "pages": [
     {
       "type": "zenkai:chain",

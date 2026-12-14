@@ -128,9 +128,9 @@ public class ModEntities {
             ENTITY_TYPES.register("absorb_mass", () -> EntityType.Builder
                     .<com.hmc.zenkai.content.entity.technique.AbsorbMassEntity>of(
                             com.hmc.zenkai.content.entity.technique.AbsorbMassEntity::new, MobCategory.MISC)
-                    .sized(0.5f, 0.5f)
+                    .sized(1.2f, 1.0f)
                     .clientTrackingRange(8)
-                    .updateInterval(20)
+                    .updateInterval(1)   // capullo y regreso: manda el servidor
                     .noSave()
                     .build("absorb_mass"));
 

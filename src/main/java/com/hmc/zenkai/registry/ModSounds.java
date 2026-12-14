@@ -121,7 +121,7 @@ public class ModSounds {
      */
     private static final java.util.Map<String, Supplier<SoundEvent>> MACHINE = new java.util.HashMap<>();
     static {
-        for (String kind : new String[]{"generator", "containment", "gravity", "fabricator", "imbuing", "infuser", "crusher", "ki_motor"}) {
+        for (String kind : new String[]{"generator", "containment", "gravity", "fabricator", "imbuing", "infuser", "crusher", "ki_motor", "condenser", "refiner"}) {
             for (String part : new String[]{"loop", "start", "stop"}) {
                 MACHINE.put(kind + "_" + part, registerSoundEvent("machine_" + kind + "_" + part));
             }

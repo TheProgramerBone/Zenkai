@@ -5,7 +5,7 @@
 > 💬 ¿Dudas o quieres enseñar tu addon? Únete al [Discord de Zenkai](https://discord.com/invite/mKD2RCqqsP).
 
 Este documento describe el contrato de extensibilidad de Zenkai para Minecraft 1.21.1 (NeoForge
-`21.1.233`+) desde la versión **0.3.0** (al día con la 0.7.0). Es un contrato *soportado*: lo que aquí se describe no
+`21.1.233`+) desde la versión **0.3.0** (al día con la 0.7.2). Es un contrato *soportado*: lo que aquí se describe no
 cambia sin un bump de versión mayor. Lo que no aparece aquí (cualquier clase `public` que no sea
 uno de los puntos listados) es detalle interno y puede cambiar en cualquier versión, aunque
 compile contra ella hoy.
@@ -190,6 +190,24 @@ recetas de tu mundo, así que un addon que las añada sale en él sin tocar nada
 - **Fluidos de Ki, energía y ranuras**: las máquinas, tanques, cables y tuberías exponen las capabilities estándar de NeoForge
   (`IFluidHandler`, `IEnergyStorage`, `IItemHandler`), así que las tuberías, cables y tolvas de otros mods los mueven sin integración.
 
+### 1e. Campos y tag nuevos de la 0.7.2
+
+- **Técnica innata de una raza** (`zenkai_techniques/physical/<id>.json`, campo `innate_race`): id de la raza en minúsculas
+  (`"majin"`). Esa raza la tiene desde el principio, sin TP; las demás ni la ven ni pueden desbloquearla. Solo técnicas físicas.
+  De serie: la Absorción (`absorb.json`). Su pariente `required_race` también la limita a una raza, pero se compra como
+  cualquier otra (de serie, la Luna Falsa).
+- **Golpe que lanza** (`zenkai_entities/<entity_type_id>.json`, campo `"launch": true` en una entrada de `physical_attacks`):
+  si el golpe conecta y no lo bloquean, el objetivo sale disparado y puede abrir un cráter. Solo tiene efecto en `heavy_blow`.
+  De serie: los ogros rojo y azul. Romper bloques respeta `mobGriefing` y `zenkai_enableKiGriefing`.
+- **Cebo de la cámara de contención** (tag de ítems `zenkai:ki_chamber_bait`): lo que se puede poner en las ranuras de cebo
+  para que los animales entren. De serie, los tags `#minecraft:*_food`; un addon suma la comida de sus animales con
+  `data/zenkai/tags/item/ki_chamber_bait.json` (fusión estándar de tags).
+- **Presas del Majin** (data map `zenkai:absorb_yields`, `data/zenkai/data_maps/entity_type/absorb_yields.json`): entidad →
+  puntos de atributo que da la primera vez que se la absorbe, p. ej. `{"dexterity": 2}` (`strength`, `constitution`,
+  `dexterity`, `willpower`, `spirit`; `mind` no cuenta). Sin entrada: jefe +4 FUE y +4 CON, jugador +5 VOL; el resto se
+  deduce de sus atributos base (vida ≥ 24/40/100 → 2/3/4 CON; daño ≥ 3/6/10 → 2/3/4 FUE; vuela o velocidad ≥ 0,3 → 2 DEX si
+  es hostil, 1 si no; si no destaca, 1 punto). Las entidades de `zenkai:bosses` o `c:bosses` solo se absorben agonizando.
+
 ## 2. Bus de eventos (`com.hmc.zenkai.api.event`)
 
 Nuevo en 0.3.0 (ampliado en la 0.6.0 hasta diecinueve). Eventos NeoForge estándar (`NeoForge.EVENT_BUS`), pensados para que un
@@ -215,7 +233,7 @@ addon reaccione a — o vete — algo que pasa dentro de Zenkai sin polling por 
 | `AlignmentChangeEvent` | Antes de cambiar el alineamiento por matar o enterrar un cuerpo (y por `AlignmentManager.change`) | Sí (y mutable: `setDelta`) | No cambia nada. NO salta al fijarlo con comandos o reencarnación |
 | `GodKiGrantedEvent` | Un jugador recibe God Ki (prueba, ritual o `GodKi.grantFromAddon`) | No | — (trae la vía: `master_trial`, `ritual`, `event`…) |
 | `RageResolvedEvent` | El sistema de Rage Forms termina de evaluar un hecho | No | — (trae detector, intensidad y resultado `AWAKENING`/`PROGRESS`/`RECORDED`) |
-| `MajinAbsorbEvent` | La masa de un Majin alcanza a un objetivo absorbible, antes de matarlo (la raza se estrena en la 0.7.0) | Sí | La absorción no ocurre |
+| `MajinAbsorbEvent` | La masa de un Majin alcanza a un objetivo absorbible, antes de matarlo (la raza se estrena en la 0.7.2) | Sí | La absorción no ocurre |
 
 Cada evento lleva el `Player`/`ServerPlayer` implicado y los datos mínimos de la acción
 (`ResourceLocation` de forma, id de técnica en minúsculas, id de maestro...). Suscribirse es
@@ -328,7 +346,7 @@ fusión estándar de tags) para que el Majin lo trate como energía — cero Jav
 > 💬 Questions, or want to show off your addon? Join the [Zenkai Discord](https://discord.com/invite/mKD2RCqqsP).
 
 This document describes Zenkai's extensibility contract for Minecraft 1.21.1 (NeoForge
-`21.1.233`+) since version **0.3.0** (up to date with 0.7.0). It is a *supported* contract: what is described here does
+`21.1.233`+) since version **0.3.0** (up to date with 0.7.2). It is a *supported* contract: what is described here does
 not change without a major version bump. Anything not listed here (any `public` class that is not
 one of the points below) is an internal detail and may change in any version, even if it compiles
 against it today.
@@ -442,6 +460,25 @@ world's recipes, so an addon that adds them shows up in it for free.
 - **Ki fluids, energy and slots**: machines, tanks, cables and pipes expose the standard NeoForge capabilities (`IFluidHandler`,
   `IEnergyStorage`, `IItemHandler`), so other mods' pipes, cables and hoppers move them with no integration.
 
+### 1e. New fields and tag in 0.7.2
+
+- **Race-innate technique** (`zenkai_techniques/physical/<id>.json`, field `innate_race`): the race id in lowercase
+  (`"majin"`). That race has it from the start, at no TP cost; other races neither see it nor can unlock it. Physical
+  techniques only. Built in: Absorption (`absorb.json`). Its sibling `required_race` also limits a technique to one race, but
+  it is bought like any other (built in: False Moon).
+- **Launching blow** (`zenkai_entities/<entity_type_id>.json`, field `"launch": true` on a `physical_attacks` entry): if the
+  hit connects and is not blocked, the target is launched and may leave a crater. Only takes effect on `heavy_blow`. Built in:
+  the red and blue ogres. Block breaking respects `mobGriefing` and `zenkai_enableKiGriefing`.
+- **Containment chamber bait** (item tag `zenkai:ki_chamber_bait`): what goes in the bait slots to lure animals inside.
+  Built in: the `#minecraft:*_food` tags; an addon adds its own animals' food with
+  `data/zenkai/tags/item/ki_chamber_bait.json` (standard tag merging).
+- **Majin prey** (data map `zenkai:absorb_yields`, `data/zenkai/data_maps/entity_type/absorb_yields.json`): entity → the
+  attribute points it grants the first time it is absorbed, e.g. `{"dexterity": 2}` (`strength`, `constitution`,
+  `dexterity`, `willpower`, `spirit`; `mind` does not count). Without an entry: boss +4 STR and +4 CON, player +5 WIL; anything
+  else is derived from its base attributes (health ≥ 24/40/100 → 2/3/4 CON; damage ≥ 3/6/10 → 2/3/4 STR; flies or speed
+  ≥ 0.3 → 2 DEX if hostile, 1 otherwise; if nothing stands out, 1 point). Entities in `zenkai:bosses` or `c:bosses` can only be absorbed
+  when dying.
+
 ## 2. Event bus (`com.hmc.zenkai.api.event`)
 
 New in 0.3.0 (grown to nineteen in 0.6.0). Standard NeoForge events (`NeoForge.EVENT_BUS`), meant for an addon to react
@@ -467,7 +504,7 @@ to — or veto — something happening inside Zenkai without per-tick polling or
 | `AlignmentChangeEvent` | Before alignment changes from a kill or burying a body (and from `AlignmentManager.change`) | Yes (and mutable: `setDelta`) | Nothing changes. Does NOT fire when set by commands or reincarnation |
 | `GodKiGrantedEvent` | A player receives God Ki (trial, ritual or `GodKi.grantFromAddon`) | No | — (carries the route: `master_trial`, `ritual`, `event`…) |
 | `RageResolvedEvent` | The Rage Forms system finishes evaluating a fact | No | — (carries detector, intensity and result `AWAKENING`/`PROGRESS`/`RECORDED`) |
-| `MajinAbsorbEvent` | A Majin's mass hits an absorbable target, before killing it (the race debuts in 0.7.0) | Yes | The absorption does not happen |
+| `MajinAbsorbEvent` | A Majin's mass hits an absorbable target, before killing it (the race debuts in 0.7.2) | Yes | The absorption does not happen |
 
 Each event carries the `Player`/`ServerPlayer` involved and the minimal data of the action
 (form `ResourceLocation`, lowercase technique id, master id...). Subscribing is standard

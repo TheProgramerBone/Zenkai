@@ -1,0 +1,12 @@
+{
+  "name": "book.zenkai.tecnologia.meta.energy_crystal",
+  "icon": "zenkai:energy_crystal",
+  "category": "zenkai:energia",
+  "sortnum": 54,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.energy_crystal.0"
+    }
+  ]
+}

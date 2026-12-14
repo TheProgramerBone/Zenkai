@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "zenkai:block/machines/ki_condenser_front_on",
+    "side": "zenkai:block/machines/ki_condenser_side",
+    "top": "zenkai:block/machines/ki_condenser_top_on"
+  }
+}

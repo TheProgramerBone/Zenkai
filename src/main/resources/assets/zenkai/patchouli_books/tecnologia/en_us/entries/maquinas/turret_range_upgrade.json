@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.turret_range_upgrade",
   "icon": "zenkai:turret_range_upgrade",
   "category": "zenkai:maquinas",
-  "sortnum": 17,
+  "sortnum": 20,
   "pages": [
     {
       "type": "zenkai:chain",

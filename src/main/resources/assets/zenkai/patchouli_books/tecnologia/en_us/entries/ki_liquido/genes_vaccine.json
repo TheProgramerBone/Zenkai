@@ -2,7 +2,7 @@
   "name": "item.zenkai.genes_vaccine",
   "icon": "zenkai:genes_vaccine",
   "category": "zenkai:ki_liquido",
-  "sortnum": 5,
+  "sortnum": 7,
   "pages": [
     {
       "type": "zenkai:chain",

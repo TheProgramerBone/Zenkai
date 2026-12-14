@@ -636,6 +636,12 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.sideconfig.SideConfigPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.sideconfig.SideConfigPacket::handle);
 
+        // Puertos por grupo de las máquinas: la configuración al cliente (PortMachine).
+        registrar.playToClient(
+                com.hmc.zenkai.feature.sideconfig.PortConfigPacket.TYPE,
+                com.hmc.zenkai.feature.sideconfig.PortConfigPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.sideconfig.PortConfigPacket::handle);
+
         // Dueño y candado de máquina (P6.2): estado para el botón de la pantalla y el clic del dueño en él.
         registrar.playToClient(
                 com.hmc.zenkai.feature.machinelock.MachineLockStatePacket.TYPE,

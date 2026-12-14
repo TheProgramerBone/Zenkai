@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.turret_multishot_upgrade",
   "icon": "zenkai:turret_multishot_upgrade",
   "category": "zenkai:maquinas",
-  "sortnum": 23,
+  "sortnum": 26,
   "pages": [
     {
       "type": "zenkai:chain",

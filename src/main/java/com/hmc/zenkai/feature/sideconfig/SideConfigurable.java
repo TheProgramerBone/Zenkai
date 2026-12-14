@@ -1,40 +1,50 @@
 package com.hmc.zenkai.feature.sideconfig;
 
-import com.hmc.zenkai.feature.transport.SideMode;
 import net.minecraft.core.Direction;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Un block entity con PUERTOS por cara configurables (0.7.0): tanques, cables, tuberías y el Motor de
- * Ki. Es lo único que necesitan la llave (WrenchItem, clic en la cara), su sombreado (WrenchOverlay), la
- * cruz de la pantalla del motor (SideConfigWidget) y {@link SideConfigPacket}.
+ * Un block entity con PUERTOS por cara configurables. Es lo único que necesitan la llave (WrenchItem, clic en la cara),
+ * su sombreado (WrenchOverlay), la cruz de la pantalla (SideConfigWidget) y {@link SideConfigPacket}: cada cara y canal
+ * tiene un «aspecto» ({@link FaceLook}) y se puede ciclar.
  *
- * Interfaz SIN clases de Create a propósito: el motor la implementa y el packet, que se registra en
- * todos los entornos, solo nombra esto. Cada bloque guarda sus modos como ya los guardaba; aquí solo
- * se expone la lectura y la escritura con el vocabulario común ({@link SideMode}).
+ * Hay dos vocabularios debajo, y aquí no se ve cuál es:
+ * <ul>
+ *   <li>transporte (cables, tuberías, tanques, Motor de Ki, puertos de gravedad): {@link SideModeConfigurable};</li>
+ *   <li>máquinas (un GRUPO de la máquina por cara, más expulsión, como Mekanism): {@link PortMachine}.</li>
+ * </ul>
+ *
+ * Interfaz SIN clases de Create a propósito: el motor la implementa y el packet, que se registra en cada entorno, solo
+ * nombra esto.
  */
 public interface SideConfigurable {
 
-    /** Qué se configura: un bloque puede tener uno (tanque) o los dos (motor). Orden = pestañas. */
+    /** Qué se configura. El orden viaja por ordinal en {@link SideConfigPacket}: lo nuevo, AL FINAL. */
     enum Channel {
-        ENERGY, FLUID;
-        public String langKey() { return "screen.zenkai.side_config.channel." + name().toLowerCase(java.util.Locale.ROOT); }
+        ENERGY, FLUID, ITEMS;
+        public String langKey() { return "screen.zenkai.side_config.channel." + name().toLowerCase(Locale.ROOT); }
     }
+
+    /**
+     * Cómo se pinta y se cuenta una cara en un canal.
+     *
+     * @param off  desconectada: se oscurece.
+     * @param idle el modo no hace nada con el estado actual del bloque (solo avisa, no decide).
+     */
+    record FaceLook(int color, String nameKey, String descKey, boolean off, boolean idle) {}
 
     List<Channel> sideChannels();
 
-    SideMode sideMode(Channel channel, Direction face);
+    FaceLook faceLook(Channel channel, Direction face);
 
-    /** Solo servidor. Aplica el modo con los mismos efectos que el clic de siempre (capabilities, red, aspecto). */
-    void setSideMode(Channel channel, Direction face, SideMode mode);
+    /** Solo servidor. Siguiente (o anterior) modo de la cara, con sus efectos (capabilities, red, aspecto). */
+    void cycleSide(Channel channel, Direction face, boolean backwards);
 
-    /** Cara sin puertos (el eje del motor): se pinta bloqueada y no se puede cambiar. */
+    /** Cara sin puertos en ningún canal (el eje del motor). */
     default boolean sideLocked(Direction face) { return false; }
 
-    /**
-     * ¿Hace algo este modo en este canal con el estado actual del bloque? Solo para AVISAR en la
-     * pantalla (se pinta apagado), nunca para decidir: lo decide el propio bloque al mover cosas.
-     */
-    default boolean sideModeUseful(Channel channel, SideMode mode) { return true; }
+    /** Cara que no se puede cambiar en ese canal: se pinta bloqueada. */
+    default boolean sideLocked(Channel channel, Direction face) { return sideLocked(face); }
 }

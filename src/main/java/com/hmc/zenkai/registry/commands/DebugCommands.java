@@ -156,14 +156,14 @@ public final class DebugCommands {
     }
 
     /** Ver el comentario de la rama "debug majin" más arriba. A diferencia de
-     *  debugSetSpecialState, esto vive en PlayerVisualAttachment (isMajinControlled), no en
+     *  debugSetSpecialState, esto vive en PlayerVisualAttachment (hasMajinMark), no en
      *  PlayerStatsAttachment — son dos attachments distintos. */
-    public static int debugSetMajinControlled(CommandContext<CommandSourceStack> ctx, ServerPlayer sp, boolean value) {
-        // MajinEffect.setControlled hace TRES cosas juntas y SÍNCRONAS: flag, MobEffectInstance
+    public static int debugSetMajinMark(CommandContext<CommandSourceStack> ctx, ServerPlayer sp, boolean value) {
+        // MajinEffect.setMark hace TRES cosas juntas y SÍNCRONAS: flag, MobEffectInstance
         // y sync visual. No basta con tocar solo el flag (ver el javadoc de esa función para la
         // condición de carrera exacta que eso produce con el propio tick del efecto).
-        MajinEffect.setControlled(sp, value);
-        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.flag_set", "isMajinControlled", String.valueOf(value), sp.getGameProfile().getName()), true);
+        MajinEffect.setMark(sp, value);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.flag_set", "hasMajinMark", String.valueOf(value), sp.getGameProfile().getName()), true);
         return 1;
     }
 

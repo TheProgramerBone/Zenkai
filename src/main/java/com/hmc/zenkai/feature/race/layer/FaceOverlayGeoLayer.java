@@ -235,7 +235,7 @@ public class FaceOverlayGeoLayer extends GeoRenderLayer<GeoLayerArmorItem> {
         GeoLayerArmorRenderer armorRenderer = (GeoLayerArmorRenderer) this.getRenderer();
         if (armorRenderer.getCurrentSlot() != EquipmentSlot.HEAD) return;
         if (!(armorRenderer.getCurrentEntity() instanceof Player player)) return;
-        if (!PlayerVisualAttachment.get(player).isMajinControlled() || !resourceExists(MAJIN_MARK)) return;
+        if (!PlayerVisualAttachment.get(player).hasMajinMark() || !resourceExists(MAJIN_MARK)) return;
         var formId = player.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
         if (com.hmc.zenkai.feature.forms.FormIds.OOZARU.equals(formId)
                 || com.hmc.zenkai.feature.forms.FormIds.SUPER_OOZARU.equals(formId)) return;

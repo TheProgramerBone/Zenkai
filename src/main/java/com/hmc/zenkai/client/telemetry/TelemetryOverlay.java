@@ -182,7 +182,8 @@ public final class TelemetryOverlay {
 
     private static int statusColor(MachineStatus s) {
         if (s == MachineStatus.WORKING) return ZenkaiTechPalette.LED_GREEN_MID;
-        if (s.alerts() || s == MachineStatus.BLOCKED) return ZenkaiTechPalette.LED_RED;
+        if (s.alerts() || s == MachineStatus.BLOCKED || s == MachineStatus.NO_LENS
+                || s == MachineStatus.NO_SEED || s == MachineStatus.NO_CATALYST) return ZenkaiTechPalette.LED_RED;
         if (s == MachineStatus.STANDBY) return ZenkaiTechPalette.CYAN_HI;
         return ZenkaiTechPalette.DIM_ON_SCREEN;
     }

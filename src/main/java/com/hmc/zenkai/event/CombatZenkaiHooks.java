@@ -573,7 +573,7 @@ public class CombatZenkaiHooks {
                 PlayerStatsAttachment vAtt = PlayerStatsAttachment.get(sp);
                 if (isOverkillOnImmortal(vAtt, finalDamage)) {
                     markImmortalOutrightKill(sp);
-                } else {
+                } else if (!com.hmc.zenkai.feature.race.MajinAbsorption.tryReform(sp)) {
                     onBodyDepleted(sp, vAtt);
                 }
             }

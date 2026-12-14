@@ -590,6 +590,11 @@ public class ModBlocks {
                     .mapColor(MapColor.METAL).sound(SoundType.METAL)
                     .strength(1.5f, 6f).requiresCorrectToolForDrops().noOcclusion(),
                     com.hmc.zenkai.content.block.TransportBlock.Kind.FLUID, true));
+    public static final DeferredBlock<Block> ITEM_PIPE = registerBlock("item_pipe",
+            () -> new com.hmc.zenkai.content.block.TransportBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(1.5f, 6f).requiresCorrectToolForDrops().noOcclusion(),
+                    com.hmc.zenkai.content.block.TransportBlock.Kind.ITEM, true));
     public static final DeferredBlock<Block> ENERGY_TANK = registerBlock("energy_tank",
             () -> new com.hmc.zenkai.content.block.TransportBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL).sound(SoundType.METAL)
@@ -687,6 +692,22 @@ public class ModBlocks {
                     .lightLevel(s -> s.getValue(com.hmc.zenkai.content.block.ImbuingStationBlock.LIT) ? 10 : 0)));
 
     /** Infusora de Ki (0.7.0, Fase 5c): infunde lingotes de katchin con el fluido de Ki del tanque. */
+    public static final DeferredBlock<Block> KI_CONDENSER = registerBlock("ki_condenser",
+            () -> new com.hmc.zenkai.content.block.KiCondenserBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .sound(SoundType.METAL)
+                    .strength(3.5f, 6f)
+                    .requiresCorrectToolForDrops()
+                    .lightLevel(s -> s.getValue(com.hmc.zenkai.content.block.KiCondenserBlock.LIT) ? 10 : 0)));
+
+    public static final DeferredBlock<Block> KI_REFINER = registerBlock("ki_refiner",
+            () -> new com.hmc.zenkai.content.block.KiRefinerBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .sound(SoundType.METAL)
+                    .strength(3.5f, 6f)
+                    .requiresCorrectToolForDrops()
+                    .lightLevel(s -> s.getValue(com.hmc.zenkai.content.block.KiRefinerBlock.LIT) ? 10 : 0)));
+
     public static final DeferredBlock<Block> KI_INFUSER = registerBlock("ki_infuser",
             () -> new com.hmc.zenkai.content.block.KiInfuserBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)

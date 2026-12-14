@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
@@ -26,6 +27,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.BiPredicate;
 import java.util.function.IntSupplier;
 import java.util.function.IntUnaryOperator;
+import java.util.function.Supplier;
 
 /**
  * Base de las máquinas de Ki que CONSUMEN FE y fluido de Ki (2026-11-23; nació al separar la máquina de fabricación y se
@@ -46,7 +48,8 @@ import java.util.function.IntUnaryOperator;
  * Lo que queda para cada máquina: sus ranuras, su ContainerData propio a partir de {@link #SHARED_DATA}, el tick de su
  * trabajo (llamando antes a {@link #tickShared}), su menú y su nombre.
  */
-public abstract class KiMachineBlockEntity extends BlockEntity implements MenuProvider, LockableMachine {
+public abstract class KiMachineBlockEntity extends BlockEntity implements MenuProvider, LockableMachine,
+        com.hmc.zenkai.feature.sideconfig.PortMachine {
 
     /** Dueño y candado (P6.2): ver MachineLock. */
     protected final MachineLock machineLock = new MachineLock(this::setChanged);
@@ -143,6 +146,7 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
         this.tank = new FluidTank(limits.tankCapacity().getAsInt(), fluidFilter) {
             @Override protected void onContentsChanged() { setChanged(); }
         };
+        setFluidSlots(SlotFlow.INTO_TANK, () -> this.tank, null, null);
         // Sin recorte al cargar: la mejora de almacenamiento amplía la capacidad y aún no la ha fijado al leer el NBT.
         this.energy = new MachineEnergy(MachineEnergy.Io.INPUT, limits.feCapacity(), limits.maxReceive(), false,
                 this::setChanged);
@@ -150,6 +154,30 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
 
     /** Filtro del tanque de las máquinas de Ki: solo los cuatro fluidos de Ki. */
     public static boolean isKiFluid(FluidStack s) { return KiEnergyType.ofFluid(s.getFluid()) != null; }
+
+    // ── Puertos (PortMachine) ────────────────────────────────────────────────
+    private com.hmc.zenkai.feature.sideconfig.PortConfig portConfig;
+
+    /** Qué puertos tiene esta máquina; las que mueven ítems o no llevan tanque lo sobrescriben. */
+    protected com.hmc.zenkai.feature.sideconfig.PortSpec portSpec() {
+        return com.hmc.zenkai.feature.sideconfig.PortSpec.FLUID_MACHINE;
+    }
+
+    @Override
+    public com.hmc.zenkai.feature.sideconfig.PortConfig ownPorts() {
+        if (portConfig == null) portConfig = new com.hmc.zenkai.feature.sideconfig.PortConfig(portSpec());
+        return portConfig;
+    }
+
+    @Override
+    public IEnergyStorage fullEnergy() { return energy; }
+
+    @Override
+    public IFluidHandler fullFluid() { return tank; }
+
+    /** Gráfica de la pantalla (P6.4); las máquinas que la tengan lo sobrescriben. */
+    @Nullable
+    public com.hmc.zenkai.feature.telemetry.MachineHistory history() { return null; }
 
     // ── Accesos ──────────────────────────────────────────────────────────────
     public ItemStackHandler items() { return items; }
@@ -211,26 +239,132 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
         return false;
     }
 
-    private final ItemStackHandler fluidSlot = new ItemStackHandler(1) {
-        @Override public boolean isItemValid(int slot, @NotNull ItemStack stack) { return isKiContainer(stack); }
-        @Override public int getSlotLimit(int slot) { return 1; }
-        @Override protected void onContentsChanged(int slot) { setChanged(); }
-    };
+    /** Qué hace una ranura de contenedor: vaciar en su tanque, llenarse desde él, o lo que toque según lo que metas. */
+    public enum SlotFlow { INTO_TANK, FROM_TANK, BOTH }
 
-    public ItemStackHandler fluidSlot() { return fluidSlot; }
+    /**
+     * Una ranura de contenedor atada a un tanque. En las de ambos sentidos, el sentido se decide AL METER el contenedor
+     * (lleno = se vacía, vacío = se llena) y no cambia mientras siga dentro: si no, un cubo recién vaciado volvería a
+     * llenarse al tick siguiente.
+     */
+    protected final class ContainerSlot {
+        private final SlotFlow flow;
+        private final Supplier<FluidTank> target;
+        private boolean moving;
+        /** 0 = sin decidir, 1 = vaciando, 2 = llenando. */
+        private byte way;
+        private final ItemStackHandler handler = new ItemStackHandler(1) {
+            @Override public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+                if (flow == SlotFlow.INTO_TANK) return isKiContainer(stack);
+                return isKiOrEmptyContainer(stack) && (flow != SlotFlow.BOTH || fitsTank(stack, target.get()));
+            }
+            @Override public int getSlotLimit(int slot) { return 1; }
+            @Override protected void onContentsChanged(int slot) {
+                if (!moving) way = 0;
+                setChanged();
+            }
+        };
 
-    private void drainFluidSlot() {
-        ItemStack st = fluidSlot.getStackInSlot(0);
-        if (st.isEmpty()) return;
-        IFluidHandlerItem cap = st.getCapability(Capabilities.FluidHandler.ITEM);
-        if (cap == null) return;
-        FluidStack avail = cap.drain(FLUID_SLOT_RATE, IFluidHandler.FluidAction.SIMULATE);
-        if (avail.isEmpty()) return;
-        int ok = tank.fill(avail, IFluidHandler.FluidAction.SIMULATE);
-        if (ok <= 0) return;
-        FluidStack got = cap.drain(ok, IFluidHandler.FluidAction.EXECUTE);
-        tank.fill(got, IFluidHandler.FluidAction.EXECUTE);
-        fluidSlot.setStackInSlot(0, cap.getContainer());
+        private ContainerSlot(SlotFlow flow, Supplier<FluidTank> target) {
+            this.flow = flow;
+            this.target = target;
+        }
+
+        private void put(ItemStack stack) {
+            moving = true;
+            handler.setStackInSlot(0, stack);
+            moving = false;
+        }
+
+        private void tick() {
+            ItemStack st = handler.getStackInSlot(0);
+            if (st.isEmpty()) return;
+            IFluidHandlerItem cap = st.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
+            if (cap == null) return;
+            if (flow == SlotFlow.INTO_TANK) way = 1;
+            else if (flow == SlotFlow.FROM_TANK) way = 2;
+            else if (way == 0) way = (byte) (cap.drain(FLUID_SLOT_RATE_FILL, IFluidHandler.FluidAction.SIMULATE).isEmpty() ? 2 : 1);
+            if (way == 1) drain(cap);
+            else fill(st);
+        }
+
+        private void drain(IFluidHandlerItem cap) {
+            FluidTank into = target.get();
+            // Un cubo solo suelta los 1000 mB de golpe: se le piden enteros y, si no caben, se prueba con menos.
+            FluidStack avail = cap.drain(FLUID_SLOT_RATE_FILL, IFluidHandler.FluidAction.SIMULATE);
+            if (avail.isEmpty() || into.fill(avail, IFluidHandler.FluidAction.SIMULATE) < avail.getAmount()) {
+                avail = cap.drain(Math.min(FLUID_SLOT_RATE, into.getCapacity() - into.getFluidAmount()),
+                        IFluidHandler.FluidAction.SIMULATE);
+            }
+            if (avail.isEmpty()) return;
+            int ok = into.fill(avail, IFluidHandler.FluidAction.SIMULATE);
+            if (ok <= 0) return;
+            FluidStack got = cap.drain(ok, IFluidHandler.FluidAction.EXECUTE);
+            if (got.isEmpty()) return;
+            into.fill(got, IFluidHandler.FluidAction.EXECUTE);
+            put(cap.getContainer());
+        }
+
+        private void fill(ItemStack stack) {
+            FluidTank from = target.get();
+            if (from.isEmpty()) return;
+            var result = FluidUtil.tryFillContainer(stack, from, FLUID_SLOT_RATE_FILL, null, true);
+            if (result.isSuccess()) put(result.getResult());
+        }
+
+        private void save(CompoundTag tag, HolderLookup.Provider reg, String key) {
+            if (handler.getStackInSlot(0).isEmpty()) return;
+            CompoundTag t = handler.serializeNBT(reg);
+            t.putByte("Way", way);
+            tag.put(key, t);
+        }
+
+        private void load(CompoundTag tag, HolderLookup.Provider reg, String key) {
+            if (!tag.contains(key)) return;
+            CompoundTag t = tag.getCompound(key);
+            moving = true;
+            handler.deserializeNBT(reg, t);
+            moving = false;
+            way = t.getByte("Way");
+        }
+    }
+
+    /** mB de una pasada al llenar o vaciar entero un cubo. */
+    private static final int FLUID_SLOT_RATE_FILL = 1000;
+
+    private ContainerSlot fluidSlot;
+    @Nullable private ContainerSlot fluidSlot2;
+
+    /** Para las máquinas con tanques propios: cambia la ranura de serie y, si la quieren, añade una segunda. */
+    protected final void setFluidSlots(SlotFlow flow, Supplier<FluidTank> target,
+                                       @Nullable SlotFlow flow2, @Nullable Supplier<FluidTank> target2) {
+        fluidSlot = new ContainerSlot(flow, target);
+        fluidSlot2 = flow2 == null || target2 == null ? null : new ContainerSlot(flow2, target2);
+    }
+
+    public ItemStackHandler fluidSlot() { return fluidSlot.handler; }
+
+    @Nullable public ItemStackHandler fluidSlot2() { return fluidSlot2 == null ? null : fluidSlot2.handler; }
+
+    private static boolean fitsTank(ItemStack stack, FluidTank into) {
+        IFluidHandlerItem cap = stack.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
+        for (int i = 0; cap != null && i < cap.getTanks(); i++) {
+            FluidStack in = cap.getFluidInTank(i);
+            if (!in.isEmpty() && !into.isFluidValid(in)) return false;
+        }
+        return true;
+    }
+
+    /** ¿Contenedor vacío o con Ki? (lo que vale en una ranura que se llena desde un tanque). */
+    public static boolean isKiOrEmptyContainer(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        IFluidHandlerItem cap = stack.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
+        if (cap == null) return false;
+        for (int i = 0; i < cap.getTanks(); i++) {
+            FluidStack in = cap.getFluidInTank(i);
+            if (!in.isEmpty() && !isKiFluid(in)) return false;
+        }
+        return true;
     }
 
     // ── Tick común ───────────────────────────────────────────────────────────
@@ -239,8 +373,10 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
     protected void tickShared(Level level, BlockPos pos) {
         items.dropSpill(level, pos);   // lo que no encajó al cargar una máquina con la distribución vieja
         applyUpgradeLimits();
-        drainFluidSlot();
+        fluidSlot.tick();
+        if (fluidSlot2 != null) fluidSlot2.tick();
         drainBattery();
+        com.hmc.zenkai.feature.sideconfig.Ports.serverTick(this);
     }
 
     /** Enciende o apaga la cara frontal (propiedad LIT, si el bloque la tiene) solo cuando cambia. */
@@ -278,6 +414,9 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
      */
     protected double extraCapacityFactor() { return 1.0; }
 
+    /** Tanques propios que la mejora de almacenamiento también amplía ({@code f} = multiplicador). */
+    protected void applyExtraTanks(double f) { }
+
     private void applyUpgradeLimits() {
         int n = Math.min(KiContainmentChamberBlockEntity.MAX_STORAGE,
                 items.getStackInSlot(KiContainmentChamberBlockEntity.SLOT_STORAGE).getCount());
@@ -288,6 +427,7 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
             if (tank.getFluidAmount() > tankCap) tank.setFluid(new FluidStack(tank.getFluid().getFluid(), tankCap));
         }
         energy.setCapacity((int) Math.min(Integer.MAX_VALUE / 2, limits.feCapacity().getAsInt() * f));
+        applyExtraTanks(f);
     }
 
     private void drainBattery() {
@@ -334,10 +474,12 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
         if (tag.contains("Items")) {
             items.deserializeNBT(reg, tag.getCompound("Items"));
         }
-        if (tag.contains("FluidSlot")) fluidSlot.deserializeNBT(reg, tag.getCompound("FluidSlot"));
+        fluidSlot.load(tag, reg, "FluidSlot");
+        if (fluidSlot2 != null) fluidSlot2.load(tag, reg, "FluidSlot2");
         if (tag.contains("Tank")) tank.readFromNBT(reg, tag.getCompound("Tank"));
         energy.load(tag);
         lastTab = tag.getInt("LastTab");
+        ownPorts().load(tag);
     }
 
     @Override
@@ -345,15 +487,18 @@ public abstract class KiMachineBlockEntity extends BlockEntity implements MenuPr
         super.saveAdditional(tag, reg);
         machineLock.save(tag);
         tag.put("Items", items.serializeNBT(reg));
-        tag.put("FluidSlot", fluidSlot.serializeNBT(reg));
+        fluidSlot.save(tag, reg, "FluidSlot");
+        if (fluidSlot2 != null) fluidSlot2.save(tag, reg, "FluidSlot2");
         tag.put("Tank", tank.writeToNBT(reg, new CompoundTag()));
         energy.save(tag);
         tag.putInt("LastTab", lastTab);
+        ownPorts().save(tag);
     }
 
     public void dropContents(Level level, BlockPos pos) {
         items.dropSpill(level, pos);
-        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), fluidSlot.getStackInSlot(0));
+        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), fluidSlot().getStackInSlot(0));
+        if (fluidSlot2 != null) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), fluidSlot2.handler.getStackInSlot(0));
         for (int i = 0; i < items.getSlots(); i++) {
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), items.getStackInSlot(i));
         }

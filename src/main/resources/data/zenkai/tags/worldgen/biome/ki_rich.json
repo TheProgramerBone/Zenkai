@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "zenkai:namek_plains",
+    "zenkai:namek_hills",
+    "zenkai:namek_ocean",
+    "zenkai:namek_shore",
+    "zenkai:namek_forest",
+    "zenkai:htc",
+    "zenkai:otherworld"
+  ]
+}

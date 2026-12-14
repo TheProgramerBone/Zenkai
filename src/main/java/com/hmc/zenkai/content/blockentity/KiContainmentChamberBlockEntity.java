@@ -121,7 +121,8 @@ import java.util.UUID;
  * cifras van por ContainerData, solo a quien tiene la pantalla abierta.
  */
 public class KiContainmentChamberBlockEntity extends BlockEntity implements MenuProvider, GeoBlockEntity, LockableMachine,
-        com.hmc.zenkai.feature.chamber.ChamberPiece {
+        com.hmc.zenkai.feature.chamber.ChamberPiece,
+        com.hmc.zenkai.feature.sideconfig.PortMachine {
 
     // ── Multibloque (0.7.2, ChamberBlock / ChamberFormation) ─────────────────
     // Cada pieza tiene este block entity; con la cámara formada SOLO el guía trabaja (el ticker sale en los demás) y
@@ -161,6 +162,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         heat = Math.max(heat, m.heat);
         m.heat = 0.0;
         TransportBlockEntity.moveSlots(m.upgrades, upgrades, level, m.worldPosition);
+        com.hmc.zenkai.feature.sideconfig.Ports.absorb(this, m);
         m.markDirty();
         markDirty();
     }
@@ -181,6 +183,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         if (successor && m != this) {
             // El guía se va (lo rompen): mejoras, cebo y ajustes siguen en la cámara que quede.
             TransportBlockEntity.moveSlots(upgrades, m.upgrades, level, m.worldPosition);
+            com.hmc.zenkai.feature.sideconfig.Ports.handOver(this, m);
             m.convert = convert;
             m.forceSetting = forceSetting;
             m.graphView = graphView;
@@ -564,6 +567,18 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         @Override public void set(int i, int v) { /* solo lectura desde el cliente */ }
         @Override public int getCount() { return KiChamberMenu.DATA_SLOTS; }
     };
+
+    // ── Puertos (PortMachine) ────────────────────────────────────────────────
+    private final com.hmc.zenkai.feature.sideconfig.PortConfig portConfig = new com.hmc.zenkai.feature.sideconfig.PortConfig(com.hmc.zenkai.feature.sideconfig.PortSpec.CONTAINMENT);
+
+    @Override
+    public com.hmc.zenkai.feature.sideconfig.PortConfig ownPorts() { return portConfig; }
+
+    @Override
+    public IEnergyStorage fullEnergy() { return energy; }
+
+    @Override
+    public IFluidHandler fullFluid() { return tank; }
 
     public KiContainmentChamberBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.KI_CONTAINMENT_CHAMBER.get(), pos, state);
@@ -1365,6 +1380,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         be.history.tick();
         be.chargeBattery();
         be.pushToNeighbours(level, pos);
+        com.hmc.zenkai.feature.sideconfig.Ports.serverTick(be);
         be.tickMonitor(level);
         com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
     }
@@ -1660,6 +1676,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
                 if (budget <= 0 || energy.getEnergyStored() <= 0) return;
                 BlockPos to = fp.relative(dir);
                 if (to.equals(pos) || (g != null && g.contains(to))) continue;   // otra pieza de la misma cámara
+                if (!ejectsTo(Channel.ENERGY, dir)) continue;
                 IEnergyStorage target = level.getCapability(
                         Capabilities.EnergyStorage.BLOCK, to, dir.getOpposite());
                 if (target == null || !target.canReceive()) continue;
@@ -1695,6 +1712,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         super.loadAdditional(tag, reg);
         chamberManual = tag.getBoolean("ChamberManual");
         machineLock.load(tag);
+        portConfig.load(tag);
         // El paquete de bloque trae SOLO GlowType (ver getUpdateTag): cada lectura tolera que falte el resto.
         if (tag.contains("Tank")) tank.readFromNBT(reg, tag.getCompound("Tank"));
         if (tag.contains("Energy")) energy.load(tag);
@@ -1726,6 +1744,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
         super.saveAdditional(tag, reg);
         if (chamberManual) tag.putBoolean("ChamberManual", true);
         machineLock.save(tag);
+        portConfig.save(tag);
         // Regla de las partes (ChamberPiece): formada, cada pieza (el guía también) guarda SU parte del total del guía.
         com.hmc.zenkai.feature.chamber.ChamberGroup g = chamberGroup;
         if (g != null && g.valid() && g.leader() instanceof KiContainmentChamberBlockEntity l) {

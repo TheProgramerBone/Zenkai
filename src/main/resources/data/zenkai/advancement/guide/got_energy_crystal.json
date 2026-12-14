@@ -14,7 +14,7 @@
       "translate": "book.zenkai.tecnologia.guide.got_energy_crystal"
     },
     "description": {
-      "translate": "book.zenkai.tecnologia.guide.root.desc"
+      "translate": "book.zenkai.tecnologia.guide.got_energy_crystal.desc"
     },
     "show_toast": false,
     "announce_to_chat": false,

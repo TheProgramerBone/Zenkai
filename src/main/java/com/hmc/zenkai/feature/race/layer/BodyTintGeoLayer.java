@@ -77,6 +77,13 @@ public class BodyTintGeoLayer extends GeoRenderLayer<GeoLayerArmorItem> {
                 drawLayer(layer, player, poseStack, bakedModel, animatable, bufferSource, partialTick, packedLight, packedOverlay);
             }
         }
+        // Trazos y brillo del Majin según su forma, encima de sus capas.
+        var att = com.hmc.zenkai.feature.player.PlayerVisualAttachment.get(player);
+        for (var pass : com.hmc.zenkai.feature.race.MajinFormLook.passes(player, animatable.getTexturePath(),
+                com.hmc.zenkai.feature.race.MajinFormLook.skin(player, att.getSkinColorRgb()))) {
+            drawPass(pass.texture(), pass.argb(), poseStack, bakedModel, animatable, bufferSource, partialTick,
+                    pass.glow() ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : packedLight, packedOverlay);
+        }
     }
 
     private void drawLayer(RaceLayerDiscovery.Layer layer, Player player, PoseStack poseStack, BakedGeoModel bakedModel,

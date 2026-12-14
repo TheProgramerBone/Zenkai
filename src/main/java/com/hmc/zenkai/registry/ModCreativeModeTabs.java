@@ -22,9 +22,10 @@ import java.util.function.Supplier;
  * búsqueda es lo que hace que eso no importe, porque el jugador que sabe lo que quiere escribe
  * en vez de rodar la rueda.
  *
- * El orden tiene DOS niveles y es lo único que estructura la pestaña, ya que la rejilla de
- * vainilla no admite cabeceras de sección:
- *   1. OBJETOS antes que BLOQUES. Es el corte más visible sin dibujar nada.
+ * El orden tiene TRES niveles:
+ *   0. La SECCIÓN ({@link CreativeSection}), que además lleva cartel: la rejilla de vainilla no
+ *      admite cabeceras, así que el cliente deja una fila vacía y lo pinta encima.
+ *   1. Dentro de cada sección, OBJETOS antes que BLOQUES.
  *   2. Dentro de cada mitad, el orden de REGISTRO: tal cual se fueron añadiendo los campos en
  *      {@code ModItems.java} y luego en {@code ModBlocks.java} (el ítem de bloque de cada
  *      bloque se registra justo detrás de él, así que ambos archivos comparten un único
@@ -74,7 +75,11 @@ public class ModCreativeModeTabs {
         return Set.of(
                 ModItems.ALL_DRAGON_BALLS_ITEM.get(),
                 ModItems.NAMEK_ALL_DRAGON_BALLS_ITEM.get(),
-                ModBlocks.HTC_PORTAL.get().asItem());
+                ModBlocks.HTC_PORTAL.get().asItem(),
+                // Herramientas para montar estructuras: quien las necesite las pide con /give.
+                ModBlocks.NPC_MARKER.get().asItem(),
+                ModBlocks.PIECE_CONNECTOR.get().asItem(),
+                ModBlocks.INVISIBLE_LADDER.get().asItem());
     }
 
     // ── Excepción de sección: esferas del dragón ────────────────────────────
@@ -210,7 +215,7 @@ public class ModCreativeModeTabs {
     }
 
     /**
-     * Mitad → orden de registro (con las esferas del dragón ancladas juntas).
+     * Sección → mitad → orden de registro (con las esferas del dragón ancladas juntas).
      *
      * Mitad: 0 = objetos, 1 = bloques. {@code isForcedItem} manda las esferas y la semilla
      * namekiana a objetos aunque sean BlockItem.
@@ -224,7 +229,8 @@ public class ModCreativeModeTabs {
     private static Comparator<Item> order(Map<Item, Integer> insertionOrder, Map<Item, Integer> dragonBallRank) {
         int dragonBallsAnchor = insertionOrder.get(ModItems.ALL_DRAGON_BALLS_ITEM.get());
         return Comparator
-                .<Item>comparingInt(i -> isForcedItem(i, dragonBallRank) ? 0 : half(i))
+                .<Item>comparingInt(i -> CreativeSection.of(i).ordinal())
+                .thenComparingInt(i -> isForcedItem(i, dragonBallRank) ? 0 : half(i))
                 .thenComparingInt(i -> dragonBallRank.containsKey(i) ? dragonBallsAnchor : insertionOrder.get(i))
                 .thenComparingInt(i -> dragonBallRank.getOrDefault(i, 0))
                 .thenComparing(ModCreativeModeTabs::path);

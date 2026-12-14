@@ -1,0 +1,22 @@
+{
+  "type": "zenkai:ki_refining",
+  "input": {
+    "ki": "super",
+    "amount": 4000
+  },
+  "output": {
+    "ki": "divine",
+    "amount": 1000
+  },
+  "catalyst_batches": 4,
+  "catalyst": {
+    "item": "zenkai:namek_crystal"
+  },
+  "seed": {
+    "ki": "divine",
+    "amount": 50
+  },
+  "energy": 120000,
+  "ticks": 400,
+  "min_lens": "divine"
+}

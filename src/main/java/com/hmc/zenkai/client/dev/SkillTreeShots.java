@@ -717,14 +717,14 @@ public final class SkillTreeShots {
                 for (var old : level.getEntities(net.minecraft.world.entity.EntityType.ZOMBIE, e -> true)) old.discard();
                 for (var old : level.getEntities(net.minecraft.world.entity.EntityType.IRON_GOLEM, e -> true)) old.discard();
                 att.flags().setAbsorbMass(0);
-                att.flags().setAbsorbedTotal(0);
+                att.flags().clearAbsorbedTypes();
                 absZ1 = absZombie(sp, 20, 20);   // sano pero muy débil frente al Majin: dominado
                 var r = com.hmc.zenkai.feature.action.ActionResolver.firePhysical(sp,
                         com.hmc.zenkai.feature.technique.PhysicalTechnique.ABSORB);
                 Zenkai.LOGGER.info("[TREESHOTS] absorb 1 lanzada: {} motivo={} (PL mio {})", r.reject(),
                         com.hmc.zenkai.feature.race.MajinAbsorption.refusal(sp, absZ1), att.getPowerLevel());
             });
-            wait = 30;
+            wait = 80;
         });
         PLAN.add(() -> {
             var server = mc.getSingleplayerServer();
@@ -748,7 +748,7 @@ public final class SkillTreeShots {
                         com.hmc.zenkai.feature.race.MajinAbsorption.refusal(sp, absZ2));
                 com.hmc.zenkai.feature.race.MajinAbsorption.throwMass(sp);
             });
-            wait = 30;
+            wait = 80;
         });
         PLAN.add(() -> {
             var server = mc.getSingleplayerServer();
@@ -764,7 +764,7 @@ public final class SkillTreeShots {
                         com.hmc.zenkai.feature.race.MajinAbsorption.refusal(sp, absZ3));
                 com.hmc.zenkai.feature.race.MajinAbsorption.throwMass(sp);
             });
-            wait = 30;
+            wait = 80;
         });
         PLAN.add(() -> {
             var server = mc.getSingleplayerServer();
@@ -774,7 +774,7 @@ public final class SkillTreeShots {
                 var att = PlayerStatsAttachment.get(sp);
                 Zenkai.LOGGER.info("[TREESHOTS] absorb 3 resultado: vivo={} (debe ser false) pilas={} bono={} total={}",
                         absZ3.isAlive(), att.flags().getAbsorbMass(),
-                        com.hmc.zenkai.feature.race.MajinAbsorption.statBonus(sp), att.flags().getAbsorbedTotal());
+                        com.hmc.zenkai.feature.race.MajinAbsorption.statBonus(sp), att.flags().getAbsorbedTypes().size());
             });
             wait = 5;
         });

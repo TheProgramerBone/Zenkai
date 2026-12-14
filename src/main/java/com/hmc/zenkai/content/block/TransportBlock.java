@@ -2,6 +2,7 @@ package com.hmc.zenkai.content.block;
 
 import com.hmc.zenkai.content.blockentity.EnergyTransportBlockEntity;
 import com.hmc.zenkai.content.blockentity.FluidTransportBlockEntity;
+import com.hmc.zenkai.content.blockentity.ItemTransportBlockEntity;
 import com.hmc.zenkai.content.blockentity.TransportBlockEntity;
 import com.hmc.zenkai.feature.transport.SideMode;
 import com.hmc.zenkai.registry.ModBlockEntities;
@@ -38,7 +39,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Los cuatro bloques de transporte: cable de energía, tubería de fluidos y sus dos tanques. Es UNA
+ * Los bloques de transporte: cable de energía, tubería de fluidos, sus dos tanques y la tubería de ítems. Es UNA
  * clase con dos parámetros (qué transporta y si es cable o tanque).
  *
  * UN SOLO ESTADO, como Mekanism: el bloque no tiene propiedades de blockstate. Qué brazo o placa se
@@ -59,7 +60,7 @@ import org.jetbrains.annotations.Nullable;
 public class TransportBlock extends BaseEntityBlock {
 
     public enum Kind implements StringRepresentable {
-        ENERGY, FLUID;
+        ENERGY, FLUID, ITEM;
         @Override public @NotNull String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
@@ -102,16 +103,22 @@ public class TransportBlock extends BaseEntityBlock {
 
     @Override
     public @Nullable BlockEntity newBlockEntity(@NotNull BlockPos pos, @NotNull BlockState state) {
-        return kind == Kind.ENERGY ? new EnergyTransportBlockEntity(pos, state) : new FluidTransportBlockEntity(pos, state);
+        return switch (kind) {
+            case ENERGY -> new EnergyTransportBlockEntity(pos, state);
+            case FLUID -> new FluidTransportBlockEntity(pos, state);
+            case ITEM -> new ItemTransportBlockEntity(pos, state);
+        };
     }
 
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(
             @NotNull Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
         if (level.isClientSide) return null;
-        return kind == Kind.ENERGY
-                ? createTickerHelper(type, ModBlockEntities.ENERGY_TRANSPORT.get(), EnergyTransportBlockEntity::serverTick)
-                : createTickerHelper(type, ModBlockEntities.FLUID_TRANSPORT.get(), FluidTransportBlockEntity::serverTick);
+        return switch (kind) {
+            case ENERGY -> createTickerHelper(type, ModBlockEntities.ENERGY_TRANSPORT.get(), EnergyTransportBlockEntity::serverTick);
+            case FLUID -> createTickerHelper(type, ModBlockEntities.FLUID_TRANSPORT.get(), FluidTransportBlockEntity::serverTick);
+            case ITEM -> createTickerHelper(type, ModBlockEntities.ITEM_TRANSPORT.get(), ItemTransportBlockEntity::serverTick);
+        };
     }
 
     /** Un vecino cambió: puede haber ganado o perdido su capability, así que se repasan los brazos. */

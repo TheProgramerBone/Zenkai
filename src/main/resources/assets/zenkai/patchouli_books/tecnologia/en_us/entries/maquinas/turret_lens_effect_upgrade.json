@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.turret_lens_effect_upgrade",
   "icon": "zenkai:turret_lens_effect_upgrade",
   "category": "zenkai:maquinas",
-  "sortnum": 22,
+  "sortnum": 25,
   "pages": [
     {
       "type": "zenkai:chain",

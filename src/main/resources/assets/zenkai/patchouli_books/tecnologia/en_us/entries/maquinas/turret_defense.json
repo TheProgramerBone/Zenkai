@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.turret_defense",
   "icon": "zenkai:ki_turret",
   "category": "zenkai:maquinas",
-  "sortnum": 51,
+  "sortnum": 55,
   "pages": [
     {
       "type": "patchouli:text",

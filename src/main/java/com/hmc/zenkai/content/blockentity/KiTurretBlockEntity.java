@@ -272,6 +272,38 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
         return left;
     }
 
+    @Override
+    protected com.hmc.zenkai.feature.sideconfig.PortSpec portSpec() { return com.hmc.zenkai.feature.sideconfig.PortSpec.TURRET; }
+
+    @Override
+    public boolean portFaces3d() { return true; }
+
+    /** Solo cliente: llega en la etiqueta de sincronía (el inventario no viaja). */
+    private boolean clientLootPort;
+    /** Solo servidor: lo último que se contó a los clientes. */
+    private boolean sentLootPort;
+
+    /**
+     * ¿Hay algo que sacar por un puerto de ítems? Con el recolector puesto, o con botín guardado (quitarlo no debe dejar
+     * el botín encerrado).
+     */
+    private boolean lootPort() {
+        if (level != null && level.isClientSide) return clientLootPort;
+        if (collects()) return true;
+        for (int i = LOOT_FIRST; i < LOOT_FIRST + LOOT_SLOTS; i++) if (!items.getStackInSlot(i).isEmpty()) return true;
+        return false;
+    }
+
+    @Override
+    public java.util.List<com.hmc.zenkai.feature.sideconfig.SideConfigurable.Channel> sideChannels() {
+        var all = super.sideChannels();
+        if (lootPort()) return all;
+        return all.stream().filter(c -> c != com.hmc.zenkai.feature.sideconfig.SideConfigurable.Channel.ITEMS).toList();
+    }
+
+    @Override
+    public net.neoforged.neoforge.items.IItemHandler fullItems() { return lootHandler(); }
+
     /** Salida para tuberías y tolvas: solo se SACA, y solo del almacén de botín. */
     public net.neoforged.neoforge.items.IItemHandler lootHandler() {
         return new net.neoforged.neoforge.items.wrapper.RangedWrapper(items, LOOT_FIRST, SLOTS) {
@@ -334,6 +366,12 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
         setLit(level, pos, state, be.firing);
         com.hmc.zenkai.content.block.LensLook.apply(level, pos, be.tier());
         com.hmc.zenkai.feature.telemetry.MachineTelemetry.tick(level, pos, be);
+        // La pestaña de puertos del cliente enseña «Ítems» solo cuando hay botín que sacar.
+        boolean loot = be.lootPort();
+        if (loot != be.sentLootPort) {
+            be.sentLootPort = loot;
+            level.sendBlockUpdated(pos, be.getBlockState(), be.getBlockState(), 2);
+        }
     }
 
     private void tickTurret(ServerLevel sl) {
@@ -506,6 +544,7 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
     public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider reg) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("SyncTarget", targetId);
+        tag.putBoolean("LootPort", lootPort());
         return tag;
     }
 
@@ -517,6 +556,7 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
     @Override
     public void handleUpdateTag(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider reg) {
         targetId = tag.contains("SyncTarget") ? tag.getInt("SyncTarget") : -1;
+        clientLootPort = tag.getBoolean("LootPort");
     }
 
     @Override

@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:is_magical",
+      "required": false
+    },
+    {
+      "id": "#c:is_mushroom",
+      "required": false
+    },
+    {
+      "id": "#c:is_rare",
+      "required": false
+    },
+    {
+      "id": "#c:is_end",
+      "required": false
+    }
+  ]
+}

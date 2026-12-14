@@ -24,7 +24,7 @@ public final class TransportModels {
     @SubscribeEvent
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
         List<DeferredBlock<Block>> blocks = List.of(
-                ModBlocks.ENERGY_CABLE, ModBlocks.FLUID_PIPE, ModBlocks.ENERGY_TANK, ModBlocks.FLUID_TANK);
+                ModBlocks.ENERGY_CABLE, ModBlocks.FLUID_PIPE, ModBlocks.ITEM_PIPE, ModBlocks.ENERGY_TANK, ModBlocks.FLUID_TANK);
         for (DeferredBlock<Block> b : blocks) {
             // Un solo blockstate: su clave de modelo es la del estado por defecto.
             ModelResourceLocation key = BlockModelShaper.stateToModelLocation(b.get().defaultBlockState());

@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.turret_module",
   "icon": "zenkai:turret_module",
   "category": "zenkai:maquinas",
-  "sortnum": 16,
+  "sortnum": 19,
   "pages": [
     {
       "type": "zenkai:chain",

@@ -39,7 +39,7 @@ public record UpdatePlayerVisualPacket(CompoundTag data) implements CustomPacket
             if (ctx.player() instanceof ServerPlayer sp) {
                 var visual = sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
                 // Lista blanca de campos cosméticos, NUNCA load() completo: ver el javadoc de
-                // loadCosmeticFromClient (majinControlled y compañía son del servidor).
+                // loadCosmeticFromClient (majinMark y compañía son del servidor).
                 visual.loadCosmeticFromClient(pkt.data);
                 Race race = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).getRace();
                 // Misma regla que RaceSelectionScreen: solo Human/Saiyan pueden volver a la

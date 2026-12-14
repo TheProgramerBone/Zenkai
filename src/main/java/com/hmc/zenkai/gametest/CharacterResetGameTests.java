@@ -83,6 +83,8 @@ public final class CharacterResetGameTests {
         att.skills().grant("ki_fist", 1);
         att.techniques().unlock(KiTechniqueType.values()[0]);
         att.addTechniqueMastery("TEST_TECH", 50f);
+        att.flags().addAbsorbedType("minecraft:spider");
+        att.flags().addAbsorbedPoints(java.util.Map.of(ZenkaiAttributes.DEXTERITY, 40));
 
         CharacterReset.resetData(sp);
         PlayerStatsAttachment now = PlayerStatsAttachment.get(sp);
@@ -103,6 +105,10 @@ public final class CharacterResetGameTests {
         helper.assertTrue(now.getAlignment() == -61 * ServerConfig.PERMADEATH_REINC_ALIGNMENT_PERCENT.get() / 100,
                 "El alineamiento se acerca a neutro; vale " + now.getAlignment());
         helper.assertTrue(now.getMetMasters().contains("kami"), "Los maestros conocidos se conservan");
+        helper.assertTrue(now.flags().getAbsorbedTypes().isEmpty(), "El catálogo de presas del Majin se olvida");
+        helper.assertTrue(now.flags().getAbsorbedPoints().getOrDefault(ZenkaiAttributes.DEXTERITY, 0)
+                        == 40 * ServerConfig.PERMADEATH_REINC_ATTRIBUTE_PERCENT.get() / 100,
+                "De sus puntos queda el mismo porcentaje que de los comprados: " + now.flags().getAbsorbedPoints());
 
         helper.assertTrue(sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).save()
                         .equals(new PlayerFormAttachment().save()),

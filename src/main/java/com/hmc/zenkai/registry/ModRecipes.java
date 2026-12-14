@@ -57,6 +57,12 @@ public final class ModRecipes {
     public static final Supplier<RecipeSerializer<com.hmc.zenkai.feature.armor.KiInfusionRecipe>> KI_INFUSION_SERIALIZER =
             SERIALIZERS.register("ki_infusion", com.hmc.zenkai.feature.armor.KiInfusionRecipe.Serializer::new);
 
+    public static final Supplier<RecipeType<com.hmc.zenkai.feature.kirefine.KiRefiningRecipe>> KI_REFINING =
+            TYPES.register("ki_refining", () -> RecipeType.simple(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "ki_refining")));
+    public static final Supplier<RecipeSerializer<com.hmc.zenkai.feature.kirefine.KiRefiningRecipe>> KI_REFINING_SERIALIZER =
+            SERIALIZERS.register("ki_refining", com.hmc.zenkai.feature.kirefine.KiRefiningRecipe.Serializer::new);
+
     public static void register(IEventBus bus) {
         TYPES.register(bus);
         SERIALIZERS.register(bus);

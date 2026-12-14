@@ -74,6 +74,14 @@ public class ModMenuTypes {
             MENUS.register("recovery_tank",
                     () -> IMenuTypeExtension.create(com.hmc.zenkai.client.gui.menu.RecoveryTankMenu::new));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.hmc.zenkai.client.gui.menu.KiCondenserMenu>> KI_CONDENSER =
+            MENUS.register("ki_condenser",
+                    () -> IMenuTypeExtension.create(com.hmc.zenkai.client.gui.menu.KiCondenserMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<com.hmc.zenkai.client.gui.menu.KiRefinerMenu>> KI_REFINER =
+            MENUS.register("ki_refiner",
+                    () -> IMenuTypeExtension.create(com.hmc.zenkai.client.gui.menu.KiRefinerMenu::new));
+
     /** Infusora de Ki (0.7.0, Fase 5c). */
     public static final DeferredHolder<MenuType<?>, MenuType<com.hmc.zenkai.client.gui.menu.KiInfuserMenu>> KI_INFUSER =
             MENUS.register("ki_infuser",

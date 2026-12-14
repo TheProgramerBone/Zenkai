@@ -1,0 +1,22 @@
+{
+  "type": "zenkai:ki_refining",
+  "input": {
+    "ki": "super",
+    "amount": 4000
+  },
+  "output": {
+    "ki": "legendary",
+    "amount": 1000
+  },
+  "catalyst_batches": 4,
+  "catalyst": {
+    "item": "zenkai:namek_crystal"
+  },
+  "seed": {
+    "ki": "legendary",
+    "amount": 50
+  },
+  "energy": 80000,
+  "ticks": 400,
+  "min_lens": "legendary"
+}

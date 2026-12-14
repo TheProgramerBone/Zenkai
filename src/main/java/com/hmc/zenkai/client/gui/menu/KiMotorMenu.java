@@ -23,10 +23,6 @@ import org.jetbrains.annotations.NotNull;
  * No nombra ninguna clase de Create (se registra siempre; solo se abre con Create presente): el servidor le pasa el
  * handler de la batería, que sale del block entity.
  *
- * EL INVENTARIO SOLO SE VE EN SU VISTA: la bandeja de abajo se comparte con los puertos (la cruz de caras), y la pantalla
- * alterna entre las dos. Las ranuras de inventario se desactivan en la vista de puertos ({@link #setInventoryView}, solo
- * cliente: el servidor no mira isActive).
- *
  * LA COORDENADA DE LA RANURA ES PARTE DEL ASSET: su pozo está pintado en ki_motor.png (tools/gen_ki_motor_screen.py) en
  * (BAT_X-1, BAT_Y-1), 18x18.
  */
@@ -39,8 +35,6 @@ public class KiMotorMenu extends AbstractContainerMenu {
 
     private final BlockPos pos;
     private final ContainerLevelAccess access;
-    /** Solo cliente: la vista de la pantalla (true = inventario, false = puertos). */
-    private boolean inventoryView;
 
     /** Cliente: el handler es uno vacío y los ítems llegan por la sincronización de ranuras. */
     public KiMotorMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
@@ -60,21 +54,15 @@ public class KiMotorMenu extends AbstractContainerMenu {
         });
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inv, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18) {
-                    @Override public boolean isActive() { return inventoryView; }
-                });
+                addSlot(new Slot(inv, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inv, col, INV_X + col * 18, HOTBAR_Y) {
-                @Override public boolean isActive() { return inventoryView; }
-            });
+            addSlot(new Slot(inv, col, INV_X + col * 18, HOTBAR_Y));
         }
     }
 
     public BlockPos pos() { return pos; }
-    public boolean inventoryView() { return inventoryView; }
-    public void setInventoryView(boolean on) { inventoryView = on; }
 
     @Override
     public @NotNull ItemStack quickMoveStack(@NotNull Player player, int index) {

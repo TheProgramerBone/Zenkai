@@ -2,7 +2,7 @@
   "name": "item.zenkai.augment_template",
   "icon": "zenkai:augment_template",
   "category": "zenkai:plantillas",
-  "sortnum": 29,
+  "sortnum": 32,
   "pages": [
     {
       "type": "zenkai:chain",

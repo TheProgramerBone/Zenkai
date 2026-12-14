@@ -63,7 +63,7 @@ public final class AuraColors {
         // dos tonos, ver FormDef.auraOuterRgb), o -1 (capa única) si no.
         if (def != null) return new Layers(def.auraRgb(), def.auraOuterRgb());
         // Majin solo tiñe el aura en BASE (con forma activa manda la forma).
-        if (visual.isMajinControlled()) return new Layers(MAJIN_RGB, -1);
+        if (visual.hasMajinMark()) return new Layers(MAJIN_RGB, -1);
         // Tinte por alineamiento: solo si el jugador no ha fijado un color propio en
         // StyleSelectionScreen. GOOD cae al fallback de abajo sin más — el azul por defecto de
         // visual.getAuraColorRgb() YA lee como "bueno" (mismo azul que ZenkaiPalette.ALIGN_GOOD).

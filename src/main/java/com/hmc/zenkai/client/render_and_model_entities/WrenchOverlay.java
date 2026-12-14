@@ -1,13 +1,11 @@
 package com.hmc.zenkai.client.render_and_model_entities;
 
 import com.hmc.zenkai.Zenkai;
-import com.hmc.zenkai.client.gui.ZenkaiTechPalette;
 import com.hmc.zenkai.content.blockentity.TransportBlockEntity;
 import com.hmc.zenkai.content.block.TransportGeometry;
 import com.hmc.zenkai.feature.transport.Look;
 import com.hmc.zenkai.content.item.WrenchItem;
 import com.hmc.zenkai.feature.sideconfig.SideConfigurable;
-import com.hmc.zenkai.feature.transport.SideMode;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -29,8 +27,8 @@ import org.joml.Matrix4f;
 
 /**
  * Sombreado de puertos al llevar la llave (0.7.0), como el Configurator de Mekanism: sobre el bloque
- * APUNTADO, cada cara se tiñe con el color de su modo en el canal que la llave toca (Normal acero, Empujar
- * cian, Tirar verde, Desconectada rojo; la cara del eje del motor no se pinta). Así se ve qué hace cada
+ * APUNTADO, cada cara se tiñe con el color de su modo o grupo en el canal que la llave toca (ver
+ * SideConfigurable.FaceLook; las caras bloqueadas, como el eje del motor, no se pintan). Así se ve qué hace cada
  * puerto antes de hacer clic. Los colores son los del marco de la cruz (SideConfigWidget.frameColor).
  *
  * Tanques y motor: la cara entera, con 1/16 de margen. Cables y tuberías: solo el cuadrado del brazo en el
@@ -57,12 +55,13 @@ public final class WrenchOverlay {
         // Configurator de Mekanism: solo en sus modos de energía y fluidos (en los demás no es cosa nuestra).
         if (!(wrench.getItem() instanceof WrenchItem) && wrench.canPerformAction(CONFIGURE)) {
             WrenchItem.Mode mek = WrenchItem.mekanismMode(wrench);
-            if (mek != WrenchItem.Mode.ENERGY && mek != WrenchItem.Mode.FLUID) return;
+            if (mek == null || mek == WrenchItem.Mode.ROTATE) return;
         }
         BlockPos pos = hit.getBlockPos();
         if (!(mc.level.getBlockEntity(pos) instanceof SideConfigurable cfg) || cfg.sideChannels().isEmpty()) return;
         SideConfigurable.Channel channel = wrench.getItem() instanceof WrenchItem || wrench.canPerformAction(CONFIGURE)
                 ? WrenchItem.channelFor(wrench, cfg) : cfg.sideChannels().get(0);
+        if (channel == null) return;
         boolean cable = cfg instanceof TransportBlockEntity t && t.isCableBlock();
 
         PoseStack ps = event.getPoseStack();
@@ -73,8 +72,8 @@ public final class WrenchOverlay {
         VertexConsumer vc = buffers.getBuffer(RenderType.debugQuads());
         Matrix4f m = ps.last().pose();
         for (Direction d : Direction.values()) {
-            if (cfg.sideLocked(d)) continue;
-            int argb = color(cfg.sideMode(channel, d));
+            if (cfg.sideLocked(channel, d)) continue;
+            int argb = cfg.faceLook(channel, d).color();
             if (!cable) {
                 face(vc, m, d, 1f / 16f, 15f / 16f, 1f, argb);
                 continue;
@@ -98,15 +97,6 @@ public final class WrenchOverlay {
             if (s.getItem() instanceof WrenchItem || s.is(Tags.Items.TOOLS_WRENCH) || s.canPerformAction(CONFIGURE)) return s;
         }
         return ItemStack.EMPTY;
-    }
-
-    private static int color(SideMode m) {
-        return switch (m) {
-            case NORMAL -> ZenkaiTechPalette.STEEL_HI;
-            case PUSH -> ZenkaiTechPalette.CYAN_HI;
-            case PULL -> ZenkaiTechPalette.LED_GREEN_MID;
-            case NONE -> ZenkaiTechPalette.LED_RED;
-        };
     }
 
     /**

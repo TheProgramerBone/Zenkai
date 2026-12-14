@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.namek_lens",
   "icon": "zenkai:namek_lens_super",
   "category": "zenkai:maquinas",
-  "sortnum": 13,
+  "sortnum": 16,
   "pages": [
     {
       "type": "zenkai:chain",

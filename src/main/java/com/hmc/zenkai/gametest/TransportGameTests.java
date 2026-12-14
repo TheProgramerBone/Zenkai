@@ -8,6 +8,13 @@ import com.hmc.zenkai.content.blockentity.TransportBlockEntity;
 import com.hmc.zenkai.feature.transport.Look;
 import com.hmc.zenkai.feature.transport.SideMode;
 import com.hmc.zenkai.registry.ModBlocks;
+import com.hmc.zenkai.content.blockentity.ItemTransportBlockEntity;
+import com.hmc.zenkai.feature.sideconfig.SideConfigurable;
+import com.hmc.zenkai.feature.transport.ItemNetwork;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -476,6 +483,82 @@ public final class TransportGameTests {
         h.setBlock(A.above(), ModBlocks.ENERGY_TANK.get());
         EnergyTransportBlockEntity top = h.getBlockEntity(A.above());
         h.assertTrue(bottom.energyNetwork() != top.energyNetwork(), "Con la cara Desconectada no se unen");
+        h.succeed();
+    }
+
+    // ── Tubería de ítems ──────────────────────────────────────────────────────
+
+    private static void tickItems(GameTestHelper h, int times, BlockPos... all) {
+        for (int i = 0; i < times; i++) {
+            for (BlockPos p : all) {
+                ItemTransportBlockEntity be = h.getBlockEntity(p);
+                ItemTransportBlockEntity.serverTick(h.getLevel(), h.absolutePos(p), h.getBlockState(p), be);
+            }
+        }
+    }
+
+    private static int count(GameTestHelper h, BlockPos pos) {
+        Container c = h.getBlockEntity(pos);
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) n += c.getItem(i).getCount();
+        return n;
+    }
+
+    /** Tirar saca por tandas y no se pierde nada; la tubería no guarda ni un objeto. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void itemPipePullsInBatchesIntoTheOtherChest(GameTestHelper h) {
+        BlockPos from = new BlockPos(0, 1, 1), to = new BlockPos(3, 1, 1);
+        h.setBlock(from, Blocks.CHEST);
+        h.setBlock(A, ModBlocks.ITEM_PIPE.get());
+        h.setBlock(B, ModBlocks.ITEM_PIPE.get());
+        h.setBlock(to, Blocks.CHEST);
+        ((Container) h.getBlockEntity(from)).setItem(0, new ItemStack(Items.COBBLESTONE, 40));
+        ((ItemTransportBlockEntity) h.getBlockEntity(A)).setMode(Direction.WEST, SideMode.PULL);
+
+        tickItems(h, ItemNetwork.PULL_EVERY, A, B);
+        h.assertTrue(count(h, to) == 16, "Una tanda son 16; llegaron " + count(h, to));
+        tickItems(h, ItemNetwork.PULL_EVERY * 3, A, B);
+        h.assertTrue(count(h, to) == 40 && count(h, from) == 0, "Llegan los 40: " + count(h, to));
+        h.succeed();
+    }
+
+    /** Sin hueco en el destino, los objetos se quedan donde estaban. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void itemPipeLeavesItemsWhenNothingFits(GameTestHelper h) {
+        BlockPos from = new BlockPos(0, 1, 1);
+        h.setBlock(from, Blocks.CHEST);
+        h.setBlock(A, ModBlocks.ITEM_PIPE.get());
+        h.setBlock(B, Blocks.CHEST);
+        ((Container) h.getBlockEntity(from)).setItem(0, new ItemStack(Items.COBBLESTONE, 40));
+        Container full = h.getBlockEntity(B);
+        for (int i = 0; i < full.getContainerSize(); i++) full.setItem(i, new ItemStack(Items.DIRT, 64));
+        ((ItemTransportBlockEntity) h.getBlockEntity(A)).setMode(Direction.WEST, SideMode.PULL);
+        tickItems(h, ItemNetwork.PULL_EVERY * 2, A);
+        h.assertTrue(count(h, from) == 40, "No se saca nada que no quepa: quedan " + count(h, from));
+        h.succeed();
+    }
+
+    /** Lo que se mete por una cara Normal va a otro inventario, nunca de vuelta; las demás caras no aceptan. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void itemPipeAcceptsOnNormalSidesAndNeverReturns(GameTestHelper h) {
+        BlockPos from = new BlockPos(0, 1, 1);
+        h.setBlock(from, Blocks.CHEST);
+        h.setBlock(A, ModBlocks.ITEM_PIPE.get());
+        ItemTransportBlockEntity pipe = h.getBlockEntity(A);
+        ItemStack stack = new ItemStack(Items.COBBLESTONE, 10);
+
+        ItemStack rest = pipe.itemsAt(Direction.WEST).insertItem(0, stack, false);
+        h.assertTrue(rest.getCount() == 10 && count(h, from) == 0, "Sin otro destino, no acepta nada");
+
+        h.setBlock(B, Blocks.CHEST);
+        rest = pipe.itemsAt(Direction.WEST).insertItem(0, stack, true);
+        h.assertTrue(rest.isEmpty() && count(h, B) == 0, "Simular no mueve nada");
+        rest = pipe.itemsAt(Direction.WEST).insertItem(0, stack, false);
+        h.assertTrue(rest.isEmpty() && count(h, B) == 10 && count(h, from) == 0, "Llega al otro cofre");
+
+        pipe.setMode(Direction.WEST, SideMode.PUSH);
+        h.assertTrue(pipe.itemsAt(Direction.WEST) == null, "Una cara que no es Normal no expone capability");
+        h.assertTrue(pipe.sideChannels().equals(java.util.List.of(SideConfigurable.Channel.ITEMS)), "Un solo canal: ítems");
         h.succeed();
     }
 }

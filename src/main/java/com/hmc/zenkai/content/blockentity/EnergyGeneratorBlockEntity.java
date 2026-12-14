@@ -43,7 +43,8 @@ energy_generator * EL CUBO VACÍO SE QUEDA EN SU HUECO. Es lo que hace vanilla c
  * solo funcionaría si hay alguien delante, y una máquina alimentada por tolvas normalmente no
  * lo tiene.
  */
-public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvider, LockableMachine {
+public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvider, LockableMachine,
+        com.hmc.zenkai.feature.sideconfig.PortMachine {
 
     /** Dueño y candado (P6.2): ver MachineLock. */
     protected final MachineLock machineLock = new MachineLock(this::setChanged);
@@ -166,6 +167,18 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
         public int getCount() { return EnergyGeneratorMenu.DATA_SLOTS; }
     };
 
+    // ── Puertos (PortMachine) ────────────────────────────────────────────────
+    private final com.hmc.zenkai.feature.sideconfig.PortConfig portConfig = new com.hmc.zenkai.feature.sideconfig.PortConfig(com.hmc.zenkai.feature.sideconfig.PortSpec.GENERATOR);
+
+    @Override
+    public com.hmc.zenkai.feature.sideconfig.PortConfig ownPorts() { return portConfig; }
+
+    @Override
+    public IEnergyStorage fullEnergy() { return energy; }
+
+    @Override
+    public IItemHandler fullItems() { return automation; }
+
     public EnergyGeneratorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ENERGY_GENERATOR.get(), pos, state);
     }
@@ -223,6 +236,7 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
     public static void serverTick(Level level, BlockPos pos, BlockState state,
                                   EnergyGeneratorBlockEntity be) {
         boolean wasBurning = be.isBurning();
+        com.hmc.zenkai.feature.sideconfig.Ports.serverTick(be);
 
         if (be.burnTicks > 0) {
             be.burnTicks--;
@@ -316,6 +330,7 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
 
         for (Direction dir : Direction.values()) {
             if (energy.getEnergyStored() <= 0) return;
+            if (!ejectsTo(Channel.ENERGY, dir)) continue;
 
             // getCapability(cap, pos, side): el 'side'
             // es la cara POR LA QUE ENTRA al vecino, o sea la opuesta a la que sale de aquí.
@@ -349,6 +364,7 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
         super.loadAdditional(tag, reg);
         machineLock.load(tag);
         energy.load(tag);
+        portConfig.load(tag);
         burnTicks      = tag.getInt("BurnTicks");
         burnTicksTotal = tag.getInt("BurnTicksTotal");
         burnFePerTick  = tag.getInt("BurnFePerTick");
@@ -362,6 +378,7 @@ public class EnergyGeneratorBlockEntity extends BlockEntity implements MenuProvi
         super.saveAdditional(tag, reg);
         machineLock.save(tag);
         energy.save(tag);
+        portConfig.save(tag);
         tag.putInt("BurnTicks", burnTicks);
         tag.putInt("BurnTicksTotal", burnTicksTotal);
         tag.putInt("BurnFePerTick", burnFePerTick);

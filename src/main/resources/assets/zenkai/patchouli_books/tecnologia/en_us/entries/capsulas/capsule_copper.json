@@ -2,7 +2,7 @@
   "name": "item.zenkai.capsule_copper",
   "icon": "zenkai:capsule_copper",
   "category": "zenkai:capsulas",
-  "sortnum": 30,
+  "sortnum": 33,
   "pages": [
     {
       "type": "zenkai:chain",

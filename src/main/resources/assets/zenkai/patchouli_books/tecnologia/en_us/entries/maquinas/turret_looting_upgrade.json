@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.turret_looting_upgrade",
   "icon": "zenkai:turret_looting_upgrade",
   "category": "zenkai:maquinas",
-  "sortnum": 21,
+  "sortnum": 24,
   "pages": [
     {
       "type": "zenkai:chain",

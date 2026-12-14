@@ -3,7 +3,6 @@ package com.hmc.zenkai.feature.sideconfig;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.content.block.TransportBlock;
 import com.hmc.zenkai.content.item.WrenchItem;
-import com.hmc.zenkai.feature.transport.SideMode;
 import com.hmc.zenkai.feature.transport.TransportWrench;
 import com.hmc.zenkai.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -55,10 +54,10 @@ public final class WrenchEvents {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         ItemStack stack = event.getItemStack();
         // La llave de Zenkai o el Configurator de Mekanism (por su habilidad, sin dependencia) en un modo de
-        // configurar ENERGÍA o FLUIDOS: sus modos se traducen a los canales del bloque (WrenchItem.mekanismMode).
+        // configurar ENERGÍA, FLUIDOS u OBJETOS: sus modos se traducen a los canales del bloque (WrenchItem.mekanismMode).
         boolean ownWrench = stack.getItem() instanceof WrenchItem;
         boolean configurator = !ownWrench && !stack.isEmpty() && stack.canPerformAction(CONFIGURE)
-                && (WrenchItem.mekanismMode(stack) == WrenchItem.Mode.ENERGY || WrenchItem.mekanismMode(stack) == WrenchItem.Mode.FLUID);
+                && configures(WrenchItem.mekanismMode(stack));
         // Configurator en modo ROTAR, o en modo LLAVE (clic = girar, agachado = desmontar, como en Mekanism).
         boolean mekRotate = !ownWrench && !configurator && WrenchItem.mekanismMode(stack) == WrenchItem.Mode.ROTATE;
         boolean mekWrench = !ownWrench && !configurator && !stack.isEmpty()
@@ -108,22 +107,32 @@ public final class WrenchEvents {
         }
 
         if (transport || !(be instanceof SideConfigurable cfg)) return;   // los transportes: TransportWrench
+        SideConfigurable.Channel ch = WrenchItem.channelFor(stack, cfg);
+        // Con el Configurator en objetos sobre un bloque sin ese canal, el clic no es nuestro.
+        if (ch == null && configurator) return;
         cancel(event, level);
         if (level.isClientSide) return;
         Direction face = event.getFace() != null ? event.getFace() : Direction.UP;
-        if (cfg.sideLocked(face)) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp && !Ports.canConfigure(sp, be)) return;
+        if (ch == null) {
+            player.displayClientMessage(Component.translatable("screen.zenkai.side_config.no_items"), true);
+            return;
+        }
+        if (cfg.sideLocked(ch, face)) {
             player.displayClientMessage(Component.translatable("screen.zenkai.side_config.locked"), true);
             return;
         }
-        SideConfigurable.Channel ch = WrenchItem.channelFor(stack, cfg);
         // Agachado con el Configurator: modo anterior, como en los transportes y en Mekanism.
-        SideMode next = configurator && player.isShiftKeyDown() ? cfg.sideMode(ch, face).prev() : cfg.sideMode(ch, face).next();
-        cfg.setSideMode(ch, face, next);
+        cfg.cycleSide(ch, face, configurator && player.isShiftKeyDown());
         level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.4f);
         player.displayClientMessage(Component.translatable("item.zenkai.wrench.set",
                 Component.translatable(ch.langKey()),
                 Component.translatable("messages.zenkai.transport.side." + face.getName()),
-                Component.translatable(next.langKey())), true);
+                Component.translatable(cfg.faceLook(ch, face).nameKey())), true);
+    }
+
+    private static boolean configures(@org.jetbrains.annotations.Nullable WrenchItem.Mode m) {
+        return m == WrenchItem.Mode.ENERGY || m == WrenchItem.Mode.FLUID || m == WrenchItem.Mode.ITEMS;
     }
 
     private static void cancel(PlayerInteractEvent.RightClickBlock event, Level level) {
@@ -160,6 +169,8 @@ public final class WrenchEvents {
                         turned.getValue(BlockStateProperties.HORIZONTAL_FACING)), flags);
             }
         }
+        // Los puertos son relativos al frente: al girar, cada cara del mundo pasa a ser otro lado.
+        if (level.getBlockEntity(pos) instanceof PortMachine) Ports.refresh(level, pos);
         level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.1f);
     }
 }

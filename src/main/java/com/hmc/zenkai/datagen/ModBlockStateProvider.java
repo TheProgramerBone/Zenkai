@@ -280,6 +280,26 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 state -> state.getValue(com.hmc.zenkai.content.block.KiInfuserBlock.LIT) ? infOn : infOff);
         simpleBlockItem(ModBlocks.KI_INFUSER.get(), infOff);
 
+        // Condensador de Ki: al producir cambian la gota del frente y la cúpula de arriba.
+        ModelFile condOff = models().orientable("ki_condenser", tex("block/ki_condenser_side"),
+                tex("block/ki_condenser_front"), tex("block/ki_condenser_top"));
+        ModelFile condOn = models().orientable("ki_condenser_on", tex("block/ki_condenser_side"),
+                tex("block/ki_condenser_front_on"), tex("block/ki_condenser_top_on"));
+        horizontalBlock(ModBlocks.KI_CONDENSER.get(),
+                state -> state.getValue(com.hmc.zenkai.content.block.KiCondenserBlock.LIT) ? condOn : condOff);
+        simpleBlockItem(ModBlocks.KI_CONDENSER.get(), condOff);
+
+        // Refinador de Ki: el frente depende de si trabaja y la tapa (la escotilla) de lo que guarda la siembra.
+        horizontalBlock(ModBlocks.KI_REFINER.get(), state -> {
+            var hatch = state.getValue(com.hmc.zenkai.content.block.KiRefinerBlock.HATCH);
+            boolean lit = state.getValue(com.hmc.zenkai.content.block.KiRefinerBlock.LIT);
+            String seed = hatch == com.hmc.zenkai.content.block.KiRefinerBlock.Hatch.EMPTY ? "" : "_" + hatch.getSerializedName();
+            return models().orientable("ki_refiner" + (lit ? "_on" : "") + seed, tex("block/ki_refiner_side"),
+                    tex("block/ki_refiner_front" + (lit ? "_on" : "")), tex("block/ki_refiner_top" + seed));
+        });
+        simpleBlockItem(ModBlocks.KI_REFINER.get(),
+                models().getBuilder("ki_refiner"));
+
         // Cámara de gravedad: el modelo de pedestal es a mano (models/block/gravity_chamber*.json);
         // aquí solo la orientación y la pantalla encendida. El puerto es un cubo con una textura.
         horizontalBlock(ModBlocks.GRAVITY_CHAMBER.get(), state ->
@@ -290,6 +310,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
         transportCable(ModBlocks.ENERGY_CABLE, "energy_cable");
         transportCable(ModBlocks.FLUID_PIPE, "fluid_pipe");
+        transportCable(ModBlocks.ITEM_PIPE, "item_pipe");
         transportTank(ModBlocks.ENERGY_TANK, "energy_tank");
         transportTank(ModBlocks.FLUID_TANK, "fluid_tank");
 

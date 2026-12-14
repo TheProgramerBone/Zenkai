@@ -66,6 +66,8 @@ public final class ZenkaiTechPalette {
     // de la máquina, texto del tipo), nunca como LED de estado. El azul de Base es propio y
     // distinto del CYAN de interfaz, para que un tanque de ki Base no se confunda con una
     // pantalla encendida. La Divina es carmesí (~350°), separada del rojo de alerta.
+    /** Color del grupo de puertos «Siembra» (violeta: no se confunde con los de entrada, salida ni trazas). */
+    public static final int PORT_SEED         = 0xFFB478F0;
     public static final int KI_BASE           = 0xFF2D78F0;
     public static final int KI_BASE_HI        = 0xFF78AAFF;
     public static final int KI_BASE_DARK      = 0xFF1446B4;

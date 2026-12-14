@@ -1,78 +1,59 @@
 package com.hmc.zenkai.client.render_and_model_entities.entity;
 
-import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxColors;
-import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxCompositeRenderer;
-import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxFrameQueue;
-import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxGeometry;
-import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxProfile;
-import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxRenderTypes;
-import com.hmc.zenkai.compat.IrisCompat;
 import com.hmc.zenkai.content.entity.technique.AbsorbMassEntity;
-import com.hmc.zenkai.feature.technique.KiTechniqueType;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import software.bernie.geckolib.util.Color;
 
 /**
- * Masa de la absorción del Majin ({@link AbsorbMassEntity}): una esfera blanda del color de su piel, que se estira en el
- * sentido del vuelo y palpita al avanzar (se siente como algo elástico, no como una bola de ki). Se dibuja con el MISMO
- * cuerpo que una bola de ki (perfil BLAST, {@link KiVfxCompositeRenderer}) y por la cola diferida ({@link KiVfxFrameQueue}),
- * pero con el núcleo del MISMO tono (algo más oscuro) en vez del blanco caliente de ki: es materia, no energía.
+ * Masa de la absorción del Majin ({@link AbsorbMassEntity}): una gota de carne con la punta de su antena, teñida con el
+ * color de piel del dueño (modelo, textura y animaciones de {@code tools/gen_absorb_mass.py}). Con una presa se estira
+ * hacia arriba hasta cerrarse por completo a su alrededor, a su tamaño; desde que cierra, la presa no se dibuja
+ * ({@code AbsorbHiddenMixin}). Para volver, el capullo se recoge en una bola chica.
  */
-public class AbsorbMassRenderer extends EntityRenderer<AbsorbMassEntity> {
+public class AbsorbMassRenderer extends GenericGeoRenderer<AbsorbMassEntity> {
 
-    /** Diámetro base de la masa en bloques. */
-    private static final float SIZE = 0.75f;
+    /** Hueco interior y alto total del capullo cerrado del modelo, en bloques. */
+    private static final float INNER_WIDTH = 18f / 16f;
+    private static final float INNER_HEIGHT = 26f / 16f;
+
+    /** Altura del centro de la bola de vuelta en el modelo, en bloques. */
+    private static final float BALL_HEIGHT = 1f;
 
     public AbsorbMassRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx);
+        super(ctx, new GenericGeoModel<>("absorb_mass", false, false), 0.6f);
     }
 
     @Override
     public void render(@NotNull AbsorbMassEntity e, float yaw, float pt, @NotNull PoseStack pose,
                        @NotNull MultiBufferSource buffers, int light) {
-        if (!KiVfxRenderTypes.available() || IrisCompat.renderingShadowPass()) return;
-        float t = e.tickCount + pt;
-        int rgb = e.rgb();
-        int core = darken(rgb, 0.78f);
-        float r = ((rgb >> 16) & 0xFF) / 255f, g = ((rgb >> 8) & 0xFF) / 255f, b = (rgb & 0xFF) / 255f;
-        // Palpita y se alarga un poco en el sentido del vuelo.
-        float pulse = 1f + 0.10f * Mth.sin(t * 1.9f) + 0.04f * Mth.sin(t * 5.1f + 0.7f);
-        float diameter = SIZE * pulse;
-
-        Vec3 world = e.getPosition(pt);
-        Vec3 cam = this.entityRenderDispatcher.camera.getPosition();
-        Vec3 fromCamera = world.subtract(cam);
         pose.pushPose();
-        pose.translate(0, e.getBbHeight() * 0.5, 0);
-        KiVfxFrameQueue.submit(pose, fromCamera, (p, buf) -> {
-            KiVfxProfile v = KiVfxProfile.of(KiTechniqueType.BLAST);
-            KiVfxColors.begin(core);
-            float proximity = KiVfxRenderTypes.proximity(cam.distanceTo(world), v.worldRadius(diameter));
-            KiVfxCompositeRenderer.render(buf, v, KiVfxGeometry.shell(v), KiVfxGeometry.core(v, true),
-                    p, diameter, r, g, b, 1f, proximity);
-        });
+        boolean returning = e.phase() == AbsorbMassEntity.RETURNING;
+        if (e.isCarrying() || returning) {
+            // 0 = capullo a la medida de la presa; 1 = bola chica centrada en la entidad.
+            float k = returning ? Mth.clamp(e.phaseAge(pt) / AbsorbMassEntity.COLLAPSE_TICKS, 0, 1) : 0;
+            float sx = e.isCarrying() ? Math.max(0.55f, e.preyWidth() * 1.3f / INNER_WIDTH) : 1;
+            float sy = e.isCarrying() ? Math.max(0.5f, e.preyHeight() * 1.12f / INNER_HEIGHT) : 1;
+            float center = e.getBbHeight() * 0.5f;
+            // La base del capullo llega a los pies de la presa; la bola del modelo está a 1 bloque de la base.
+            float cocoonY = e.isCarrying() ? center - e.preyHeight() * 0.56f : center - BALL_HEIGHT;
+            pose.translate(0, Mth.lerp(k, cocoonY, center - BALL_HEIGHT), 0);
+            float flat = Mth.lerp(k, sx, 1);
+            pose.scale(flat, Mth.lerp(k, sy, 1), flat);
+        }
+        // GeckoLib solo gira solo a las criaturas vivas: el rumbo de la masa se aplica aquí.
+        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(pt, e.yRotO, e.getYRot())));
+        super.render(e, yaw, pt, pose, buffers, light);
         pose.popPose();
     }
 
-    private static int darken(int rgb, float f) {
-        int r = (int) (((rgb >> 16) & 0xFF) * f), g = (int) (((rgb >> 8) & 0xFF) * f), b = (int) ((rgb & 0xFF) * f);
-        return (r << 16) | (g << 8) | b;
-    }
-
     @Override
-    public @NotNull ResourceLocation getTextureLocation(@NotNull AbsorbMassEntity e) {
-        return KiVfxRenderTypes.BALL_TEXTURE;
-    }
-
-    @Override
-    public boolean shouldRender(@NotNull AbsorbMassEntity e, @NotNull net.minecraft.client.renderer.culling.Frustum f,
-                                double x, double y, double z) {
-        return true;
+    public Color getRenderColor(AbsorbMassEntity e, float pt, int light) {
+        int rgb = e.rgb();
+        return Color.ofRGB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
     }
 }

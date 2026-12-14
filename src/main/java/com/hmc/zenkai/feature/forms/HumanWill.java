@@ -40,7 +40,11 @@ public final class HumanWill {
 
     /** Bono aditivo de stats (0.25 = +25 %) de este jugador ahora mismo; 0 si no lleva la forma o no es el servidor. */
     public static double bonus(Player p) {
-        if (!(p instanceof ServerPlayer sp) || !wearing(p)) return 0.0;
+        if (!wearing(p)) return 0.0;
+        // El cliente no sabe contar aliados ni combo: usa lo que el servidor le sincroniza.
+        if (!(p instanceof ServerPlayer sp)) {
+            return p.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getWillBonus();
+        }
         int allies = allies(sp);
         double raw = allies > 0
                 ? allies * ServerConfig.humanWillBonusPerAlly()

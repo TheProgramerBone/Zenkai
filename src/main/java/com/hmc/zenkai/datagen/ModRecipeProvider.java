@@ -287,6 +287,12 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('G', Tags.Items.GLASS_BLOCKS)
                 .unlockedBy("has_iron", has(Tags.Items.INGOTS_IRON)).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.ITEM_PIPE.get(), 6)
+                .pattern("III").pattern("GCG").pattern("III")
+                .define('I', Tags.Items.INGOTS_IRON)
+                .define('G', Tags.Items.GLASS_BLOCKS)
+                .define('C', Tags.Items.CHESTS_WOODEN)
+                .unlockedBy("has_iron", has(Tags.Items.INGOTS_IRON)).save(recipeOutput);
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.ENERGY_TANK.get(), 1)
                 .pattern("ICI").pattern("CEC").pattern("ICI")
                 .define('I', Tags.Items.INGOTS_IRON)
@@ -602,6 +608,25 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('A', ModItems.ADVANCED_CIRCUIT)
                 .define('E', ModItems.ENERGY_CRYSTAL)
                 .define('C', Items.CAULDRON)
+                .define('R', Tags.Items.STORAGE_BLOCKS_REDSTONE)
+                .unlockedBy("has_katchin", has(ModItems.KATCHIN_INGOT)).save(recipeOutput);
+
+        // Condensador de Ki (0.7.2 §3.8): la fuente lenta y renovable. Circuito BÁSICO y UN cristal energético.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.KI_CONDENSER.get(), 1)
+                .pattern("KGK").pattern("GEG").pattern("KBK")
+                .define('K', ModItems.KATCHIN_INGOT)
+                .define('G', Items.GLASS_PANE)
+                .define('E', ModItems.ENERGY_CRYSTAL)
+                .define('B', ModItems.BASIC_CIRCUIT)
+                .unlockedBy("has_katchin", has(ModItems.KATCHIN_INGOT)).save(recipeOutput);
+
+        // Refinador de Ki (0.7.2 §3.8): la máquina de tier alto. Circuito AVANZADO.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.KI_REFINER.get(), 1)
+                .pattern("KAK").pattern("GEG").pattern("KRK")
+                .define('K', ModItems.KATCHIN_INGOT)
+                .define('A', ModItems.ADVANCED_CIRCUIT)
+                .define('G', Items.GLASS_PANE)
+                .define('E', ModItems.ENERGY_CRYSTAL)
                 .define('R', Tags.Items.STORAGE_BLOCKS_REDSTONE)
                 .unlockedBy("has_katchin", has(ModItems.KATCHIN_INGOT)).save(recipeOutput);
 
