@@ -544,12 +544,6 @@ public final class ClientConfig {
                             + "rings and bars). Lower it if it covers too much, raise it if it gets lost",
                     100, 20, 100, 5);
 
-    private static final ModConfigSpec.BooleanValue BOSS_ICON =
-            defineBool("sense_ki.boss_icon", "boss_icon",
-                    "Draw a small demon icon over bosses (entities in the zenkai:bosses tag), "
-                            + "so you know at a glance that they cannot be grabbed or stunned",
-                    true);
-
     // ── HUD de técnicas ──────────────────────────────────────────────────────
 
     // NINGUNA de las tres aparece como fila. La colocación entera se decide en
@@ -702,7 +696,6 @@ public final class ClientConfig {
     /** 0f..1f, listo para multiplicar sobre un alpha. */
     public static float lockOnMarkerOpacity() { return LOCK_ON_MARKER_OPACITY.get() / 100f; }
     public static boolean senseDamageNumbers() { return SENSE_DAMAGE_NUMBERS.get(); }
-    public static boolean bossIcon() { return BOSS_ICON.get(); }
     /** 0.2f..1f, listo para multiplicar sobre un alpha. */
     public static float senseOpacity() { return SENSE_OPACITY.get() / 100f; }
 
@@ -804,6 +797,12 @@ public final class ClientConfig {
         HUD_OFFSET_Y.set(offsetY);
         HUD_AVOID_HOTBAR.set(avoidHotbar);
         SPEC.save();
+    }
+
+    /** Sin mover en la pantalla de colocación: el panel sigue al rival. */
+    public static boolean readingHudIsDefault() {
+        return READING_HUD_ANCHOR.get() == HudAnchor.MIDDLE_LEFT
+                && READING_HUD_OFFSET_X.get() == 0 && READING_HUD_OFFSET_Y.get() == 27;
     }
 
     public static HudAnchor readingHudAnchor() { return READING_HUD_ANCHOR.get(); }

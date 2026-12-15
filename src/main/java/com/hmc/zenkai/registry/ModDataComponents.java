@@ -187,6 +187,13 @@ public final class ModDataComponents {
                     .networkSynchronized(com.hmc.zenkai.feature.capsule.CapsuleRemoteLinks.STREAM_CODEC)
                     .build());
 
+    /** Presa de un caramelo o chocolate del Rayo. Ausente = dulce corriente, apilable. Ver PreySweet. */
+    public static final Supplier<DataComponentType<com.hmc.zenkai.feature.race.PreySweet>> PREY_SWEET =
+            COMPONENTS.register("prey_sweet", () -> DataComponentType.<com.hmc.zenkai.feature.race.PreySweet>builder()
+                    .persistent(com.hmc.zenkai.feature.race.PreySweet.CODEC)
+                    .networkSynchronized(com.hmc.zenkai.feature.race.PreySweet.STREAM_CODEC)
+                    .build());
+
     public static void register(IEventBus modBus) {
         COMPONENTS.register(modBus);
     }

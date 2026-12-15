@@ -746,10 +746,14 @@ public class StatsScreen extends ZenkaiMenuScreen {
         // Rebote de genes: la explicación vive aquí, en el hover (decisión del usuario 2026-12-07). El tiempo que queda
         // no se repite: ya lo da el icono del efecto en el inventario.
         boolean rebound = mc.player.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
-        if (divine || rebound) {
+        boolean legendary = att.isLegendary();
+        boolean immortal = att.isImmortal();
+        if (divine || rebound || legendary || immortal) {
             out.add(Row.header("screen.zenkai.stats_screen.section.status", ZenkaiPalette.SECTION_STATUS));
             String active = Component.translatable("screen.zenkai.stats_screen.status.active").getString();
             if (divine) out.add(val("screen.zenkai.stats_screen.status.divine", active, ZenkaiPalette.MAXED));
+            if (legendary) out.add(val("screen.zenkai.stats_screen.status.legendary", active, ZenkaiPalette.MAXED));
+            if (immortal) out.add(val("screen.zenkai.stats_screen.status.immortal", active, ZenkaiPalette.MAXED));
             if (rebound) out.add(Row.tip(
                     Component.translatable("screen.zenkai.stats_screen.status.genes.label"),
                     Component.translatable("screen.zenkai.stats_screen.status.genes.value"), ZenkaiPalette.ERROR,

@@ -89,7 +89,7 @@ public final class FaceExpression {
         // Forma hacia la que se transforma (carga o escena larga): el Ultra Instinto no grita (transform_face, ver FormDef).
         com.hmc.zenkai.feature.forms.FormDef target = transformTarget(p);
         boolean calm = target != null && target.calmTransformFace();
-        boolean eyesShut = target != null && target.closesEyesWhileTransforming();
+        boolean eyesShut = target != null && target.closesEyesWhileTransforming() || concentrating(p);
         Expression eyes = dead ? Expression.DEAD : sleep ? Expression.SLEEP : hurt ? Expression.HURT
                 : stunned ? Expression.STUNNED
                 : eyesShut || blinking(p, partialTick) ? Expression.BLINK : tired ? Expression.TIRED : Expression.NEUTRAL;
@@ -108,7 +108,14 @@ public final class FaceExpression {
      */
     public static boolean eyesShutForTransform(Player p) {
         com.hmc.zenkai.feature.forms.FormDef target = transformTarget(p);
-        return target != null && target.closesEyesWhileTransforming() && !p.isDeadOrDying();
+        return !p.isDeadOrDying() && (target != null && target.closesEyesWhileTransforming() || concentrating(p));
+    }
+
+    /** Concentrado en el Sentir Ki: ojos cerrados. El propio jugador no espera a que la marca vuelva del servidor. */
+    private static boolean concentrating(Player p) {
+        if (p == net.minecraft.client.Minecraft.getInstance().player
+                && com.hmc.zenkai.client.overlay.SenseKiClientState.focusing()) return true;
+        return p.level().getGameTime() < PlayerStatsAttachment.get(p).flags().getSenseFocusUntil();
     }
 
     /**

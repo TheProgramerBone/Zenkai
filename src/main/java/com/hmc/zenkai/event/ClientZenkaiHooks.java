@@ -119,23 +119,23 @@ public final class ClientZenkaiHooks {
     // =========================
     // Íconos
     // =========================
-    private static final IconUV ICON_DIVINE = IconUV.grid(5, 0);
     private static final IconUV ICON_FLY = IconUV.grid(3, 0);
     private static final IconUV ICON_POTENTIAL_UNLOCKED = IconUV.grid(6,3);
-    private static final IconUV ICON_IMMORTAL = IconUV.grid(11, 0);
     public static final IconUV ICON_IN_COMBAT = IconUV.grid(0, 0);
-    private static final IconUV ICON_KAIOKEN = IconUV.grid(2, 2);
+    /** Estados: celdas que el jugador ya conoce del resto de la interfaz; no se dibuja arte nuevo para ellos. */
     public static final IconUV ICON_KI_CHARGE = IconUV.grid(0, 2);
-    private static final IconUV ICON_LEGENDARY = IconUV.grid(5, 2);
+    private static final IconUV ICON_TURBO = IconUV.grid(1, 2);
+    public static final IconUV ICON_KAIOKEN = IconUV.grid(2, 2);
+    public static final IconUV ICON_TRANSFORMING = IconUV.grid(4, 2);
+    /** El de las técnicas de ki. */
+    public static final IconUV ICON_PREPARING = IconUV.grid(2, 1);
+    public static final IconUV ICON_SUPPRESSING = IconUV.grid(4, 7);
+    /** La pesa de la pestaña de entrenamiento. */
+    private static final IconUV ICON_OVERLOAD = IconUV.grid(11, 1);
     // "Majin" en el HUD es SOLO PlayerVisualAttachment.hasMajinMark (la maldición/
     // posesión, ver MajinEffect/PersistentEffectsSystem). PlayerStateFlags llegó a tener un
     // campo isMajin aparte que no representaba nada real; se eliminó para no confundir los dos.
-    private static final IconUV ICON_MAJIN = IconUV.grid(4, 0);
     private static final IconUV ICON_STRAIN = IconUV.grid(10, 1);
-    public static final IconUV ICON_TRANSFORMING = IconUV.grid(4, 2);
-    /** Solo lo usa el Ki Sense (forma ya activa): el HUD propio ya muestra la forma con su aura. */
-    public static final IconUV ICON_TRANSFORMED = IconUV.grid(8, 0);
-    private static final IconUV ICON_TURBO = IconUV.grid(1, 2);
     private static final IconUV ICON_MOON = IconUV.grid(6, 0);
     /** Celda del cooldown de Transmisión Instantánea — mismo ícono que
      *  InstantTransmissionCrosshairOverlay pinta sobre la mira mientras se mantiene TAB (ver
@@ -145,7 +145,7 @@ public final class ClientZenkaiHooks {
      *  cuenta atrás mientras dura el cooldown tras una ventana sin acierto. */
     private static final IconUV ICON_PARRY_FAILED = IconUV.grid(1, 8);
     /** Aturdido (fila v=160, celda 2; ver tools/gen_stun_assets.py): estrellas, con la cuenta atrás. */
-    private static final IconUV ICON_STUNNED = IconUV.grid(2, 8);
+    public static final IconUV ICON_STUNNED = IconUV.grid(2, 8);
     /** Inmune al aturdimiento (celda 3 de la misma fila): escudo con estrella, con la cuenta atrás. */
     private static final IconUV ICON_STUN_IMMUNE = IconUV.grid(3, 8);
     /** Alma con aureola (tools/gen_visit_soul_icon.py): la visita temporal a la Tierra de un jugador muerto. */
@@ -348,9 +348,10 @@ public final class ClientZenkaiHooks {
 
         // --- Estados "especiales" (antes de acciones, misma altura) ---
         if (form.isTransforming()) out.add(Badge.of("transforming", ICON_TRANSFORMING));
-        if (stats.isDivine()) out.add(Badge.of("divine", ICON_DIVINE));
-        if (mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).hasMajinMark()) {
-            out.add(Badge.of("majin", ICON_MAJIN));
+        // Los rasgos permanentes (Legendario, divino, inmortal) viven en la pantalla de estadísticas, y la marca Majin y la
+        // inmortalidad ya tienen su icono de efecto de Minecraft: esta fila es solo para lo que está PASANDO.
+        if (com.hmc.zenkai.feature.weights.WeightSystem.isOverloaded(stats.getWeightLoad())) {
+            out.add(Badge.of("overload", ICON_OVERLOAD));
         }
         if (AuraClientState.localTurbo) out.add(Badge.of("turbo", ICON_TURBO));
 
@@ -395,9 +396,6 @@ public final class ClientZenkaiHooks {
                 out.add(Badge.ofForm("mass", MASS_BADGE, left < 0 ? "x" + mass : "x" + mass + " " + left + "s", color));
             }
         }
-        if (stats.isImmortal()) out.add(Badge.of("immortal", ICON_IMMORTAL));
-        if (stats.isLegendary()) out.add(Badge.of("legendary", ICON_LEGENDARY));
-
         // Oozaru/Super Oozaru: se dispara solo por la luna (OozaruSystem), no por la rueda, así
         // que el jugador necesita un aviso propio — también mientras el gui de transformación
         // automática está en curso (oozaruForced), antes incluso de que formId cambie.

@@ -41,6 +41,14 @@ public final class MajinMarksOverlay {
     private static long receivedAt;
     private static int sinceRequest = REFRESH_TICKS;
 
+    /** Alto (px de GUI) que ocupan las marcas sobre esa entidad ahora mismo, 0 si no lleva: el Ki Sense se apoya encima. */
+    static int heightOver(int entityId) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || level.getGameTime() - receivedAt > REFRESH_TICKS + 5) return 0;
+        for (int id : ids) if (id == entityId) return CELL + GAP;
+        return 0;
+    }
+
     public static void receive(int[] newIds, byte[] newBits) {
         var level = Minecraft.getInstance().level;
         if (level == null) return;

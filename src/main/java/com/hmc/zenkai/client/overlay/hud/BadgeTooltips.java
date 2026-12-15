@@ -68,12 +68,11 @@ public final class BadgeTooltips {
 
     private static int color(String id) {
         return switch (id) {
-            case "divine", "will", "legendary" -> 0xFFE680;
-            case "majin", "strain", "parry_failed", "rupture" -> 0xFF6666;
+            case "will" -> 0xFFE680;
+            case "strain", "parry_failed", "rupture", "overload" -> 0xFF6666;
             case "kaioken", "combat" -> 0xFF8866;
             case "mass", "stolen" -> 0xFF8FC8;
             case "stunned" -> 0xFFE066;
-            case "immortal" -> 0x7CFFB0;
             case "moon", "transmission" -> 0xAAAAFF;
             default -> 0x9BE8FF;
         };
@@ -84,8 +83,6 @@ public final class BadgeTooltips {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
         PlayerFormAttachment form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         return switch (id) {
-            case "majin" -> new Object[]{mult(1.0 + ServerConfig.majinStatBonus())};
-            case "legendary" -> new Object[]{mult(1.0 + ServerConfig.legendaryStateStatBonus())};
             case "kaioken" -> new Object[]{ZenkaiNumbers.fmt2(form.getKaioken().statPercent())};
             case "mass" -> new Object[]{ZenkaiNumbers.screen(MajinAbsorption.liveStacks(p)),
                     ZenkaiNumbers.fmt2(MajinAbsorption.statBonus(p)), expiry(p)};

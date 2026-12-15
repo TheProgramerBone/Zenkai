@@ -124,12 +124,9 @@ public final class ZenkaiUiCredits {
         // coordenadas leídas de sus propios IconUV.grid(col,row) (u=col*20, v=row*20).
         creditIcon("icon_hud_divine", AUTHOR, 100, 0, "icons.png (100,0)");
         creditIcon("icon_hud_fly", AUTHOR, 60, 0, "icons.png (60,0)");
-        creditIcon("icon_hud_potential_unlocked", AUTHOR, 120, 60, "icons.png (120,60)");
-        creditIcon("icon_hud_immortal", AUTHOR, 220, 0, "icons.png (220,0)");
         creditIcon("icon_hud_in_combat", AUTHOR, 0, 0, "icons.png (0,0)");
         creditIcon("icon_hud_kaioken", AUTHOR, 40, 40, "icons.png (40,40)");
         creditIcon("icon_hud_ki_charge", AUTHOR, 0, 40, "icons.png (0,40)");
-        creditIcon("icon_hud_legendary", AUTHOR, 100, 40, "icons.png (100,40)");
         creditIcon("icon_hud_majin", AUTHOR, 80, 0, "icons.png (80,0)");
         creditIcon("icon_hud_strain", AUTHOR, 200, 20, "icons.png (200,20)");
         creditIcon("icon_hud_transforming", AUTHOR, 80, 40, "icons.png (80,40)");

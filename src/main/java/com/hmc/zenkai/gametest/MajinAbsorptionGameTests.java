@@ -13,6 +13,7 @@ import com.hmc.zenkai.feature.race.MajinMarks;
 import com.hmc.zenkai.feature.skilltree.SkillTreeNodes;
 import com.hmc.zenkai.feature.technique.InnateTechniques;
 import com.hmc.zenkai.feature.technique.PhysicalTechnique;
+import com.hmc.zenkai.registry.ModDataComponents;
 import com.hmc.zenkai.registry.ModItems;
 import com.hmc.zenkai.registry.ModTags;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -73,7 +74,7 @@ public final class MajinAbsorptionGameTests {
         helper.assertTrue(att.getAbsorbBonus(ZenkaiAttributes.DEXTERITY) == 2,
                 "una araña da +2 DEX una sola vez: " + att.getAbsorbBonus(ZenkaiAttributes.DEXTERITY));
         helper.assertTrue(att.getAttributeWithArmor(ZenkaiAttributes.DEXTERITY) == 502, "entra en la capa de atributos");
-        helper.assertTrue(att.flags().getAbsorbMass() == 0, "una presa diminuta no da masa");
+        helper.assertTrue(att.flags().getAbsorbMass() > 0, "hasta una presa diminuta da masa");
 
         att.setRace(Race.HUMAN);
         helper.assertTrue(MajinCatalog.compute(att).isEmpty(), "solo cuenta siendo Majin");
@@ -93,12 +94,31 @@ public final class MajinAbsorptionGameTests {
         helper.succeed();
     }
 
+    /** A los jugadores se les cuenta por raza: cada una paga una vez. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void playersPayOncePerRace(GameTestHelper helper) {
+        ServerPlayer sp = strongMajin(helper);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        for (Race race : new Race[] {Race.SAIYAN, Race.SAIYAN, Race.HUMAN}) {
+            MajinAbsorption.reward(sp, new MajinAbsorption.Prey(EntityType.PLAYER, Component.literal("a"), 1L, race));
+        }
+        helper.assertTrue(att.getAbsorbBonus(ZenkaiAttributes.WILLPOWER) == 10,
+                "dos razas, dos bonos: " + att.getAbsorbBonus(ZenkaiAttributes.WILLPOWER));
+        sp.discard();
+        helper.succeed();
+    }
+
     /** Las marcas sobre la presa: se puede tragar y aún debe su bono; la segunda se apaga al cobrarlo. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void preyMarksFollowRuleAndCatalog(GameTestHelper helper) {
         ServerPlayer sp = strongMajin(helper);
         LivingEntity zombie = helper.spawn(EntityType.ZOMBIE, 1, 2, 1);
         int both = MajinMarks.CATCHABLE | MajinMarks.BONUS;
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        att.consumeEnergy(att.getEnergy());
+        helper.assertTrue(MajinMarks.marks(sp, zombie, PhysicalTechnique.ABSORB) == MajinMarks.BONUS, "sin ki no hay gota");
+        att.addEnergy(att.getEnergyMax());
+        att.addStamina(att.getStaminaMax());
         helper.assertTrue(MajinMarks.marks(sp, zombie, PhysicalTechnique.ABSORB) == both, "zombi nuevo y dominado: las dos");
         MajinCatalog.record(sp, EntityType.ZOMBIE);
         helper.assertTrue(MajinMarks.marks(sp, zombie, PhysicalTechnique.ABSORB) == MajinMarks.CATCHABLE,
@@ -115,11 +135,11 @@ public final class MajinAbsorptionGameTests {
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void worthyPreyGivesMass(GameTestHelper helper) {
+    public static void anyPreyGivesMass(GameTestHelper helper) {
         ServerPlayer sp = strongMajin(helper);
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        MajinAbsorption.reward(sp, new MajinAbsorption.Prey(EntityType.ZOMBIE, Component.literal("a"), att.getPowerLevel()));
-        helper.assertTrue(att.flags().getAbsorbMass() == 1, "una presa digna da una pila");
+        MajinAbsorption.reward(sp, new MajinAbsorption.Prey(EntityType.ZOMBIE, Component.literal("a"), 1L));
+        helper.assertTrue(att.flags().getAbsorbMass() == 1, "cualquier presa da una pila");
         helper.succeed();
     }
 
@@ -263,7 +283,24 @@ public final class MajinAbsorptionGameTests {
                     i -> i.getItem().is(ModItems.MAJIN_CANDY.get()));
             helper.assertTrue(drops.size() == 1, "presa flaca: caramelo: " + drops.size());
             helper.assertTrue(PlayerStatsAttachment.get(sp).flags().getAbsorbedTypes().isEmpty(), "el rayo no suma al catálogo");
+            // El dulce lleva la presa: otro Majin solo saca masa; quien lo hizo cobra la especie.
+            ItemStack sweet = drops.getFirst().getItem();
+            helper.assertTrue(sweet.has(ModDataComponents.PREY_SWEET.get()), "especie sin cobrar: el dulce la guarda");
+            ServerPlayer other = strongMajin(helper);
+            sweet.copy().getItem().finishUsingItem(sweet.copy(), helper.getLevel(), other);
+            helper.assertTrue(PlayerStatsAttachment.get(other).flags().getAbsorbedTypes().isEmpty()
+                    && PlayerStatsAttachment.get(other).flags().getAbsorbMass() == 1, "a otro solo masa");
+            ItemStack given = sweet.copy();
+            given.getItem().inventoryTick(given, helper.getLevel(), other, 0, false);
+            helper.assertTrue(ItemStack.isSameItemSameComponents(given, new ItemStack(ModItems.MAJIN_CANDY.get())),
+                    "en manos de otro se apila con los corrientes");
+            sweet.getItem().finishUsingItem(sweet.copy(), helper.getLevel(), sp);
+            helper.assertTrue(PlayerStatsAttachment.get(sp).flags().getAbsorbedTypes().contains("minecraft:zombie"),
+                    "quien lo hizo cobra la presa");
+            sweet.getItem().inventoryTick(sweet, helper.getLevel(), sp, 0, false);
+            helper.assertTrue(!sweet.has(ModDataComponents.PREY_SWEET.get()), "cobrada la especie, el otro igual ya es corriente");
             drops.getFirst().discard();
+            other.discard();
             sp.discard();
             helper.succeed();
         });
@@ -343,6 +380,27 @@ public final class MajinAbsorptionGameTests {
             helper.assertTrue(!victim.isAlive(), "muerto");
             helper.assertTrue(!PlayerStatsAttachment.get(victim).flags().isDowned(), "sin derribado");
             victim.discard();
+            sp.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Un slime o un cubo de magma grande, tragado o vuelto dulce, desaparece entero: sin crías. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 200)
+    public static void swallowedSlimesDoNotSplit(GameTestHelper helper) {
+        ServerPlayer sp = strongMajin(helper);
+        var slime = helper.spawnWithNoFreeWill(EntityType.SLIME, 1, 2, 1);
+        slime.setSize(4, true);
+        var cube = helper.spawnWithNoFreeWill(EntityType.MAGMA_CUBE, 3, 2, 3);
+        cube.setSize(4, true);
+        var box = slime.getBoundingBox().minmax(cube.getBoundingBox()).inflate(4);
+        helper.assertTrue(MajinCandyBeam.strike(sp, cube, 0), "el cubo se deja convertir");
+        helper.assertTrue(MajinAbsorption.consume(sp, slime) != null, "el slime se traga");
+        helper.runAfterDelay(MajinCandyBeam.TURN_TICKS + 30, () -> {
+            var left = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Slime.class, box,
+                    x -> x.isAlive());
+            helper.assertTrue(left.isEmpty(), "no quedan crías: " + left.size());
+            helper.getLevel().getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
             sp.discard();
             helper.succeed();
         });

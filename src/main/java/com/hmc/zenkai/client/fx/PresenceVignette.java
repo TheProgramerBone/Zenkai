@@ -5,7 +5,6 @@ import com.hmc.zenkai.client.overlay.SenseKiClientState;
 import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxTuning;
 import com.hmc.zenkai.config.ClientConfig;
 import com.hmc.zenkai.feature.sense.SenseKiDataPacket;
-import com.hmc.zenkai.feature.combat.SenseKiMode;
 import com.hmc.zenkai.feature.skills.SkillEffects;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -101,7 +100,7 @@ public final class PresenceVignette {
             debugLevel = -1f;
         }
         if (mc.player == null || mc.level == null || !enabled()) { latchedId = -1; pulseTicks = 0; return; }
-        boolean sense = SenseKiClientState.mode() != SenseKiMode.OFF
+        boolean sense = SenseKiClientState.isOn()
                 && SkillEffects.senseLevel(mc.player) > 0 && SenseKiClientState.level() > 0;
         if (!sense) { latchedId = -1; pulseTicks = 0; return; }
         var eye = mc.player.getEyePosition();
@@ -136,9 +135,14 @@ public final class PresenceVignette {
         ensureTexture();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        // Sin escribir profundidad: cada capa de GUI va 200 más adelante en Z que la anterior, y la HUD propia se pinta
+        // en RenderGuiEvent.Post a Z=0. Con profundidad escrita, las barras de vida, stamina y ki que caían bajo la
+        // viñeta no pasaban la prueba y DESAPARECÍAN mientras hubiera un rival abrumador cerca.
+        RenderSystem.depthMask(false);
         g.setColor(0f, 0f, 0f, Mth.clamp(value * max, 0f, 1f));
         g.blit(TEX_ID, 0, 0, g.guiWidth(), g.guiHeight(), 0f, 0f, TEX, TEX, TEX, TEX);
         g.setColor(1f, 1f, 1f, 1f);
+        RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
     }
 

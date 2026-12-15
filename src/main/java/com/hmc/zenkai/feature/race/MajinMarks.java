@@ -3,9 +3,10 @@ package com.hmc.zenkai.feature.race;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.Race;
 import com.hmc.zenkai.feature.armor.ImbuedAttributes;
+import com.hmc.zenkai.feature.combat.DashServer;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.technique.PhysicalCombatServer;
 import com.hmc.zenkai.feature.technique.PhysicalTechnique;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -22,7 +23,7 @@ import java.util.WeakHashMap;
 public final class MajinMarks {
     private MajinMarks() {}
 
-    /** Se puede absorber (o volver dulce) ahora mismo. */
+    /** Si lanzas la técnica ahora, la traga (o la vuelve dulce). */
     public static final int CATCHABLE = 1;
     /** Ese tipo de criatura todavía no ha pagado sus puntos permanentes. */
     public static final int BONUS = 2;
@@ -38,17 +39,28 @@ public final class MajinMarks {
         if (!MajinAbsorption.canEverSwallow(owner, target)) return 0;
         int bits = 0;
         boolean boss = MajinCatalog.isBoss(target.getType());
-        if (!(boss && tech == PhysicalTechnique.CANDY_BEAM) && MajinAbsorption.refusal(owner, target) == null) {
+        if (!(boss && tech == PhysicalTechnique.CANDY_BEAM) && MajinAbsorption.refusal(owner, target) == null
+                && !(target instanceof ServerPlayer p
+                        && (PhysicalCombatServer.hasIFrames(p.getUUID()) || DashServer.hasIFrames(p)))
+                && canUseNow(owner, tech)) {
             bits |= CATCHABLE;
         }
         var type = target.getType();
         boolean taken = PlayerStatsAttachment.get(owner).flags().getAbsorbedTypes()
-                .contains(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
+                .contains(MajinCatalog.key(type, MajinCatalog.raceOf(target)));
         if (!taken && java.util.Arrays.stream(ImbuedAttributes.IMBUABLE)
                 .anyMatch(a -> MajinCatalog.yieldFor(type).getOrDefault(a, 0) > 0)) {
             bits |= BONUS;
         }
         return bits;
+    }
+
+    /** ¿Saldría ahora mismo la técnica? Sin enfriamiento y con la estamina y el ki que cuesta. */
+    private static boolean canUseNow(ServerPlayer sp, PhysicalTechnique tech) {
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        int ki = tech == PhysicalTechnique.CANDY_BEAM ? MajinCandyBeam.kiCost(att) : MajinAbsorption.kiCost(att);
+        return PhysicalCombatServer.isReady(sp, tech) && att.getEnergy() >= ki
+                && att.getStamina() >= PhysicalCombatServer.staminaCost(att, tech);
     }
 
     /** Presas a la vista y al alcance máximo (cargado), de cerca a lejos: id de entidad y bits. */

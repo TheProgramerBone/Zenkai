@@ -244,10 +244,6 @@ public final class KeyBindings {
         // (El PARRY se sondea en CombatModeClientState.onClientTickPre, no aquí: InputEvent.Key no
         // se dispara con botones del ratón y el parry puede reasignarse a uno.)
 
-        if (SENSE_KI != null && SENSE_KI.consumeClick()) {
-            SenseKiClientState.onKeyPress(mc);
-        }
-
     }
 
     /**
@@ -286,6 +282,13 @@ public final class KeyBindings {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         var player = mc.player;
+        // Se sondea en el tick y no en InputEvent.Key: ese evento no se dispara con botones del ratón y la
+        // tecla del sentido puede reasignarse a uno (misma razón que el parry).
+        if (SENSE_KI != null) {
+            int clicks = 0;
+            while (SENSE_KI.consumeClick()) clicks++;
+            SenseKiClientState.keyTick(mc, clicks, SENSE_KI.isDown());
+        }
         SenseKiClientState.tick(mc);
         ScouterClientState.tick(mc);
         CombatModeClientState.tick(mc);

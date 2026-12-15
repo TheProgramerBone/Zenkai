@@ -1099,7 +1099,9 @@ public final class PhysicalCombatServer {
             return ActionReject.OK;
         } else if (t == PhysicalTechnique.GRAB) {
             if (findGrabTarget(sp) == null) {
-                com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable("hud.zenkai.grab_no_target"));
+                // Con un jefe delante el fallo se explica: no llevan ninguna marca que lo anuncie antes.
+                com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable(
+                        ungrabbableInReach(sp) ? "hud.zenkai.grab_too_powerful" : "hud.zenkai.grab_no_target"));
                 return ActionReject.NO_TARGET;
             }
         } else if (t == PhysicalTechnique.FALSE_MOON) {
@@ -1376,6 +1378,12 @@ public final class PhysicalCombatServer {
                 false, radius >= com.hmc.zenkai.feature.combat.ImpactFx.SMOKE_MIN_RADIUS, sp, null, new Vec3(0, -1, 0));
         lvl.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.PLAYERS, 0.9f, 0.8f);
+    }
+
+    /** ¿Hay a mano alguien que no se deja agarrar (jefes y lo que añada un datapack a zenkai:ungrabbable)? */
+    static boolean ungrabbableInReach(ServerPlayer sp) {
+        return inCone(sp, ServerConfig.grabRange(), 0.5).stream()
+                .anyMatch(e -> e.getType().is(ModTags.EntityTypes.UNGRABBABLE));
     }
 
     /** Agarrable: cualquiera a la vista y cerca que no sea jefe ni esté ya lanzado. El más cercano. */

@@ -7,6 +7,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.npc.InventoryCarrier;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.content.blockentity.KiTurretBlockEntity;
+import com.hmc.zenkai.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import org.jetbrains.annotations.Nullable;
@@ -69,7 +69,7 @@ public final class TurretLoot {
     public static void onDrops(LivingDropsEvent e) {
         KiTurretBlockEntity be = turretKilling(e.getEntity());
         if (be == null) return;
-        int looting = e.getEntity().getType().is(Tags.EntityTypes.BOSSES) ? 0 : be.lootingLevel();
+        int looting = e.getEntity().getType().is(ModTags.EntityTypes.BOSSES) ? 0 : be.lootingLevel();
         boolean collects = be.collects();
         Set<ItemStack> carried = current == null ? Set.of() : current.carried();
         for (Iterator<ItemEntity> it = e.getDrops().iterator(); it.hasNext(); ) {

@@ -45,6 +45,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
 import org.joml.Vector3f;
 
 /**
@@ -67,7 +68,7 @@ import org.joml.Vector3f;
  *
  * MASA: pilas TEMPORALES (cada una suma {@code mass_stat_per_stack} al multiplicador de stats, aditivo en
  * MasteryEffects.formStatFactor), con tope, que caducan juntas al pasar {@code mass_seconds} desde la
- * ÚLTIMA absorción. Solo da pila una presa digna ({@link #MASS_WORTHY_RATIO}).
+ * ÚLTIMA absorción. Cualquier presa da su pila.
  * LO PERMANENTE es el catálogo: puntos de atributo la primera vez que se absorbe cada tipo ({@link MajinCatalog}).
  *
  * LA CADENA DE FORMAS decide cómo se comporta la masa (el eje de §4 del diseño archivado, .claude/archivo/2026-10-25-skill-tree-cerrado/skill-tree.md):
@@ -83,12 +84,25 @@ import org.joml.Vector3f;
 public final class MajinAbsorption {
     private MajinAbsorption() {}
 
+    /** Presa envuelta o a medio volverse dulce: ni se le hace daño ni lo hace (un slime pega con solo rozar). */
     @SubscribeEvent
     public static void onCocoonedHurt(LivingIncomingDamageEvent e) {
         if (!e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                && (AbsorbMassEntity.isCocooned(e.getEntity()) || MajinCandyBeam.isTurning(e.getEntity()))) {
+                && (isHeld(e.getEntity()) || (e.getSource().getEntity() instanceof LivingEntity a && isHeld(a)))) {
             e.setCanceled(true);
         }
+    }
+
+    private static boolean isHeld(LivingEntity e) {
+        return AbsorbMassEntity.isCocooned(e) || MajinCandyBeam.isTurning(e);
+    }
+
+    /** Marca en la presa que se está tragando: un slime o cubo de magma no deja crías. */
+    private static final String SWALLOWED = "zenkai_swallowed";
+
+    @SubscribeEvent
+    public static void onSwallowedSplit(MobSplitEvent e) {
+        if (e.getParent().getPersistentData().getBoolean(SWALLOWED)) e.setCanceled(true);
     }
 
     private static final ResourceLocation VORAZ = id("majin_super");
@@ -249,7 +263,7 @@ public final class MajinAbsorption {
         return true;
     }
 
-    private static int kiCost(PlayerStatsAttachment att) {
+    static int kiCost(PlayerStatsAttachment att) {
         return (int) Math.round(att.getEnergyMax() * ServerConfig.majinAbsorbKiCostPct() / 100.0);
     }
 
@@ -287,13 +301,13 @@ public final class MajinAbsorption {
 
     // ── Impacto, capullo y premio ────────────────────────────────────────────
 
-    /** A partir de qué fracción del PL del Majin una presa es digna de dar masa. */
-    public static final double MASS_WORTHY_RATIO = 0.20;
     /** A un jefe solo se le puede tragar cuando agoniza, le saques el PL que le saques. */
     public static final double BOSS_MAX_HEALTH = 0.10;
 
     /** Lo que queda de una presa ya muerta, para pagar el premio cuando la masa vuelve. */
-    public record Prey(EntityType<?> type, Component name, long powerLevel) {}
+    public record Prey(EntityType<?> type, Component name, long powerLevel, Race race) {
+        public Prey(EntityType<?> type, Component name, long powerLevel) { this(type, name, powerLevel, null); }
+    }
 
     /**
      * Criaturas que nunca se tragan: maestros y demás NPC invulnerables, mascotas con dueño, soportes de armadura,
@@ -366,7 +380,8 @@ public final class MajinAbsorption {
             impactFx(owner.serverLevel(), target, massColor(owner), false);
             return null;
         }
-        Prey prey = new Prey(target.getType(), target.getType().getDescription(), powerLevelOf(target));
+        Race race = MajinCatalog.raceOf(target);
+        Prey prey = new Prey(target.getType(), MajinCatalog.preyName(target.getType(), race), powerLevelOf(target), race);
         impactFx(owner.serverLevel(), target, massColor(owner), true);
         DamageSource cause = owner.damageSources().playerAttack(owner);
         // A un jugador se le mata directo, sin derribado. Con hurt() no vale: la tubería de combate cambia la cifra por la de
@@ -377,9 +392,12 @@ public final class MajinAbsorption {
             return DownedSystem.killOutright(victim, cause) ? prey : null;
         }
         // Muere como si lo hubiera matado el Majin (TP y botín normales); a un mob que lo aguante se le fuerza.
+        target.getPersistentData().putBoolean(SWALLOWED, true);
         target.hurt(cause, Float.MAX_VALUE);
         if (target.isAlive()) target.kill();
-        return target.isAlive() ? null : prey;
+        if (!target.isAlive()) return prey;
+        target.getPersistentData().remove(SWALLOWED);
+        return null;
     }
 
     /** Una pila más (hasta el tope de la forma) y el reloj de todas vuelve a empezar. No sincroniza. */
@@ -390,31 +408,25 @@ public final class MajinAbsorption {
         f.setAbsorbMassUntil(owner.level().getGameTime() + Math.round(durationTicks(form)));
     }
 
-    /** La masa volvió al Majin: catálogo (puntos permanentes) y, si la presa era digna, una pila de masa. */
+    /** La masa volvió al Majin: catálogo (puntos permanentes) y una pila de masa. */
     public static void reward(ServerPlayer owner, Prey prey) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(owner);
         if (att.getRace() != Race.MAJIN) return;
         PlayerStateFlags f = att.flags();
         ResourceLocation form = formOf(owner);
-        double plRatio = (double) prey.powerLevel() / Math.max(1L, att.getPowerLevel());
-        boolean worthy = plRatio >= MASS_WORTHY_RATIO;
-
-        if (worthy) {
-            addMass(owner);
-            if (DEVORADOR.equals(form)) {
-                // Roba un % del poder del objetivo como stats temporales y recupera ki (alarga la forma).
-                double steal = Math.min(ServerConfig.majinLegendStealPerAbsorbMax(), plRatio * ServerConfig.majinLegendStealRatio());
-                f.setAbsorbStolen(Math.min(ServerConfig.majinLegendStealCap(), f.getAbsorbStolen() + steal));
-                att.addEnergy((int) Math.round(att.getEnergyMax() * ServerConfig.majinLegendKiRefundPct() / 100.0));
-            }
+        addMass(owner);
+        if (DEVORADOR.equals(form)) {
+            // Roba un % del poder del objetivo como stats temporales y recupera ki (alarga la forma).
+            double plRatio = (double) prey.powerLevel() / Math.max(1L, att.getPowerLevel());
+            double steal = Math.min(ServerConfig.majinLegendStealPerAbsorbMax(), plRatio * ServerConfig.majinLegendStealRatio());
+            f.setAbsorbStolen(Math.min(ServerConfig.majinLegendStealCap(), f.getAbsorbStolen() + steal));
+            att.addEnergy((int) Math.round(att.getEnergyMax() * ServerConfig.majinLegendKiRefundPct() / 100.0));
         }
-        if (MajinCatalog.record(owner, prey.type())) {
+        if (MajinCatalog.record(owner, prey.type(), prey.race())) {
             owner.displayClientMessage(newTypeMessage(prey), true);
-        } else if (worthy) {
+        } else {
             owner.displayClientMessage(Component.translatable("messages.zenkai.absorb.done",
                     f.getAbsorbMass(), massCap(form)), true);
-        } else {
-            owner.displayClientMessage(Component.translatable("messages.zenkai.absorb.too_weak"), true);
         }
         owner.serverLevel().playSound(null, owner.blockPosition(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 1.0f, 0.5f);
         PlayerLifeCycle.sync(owner);

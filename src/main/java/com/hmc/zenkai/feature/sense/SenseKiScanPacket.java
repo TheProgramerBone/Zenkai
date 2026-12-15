@@ -1,6 +1,11 @@
 package com.hmc.zenkai.feature.sense;
 
+import com.hmc.zenkai.feature.technique.PhysicalCombatServer;
+import com.hmc.zenkai.feature.combat.StunState;
+import com.hmc.zenkai.content.entity.ai.CombatAiUtil;
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.feature.party.PartyService;
+import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.combat.*;
 import com.hmc.zenkai.feature.combat.entity.EntityStatDef;
 import com.hmc.zenkai.feature.combat.entity.EntityStats;
@@ -44,15 +49,29 @@ import java.util.List;
  * LO QUE VE CADA NIVEL se decide aquí y no en el cliente: si viajara siempre, ocultarlo allí sería
  * un gate de mentira. Nivel 1: posición y fuerza relativa; 2: vida en cuatro estados y alineamiento;
  * 3: vida continua, stamina y ki; 4: bits de estado (jefe, te fija…); 5: el objetivo fijado con vida
- * exacta y ki/stamina por cuartos (SenseKiDataPacket.TargetReading). El PL no viaja: solo su
+ * exacta y ki/stamina en milésimas (SenseKiDataPacket.TargetReading). El PL no viaja: solo su
  * categoría relativa a quien siente.
  */
-public record SenseKiScanPacket() implements CustomPacketPayload {
+public record SenseKiScanPacket(boolean focus) implements CustomPacketPayload {
     public static final Type<SenseKiScanPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "sense_ki_scan"));
 
     public static final StreamCodec<FriendlyByteBuf, SenseKiScanPacket> STREAM_CODEC =
-            StreamCodec.of((buf, pkt) -> {}, buf -> new SenseKiScanPacket());
+            StreamCodec.of((buf, pkt) -> buf.writeBoolean(pkt.focus()), buf -> new SenseKiScanPacket(buf.readBoolean()));
+
+    /** Cuánto más lejos llega el sentido concentrándose (sin pasar de la distancia de visión). */
+    private static final double FOCUS_RANGE = 1.5;
+    /** Ticks que siguen cerrados los ojos tras el último escaneo concentrado (el cliente manda uno cada 10). */
+    private static final int FOCUS_HOLD_TICKS = 15;
+
+    /** Marca (o suelta) la concentración, que es lo que ven los demás como ojos cerrados. */
+    private static void markFocus(ServerPlayer sp, boolean focus) {
+        var flags = PlayerStatsAttachment.get(sp).flags();
+        long until = focus ? sp.level().getGameTime() + FOCUS_HOLD_TICKS : 0L;
+        if (!focus && flags.getSenseFocusUntil() == 0L) return;
+        flags.setSenseFocusUntil(until);
+        PlayerLifeCycle.syncIfServer(sp);
+    }
 
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -65,10 +84,11 @@ public record SenseKiScanPacket() implements CustomPacketPayload {
             // Sin la habilidad no se escanea, pase lo que pase en el cliente.
             if (SkillEffects.senseLevel(sp) <= 0) return;
             SenseServerState.markScan(sp);
+            markFocus(sp, pkt.focus());
 
             // Rango del nivel (64 × 1,0..2,2), pero nunca más allá de la distancia de visión del
             // servidor: fuera de ella no hay chunks cargados y prometer más sería mentir.
-            double r = Math.min(ServerConfig.senseKiRange() * SkillEffects.senseRangeFactor(sp),
+            double r = Math.min(ServerConfig.senseKiRange() * SkillEffects.senseRangeFactor(sp) * (pkt.focus() ? FOCUS_RANGE : 1.0),
                     sp.server.getPlayerList().getViewDistance() * 16.0);
             double r2 = r * r;
             AABB box = AABB.ofSize(sp.position(), r * 2, r * 2, r * 2);
@@ -122,16 +142,20 @@ public record SenseKiScanPacket() implements CustomPacketPayload {
     private static final double INFERIOR_BELOW = 0.67;
     private static final double COMPARABLE_UP_TO = 1.5;
     private static final double SUPERIOR_BELOW = 4.0;
+    private static final double COLOSSAL_FROM = 10.0;
+    private static final double UNFATHOMABLE_FROM = 50.0;
 
     /** Categoría de fuerza relativa: lo único del PL que sale del servidor hacia el Ki Sense. */
-    private static int strengthOf(long pl, long myPl) {
+    public static int strengthOf(long pl, long myPl) {
         if (pl <= 0 || myPl <= 0) return SenseKiDataPacket.STRENGTH_COMPARABLE;
         double ratio = (double) pl / myPl;
         if (ratio < FAINT_BELOW) return SenseKiDataPacket.STRENGTH_FAINT;
         if (ratio < INFERIOR_BELOW) return SenseKiDataPacket.STRENGTH_INFERIOR;
         if (ratio <= COMPARABLE_UP_TO) return SenseKiDataPacket.STRENGTH_COMPARABLE;
         if (ratio < SUPERIOR_BELOW) return SenseKiDataPacket.STRENGTH_SUPERIOR;
-        return SenseKiDataPacket.STRENGTH_OVERWHELMING;
+        if (ratio < COLOSSAL_FROM) return SenseKiDataPacket.STRENGTH_OVERWHELMING;
+        if (ratio < UNFATHOMABLE_FROM) return SenseKiDataPacket.STRENGTH_COLOSSAL;
+        return SenseKiDataPacket.STRENGTH_UNFATHOMABLE;
     }
 
     /** Nivel a partir del cual llegan la vida (en cuatro estados) y el alineamiento aparente. */
@@ -173,7 +197,9 @@ public record SenseKiScanPacket() implements CustomPacketPayload {
             flags = raw.flags();
             if (le.getType().is(ModTags.EntityTypes.BOSSES)) flags |= SenseKiDataPacket.FLAG_BOSS;
             if (targetsYou(le, sp)) flags |= SenseKiDataPacket.FLAG_TARGETING_YOU;
+            flags |= actionFlags(le);
         }
+        if (le instanceof ServerPlayer other && PartyService.sameParty(sp, other)) flags |= SenseKiDataPacket.FLAG_ALLY;
         boolean bars = level >= SENSE_BARS_LEVEL;
         int sta = bars && raw.staminaFrac() >= 0f ? Math.round(raw.staminaFrac() * 1000f) : -1;
         int ki = bars && raw.kiFrac() >= 0f ? Math.round(raw.kiFrac() * 1000f) : -1;
@@ -193,13 +219,23 @@ public record SenseKiScanPacket() implements CustomPacketPayload {
 
     private static SenseKiDataPacket.TargetReading readingOf(LivingEntity le, Raw raw) {
         return new SenseKiDataPacket.TargetReading(le.getId(), raw.body(), raw.bodyMax(),
-                tier(raw.kiFrac()), tier(raw.staminaFrac()));
+                millis(raw.kiFrac()), millis(raw.staminaFrac()));
     }
 
-    /** Cuartos de una fracción 0..1: 0 vacío, 1..4 por tramos. -1 si no aplica (fracción negativa). */
-    private static int tier(float frac) {
-        if (frac < 0f) return -1;
-        return frac <= 0f ? 0 : Math.min(4, (int) Math.ceil(frac * 4f));
+    /** Lo que esa entidad está haciendo o sufriendo AHORA; vale igual para jugadores y criaturas. */
+    public static int actionFlags(LivingEntity le) {
+        int flags = 0;
+        if (CombatAiUtil.isChargingKi(le) || (le instanceof ServerPlayer p && PhysicalCombatServer.isCharging(p))) {
+            flags |= SenseKiDataPacket.FLAG_PREPARING;
+        }
+        // El inmóvil de una escena (transformación larga) no es un aturdimiento.
+        if (StunState.isStunned(le) && !StunState.isHidden(le)) flags |= SenseKiDataPacket.FLAG_STUNNED;
+        return flags;
+    }
+
+    /** Milésimas de una fracción 0..1; -1 si no aplica (fracción negativa). */
+    private static int millis(float frac) {
+        return frac < 0f ? -1 : Math.round(Math.min(1f, frac) * 1000f);
     }
 
     private static Raw read(LivingEntity le) {
@@ -219,11 +255,10 @@ public record SenseKiScanPacket() implements CustomPacketPayload {
                 if (att.flags().isChargingKi()) flags |= SenseKiDataPacket.FLAG_CHARGING;
                 var form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
                 if (form.isTransforming()) flags |= SenseKiDataPacket.FLAG_TRANSFORMING;
-                if (!FormIds.BASE.equals(form.getFormId()) || form.getKaioken() != KaiokenTier.OFF) {
-                    flags |= SenseKiDataPacket.FLAG_TRANSFORMED;
-                }
-                // Suprime el ki: muestra menos que el techo que podría liberar hoy.
-                if (att.getPowerPercent() < Math.min(100, SkillEffects.maxPowerPercent(att))) {
+                if (!FormIds.BASE.equals(form.getFormId())) flags |= SenseKiDataPacket.FLAG_TRANSFORMED;
+                if (form.getKaioken() != KaiokenTier.OFF) flags |= SenseKiDataPacket.FLAG_KAIOKEN;
+                // Suprime el ki: libera menos de la MITAD de su techo. Con «menos que el techo» salía siempre en reposo.
+                if (att.getPowerPercent() * 2 < Math.min(100, SkillEffects.maxPowerPercent(att))) {
                     flags |= SenseKiDataPacket.FLAG_SUPPRESSING;
                 }
                 if (InCombatState.isInCombat(p)) flags |= SenseKiDataPacket.FLAG_IN_COMBAT;
@@ -247,6 +282,9 @@ public record SenseKiScanPacket() implements CustomPacketPayload {
             if (t / 90 % 2 == 0) flags |= SenseKiDataPacket.FLAG_TRANSFORMED;
             if (t / 110 % 3 == 0) flags |= SenseKiDataPacket.FLAG_TRANSFORMING;
             if (t / 140 % 2 == 0) flags |= SenseKiDataPacket.FLAG_SUPPRESSING;
+            if (t / 70 % 3 == 0) flags |= SenseKiDataPacket.FLAG_KAIOKEN;
+            if (t / 50 % 3 == 0) flags |= SenseKiDataPacket.FLAG_PREPARING;
+            if (t / 130 % 3 == 0) flags |= SenseKiDataPacket.FLAG_STUNNED;
             return new Raw(Math.round(le.getHealth()), Math.round(le.getMaxHealth()), entityAlignment(le),
                     vanillaRaw(le, false).powerLevel(), false, ki, sta, flags);
         }

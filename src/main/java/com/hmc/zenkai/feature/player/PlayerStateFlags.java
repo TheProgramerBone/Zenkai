@@ -186,6 +186,12 @@ public class PlayerStateFlags {
      *  como inCombatUntil: caduca solo, sin tener que apagarlo. Viaja en save()/load() (transporte de sync). */
     private long godKiRitualUntil = 0L;
 
+    /** gameTime hasta el que está concentrado en el Sentir Ki (ojos cerrados). Instante futuro: caduca solo si el cliente
+     *  deja de escanear. Viaja en save()/load(), que es el transporte hacia quienes lo ven. */
+    private long senseFocusUntil = 0L;
+    public long getSenseFocusUntil() { return senseFocusUntil; }
+    public void setSenseFocusUntil(long t) { this.senseFocusUntil = t; }
+
     /** El jugador está "derribado" (acostado, transición previa al otro mundo). */
     private boolean downed = false;
     /** gameTime en que el derribado termina y muere de verdad si no lo curan. */
@@ -303,6 +309,7 @@ public class PlayerStateFlags {
         tag.putLong("inCombatUntil", inCombatUntil);
         tag.putLong("majinReformReadyAt", majinReformReadyAt);
         tag.putLong("godKiRitualUntil", godKiRitualUntil);
+        tag.putLong("senseFocusUntil", senseFocusUntil);
         tag.putBoolean("hardcoreDeath", hardcoreDeath);
         tag.putBoolean("hasBrokenOverdriveOnce", hasBrokenOverdriveOnce);
         tag.putBoolean("overdriveCharging", overdriveCharging);
@@ -392,6 +399,7 @@ public class PlayerStateFlags {
         this.inCombatUntil = tag.getLong("inCombatUntil");
         this.majinReformReadyAt = tag.getLong("majinReformReadyAt");
         this.godKiRitualUntil = tag.getLong("godKiRitualUntil");
+        this.senseFocusUntil = tag.getLong("senseFocusUntil");
         this.hardcoreDeath = tag.getBoolean("hardcoreDeath");
         this.hasBrokenOverdriveOnce = tag.getBoolean("hasBrokenOverdriveOnce");
         this.overdriveCharging = tag.getBoolean("overdriveCharging");

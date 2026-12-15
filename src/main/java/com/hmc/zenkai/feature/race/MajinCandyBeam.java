@@ -3,6 +3,7 @@ package com.hmc.zenkai.feature.race;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.content.entity.technique.CandyBeamEntity;
+import com.hmc.zenkai.content.item.MajinCandyItem;
 import com.hmc.zenkai.feature.Race;
 import com.hmc.zenkai.feature.combat.StunState;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
@@ -12,6 +13,7 @@ import com.hmc.zenkai.feature.race.body.BodyCatalog;
 import com.hmc.zenkai.feature.technique.PhysicalCombatServer;
 import com.hmc.zenkai.feature.technique.PhysicalTechnique;
 import com.hmc.zenkai.registry.ModDamageTypes;
+import com.hmc.zenkai.registry.ModDataComponents;
 import com.hmc.zenkai.registry.ModItems;
 import com.hmc.zenkai.registry.ModParticles;
 import net.minecraft.network.chat.Component;
@@ -83,7 +85,7 @@ public final class MajinCandyBeam {
         return TURNS.containsKey(e.getUUID());
     }
 
-    private static int kiCost(PlayerStatsAttachment att) {
+    static int kiCost(PlayerStatsAttachment att) {
         return (int) Math.round(att.getEnergyMax() * KI_COST_PCT / 100.0);
     }
 
@@ -198,14 +200,16 @@ public final class MajinCandyBeam {
         ServerLevel level = t.caster.serverLevel();
         Vec3 at = t.victim.position().add(0, t.victim.getBbHeight() * 0.5, 0);
         puff(t.victim, 24);
-        boolean swallowed = MajinAbsorption.consume(t.caster, t.victim) != null;
+        MajinAbsorption.Prey prey = MajinAbsorption.consume(t.caster, t.victim);
         show(t.victim, 0);
-        if (!swallowed) return;
+        if (prey == null) return;
         // Sin cadáver que se desplome: lo que queda de una criatura es el dulce.
         if (!(t.victim instanceof Player)) t.victim.discard();
 
-        ItemEntity drop = new ItemEntity(level, at.x, at.y, at.z,
-                new ItemStack(t.chocolate ? ModItems.MAJIN_CHOCOLATE.get() : ModItems.MAJIN_CANDY.get()));
+        ItemStack sweet = new ItemStack(t.chocolate ? ModItems.MAJIN_CHOCOLATE.get() : ModItems.MAJIN_CANDY.get());
+        PreySweet data = new PreySweet(prey.type(), prey.powerLevel(), t.caster.getUUID(), prey.race());
+        if (MajinCandyItem.worthKeeping(t.caster, data)) sweet.set(ModDataComponents.PREY_SWEET.get(), data);
+        ItemEntity drop = new ItemEntity(level, at.x, at.y, at.z, sweet);
         drop.setDefaultPickUpDelay();
         level.addFreshEntity(drop);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 1.0f, 0.6f);

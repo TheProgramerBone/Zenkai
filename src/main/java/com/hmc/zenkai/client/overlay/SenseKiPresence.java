@@ -55,6 +55,8 @@ public final class SenseKiPresence {
     final float phase;
 
     Tier tier = Tier.SIMPLE;
+    /** Sin línea de visión: su llama se dibuja tenue y vacilante. Lo decide la selección, no cada frame. */
+    boolean hidden;
 
     SenseKiPresence(SenseKiDataPacket.Entry e, long now) {
         this.id = e.entityId();

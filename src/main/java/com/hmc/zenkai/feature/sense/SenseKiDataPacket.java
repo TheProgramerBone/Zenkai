@@ -18,8 +18,8 @@ import java.util.List;
  *  - nivel 1: id, posición, altura, jugador/criatura y fuerza RELATIVA categorizada;
  *  - nivel 2: + vida en cuatro estados y alineamiento aparente (matiz secundario);
  *  - nivel 3: + vida continua, stamina y ki de quien los tenga;
- *  - nivel 4: + bits de estado (cargando, transformado, suprimiendo, en combate, jefe, te fija);
- *  - nivel 5: + {@link TargetReading} del objetivo fijado (vida exacta, ki/stamina por cuartos).
+ *  - nivel 4: + bits de estado (cargando, preparando técnica, transformado, Kaioken, suprimiendo, aturdido, te fija; «en combate» y «jefe» solo ordenan el presupuesto);
+ *  - nivel 5: + {@link TargetReading} del objetivo fijado (vida exacta, ki/stamina en milésimas).
  *
  * El servidor es la autoridad: lo que un nivel no puede saber NO viaja (valor neutro -1 o bit a
  * cero), en vez de mandarlo entero y esconderlo en el cliente. Por eso el PL ya no viaja: ni el
@@ -43,13 +43,22 @@ public record SenseKiDataPacket(int level, List<Entry> entries, @Nullable Target
     public static final int FLAG_TRANSFORMING = 64;
     /** Firma DIVINA que quien siente no puede leer (no tiene God Ki): llega tenue y sin datos. */
     public static final int FLAG_DIVINE_UNKNOWN = 128;
+    /** Kaioken activo (aparte de la forma: se está quemando el cuerpo). */
+    public static final int FLAG_KAIOKEN = 256;
+    /** Juntando ki para una técnica (o cargando un golpe): lo que da tiempo a reaccionar. */
+    public static final int FLAG_PREPARING = 512;
+    public static final int FLAG_STUNNED = 1024;
+    /** De tu party: se pinta como aliado. Es información tuya, así que no depende del nivel. */
+    public static final int FLAG_ALLY = 2048;
 
-    /** Fuerza relativa a quien siente: muy por debajo, inferior, pareja, superior, abrumadora. */
+    /** Fuerza relativa a quien siente: muy por debajo, inferior, pareja, superior, abrumadora (x4), colosal (x10), insondable (x50). */
     public static final int STRENGTH_FAINT = 0;
     public static final int STRENGTH_INFERIOR = 1;
     public static final int STRENGTH_COMPARABLE = 2;
     public static final int STRENGTH_SUPERIOR = 3;
     public static final int STRENGTH_OVERWHELMING = 4;
+    public static final int STRENGTH_COLOSSAL = 5;
+    public static final int STRENGTH_UNFATHOMABLE = 6;
 
     /** Alineamiento no autorizado por el nivel (por debajo del 2). */
     public static final int NO_ALIGNMENT = Byte.MIN_VALUE;
@@ -74,10 +83,10 @@ public record SenseKiDataPacket(int level, List<Entry> entries, @Nullable Target
     /**
      * Lectura del OBJETIVO FIJADO (solo nivel 5): vida exacta y ki/stamina por cuartos. Es la única
      * parte del Ki Sense que enseña cifras, y solo de un objetivo y solo al nivel máximo.
-     * @param kiTier  0..4 cuartos de ki que le quedan, o -1 si la entidad no tiene reserva de ki
-     * @param staminaTier 0..4 cuartos de stamina, o -1 si no tiene
+     * @param ki      milésimas de ki que le quedan (0..1000), o -1 si la entidad no tiene reserva de ki
+     * @param stamina milésimas de stamina, o -1 si no tiene
      */
-    public record TargetReading(int entityId, int body, int bodyMax, int kiTier, int staminaTier) {}
+    public record TargetReading(int entityId, int body, int bodyMax, int ki, int stamina) {}
 
     public static final Type<SenseKiDataPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "sense_ki_data"));
@@ -100,7 +109,7 @@ public record SenseKiDataPacket(int level, List<Entry> entries, @Nullable Target
             buf.writeShort(e.health());
             buf.writeShort(e.stamina());
             buf.writeShort(e.ki());
-            buf.writeByte(e.flags());
+            buf.writeShort(e.flags());
         }
         TargetReading r = pkt.reading();
         buf.writeBoolean(r != null);
@@ -108,8 +117,8 @@ public record SenseKiDataPacket(int level, List<Entry> entries, @Nullable Target
             buf.writeVarInt(r.entityId());
             buf.writeVarInt(r.body());
             buf.writeVarInt(r.bodyMax());
-            buf.writeByte(r.kiTier());
-            buf.writeByte(r.staminaTier());
+            buf.writeShort(r.ki());
+            buf.writeShort(r.stamina());
         }
     }
 
@@ -120,12 +129,12 @@ public record SenseKiDataPacket(int level, List<Entry> entries, @Nullable Target
         for (int i = 0; i < n; i++) {
             list.add(new Entry(buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
                     buf.readFloat(), buf.readBoolean(), buf.readByte(), buf.readByte(),
-                    buf.readShort(), buf.readShort(), buf.readShort(), buf.readByte()));
+                    buf.readShort(), buf.readShort(), buf.readShort(), buf.readShort()));
         }
         TargetReading reading = null;
         if (buf.readBoolean()) {
             reading = new TargetReading(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                    buf.readByte(), buf.readByte());
+                    buf.readShort(), buf.readShort());
         }
         return new SenseKiDataPacket(level, list, reading);
     }

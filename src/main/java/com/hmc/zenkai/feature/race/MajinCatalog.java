@@ -1,5 +1,8 @@
 package com.hmc.zenkai.feature.race;
 
+import java.util.Locale;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.chat.Component;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.feature.Race;
 import com.hmc.zenkai.feature.ZenkaiAttributes;
@@ -90,13 +93,36 @@ public final class MajinCatalog {
         return out;
     }
 
+    /** La raza que distingue a una presa jugador, o null (criaturas y jugadores sin raza). */
+    public static Race raceOf(LivingEntity e) {
+        if (!(e instanceof Player p)) return null;
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
+        return att.isRaceChosen() ? att.getRace() : null;
+    }
+
+    /** Cómo se apunta en el catálogo: el tipo de criatura; a los jugadores, además, por raza (un bono por cada una). */
+    public static String key(EntityType<?> type, Race race) {
+        String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
+        return race == null ? id : id + "/" + race.name().toLowerCase(Locale.ROOT);
+    }
+
+    /** «Zombi», «Jugador (Saiyajin)». */
+    public static Component preyName(EntityType<?> type, Race race) {
+        return race == null ? type.getDescription() : Component.translatable("messages.zenkai.absorb.player_prey",
+                type.getDescription(), Component.translatable("screen.zenkai.race." + race.name().toLowerCase(Locale.ROOT)));
+    }
+
+    public static boolean record(ServerPlayer sp, EntityType<?> type) {
+        return record(sp, type, null);
+    }
+
     /**
      * Apunta una presa de tipo {@code type}. Si era nueva suma sus puntos, que quedan fijados con lo que daba EN ESE
      * momento. @return true si dio puntos.
      */
-    public static boolean record(ServerPlayer sp, EntityType<?> type) {
+    public static boolean record(ServerPlayer sp, EntityType<?> type, Race race) {
         var flags = PlayerStatsAttachment.get(sp).flags();
-        if (!flags.addAbsorbedType(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString())) return false;
+        if (!flags.addAbsorbedType(key(type, race))) return false;
         Map<ZenkaiAttributes, Integer> yield = new EnumMap<>(ZenkaiAttributes.class);
         Map<ZenkaiAttributes, Integer> given = yieldFor(type);
         for (ZenkaiAttributes a : ImbuedAttributes.IMBUABLE) {

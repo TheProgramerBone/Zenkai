@@ -3,8 +3,9 @@
   "mind_req": 0,
   "damage_mult": 1.8,
   "stamina_pct": 5.0,
-  "cooldown_ticks": 400,
+  "cooldown_ticks": 120,
   "range": 16.0,
   "anim_ticks": 14,
+  "weapon_requirement": "none",
   "innate_race": "majin"
 }

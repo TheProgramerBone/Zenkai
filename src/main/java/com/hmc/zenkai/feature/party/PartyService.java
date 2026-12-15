@@ -235,6 +235,13 @@ public final class PartyService {
      * proyectiles, Kiai) y técnicas por igual: pasa por ese mismo LivingDamageEvent.Pre,
      * sin importar el origen.
      */
+    /** ¿Van en la misma party? */
+    public static boolean sameParty(ServerPlayer a, ServerPlayer b) {
+        if (a == b) return false;
+        PartyManager.Party party = PartyManager.get(a.server).partyOf(a.getUUID());
+        return party != null && party.members.contains(b.getUUID());
+    }
+
     public static boolean friendlyFireBlocked(ServerPlayer attacker, ServerPlayer victim) {
         if (attacker == victim) return false;
         var mgr = PartyManager.get(attacker.server);

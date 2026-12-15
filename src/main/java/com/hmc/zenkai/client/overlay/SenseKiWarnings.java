@@ -131,7 +131,8 @@ public final class SenseKiWarnings {
     /** Intensidad 0.25..1 por categoría: pareja apenas se nota, abrumadora satura. */
     private static float strengthIntensity(int strength) {
         return switch (strength) {
-            case SenseKiDataPacket.STRENGTH_OVERWHELMING -> 1f;
+            case SenseKiDataPacket.STRENGTH_OVERWHELMING, SenseKiDataPacket.STRENGTH_COLOSSAL,
+                 SenseKiDataPacket.STRENGTH_UNFATHOMABLE -> 1f;
             case SenseKiDataPacket.STRENGTH_SUPERIOR -> 0.6f;
             default -> INTENSITY_FLOOR;
         };
