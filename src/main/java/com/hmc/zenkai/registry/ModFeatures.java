@@ -67,6 +67,11 @@ public final class ModFeatures {
     public static final DeferredHolder<Feature<?>, RockyWastelandSpireFeature> ROCKY_WASTELAND_SPIRE =
             FEATURES.register("rocky_wasteland_spire", () -> new RockyWastelandSpireFeature(NoneFeatureConfiguration.CODEC, ModBlocks.ROCKY_BLOCK));
 
+    /** Agujas de roca de Namek. */
+    public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekSpireFeature> NAMEK_SPIRE =
+            FEATURES.register("namek_spire",
+                    () -> new com.hmc.zenkai.worldgen.NamekSpireFeature(NoneFeatureConfiguration.CODEC));
+
     // Propuestas C y A del HFIL (2026-10-02, ver .claude/docs/mundo/worldgen.md):
     // mojones de Sai no Kawara y pozas de los "infiernos" de Beppu.
     public static final DeferredHolder<Feature<?>, HfilCairnFeature> HFIL_CAIRNS =

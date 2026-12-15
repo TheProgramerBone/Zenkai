@@ -556,8 +556,16 @@ public final class ModBiomeGen {
             gen.addCarver(GenerationStep.Carving.AIR, ModCarvers.NAMEK_CANYON);
         }
 
-        BiomeDefaultFeatures.addDefaultUndergroundVariety(gen);
+        // Sin addDefaultUndergroundVariety: sus vetas solo sustituyen piedra vanilla y en Namek no hay ninguna.
         BiomeDefaultFeatures.addDefaultSprings(gen);
+
+        // Agujas de roca: antes que las menas y los árboles, que pueden salir encima.
+        switch (veg) {
+            case HILLS -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS, ModPlacedFeatures.NAMEK_SPIRE);
+            case PLAINS, OCEAN -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS,
+                    ModPlacedFeatures.NAMEK_SPIRE_RARE);
+            case FOREST, SHORE -> { }
+        }
 
         // Menas de Namek. El orden es el de vainilla y estas features son namespace zenkai,
         // así que no pueden entrar en conflicto de orden con ningún bioma ajeno.

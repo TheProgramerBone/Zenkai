@@ -147,6 +147,9 @@ public class ModConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> ENERGY_CRYSTAL_ORE    = registerKey("energy_crystal_ore");
     public static final ResourceKey<ConfiguredFeature<?, ?>> SACRED_STONE_ORE      = registerKey("sacred_stone_ore");
 
+    /** Agujas de roca de Namek. Ver NamekSpireFeature. */
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_SPIRE_KEY = registerKey("namek_spire");
+
     // ── Namek: vegetación ────────────────────────────────────────────────────
     public static final ResourceKey<ConfiguredFeature<?, ?>> AJISA_TREE         = registerKey("ajisa_tree");
     public static final ResourceKey<ConfiguredFeature<?, ?>> AJISA_FLOWER_PATCH = registerKey("ajisa_flower_patch");
@@ -212,6 +215,8 @@ public class ModConfiguredFeatures {
                 ModFeatures.HFIL_SPIKE.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, HFIL_CINDER_SPIKE_KEY,
                 ModFeatures.HFIL_CINDER_SPIKE.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_SPIRE_KEY,
+                ModFeatures.NAMEK_SPIRE.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, ROCKY_WASTELAND_SPIRE_KEY,
                 ModFeatures.ROCKY_WASTELAND_SPIRE.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, HFIL_BONE_PILE_KEY,

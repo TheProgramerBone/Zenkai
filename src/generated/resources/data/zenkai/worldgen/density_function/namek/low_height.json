@@ -1,0 +1,82 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "minecraft:add",
+    "argument1": {
+      "type": "minecraft:spline",
+      "spline": {
+        "coordinate": "zenkai:namek/continents",
+        "points": [
+          {
+            "derivative": 0.0,
+            "location": -0.8,
+            "value": 30.0
+          },
+          {
+            "derivative": 0.0,
+            "location": -0.45,
+            "value": 42.0
+          },
+          {
+            "derivative": 0.0,
+            "location": -0.22,
+            "value": 57.0
+          },
+          {
+            "derivative": 0.0,
+            "location": -0.15,
+            "value": 63.0
+          },
+          {
+            "derivative": 0.0,
+            "location": -0.08,
+            "value": 67.0
+          },
+          {
+            "derivative": 0.0,
+            "location": 0.2,
+            "value": 70.0
+          },
+          {
+            "derivative": 0.0,
+            "location": 0.7,
+            "value": 76.0
+          }
+        ]
+      }
+    },
+    "argument2": {
+      "type": "minecraft:mul",
+      "argument1": {
+        "type": "minecraft:flat_cache",
+        "argument": {
+          "type": "minecraft:shifted_noise",
+          "noise": "zenkai:namek/rolling",
+          "shift_x": "minecraft:shift_x",
+          "shift_y": 0.0,
+          "shift_z": "minecraft:shift_z",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        }
+      },
+      "argument2": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": "zenkai:namek/continents",
+          "points": [
+            {
+              "derivative": 0.0,
+              "location": -0.2,
+              "value": 5.0
+            },
+            {
+              "derivative": 0.0,
+              "location": 0.05,
+              "value": 18.0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

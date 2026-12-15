@@ -41,9 +41,9 @@ public final class DimensionBiomeTables {
     public static final Dimension NAMEK = new Dimension("namek", "zenkai:namek_type", "zenkai:namek_noise", List.of(
             new Row("zenkai:namek_ocean",  ANY,             ANY,            r(-1.2, -0.19),  ANY,             ANY,     ANY,    0.0),
             new Row("zenkai:namek_shore",  ANY,             ANY,            r(-0.19, -0.11), ANY,             ANY,     ANY,    0.0),
-            new Row("zenkai:namek_hills",  ANY,             ANY,            r(-0.11, 1.0),   r(-1.0, 0.05),   ANY,     ANY,    0.0),
-            new Row("zenkai:namek_forest", ANY,             r(0.1, 1.0),    r(-0.11, 1.0),   r(0.05, 1.0),    ANY,     ANY,    0.0),
-            new Row("zenkai:namek_plains", ANY,             r(-1.0, 0.1),   r(-0.11, 1.0),   r(0.05, 1.0),    ANY,     ANY,    0.0)));
+            new Row("zenkai:namek_hills",  ANY,             ANY,            r(-0.11, 1.0),   r(-1.0, -0.26),  ANY,     ANY,    0.0),
+            new Row("zenkai:namek_forest", ANY,             r(0.1, 1.0),    r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0),
+            new Row("zenkai:namek_plains", ANY,             r(-1.0, 0.1),   r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0)));
 
     /** Otherworld: la superficie (depth < -0.5) es un solo bioma; el HFIL de abajo se reparte por temperatura y humedad. */
     public static final Dimension OTHERWORLD = new Dimension("otherworld", "zenkai:otherworld_type", "zenkai:otherworld_noise", List.of(

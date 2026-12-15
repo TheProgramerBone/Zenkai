@@ -166,6 +166,10 @@ public class ModPlacedFeatures {
     public static final ResourceKey<PlacedFeature> ENERGY_CRYSTAL_RARE   = registerKey("energy_crystal_rare");
     public static final ResourceKey<PlacedFeature> SACRED_STONE          = registerKey("sacred_stone");
 
+    //  Namek: agujas de roca (muchas en las mesetas, sueltas en llanura y mar)
+    public static final ResourceKey<PlacedFeature> NAMEK_SPIRE      = registerKey("namek_spire");
+    public static final ResourceKey<PlacedFeature> NAMEK_SPIRE_RARE = registerKey("namek_spire_rare");
+
     //  Namek: vegetación
     public static final ResourceKey<PlacedFeature> AJISA_FOREST  = registerKey("ajisa_forest");
     public static final ResourceKey<PlacedFeature> AJISA_PLAINS  = registerKey("ajisa_plains");
@@ -452,9 +456,17 @@ public class ModPlacedFeatures {
         hfilOrePlaced(context, configuredFeatures, HFIL_ORE_COPPER, ModConfiguredFeatures.HFIL_ORE_COPPER_SMALL,
                 ModOrePlacement.commonOrePlacement(16, HeightRangePlacement.triangle(VerticalAnchor.absolute(-16), VerticalAnchor.absolute(112))));
 
+        // Namek: agujas. Desde el suelo real (también el del mar), así que asoman del agua.
+        register(context, NAMEK_SPIRE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_SPIRE_KEY),
+                List.of(RarityFilter.onAverageOnceEvery(7), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP_OCEAN_FLOOR, BiomeFilter.biome()));
+        register(context, NAMEK_SPIRE_RARE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_SPIRE_KEY),
+                List.of(RarityFilter.onAverageOnceEvery(40), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP_OCEAN_FLOOR, BiomeFilter.biome()));
+
         // Namek: menas
         register(context, NAMEK_COAL_UPPER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_COAL),
-                ModOrePlacement.commonOrePlacement(30, HeightRangePlacement.uniform(VerticalAnchor.absolute(136), VerticalAnchor.absolute(192))));
+                ModOrePlacement.commonOrePlacement(30, HeightRangePlacement.uniform(VerticalAnchor.absolute(80), VerticalAnchor.absolute(160))));
         register(context, NAMEK_COAL_LOWER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_COAL_BURIED),
                 ModOrePlacement.rareOrePlacement(20, HeightRangePlacement.triangle(VerticalAnchor.absolute(0), VerticalAnchor.absolute(192))));
 

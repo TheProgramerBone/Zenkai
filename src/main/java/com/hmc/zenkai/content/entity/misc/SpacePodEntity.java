@@ -28,6 +28,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import com.hmc.zenkai.registry.ModDimensions;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -327,7 +328,10 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
         BlockPos launchPos = this.blockPosition();
         pilot.stopRiding();
 
-        BlockPos surface = surfaceAt(destLevel, launchPos.getX(), launchPos.getZ());
+        // Namek es en buena parte mar: se busca la tierra firme más cercana en vez de dejar la nave sobre el agua.
+        BlockPos column = dest.dimension() == ModDimensions.NAMEK_LEVEL
+                ? nearestLand(destLevel, launchPos.getX(), launchPos.getZ()) : launchPos;
+        BlockPos surface = surfaceAt(destLevel, column.getX(), column.getZ());
         // Red de seguridad para una columna genuinamente sin terreno (no debería pasar con el
         // generador de ruido de Namek/Overworld, los dos cubren toda columna, pero por si
         // acaso) — mismo criterio que TeleportRequestPacket.resolveHome: caer al spawn del
@@ -374,6 +378,26 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
         pilot.setPortalCooldown();
 
         ZenkaiTriggers.MILESTONE.get().trigger(pilot, ZenkaiTriggers.Kinds.SPACE_POD_LAUNCH_USED);
+    }
+
+    /**
+     * La columna con suelo sobre el nivel del mar más cercana a (x, z), preguntando al ruido (sin generar chunks) en
+     * anillos de 32 bloques. Si no aparece ninguna en 2 km, la propia (x, z).
+     */
+    private static BlockPos nearestLand(ServerLevel level, int x, int z) {
+        var source = level.getChunkSource();
+        var generator = source.getGenerator();
+        for (int radius = 0; radius <= 2048; radius += 32) {
+            int samples = radius == 0 ? 1 : Math.max(8, radius / 16);
+            for (int i = 0; i < samples; i++) {
+                double angle = Math.PI * 2 * i / samples;
+                int px = x + (int) Math.round(Math.cos(angle) * radius);
+                int pz = z + (int) Math.round(Math.sin(angle) * radius);
+                int floor = generator.getBaseHeight(px, pz, Heightmap.Types.OCEAN_FLOOR_WG, level, source.randomState());
+                if (floor > generator.getSeaLevel() + 1) return new BlockPos(px, 0, pz);
+            }
+        }
+        return new BlockPos(x, 0, z);
     }
 
     /** Heightmap de verdad en (x, z) — NO el atajo barato de {@code Level#getHeight}, que solo
