@@ -253,7 +253,7 @@ public class ShadowKintounEntity extends Animal implements com.hmc.zenkai.conten
     @Override
     public void die(@NotNull DamageSource source) {
         if (!this.level().isClientSide) {
-            this.spawnAtLocation(ModItems.KINTOUN_ITEM.get());
+            this.spawnAtLocation(ModItems.SHADOW_KINTOUN_ITEM.get());
         }
         super.die(source);
     }

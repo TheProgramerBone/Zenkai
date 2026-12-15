@@ -2560,6 +2560,12 @@
   "messages.zenkai.master.toribot.no_race.2": "%s: I've got a deadline coming up... Come back when you know who you are and I'll draw you a technique.",
   "messages.zenkai.korin.senzu": "Korin hands you %s senzu beans.",
   "messages.zenkai.korin.no_senzu": "Korin has none left today. Come back tomorrow.",
+  "master.zenkai.korin.service.kintoun": "Flying Nimbus",
+  "messages.zenkai.korin.kintoun": "Master Korin hands you the Flying Nimbus.",
+  "messages.zenkai.korin.no_kintoun": "Master Korin already gave you one today. Come back tomorrow.",
+  "messages.zenkai.korin.kintoun_evil": "Master Korin will not trust the Nimbus to an evil heart.",
+  "messages.zenkai.kintoun.rejected": "You fall right through: the Nimbus will not carry an evil heart.",
+  "messages.zenkai.kintoun.darkened": "The cloud has turned dark.",
   "master.zenkai.korin.service.senzu": "Daily Senzu Bean (%s/%s left today)",
   "master.zenkai.kami.service.tail.grow": "Grow back your tail",
   "master.zenkai.kami.service.tail.remove": "Remove your tail",
@@ -4118,5 +4124,5 @@
   "skill_tree.zenkai.node.tech_false_moon.name": "False Moon",
   "death.attack.zenkai.candy_beam": "%1$s could not withstand %2$s's beam",
   "messages.zenkai.candy.broken": "The beam broke off",
-  "book.zenkai.tecnologia.text.machine_ports.2": "The $(bold)containment chamber$() and the $(bold)recovery tank$() are not configured: glass has no ports, so they connect only through the back, top and bottom."
+  "book.zenkai.tecnologia.text.machine_ports.2": "The $(bold)containment chamber$() and the $(bold)recovery tank$() are not configured: glass has no ports: the chamber connects only through the back, top and bottom; the tank, also through its sides."
 }

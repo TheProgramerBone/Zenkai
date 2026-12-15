@@ -16,12 +16,6 @@ public class KiChamberModel extends GeoModel<KiContainmentChamberBlockEntity> {
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "geo/block/ki_containment_chamber.geo.json");
     public static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/block/machines/ki_containment_chamber.png");
-    /** Geo y textura del ÍTEM: copia del geo (dos modelos con el mismo geo comparten huesos y el
-     *  ítem del inventario congelaba la animación del bloque) y textura con el cristal incluido. */
-    public static final ResourceLocation ITEM_MODEL =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "geo/block/ki_containment_chamber_item.geo.json");
-    public static final ResourceLocation ITEM_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/block/machines/ki_containment_chamber_item.png");
     public static final ResourceLocation ANIMATION =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "animations/block/ki_containment_chamber.animation.json");
 

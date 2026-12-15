@@ -1,6 +1,15 @@
 package com.hmc.zenkai.content.entity.misc;
 
 import com.hmc.zenkai.content.entity.ZenkaiCommonAnimations;
+import com.hmc.zenkai.feature.alignment.AlignmentTier;
+import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.registry.ModEntities;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import com.hmc.zenkai.registry.ModItems;
 import com.hmc.zenkai.network.vehicle.VerticalControlVehicle;
 import net.minecraft.core.BlockPos;
@@ -41,6 +50,14 @@ public class KintounEntity extends Animal implements com.hmc.zenkai.content.enti
     private boolean inputUp;
     private boolean inputDown;
 
+    /** Intentos de un malvado antes de que la nube se ensombrezca. */
+    public static final int EVIL_ATTEMPTS = 5;
+    /** Un intento por cada medio segundo: dejar el clic pulsado no cuenta cinco de golpe. */
+    private static final int ATTEMPT_COOLDOWN = 10;
+
+    private int evilAttempts;
+    private long lastAttempt = -ATTEMPT_COOLDOWN;
+
     public KintounEntity(EntityType<? extends KintounEntity> type, Level level) {
         super(type, level);
         this.setNoGravity(true);
@@ -80,10 +97,53 @@ public class KintounEntity extends Animal implements com.hmc.zenkai.content.enti
     public @NotNull InteractionResult mobInteract(Player player, @NotNull InteractionHand hand) {
         // Deja subir si aún hay cupo
         if (!player.isPassenger() && this.getPassengers().size() < 2) {
-            player.startRiding(this, true);
+            // Solo decide el servidor: el cliente no monta por su cuenta a quien la nube va a rechazar.
+            if (player instanceof ServerPlayer sp) {
+                if (isEvil(sp)) reject(sp);
+                else sp.startRiding(this, true);
+            }
             return InteractionResult.sidedSuccess(this.level().isClientSide());
         }
         return InteractionResult.PASS;
+    }
+
+    private static boolean isEvil(ServerPlayer sp) {
+        return AlignmentTier.of(PlayerStatsAttachment.get(sp).getAlignment()) == AlignmentTier.EVIL;
+    }
+
+    /** La Kinton no carga a un corazón malvado; si insiste, se corrompe en la nube Shadow. */
+    private void reject(ServerPlayer sp) {
+        long now = this.level().getGameTime();
+        if (now - lastAttempt < ATTEMPT_COOLDOWN) return;
+        lastAttempt = now;
+        ServerLevel level = sp.serverLevel();
+        if (++evilAttempts < EVIL_ATTEMPTS) {
+            sp.displayClientMessage(Component.translatable("messages.zenkai.kintoun.rejected"), true);
+            level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.5, getZ(), 12, 0.6, 0.2, 0.6, 0.02);
+            this.playSound(SoundEvents.WOOL_FALL, 1.0f, 0.6f);
+            return;
+        }
+        ShadowKintounEntity shadow = new ShadowKintounEntity(ModEntities.SHADOW_KINTOUN.get(), level);
+        shadow.moveTo(getX(), getY(), getZ(), getYRot(), getXRot());
+        shadow.setCustomName(getCustomName());
+        this.ejectPassengers();
+        this.discard();   // discard, no die: no suelta el ítem de la Kinton
+        level.addFreshEntity(shadow);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.5, getZ(), 40, 0.7, 0.3, 0.7, 0.02);
+        level.playSound(null, blockPosition(), SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, SoundSource.NEUTRAL, 1.0f, 0.8f);
+        sp.displayClientMessage(Component.translatable("messages.zenkai.kintoun.darkened"), true);
+    }
+
+    @Override
+    public void addAdditionalSaveData(@NotNull CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("EvilAttempts", evilAttempts);
+    }
+
+    @Override
+    public void readAdditionalSaveData(@NotNull CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        evilAttempts = tag.getInt("EvilAttempts");
     }
 
     @Override

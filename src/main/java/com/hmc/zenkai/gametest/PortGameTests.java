@@ -199,6 +199,21 @@ public final class PortGameTests {
         return h.getBlockEntity(base);
     }
 
+    /** El tanque solo tiene cristal al frente: conecta por las otras cinco caras. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void recoveryPortsSkipOnlyTheFront(GameTestHelper h) {
+        BlockPos base = POS.above();
+        for (int y = 0; y < 2; y++) h.setBlock(base.above(y), ModBlocks.RECOVERY_TANK.get());
+        ChamberFormation.build((ChamberPiece) h.getBlockEntity(base));
+        com.hmc.zenkai.content.blockentity.RecoveryTankBlockEntity be = h.getBlockEntity(base);
+        for (Direction d : Direction.values()) {
+            boolean port = d != be.portFront();
+            h.assertTrue((fluidAt(h, base.above(), d) != null) == port, "Fluido solo donde no hay cristal: " + d);
+            h.assertTrue((energyAt(h, base.above(), d) != null) == port, "FE solo donde no hay cristal: " + d);
+        }
+        h.succeed();
+    }
+
     /** Las cámaras no se configuran: cristal al frente y a los costados, puertos fijos en espalda, techo y suelo. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void chamberPortsSkipTheGlass(GameTestHelper h) {

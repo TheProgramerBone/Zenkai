@@ -58,14 +58,14 @@ public final class PortSpec {
     }
 
     /**
-     * Cámaras multibloque: frente y costados son cristal, así que los puertos van FIJOS en espalda, techo y suelo, cada
-     * canal con su grupo de fábrica. Sin nada que elegir, no tienen pestaña de puertos ({@link #fixed}).
+     * Cámaras multibloque: los puertos van FIJOS donde no hay cristal, cada canal con su grupo de fábrica, y en los lados
+     * de cristal no hay ninguno. Sin nada que elegir, no tienen pestaña de puertos ({@link #fixed}).
      */
-    private PortSpec behindGlass() {
-        PortSpec s = closed(RelativeSide.FRONT, RelativeSide.LEFT, RelativeSide.RIGHT);
+    private PortSpec behindGlass(RelativeSide... glass) {
+        PortSpec s = closed(glass);
         for (SideConfigurable.Channel c : channels.keySet()) {
-            for (RelativeSide side : new RelativeSide[]{RelativeSide.BACK, RelativeSide.TOP, RelativeSide.BOTTOM}) {
-                s = s.lock(c, side, channels.get(c).def());
+            for (RelativeSide side : RelativeSide.values()) {
+                if (!java.util.Arrays.asList(glass).contains(side)) s = s.lock(c, side, channels.get(c).def());
             }
         }
         return s;
@@ -118,9 +118,10 @@ public final class PortSpec {
     /** Generador de FE: energía que sale y combustible que entra. */
     public static final PortSpec GENERATOR = new PortSpec().energyOutput().items();
     /** Cámara de contención: energía que sale y su tanque, solo por donde no hay cristal. */
-    public static final PortSpec CONTAINMENT = new PortSpec().energyOutput().fluidTank().behindGlass();
-    /** Tanque de recuperación: consume FE y fluido, solo por donde no hay cristal. */
-    public static final PortSpec RECOVERY = FLUID_MACHINE.behindGlass();
+    public static final PortSpec CONTAINMENT = new PortSpec().energyOutput().fluidTank()
+            .behindGlass(RelativeSide.FRONT, RelativeSide.LEFT, RelativeSide.RIGHT);
+    /** Tanque de recuperación: consume FE y fluido; su único cristal es el frente. */
+    public static final PortSpec RECOVERY = FLUID_MACHINE.behindGlass(RelativeSide.FRONT);
 
     /**
      * Condensador: FE por cualquier cara; el Ki Normal sale de fábrica por la derecha (las trazas, por ninguna) y empuja

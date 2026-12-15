@@ -622,7 +622,7 @@ public class ModBlocks {
                     .isSuffocating((s, l, p) -> false)
                     .isViewBlocking((s, l, p) -> false)
                     .lightLevel(s -> s.getValue(com.hmc.zenkai.content.block.KiContainmentChamberBlock.ACTIVE) ? 10 : 0)),
-            b -> new com.hmc.zenkai.content.item.KiChamberBlockItem(b.get(), new Item.Properties()));
+            b -> new BlockItem(b.get(), new Item.Properties()));
 
     /** Tanque de recuperación (0.7.2): dos bloques de alto con puerta de cristal; cura body y stamina con FE y agua.
      *  Arte por modelos de bloque y blockstate multipart (tools/gen_recovery_tank_models.py). */

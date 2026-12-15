@@ -2576,6 +2576,12 @@
   "messages.zenkai.master.toribot.no_race.2": "%s: Tengo una entrega encima... Vuelve cuando sepas quién eres y te dibujo una técnica.",
   "messages.zenkai.korin.senzu": "El Maestro Karin te entrega %s semillas del ermitaño.",
   "messages.zenkai.korin.no_senzu": "Al Maestro Karin no le quedan hoy. Vuelve mañana.",
+  "master.zenkai.korin.service.kintoun": "Nube Voladora",
+  "messages.zenkai.korin.kintoun": "El Maestro Karin te entrega la Nube Voladora.",
+  "messages.zenkai.korin.no_kintoun": "El Maestro Karin ya te dio una hoy. Vuelve mañana.",
+  "messages.zenkai.korin.kintoun_evil": "El Maestro Karin no confía la Nube Voladora a un corazón malvado.",
+  "messages.zenkai.kintoun.rejected": "La nube te deja pasar: no carga a un corazón malvado.",
+  "messages.zenkai.kintoun.darkened": "La nube se ha ensombrecido.",
   "master.zenkai.korin.service.senzu": "Semilla del ermitaño diaria (%s/%s hoy)",
   "master.zenkai.kami.service.tail.grow": "Hacer crecer tu cola",
   "master.zenkai.kami.service.tail.remove": "Quitar tu cola",
@@ -4134,5 +4140,5 @@
   "skill_tree.zenkai.node.tech_false_moon.name": "Luna Falsa",
   "death.attack.zenkai.candy_beam": "%1$s no aguantó el rayo de %2$s",
   "messages.zenkai.candy.broken": "El rayo se cortó",
-  "book.zenkai.tecnologia.text.machine_ports.2": "La $(bold)cámara de contención$() y el $(bold)tanque de recuperación$() no se configuran: el cristal no lleva puertos, así que se conectan solo por la espalda, el techo y el suelo."
+  "book.zenkai.tecnologia.text.machine_ports.2": "La $(bold)cámara de contención$() y el $(bold)tanque de recuperación$() no se configuran: el cristal no lleva puertos: la cámara se conecta solo por la espalda, el techo y el suelo; el tanque, además por los costados."
 }

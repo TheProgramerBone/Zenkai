@@ -32,6 +32,23 @@ public class KorinSenzuData extends SavedData {
 
     private final Map<UUID, Ration> rations = new HashMap<>();
 
+    /** Último día en que le dio la nube Kinton a cada jugador (una al día, como las semillas). */
+    private final Map<UUID, Long> clouds = new HashMap<>();
+
+    /** Apunta la nube de hoy; false si ya la tenía. */
+    public boolean claimCloud(MinecraftServer server, UUID player) {
+        long today = dayOf(server);
+        if (hasCloudToday(server, player)) return false;
+        clouds.put(player, today);
+        setDirty();
+        return true;
+    }
+
+    public boolean hasCloudToday(MinecraftServer server, UUID player) {
+        Long day = clouds.get(player);
+        return day != null && day == dayOf(server);
+    }
+
     public static final SavedData.Factory<KorinSenzuData> FACTORY =
             new SavedData.Factory<>(KorinSenzuData::new, KorinSenzuData::load, null);
 
@@ -83,6 +100,14 @@ public class KorinSenzuData extends SavedData {
                 // El jugador afectado recupera su ración del día, que es el fallo benigno.
             }
         }
+        CompoundTag cloudMap = tag.getCompound("clouds");
+        for (String key : cloudMap.getAllKeys()) {
+            try {
+                d.clouds.put(UUID.fromString(key), cloudMap.getLong(key));
+            } catch (IllegalArgumentException ignored) {
+                // UUID corrupto: se descarta, como las raciones.
+            }
+        }
         return d;
     }
 
@@ -96,6 +121,9 @@ public class KorinSenzuData extends SavedData {
             map.put(id.toString(), entry);
         });
         tag.put("rations", map);
+        CompoundTag cloudMap = new CompoundTag();
+        clouds.forEach((id, day) -> cloudMap.putLong(id.toString(), day));
+        tag.put("clouds", cloudMap);
         return tag;
     }
 }

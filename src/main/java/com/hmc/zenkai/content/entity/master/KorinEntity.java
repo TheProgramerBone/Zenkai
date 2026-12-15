@@ -1,8 +1,10 @@
 package com.hmc.zenkai.content.entity.master;
 
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
+import com.hmc.zenkai.feature.alignment.AlignmentTier;
 import com.hmc.zenkai.feature.master.KorinSenzuData;
 import com.hmc.zenkai.feature.master.MasterService;
+import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.registry.ModItems;
 import com.hmc.zenkai.registry.ModSounds;
 import net.minecraft.ChatFormatting;
@@ -54,7 +56,43 @@ public class KorinEntity extends ZenkaiMasterEntity {
             }
 
             @Override public boolean claim(ServerPlayer sp) { return claimSenzu(sp); }
+        }, new MasterService() {
+            @Override public String id() { return "kintoun"; }
+
+            @Override public Component label(ServerPlayer sp) {
+                return Component.translatable("master.zenkai.korin.service.kintoun");
+            }
+
+            @Override public boolean available(ServerPlayer sp) { return !isEvil(sp); }
+
+            @Override public Component tooltip(ServerPlayer sp) {
+                return Component.translatable("messages.zenkai.korin.kintoun_evil");
+            }
+
+            @Override public boolean claim(ServerPlayer sp) { return claimKintoun(sp); }
         });
+    }
+
+    private static boolean isEvil(ServerPlayer sp) {
+        return AlignmentTier.of(PlayerStatsAttachment.get(sp).getAlignment()) == AlignmentTier.EVIL;
+    }
+
+    /** La nube Kinton: solo para quien no es malvado, una por día. */
+    private boolean claimKintoun(ServerPlayer sp) {
+        if (isEvil(sp)) {
+            sp.sendSystemMessage(Component.translatable("messages.zenkai.korin.kintoun_evil")
+                    .withStyle(ChatFormatting.RED));
+            return false;
+        }
+        if (!KorinSenzuData.get(sp.server).claimCloud(sp.server, sp.getUUID())) {
+            sp.sendSystemMessage(Component.translatable("messages.zenkai.korin.no_kintoun")
+                    .withStyle(ChatFormatting.GRAY));
+            return true;
+        }
+        ItemStack cloud = new ItemStack(ModItems.KINTOUN_ITEM.get());
+        if (!sp.getInventory().add(cloud)) sp.drop(cloud, false);
+        sp.sendSystemMessage(Component.translatable("messages.zenkai.korin.kintoun").withStyle(ChatFormatting.GREEN));
+        return true;
     }
 
     /** Único punto de verdad para dar la(s) semilla(s) del día — offerFavor y el servicio de
