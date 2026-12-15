@@ -57,18 +57,25 @@ public final class DimensionBiomeTables {
     private static final double GIANT_TEMP = -0.15;
     private static final Range WARM = r(GIANT_TEMP, SPIRES);
     private static final Range COOL = r(-1.0, GIANT_TEMP);
-    private static final Range COAST_BAND = r(-0.11, SWAMP_COAST);
+    /**
+     * Banda de la orilla (2026-12-15, medida con NamekCandidateGameTests): con -0,19 a -0,11 salían 1037 parches y el 82 % del
+     * área de orilla en motas de menos de 128×128 bloques; ensanchada, la orilla es una franja continua. {@link #LAND_START}
+     * es donde acaba la orilla y empieza la tierra (todas las filas de tierra arrancan ahí).
+     */
+    private static final double SHORE_START = -0.22;
+    private static final double LAND_START = -0.08;
+    private static final Range COAST_BAND = r(LAND_START, SWAMP_COAST);
     private static final Range INLAND = r(SWAMP_COAST, 1.0);
     private static final Range DRY = r(-1.0, 0.0);
     private static final Range DAMP = r(0.0, 1.0);
 
     public static final Dimension NAMEK = new Dimension("namek", "zenkai:namek_type", "zenkai:namek_noise", List.of(
             new Row("zenkai:namek_ocean",  ANY,               ANY,          r(-1.2, -0.45),  ANY,             ANY,     ANY,    0.0),
-            new Row("zenkai:namek_ocean",  NO_SPIRES,         ANY,          r(-0.45, -0.19), ANY,             ANY,     ANY,    0.0),
-            new Row("zenkai:namek_shore",  NO_SPIRES,         ANY,          r(-0.19, -0.11), ANY,             ANY,     ANY,    0.0),
-            new Row("zenkai:namek_hills",  ANY,               ANY,          r(-0.11, 1.0),   r(-1.0, -0.26),  ANY,     ANY,    0.0),
-            new Row("zenkai:namek_spires", r(SPIRES, 1.0),    ANY,          r(-0.45, -0.11), ANY,             ANY,     ANY,    0.0),
-            new Row("zenkai:namek_spires", r(SPIRES, 1.0),    ANY,          r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0),
+            new Row("zenkai:namek_ocean",  NO_SPIRES,         ANY,          r(-0.45, SHORE_START), ANY,        ANY,     ANY,    0.0),
+            new Row("zenkai:namek_shore",  NO_SPIRES,         ANY,          r(SHORE_START, LAND_START), ANY,   ANY,     ANY,    0.0),
+            new Row("zenkai:namek_hills",  ANY,               ANY,          r(LAND_START, 1.0), r(-1.0, -0.26),  ANY,     ANY,    0.0),
+            new Row("zenkai:namek_spires", r(SPIRES, 1.0),    ANY,          r(-0.45, LAND_START), ANY,        ANY,     ANY,    0.0),
+            new Row("zenkai:namek_spires", r(SPIRES, 1.0),    ANY,          r(LAND_START, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0),
             // Franja baja: pantano (≥ 0,10), bosque (0 a 0,10) o llanura.
             new Row("zenkai:namek_swamp",  NO_SPIRES,         r(SWAMP_HUMIDITY, 1.0), COAST_BAND, r(-0.26, 1.0), ANY, ANY,   0.0),
             new Row("zenkai:namek_forest", NO_SPIRES,         r(0.0, SWAMP_HUMIDITY), COAST_BAND, r(-0.26, 1.0), ANY, ANY,   0.0),

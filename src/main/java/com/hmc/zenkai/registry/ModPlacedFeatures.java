@@ -544,8 +544,10 @@ public class ModPlacedFeatures {
                 treePlacement(NoiseThresholdCountPlacement.of(-0.5D, 1, 3), saplingBlock));
         register(context, AJISA_PLAINS, mixLight,
                 treePlacement(NoiseThresholdCountPlacement.of(-0.5D, 0, 1), saplingBlock));
+        // Colinas: solo sobre terreno casi llano (flatGround). El 39 % de sus columnas tiene un desnivel ≥ 4 a 3 bloques y ahí el
+        // tronco quedaba pegado a un risco con la copa enterrada en la pared (medido con DimensionMap, 2026-12-15).
         register(context, AJISA_HILLS, mixLight,
-                treePlacement(RarityFilter.onAverageOnceEvery(12), saplingBlock));
+                treePlacement(RarityFilter.onAverageOnceEvery(12), saplingBlock, true));
         register(context, AJISA_SHORE, small,
                 treePlacement(RarityFilter.onAverageOnceEvery(40), saplingBlock));
         // Pantano: un árbol cada ~2 chunks (la copa mide 15). Puede crecer con el pie en agua somera.
@@ -632,13 +634,37 @@ public class ModPlacedFeatures {
      * 5. BiomeFilter al final.
      */
     private static List<PlacementModifier> treePlacement(PlacementModifier count, Block sapling) {
-        return List.of(
+        return treePlacement(count, sapling, false);
+    }
+
+    /** @param flat además exige terreno casi llano alrededor del tronco ({@link #flatGround()}) */
+    private static List<PlacementModifier> treePlacement(PlacementModifier count, Block sapling, boolean flat) {
+        List<PlacementModifier> list = new java.util.ArrayList<>(List.of(
                 count,
                 InSquarePlacement.spread(),
                 PlacementUtils.HEIGHTMAP_OCEAN_FLOOR,
                 SurfaceWaterDepthFilter.forMaxDepth(0),
                 BlockPredicateFilter.forPredicate(BlockPredicate.wouldSurvive(
-                        sapling.defaultBlockState(), BlockPos.ZERO)),
-                BiomeFilter.biome());
+                        sapling.defaultBlockState(), BlockPos.ZERO))));
+        if (flat) list.add(BlockPredicateFilter.forPredicate(flatGround()));
+        list.add(BiomeFilter.biome());
+        return list;
+    }
+
+    /**
+     * Terreno casi llano alrededor del punto de plantado (el primer aire sobre el suelo): en las 4 direcciones, a 2 y 3 bloques
+     * el suelo no sube más de 1 (el bloque de encima de la altura del tronco está libre) y a 2 bloques no baja más de 1 (hay
+     * un bloque sólido a 2 por debajo). Así la copa de radio 3 no se entierra en una pared ni cuelga sobre un precipicio.
+     */
+    private static BlockPredicate flatGround() {
+        List<BlockPredicate> all = new java.util.ArrayList<>();
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int[] d : dirs) {
+            for (int dist = 2; dist <= 3; dist++) {
+                all.add(BlockPredicate.replaceable(new net.minecraft.core.Vec3i(d[0] * dist, 1, d[1] * dist)));
+            }
+            all.add(BlockPredicate.solid(new net.minecraft.core.Vec3i(d[0] * 2, -2, d[1] * 2)));
+        }
+        return BlockPredicate.allOf(all);
     }
 }

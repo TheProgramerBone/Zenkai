@@ -180,6 +180,7 @@ public class ModConfiguredFeatures {
         return new TreeConfiguration.TreeConfigurationBuilder(
                 BlockStateProvider.simple(ModBlocks.AJISA_LOG.get()), trunk,
                 BlockStateProvider.simple(ModBlocks.AJISA_LEAVES.get()), foliage, size)
+                .decorators(List.of(new com.hmc.zenkai.worldgen.FarLeavesDecorator(ModBlocks.AJISA_LEAVES.get().defaultBlockState())))
                 .ignoreVines().build();
     }
 
@@ -352,6 +353,7 @@ public class ModConfiguredFeatures {
                 BlockStateProvider.simple(ModBlocks.MIRE_LEAVES.get()),
                 new AjisaFoliagePlacer(ConstantInt.of(7), ConstantInt.of(2), 35),
                 new TwoLayersFeatureSize(1, 1, 2))
+                .decorators(List.of(new com.hmc.zenkai.worldgen.FarLeavesDecorator(ModBlocks.MIRE_LEAVES.get().defaultBlockState())))
                 .ignoreVines().build());
 
         // Flor de ajisa: mata de hasta 32 intentos, como las flores de vainilla.

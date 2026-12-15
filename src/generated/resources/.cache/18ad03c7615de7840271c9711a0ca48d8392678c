@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-15T11:02:24.0666463	Item Models: zenkai
+// 1.21.1	2026-12-15T17:25:45.0159789	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -251,6 +251,10 @@ caefc78873aa1a3b6f567ed80e97db5762baf02d assets/zenkai/models/item/namek_lens_su
 821731c838e8b756c9b7c458c7ea49a231afdee5 assets/zenkai/models/item/namek_orange_chestplate.json
 301f44c615773732a6f248679171ba5b9ea6ee24 assets/zenkai/models/item/namek_orange_helmet.json
 b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/namek_orange_leggings.json
+544fade6fefd3acf6ca880d5ede9c7cd05f51df5 assets/zenkai/models/item/oozaru_boots.json
+821731c838e8b756c9b7c458c7ea49a231afdee5 assets/zenkai/models/item/oozaru_chestplate.json
+301f44c615773732a6f248679171ba5b9ea6ee24 assets/zenkai/models/item/oozaru_helmet.json
+b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/oozaru_leggings.json
 6cbe96ad76f071ac96d015d96ccf7f84ec35b80e assets/zenkai/models/item/orange_concrete_slab.json
 57073c9e5b2996e4536fba48048617602f510ce5 assets/zenkai/models/item/orange_concrete_stairs.json
 5ce2f594eed867c511870cd2d1397a83e0713ed9 assets/zenkai/models/item/orange_terracotta_slab.json
@@ -377,6 +381,10 @@ fb377f39e622a6bea877adbb387705eb42649e88 assets/zenkai/models/item/structural_co
 d7981ec156b0d8cacad4e2c051686b1841ce4bda assets/zenkai/models/item/structural_concrete_yellow_slab.json
 534c07dbdb2aeff426aacea39c689db0bc259fd6 assets/zenkai/models/item/structural_concrete_yellow_stairs.json
 05f18a5f0151a823f41ac1846282f1f843ce801b assets/zenkai/models/item/structural_concrete_yellow_wall.json
+544fade6fefd3acf6ca880d5ede9c7cd05f51df5 assets/zenkai/models/item/super_oozaru_boots.json
+821731c838e8b756c9b7c458c7ea49a231afdee5 assets/zenkai/models/item/super_oozaru_chestplate.json
+301f44c615773732a6f248679171ba5b9ea6ee24 assets/zenkai/models/item/super_oozaru_helmet.json
+b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/super_oozaru_leggings.json
 821731c838e8b756c9b7c458c7ea49a231afdee5 assets/zenkai/models/item/tail_loose.json
 5ffd7fcaa499bb50e5d364b86906ae1f76ed9c29 assets/zenkai/models/item/terracotta_slab.json
 c2cdd435b4c61958af13e9009c5438aaa5015261 assets/zenkai/models/item/terracotta_stairs.json

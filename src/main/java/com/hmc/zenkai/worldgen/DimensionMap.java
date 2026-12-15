@@ -45,14 +45,26 @@ public final class DimensionMap {
      */
     public static String render(MinecraftServer server, ResourceKey<LevelStem> dimension, long seed, int pixels, int step,
                                 Path outDir, java.util.List<DimensionBiomeTables.Row> rows, String label) throws IOException {
+        return render(server, dimension, seed, pixels, step, outDir, rows, label, Map.of());
+    }
+
+    /**
+     * @param noiseOverrides ruidos que SUSTITUYEN a los registrados solo en esta medición (p. ej. la humedad con otra escala):
+     *                       permite probar el tamaño de las manchas de clima sin tocar {@code NamekTerrain} ni regenerar datos
+     */
+    public static String render(MinecraftServer server, ResourceKey<LevelStem> dimension, long seed, int pixels, int step,
+                                Path outDir, java.util.List<DimensionBiomeTables.Row> rows, String label,
+                                Map<ResourceKey<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters>,
+                                        net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters> noiseOverrides) throws IOException {
         LevelStem stem = BiomeProbe.loadStem(server, dimension);
         if (!(stem.generator() instanceof NoiseBasedChunkGenerator gen)) {
             return dimension.location() + ": no es un generador de ruido";
         }
         DimensionType type = stem.type().value();
         LevelHeightAccessor height = LevelHeightAccessor.create(type.minY(), type.height());
+        var noiseLookup = server.registryAccess().lookupOrThrow(Registries.NOISE);
         RandomState random = RandomState.create(gen.generatorSettings().value(),
-                server.registryAccess().lookupOrThrow(Registries.NOISE), seed);
+                noiseOverrides.isEmpty() ? noiseLookup : overriding(noiseLookup, noiseOverrides), seed);
         int sea = gen.getSeaLevel();
         int half = pixels * step / 2;
 
@@ -125,7 +137,103 @@ public final class DimensionMap {
                 sorted[floor.length * 3 / 4], sorted[floor.length * 95 / 100], sorted[floor.length - 1]));
         counts.forEach((key, n) -> out.append(String.format(Locale.ROOT, "%n  %-24s %6.1f%%  suelo medio Y %d",
                 key, 100.0 * n[0] / floor.length, sums.get(key)[0] / n[0])));
+        out.append(patchReport(biome, pixels, step));
+        out.append(slopeReport(gen, height, random, biome, floor, pixels, step, half, sea));
         return out.toString();
+    }
+
+    /**
+     * Pendiente bajo los árboles (2026-12-15): por bioma, qué % de los puntos de tierra (se muestrea 1 de cada 8 celdas) tiene a 3
+     * bloques —el radio de una copa de ajisa— un desnivel de 4 o más en alguna de las 4 direcciones. Ahí un tronco queda pegado a
+     * un risco y su copa se entierra en la pared: es lo que se ve como «árbol metido en el terreno». Mide el terreno, no los
+     * árboles (el servidor de gametests no genera la dimensión): da el RIESGO, no los casos reales.
+     */
+    private static String slopeReport(NoiseBasedChunkGenerator gen, LevelHeightAccessor height, RandomState random, String[] biome,
+                                      int[] floor, int pixels, int step, int half, int sea) {
+        Map<String, int[]> stats = new TreeMap<>(); // [muestras, empinadas, muy empinadas (desnivel ≥ 8)]
+        int[][] dirs = {{3, 0}, {-3, 0}, {0, 3}, {0, -3}};
+        for (int i = 0; i < floor.length; i += 8) {
+            int y = floor[i];
+            if (y < sea) continue;
+            int x = (i % pixels) * step - half, z = (i / pixels) * step - half;
+            int worst = 0;
+            for (int[] d : dirs) {
+                int yn = gen.getBaseHeight(x + d[0], z + d[1], Heightmap.Types.OCEAN_FLOOR_WG, height, random);
+                worst = Math.max(worst, Math.abs(yn - y));
+            }
+            int[] st = stats.computeIfAbsent(biome[i], k -> new int[3]);
+            st[0]++;
+            if (worst >= 4) st[1]++;
+            if (worst >= 8) st[2]++;
+        }
+        StringBuilder sb = new StringBuilder(String.format(Locale.ROOT,
+                "%n  PENDIENTE de la tierra (desnivel a 3 bloques en alguna de las 4 direcciones)"));
+        stats.forEach((id, st) -> sb.append(String.format(Locale.ROOT, "%n  %-24s muestras %6d   >=4: %5.1f%%   >=8: %5.1f%%",
+                id, st[0], 100.0 * st[1] / st[0], 100.0 * st[2] / st[0])));
+        return sb.toString();
+    }
+
+    /** Parche «pequeño» = menos de 128×128 bloques de área: lo que en el juego se ve como una mancha suelta. */
+    private static final long SMALL_PATCH_AREA = 128L * 128L;
+
+    /**
+     * Fragmentación por id de bioma (2026-12-15): agrupa las celdas vecinas (4 direcciones) del mismo bioma en parches y,
+     * por bioma, da cuántos hay, el diámetro equivalente mediano (lado del cuadrado de igual área, en bloques), el mayor,
+     * y qué % del área del bioma está en parches pequeños. Mide el reparto real y no el color del PNG, que lleva el
+     * sombreado del relieve y parte cada bioma en miles de motas. El mar cuenta como cualquier otro bioma.
+     */
+    static String patchReport(String[] biome, int pixels, int step) {
+        int n = pixels * pixels;
+        boolean[] seen = new boolean[n];
+        int[] stack = new int[n];
+        Map<String, java.util.List<Long>> areas = new TreeMap<>();
+        for (int start = 0; start < n; start++) {
+            if (seen[start]) continue;
+            String id = biome[start];
+            int sp = 0, cells = 0;
+            stack[sp++] = start;
+            seen[start] = true;
+            while (sp > 0) {
+                int i = stack[--sp];
+                cells++;
+                int x = i % pixels, z = i / pixels;
+                if (x > 0 && !seen[i - 1] && biome[i - 1].equals(id)) { seen[i - 1] = true; stack[sp++] = i - 1; }
+                if (x < pixels - 1 && !seen[i + 1] && biome[i + 1].equals(id)) { seen[i + 1] = true; stack[sp++] = i + 1; }
+                if (z > 0 && !seen[i - pixels] && biome[i - pixels].equals(id)) { seen[i - pixels] = true; stack[sp++] = i - pixels; }
+                if (z < pixels - 1 && !seen[i + pixels] && biome[i + pixels].equals(id)) { seen[i + pixels] = true; stack[sp++] = i + pixels; }
+            }
+            areas.computeIfAbsent(id, k -> new java.util.ArrayList<>()).add((long) cells * step * step);
+        }
+        StringBuilder sb = new StringBuilder(String.format(Locale.ROOT,
+                "%n  PARCHES por bioma (pequeño = área < %d×%d bloques; celdas de %d bloques)", 128, 128, step));
+        areas.forEach((id, list) -> {
+            java.util.Collections.sort(list);
+            long total = 0, small = 0;
+            for (long a : list) { total += a; if (a < SMALL_PATCH_AREA) small += a; }
+            long smallCount = list.stream().filter(a -> a < SMALL_PATCH_AREA).count();
+            sb.append(String.format(Locale.ROOT, "%n  %-24s parches %5d (pequeños %5d)  mediana %4d  mayor %5d bloques de lado eq.  %5.1f%% del área en pequeños",
+                    id, list.size(), smallCount, (int) Math.sqrt(list.get(list.size() / 2)),
+                    (int) Math.sqrt(list.get(list.size() - 1)), 100.0 * small / total));
+        });
+        return sb.toString();
+    }
+
+    /**
+     * El registro de ruidos con algunos sustituidos (solo para medir): una copia del registro real donde los ruidos de
+     * {@code over} llevan el valor nuevo. Un {@code Holder.Reference} suelto no se puede construir fuera de un registro.
+     */
+    private static net.minecraft.core.HolderGetter<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters> overriding(
+            net.minecraft.core.HolderLookup.RegistryLookup<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters> base,
+            Map<ResourceKey<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters>,
+                    net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters> over) {
+        var copy = new net.minecraft.core.MappedRegistry<>(Registries.NOISE, com.mojang.serialization.Lifecycle.stable());
+        base.listElements().forEach(ref -> copy.register(ref.key(), over.getOrDefault(ref.key(), ref.value()),
+                net.minecraft.core.RegistrationInfo.BUILT_IN));
+        over.forEach((key, value) -> {
+            if (copy.getOptional(key).isEmpty()) copy.register(key, value, net.minecraft.core.RegistrationInfo.BUILT_IN);
+        });
+        copy.freeze();
+        return copy.asLookup();
     }
 
     /** Una tabla de filas como la lista de parámetros que usa el generador; el valor es el PATH del bioma. */

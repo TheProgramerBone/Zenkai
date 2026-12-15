@@ -54,7 +54,10 @@ public final class NamekTerrain {
         ctx.register(ROLLING, new NormalNoise.NoiseParameters(-7, 1.0, 0.6, 0.3));
         ctx.register(ROUGH, new NormalNoise.NoiseParameters(-5, 1.0, 0.8));
         ctx.register(TEMPERATURE, new NormalNoise.NoiseParameters(-9, 1.0, 0.5));
-        ctx.register(HUMIDITY, new NormalNoise.NoiseParameters(-8, 1.0, 0.5));
+        // Humedad con onda de ~1024 bloques (antes -8, ~256): con -8 el bosque, el bosque gigante y el pantano salían en
+        // motas de pocos cientos de bloques. Medido con NamekCandidateGameTests (variante n2, seed 62890840): parches pequeños
+        // del bosque 42 % → 29 %, del bosque gigante 43 % → 23 %, y el reparto de áreas casi igual.
+        ctx.register(HUMIDITY, new NormalNoise.NoiseParameters(-10, 1.0, 0.5));
     }
 
     public static void functions(BootstrapContext<DensityFunction> ctx) {

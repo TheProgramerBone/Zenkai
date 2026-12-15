@@ -47,14 +47,20 @@ public final class NamekCandidateGameTests {
      * Namek: reserva zonas, como las agujas). Las filas no se solapan.
      */
     private static List<Row> table(double swampHum, double swampContMax, double forestHum, double giantTempMin) {
+        return table(swampHum, swampContMax, forestHum, giantTempMin, -0.22, -0.08);
+    }
+
+    /** {@code shoreLo}/{@code shoreHi}: banda de continentalidad de la orilla; {@code shoreHi} es también donde empieza la tierra. */
+    private static List<Row> table(double swampHum, double swampContMax, double forestHum, double giantTempMin,
+                                   double shoreLo, double shoreHi) {
         List<Row> t = new ArrayList<>();
         t.add(new Row("zenkai:namek_ocean", ANY, ANY, r(-1.2, -0.45), ANY, ANY, ANY, 0.0));
-        t.add(new Row("zenkai:namek_ocean", NO_SPIRES, ANY, r(-0.45, -0.19), ANY, ANY, ANY, 0.0));
-        t.add(new Row("zenkai:namek_shore", NO_SPIRES, ANY, r(-0.19, -0.11), ANY, ANY, ANY, 0.0));
-        t.add(new Row("zenkai:namek_hills", ANY, ANY, r(-0.11, 1.0), r(-1.0, -0.26), ANY, ANY, 0.0));
-        t.add(new Row("zenkai:namek_spires", r(SPIRES, 1.0), ANY, r(-0.45, -0.11), ANY, ANY, ANY, 0.0));
-        t.add(new Row("zenkai:namek_spires", r(SPIRES, 1.0), ANY, r(-0.11, 1.0), r(-0.26, 1.0), ANY, ANY, 0.0));
-        double c0 = -0.11;
+        t.add(new Row("zenkai:namek_ocean", NO_SPIRES, ANY, r(-0.45, shoreLo), ANY, ANY, ANY, 0.0));
+        t.add(new Row("zenkai:namek_shore", NO_SPIRES, ANY, r(shoreLo, shoreHi), ANY, ANY, ANY, 0.0));
+        t.add(new Row("zenkai:namek_hills", ANY, ANY, r(shoreHi, 1.0), r(-1.0, -0.26), ANY, ANY, 0.0));
+        t.add(new Row("zenkai:namek_spires", r(SPIRES, 1.0), ANY, r(-0.45, shoreHi), ANY, ANY, ANY, 0.0));
+        t.add(new Row("zenkai:namek_spires", r(SPIRES, 1.0), ANY, r(shoreHi, 1.0), r(-0.26, 1.0), ANY, ANY, 0.0));
+        double c0 = shoreHi;
         // Franja baja: pantano si es húmeda; el resto, bosque o llanura por el umbral de humedad.
         t.add(row("namek_swamp", NO_SPIRES, r(swampHum, 1.0), r(c0, swampContMax)));
         if (swampHum > forestHum) t.add(row("namek_forest", NO_SPIRES, r(forestHum, swampHum), r(c0, swampContMax)));
@@ -70,6 +76,16 @@ public final class NamekCandidateGameTests {
         return t;
     }
 
+    /** Humedad y temperatura de Namek con otro octavo inicial (las amplitudes son las de {@code NamekTerrain}). */
+    private static java.util.Map<ResourceKey<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters>,
+            net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters> noises(int humidityOctave, int temperatureOctave) {
+        return java.util.Map.of(
+                ResourceKey.create(Registries.NOISE, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek/humidity")),
+                new net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters(humidityOctave, 1.0, 0.5),
+                ResourceKey.create(Registries.NOISE, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek/temperature")),
+                new net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters(temperatureOctave, 1.0, 0.5));
+    }
+
     private static Row row(String biome, DimensionBiomeTables.Range temp, DimensionBiomeTables.Range hum,
                             DimensionBiomeTables.Range cont) {
         return new Row("zenkai:" + biome, temp, hum, cont, r(-0.26, 1.0), ANY, ANY, 0.0);
@@ -83,13 +99,21 @@ public final class NamekCandidateGameTests {
                 ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek"));
         Path out = FMLPaths.GAMEDIR.get().toAbsolutePath().normalize().getParent().resolve(".claude/banco/activo/mapas");
         // «real» = la tabla cargada (control: debe dar lo mismo que «x3»); el resto, candidatos a medir.
+        // Octavo inicial de cada ruido de clima: -8 = onda de unos 256 bloques, -10 = unos 1024.
+        List<Row> base = table(0.10, 0.06, 0.00, -0.15);
         Object[][] variants = {
-                {"x3", table(0.10, 0.06, 0.00, -0.15)},
+                {"x3", base, noises(-8, -9)},
+                {"n1_hum9", base, noises(-9, -9)},
+                {"n2_hum10", base, noises(-10, -9)},
+                {"n3_hum10_temp10", base, noises(-10, -10)},
+                {"n4_hum11_temp11", base, noises(-11, -11)},
         };
         for (Object[] v : variants) {
             @SuppressWarnings("unchecked") List<Row> rows = (List<Row>) v[1];
+            @SuppressWarnings("unchecked") var noises = (java.util.Map<ResourceKey<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters>,
+                    net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters>) v[2];
             Zenkai.LOGGER.info("[NamekCandidates] {} -> {}", v[0],
-                    DimensionMap.render(server, key, seed, 512, 8, out, rows, "_" + v[0]));
+                    DimensionMap.render(server, key, seed, 512, 8, out, rows, "_" + v[0], noises));
         }
         helper.succeed();
     }

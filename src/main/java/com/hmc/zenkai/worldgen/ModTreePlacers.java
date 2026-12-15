@@ -24,8 +24,16 @@ public final class ModTreePlacers {
     public static final DeferredHolder<FoliagePlacerType<?>, FoliagePlacerType<AjisaFoliagePlacer>> AJISA_FOLIAGE =
             FOLIAGES.register("ajisa_foliage", () -> new FoliagePlacerType<>(AjisaFoliagePlacer.CODEC));
 
+    private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<?>> DECORATORS =
+            DeferredRegister.create(Registries.TREE_DECORATOR_TYPE, Zenkai.MOD_ID);
+
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<?>,
+            net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<FarLeavesDecorator>> FAR_LEAVES =
+            DECORATORS.register("far_leaves", () -> new net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<>(FarLeavesDecorator.CODEC));
+
     public static void register(IEventBus bus) {
         TRUNKS.register(bus);
         FOLIAGES.register(bus);
+        DECORATORS.register(bus);
     }
 }

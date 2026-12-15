@@ -90,14 +90,19 @@ public final class NamekTreeShotsGameTests {
             for (int k = 0; k < 3; k++) {
                 BlockPos at = new BlockPos(ox + k * CELL + CELL / 2, base + 1, rowZ);
                 boolean ok = e.getValue().place(level, gen, RandomSource.create(1000 + k * 77L), at);
-                int minY = 99, maxY = -1, minX = 999, maxX = -999, leaves = 0;
+                int minY = 99, maxY = -1, minX = 999, maxX = -999, leaves = 0, doomed = 0;
                 for (int x = 0; x < CELL; x++) for (int z = -22; z <= 22; z++) for (int y = 1; y < HEIGHT; y++) {
                     BlockState st = level.getBlockState(new BlockPos(ox + k * CELL + x, base + y, rowZ + z));
                     if (st.isAir()) continue;
                     maxY = Math.max(maxY, y); minY = Math.min(minY, y); minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-                    if ((st.is(ModBlocks.AJISA_LEAVES.get()) || st.is(ModBlocks.MIRE_LEAVES.get()))) leaves++;
+                    if ((st.is(ModBlocks.AJISA_LEAVES.get()) || st.is(ModBlocks.MIRE_LEAVES.get()))) {
+                        leaves++;
+                        // hojas que se caerían solas: a 7 o más del tronco y sin ser persistentes (FarLeavesDecorator)
+                        if (st.getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE) >= 7
+                                && !st.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)) doomed++;
+                    }
                 }
-                stats.add(ok ? String.format(Locale.ROOT, "alto %d ancho %d hojas %d", maxY, maxX - minX + 1, leaves) : "NO SE COLOCÓ");
+                stats.add(ok ? String.format(Locale.ROOT, "alto %d ancho %d hojas %d (se caerían %d)", maxY, maxX - minX + 1, leaves, doomed) : "NO SE COLOCÓ");
             }
             Zenkai.LOGGER.info("[TreeShots] {}: {}", e.getKey(), stats);
             for (int x = 0; x < 3 * CELL; x++) for (int y = 1; y < HEIGHT; y++) {

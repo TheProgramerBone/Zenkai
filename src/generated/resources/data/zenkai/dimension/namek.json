@@ -40,7 +40,7 @@
           "parameters": {
             "continentalness": [
               -0.45,
-              -0.19
+              -0.22
             ],
             "depth": [
               -1.0,
@@ -69,8 +69,8 @@
           "biome": "zenkai:namek_shore",
           "parameters": {
             "continentalness": [
-              -0.19,
-              -0.11
+              -0.22,
+              -0.08
             ],
             "depth": [
               -1.0,
@@ -99,7 +99,7 @@
           "biome": "zenkai:namek_hills",
           "parameters": {
             "continentalness": [
-              -0.11,
+              -0.08,
               1.0
             ],
             "depth": [
@@ -130,7 +130,7 @@
           "parameters": {
             "continentalness": [
               -0.45,
-              -0.11
+              -0.08
             ],
             "depth": [
               -1.0,
@@ -159,7 +159,7 @@
           "biome": "zenkai:namek_spires",
           "parameters": {
             "continentalness": [
-              -0.11,
+              -0.08,
               1.0
             ],
             "depth": [
@@ -189,7 +189,7 @@
           "biome": "zenkai:namek_swamp",
           "parameters": {
             "continentalness": [
-              -0.11,
+              -0.08,
               0.06
             ],
             "depth": [
@@ -219,7 +219,7 @@
           "biome": "zenkai:namek_forest",
           "parameters": {
             "continentalness": [
-              -0.11,
+              -0.08,
               0.06
             ],
             "depth": [
@@ -249,7 +249,7 @@
           "biome": "zenkai:namek_plains",
           "parameters": {
             "continentalness": [
-              -0.11,
+              -0.08,
               0.06
             ],
             "depth": [
