@@ -120,8 +120,7 @@ public final class BodyShots {
             server.execute(() -> {
                 var sp = server.getPlayerList().getPlayers().get(0);
                 sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
-                top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(sp).flatMap(i -> i.getStacksHandler("scouter")).ifPresent(h ->
-                        h.getStacks().setStackInSlot(0, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SCOUTER.get())));
+                CuriosBridge.setScouter(sp, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SCOUTER.get()));
             });
             mc.player.setYRot(mc.player.getYRot() - 90F); mc.player.yRotO = mc.player.getYRot();
             wait = 30;
@@ -132,8 +131,7 @@ public final class BodyShots {
             if (server == null) return;
             server.execute(() -> {
                 var sp = server.getPlayerList().getPlayers().get(0);
-                top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(sp).flatMap(i -> i.getStacksHandler("scouter"))
-                        .ifPresent(h -> h.getStacks().setStackInSlot(0, net.minecraft.world.item.ItemStack.EMPTY));
+                CuriosBridge.setScouter(sp, net.minecraft.world.item.ItemStack.EMPTY);
                 sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
             });
             wait = 30;
@@ -175,7 +173,7 @@ public final class BodyShots {
                 var snap = PlayerBodyManager.Snapshot.capture(sp);
                 PlayerBodyEntity a = PlayerBodyManager.spawnFor(sp, lv, held, snap);
                 logSlots("tras crear", a);
-                auditCurios(sp, a);
+                CuriosBridge.audit(sp, a);
                 if (a != null) a.moveTo(sp.getX() + 1.6, sp.getY(), sp.getZ() + 1.4, 0f, 0f);
                 Zenkai.LOGGER.info("[BODYSHOTS] player scale={} bbH={} | body scale={} bb={}x{}", sp.getScale(),
                         sp.getBbHeight(), a == null ? -1 : a.scale(), a == null ? -1 : a.getBoundingBox().getXsize(),
@@ -267,9 +265,7 @@ public final class BodyShots {
             server.execute(() -> {
                 var sp = server.getPlayerList().getPlayers().get(0);
                 sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
-                var inv = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(sp);
-                inv.flatMap(i -> i.getStacksHandler("scouter")).ifPresent(h ->
-                        h.getStacks().setStackInSlot(0, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SCOUTER.get())));
+                CuriosBridge.setScouter(sp, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SCOUTER.get()));
                 Zenkai.LOGGER.info("[BODYSHOTS][EAR] scouter en Curios = {}", com.hmc.zenkai.compat.CuriosCompat.findEquipped(sp, "scouter").getItem());
             });
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -282,8 +278,7 @@ public final class BodyShots {
             if (server == null) return;
             server.execute(() -> {
                 var sp = server.getPlayerList().getPlayers().get(0);
-                top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(sp).flatMap(i -> i.getStacksHandler("scouter"))
-                        .ifPresent(h -> h.getStacks().setStackInSlot(0, net.minecraft.world.item.ItemStack.EMPTY));
+                CuriosBridge.setScouter(sp, net.minecraft.world.item.ItemStack.EMPTY);
                 sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SCOUTER.get()));
             });
             wait = 30;
@@ -299,7 +294,6 @@ public final class BodyShots {
         PLAN.add(() -> capture(mc, "front_none"));
     }
 
-    /** AUDITORÍA de Curios: tipos que el jugador puede tener frente a ranuras en la foto y reservadas en el cuerpo. */
     private static final String NL = System.lineSeparator();
 
     /** Qué hay en cada ranura de armadura/mano/mochila del cuerpo (para comprobar que las posiciones se conservan). */
@@ -311,28 +305,6 @@ public final class BodyShots {
         Zenkai.LOGGER.info(sb.toString());
     }
 
-    private static void auditCurios(net.minecraft.server.level.ServerPlayer sp, PlayerBodyEntity body) {
-        var types = top.theillusivec4.curios.api.CuriosApi.getPlayerSlots(sp);
-        StringBuilder sb = new StringBuilder("[BODYSHOTS][CURIOS] tipos de jugador=").append(types.size()).append(' ').append(types.keySet());
-        var inv = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(sp);
-        int total = 0;
-        if (inv.isPresent()) {
-            for (var en : inv.get().getCurios().entrySet()) {
-                int n = en.getValue().getSlots();
-                total += n;
-                sb.append(NL).append("   inv ").append(en.getKey()).append(" slots=").append(n).append(" visible=").append(en.getValue().isVisible());
-            }
-        }
-        var all = com.hmc.zenkai.compat.CuriosCompat.allSlots(sp);
-        sb.append(NL).append("   ranuras totales del jugador=").append(total).append(" | en la foto=").append(all.size())
-                .append(" | reservadas en el cuerpo=").append(body.curioCount());
-        for (var t : types.keySet()) {
-            boolean has = inv.isPresent() && inv.get().getStacksHandler(t).isPresent();
-            if (!has) sb.append(NL).append("   TIPO SIN RANURAS EN EL JUGADOR (no aparece): ").append(t);
-        }
-        for (int i = 0; i < body.curioCount(); i++) sb.append(NL).append("   cuerpo[").append(i).append("]=").append(body.curioId(i));
-        Zenkai.LOGGER.info(sb.toString());
-    }
 
     /**
      * Insignia de la visita a la Tierra en el HUD real (segunda línea del .txt = "visit"): con varios días, con horas y en el
@@ -374,6 +346,41 @@ public final class BodyShots {
             shot.writeToFile(new File(out(mc), name + ".png"));
         } catch (Exception ex) {
             Zenkai.LOGGER.warn("BodyShots: no se pudo capturar {}", name, ex);
+        }
+    }
+
+    /**
+     * Único sitio que nombra Curios (opcional). Va en una clase anidada aparte por lo mismo que PonderBridge en
+     * ScreenShots: el bus de eventos lee los métodos de BodyShots, incluidas sus lambdas, y sin Curios no arrancaba.
+     */
+    private static final class CuriosBridge {
+        static void setScouter(net.minecraft.server.level.ServerPlayer sp, net.minecraft.world.item.ItemStack stack) {
+            top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(sp).flatMap(i -> i.getStacksHandler("scouter"))
+                    .ifPresent(h -> h.getStacks().setStackInSlot(0, stack));
+        }
+
+        /** AUDITORÍA de Curios: tipos que el jugador puede tener frente a ranuras en la foto y reservadas en el cuerpo. */
+        static void audit(net.minecraft.server.level.ServerPlayer sp, PlayerBodyEntity body) {
+            var types = top.theillusivec4.curios.api.CuriosApi.getPlayerSlots(sp);
+            StringBuilder sb = new StringBuilder("[BODYSHOTS][CURIOS] tipos de jugador=").append(types.size()).append(' ').append(types.keySet());
+            var inv = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(sp);
+            int total = 0;
+            if (inv.isPresent()) {
+                for (var en : inv.get().getCurios().entrySet()) {
+                    int n = en.getValue().getSlots();
+                    total += n;
+                    sb.append(NL).append("   inv ").append(en.getKey()).append(" slots=").append(n).append(" visible=").append(en.getValue().isVisible());
+                }
+            }
+            var all = com.hmc.zenkai.compat.CuriosCompat.allSlots(sp);
+            sb.append(NL).append("   ranuras totales del jugador=").append(total).append(" | en la foto=").append(all.size())
+                    .append(" | reservadas en el cuerpo=").append(body.curioCount());
+            for (var t : types.keySet()) {
+                boolean has = inv.isPresent() && inv.get().getStacksHandler(t).isPresent();
+                if (!has) sb.append(NL).append("   TIPO SIN RANURAS EN EL JUGADOR (no aparece): ").append(t);
+            }
+            for (int i = 0; i < body.curioCount(); i++) sb.append(NL).append("   cuerpo[").append(i).append("]=").append(body.curioId(i));
+            Zenkai.LOGGER.info(sb.toString());
         }
     }
 }

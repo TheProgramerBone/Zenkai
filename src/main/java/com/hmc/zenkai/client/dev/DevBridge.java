@@ -694,6 +694,13 @@ public final class DevBridge {
             net.minecraft.server.level.ServerPlayer sp = server.getPlayerList().getPlayer(uuid);
             if (sp == null) { f.complete(fail(name, "jugador no está en el servidor")); return; }
             var techs = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp).techniques();
+            // Las innatas (Absorción del Majin) salen de un nodo del árbol: sin él, el servidor las olvida al tick siguiente.
+            var node = com.hmc.zenkai.feature.skilltree.SkillTreeData.forTechnique(tech.toLowerCase(java.util.Locale.ROOT));
+            if (node != null) {
+                var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+                att.skillTree().setOwned(node.node(), 1);
+                com.hmc.zenkai.feature.technique.InnateTechniques.ensure(sp, att);
+            }
             techs.unlock(t);
             techs.bindPhysical(slot, t);
             com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);

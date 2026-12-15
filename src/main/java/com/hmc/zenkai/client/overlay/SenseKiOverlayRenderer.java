@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -42,8 +41,6 @@ public final class SenseKiOverlayRenderer {
 
     private static final int STATUS_ICON = ClientZenkaiHooks.ICON_DRAW;
     private static final int ICON_GAP = 1;
-    /** Altura (bloques) sobre la cabeza a la que se apoya la llama; más si lleva nombre. */
-    private static final double HEAD_LIFT = 0.15, NAMED_LIFT = 0.6;
 
     // ── Paleta oficial ───────────────────────────────────────────────────────
     public static final int C_INK = 0x151D27;
@@ -145,14 +142,14 @@ public final class SenseKiOverlayRenderer {
     private static void drawPresence(GuiGraphics g, Minecraft mc, SenseKiPresence p, int level,
                                      float time, long now, float fade) {
         SenseKiDataPacket.Entry e = p.entry;
-        boolean named = false;
-        double height = e.height();
+        p.onScreen = false;
+        double height = e.height(), lift = HeadStack.DEFAULT_LIFT;
         if (mc.level.getEntity(p.id) instanceof LivingEntity le && le.isAlive()) {
-            named = le.hasCustomName() || le instanceof Player;
+            lift = HeadStack.lift(le);
             height = le.getBbHeight();
         }
         // El ancla es el pecho (0,55 de la altura): de ahí a la coronilla queda el resto.
-        Vec3 headAt = p.anchor(mc, partial, now).add(0, height * 0.45 + (named ? NAMED_LIFT : HEAD_LIFT), 0);
+        Vec3 headAt = p.anchor(mc, partial, now).add(0, height * 0.45 + lift, 0);
         // Sin límite vertical: muy de cerca la coronilla se sale por arriba y la llama se queda en el borde.
         if (!project(headAt, g.guiWidth(), g.guiHeight(), false)) return;
 
@@ -170,7 +167,8 @@ public final class SenseKiOverlayRenderer {
         int flame = SenseKiFlames.height(strength);
         int cx = Math.round(projX);
         int bottom = Math.min(g.guiHeight(),
-                Math.max(flame + 2, Math.round(projY) - MajinMarksOverlay.heightOver(p.id)));
+                Math.max(flame + 2, HeadStack.floor(p.id, projY) - HeadStack.underFlame(p.id)));
+        p.onScreen = cx > 0 && cx < g.guiWidth();
         SenseKiFlames.draw(g, cx, bottom, strength, SenseKiClientState.intentOf(e), time, p.id,
                 busy ? 2.2f : threat ? 1.6f : 1f, alpha, p.hidden || p.tier == SenseKiPresence.Tier.SIMPLE);
 

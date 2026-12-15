@@ -62,7 +62,7 @@ public final class TechPonderScenes {
                 .text("Sin la mejora de tolerancia de ese tipo, la cámara se sobrecarga y te hace daño");
         scene.idle(100);
         scene.overlay().showText(90).placeNearTarget().pointAt(util.vector().blockSurface(lower, Direction.EAST))
-                .text("Con el conversor encendido el fluido pasa a FE; saca fluido o energía con tuberías y cables");
+                .text("Con el conversor encendido el fluido pasa a FE; sácalo con tuberías y cables por la espalda, el techo o el suelo");
         scene.idle(100);
         scene.markAsFinished();
     }

@@ -15,8 +15,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * Estado SERVIDOR del sentir el ki y del lock-on.
  *
  * "¿Tiene el sense encendido?" se deduce de los propios escaneos: el cliente manda un
- * SenseKiScanPacket periódicamente mientras el modo no sea OFF, así que basta con
- * recordar cuándo llegó el último. Evita un packet extra solo para el modo.
+ * SenseKiScanPacket periódicamente mientras está encendido, así que basta con recordar cuándo
+ * llegó el último. Evita un packet extra. Los de solo el fijado (sentido apagado) no cuentan.
  *
  * El lock se guarda para poder avisar al fijado UNA vez (no en cada tick) y para tener
  * el dato disponible si en el futuro hace falta en servidor.

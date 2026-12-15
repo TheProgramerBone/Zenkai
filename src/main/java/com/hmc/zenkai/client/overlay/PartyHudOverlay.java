@@ -13,6 +13,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -110,7 +111,7 @@ public final class PartyHudOverlay {
      * menos no se dibuja (ya se le ve) y de 16 a 32 sube la opacidad hasta ser por completo visible.
      * Solo hay posición de quien está cargado en el cliente.
      */
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onRenderMembersInWorld(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui || mc.screen != null
@@ -126,12 +127,11 @@ public final class PartyHudOverlay {
             double d = pl.distanceTo(mc.player);
             if (d <= WORLD_FADE_START) continue;
             float a = (float) Math.min(1.0, (d - WORLD_FADE_START) / (WORLD_FADE_FULL - WORLD_FADE_START));
-            net.minecraft.world.phys.Vec3 head = pl.getPosition(pt).add(0, pl.getBbHeight() + 0.6, 0);
-            float[] s = SenseKiOverlayRenderer.projectWorld(head, g.guiWidth(), g.guiHeight());
+            float[] s = HeadStack.base(pl, pt, g.guiWidth(), g.guiHeight());
             if (s == null) continue;
             int ai = Math.max(1, Math.min(255, Math.round(a * 255f)));
             int x = Math.round(s[0]) - PartyHudLayout.DIAMOND / 2;
-            int y = Math.round(s[1]) - PartyHudLayout.DIAMOND / 2;
+            int y = HeadStack.floor(pl.getId(), s[1]) - HeadStack.underDiamond(pl.getId()) - PartyHudLayout.DIAMOND;
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             // Contorno oscuro (un rombo mayor detrás) para que se lea sobre cielo y agua.

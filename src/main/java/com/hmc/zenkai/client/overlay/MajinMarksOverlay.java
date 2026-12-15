@@ -13,9 +13,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -81,7 +80,8 @@ public final class MajinMarksOverlay {
         }
     }
 
-    @SubscribeEvent
+    /** Encima del anillo y de las llamas; el sitio lo reparte HeadStack. */
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onRenderGui(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (ids.length == 0 || mc.level == null || mc.options.hideGui || mc.screen != null) return;
@@ -93,16 +93,13 @@ public final class MajinMarksOverlay {
         int bob = Math.round(Mth.sin((mc.level.getGameTime() + pt) * 0.15F));
         for (int i = 0; i < ids.length && i < bits.length; i++) {
             if (!(mc.level.getEntity(ids[i]) instanceof LivingEntity target) || !target.isAlive()) continue;
-            // Por encima del nombre si lo lleva.
-            double lift = target.getBbHeight() + (target.hasCustomName() || target instanceof Player ? 0.75 : 0.35);
-            Vec3 at = target.getPosition(pt).add(0, lift, 0);
-            float[] s = SenseKiOverlayRenderer.projectWorld(at, g.guiWidth(), g.guiHeight());
+            float[] s = HeadStack.base(target, pt, g.guiWidth(), g.guiHeight());
             if (s == null) continue;
 
             boolean catchable = (bits[i] & MajinMarks.CATCHABLE) != 0;
             boolean bonus = (bits[i] & MajinMarks.BONUS) != 0;
             int width = catchable && bonus ? CELL * 2 + GAP : CELL;
-            int x = Math.round(s[0]) - width / 2, y = Math.round(s[1]) - CELL + bob;
+            int x = Math.round(s[0]) - width / 2, y = HeadStack.floor(ids[i], s[1]) - CELL + bob;
             RenderSystem.enableBlend();
             if (catchable) {
                 g.blit(TEX, x, y, 0, 0, CELL, CELL, CELL * 2, CELL);

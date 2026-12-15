@@ -3,10 +3,11 @@ package com.hmc.zenkai.client.overlay;
 import com.hmc.zenkai.config.ClientConfig;
 import com.hmc.zenkai.feature.sense.SenseKiDataPacket;
 import com.hmc.zenkai.feature.skills.SkillEffects;
+import com.hmc.zenkai.registry.ModSounds;
 import net.minecraft.client.Minecraft;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -65,6 +66,9 @@ public final class SenseKiWarnings {
     private static final double SHAKE_AMP = 0.55;   // bloques, a intensidad máxima
     private static final float INTENSITY_FLOOR = 0.25f;
 
+    /** Bloques a los que se coloca el sonido del aviso, en la dirección de quien lo provoca. */
+    private static final double WARN_SOUND_DIST = 4.0;
+
     /** Lo que se recuerda de cada entidad vista. */
     private static final class Track {
         int lastStrength = -1;
@@ -111,14 +115,14 @@ public final class SenseKiWarnings {
 
             if (isNew) {
                 // AMENAZA: solo al entrar. Que siga ahí no es noticia nueva.
-                if (strength >= THREAT_STRENGTH) fire(mc, now, strengthIntensity(strength));
+                if (strength >= THREAT_STRENGTH) fire(mc, now, en, strengthIntensity(strength));
             } else if (t.lastStrength >= 0
                     && strength - t.lastStrength >= SPIKE_STEPS
                     && strength >= SPIKE_RELEVANCE
                     && now - t.lastSpike >= SPIKE_COOL) {
                 // SUBIDA: alguien acaba de soltar lo que estaba escondiendo.
                 t.lastSpike = now;
-                fire(mc, now, strengthIntensity(strength));
+                fire(mc, now, en, strengthIntensity(strength));
             }
 
             t.lastStrength = strength;
@@ -140,16 +144,19 @@ public final class SenseKiWarnings {
 
     /**
      * Dispara el aviso si el enfriamiento global lo permite. Mismo sonido para los dos
-     * disparadores: el jugador no necesita saber CUÁL saltó, necesita mirar alrededor.
+     * disparadores: el jugador no necesita saber CUÁL saltó, necesita mirar hacia allí.
      */
-    private static void fire(Minecraft mc, long now, float intensity) {
+    private static void fire(Minecraft mc, long now, SenseKiDataPacket.Entry from, float intensity) {
         if (now - lastAnyWarn < GLOBAL_COOL) return;
         lastAnyWarn = now;
 
         assert mc.player != null && mc.level != null;
-        mc.level.playLocalSound(
-                mc.player.getX(), mc.player.getY(), mc.player.getZ(),
-                SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS,
+        // Viene de SU dirección, pero a pocos bloques: a la distancia real (decenas) no se oiría.
+        Vec3 ear = mc.player.getEyePosition();
+        Vec3 to = new Vec3(from.x(), from.y() + from.height() * 0.5, from.z()).subtract(ear);
+        Vec3 at = to.length() <= WARN_SOUND_DIST ? ear.add(to) : ear.add(to.normalize().scale(WARN_SOUND_DIST));
+        mc.level.playLocalSound(at.x, at.y, at.z,
+                ModSounds.KI_SENSE_WARNING.get(), SoundSource.PLAYERS,
                 0.6f + 0.4f * intensity,
                 1.05f - 0.25f * intensity,   // más grave cuanto peor la cosa
                 false);

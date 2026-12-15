@@ -37,9 +37,9 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * C2S: "escanea mi entorno" (sentir el ki). El cliente lo manda cada 10 ticks mientras el modo
- * no sea OFF. El servidor responde con un SenseKiDataPacket con lo que hay en rango (el
- * filtrado por MODO —todos/jugadores/criaturas/fijado— es del cliente; el de NIVEL es de aquí).
+ * C2S: "escanea mi entorno" (sentir el ki). El cliente lo manda cada 10 ticks con el sentido encendido, o
+ * apagado pero con alguien fijado ({@link Mode#LOCK_ONLY}). El servidor responde con un SenseKiDataPacket; qué se
+ * DIBUJA de lo que llega es del cliente, qué puede SABER cada nivel se filtra aquí.
  *
  * PL de cada entidad:
  *  - Jugador con raza / entidad con stats -> su PL real (y su body real).
@@ -52,12 +52,21 @@ import java.util.List;
  * exacta y ki/stamina en milésimas (SenseKiDataPacket.TargetReading). El PL no viaja: solo su
  * categoría relativa a quien siente.
  */
-public record SenseKiScanPacket(boolean focus) implements CustomPacketPayload {
+public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
     public static final Type<SenseKiScanPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "sense_ki_scan"));
 
     public static final StreamCodec<FriendlyByteBuf, SenseKiScanPacket> STREAM_CODEC =
-            StreamCodec.of((buf, pkt) -> buf.writeBoolean(pkt.focus()), buf -> new SenseKiScanPacket(buf.readBoolean()));
+            StreamCodec.of((buf, pkt) -> buf.writeEnum(pkt.mode()), buf -> new SenseKiScanPacket(buf.readEnum(Mode.class)));
+
+    public enum Mode {
+        /** Sentido encendido. */
+        NORMAL,
+        /** Encendido y concentrándose: más lejos y con los ojos cerrados. */
+        FOCUS,
+        /** Sentido APAGADO con alguien fijado: solo la lectura del fijado, para su panel. */
+        LOCK_ONLY
+    }
 
     /** Cuánto más lejos llega el sentido concentrándose (sin pasar de la distancia de visión). */
     private static final double FOCUS_RANGE = 1.5;
@@ -79,44 +88,56 @@ public record SenseKiScanPacket(boolean focus) implements CustomPacketPayload {
     public static void handle(SenseKiScanPacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
-            // Deja constancia de que este jugador tiene el sense encendido: es lo que
-            // permite avisarle si alguien lo fija con el lock-on.
             // Sin la habilidad no se escanea, pase lo que pase en el cliente.
             if (SkillEffects.senseLevel(sp) <= 0) return;
-            SenseServerState.markScan(sp);
-            markFocus(sp, pkt.focus());
-
-            // Rango del nivel (64 × 1,0..2,2), pero nunca más allá de la distancia de visión del
-            // servidor: fuera de ella no hay chunks cargados y prometer más sería mentir.
-            double r = Math.min(ServerConfig.senseKiRange() * SkillEffects.senseRangeFactor(sp) * (pkt.focus() ? FOCUS_RANGE : 1.0),
-                    sp.server.getPlayerList().getViewDistance() * 16.0);
-            double r2 = r * r;
-            AABB box = AABB.ofSize(sp.position(), r * 2, r * 2, r * 2);
-
-            int level = SkillEffects.senseLevel(sp);
-            LivingEntity locked = SenseServerState.lockedTarget(sp);
-            long myPl = ownPowerLevel(sp);
-
-            List<LivingEntity> found = sp.serverLevel().getEntitiesOfClass(LivingEntity.class, box,
-                    e -> e != sp && e.isAlive() && !e.isSpectator() && e.distanceToSqr(sp) <= r2);
-            // El techo del paquete no puede cortar por orden de llegada: primero el fijado y quien
-            // te fija, después el resto por distancia (un jefe lejano no se pierde tras 128 pollos).
-            found.sort(Comparator.comparingDouble(e -> e == locked ? -2.0
-                    : targetsYou(e, sp) ? -1.0 : e.distanceToSqr(sp)));
-
-            List<SenseKiDataPacket.Entry> out = new ArrayList<>();
-            SenseKiDataPacket.TargetReading reading = null;
-            for (LivingEntity le : found) {
-                Raw raw = read(le);
-                out.add(entryOf(le, raw, level, myPl, sp));
-                if (le == locked && level >= SENSE_READING_LEVEL
-                        && !out.get(out.size() - 1).has(SenseKiDataPacket.FLAG_DIVINE_UNKNOWN)) {
-                    reading = readingOf(le, raw);
-                }
-                if (out.size() >= MAX_ENTRIES) break;
-            }
-            PacketDistributor.sendToPlayer(sp, new SenseKiDataPacket(level, out, reading));
+            PacketDistributor.sendToPlayer(sp, scan(sp, pkt.mode()));
         });
+    }
+
+    /** Lo que siente {@code sp} ahora mismo, ya filtrado por su nivel. */
+    public static SenseKiDataPacket scan(ServerPlayer sp, Mode mode) {
+        boolean focus = mode == Mode.FOCUS;
+        // Deja constancia de que tiene el sentido encendido: es lo que permite avisarle si alguien lo fija con el
+        // lock-on. Fijar con el sentido apagado NO cuenta: regalaría ese aviso sin encenderlo.
+        if (mode != Mode.LOCK_ONLY) SenseServerState.markScan(sp);
+        markFocus(sp, focus);
+
+        // Rango del nivel (64 × 1,0..2,2), pero nunca más allá de la distancia de visión del
+        // servidor: fuera de ella no hay chunks cargados y prometer más sería mentir.
+        double r = Math.min(ServerConfig.senseKiRange() * SkillEffects.senseRangeFactor(sp) * (focus ? FOCUS_RANGE : 1.0),
+                sp.server.getPlayerList().getViewDistance() * 16.0);
+        double r2 = r * r;
+        AABB box = AABB.ofSize(sp.position(), r * 2, r * 2, r * 2);
+
+        int level = SkillEffects.senseLevel(sp);
+        LivingEntity locked = SenseServerState.lockedTarget(sp);
+        long myPl = ownPowerLevel(sp);
+
+        List<LivingEntity> found;
+        if (mode == Mode.LOCK_ONLY) {
+            found = new ArrayList<>();
+            if (locked != null && locked.distanceToSqr(sp) <= r2) found.add(locked);
+        } else {
+            found = sp.serverLevel().getEntitiesOfClass(LivingEntity.class, box,
+                    e -> e != sp && e.isAlive() && !e.isSpectator() && e.distanceToSqr(sp) <= r2);
+        }
+        // El techo del paquete no puede cortar por orden de llegada: primero el fijado y quien
+        // te fija, después el resto por distancia (un jefe lejano no se pierde tras 128 pollos).
+        found.sort(Comparator.comparingDouble(e -> e == locked ? -2.0
+                : targetsYou(e, sp) ? -1.0 : e.distanceToSqr(sp)));
+
+        List<SenseKiDataPacket.Entry> out = new ArrayList<>();
+        SenseKiDataPacket.TargetReading reading = null;
+        for (LivingEntity le : found) {
+            Raw raw = read(le);
+            out.add(entryOf(le, raw, level, myPl, sp));
+            if (le == locked && level >= SENSE_READING_LEVEL
+                    && !out.get(out.size() - 1).has(SenseKiDataPacket.FLAG_DIVINE_UNKNOWN)) {
+                reading = readingOf(le, raw);
+            }
+            if (out.size() >= MAX_ENTRIES) break;
+        }
+        return new SenseKiDataPacket(level, mode == Mode.LOCK_ONLY, out, reading);
     }
 
     /** Techo de seguridad del paquete. */

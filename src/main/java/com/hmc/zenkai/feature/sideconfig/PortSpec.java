@@ -57,6 +57,20 @@ public final class PortSpec {
         return s;
     }
 
+    /**
+     * Cámaras multibloque: frente y costados son cristal, así que los puertos van FIJOS en espalda, techo y suelo, cada
+     * canal con su grupo de fábrica. Sin nada que elegir, no tienen pestaña de puertos ({@link #fixed}).
+     */
+    private PortSpec behindGlass() {
+        PortSpec s = closed(RelativeSide.FRONT, RelativeSide.LEFT, RelativeSide.RIGHT);
+        for (SideConfigurable.Channel c : channels.keySet()) {
+            for (RelativeSide side : new RelativeSide[]{RelativeSide.BACK, RelativeSide.TOP, RelativeSide.BOTTOM}) {
+                s = s.lock(c, side, channels.get(c).def());
+            }
+        }
+        return s;
+    }
+
     // ── Canales habituales ───────────────────────────────────────────────────
 
     /** Consume FE: Entrada o Ninguno. */
@@ -95,7 +109,7 @@ public final class PortSpec {
     /** Consola de gravedad: es un atril sobre una peana, la energía solo entra por debajo (o por un puerto de pared). */
     public static final PortSpec CONSOLE = POWERED.closed(RelativeSide.FRONT, RelativeSide.BACK, RelativeSide.LEFT,
             RelativeSide.RIGHT, RelativeSide.TOP);
-    /** Consume FE y fluido (fabricadora, imbuido, tanque de recuperación). */
+    /** Consume FE y fluido (fabricadora, imbuido). */
     public static final PortSpec FLUID_MACHINE = POWERED.fluidTank();
     /** Consume FE y fluido, y mueve ítems (triturador, infusora). */
     public static final PortSpec ITEM_MACHINE = FLUID_MACHINE.items();
@@ -103,8 +117,10 @@ public final class PortSpec {
     public static final PortSpec TURRET = FLUID_MACHINE.itemsOutput().closed(RelativeSide.TOP);
     /** Generador de FE: energía que sale y combustible que entra. */
     public static final PortSpec GENERATOR = new PortSpec().energyOutput().items();
-    /** Cámara de contención: energía que sale y su tanque. */
-    public static final PortSpec CONTAINMENT = new PortSpec().energyOutput().fluidTank();
+    /** Cámara de contención: energía que sale y su tanque, solo por donde no hay cristal. */
+    public static final PortSpec CONTAINMENT = new PortSpec().energyOutput().fluidTank().behindGlass();
+    /** Tanque de recuperación: consume FE y fluido, solo por donde no hay cristal. */
+    public static final PortSpec RECOVERY = FLUID_MACHINE.behindGlass();
 
     /**
      * Condensador: FE por cualquier cara; el Ki Normal sale de fábrica por la derecha (las trazas, por ninguna) y empuja
@@ -149,6 +165,11 @@ public final class PortSpec {
     public boolean locked(SideConfigurable.Channel channel, RelativeSide side) {
         Entry e = channels.get(channel);
         return e != null && e.locked().containsKey(side);
+    }
+
+    /** ¿Todas las caras fijas? Entonces el jugador no configura nada: ni pestaña ni interruptor «Expulsar». */
+    public boolean fixed() {
+        return channels.values().stream().allMatch(e -> e.locked().size() == RelativeSide.values().length);
     }
 
     public boolean defaultEject(SideConfigurable.Channel channel) {

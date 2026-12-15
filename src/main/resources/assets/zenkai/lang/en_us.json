@@ -2714,6 +2714,11 @@
   "sounds.zenkai.ki_attack_charge": "Energy gathering",
   "sounds.zenkai.ki_attack_release": "Energy released",
   "sounds.zenkai.black_flash": "BLACK FLASH",
+  "sounds.zenkai.ki_sense_on": "Ki sense opens",
+  "sounds.zenkai.ki_sense_off": "Ki sense fades",
+  "sounds.zenkai.ki_sense_focus": "Focusing on ki",
+  "sounds.zenkai.ki_sense_release": "Focus released",
+  "sounds.zenkai.ki_sense_warning": "A great presence stirs",
   "sounds.zenkai.rage_heartbeat": "Heartbeat pounds",
   "sounds.zenkai.transform_rise": "Power surges",
   "sounds.zenkai.transform_burst": "Transformation bursts",
@@ -2875,7 +2880,7 @@
   "zenkai.ponder.ki_containment_chamber.text_1": "Step in and close the door: it charges your ki and stores it as Ki fluid",
   "zenkai.ponder.ki_containment_chamber.text_2": "The kind of ki depends on the form you wear: Base, Super, Divine or Legendary",
   "zenkai.ponder.ki_containment_chamber.text_3": "Without the tolerance upgrade for that kind, the chamber overloads and hurts you",
-  "zenkai.ponder.ki_containment_chamber.text_4": "With the converter on, the fluid becomes FE; take fluid or energy out with pipes and cables",
+  "zenkai.ponder.ki_containment_chamber.text_4": "With the converter on, the fluid turns into FE; take it out with pipes and cables from the back, top or bottom",
   "zenkai.ponder.transport_energy_cables.header": "Energy Cables",
   "zenkai.ponder.transport_energy_cables.text_1": "Connected cables form a network: its capacity is the sum of every cable",
   "zenkai.ponder.transport_energy_cables.text_2": "The network shares the FE with everything in front of it",
@@ -3322,6 +3327,7 @@
   "screen.zenkai.side_config.face.left": "Left",
   "screen.zenkai.side_config.face.right": "Right",
   "screen.zenkai.side_config.locked": "This face has no ports",
+  "screen.zenkai.side_config.fixed": "Fixed port: %s",
   "screen.zenkai.side_config.tip.normal": "Accepts what is pushed in and hands out what it can",
   "screen.zenkai.side_config.tip.push": "Only pushes into the block in front",
   "screen.zenkai.side_config.tip.pull": "Only pulls from the block in front",
@@ -4111,5 +4117,6 @@
   "skill_tree.zenkai.node.tech_candy_beam.name": "Candy Beam",
   "skill_tree.zenkai.node.tech_false_moon.name": "False Moon",
   "death.attack.zenkai.candy_beam": "%1$s could not withstand %2$s's beam",
-  "messages.zenkai.candy.broken": "The beam broke off"
+  "messages.zenkai.candy.broken": "The beam broke off",
+  "book.zenkai.tecnologia.text.machine_ports.2": "The $(bold)containment chamber$() and the $(bold)recovery tank$() are not configured: glass has no ports, so they connect only through the back, top and bottom."
 }

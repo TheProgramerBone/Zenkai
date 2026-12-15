@@ -2730,6 +2730,11 @@
   "sounds.zenkai.ki_attack_charge": "Concentrando energía",
   "sounds.zenkai.ki_attack_release": "Energía liberada",
   "sounds.zenkai.black_flash": "BLACK FLASH",
+  "sounds.zenkai.ki_sense_on": "Se abre el sentido del ki",
+  "sounds.zenkai.ki_sense_off": "Se apaga el sentido del ki",
+  "sounds.zenkai.ki_sense_focus": "Concentrándose en el ki",
+  "sounds.zenkai.ki_sense_release": "Se suelta la concentración",
+  "sounds.zenkai.ki_sense_warning": "Se agita una gran presencia",
   "sounds.zenkai.rage_heartbeat": "Late un corazón",
   "sounds.zenkai.transform_rise": "El poder se dispara",
   "sounds.zenkai.transform_burst": "Estalla la transformación",
@@ -2891,7 +2896,7 @@
   "zenkai.ponder.ki_containment_chamber.text_1": "Entra en la cámara y cierra la puerta: carga tu ki y lo guarda como fluido de Ki",
   "zenkai.ponder.ki_containment_chamber.text_2": "El tipo de ki depende de la forma que lleves: Base, Súper, Divino o Legendario",
   "zenkai.ponder.ki_containment_chamber.text_3": "Sin la mejora de tolerancia de ese tipo, la cámara se sobrecarga y te hace daño",
-  "zenkai.ponder.ki_containment_chamber.text_4": "Con el conversor encendido el fluido pasa a FE; saca fluido o energía con tuberías y cables",
+  "zenkai.ponder.ki_containment_chamber.text_4": "Con el conversor encendido el fluido pasa a FE; sácalo con tuberías y cables por la espalda, el techo o el suelo",
   "zenkai.ponder.transport_energy_cables.header": "Cables de energía",
   "zenkai.ponder.transport_energy_cables.text_1": "Los cables conectados forman una red: su capacidad es la suma de la de cada cable",
   "zenkai.ponder.transport_energy_cables.text_2": "La red reparte el FE entre todo lo que tiene delante",
@@ -3338,6 +3343,7 @@
   "screen.zenkai.side_config.face.left": "Izquierda",
   "screen.zenkai.side_config.face.right": "Derecha",
   "screen.zenkai.side_config.locked": "Esta cara no tiene puertos",
+  "screen.zenkai.side_config.fixed": "Puerto fijo: %s",
   "screen.zenkai.side_config.tip.normal": "Acepta lo que le empujen y entrega lo que pueda",
   "screen.zenkai.side_config.tip.push": "Solo empuja hacia el bloque de delante",
   "screen.zenkai.side_config.tip.pull": "Solo tira del bloque de delante",
@@ -4127,5 +4133,6 @@
   "skill_tree.zenkai.node.tech_candy_beam.name": "Rayo de caramelo",
   "skill_tree.zenkai.node.tech_false_moon.name": "Luna Falsa",
   "death.attack.zenkai.candy_beam": "%1$s no aguantó el rayo de %2$s",
-  "messages.zenkai.candy.broken": "El rayo se cortó"
+  "messages.zenkai.candy.broken": "El rayo se cortó",
+  "book.zenkai.tecnologia.text.machine_ports.2": "La $(bold)cámara de contención$() y el $(bold)tanque de recuperación$() no se configuran: el cristal no lleva puertos, así que se conectan solo por la espalda, el techo y el suelo."
 }

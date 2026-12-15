@@ -11,8 +11,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -21,6 +21,8 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
  * Panel del objetivo fijado (Ki Sense nivel 2+), pegado a él. Crece con el dominio: la vida (nivel 2, a cuartos), ki y
  * stamina (nivel 3) y, al nivel 5, los valores exactos con su porcentaje. Sin cifras sueltas ni estados: los estados
  * son los iconos de la llama. Quien haya movido el panel en la pantalla de colocación lo conserva donde lo puso.
+ *
+ * Sale con el sentido encendido o apagado: fijar a alguien basta para leerlo.
  *
  * Los datos los manda el servidor ya filtrados por nivel; aquí no hay gate que valga. Si el objetivo deja de venir en
  * los escaneos, su presencia caduca y el panel desaparece con ella.
@@ -37,6 +39,8 @@ public final class TargetReadingOverlay {
     private static final int BAR_H = 4;
     private static final int LINE = 10;
     private static final int LABEL_W = 26;
+    /** Aire entre el anillo del fijado y el panel. */
+    private static final int RING_GAP = 6;
 
     private static final int C_BG = 0xD9000000 | SenseKiOverlayRenderer.C_INK;
     private static final int C_TEXT = 0xFF000000 | SenseKiOverlayRenderer.C_CORE;
@@ -59,11 +63,17 @@ public final class TargetReadingOverlay {
             "hud.zenkai.ki_sense.strength.unfathomable",
     };
 
-    @SubscribeEvent
+    /** Lado del rival en el que quedó el panel (1 derecha, -1 izquierda): los números de daño salen por el otro. */
+    private static int side = 1;
+
+    static int side() { return side; }
+
+    /** Lo último de la lectura: nada del Ki Sense se dibuja encima. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRenderGui(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui || mc.screen != null) return;
-        if (!SenseKiClientState.isOn() || SenseKiClientState.level() < 2) return;
+        if (SenseKiClientState.level() < 2) return;
 
         int id = LockOnClientState.targetId();
         SenseKiDataPacket.Entry en = id < 0 ? null : SenseKiClientState.entry(id);
@@ -81,15 +91,18 @@ public final class TargetReadingOverlay {
         if (ClientConfig.readingHudIsDefault()) {
             if (!(mc.level.getEntity(id) instanceof LivingEntity le)) return;
             float partial = e.getPartialTick().getGameTimeDeltaPartialTick(true);
-            Vec3 mid = le.getPosition(partial).add(0, le.getBbHeight() * 0.6, 0);
-            float[] at = SenseKiOverlayRenderer.projectWorld(mid, g.guiWidth(), g.guiHeight());
-            if (at == null) return;
-            // A la derecha del rival, fuera de su silueta y del anillo; si no cabe, a la izquierda.
-            int gap = Math.round(Mth.clamp(at[2] * le.getBbHeight() * 0.65f, 48f, g.guiWidth() * 0.25f));
-            x = Math.round(at[0]) + gap;
-            if (x + W > g.guiWidth() - 4) x = Math.round(at[0]) - gap - W;
+            float[] ring = LockOnMarkerRenderer.ringOnScreen(mc, le, partial, g.guiWidth(), g.guiHeight());
+            if (ring == null) return;
+            // A la derecha del rival, por fuera del anillo; si no cabe, a la izquierda.
+            int gap = Math.max(48, Math.round(ring[2]) + RING_GAP);
+            side = Math.round(ring[0]) + gap + W > g.guiWidth() - 4 ? -1 : 1;
+            x = Math.round(ring[0]) + (side > 0 ? gap : -gap - W);
             x = Mth.clamp(x, 4, Math.max(4, g.guiWidth() - W - 4));
-            y = Mth.clamp(Math.round(at[1]) - h / 2, 4, Math.max(4, g.guiHeight() - h - 4));
+            y = Math.round(ring[1]) - h / 2;
+            // De lejos el rival es pequeño y la fila de la llama y sus iconos cae a la altura del panel: este baja.
+            float[] head = SenseKiClientState.flameHeightOver(id) > 0 ? HeadStack.base(le, partial, g.guiWidth(), g.guiHeight()) : null;
+            if (head != null) y = Math.max(y, HeadStack.floor(id, head[1]) + 2);
+            y = Mth.clamp(y, 4, Math.max(4, g.guiHeight() - h - 4));
         } else {
             ReadingHudLayout pos = ReadingHudLayout.current(g.guiWidth(), g.guiHeight(), h);
             x = pos.x();

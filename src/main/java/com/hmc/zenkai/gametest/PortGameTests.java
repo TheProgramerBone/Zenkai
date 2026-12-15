@@ -199,26 +199,22 @@ public final class PortGameTests {
         return h.getBlockEntity(base);
     }
 
+    /** Las cámaras no se configuran: cristal al frente y a los costados, puertos fijos en espalda, techo y suelo. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void chamberKeepsOneConfig(GameTestHelper h) {
+    public static void chamberPortsSkipTheGlass(GameTestHelper h) {
         BlockPos base = POS.above();
         KiContainmentChamberBlockEntity be = column(h, base, 2);
-        set(be, Channel.FLUID, Direction.EAST, PortGroup.NONE);
-        Ports.refresh(h.getLevel(), h.absolutePos(base.above()));
-        h.assertTrue(fluidAt(h, base.above(), Direction.EAST) == null, "La de arriba sigue lo del guía");
-        h.assertTrue(fluidAt(h, base.above(), Direction.WEST) != null, "Y da por las demás caras");
-
-        // Pieza nueva por debajo: cambia el guía y la configuración pasa a él.
-        h.setBlock(POS, ModBlocks.KI_CONTAINMENT_CHAMBER.get());
-        ChamberFormation.build((ChamberPiece) h.getBlockEntity(POS));
-        KiContainmentChamberBlockEntity leader = h.getBlockEntity(POS);
-        h.assertTrue(leader.isChamberLeader(), "La de abajo manda ahora");
-        h.assertTrue(leader.portGroup(Channel.FLUID, Direction.EAST) == PortGroup.NONE, "Y se queda la configuración");
-
-        // Se rompe el guía: la hereda la pieza siguiente.
-        h.setBlock(POS, Blocks.AIR);
-        h.assertTrue(be.portGroup(Channel.FLUID, Direction.EAST) == PortGroup.NONE,
-                "Al romper el guía la configuración no se pierde");
+        Direction front = be.portFront();
+        for (BlockPos piece : new BlockPos[]{base, base.above()}) {
+            for (Direction d : Direction.values()) {
+                boolean port = d.getAxis().isVertical() || d == front.getOpposite();
+                h.assertTrue((fluidAt(h, piece, d) != null) == port, "Fluido solo donde no hay cristal: " + d);
+                h.assertTrue((energyAt(h, piece, d) != null) == port, "FE solo donde no hay cristal: " + d);
+            }
+        }
+        h.assertTrue(!be.ports().set(Channel.FLUID, RelativeSide.BACK, PortGroup.NONE), "El puerto de atrás no se cambia");
+        h.assertTrue(!be.ports().set(Channel.ENERGY, RelativeSide.LEFT, PortGroup.OUTPUT), "Ni se abre uno en el cristal");
+        h.assertTrue(be.ownPorts().isDefault(), "Fijos es lo de fábrica");
         h.succeed();
     }
 

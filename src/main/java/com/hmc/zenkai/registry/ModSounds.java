@@ -93,6 +93,14 @@ public class ModSounds {
     /** Pitido de cada nivel de carga del Heavy Blow (sube de tono más allá de 2,0, ver UnclampedSoundPacket). */
     public static final Supplier<SoundEvent> HEAVY_CHARGE_LEVEL = registerSoundEvent("heavy_charge_level");
 
+    // ── Ki Sense. Encender y concentrarse apuntan a archivos de vanilla desde sounds.json, con subtítulo propio ──
+    public static final Supplier<SoundEvent> KI_SENSE_ON = registerSoundEvent("ki_sense_on");
+    public static final Supplier<SoundEvent> KI_SENSE_OFF = registerSoundEvent("ki_sense_off");
+    public static final Supplier<SoundEvent> KI_SENSE_FOCUS = registerSoundEvent("ki_sense_focus");
+    public static final Supplier<SoundEvent> KI_SENSE_RELEASE = registerSoundEvent("ki_sense_release");
+    /** Una gran presencia. Posicional (mono): suena hacia donde está (SenseKiWarnings). */
+    public static final Supplier<SoundEvent> KI_SENSE_WARNING = registerSoundEvent("ki_sense_warning");
+
     // ── Escena de despertar de Rage Forms (client/rage/LongTransformScene). Placeholders de tools/gen_rage_scene_sfx.py ──
     /** Latido grave del quiebre (0-0,9 s). */
     public static final Supplier<SoundEvent> RAGE_HEARTBEAT = registerSoundEvent("rage_heartbeat");

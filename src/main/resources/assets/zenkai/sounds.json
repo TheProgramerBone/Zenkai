@@ -162,6 +162,26 @@
     "subtitle": "sounds.zenkai.flight_landing",
     "sounds": ["minecraft:random/explode1", "minecraft:random/explode2"]
   },
+  "ki_sense_on": {
+    "subtitle": "sounds.zenkai.ki_sense_on",
+    "sounds": ["minecraft:block/amethyst/resonate1", "minecraft:block/amethyst/resonate2", "minecraft:block/amethyst/resonate3", "minecraft:block/amethyst/resonate4"]
+  },
+  "ki_sense_off": {
+    "subtitle": "sounds.zenkai.ki_sense_off",
+    "sounds": ["zenkai:ki/ki_sense_off"]
+  },
+  "ki_sense_focus": {
+    "subtitle": "sounds.zenkai.ki_sense_focus",
+    "sounds": ["minecraft:block/conduit/activate"]
+  },
+  "ki_sense_release": {
+    "subtitle": "sounds.zenkai.ki_sense_release",
+    "sounds": ["zenkai:ki/ki_sense_release"]
+  },
+  "ki_sense_warning": {
+    "subtitle": "sounds.zenkai.ki_sense_warning",
+    "sounds": ["zenkai:ki/ki_sense_warning"]
+  },
   "rage_heartbeat": {
     "subtitle": "sounds.zenkai.rage_heartbeat",
     "sounds": ["zenkai:rage/rage_heartbeat"]

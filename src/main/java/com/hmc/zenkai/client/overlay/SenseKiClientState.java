@@ -4,10 +4,10 @@ import com.hmc.zenkai.client.LockOnClientState;
 import com.hmc.zenkai.feature.sense.SenseKiDataPacket;
 import com.hmc.zenkai.feature.sense.SenseKiScanPacket;
 import com.hmc.zenkai.feature.skills.SkillEffects;
+import com.hmc.zenkai.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
@@ -30,7 +30,8 @@ import java.util.Map;
  *    la ÚNICA fuente: el cliente no busca entidades por su cuenta para "descubrir" ocultas.
  *  - Selección visual: qué presencias se dibujan y con qué calidad (presupuesto por prioridad). Se
  *    recalcula con cada respuesta y cada {@link #SELECT_INTERVAL} ticks, nunca por frame.
- *  - Tick: cada SCAN_INTERVAL ticks encendido manda un SenseKiScanPacket.
+ *  - Tick: cada SCAN_INTERVAL ticks encendido manda un SenseKiScanPacket. APAGADO pero con alguien fijado pide solo la
+ *    lectura de ese objetivo: alimenta su panel (TargetReadingOverlay) y nada más; ni llamas, ni flechas, ni avisos.
  * Gate del F4: si el jugador lleva un scouter FUNCIONAL, F4 es del scouter.
  * NIVELES: SkillEffects.senseLevel(player) manda para poder encenderlo; lo que se VE lo decide el
  * nivel con el que el servidor filtró cada respuesta ({@link #level()}).
@@ -64,6 +65,7 @@ public final class SenseKiClientState {
 
     private static boolean enabled = false;
     private static boolean focusing = false;
+    @Nullable private static SimpleSoundInstance focusSound = null;
     private static boolean pressed = false, usedHold = false, toldStill = false;
     private static int heldTicks = 0;
     private static Vec3 lastPos = Vec3.ZERO;
@@ -72,6 +74,8 @@ public final class SenseKiClientState {
     private static int tickCounter = 0;
     private static int selectCounter = 0;
     private static int level = 0;
+    /** Objetivo fijado en el último tick, para notar el cambio. */
+    private static int lastLocked = -1;
 
     /** entityId -> presencia (incluidas las que se están desvaneciendo). */
     private static final Map<Integer, SenseKiPresence> PRESENCES = new HashMap<>();
@@ -110,6 +114,15 @@ public final class SenseKiClientState {
         return focusAmount;
     }
 
+    /** Nivel desde el que hay algo que enseñar del fijado (la vida). */
+    private static final int READING_LEVEL = 2;
+
+    /** ¿Se lee solo al fijado? Sentido apagado y alguien fijado; con un scouter funcional, esa lectura es suya. */
+    private static boolean readingOnly(Minecraft mc) {
+        return !enabled && LockOnClientState.hasTarget() && mc.player != null
+                && SkillEffects.senseLevel(mc.player) >= READING_LEVEL && !isScouterUsable(mc);
+    }
+
     /** Nivel con el que el servidor filtró la última respuesta (0 si no hay ninguna). */
     public static int level() { return level; }
 
@@ -123,6 +136,15 @@ public final class SenseKiClientState {
     public static SenseKiDataPacket.Entry entry(int entityId) {
         SenseKiPresence p = PRESENCES.get(entityId);
         return p == null || p.lostNanos >= 0 ? null : p.entry;
+    }
+
+    /** Alto (px de GUI) de la llama que se dibuja ahora sobre esa entidad, 0 si no lleva. */
+    static int flameHeightOver(int entityId) {
+        if (!enabled) return 0;
+        for (SenseKiPresence p : SELECTED) {
+            if (p.id == entityId) return p.lostNanos < 0 ? SenseKiFlames.height(p.entry.strength()) : 0;
+        }
+        return 0;
     }
 
     public static boolean isSensed(int entityId) { return entry(entityId) != null; }
@@ -168,6 +190,7 @@ public final class SenseKiClientState {
         setFocus(false);
         enabled = false;
         clear();
+        tickCounter = SCAN_INTERVAL; // si hay alguien fijado, su panel vuelve sin esperar
     }
 
     private static void clear() {
@@ -215,7 +238,7 @@ public final class SenseKiClientState {
             if (++heldTicks >= HOLD_TICKS && SkillEffects.senseLevel(mc.player) > 0) {
                 usedHold = true;
                 if (still) {
-                    if (!enabled) enable(mc);
+                    if (!enabled) enable(mc); // sin su sonido: ya suena el de concentrarse
                     setFocus(true);
                 } else {
                     setFocus(false);
@@ -249,21 +272,22 @@ public final class SenseKiClientState {
         }
         if (enabled) {
             forceOff();
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.5f, 0.25f));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.KI_SENSE_OFF.get(), 1f, 0.5f));
             mc.player.displayClientMessage(Component.translatable("messages.zenkai.sense_ki.off")
                     .withStyle(ChatFormatting.AQUA), true);
         } else {
             enable(mc);
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.KI_SENSE_ON.get(), 0.7f, 0.35f));
             mc.player.displayClientMessage(Component.translatable("messages.zenkai.sense_ki.on")
                     .withStyle(ChatFormatting.AQUA), true);
         }
     }
 
     private static void enable(Minecraft mc) {
+        clear(); // la lectura de solo el fijado no es una foto del entorno
         enabled = true;
         enabledNanos = System.nanoTime();
         tickCounter = SCAN_INTERVAL; // el primer escaneo, ya
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.7f, 0.35f));
     }
 
     /** Cambia la concentración y se lo dice al servidor en el acto: los ojos no esperan al siguiente escaneo. */
@@ -271,9 +295,24 @@ public final class SenseKiClientState {
         if (focusing == value) return;
         focusing = value;
         tickCounter = 0;
+        focusSound(value);
         if (Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(new SenseKiScanPacket(value));
+            PacketDistributor.sendToServer(new SenseKiScanPacket(mode()));
         }
+        select(Minecraft.getInstance());
+    }
+
+    /** Concentrarse y soltar: uno corta al otro, que un toque corto no los deje sonando a la vez. */
+    private static void focusSound(boolean on) {
+        var sounds = Minecraft.getInstance().getSoundManager();
+        if (focusSound != null) sounds.stop(focusSound);
+        focusSound = SimpleSoundInstance.forUI((on ? ModSounds.KI_SENSE_FOCUS : ModSounds.KI_SENSE_RELEASE).get(),
+                on ? 0.8f : 1f, on ? 0.5f : 0.4f);
+        sounds.play(focusSound);
+    }
+
+    private static SenseKiScanPacket.Mode mode() {
+        return focusing ? SenseKiScanPacket.Mode.FOCUS : SenseKiScanPacket.Mode.NORMAL;
     }
 
     /** Llamar 1 vez por tick de cliente (desde KeyBindings.handleClientTick). */
@@ -284,7 +323,25 @@ public final class SenseKiClientState {
             focusing = false;
             return;
         }
-        if (!enabled) return;
+        int locked = LockOnClientState.targetId();
+        boolean lockChanged = locked != lastLocked;
+        lastLocked = locked;
+        if (!enabled) {
+            if (!readingOnly(mc)) {
+                if (!PRESENCES.isEmpty()) clear();
+                return;
+            }
+            // Objetivo nuevo: su lectura no espera al siguiente escaneo, y la del anterior ya no vale.
+            if (lockChanged) {
+                clear();
+                tickCounter = SCAN_INTERVAL;
+            }
+            if (++tickCounter >= SCAN_INTERVAL) {
+                tickCounter = 0;
+                PacketDistributor.sendToServer(new SenseKiScanPacket(SenseKiScanPacket.Mode.LOCK_ONLY));
+            }
+            return;
+        }
 
         // Perdió la habilidad (respec, /zenkai skill revoke): se apaga solo.
         if (SkillEffects.senseLevel(mc.player) <= 0) {
@@ -295,24 +352,26 @@ public final class SenseKiClientState {
 
         if (++tickCounter >= SCAN_INTERVAL) {
             tickCounter = 0;
-            PacketDistributor.sendToServer(new SenseKiScanPacket(focusing));
+            PacketDistributor.sendToServer(new SenseKiScanPacket(mode()));
         }
-        if (++selectCounter >= SELECT_INTERVAL) {
+        if (++selectCounter >= SELECT_INTERVAL || lockChanged) {
             selectCounter = 0;
             select(mc);
         }
     }
 
     /** Respuesta del servidor: actualiza las presencias; lo que ya no viene empieza a desvanecerse. */
-    public static void onData(int newLevel, List<SenseKiDataPacket.Entry> entries,
-                              @Nullable SenseKiDataPacket.TargetReading newReading) {
+    public static void onData(SenseKiDataPacket pkt) {
         Minecraft mc = Minecraft.getInstance();
-        // Los avisos van ANTES del filtro y del refresco: un peligro no se filtra.
-        SenseKiWarnings.onScan(mc, entries);
-        if (!enabled) return; // respuesta rezagada tras apagarlo
+        List<SenseKiDataPacket.Entry> entries = pkt.entries();
+        SenseKiDataPacket.TargetReading newReading = pkt.reading();
+        // Respuesta rezagada: se encendió, se apagó o se soltó al fijado mientras venía de camino.
+        if (pkt.lockOnly() ? !readingOnly(mc) : !enabled) return;
+        // Los avisos van ANTES del filtro y del refresco: un peligro no se filtra. Con el sentido apagado no los hay.
+        if (!pkt.lockOnly()) SenseKiWarnings.onScan(mc, entries);
 
         long now = System.nanoTime();
-        level = newLevel;
+        level = pkt.level();
         for (SenseKiPresence p : PRESENCES.values()) p.lostNanos = p.lostNanos < 0 ? -2 : p.lostNanos;
         for (SenseKiDataPacket.Entry e : entries) {
             SenseKiPresence p = PRESENCES.get(e.entityId());
@@ -336,12 +395,16 @@ public final class SenseKiClientState {
     public static long readingNanos() { return readingTick; }
 
     /**
-     * Qué se percibe sin concentrarse: el fijado, quien te fija, los grandes poderes y los hostiles de tu talla.
-     * Concentrándose, cada presencia. Es una preferencia de visualización, no un gate de datos.
+     * Qué se percibe sin concentrarse: el fijado, quien te fija, los grandes poderes y los hostiles de tu talla. Con
+     * alguien FIJADO, del resto solo lo que es un peligro: quien te fija y lo abrumador. Concentrándose, cada presencia.
+     * Es una preferencia de visualización, no un gate de datos.
      */
     private static boolean noticed(SenseKiDataPacket.Entry e) {
-        if (focusing || e.entityId() == LockOnClientState.targetId()) return true;
-        if (e.has(SenseKiDataPacket.FLAG_TARGETING_YOU)) return true;
+        int locked = LockOnClientState.targetId();
+        if (focusing || e.entityId() == locked) return true;
+        // El bit llega desde el nivel 4; antes, el aviso del lock-on ya dice qué jugador te tiene fijado.
+        if (e.isDanger() || LockOnClientState.alerts().contains(e.entityId())) return true;
+        if (locked >= 0) return false;
         if (e.strength() >= SenseKiDataPacket.STRENGTH_SUPERIOR) return true;
         return intentOf(e) == SenseKiFlames.HOSTILE && e.strength() >= SenseKiDataPacket.STRENGTH_COMPARABLE;
     }

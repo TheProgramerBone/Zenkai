@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -38,7 +39,8 @@ public final class SenseKiEdgeIndicators {
     /** Quien te fija late más vivo en el borde: es una presión, no un dato. */
     private static final float THREAT_PULSE_SPEED = 0.45f;
 
-    @SubscribeEvent
+    /** Después de las llamas: quien ya enseña la suya no necesita flecha. */
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onRenderGui(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.options.hideGui) return;
@@ -60,7 +62,7 @@ public final class SenseKiEdgeIndicators {
         for (SenseKiPresence p : sel) { // ya viene de mayor a menor prioridad
             if (drawn >= MAX_ARROWS) break;
             if (p.id == lockedId || LockOnClientState.alerts().contains(p.id)) continue;
-            if (p.id == mc.player.getId()) continue;
+            if (p.id == mc.player.getId() || p.onScreen) continue;
 
             SenseKiDataPacket.Entry en = p.entry;
             float a = ALPHA * fade * p.lifeAlpha(now);

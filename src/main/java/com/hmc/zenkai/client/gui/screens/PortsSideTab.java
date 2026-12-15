@@ -51,12 +51,13 @@ public final class PortsSideTab implements TechPanelScreen.SideTab {
         this.cross = new SideConfigWidget(pos, front, channel);
     }
 
-    /** La pestaña de la máquina de {@code pos}, o null si no tiene puertos. */
+    /** La pestaña de la máquina de {@code pos}, o null si no tiene puertos o los lleva todos fijos (las cámaras). */
     @Nullable
     public static PortsSideTab of(@Nullable BlockPos pos) {
         Minecraft mc = Minecraft.getInstance();
         if (pos == null || mc.level == null || mc.player == null
                 || !(mc.level.getBlockEntity(pos) instanceof SideConfigurable cfg)) return null;
+        if (cfg instanceof PortMachine m && m.ownPorts().spec().fixed()) return null;
         // Frente de la cruz: el de la máquina; el motor no cuenta lados, así que mira hacia quien abre.
         Direction front = cfg instanceof PortMachine m ? m.portFront() : mc.player.getDirection().getOpposite();
         return new PortsSideTab(pos, front);

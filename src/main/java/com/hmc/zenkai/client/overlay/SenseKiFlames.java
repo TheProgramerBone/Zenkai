@@ -25,13 +25,13 @@ public final class SenseKiFlames {
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/ki_sense/aura_halo.png");
 
     // Gemelas de tools/gen_ki_flames.py.
-    private static final int FRAMES = 12, CELL_W = 48, CELL_H = 64;
+    private static final int FRAMES = 16, CELL_W = 48, CELL_H = 64;
     private static final int[] SIZES = {17, 20, 24, 30, 38, 48, 62};
     private static final int ATLAS_W = CELL_W * FRAMES, ATLAS_H = CELL_H * SIZES.length * 4;
     private static final int HALO_TEX = 64;
 
     /** Ticks que dura cada fotograma: el bucle entero ronda el segundo. */
-    private static final float TICKS_PER_FRAME = 1.6f;
+    private static final float TICKS_PER_FRAME = 1.2f;
     private static final int EMBER_PERIOD = 26;
     private static final int[] GLOW = {0xE85C46, 0x63C8D6, 0x4CBE6E, 0xD8CCFF};
 
@@ -73,15 +73,15 @@ public final class SenseKiFlames {
         g.blit(ATLAS, cx - CELL_W / 2, bottom - CELL_H, frame * CELL_W, row * CELL_H, CELL_W, CELL_H, ATLAS_W, ATLAS_H);
         g.setColor(1f, 1f, 1f, 1f);
 
-        // Brasas que se desprenden: rompen la silueta y disimulan el borde.
+        // Brasas que siguen subiendo desde las puntas, donde las lenguas se desprenden.
         if (!faint && s >= SenseKiDataPacket.STRENGTH_COMPARABLE) {
             int embers = 1 + (s - 1) / 2 * 2;
             for (int i = 0; i < embers; i++) {
                 int hash = Mth.murmurHash3Mixer(seed * 31 + i * 977);
                 float life = ((clock + (hash & 0x3F) + i * (float) EMBER_PERIOD / embers) % EMBER_PERIOD) / EMBER_PERIOD;
-                float side = ((hash >>> 8 & 0xFF) / 255f - 0.5f) * h * 0.75f;
+                float side = ((hash >>> 8 & 0xFF) / 255f - 0.5f) * h * 0.45f;
                 int x = Math.round(cx + side + Mth.sin(life * 7f + i) * 2f);
-                int y = Math.round(bottom - h * 0.45f - life * h * 0.85f);
+                int y = Math.round(bottom - h * 0.7f - life * h * 0.6f);
                 int size = life < 0.5f ? 2 : 1;
                 int a = (int) (Mth.clamp(alpha * (1f - life), 0f, 1f) * 255f);
                 if (a > 8) g.fill(x, y, x + size, y + size, a << 24 | GLOW[kind]);

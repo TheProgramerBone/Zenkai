@@ -57,6 +57,8 @@ public final class SenseKiPresence {
     Tier tier = Tier.SIMPLE;
     /** Sin línea de visión: su llama se dibuja tenue y vacilante. Lo decide la selección, no cada frame. */
     boolean hidden;
+    /** Su llama se vio en pantalla en este fotograma: el indicador de borde sobra. */
+    boolean onScreen;
 
     SenseKiPresence(SenseKiDataPacket.Entry e, long now) {
         this.id = e.entityId();

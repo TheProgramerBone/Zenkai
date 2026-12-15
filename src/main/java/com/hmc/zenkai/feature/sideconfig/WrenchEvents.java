@@ -119,7 +119,11 @@ public final class WrenchEvents {
             return;
         }
         if (cfg.sideLocked(ch, face)) {
-            player.displayClientMessage(Component.translatable("screen.zenkai.side_config.locked"), true);
+            // En las cámaras la espalda, el techo y el suelo SÍ tienen puerto, solo que no se cambia.
+            SideConfigurable.FaceLook look = cfg.faceLook(ch, face);
+            player.displayClientMessage(cfg instanceof PortMachine m && m.portGroup(ch, face) != PortGroup.NONE
+                    ? Component.translatable("screen.zenkai.side_config.fixed", Component.translatable(look.nameKey()))
+                    : Component.translatable("screen.zenkai.side_config.locked"), true);
             return;
         }
         // Agachado con el Configurator: modo anterior, como en los transportes y en Mekanism.

@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -98,9 +99,7 @@ public final class LockOnMarkerRenderer {
         float dist = (float) p.distanceTo(cam);
         if (dist < 0.5f) return;
 
-        float world = Math.max(t.getBbHeight(), t.getBbWidth()) * 0.65f + 0.25f;
-        float radius = Mth.clamp(Math.max(world, dist * MIN_RADIUS_PER_DIST),
-                0f, dist * MAX_RADIUS_PER_DIST);
+        float radius = ringRadius(t, dist);
 
         // FIJANDO: sale más grande y se cierra con salida suave.
         float age = Mth.clamp((time - LockOnClientState.lockedAtTick()) / CLOSE_TICKS, 0f, 1f);
@@ -121,6 +120,21 @@ public final class LockOnMarkerRenderer {
         ringHalf(g, s[0], s[1], px, -spin * 1.5f, 64, 0, argb); // marcas internas, al revés y más rápido
     }
 
+    /** Radio (bloques) del anillo ya cerrado, para esa distancia a la cámara. */
+    private static float ringRadius(LivingEntity t, float dist) {
+        float world = Math.max(t.getBbHeight(), t.getBbWidth()) * 0.65f + 0.25f;
+        return Mth.clamp(Math.max(world, dist * MIN_RADIUS_PER_DIST), 0f, dist * MAX_RADIUS_PER_DIST);
+    }
+
+    /** Anillo del fijado en pantalla: {x, y, radio} en píxeles de GUI, o null si queda detrás de la cámara. */
+    static float[] ringOnScreen(Minecraft mc, LivingEntity t, float pt, int guiW, int guiH) {
+        Vec3 p = LockOnClientState.aimPoint(t, pt);
+        float[] s = SenseKiOverlayRenderer.projectWorld(p, guiW, guiH);
+        if (s == null) return null;
+        float dist = (float) p.distanceTo(mc.gameRenderer.getMainCamera().getPosition());
+        return new float[]{s[0], s[1], ringRadius(t, dist) * s[2]};
+    }
+
     private static void ringHalf(GuiGraphics g, float cx, float cy, float r, float deg, int u, int v, int argb) {
         float a = ((argb >>> 24) & 0xFF) / 255f;
         float red = ((argb >> 16) & 0xFF) / 255f, gr = ((argb >> 8) & 0xFF) / 255f, b = (argb & 0xFF) / 255f;
@@ -139,7 +153,8 @@ public final class LockOnMarkerRenderer {
 
     // ── HUD: flechas en el borde ──────────────────────────────────────────────
 
-    @SubscribeEvent
+    /** Antes que las llamas, las marcas y el panel: el anillo es el fondo. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRenderGui(RenderGuiEvent.Post e) {
         float opacity = ClientConfig.lockOnMarkerOpacity();
         Minecraft mc = Minecraft.getInstance();

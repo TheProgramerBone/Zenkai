@@ -13,7 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * S2C: percepción del Sentir Ki («Resonancia»). Cabecera (nivel con el que se filtró) + una lista
+ * S2C: percepción del Sentir Ki («Resonancia»). Cabecera (nivel con el que se filtró y si responde a un escaneo de solo
+ * el fijado, para que el cliente descarte la respuesta que llega tras encender o apagar el sentido) + una lista
  * de ecos, uno por entidad percibida, con SOLO los campos que autoriza ese nivel:
  *  - nivel 1: id, posición, altura, jugador/criatura y fuerza RELATIVA categorizada;
  *  - nivel 2: + vida en cuatro estados y alineamiento aparente (matiz secundario);
@@ -29,7 +30,7 @@ import java.util.List;
  * La posición viaja porque la entidad puede estar fuera del rango de seguimiento del cliente
  * (el rango del nivel 5 llega a 140 bloques); si el cliente la tiene cargada, usa la suya.
  */
-public record SenseKiDataPacket(int level, List<Entry> entries, @Nullable TargetReading reading)
+public record SenseKiDataPacket(int level, boolean lockOnly, List<Entry> entries, @Nullable TargetReading reading)
         implements CustomPacketPayload {
 
     public static final int FLAG_CHARGING = 1;
@@ -78,6 +79,8 @@ public record SenseKiDataPacket(int level, List<Entry> entries, @Nullable Target
         public boolean hasHealth() { return health >= 0; }
         public boolean hasAlignment() { return alignment != NO_ALIGNMENT; }
         public boolean has(int flag) { return (flags & flag) != 0; }
+        /** Un peligro: te fija o es abrumador. Lo único que se sigue viendo del resto mientras tienes a alguien fijado. */
+        public boolean isDanger() { return has(FLAG_TARGETING_YOU) || strength >= STRENGTH_OVERWHELMING; }
     }
 
     /**
@@ -96,6 +99,7 @@ public record SenseKiDataPacket(int level, List<Entry> entries, @Nullable Target
 
     private static void encode(FriendlyByteBuf buf, SenseKiDataPacket pkt) {
         buf.writeByte(pkt.level());
+        buf.writeBoolean(pkt.lockOnly());
         buf.writeVarInt(pkt.entries().size());
         for (Entry e : pkt.entries()) {
             buf.writeVarInt(e.entityId());
@@ -124,6 +128,7 @@ public record SenseKiDataPacket(int level, List<Entry> entries, @Nullable Target
 
     private static SenseKiDataPacket decode(FriendlyByteBuf buf) {
         int level = buf.readByte();
+        boolean lockOnly = buf.readBoolean();
         int n = buf.readVarInt();
         List<Entry> list = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
@@ -136,13 +141,13 @@ public record SenseKiDataPacket(int level, List<Entry> entries, @Nullable Target
             reading = new TargetReading(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                     buf.readShort(), buf.readShort());
         }
-        return new SenseKiDataPacket(level, list, reading);
+        return new SenseKiDataPacket(level, lockOnly, list, reading);
     }
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
     public static void handle(SenseKiDataPacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> SenseKiClientState.onData(pkt.level(), pkt.entries(), pkt.reading()));
+        ctx.enqueueWork(() -> SenseKiClientState.onData(pkt));
     }
 }

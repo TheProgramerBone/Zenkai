@@ -11,6 +11,10 @@
     {
       "type": "patchouli:text",
       "text": "book.zenkai.tecnologia.text.machine_ports.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.machine_ports.2"
     }
   ],
   "advancement": "zenkai:guide/got_katchin"

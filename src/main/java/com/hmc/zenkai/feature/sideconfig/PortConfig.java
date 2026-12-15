@@ -99,7 +99,8 @@ public final class PortConfig {
                     if (g.name().equals(ch.getString(s.name()))) set(c, s, g);
                 }
             }
-            if (ch.contains("Eject")) setEject(c, ch.getBoolean("Eject"));
+            // Sin pestaña no habría cómo volver a encender una expulsión apagada en un guardado anterior.
+            if (ch.contains("Eject") && !spec.fixed()) setEject(c, ch.getBoolean("Eject"));
         }
     }
 

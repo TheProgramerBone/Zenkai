@@ -1,6 +1,7 @@
 package com.hmc.zenkai.client.overlay;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.client.LockOnClientState;
 import com.hmc.zenkai.config.ClientConfig;
 import com.hmc.zenkai.feature.sense.DamageNumberPacket;
 import com.hmc.zenkai.feature.skills.SkillEffects;
@@ -43,6 +44,9 @@ public final class DamageNumberRenderer {
     /** Duración de un número, en ticks, y cuánto sube (bloques). */
     private static final float LIFETIME = 34f;
     private static final float RISE = 1.3f;
+    /** Con una llama del Ki Sense encima, el número sale a un LADO de la cabeza y sube menos: el HUD lo taparía. */
+    private static final float RISE_BESIDE = 0.5f;
+    private static final int BESIDE_PX = 8;
     /** Ventana en la que un golpe nuevo se suma al número vivo del mismo objetivo. */
     private static final float MERGE_WINDOW = 7f;
     private static final int MAX_ALIVE = 32;
@@ -68,11 +72,13 @@ public final class DamageNumberRenderer {
         int flags;
         final Vec3 origin;
         final float dx, dz;
+        /** 0 = sobre la cabeza; -1 / 1 = a ese lado de la pantalla, por fuera de la llama. */
+        final int side;
         float born;
 
-        Pop(int victimId, int amount, int flags, Vec3 origin, float dx, float dz, float born) {
+        Pop(int victimId, int amount, int flags, Vec3 origin, float dx, float dz, int side, float born) {
             this.victimId = victimId; this.amount = amount; this.flags = flags;
-            this.origin = origin; this.dx = dx; this.dz = dz; this.born = born;
+            this.origin = origin; this.dx = dx; this.dz = dz; this.side = side; this.born = born;
         }
     }
 
@@ -104,8 +110,13 @@ public final class DamageNumberRenderer {
         // Cada número vivo del mismo objetivo sube el punto de nacimiento, para que no se pisen.
         int stacked = 0;
         for (Pop p : POPS) if (p.victimId == victimId) stacked++;
-        Vec3 origin = ent.position().add(0, ent.getBbHeight() * 0.75 + 0.3 * Math.min(stacked, 4), 0);
-        POPS.add(new Pop(victimId, amount, flags, origin, dx, dz, now));
+        // El fijado lleva su panel a un lado: los números, por el otro. A los demás, alternando por golpe.
+        int side = SenseKiClientState.flameHeightOver(victimId) == 0 ? 0
+                : victimId == LockOnClientState.targetId() ? -TargetReadingOverlay.side() : (h >> 16 & 1) == 0 ? -1 : 1;
+        if (side != 0) dx = dz = 0f;
+        double up = side == 0 ? 0.75 : 0.45;
+        Vec3 origin = ent.position().add(0, ent.getBbHeight() * up + 0.3 * Math.min(stacked, 4), 0);
+        POPS.add(new Pop(victimId, amount, flags, origin, dx, dz, side, now));
     }
 
     @SubscribeEvent
@@ -126,7 +137,7 @@ public final class DamageNumberRenderer {
         for (Pop p : POPS) {
             float t = (now - p.born) / LIFETIME;
             float rise = 1f - (1f - t) * (1f - t); // sale rápido y se frena arriba
-            double x = p.origin.x + p.dx, y = p.origin.y + RISE * rise, z = p.origin.z + p.dz;
+            double x = p.origin.x + p.dx, y = p.origin.y + (p.side == 0 ? RISE : RISE_BESIDE) * rise, z = p.origin.z + p.dz;
             double dx = x - camPos.x, dy = y - camPos.y, dz = z - camPos.z;
             float dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
 
@@ -154,8 +165,16 @@ public final class DamageNumberRenderer {
             // letras quedaban de espaldas, el culling las descartaba y no se veía NINGÚN número.
             // (El marcador del lock-on sí usa -X, pero su quad lleva el winding compensado a mano.)
             pose.scale(BASE_SCALE * k, -BASE_SCALE * k, BASE_SCALE * k);
-            Matrix4f m = pose.last().pose();
             float w = font.width(text);
+            if (p.side != 0) {
+                // En píxeles de GUI y no en bloques: la llama no encoge con la distancia.
+                float[] s = SenseKiOverlayRenderer.projectWorld(new Vec3(x, y, z), mc.getWindow().getGuiScaledWidth(),
+                        mc.getWindow().getGuiScaledHeight());
+                float px = Math.max(16f, SenseKiClientState.flameHeightOver(p.victimId) * 0.36f) + BESIDE_PX;
+                float perUnit = s == null ? 1f : Math.max(1.0e-3f, s[2] * BASE_SCALE * k);
+                pose.translate(p.side * (px / perUnit + w / 2f), 0f, 0f);
+            }
+            Matrix4f m = pose.last().pose();
             // Contorno y relleno con la función de vanilla (la misma de Damage Indicators): ella
             // separa el relleno del contorno en profundidad. Hacerlo a mano con 8 copias en el
             // mismo plano dejaba el contorno tapando el relleno (mancha negra con puntitos).

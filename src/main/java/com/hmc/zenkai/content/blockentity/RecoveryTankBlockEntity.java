@@ -62,6 +62,8 @@ public class RecoveryTankBlockEntity extends KiMachineBlockEntity implements com
 
     /** Colocada con la regla de armado por clic (ver ChamberPiece#chamberManual). Se guarda. */
     private boolean chamberManual;
+    @Override protected com.hmc.zenkai.feature.sideconfig.PortSpec portSpec() { return com.hmc.zenkai.feature.sideconfig.PortSpec.RECOVERY; }
+
     @Override public boolean chamberManual() { return chamberManual; }
     @Override public void setChamberManual(boolean m) { chamberManual = m; setChanged(); }
 
