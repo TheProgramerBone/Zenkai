@@ -53,7 +53,7 @@ public final class NamekTerrain {
         ctx.register(MESA, new NormalNoise.NoiseParameters(-8, 1.0, 0.5, 0.25));
         ctx.register(ROLLING, new NormalNoise.NoiseParameters(-7, 1.0, 0.6, 0.3));
         ctx.register(ROUGH, new NormalNoise.NoiseParameters(-5, 1.0, 0.8));
-        ctx.register(TEMPERATURE, new NormalNoise.NoiseParameters(-10, 1.0, 0.5));
+        ctx.register(TEMPERATURE, new NormalNoise.NoiseParameters(-9, 1.0, 0.5));
         ctx.register(HUMIDITY, new NormalNoise.NoiseParameters(-8, 1.0, 0.5));
     }
 
@@ -135,6 +135,10 @@ public final class NamekTerrain {
                 SurfaceRules.sequence(
                         SurfaceRules.ifTrue(floor, sand),
                         SurfaceRules.ifTrue(deeper, dirt)));
+        // Fondo somero de los campos de agujas: arena, como el océano.
+        SurfaceRules.RuleSource spireSea = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_SPIRES),
+                SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.waterBlockCheck(-1, 0)),
+                        SurfaceRules.ifTrue(floor, sand)));
         // Paredes de meseta en roca desnuda; las cimas y los escalones siguen con hierba.
         SurfaceRules.RuleSource cliffs = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_HILLS),
                 SurfaceRules.ifTrue(SurfaceRules.steep(), stone));
@@ -155,7 +159,7 @@ public final class NamekTerrain {
                 SurfaceRules.ifTrue(SurfaceRules.verticalGradient("minecraft:bedrock_floor",
                         VerticalAnchor.bottom(), VerticalAnchor.aboveBottom(5)), block(Blocks.BEDROCK)),
                 SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
-                        SurfaceRules.sequence(ocean, shore, cliffs, underwater, beach, land)));
+                        SurfaceRules.sequence(ocean, shore, spireSea, cliffs, underwater, beach, land)));
     }
 
     private static SurfaceRules.RuleSource block(Block block) {

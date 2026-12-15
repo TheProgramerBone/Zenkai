@@ -166,7 +166,7 @@ public class ModPlacedFeatures {
     public static final ResourceKey<PlacedFeature> ENERGY_CRYSTAL_RARE   = registerKey("energy_crystal_rare");
     public static final ResourceKey<PlacedFeature> SACRED_STONE          = registerKey("sacred_stone");
 
-    //  Namek: agujas de roca (muchas en las mesetas, sueltas en llanura y mar)
+    //  Namek: agujas de roca (juntas en sus campos, alguna suelta en mar abierto)
     public static final ResourceKey<PlacedFeature> NAMEK_SPIRE      = registerKey("namek_spire");
     public static final ResourceKey<PlacedFeature> NAMEK_SPIRE_RARE = registerKey("namek_spire_rare");
 
@@ -458,10 +458,10 @@ public class ModPlacedFeatures {
 
         // Namek: agujas. Desde el suelo real (también el del mar), así que asoman del agua.
         register(context, NAMEK_SPIRE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_SPIRE_KEY),
-                List.of(RarityFilter.onAverageOnceEvery(7), InSquarePlacement.spread(),
+                List.of(RarityFilter.onAverageOnceEvery(2), InSquarePlacement.spread(),
                         PlacementUtils.HEIGHTMAP_OCEAN_FLOOR, BiomeFilter.biome()));
         register(context, NAMEK_SPIRE_RARE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_SPIRE_KEY),
-                List.of(RarityFilter.onAverageOnceEvery(40), InSquarePlacement.spread(),
+                List.of(RarityFilter.onAverageOnceEvery(90), InSquarePlacement.spread(),
                         PlacementUtils.HEIGHTMAP_OCEAN_FLOOR, BiomeFilter.biome()));
 
         // Namek: menas

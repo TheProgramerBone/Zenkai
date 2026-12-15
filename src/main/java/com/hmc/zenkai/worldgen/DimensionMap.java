@@ -116,6 +116,7 @@ public final class DimensionMap {
     }
 
     private static int color(String biome) {
+        if (biome.endsWith("spires")) return 0xB06A40;
         if (biome.endsWith("plains")) return 0x3F7FA8;
         if (biome.endsWith("forest")) return 0x24507A;
         if (biome.endsWith("hills")) return 0x8A9AB0;

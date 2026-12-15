@@ -71,6 +71,7 @@ public final class ModBiomeGen {
         ctx.register(ModBiomes.NAMEK_HILLS,  namek(features, carvers, NamekVeg.HILLS));
         ctx.register(ModBiomes.NAMEK_SHORE,  namek(features, carvers,NamekVeg.SHORE));
         ctx.register(ModBiomes.NAMEK_OCEAN,  namek(features, carvers, NamekVeg.OCEAN));
+        ctx.register(ModBiomes.NAMEK_SPIRES, namek(features, carvers, NamekVeg.SPIRES));
     }
 
     // ── Overworld ────────────────────────────────────────────────────────────
@@ -539,10 +540,10 @@ public final class ModBiomeGen {
     }
 
     /** Qué vegetación lleva cada bioma de Namek. OCEAN no lleva ninguna. */
-    private enum NamekVeg { PLAINS, FOREST, HILLS, SHORE, OCEAN }
+    private enum NamekVeg { PLAINS, FOREST, HILLS, SHORE, OCEAN, SPIRES }
 
     /**
-     * Los cinco biomas de Namek comparten cielo, niebla y agua a propósito: la identidad la
+     * Los seis biomas de Namek comparten cielo, niebla y agua a propósito: la identidad la
      * dan el agua verde y la hierba, no una paleta distinta por bioma. Solo varía el tono de
      * hierba de las colinas.
      */
@@ -559,12 +560,13 @@ public final class ModBiomeGen {
         // Sin addDefaultUndergroundVariety: sus vetas solo sustituyen piedra vanilla y en Namek no hay ninguna.
         BiomeDefaultFeatures.addDefaultSprings(gen);
 
-        // Agujas de roca: antes que las menas y los árboles, que pueden salir encima.
+        // Agujas de roca: antes que las menas y los árboles, que pueden salir encima. Juntas en su bioma; fuera de él
+        // solo algún farallón suelto en mar abierto. Las mesetas no llevan: ya son el relieve vertical.
         switch (veg) {
-            case HILLS -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS, ModPlacedFeatures.NAMEK_SPIRE);
-            case PLAINS, OCEAN -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS,
+            case SPIRES -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS, ModPlacedFeatures.NAMEK_SPIRE);
+            case OCEAN -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS,
                     ModPlacedFeatures.NAMEK_SPIRE_RARE);
-            case FOREST, SHORE -> { }
+            case PLAINS, FOREST, HILLS, SHORE -> { }
         }
 
         // Menas de Namek. El orden es el de vainilla y estas features son namespace zenkai,
@@ -595,7 +597,7 @@ public final class ModBiomeGen {
             // Las colinas son la única fuente decente de Cristal Energético.
             case HILLS -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL);
             // Llanura y bosque, la mitad.
-            case PLAINS, FOREST -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL_RARE);
+            case PLAINS, FOREST, SPIRES -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL_RARE);
             // Orilla y océano, nada.
             case SHORE, OCEAN -> { }
         }
@@ -618,6 +620,11 @@ public final class ModBiomeGen {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_GRASS);
             }
             case SHORE -> gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_SHORE);
+            // Árboles contados, para que las agujas se lean.
+            case SPIRES -> {
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_HILLS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_GRASS);
+            }
             case OCEAN -> { }
         }
 

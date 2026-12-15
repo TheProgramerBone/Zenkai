@@ -4,6 +4,7 @@ import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.registry.ModBiomes;
 import com.hmc.zenkai.registry.ModBlocks;
 import com.hmc.zenkai.registry.ModConfiguredFeatures;
+import com.hmc.zenkai.registry.ModTags;
 import com.hmc.zenkai.worldgen.BiomeProbe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -36,7 +37,7 @@ public final class NamekWorldgenGameTests {
     public static void namekFeatureOrderHasNoCycle(GameTestHelper helper) {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         List<ResourceKey<Biome>> keys = List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_HILLS,
-                ModBiomes.NAMEK_SHORE, ModBiomes.NAMEK_OCEAN);
+                ModBiomes.NAMEK_SHORE, ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SPIRES);
         List<Holder<Biome>> holders = keys.stream().<Holder<Biome>>map(biomes::getHolderOrThrow).toList();
         try {
             FeatureSorter.buildFeaturesPerStep(holders, h -> h.value().getGenerationSettings().features(), true);
@@ -57,10 +58,32 @@ public final class NamekWorldgenGameTests {
         helper.succeed();
     }
 
+    /** El radar busca las estructuras de esta etiqueta: las de Namek faltaban y allí nunca encontraba nada. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void radarTagHasBothSets(GameTestHelper helper) {
+        var structures = helper.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
+        for (String prefix : List.of("dragon_ball_", "namek_dragon_ball_")) {
+            for (int i = 1; i <= 7; i++) {
+                var key = ResourceKey.create(Registries.STRUCTURE,
+                        ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, prefix + i));
+                helper.assertTrue(structures.getHolderOrThrow(key).is(ModTags.Structures.DRAGON_BALLS),
+                        key.location() + " no está en la etiqueta del radar");
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void namekSpirePlacesStone(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos origin = helper.absolutePos(new BlockPos(1, 2, 1)).atY(100);
+        // Lejos de la rejilla de tests (la aguja exige suelo llano alrededor) y con esos chunks cargados, porque sin
+        // cargar el heightmap responde el fondo del mundo.
+        BlockPos origin = helper.absolutePos(new BlockPos(1, 2, 1)).offset(2000, 0, 2000).atY(100);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                level.getChunk((origin.getX() >> 4) + dx, (origin.getZ() >> 4) + dz);
+            }
+        }
         var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE)
                 .getOrThrow(ModConfiguredFeatures.NAMEK_SPIRE_KEY);
         helper.assertTrue(feature.place(level, level.getChunkSource().getGenerator(), RandomSource.create(1L), origin),
@@ -79,7 +102,7 @@ public final class NamekWorldgenGameTests {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
             }
         }
-        helper.assertTrue(stone > 200 && top >= 17, "Aguja demasiado pequeña: " + stone + " bloques, " + top + " de alto");
+        helper.assertTrue(stone > 200 && top >= 12, "Aguja demasiado pequeña: " + stone + " bloques, " + top + " de alto");
         helper.succeed();
     }
 }

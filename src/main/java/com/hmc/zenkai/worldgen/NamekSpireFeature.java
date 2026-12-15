@@ -9,19 +9,24 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * Aguja de roca de Namek: columna alta y estrecha, con la cintura más fina que la base, acanaladuras verticales y la cima
- * plana con hierba (la silueta de los pilares del anime, que también salen del mar). Se descarta donde haya una estructura:
- * las esferas de Namek se asientan con la altura del terreno sin agujas y quedarían enterradas dentro.
+ * Aguja de roca de Namek: columna alta y estrecha, con pie ancho, cintura fina, acanaladuras verticales y la cima plana con
+ * hierba (la silueta de los pilares del anime, que también salen del mar). Solo se planta en suelo llano: ni en laderas ni
+ * pegada a otra (la vecina cuenta como desnivel). Se descarta donde haya una estructura: las esferas de Namek se asientan con
+ * la altura del terreno sin agujas y quedarían enterradas dentro.
  */
 public class NamekSpireFeature extends Feature<NoneFeatureConfiguration> {
 
-    private static final int MIN_HEIGHT = 20;
-    private static final int MAX_HEIGHT = 52;
+    /** Altura que asoma sobre el suelo, o sobre el agua si el pie está sumergido. */
+    private static final int MIN_HEIGHT = 16;
+    private static final int MAX_HEIGHT = 46;
+    /** Desnivel máximo del suelo alrededor del pie. */
+    private static final int MAX_SLOPE = 4;
     private static final int MIN_RADIUS = 3;
     private static final int MAX_RADIUS = 7;
     /** Radio de la cintura y de la cima respecto al de la base. */
@@ -33,7 +38,7 @@ public class NamekSpireFeature extends Feature<NoneFeatureConfiguration> {
     /** Bloques que la base se hunde, para no quedar en el aire en una ladera. */
     private static final int SINK = 6;
     /** Alcance horizontal máximo (radio acanalado + inclinación), para buscar estructuras. */
-    private static final int REACH = 13;
+    private static final int REACH = 15;
 
     public NamekSpireFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -46,9 +51,13 @@ public class NamekSpireFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource random = ctx.random();
         if (origin.getY() <= level.getMinBuildHeight() + SINK || nearStructure(level, origin)) return false;
 
-        int height = MIN_HEIGHT + random.nextInt(MAX_HEIGHT - MIN_HEIGHT + 1);
-        // Las altas, más gordas: una columna de 50 con radio 3 parece un palo.
-        int radius = Math.clamp(height / 8 + random.nextInt(3), MIN_RADIUS, MAX_RADIUS);
+        // Dos tiradas y la menor: muchas medianas y alguna que sobresale.
+        int exposed = MIN_HEIGHT + Math.min(random.nextInt(MAX_HEIGHT - MIN_HEIGHT + 1),
+                random.nextInt(MAX_HEIGHT - MIN_HEIGHT + 1));
+        // Las altas, más gordas: una columna de 45 con radio 3 parece un palo.
+        int radius = Math.clamp(exposed / 8 + random.nextInt(3), MIN_RADIUS, MAX_RADIUS);
+        if (!flatGround(level, origin, radius + 3)) return false;
+        int height = exposed + Math.max(0, ctx.chunkGenerator().getSeaLevel() - origin.getY());
         double leanX = (random.nextDouble() * 2 - 1) * MAX_LEAN;
         double leanZ = (random.nextDouble() * 2 - 1) * MAX_LEAN;
         int flutes = 3 + random.nextInt(4);
@@ -64,6 +73,8 @@ public class NamekSpireFeature extends Feature<NoneFeatureConfiguration> {
             if (y >= level.getMaxBuildHeight() - 1) break;
             double t = Math.max(0, dy) / (double) (height - 1);
             double factor = height - dy <= CAP_LAYERS ? CAP : 1.0 - (1.0 - WAIST) * Math.sin(t * Math.PI * 0.75);
+            // Pie: los primeros bloques se abren, para que no parezca clavada en el suelo.
+            if (dy < 5) factor += 0.07 * (5 - Math.max(0, dy));
             double r = radius * factor;
             double cx = origin.getX() + leanX * Math.max(0, dy);
             double cz = origin.getZ() + leanZ * Math.max(0, dy);
@@ -82,6 +93,17 @@ public class NamekSpireFeature extends Feature<NoneFeatureConfiguration> {
                     level.setBlock(pos.set(x, y, z), state, Block.UPDATE_CLIENTS);
                 }
             }
+        }
+        return true;
+    }
+
+    private static boolean flatGround(WorldGenLevel level, BlockPos origin, int ring) {
+        int center = level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX(), origin.getZ());
+        for (int i = 0; i < 8; i++) {
+            double angle = Math.PI * i / 4;
+            int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX() + (int) Math.round(Math.cos(angle) * ring),
+                    origin.getZ() + (int) Math.round(Math.sin(angle) * ring));
+            if (Math.abs(y - center) > MAX_SLOPE) return false;
         }
         return true;
     }

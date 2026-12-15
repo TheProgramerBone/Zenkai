@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-14T23:58:33.0260314	Registries
+// 1.21.1	2026-12-15T00:11:54.2851404	Registries
 bd6f2330be43a5be1fb54ce493e83bbd2148fe7e data/zenkai/neoforge/biome_modifier/add_katchin_ore.json
 017292215ebf76ee49087a29e74d2a2ed4ff7b48 data/zenkai/neoforge/biome_modifier/add_katchin_ore_rocky.json
 355bf9df15d84d1e5236f7bbe3ce85cbf9e7529b data/zenkai/worldgen/biome/hfil_blood_shore.json
@@ -7,10 +7,11 @@ bdfa955eb88f08e52c1fd4234ecc62964c93074c data/zenkai/worldgen/biome/hfil_cinder_
 ecc18f7f98dcf6410e2aaa8a2ba1dabba786dd4f data/zenkai/worldgen/biome/hfil_janemba_rift.json
 7156ee7411c716d16a2c9d5a86cb53068bca2d76 data/zenkai/worldgen/biome/hfil_needle_wastes.json
 ffb1184e4686b031697ee997b62b786f87077ef3 data/zenkai/worldgen/biome/namek_forest.json
-c150960bc8013cbca6c62cc4ed1de070721aa5e9 data/zenkai/worldgen/biome/namek_hills.json
+ee349b254b0cce87753fbc6c3a72505ef3716e08 data/zenkai/worldgen/biome/namek_hills.json
 04a6ac17c2f05266134bacd83c2326b72fcffc9e data/zenkai/worldgen/biome/namek_ocean.json
-fc9a6661b626d6e2fe69acd8085fc909338cf274 data/zenkai/worldgen/biome/namek_plains.json
+62a44bd90f3c64c2f235f44405f955d56170a597 data/zenkai/worldgen/biome/namek_plains.json
 9e339e91ac3653306dc76cee0d9cbedec2f06646 data/zenkai/worldgen/biome/namek_shore.json
+f0be0fb8e65ec4a377cc5f70fec187a2c45c77db data/zenkai/worldgen/biome/namek_spires.json
 b48835706289c8578fe3a9eab71dab80a89ffe7a data/zenkai/worldgen/biome/otherworld.json
 ec9be19c327f128ca93c9444859a1a1163cce9db data/zenkai/worldgen/biome/rocky_wasteland.json
 9666f5c30bac06e6126cb8c2b4c34f2c42c5b0b9 data/zenkai/worldgen/configured_carver/namek_canyon.json
@@ -88,8 +89,8 @@ c021e8baf54c20e19aff540457c0e96ba7d7d12f data/zenkai/worldgen/noise/namek/humidi
 8b196f98c7c4b7fbc611c76d22e4d7a477fe63e1 data/zenkai/worldgen/noise/namek/mesa.json
 775657fb22cf80c69021c2d79d5f06f1a676fb09 data/zenkai/worldgen/noise/namek/rolling.json
 422ebe6211ade6f43b937157342e4ebd6eb32e6f data/zenkai/worldgen/noise/namek/rough.json
-d7071dfbe05fd50f4d0e6dc4f3504e5f9c92d5fc data/zenkai/worldgen/noise/namek/temperature.json
-b0a1269f3a314093e18e4687cd96e93bcc02876e data/zenkai/worldgen/noise_settings/namek_noise.json
+7da0a86accbf6dc898ca76cc43c7b64db3717cc0 data/zenkai/worldgen/noise/namek/temperature.json
+ebfb0eef4775cfdc0eb7740c6122dfecb48fc6fb data/zenkai/worldgen/noise_settings/namek_noise.json
 8db16eb294952ddaf3708b3978f775db3ce7b569 data/zenkai/worldgen/placed_feature/ajisa_flowers.json
 280eb1145e786496e9c387079670cd4e058b6e9c data/zenkai/worldgen/placed_feature/ajisa_forest.json
 5dc6180f669ce108b020068c9dc5f417aafdb939 data/zenkai/worldgen/placed_feature/ajisa_hills.json
@@ -163,8 +164,8 @@ dd026df68878b2787d1258b8007816d48b5d263e data/zenkai/worldgen/placed_feature/nam
 75fcdf11039aa9b8e6e997d056f6ad6506673633 data/zenkai/worldgen/placed_feature/namek_lapis_buried.json
 40196c71d07154c64624c35f1c5bac065a598179 data/zenkai/worldgen/placed_feature/namek_redstone.json
 997419f637bf78b5c5fd18eb4977d4ba16966bb9 data/zenkai/worldgen/placed_feature/namek_redstone_lower.json
-669d20ed83dcf7cfae614326f20d62586a0c51d7 data/zenkai/worldgen/placed_feature/namek_spire.json
-3674b2480fe56d01572f237c50453711eeb09595 data/zenkai/worldgen/placed_feature/namek_spire_rare.json
+33b1721bb1e0c43b59c94c59d4b688d01404dbff data/zenkai/worldgen/placed_feature/namek_spire.json
+7a4b3dd17bd76cd283989c27678689a5d954ca53 data/zenkai/worldgen/placed_feature/namek_spire_rare.json
 a72aaade5bdbc774b258217a0b124cc3f51b9e49 data/zenkai/worldgen/placed_feature/otherworld_clouds.json
 095971aa27fbd115031e36914b984b819eb7081c data/zenkai/worldgen/placed_feature/otherworld_dead_bush.json
 6e34999581c1be08f6af627dcdb5394aa3766a7f data/zenkai/worldgen/placed_feature/otherworld_flowers.json

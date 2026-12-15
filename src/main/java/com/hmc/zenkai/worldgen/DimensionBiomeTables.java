@@ -38,12 +38,22 @@ public final class DimensionBiomeTables {
     public record Dimension(String name, String type, String settings, List<Row> rows) {}
 
     //                                bioma                     temperatura      humedad         continentalidad     erosión          prof.    rareza  offset
+    /**
+     * Temperatura a partir de la cual salen los campos de agujas (en Namek la temperatura no significa calor: es la mancha
+     * que reserva esas zonas). Ocupan llanura y mar poco hondo; las mesetas y el mar abierto no cambian.
+     */
+    private static final double SPIRES = 0.29;
+    private static final Range NO_SPIRES = r(-1.0, SPIRES);
+
     public static final Dimension NAMEK = new Dimension("namek", "zenkai:namek_type", "zenkai:namek_noise", List.of(
-            new Row("zenkai:namek_ocean",  ANY,             ANY,            r(-1.2, -0.19),  ANY,             ANY,     ANY,    0.0),
-            new Row("zenkai:namek_shore",  ANY,             ANY,            r(-0.19, -0.11), ANY,             ANY,     ANY,    0.0),
-            new Row("zenkai:namek_hills",  ANY,             ANY,            r(-0.11, 1.0),   r(-1.0, -0.26),  ANY,     ANY,    0.0),
-            new Row("zenkai:namek_forest", ANY,             r(0.1, 1.0),    r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0),
-            new Row("zenkai:namek_plains", ANY,             r(-1.0, 0.1),   r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0)));
+            new Row("zenkai:namek_ocean",  ANY,               ANY,          r(-1.2, -0.45),  ANY,             ANY,     ANY,    0.0),
+            new Row("zenkai:namek_ocean",  NO_SPIRES,         ANY,          r(-0.45, -0.19), ANY,             ANY,     ANY,    0.0),
+            new Row("zenkai:namek_shore",  NO_SPIRES,         ANY,          r(-0.19, -0.11), ANY,             ANY,     ANY,    0.0),
+            new Row("zenkai:namek_hills",  ANY,               ANY,          r(-0.11, 1.0),   r(-1.0, -0.26),  ANY,     ANY,    0.0),
+            new Row("zenkai:namek_forest", NO_SPIRES,         r(0.1, 1.0),  r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0),
+            new Row("zenkai:namek_plains", NO_SPIRES,         r(-1.0, 0.1), r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0),
+            new Row("zenkai:namek_spires", r(SPIRES, 1.0),    ANY,          r(-0.45, -0.11), ANY,             ANY,     ANY,    0.0),
+            new Row("zenkai:namek_spires", r(SPIRES, 1.0),    ANY,          r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0)));
 
     /** Otherworld: la superficie (depth < -0.5) es un solo bioma; el HFIL de abajo se reparte por temperatura y humedad. */
     public static final Dimension OTHERWORLD = new Dimension("otherworld", "zenkai:otherworld_type", "zenkai:otherworld_noise", List.of(
