@@ -52,7 +52,7 @@ public final class RaceSkinHideBasePlayerHooks {
         var stats  = player.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
         var visual = player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
 
-        boolean customSkin = visual.shouldRenderRaceSkin();
+        boolean customSkin = RaceSkinSlots.renderRaceSkin(player, visual);
 
         // Sin raza elegida o sin custom skin → vanilla completo, no tocamos nada
         if (!stats.isRaceChosen() || !customSkin) return;
@@ -70,7 +70,7 @@ public final class RaceSkinHideBasePlayerHooks {
         // Modo «Vanilla + cabeza Zenkai» (2026-12-09): fuera SOLO la cabeza y el sombrero de la skin (la cabeza la pone
         // RaceSkinGeoArmorLayer); chaqueta, mangas, pantalón y capa siguen siendo lo que el jugador eligió. Post restaura
         // con setAllVisible(true) igual que en el modo de raza.
-        if (visual.isHeadOnly()) {
+        if (RaceSkinSlots.headOnly(player, visual)) {
             model.head.visible = false;
             model.hat.visible = false;
             return;

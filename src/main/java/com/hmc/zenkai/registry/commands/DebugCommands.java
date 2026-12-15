@@ -110,6 +110,15 @@ public final class DebugCommands {
         return 1;
     }
 
+    /** {@code /zenkai debug uiweight [on|off]}: traza en el chat el peso del golpe y la probabilidad de cada esquive de Ultra Instinto. */
+    public static int debugUiWeight(CommandContext<CommandSourceStack> c, Boolean value) throws CommandSyntaxException {
+        ServerPlayer sp = c.getSource().getPlayerOrException();
+        boolean on = com.hmc.zenkai.event.tick.OverlayMetersSystem.toggleDebug(sp, value);
+        c.getSource().sendSuccess(() -> Component.translatable(on
+                ? "command.zenkai.debug.uiweight.on" : "command.zenkai.debug.uiweight.off"), false);
+        return on ? 1 : 0;
+    }
+
     public static int debugBodyClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         var reg = com.hmc.zenkai.feature.player.death.PlayerBodyRegistry.get(c.getSource().getServer());

@@ -105,6 +105,7 @@ public class Zenkai {
         ZenkaiDataAttachments.REGISTER.register(modEventBus);
         ModFeatures.register(modEventBus);
         ModPlacementModifierTypes.register(modEventBus);
+        com.hmc.zenkai.worldgen.ModTreePlacers.register(modEventBus);
         ModMenuTypes.MENUS.register(modEventBus);
         ModDataComponents.register(modEventBus);
         com.hmc.zenkai.registry.ModRecipes.register(modEventBus);
@@ -153,6 +154,16 @@ public class Zenkai {
             fire.setFlammable(ModBlocks.AJISA_FENCE.get(), 5, 20);
             fire.setFlammable(ModBlocks.AJISA_FENCE_GATE.get(), 5, 20);
             fire.setFlammable(ModBlocks.AJISA_LEAVES.get(), 30, 60);
+            fire.setFlammable(ModBlocks.MIRE_LOG.get(), 5, 5);
+            fire.setFlammable(ModBlocks.MIRE_WOOD.get(), 5, 5);
+            fire.setFlammable(ModBlocks.STRIPPED_MIRE_LOG.get(), 5, 5);
+            fire.setFlammable(ModBlocks.STRIPPED_MIRE_WOOD.get(), 5, 5);
+            fire.setFlammable(ModBlocks.MIRE_PLANKS.get(), 5, 20);
+            fire.setFlammable(ModBlocks.MIRE_SLAB.get(), 5, 20);
+            fire.setFlammable(ModBlocks.MIRE_STAIRS.get(), 5, 20);
+            fire.setFlammable(ModBlocks.MIRE_FENCE.get(), 5, 20);
+            fire.setFlammable(ModBlocks.MIRE_FENCE_GATE.get(), 5, 20);
+            fire.setFlammable(ModBlocks.MIRE_LEAVES.get(), 30, 60);
             // Escaleras y losas de lana: mismos valores que la lana vanilla.
             for (var v : com.hmc.zenkai.registry.VanillaColoredVariants.wool()) {
                 fire.setFlammable(v.stairs().get(), 30, 60);

@@ -14,6 +14,33 @@ import java.util.function.Supplier;
 public final class RaceSkinSlots {
     private RaceSkinSlots() {}
 
+    /**
+     * Oozaru / Súper Oozaru de un Saiyan: su cuerpo es un modelo propio (no la skin del jugador), así que se
+     * dibuja SIEMPRE, aunque el jugador haya elegido «skin vanilla» o «Vanilla + cabeza Zenkai». Sin esto el
+     * jugador se transformaba pero seguía viéndose con su skin (tamaño de mono, cuerpo de jugador).
+     */
+    public static boolean oozaruBodyForced(Player player) {
+        if (PlayerStatsAttachment.get(player).getRace() != Race.SAIYAN) return false;
+        var id = player.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
+        return com.hmc.zenkai.feature.forms.FormIds.OOZARU.equals(id)
+                || com.hmc.zenkai.feature.forms.FormIds.SUPER_OOZARU.equals(id);
+    }
+
+    /** ¿Se pinta el cuerpo de raza (no la skin vanilla)? Con la salvedad de Oozaru. */
+    public static boolean renderRaceSkin(Player player, PlayerVisualAttachment v) {
+        return v.shouldRenderRaceSkin() || oozaruBodyForced(player);
+    }
+
+    /** ¿Solo la cabeza de raza? Nunca en Oozaru: ahí es el cuerpo entero. */
+    public static boolean headOnly(Player player, PlayerVisualAttachment v) {
+        return v.isHeadOnly() && !oozaruBodyForced(player);
+    }
+
+    /** ¿Cuerpo de raza completo? */
+    public static boolean raceBody(Player player, PlayerVisualAttachment v) {
+        return oozaruBodyForced(player) || v.shouldRenderRaceBody();
+    }
+
     public static ItemStack getVirtualRaceArmor(Player player, EquipmentSlot slot) {
         return backedOrEmpty(resolveRaw(player, slot));
     }

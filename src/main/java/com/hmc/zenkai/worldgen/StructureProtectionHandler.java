@@ -1,14 +1,12 @@
 package com.hmc.zenkai.worldgen;
 
 import com.hmc.zenkai.Zenkai;
-import com.hmc.zenkai.registry.ModGameRules;
-import com.hmc.zenkai.feature.player.OtherworldManager;
 import com.hmc.zenkai.registry.ModDimensions;
+import com.hmc.zenkai.registry.ModGameRules;
 import com.hmc.zenkai.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,15 +24,6 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 public final class StructureProtectionHandler {
     private StructureProtectionHandler() {}
 
-    /**
-     * Altura por debajo de la cual el Otherworld deja de ser "el más allá" y pasa a ser HFIL,
-     * o sea subsuelo minable. Las islas viven de y=130 a 190 y HFIL de -60 a 120, así que el
-     * corte cae en tierra de nadie.
-     * Existe porque prohibir construir en la dimensión completa hacía imposible minar el katchin,
-     * que genera ahí abajo: sin antorchas ni puentes no se baja a una veta.
-     */
-    private static final int OTHERWORLD_SURFACE_Y = 128;
-
     @SubscribeEvent
     public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
@@ -42,21 +31,6 @@ public final class StructureProtectionHandler {
         if (level.isClientSide || level.getServer() == null) return;
 
         BlockPos pos = event.getPos();
-        boolean inZone = ProtectedZones.isProtected((net.minecraft.server.level.ServerLevel) level, pos);
-
-        // Arriba (islas, palacio de Yemma) no se construye fuera de las zonas. Abajo (HFIL)
-        // sí: es la mina. La comprobación de dimensión va aparte del flag porque el flag
-        // sigue puesto mientras el jugador está muerto, y sin ella bloquearía también la
-        // construcción en cualquier otro sitio al que acabara yendo con el flag activo.
-        if (!player.isCreative() && player instanceof ServerPlayer sp
-                && OtherworldManager.isInOtherworld(sp)
-                && sp.level().dimension().equals(ModDimensions.OTHERWORLD_LEVEL)
-                && pos.getY() >= OTHERWORLD_SURFACE_Y
-                && !inZone) {
-            event.setCanceled(true);
-            resyncAfterCancel(player, pos);
-            return;
-        }
 
         if (isProtectedArea(level, pos)) return;
 

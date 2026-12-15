@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "zenkai:mire_planks"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:mire_button"
+  }
+}

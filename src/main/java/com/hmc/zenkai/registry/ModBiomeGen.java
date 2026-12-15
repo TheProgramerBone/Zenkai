@@ -37,8 +37,6 @@ public final class ModBiomeGen {
     private static final int SKY_COLOR       = 3803658; // #3A0A0A
     private static final int WATER_COLOR     = 9044739; // #8A0303
     private static final int WATER_FOG_COLOR = 4849921; // #4A0101
-    private static final int NAMEK_GRASS   = 1725043; // #1A5273
-    private static final int NAMEK_FOLIAGE = 2055820; // #1F5E8C
 
     // Rediseño HFIL fase 1 (ver .claude/docs/mundo/worldgen.md): ceniza
     // cayendo pasivamente, nativo de BiomeSpecialEffects (sin entidad ni tick propio que
@@ -72,6 +70,8 @@ public final class ModBiomeGen {
         ctx.register(ModBiomes.NAMEK_SHORE,  namek(features, carvers,NamekVeg.SHORE));
         ctx.register(ModBiomes.NAMEK_OCEAN,  namek(features, carvers, NamekVeg.OCEAN));
         ctx.register(ModBiomes.NAMEK_SPIRES, namek(features, carvers, NamekVeg.SPIRES));
+        ctx.register(ModBiomes.NAMEK_SWAMP, namek(features, carvers, NamekVeg.SWAMP));
+        ctx.register(ModBiomes.NAMEK_GIANT_FOREST, namek(features, carvers, NamekVeg.GIANT_FOREST));
     }
 
     // ── Overworld ────────────────────────────────────────────────────────────
@@ -540,17 +540,26 @@ public final class ModBiomeGen {
     }
 
     /** Qué vegetación lleva cada bioma de Namek. OCEAN no lleva ninguna. */
-    private enum NamekVeg { PLAINS, FOREST, HILLS, SHORE, OCEAN, SPIRES }
+    private enum NamekVeg { PLAINS, FOREST, HILLS, SHORE, OCEAN, SPIRES, SWAMP, GIANT_FOREST }
 
     /**
-     * Los seis biomas de Namek comparten cielo, niebla y agua a propósito: la identidad la
-     * dan el agua verde y la hierba, no una paleta distinta por bioma. Solo varía el tono de
-     * hierba de las colinas.
+     * Los biomas de Namek comparten cielo, niebla y agua a propósito (el agua verde y el cielo son lo canon); la hierba,
+     * las hojas de ajisa y la tierra cambian por bioma ({@code NamekPalette}, maqueta 1b).
      */
     private static Biome namek(HolderGetter<PlacedFeature> features,
                                HolderGetter<ConfiguredWorldCarver<?>> carvers,
                                NamekVeg veg) {
         BiomeGenerationSettings.Builder gen = new BiomeGenerationSettings.Builder(features, carvers);
+        com.hmc.zenkai.worldgen.NamekPalette.Colors colors = switch (veg) {
+            case PLAINS -> com.hmc.zenkai.worldgen.NamekPalette.PLAINS;
+            case FOREST -> com.hmc.zenkai.worldgen.NamekPalette.FOREST;
+            case GIANT_FOREST -> com.hmc.zenkai.worldgen.NamekPalette.GIANT_FOREST;
+            case HILLS -> com.hmc.zenkai.worldgen.NamekPalette.HILLS;
+            case SHORE -> com.hmc.zenkai.worldgen.NamekPalette.SHORE;
+            case SPIRES -> com.hmc.zenkai.worldgen.NamekPalette.SPIRES;
+            case SWAMP -> com.hmc.zenkai.worldgen.NamekPalette.SWAMP;
+            case OCEAN -> com.hmc.zenkai.worldgen.NamekPalette.OCEAN;
+        };
 
         if (veg != NamekVeg.OCEAN) {
             gen.addCarver(GenerationStep.Carving.AIR, ModCarvers.NAMEK_CAVE);
@@ -566,7 +575,7 @@ public final class ModBiomeGen {
             case SPIRES -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS, ModPlacedFeatures.NAMEK_SPIRE);
             case OCEAN -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS,
                     ModPlacedFeatures.NAMEK_SPIRE_RARE);
-            case PLAINS, FOREST, HILLS, SHORE -> { }
+            case PLAINS, FOREST, HILLS, SHORE, SWAMP, GIANT_FOREST -> { }
         }
 
         // Menas de Namek. El orden es el de vainilla y estas features son namespace zenkai,
@@ -597,35 +606,59 @@ public final class ModBiomeGen {
             // Las colinas son la única fuente decente de Cristal Energético.
             case HILLS -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL);
             // Llanura y bosque, la mitad.
-            case PLAINS, FOREST, SPIRES -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL_RARE);
+            case PLAINS, FOREST, SPIRES, GIANT_FOREST -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL_RARE);
             // Orilla y océano, nada.
-            case SHORE, OCEAN -> { }
+            case SHORE, OCEAN, SWAMP -> { }
         }
 
         // Vegetación. Árboles primero y matas después, que es el orden de vainilla: si la
         // hierba fuera antes, los troncos brotarían encima y la borrarían.
         switch (veg) {
+            case GIANT_FOREST -> {
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_GIANT);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_FLOWERS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_GRASS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_FERNS);
+            }
             case FOREST -> {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_FOREST);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_FLOWERS);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_GRASS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_TALL_GRASS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_FERNS);
             }
             case PLAINS -> {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_PLAINS);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_FLOWERS);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_GRASS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_TALL_GRASS);
             }
             case HILLS -> {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_HILLS);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_GRASS);
             }
-            case SHORE -> gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_SHORE);
+            case SHORE -> {
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_SHORE);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_REEDS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_SEAGRASS);
+            }
+            case SWAMP -> {
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.MIRE_SWAMP);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_GRASS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_FERNS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_REEDS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_LILIES);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_SEAGRASS);
+            }
             // Árboles contados, para que las agujas se lean.
             case SPIRES -> {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.AJISA_HILLS);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_GRASS);
             }
-            case OCEAN -> { }
+            case OCEAN -> {
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_SEAGRASS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_KELP);
+            }
         }
 
         return new Biome.BiomeBuilder()
@@ -637,8 +670,8 @@ public final class ModBiomeGen {
                         .fogColor(3969183)
                         .waterColor(2529116)
                         .waterFogColor(6870166)
-                        .grassColorOverride(NAMEK_GRASS)
-                        .foliageColorOverride(NAMEK_FOLIAGE)
+                        .grassColorOverride(colors.grass())
+                        .foliageColorOverride(colors.foliage())
                         .build())
                 .mobSpawnSettings(new MobSpawnSettings.Builder().build())
                 .generationSettings(gen.build())

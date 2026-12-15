@@ -24,6 +24,7 @@ BLOCK = [
     (r"(^|_)hfil_", "hfil"),
     (r"katchin", "katchin"),
     (r"^(stripped_)?ajisa_", "ajisa"),
+    (r"^(stripped_)?mire_", "mire"),
     (r"^capsule_", "capsules"),
     (r"dragon_ball", "dragon_balls"),
     (r"^namek(ian)?_", "namek"),

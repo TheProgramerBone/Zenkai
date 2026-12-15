@@ -106,7 +106,7 @@ public enum CreativeSection {
                 || path.endsWith("_blood") || path.startsWith("genes_")
                 || path.equals("namek_crystal") || path.equals("energy_crystal")
                 || path.equals("energy_crystal_dust")) return MATERIALS;
-        if (path.contains("namek") || path.contains("ajisa") || path.contains("sacred_stone")
+        if (path.contains("namek") || path.contains("ajisa") || path.contains("mire_") || path.contains("sacred_stone")
                 || path.startsWith("energy_crystal")) return NAMEK;
         return block ? BUILDING : ADVENTURE;
     }

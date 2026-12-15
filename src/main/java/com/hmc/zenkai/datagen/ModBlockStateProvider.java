@@ -33,11 +33,26 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
     @Override
     protected void registerStatesAndModels() {
-        blockWithItem(ModBlocks.NAMEKIAN_DIRT);
-        simpleBlockWithItem(ModBlocks.NAMEKIAN_DIRT_PATH.get(),
-                models().withExistingParent("namekian_dirt_path", mcLoc("block/dirt_path"))
-                        .texture("top",  tex("block/namekian_dirt_path_top"))
-                        .texture("side", tex("block/namekian_dirt_path_side")));
+        // Tierra y camino de Namek: textura GRIS teñida por bioma (client/world/NamekTintColors, tintindex 0). El padre
+        // block/leaves de vanilla es un cubo con tintindex 0 en las seis caras.
+        simpleBlockWithItem(ModBlocks.NAMEKIAN_DIRT.get(),
+                models().withExistingParent("namekian_dirt", mcLoc("block/leaves"))
+                        .texture("all", tex("block/namekian_dirt")));
+        var path = models().getBuilder("namekian_dirt_path")
+                .parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", tex("block/namekian_dirt"))
+                .texture("top",  tex("block/namekian_dirt_path_top"))
+                .texture("side", tex("block/namekian_dirt_path_side"))
+                .texture("bottom", tex("block/namekian_dirt"));
+        var pathBox = path.element().from(0, 0, 0).to(16, 15, 16);
+        pathBox.face(net.minecraft.core.Direction.DOWN).uvs(0, 0, 16, 16).texture("#bottom")
+                .cullface(net.minecraft.core.Direction.DOWN).tintindex(0).end();
+        pathBox.face(net.minecraft.core.Direction.UP).uvs(0, 0, 16, 16).texture("#top").tintindex(0).end();
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            pathBox.face(side).uvs(0, 1, 16, 16).texture("#side").cullface(side).tintindex(0).end();
+        }
+        pathBox.end();
+        simpleBlockWithItem(ModBlocks.NAMEKIAN_DIRT_PATH.get(), path);
         blockWithItem(ModBlocks.KATCHIN_ORE);
         blockWithItem(ModBlocks.DEEPSLATE_KATCHIN_ORE);
         blockWithItem(ModBlocks.KATCHIN_BLOCK);
@@ -186,8 +201,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
         blockWithItem(ModBlocks.AJISA_PLANKS);
 
+        // Hojas de ajisa: textura gris con el follaje del bioma (tintindex 0 del padre block/leaves).
         simpleBlockWithItem(ModBlocks.AJISA_LEAVES.get(),
-                models().cubeAll("ajisa_leaves", tex("block/ajisa_leaves")).renderType("cutout_mipped"));
+                models().withExistingParent("ajisa_leaves", mcLoc("block/leaves"))
+                        .texture("all", tex("block/ajisa_leaves")).renderType("cutout_mipped"));
 
         simpleBlock(ModBlocks.AJISA_SAPLING.get(),
                 models().cross("ajisa_sapling", tex("block/ajisa_sapling")).renderType("cutout"));
@@ -210,6 +227,35 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 tex("block/ajisa_trapdoor"), true, "cutout");
         buttonBlock((ButtonBlock) ModBlocks.AJISA_BUTTON.get(), tex("block/ajisa_planks"));
         pressurePlateBlock((PressurePlateBlock) ModBlocks.AJISA_PRESSURE_PLATE.get(), tex("block/ajisa_planks"));
+
+        logBlock((RotatedPillarBlock) ModBlocks.MIRE_LOG.get());
+        logBlock((RotatedPillarBlock) ModBlocks.STRIPPED_MIRE_LOG.get());
+        axisBlock((RotatedPillarBlock) ModBlocks.MIRE_WOOD.get(),
+                tex("block/mire_log"), tex("block/mire_log"));
+        axisBlock((RotatedPillarBlock) ModBlocks.STRIPPED_MIRE_WOOD.get(),
+                tex("block/stripped_mire_log"), tex("block/stripped_mire_log"));
+
+        blockWithItem(ModBlocks.MIRE_PLANKS);
+
+        simpleBlockWithItem(ModBlocks.MIRE_LEAVES.get(),
+                models().cubeAll("mire_leaves", tex("block/mire_leaves")).renderType("cutout_mipped"));
+
+        simpleBlock(ModBlocks.MIRE_SAPLING.get(),
+                models().cross("mire_sapling", tex("block/mire_sapling")).renderType("cutout"));
+        itemModels().getBuilder("mire_sapling")
+                .parent(itemModels().getExistingFile(mcLoc("item/generated")))
+                .texture("layer0", tex("block/mire_sapling"));
+
+        stairsBlock((StairBlock) ModBlocks.MIRE_STAIRS.get(), tex("block/mire_planks"));
+        slabBlock((SlabBlock) ModBlocks.MIRE_SLAB.get(), modLoc("block/mire_planks"), tex("block/mire_planks"));
+        fenceBlock((FenceBlock) ModBlocks.MIRE_FENCE.get(), tex("block/mire_planks"));
+        fenceGateBlock((FenceGateBlock) ModBlocks.MIRE_FENCE_GATE.get(), tex("block/mire_planks"));
+        doorBlockWithRenderType((DoorBlock) ModBlocks.MIRE_DOOR.get(),
+                tex("block/mire_door_bottom"), tex("block/mire_door_top"), "cutout");
+        trapdoorBlockWithRenderType((TrapDoorBlock) ModBlocks.MIRE_TRAPDOOR.get(),
+                tex("block/mire_trapdoor"), true, "cutout");
+        buttonBlock((ButtonBlock) ModBlocks.MIRE_BUTTON.get(), tex("block/mire_planks"));
+        pressurePlateBlock((PressurePlateBlock) ModBlocks.MIRE_PRESSURE_PLATE.get(), tex("block/mire_planks"));
 
         blockWithItem(ModBlocks.NAMEK_CRYSTAL_ORE);
         blockWithItem(ModBlocks.SACRED_STONE_ORE);

@@ -24,6 +24,12 @@ public final class ModWoodTypes {
     public static final WoodType AJISA =
             WoodType.register(new WoodType(Zenkai.MOD_ID + ":ajisa", AJISA_SET));
 
+    public static final BlockSetType MIRE_SET =
+            BlockSetType.register(new BlockSetType(Zenkai.MOD_ID + ":mire"));
+
+    public static final WoodType MIRE =
+            WoodType.register(new WoodType(Zenkai.MOD_ID + ":mire", MIRE_SET));
+
     /** Fuerza la carga de la clase. Llamar desde el constructor del mod. */
     public static void init() {}
 }

@@ -222,6 +222,7 @@ public class KiProjectileEntity extends Projectile {
     public void configure(LivingEntity owner, KiTechniqueType type, int rgb, int size,
                           double damage, int lifeTicks, TechniqueEffect effect) {
         setOwner(owner);
+        this.channelAnchor = owner == null ? null : owner.position();
         this.entityData.set(DATA_TYPE, (byte) type.ordinal());
         this.entityData.set(DATA_RGB, rgb & 0xFFFFFF);
         this.entityData.set(DATA_SIZE, (byte) size);
@@ -321,8 +322,24 @@ public class KiProjectileEntity extends Projectile {
 
     public boolean isClashFeeder() { return clashFeeder; }
 
+    /** Dónde estaba el dueño al disparar (solo servidor). Ver {@link #channelHeld()}. */
+    private Vec3 channelAnchor;
+
+    /** Hasta dónde puede alejarse el dueño de donde disparó y seguir «sosteniendo» el haz. */
+    public static final double CHANNEL_LEASH = 4.0;
+
+    /**
+     * ¿Sigue el dueño sosteniendo este haz? Solo mientras se queda cerca de donde disparó: quien dispara y se lanza contra el
+     * rival ya soltó el haz, y que el rival lo agarre en un choque lo inmovilizaría en pleno cuerpo a cuerpo (y le haría
+     * jugar un minijuego por un ataque que ya no sostiene). Un haz soltado no choca: sigue como proyectil normal.
+     */
+    public boolean channelHeld() {
+        if (channelAnchor == null || !(getOwner() instanceof LivingEntity o)) return true;
+        return o.position().distanceToSqr(channelAnchor) <= CHANNEL_LEASH * CHANNEL_LEASH;
+    }
+
     public boolean canClash() {
-        return !clashFeeder && !isFrozen() && !isClashHeld() && techniqueType().travels()
+        return channelHeld() && !clashFeeder && !isFrozen() && !isClashHeld() && techniqueType().travels()
                 && techniqueType() != KiTechniqueType.DISK && damage > 0.0;
     }
 
@@ -335,7 +352,7 @@ public class KiProjectileEntity extends Projectile {
      * @param newDamage  daño ya sumado
      */
     public void clashRelaunch(Vec3 dir, double speedMult, double newDamage,
-                              LivingEntity homeOn, double homingTurn, double homingRange) {
+                              LivingEntity homeOn, double homingTurn, double homingRange, int arrivalTicks) {
         this.returnHomeTarget = homeOn == null || homingTurn <= 0.0 ? null : homeOn.getUUID();
         this.returnHomeTurn = homingTurn;
         this.returnHomeRange = homingRange;
@@ -343,7 +360,10 @@ public class KiProjectileEntity extends Projectile {
         this.pierced.clear();
         this.flightRight = null; // la dirección cambió: la base del haz se recalcula
         this.life = Math.max(this.life, 100);
-        setDeltaMovement(dir.normalize().scale(techniqueType().speed() * speedMult));
+        // Velocidad: la normal × speedMult, pero NUNCA tan lenta que el perdedor la vea venir: llega en `arrivalTicks` como mucho.
+        double speed = techniqueType().speed() * speedMult;
+        if (arrivalTicks > 0) speed = Math.max(speed, dir.length() / arrivalTicks);
+        setDeltaMovement(dir.normalize().scale(speed));
         setClashHeld(false);
         this.hasImpulse = true;
     }

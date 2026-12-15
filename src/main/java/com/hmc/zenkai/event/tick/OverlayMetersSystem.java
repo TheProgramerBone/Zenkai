@@ -123,11 +123,11 @@ public final class OverlayMetersSystem {
         else if (isUeForm(form) && uiOn) SkillToggles.set(sp, SkillEffects.ULTRA_INSTINCT, false);
         else if (uiOn && ueOn) SkillToggles.set(sp, SkillEffects.ULTRA_EGO, false);
 
-        // Calor: solo sube en las FORMAS Ultra Instinct. Al llegar a 100% la forma NO se pierde: el
-        // jugador queda "agotado" (sin esquive, ver tryDodge) y la barra se enfría hasta
-        // ultra_instinct.heat_recover_percent, momento en que el esquive vuelve.
+        // Calor: sube mientras UI esté activo, sea la FORMA o el INTERRUPTOR de la técnica (antes solo la forma: en base o en otra
+        // forma la técnica no calentaba nunca y era estrictamente mejor que transformarse). Al llegar a 100% no se pierde nada: el
+        // jugador queda "agotado" (sin esquive, ver tryDodge) y la barra se enfría hasta ultra_instinct.heat_recover_percent.
         double heat = att.getUiHeat();
-        if (isUiForm(form)) {
+        if (uiActive(sp, form)) {
             if (EXHAUSTED.contains(sp.getUUID()) || heat >= 100.0) {
                 EXHAUSTED.add(sp.getUUID());   // heat >= 100 tras reconectar: la marca no persiste
                 heat -= ServerConfig.uiHeatCool() / 20.0;
@@ -158,43 +158,112 @@ public final class OverlayMetersSystem {
     }
 
     /** Esquive automático de UI. true = golpe anulado (el llamador pone el daño a 0). */
-    public static boolean tryDodge(ServerPlayer sp, net.minecraft.world.damagesource.DamageSource source) {
+    public static boolean tryDodge(ServerPlayer sp, net.minecraft.world.damagesource.DamageSource source, float amount) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        if (!uiActive(sp, formOf(sp))) return false;
+        ResourceLocation form = formOf(sp);
+        if (!uiActive(sp, form)) return false;
+        // Derribado, aturdido o atrapado en un choque de haces: el cuerpo no responde, no hay esquive.
+        if (att.flags().isDowned() || com.hmc.zenkai.feature.combat.StunState.isStunned(sp)
+                || com.hmc.zenkai.feature.action.ActionStateServer.get(sp).inClash()) return false;
+        // Solo se esquiva a ALGUIEN que ataca. Caída, fuego, lava, ahogo, veneno y el daño de la propia explosión del jugador
+        // no son un golpe que se «vea venir»: antes también se esquivaban (y cobraban ki y calor).
+        Entity attacker = source.getEntity();
+        if (attacker == null || attacker == sp) return false;
         int lvl = SkillEffects.level(sp, SkillEffects.ULTRA_INSTINCT);
         if (lvl <= 0) return false;
         // Barra de calor al máximo: sigue transformado pero ya no esquiva hasta enfriarse.
         if (EXHAUSTED.contains(sp.getUUID()) || att.getUiHeat() >= 100.0) return false;
         long now = sp.level().getGameTime();
+        double weight = hitWeight(att, source, amount);
+        // Curva suave: coste, calor y probabilidad usan la RAÍZ del peso (peso 3 -> 1,7; peso 0,35 -> 0,6). Con el peso entero un
+        // golpe grande hundía al que tiene poco cuerpo (25 % y x3 de ki). La ráfaga de abajo sí mira el peso sin suavizar.
+        double eff = Math.sqrt(weight);
         Long until = DODGE_COOLDOWN.get(sp.getUUID());
-        if (until != null && now < until) {
-            // Golpe en ráfaga: cubierto por el mismo esquive (ni sorteo ni coste), pero cada golpe se esquiva a la vista
-            // con su propio gesto. El tope evita reanimar por varios impactos del mismo tick.
+        if (until != null && now < until && weight <= BURST_MAX_WEIGHT) {
+            // Golpe en ráfaga y NO desproporcionado: cubierto por el mismo esquive (ni sorteo ni coste), pero cada golpe se esquiva a
+            // la vista con su propio gesto. Un golpe MUCHO más fuerte que el que se esquivó ya no se cuela gratis: hace su sorteo.
             Long anim = DODGE_ANIM_TICK.get(sp.getUUID());
             if (anim == null || now - anim >= DODGE_ANIM_GAP_TICKS) playDodge(sp, source, now);
+            debug(sp, "burst", weight, eff, 100.0, true);
             return true;
         }
-        // No siempre esquiva: probabilidad por nivel de la skill (se sortea una vez por golpe
-        // suelto; las ráfagas ya quedan cubiertas por el cooldown de arriba).
+        // No siempre esquiva: probabilidad por nivel de la skill y maestría (se sortea una vez por golpe suelto).
         double chance = Math.min(ServerConfig.uiDodgeChanceMax(),
                 ServerConfig.uiDodgeChance() + ServerConfig.uiDodgeChanceLevel() * (lvl - 1)
                         + ServerConfig.uiMasteryDodge() * uiMastery(sp));
-        if (sp.getRandom().nextDouble() * 100.0 >= chance) return false;
+        // Solo el interruptor (sin la forma): techo propio, para que transformarse siga mereciendo la pena.
+        if (!isUiForm(form)) chance = Math.min(chance, TOGGLE_CHANCE_CAP);
+        // Un golpe grande (haz, explosión) es más difícil de esquivar: la probabilidad baja con su peso, con un mínimo.
+        if (eff > 1.0) chance = Math.max(Math.min(chance, CHANCE_FLOOR), chance / eff);
+        // UI contra UI: los dos «ven» el golpe del otro, el duelo no se eterniza.
+        if (attacker instanceof ServerPlayer ap && uiActive(ap, formOf(ap))) chance *= 0.5;
+        if (sp.getRandom().nextDouble() * 100.0 >= chance) { debug(sp, "miss", weight, eff, chance, false); return false; }
         double factor = Math.max(0.1, 1.0 - ServerConfig.uiDodgeReduce() * (Math.min(lvl, 4) - 1));
-        double cost = att.getKiPool() * ServerConfig.uiDodgeCost() / 100.0 * factor;
-        if (att.getKiCurrent() < cost) return false;
+        // Cada esquive gasta ki y calor en proporción a lo FUERTE que era el golpe, no a cuántos fueron: clicar sin parar
+        // (jitterclick) no vacía el ojo con golpecitos, y uno enorme sí lo castiga.
+        double cost = att.getKiPool() * ServerConfig.uiDodgeCost() / 100.0 * factor * eff;
+        if (att.getKiCurrent() < cost) { debug(sp, "no_ki", weight, eff, chance, false); return false; }
         att.addKi(-cost);
         DODGE_COOLDOWN.put(sp.getUUID(), now + DODGE_COOLDOWN_TICKS);
         // Cada esquive gasta concentración: sube el calor (la HUD lo enseña al revés, como lo que QUEDA). Al llegar al 100 %
         // pasa lo de siempre: sin esquive hasta enfriarse (tick).
-        double heatNow = Math.min(100.0, att.getUiHeat() + ServerConfig.uiHeatPerDodge());
+        double heatNow = Math.min(100.0, att.getUiHeat() + ServerConfig.uiHeatPerDodge() * eff);
         att.setUiHeat(heatNow);
-        if (heatNow >= 100.0 && isUiForm(formOf(sp)) && EXHAUSTED.add(sp.getUUID())) {
+        if (heatNow >= 100.0 && isUiForm(form) && EXHAUSTED.add(sp.getUUID())) {
             sp.displayClientMessage(Component.translatable("message.zenkai.ui_overheat"), true);
         }
         playDodge(sp, source, now);
         PlayerLifeCycle.syncIfServer(sp);
+        debug(sp, "dodge", weight, eff, chance, true);
         return true;
+    }
+
+    /** Jugadores que reciben en el chat el peso y la probabilidad de cada golpe con UI ({@code /zenkai debug uiweight}). */
+    private static final java.util.Set<UUID> DEBUG_WEIGHT = new java.util.HashSet<>();
+
+    /** Activa o apaga la traza del peso del golpe para este jugador. Devuelve el estado nuevo. */
+    public static boolean toggleDebug(ServerPlayer sp, Boolean value) {
+        boolean on = value != null ? value : !DEBUG_WEIGHT.contains(sp.getUUID());
+        if (on) DEBUG_WEIGHT.add(sp.getUUID()); else DEBUG_WEIGHT.remove(sp.getUUID());
+        return on;
+    }
+
+    private static void debug(ServerPlayer sp, String result, double weight, double eff, double chance, boolean dodged) {
+        if (!DEBUG_WEIGHT.contains(sp.getUUID())) return;
+        sp.sendSystemMessage(Component.translatable("command.zenkai.debug.uiweight.line",
+                Component.translatable("command.zenkai.debug.uiweight." + result),
+                String.format(java.util.Locale.ROOT, "%.2f", weight),
+                String.format(java.util.Locale.ROOT, "%.2f", eff),
+                String.format(java.util.Locale.ROOT, "%.0f", chance)));
+    }
+
+    /** Por encima de este peso, un golpe no entra en la cobertura de ráfaga del esquive anterior. */
+    private static final double BURST_MAX_WEIGHT = 1.5;
+    /** Probabilidad máxima (%) de esquivar con solo el interruptor, sin la forma. */
+    private static final double TOGGLE_CHANCE_CAP = 60.0;
+    /** Probabilidad mínima (%) contra un golpe enorme. */
+    private static final double CHANCE_FLOOR = 25.0;
+
+    /** Golpe de referencia: uno que quita este % del cuerpo máximo pesa 1 (el calor base por esquive). */
+    private static final double HIT_REF_FRACTION = 0.10;
+    private static final double HIT_WEIGHT_MIN = 0.35, HIT_WEIGHT_MAX = 3.0;
+
+    /**
+     * Fuerza relativa del golpe para el ojo: daño / cuerpo máximo del que esquiva, contra la referencia, acotado. El daño es
+     * el de la técnica si es un haz de ki, y el mayor entre el aviso del evento y el cuerpo a cuerpo del atacante si no (en este
+     * evento aún no está la fórmula final de Zenkai, es una estimación suficiente para repartir calor).
+     */
+    private static double hitWeight(PlayerStatsAttachment victim, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        double raw = amount;
+        var direct = source.getDirectEntity();
+        if (direct instanceof com.hmc.zenkai.content.entity.technique.KiProjectileEntity ki) {
+            raw = Math.max(raw, ki.damage());
+        } else if (source.getEntity() != null) {
+            var st = com.hmc.zenkai.feature.combat.UnracedBaseline.combatStatsOf(source.getEntity());
+            if (st != null) raw = Math.max(raw, st.computeMeleeFinal());
+        }
+        double ratio = raw / Math.max(1.0, victim.getBodyMax());
+        return Math.max(HIT_WEIGHT_MIN, Math.min(HIT_WEIGHT_MAX, ratio / HIT_REF_FRACTION));
     }
 
     /** El servidor elige el gesto según el golpe que llega (UiDodgeChoice) y lo manda, para que todos vean el mismo. */
@@ -215,7 +284,7 @@ public final class OverlayMetersSystem {
     }
 
     public static void forget(UUID id) {
-        DODGE_COOLDOWN.remove(id); EXHAUSTED.remove(id); DODGE_NEXT.remove(id); DODGE_ANIM_TICK.remove(id);
+        DODGE_COOLDOWN.remove(id); DEBUG_WEIGHT.remove(id); EXHAUSTED.remove(id); DODGE_NEXT.remove(id); DODGE_ANIM_TICK.remove(id);
         UiDodgeChoice.forget(id);
     }
 }

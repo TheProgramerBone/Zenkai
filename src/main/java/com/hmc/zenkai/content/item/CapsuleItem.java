@@ -90,8 +90,17 @@ public class CapsuleItem extends Item {
                 .setValue(CapsuleBlock.FULL, full)
                 .setValue(CapsuleBlock.FACING, player.getDirection().getOpposite());
         level.setBlock(at, state, 3);
-        if (level.getBlockEntity(at) instanceof CapsuleBlockEntity be) {
-            be.setCapsule(stack.copyWithCount(1));
+        // La cápsula se guarda en el bloque un tick DESPUÉS. NeoForge comprueba la colocación al terminar useOn: si un mod de
+        // protección (o una regla nuestra) la cancela, deshace el bloque Y devuelve el ítem a la mano. Con la cápsula ya dentro, el
+        // bloque deshecho la soltaba (CapsuleBlock.onRemove) y el jugador acababa con dos. Así, si el bloque ya no está, no suelta nada.
+        ItemStack placed = stack.copyWithCount(1);
+        if (level instanceof ServerLevel sl) {
+            sl.getServer().tell(new net.minecraft.server.TickTask(sl.getServer().getTickCount() + 1, () -> {
+                if (level.getBlockState(at).is(ModBlocks.CAPSULE.get())
+                        && level.getBlockEntity(at) instanceof CapsuleBlockEntity be) {
+                    be.setCapsule(placed);
+                }
+            }));
         }
         level.playSound(null, at, SoundEvents.ITEM_FRAME_PLACE, SoundSource.BLOCKS, 0.8F, 1.4F);
         stack.shrink(1);

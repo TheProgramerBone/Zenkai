@@ -280,6 +280,12 @@ public final class KiCombatServer {
     private static final Map<UUID, Map<Integer, Long>> SLOT_READY_AT = new ConcurrentHashMap<>();
 
     /** true si puede disparar ese slot ya (y registra el disparo + su cooldown). */
+    /** Deja todas las técnicas de ki de este jugador listas al instante (premio de ganar un choque de haces). */
+    public static void resetCooldowns(UUID player) {
+        SLOT_READY_AT.remove(player);
+        LAST_FIRE.remove(player);
+    }
+
     public static boolean tryFire(ServerPlayer sp, int slot, int cooldownTicks) {
         long now = sp.level().getGameTime();
         Long last = LAST_FIRE.get(sp.getUUID());

@@ -112,6 +112,22 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent("ajisa_fence_gate", modLoc("block/ajisa_fence_gate"));
         withExistingParent("ajisa_trapdoor", modLoc("block/ajisa_trapdoor_bottom"));
         withExistingParent("ajisa_pressure_plate", modLoc("block/ajisa_pressure_plate"));
+        // El item de la puerta es una textura plana propia, no el modelo de bloque.
+        basicItem(ModBlocks.MIRE_DOOR.get().asItem());
+
+        withExistingParent("mire_fence", mcLoc("block/fence_inventory"))
+                .texture("texture", tex("block/mire_planks"));
+        withExistingParent("mire_button", mcLoc("block/button_inventory"))
+                .texture("texture", tex("block/mire_planks"));
+        withExistingParent("mire_log", modLoc("block/mire_log"));
+        withExistingParent("stripped_mire_log", modLoc("block/stripped_mire_log"));
+        withExistingParent("mire_wood", modLoc("block/mire_wood"));
+        withExistingParent("stripped_mire_wood", modLoc("block/stripped_mire_wood"));
+        withExistingParent("mire_stairs", modLoc("block/mire_stairs"));
+        withExistingParent("mire_slab", modLoc("block/mire_slab"));
+        withExistingParent("mire_fence_gate", modLoc("block/mire_fence_gate"));
+        withExistingParent("mire_trapdoor", modLoc("block/mire_trapdoor_bottom"));
+        withExistingParent("mire_pressure_plate", modLoc("block/mire_pressure_plate"));
         withExistingParent("energy_generator", modLoc("block/energy_generator"));
         withExistingParent("piece_connector", modLoc("block/piece_connector"));
         withExistingParent("gravity_chamber", modLoc("block/gravity_chamber"));
@@ -275,7 +291,7 @@ public class ModItemModelProvider extends ItemModelProvider {
                 "namekian_race_boots", "namekian_race_boots_colorable",
                 "arcosian_race_boots");
 
-        // Formas arcosianas, Majin y Namek naranja: mismas siluetas genéricas que arriba.
+        // Formas arcosianas, Majin, Namek naranja y Oozaru / Súper Oozaru: mismas siluetas genéricas que arriba.
         String[] slots = {"helmet", "chestplate", "leggings", "boots"};
         String[] arcosianForms = {"second", "third", "final", "fifth", "golden", "black",
                 "golden_fifth", "black_fifth"};
@@ -285,7 +301,7 @@ public class ModItemModelProvider extends ItemModelProvider {
                 flatGroup(tex, "arcosian_" + form + "_form_" + slot);
             }
             flatGroup(tex, "majin_race_" + slot, "majin_race_" + slot + "_female",
-                    "namek_orange_" + slot);
+                    "namek_orange_" + slot, "oozaru_" + slot, "super_oozaru_" + slot);
         }
 
         // Las colas van en el slot de pechera: reutilizan su silueta.

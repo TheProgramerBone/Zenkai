@@ -37,13 +37,35 @@ public final class NamekWorldgenGameTests {
     public static void namekFeatureOrderHasNoCycle(GameTestHelper helper) {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         List<ResourceKey<Biome>> keys = List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_HILLS,
-                ModBiomes.NAMEK_SHORE, ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SPIRES);
+                ModBiomes.NAMEK_SHORE, ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP, ModBiomes.NAMEK_GIANT_FOREST);
         List<Holder<Biome>> holders = keys.stream().<Holder<Biome>>map(biomes::getHolderOrThrow).toList();
         try {
             FeatureSorter.buildFeaturesPerStep(holders, h -> h.value().getGenerationSettings().features(), true);
         } catch (IllegalStateException e) {
             helper.fail("Ciclo de orden de features en Namek: " + e.getMessage());
             return;
+        }
+        helper.succeed();
+    }
+
+    /** Cada bioma de Namek lleva SU paleta (la tierra se busca por el color de hierba, que no puede repetirse entre paletas). */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekBiomesCarryTheirPalette(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var expected = java.util.Map.of(
+                ModBiomes.NAMEK_PLAINS, com.hmc.zenkai.worldgen.NamekPalette.PLAINS,
+                ModBiomes.NAMEK_FOREST, com.hmc.zenkai.worldgen.NamekPalette.FOREST,
+                ModBiomes.NAMEK_GIANT_FOREST, com.hmc.zenkai.worldgen.NamekPalette.GIANT_FOREST,
+                ModBiomes.NAMEK_HILLS, com.hmc.zenkai.worldgen.NamekPalette.HILLS,
+                ModBiomes.NAMEK_SHORE, com.hmc.zenkai.worldgen.NamekPalette.SHORE,
+                ModBiomes.NAMEK_SPIRES, com.hmc.zenkai.worldgen.NamekPalette.SPIRES,
+                ModBiomes.NAMEK_SWAMP, com.hmc.zenkai.worldgen.NamekPalette.SWAMP);
+        for (var e : expected.entrySet()) {
+            Biome biome = biomes.getOrThrow(e.getKey());
+            var colors = com.hmc.zenkai.worldgen.NamekPalette.of(biome);
+            helper.assertTrue(colors == e.getValue(), "Paleta equivocada en " + e.getKey().location());
+            helper.assertTrue(biome.getSpecialEffects().getFoliageColorOverride().orElse(-1) == e.getValue().foliage(),
+                    "Follaje equivocado en " + e.getKey().location());
         }
         helper.succeed();
     }

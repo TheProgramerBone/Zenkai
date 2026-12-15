@@ -35,6 +35,16 @@ public final class DimensionMap {
     /** @return resumen en texto (área y altura por bioma, cuánto mar) */
     public static String render(MinecraftServer server, ResourceKey<LevelStem> dimension, long seed, int pixels, int step,
                                 Path outDir) throws IOException {
+        return render(server, dimension, seed, pixels, step, outDir, null, "");
+    }
+
+    /**
+     * @param rows  tabla de biomas CANDIDATA (null = la que carga la dimensión): permite medir un reparto nuevo sin
+     *              registrar sus biomas ni correr {@code runData}; elige la fila más cercana igual que vanilla
+     * @param label sufijo del nombre de los PNG
+     */
+    public static String render(MinecraftServer server, ResourceKey<LevelStem> dimension, long seed, int pixels, int step,
+                                Path outDir, java.util.List<DimensionBiomeTables.Row> rows, String label) throws IOException {
         LevelStem stem = BiomeProbe.loadStem(server, dimension);
         if (!(stem.generator() instanceof NoiseBasedChunkGenerator gen)) {
             return dimension.location() + ": no es un generador de ruido";
@@ -46,6 +56,7 @@ public final class DimensionMap {
         int sea = gen.getSeaLevel();
         int half = pixels * step / 2;
 
+        net.minecraft.world.level.biome.Climate.ParameterList<String> candidate = rows == null ? null : candidateList(rows);
         int[] floor = new int[pixels * pixels];
         String[] biome = new String[pixels * pixels];
         IntStream.range(0, pixels).parallel().forEach(pz -> {
@@ -53,7 +64,9 @@ public final class DimensionMap {
                 int x = px * step - half, z = pz * step - half;
                 int y = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, height, random);
                 floor[pz * pixels + px] = y;
-                biome[pz * pixels + px] = gen.getBiomeSource()
+                biome[pz * pixels + px] = candidate != null
+                        ? candidate.findValue(random.sampler().sample(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)))
+                        : gen.getBiomeSource()
                         .getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), random.sampler())
                         .unwrapKey().map(k -> k.location().getPath()).orElse("?");
             }
@@ -92,7 +105,7 @@ public final class DimensionMap {
         });
 
         Files.createDirectories(outDir);
-        String name = dimension.location().getPath() + "_" + seed + "_x" + step;
+        String name = dimension.location().getPath() + "_" + seed + "_x" + step + label;
         ImageIO.write(map, "png", outDir.resolve(name + "_mapa.png").toFile());
         ImageIO.write(cut, "png", outDir.resolve(name + "_corte.png").toFile());
 
@@ -115,7 +128,24 @@ public final class DimensionMap {
         return out.toString();
     }
 
+    /** Una tabla de filas como la lista de parámetros que usa el generador; el valor es el PATH del bioma. */
+    public static net.minecraft.world.level.biome.Climate.ParameterList<String> candidateList(java.util.List<DimensionBiomeTables.Row> rows) {
+        var list = new java.util.ArrayList<com.mojang.datafixers.util.Pair<net.minecraft.world.level.biome.Climate.ParameterPoint, String>>();
+        for (DimensionBiomeTables.Row r : rows) {
+            list.add(com.mojang.datafixers.util.Pair.of(net.minecraft.world.level.biome.Climate.parameters(
+                    span(r.temperature()), span(r.humidity()), span(r.continentalness()), span(r.erosion()),
+                    span(r.depth()), span(r.weirdness()), (float) r.offset()), r.biome().substring(r.biome().indexOf(':') + 1)));
+        }
+        return new net.minecraft.world.level.biome.Climate.ParameterList<>(list);
+    }
+
+    private static net.minecraft.world.level.biome.Climate.Parameter span(DimensionBiomeTables.Range r) {
+        return net.minecraft.world.level.biome.Climate.Parameter.span((float) r.min(), (float) r.max());
+    }
+
     private static int color(String biome) {
+        if (biome.endsWith("giant_forest")) return 0x0E2F4A;
+        if (biome.endsWith("swamp")) return 0x7A8A3A;
         if (biome.endsWith("spires")) return 0xB06A40;
         if (biome.endsWith("plains")) return 0x3F7FA8;
         if (biome.endsWith("forest")) return 0x24507A;

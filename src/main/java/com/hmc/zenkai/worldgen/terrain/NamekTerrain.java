@@ -139,6 +139,12 @@ public final class NamekTerrain {
         SurfaceRules.RuleSource spireSea = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_SPIRES),
                 SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.waterBlockCheck(-1, 0)),
                         SurfaceRules.ifTrue(floor, sand)));
+        // Pantano: hierba sobre tierra firme y tierra (no arena) bajo el agua, aunque la orilla baja quede bajo Y 66.
+        SurfaceRules.RuleSource swamp = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_SWAMP),
+                SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.waterBlockCheck(-1, 0)),
+                                SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(0, false, CaveSurface.FLOOR), grass)),
+                        SurfaceRules.ifTrue(under, dirt)));
         // Paredes de meseta en roca desnuda; las cimas y los escalones siguen con hierba.
         SurfaceRules.RuleSource cliffs = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_HILLS),
                 SurfaceRules.ifTrue(SurfaceRules.steep(), stone));
@@ -159,7 +165,7 @@ public final class NamekTerrain {
                 SurfaceRules.ifTrue(SurfaceRules.verticalGradient("minecraft:bedrock_floor",
                         VerticalAnchor.bottom(), VerticalAnchor.aboveBottom(5)), block(Blocks.BEDROCK)),
                 SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
-                        SurfaceRules.sequence(ocean, shore, spireSea, cliffs, underwater, beach, land)));
+                        SurfaceRules.sequence(ocean, shore, spireSea, swamp, cliffs, underwater, beach, land)));
     }
 
     private static SurfaceRules.RuleSource block(Block block) {

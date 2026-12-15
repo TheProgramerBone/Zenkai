@@ -117,6 +117,24 @@ public class ModItemTagProvider extends ItemTagsProvider {
         tag(ItemTags.WOODEN_TRAPDOORS).add(ModBlocks.AJISA_TRAPDOOR.get().asItem());
         tag(ItemTags.WOODEN_BUTTONS).add(ModBlocks.AJISA_BUTTON.get().asItem());
         tag(ItemTags.WOODEN_PRESSURE_PLATES).add(ModBlocks.AJISA_PRESSURE_PLATE.get().asItem());
+        tag(ItemTags.LOGS_THAT_BURN).add(
+                ModBlocks.MIRE_LOG.get().asItem(),
+                ModBlocks.MIRE_WOOD.get().asItem(),
+                ModBlocks.STRIPPED_MIRE_LOG.get().asItem(),
+                ModBlocks.STRIPPED_MIRE_WOOD.get().asItem()
+        );
+
+        tag(ItemTags.PLANKS).add(ModBlocks.MIRE_PLANKS.get().asItem());
+        tag(ItemTags.LEAVES).add(ModBlocks.MIRE_LEAVES.get().asItem());
+        tag(ItemTags.SAPLINGS).add(ModBlocks.MIRE_SAPLING.get().asItem());
+        tag(ItemTags.WOODEN_SLABS).add(ModBlocks.MIRE_SLAB.get().asItem());
+        tag(ItemTags.WOODEN_STAIRS).add(ModBlocks.MIRE_STAIRS.get().asItem());
+        tag(ItemTags.WOODEN_FENCES).add(ModBlocks.MIRE_FENCE.get().asItem());
+        tag(ItemTags.FENCE_GATES).add(ModBlocks.MIRE_FENCE_GATE.get().asItem());
+        tag(ItemTags.WOODEN_DOORS).add(ModBlocks.MIRE_DOOR.get().asItem());
+        tag(ItemTags.WOODEN_TRAPDOORS).add(ModBlocks.MIRE_TRAPDOOR.get().asItem());
+        tag(ItemTags.WOODEN_BUTTONS).add(ModBlocks.MIRE_BUTTON.get().asItem());
+        tag(ItemTags.WOODEN_PRESSURE_PLATES).add(ModBlocks.MIRE_PRESSURE_PLATE.get().asItem());
         tag(ItemTags.SMALL_FLOWERS).add(ModBlocks.AJISA_FLOWER.get().asItem());
         tag(ItemTags.VILLAGER_PLANTABLE_SEEDS).add(ModItems.NAMEKIAN_HERB_SEEDS.get());
 
@@ -227,6 +245,13 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 ModBlocks.AJISA_WOOD.get().asItem(),
                 ModBlocks.STRIPPED_AJISA_LOG.get().asItem(),
                 ModBlocks.STRIPPED_AJISA_WOOD.get().asItem()
+        );
+
+        tag(ModTags.Items.MIRE_LOGS).add(
+                ModBlocks.MIRE_LOG.get().asItem(),
+                ModBlocks.MIRE_WOOD.get().asItem(),
+                ModBlocks.STRIPPED_MIRE_LOG.get().asItem(),
+                ModBlocks.STRIPPED_MIRE_WOOD.get().asItem()
         );
 
         tag(ModTags.Items.DRAGON_BALLS_ITEM).add(

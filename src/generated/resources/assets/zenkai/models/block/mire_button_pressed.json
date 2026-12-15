@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/button_pressed",
+  "textures": {
+    "texture": "zenkai:block/mire/mire_planks"
+  }
+}

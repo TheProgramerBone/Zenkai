@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "zenkai:block/mire/stripped_mire_log",
+    "side": "zenkai:block/mire/stripped_mire_log"
+  }
+}

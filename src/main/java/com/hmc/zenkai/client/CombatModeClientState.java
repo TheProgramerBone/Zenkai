@@ -292,8 +292,7 @@ public final class CombatModeClientState {
 
         // ── Carga de HEAVY_BLOW y de las técnicas del Majin: soltar la tecla de la casilla = golpear (con el nivel que mida el servidor). ──
         if (heavyChargeKey >= 0) {
-            boolean held = heavyChargeKey < KeyBindings.COMBAT_SLOTS.length
-                    && KeyBindings.COMBAT_SLOTS[heavyChargeKey].isDown();
+            boolean held = KeyBindings.slotHeld(heavyChargeKey);
             if (!active || !inGame || mc.level == null) {
                 PacketDistributor.sendToServer(
                         new com.hmc.zenkai.feature.technique.PhysicalChargePacket(false, chargedPhys.ordinal()));
@@ -310,9 +309,7 @@ public final class CombatModeClientState {
         // ── Máquina de CARGA: se sostiene con la TECLA DE NÚMERO; soltar = disparar (≥25%). ──
         if (chargingSlot >= 0) {
             KiTechnique t = PlayerStatsAttachment.get(mc.player).techniques().slot(chargingSlot);
-            boolean held = chargingKey >= 0
-                    && chargingKey < KeyBindings.COMBAT_SLOTS.length
-                    && KeyBindings.COMBAT_SLOTS[chargingKey].isDown();
+            boolean held = KeyBindings.slotHeld(chargingKey);
             if (!active || !inGame || !kiHandsFree || t == null) {
                 cancelCharge();
             } else if (!held) {

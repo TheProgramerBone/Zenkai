@@ -897,6 +897,76 @@ public class ModBlocks {
             ()-> new PressurePlateBlock(ModWoodTypes.AJISA_SET,
                     BlockBehaviour.Properties.of().noCollission().strength(0.5f).sound(SoundType.WOOD)));
 
+    // ── Mire (madera del árbol de pantano de Namek) ───────────────────────────
+
+    /** Generador del sapling del árbol de pantano (un tronco 2×2 que sale de un solo sapling). */
+    public static final TreeGrower MIRE_GROWER = new TreeGrower(
+            Zenkai.MOD_ID + ":mire",
+            Optional.empty(),
+            Optional.of(ModConfiguredFeatures.MIRE_TREE),
+            Optional.empty());
+
+    public static final DeferredBlock<Block> MIRE_LOG = registerBlock("mire_log",
+            ()-> new RotatedPillarBlock(logProps()));
+
+    public static final DeferredBlock<Block> MIRE_WOOD = registerBlock("mire_wood",
+            ()-> new RotatedPillarBlock(logProps()));
+
+    public static final DeferredBlock<Block> STRIPPED_MIRE_LOG = registerBlock("stripped_mire_log",
+            ()-> new RotatedPillarBlock(logProps()));
+
+    public static final DeferredBlock<Block> STRIPPED_MIRE_WOOD = registerBlock("stripped_mire_wood",
+            ()-> new RotatedPillarBlock(logProps()));
+
+    public static final DeferredBlock<Block> MIRE_PLANKS = registerBlock("mire_planks",
+            ()-> new Block(plankProps()));
+
+    public static final DeferredBlock<Block> MIRE_LEAVES = registerBlock("mire_leaves",
+            ()-> new LeavesBlock(BlockBehaviour.Properties.of()
+                    .strength(0.2f)
+                    .randomTicks()
+                    .sound(SoundType.GRASS)
+                    .noOcclusion()
+                    .isValidSpawn((s, l, p, e) -> false)
+                    .isSuffocating((s, l, p) -> false)
+                    .isViewBlocking((s, l, p) -> false)
+                    .mapColor(MapColor.PLANT)));
+
+    public static final DeferredBlock<Block> MIRE_SAPLING = registerBlock("mire_sapling",
+            ()-> new SaplingBlock(MIRE_GROWER, BlockBehaviour.Properties.of()
+                    .noCollission()
+                    .randomTicks()
+                    .instabreak()
+                    .sound(SoundType.GRASS)
+                    .pushReaction(PushReaction.DESTROY)
+                    .mapColor(MapColor.PLANT)));
+
+    public static final DeferredBlock<Block> MIRE_SLAB = registerBlock("mire_slab",
+            ()-> new SlabBlock(plankProps()));
+
+    public static final DeferredBlock<Block> MIRE_STAIRS = registerBlock("mire_stairs",
+            ()-> new StairBlock(MIRE_PLANKS.get().defaultBlockState(), plankProps()));
+
+    public static final DeferredBlock<Block> MIRE_FENCE = registerBlock("mire_fence",
+            ()-> new FenceBlock(plankProps()));
+
+    public static final DeferredBlock<Block> MIRE_FENCE_GATE = registerBlock("mire_fence_gate",
+            ()-> new FenceGateBlock(ModWoodTypes.MIRE, plankProps()));
+
+    public static final DeferredBlock<Block> MIRE_DOOR = registerBlock("mire_door",
+            ()-> new DoorBlock(ModWoodTypes.MIRE_SET, plankProps().noOcclusion()));
+
+    public static final DeferredBlock<Block> MIRE_TRAPDOOR = registerBlock("mire_trapdoor",
+            ()-> new TrapDoorBlock(ModWoodTypes.MIRE_SET, plankProps().noOcclusion()));
+
+    public static final DeferredBlock<Block> MIRE_BUTTON = registerBlock("mire_button",
+            ()-> new ButtonBlock(ModWoodTypes.MIRE_SET, 30,
+                    BlockBehaviour.Properties.of().noCollission().strength(0.5f).sound(SoundType.WOOD)));
+
+    public static final DeferredBlock<Block> MIRE_PRESSURE_PLATE = registerBlock("mire_pressure_plate",
+            ()-> new PressurePlateBlock(ModWoodTypes.MIRE_SET,
+                    BlockBehaviour.Properties.of().noCollission().strength(0.5f).sound(SoundType.WOOD)));
+
     // ── Vegetación de Namek ──────────────────────────────────────────────────
 
     public static final DeferredBlock<Block> AJISA_FLOWER = registerBlock("ajisa_flower",

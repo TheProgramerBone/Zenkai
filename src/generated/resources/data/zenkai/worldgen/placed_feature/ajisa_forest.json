@@ -1,5 +1,5 @@
 {
-  "feature": "zenkai:ajisa_tree",
+  "feature": "zenkai:ajisa_mix_forest",
   "placement": [
     {
       "type": "minecraft:noise_threshold_count",

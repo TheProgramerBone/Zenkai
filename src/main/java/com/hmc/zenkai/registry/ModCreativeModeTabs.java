@@ -48,7 +48,7 @@ public class ModCreativeModeTabs {
     public static final Supplier<CreativeModeTab> CREATIVE_MODE_ITEMS = CREATIVE_MODE_TAB.register("zenkai_tab",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("creativetab.zenkai"))
-                    .icon(() -> new ItemStack(ModItems.SENZU_BEAN.get()))
+                    .icon(() -> new ItemStack(ModBlocks.NAMEK_DRAGON_BALL_4.get()))
                     // withSearchBar(): la caja se
                     // dibuja sobre el fondo estándar; si se solapa con la primera fila hará
                     // falta withBackgroundLocation() y una textura propia.

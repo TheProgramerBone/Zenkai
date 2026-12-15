@@ -118,11 +118,25 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.AJISA_DOOR.get(),
                 ModBlocks.AJISA_TRAPDOOR.get(),
                 ModBlocks.AJISA_BUTTON.get(),
-                ModBlocks.AJISA_PRESSURE_PLATE.get()
+                ModBlocks.AJISA_PRESSURE_PLATE.get(),
+                ModBlocks.MIRE_LOG.get(),
+                ModBlocks.MIRE_WOOD.get(),
+                ModBlocks.STRIPPED_MIRE_LOG.get(),
+                ModBlocks.STRIPPED_MIRE_WOOD.get(),
+                ModBlocks.MIRE_PLANKS.get(),
+                ModBlocks.MIRE_SLAB.get(),
+                ModBlocks.MIRE_STAIRS.get(),
+                ModBlocks.MIRE_FENCE.get(),
+                ModBlocks.MIRE_FENCE_GATE.get(),
+                ModBlocks.MIRE_DOOR.get(),
+                ModBlocks.MIRE_TRAPDOOR.get(),
+                ModBlocks.MIRE_BUTTON.get(),
+                ModBlocks.MIRE_PRESSURE_PLATE.get()
         );
 
         tag(BlockTags.MINEABLE_WITH_HOE).add(
-                ModBlocks.AJISA_LEAVES.get()
+                ModBlocks.AJISA_LEAVES.get(),
+                ModBlocks.MIRE_LEAVES.get()
         );
 
         // ==========================================
@@ -184,6 +198,24 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         tag(BlockTags.WOODEN_TRAPDOORS).add(ModBlocks.AJISA_TRAPDOOR.get());
         tag(BlockTags.WOODEN_BUTTONS).add(ModBlocks.AJISA_BUTTON.get());
         tag(BlockTags.WOODEN_PRESSURE_PLATES).add(ModBlocks.AJISA_PRESSURE_PLATE.get());
+        tag(BlockTags.LOGS_THAT_BURN).add(
+                ModBlocks.MIRE_LOG.get(),
+                ModBlocks.MIRE_WOOD.get(),
+                ModBlocks.STRIPPED_MIRE_LOG.get(),
+                ModBlocks.STRIPPED_MIRE_WOOD.get()
+        );
+
+        tag(BlockTags.PLANKS).add(ModBlocks.MIRE_PLANKS.get());
+        tag(BlockTags.LEAVES).add(ModBlocks.MIRE_LEAVES.get());
+        tag(BlockTags.SAPLINGS).add(ModBlocks.MIRE_SAPLING.get());
+        tag(BlockTags.WOODEN_SLABS).add(ModBlocks.MIRE_SLAB.get());
+        tag(BlockTags.WOODEN_STAIRS).add(ModBlocks.MIRE_STAIRS.get());
+        tag(BlockTags.WOODEN_FENCES).add(ModBlocks.MIRE_FENCE.get());
+        tag(BlockTags.FENCE_GATES).add(ModBlocks.MIRE_FENCE_GATE.get());
+        tag(BlockTags.WOODEN_DOORS).add(ModBlocks.MIRE_DOOR.get());
+        tag(BlockTags.WOODEN_TRAPDOORS).add(ModBlocks.MIRE_TRAPDOOR.get());
+        tag(BlockTags.WOODEN_BUTTONS).add(ModBlocks.MIRE_BUTTON.get());
+        tag(BlockTags.WOODEN_PRESSURE_PLATES).add(ModBlocks.MIRE_PRESSURE_PLATE.get());
         tag(BlockTags.SMALL_FLOWERS).add(ModBlocks.AJISA_FLOWER.get());
 
         // ==========================================

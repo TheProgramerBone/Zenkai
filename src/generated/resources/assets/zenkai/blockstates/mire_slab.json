@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "zenkai:block/mire_slab"
+    },
+    "type=double": {
+      "model": "zenkai:block/mire_planks"
+    },
+    "type=top": {
+      "model": "zenkai:block/mire_slab_top"
+    }
+  }
+}

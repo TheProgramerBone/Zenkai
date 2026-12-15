@@ -569,6 +569,12 @@ public class ModCommands {
                                 .then(Commands.argument("ticks", IntegerArgumentType.integer(1))
                                         .executes(c -> DebugCommands.debugVisit(c, IntegerArgumentType.getInteger(c, "ticks"))))
                                 .then(Commands.literal("end").executes(c -> DebugCommands.debugVisit(c, 0))))
+                        // ── /zenkai debug uiweight [on|off] ───────────────────────────
+                        // Traza en el chat el peso del golpe, la raíz que se usa y la probabilidad de cada esquive de UI.
+                        .then(Commands.literal("uiweight")
+                                .executes(c -> DebugCommands.debugUiWeight(c, null))
+                                .then(Commands.argument("value", BoolArgumentType.bool())
+                                        .executes(c -> DebugCommands.debugUiWeight(c, BoolArgumentType.getBool(c, "value")))))
                         // ── /zenkai debug dummy ───────────────────────────────────────
                         // Muñeco de pruebas: una Sombra con guion que hace UNA sola cosa
                         // (spamear ki, quedarse quieta, guardia...), para probar el choque de

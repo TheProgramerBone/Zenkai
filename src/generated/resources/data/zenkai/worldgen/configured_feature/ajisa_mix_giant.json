@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "default": {
+      "feature": "zenkai:ajisa_small",
+      "placement": []
+    },
+    "features": [
+      {
+        "chance": 0.55,
+        "feature": {
+          "feature": "zenkai:ajisa_large",
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.3,
+        "feature": {
+          "feature": "zenkai:ajisa_tree",
+          "placement": []
+        }
+      }
+    ]
+  }
+}

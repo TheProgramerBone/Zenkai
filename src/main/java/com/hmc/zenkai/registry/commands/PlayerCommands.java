@@ -310,6 +310,12 @@ public final class PlayerCommands {
         var chronicle = com.hmc.zenkai.feature.rage.RageChronicle.get(sp);
         int n = chronicle.size();
         chronicle.clear();
+        // También los enfriamientos de los hechos (aliado y menores: muerte de mascota, aliado derribado): sin esto, tras vaciar la
+        // crónica para probar, el siguiente hecho seguía saliendo «ignorado por enfriamiento».
+        var cooldowns = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp).flags();
+        cooldowns.setRageAllyEventTick(-1L);
+        cooldowns.setRageMinorEventTick(-1L);
+        com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
                 com.hmc.zenkai.feature.rage.RageChronicleSyncPacket.of(sp));
         ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.chronicle_cleared", n, sp.getGameProfile().getName()), true);

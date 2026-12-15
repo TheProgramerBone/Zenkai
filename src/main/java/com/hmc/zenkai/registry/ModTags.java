@@ -45,6 +45,7 @@ public class ModTags {
          *  armaduras de verdad que ocupan ranuras de armadura. Data-driven: un datapack o mod puede ampliarlo. */
         public static final TagKey<Item> NO_ARMOR_SWAP = createTag("no_armor_swap");
         public static final TagKey<Item> AJISA_LOGS = createTag("ajisa_logs");
+        public static final TagKey<Item> MIRE_LOGS = createTag("mire_logs");
         public static final TagKey<Item> WORLDGEN_DEBRIS = createTag("worldgen_debris");
         /** Combustibles EXTRA del generador, además de los quemables de vanilla. El cristal
          *  de energía entra por aquí: no es leña, pero arde mucho más. */

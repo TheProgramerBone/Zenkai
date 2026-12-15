@@ -23,6 +23,10 @@ public class ModBiomes {
     public static final ResourceKey<Biome> NAMEK_SHORE  = register("namek_shore");
     public static final ResourceKey<Biome> NAMEK_FOREST = register("namek_forest");
     public static final ResourceKey<Biome> NAMEK_SPIRES = register("namek_spires");
+    /** Franja baja y húmeda de tierra (islas y orillas); 2026-12-15, medida con la sonda de candidatos. */
+    public static final ResourceKey<Biome> NAMEK_SWAMP = register("namek_swamp");
+    /** Bosque de ajisas gigantes: el bosque húmedo de la banda de temperatura cálida. */
+    public static final ResourceKey<Biome> NAMEK_GIANT_FOREST = register("namek_giant_forest");
 
         private static ResourceKey<Biome> register(String name)
         {

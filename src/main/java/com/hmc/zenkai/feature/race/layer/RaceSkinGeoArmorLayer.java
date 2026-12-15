@@ -44,7 +44,7 @@ public class RaceSkinGeoArmorLayer extends RenderLayer<AbstractClientPlayer, Pla
         var visual = player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
 
         // Sin custom skin → no renderizar nada
-        if (!visual.shouldRenderRaceSkin()) return;
+        if (!com.hmc.zenkai.feature.race.RaceSkinSlots.renderRaceSkin(player, visual)) return;
 
         // Sin raza elegida → no renderizar nada
         if (!stats.isRaceChosen()) return;
@@ -58,7 +58,7 @@ public class RaceSkinGeoArmorLayer extends RenderLayer<AbstractClientPlayer, Pla
                 ? ItemStack.EMPTY
                 : RaceBodyResolver.resolve(player, EquipmentSlot.HEAD);
         // Modo «Vanilla + cabeza Zenkai» (2026-12-09): solo la cabeza de raza; torso, brazos y piernas son la skin vanilla.
-        boolean headOnly = visual.isHeadOnly();
+        boolean headOnly = com.hmc.zenkai.feature.race.RaceSkinSlots.headOnly(player, visual);
         ItemStack chest = headOnly ? ItemStack.EMPTY : RaceBodyResolver.resolve(player, EquipmentSlot.CHEST);
         ItemStack legs  = headOnly ? ItemStack.EMPTY : RaceBodyResolver.resolve(player, EquipmentSlot.LEGS);
         ItemStack feet  = headOnly ? ItemStack.EMPTY : RaceBodyResolver.resolve(player, EquipmentSlot.FEET);

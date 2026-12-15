@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "zenkai:block/mire/mire_planks",
+    "side": "zenkai:block/mire/mire_planks",
+    "top": "zenkai:block/mire/mire_planks"
+  }
+}

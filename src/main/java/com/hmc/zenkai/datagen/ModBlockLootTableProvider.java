@@ -209,6 +209,27 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         add(ModBlocks.AJISA_LEAVES.get(),
                 b -> createLeavesDrops(b, ModBlocks.AJISA_SAPLING.get(), NORMAL_LEAVES_SAPLING_CHANCES));
 
+        dropSelf(ModBlocks.MIRE_LOG.get());
+        dropSelf(ModBlocks.MIRE_WOOD.get());
+        dropSelf(ModBlocks.STRIPPED_MIRE_LOG.get());
+        dropSelf(ModBlocks.STRIPPED_MIRE_WOOD.get());
+        dropSelf(ModBlocks.MIRE_PLANKS.get());
+        dropSelf(ModBlocks.MIRE_SAPLING.get());
+        dropSelf(ModBlocks.MIRE_STAIRS.get());
+        dropSelf(ModBlocks.MIRE_FENCE.get());
+        dropSelf(ModBlocks.MIRE_FENCE_GATE.get());
+        dropSelf(ModBlocks.MIRE_TRAPDOOR.get());
+        dropSelf(ModBlocks.MIRE_BUTTON.get());
+        dropSelf(ModBlocks.MIRE_PRESSURE_PLATE.get());
+
+        // La losa suelta dos si estaba doble; la puerta solo una vez pese a ocupar dos bloques.
+        add(ModBlocks.MIRE_SLAB.get(), this::createSlabItemTable);
+        add(ModBlocks.MIRE_DOOR.get(), this::createDoorTable);
+
+        // Hojas: sapling con la probabilidad de vainilla y palos con la suya.
+        add(ModBlocks.MIRE_LEAVES.get(),
+                b -> createLeavesDrops(b, ModBlocks.MIRE_SAPLING.get(), NORMAL_LEAVES_SAPLING_CHANCES));
+
         addRandomDrops(ModBlocks.DRAGON_BALL_STONE.get(), List.of(
                 ModBlocks.DRAGON_BALL_1.get(),
                 ModBlocks.DRAGON_BALL_2.get(),

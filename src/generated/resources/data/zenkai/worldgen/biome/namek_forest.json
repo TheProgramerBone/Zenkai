@@ -8,8 +8,8 @@
   "downfall": 0.0,
   "effects": {
     "fog_color": 3969183,
-    "foliage_color": 2055820,
-    "grass_color": 1725043,
+    "foliage_color": 1990554,
+    "grass_color": 953484,
     "sky_color": 3977375,
     "water_color": 2529116,
     "water_fog_color": 6870166
@@ -50,7 +50,9 @@
     [
       "zenkai:ajisa_forest",
       "zenkai:ajisa_flowers",
-      "zenkai:namek_grass"
+      "zenkai:namek_grass",
+      "zenkai:namek_tall_grass",
+      "zenkai:namek_ferns"
     ]
   ],
   "has_precipitation": false,

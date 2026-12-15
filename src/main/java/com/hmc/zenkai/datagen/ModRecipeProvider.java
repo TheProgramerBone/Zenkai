@@ -726,6 +726,63 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('P', ModBlocks.AJISA_PLANKS.get())
                 .unlockedBy("has_ajisa_planks", has(ModBlocks.AJISA_PLANKS.get())).save(recipeOutput);
 
+        // ── Ajisa ────────────────────────────────────────────────────────────
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.MIRE_PLANKS.get(), 4)
+                .requires(ModTags.Items.MIRE_LOGS)
+                .unlockedBy("has_mire_log", has(ModTags.Items.MIRE_LOGS)).save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.MIRE_WOOD.get(), 3)
+                .pattern("LL").pattern("LL")
+                .define('L', ModBlocks.MIRE_LOG.get())
+                .unlockedBy("has_mire_log", has(ModBlocks.MIRE_LOG.get())).save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.STRIPPED_MIRE_WOOD.get(), 3)
+                .pattern("LL").pattern("LL")
+                .define('L', ModBlocks.STRIPPED_MIRE_LOG.get())
+                .unlockedBy("has_stripped_mire_log", has(ModBlocks.STRIPPED_MIRE_LOG.get())).save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.MIRE_STAIRS.get(), 4)
+                .pattern("P  ").pattern("PP ").pattern("PPP")
+                .define('P', ModBlocks.MIRE_PLANKS.get())
+                .unlockedBy("has_mire_planks", has(ModBlocks.MIRE_PLANKS.get())).save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.MIRE_SLAB.get(), 6)
+                .pattern("PPP")
+                .define('P', ModBlocks.MIRE_PLANKS.get())
+                .unlockedBy("has_mire_planks", has(ModBlocks.MIRE_PLANKS.get())).save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.MIRE_FENCE.get(), 3)
+                .pattern("PSP").pattern("PSP")
+                .define('P', ModBlocks.MIRE_PLANKS.get())
+                .define('S', Items.STICK)
+                .unlockedBy("has_mire_planks", has(ModBlocks.MIRE_PLANKS.get())).save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.MIRE_FENCE_GATE.get(), 1)
+                .pattern("SPS").pattern("SPS")
+                .define('P', ModBlocks.MIRE_PLANKS.get())
+                .define('S', Items.STICK)
+                .unlockedBy("has_mire_planks", has(ModBlocks.MIRE_PLANKS.get())).save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.MIRE_DOOR.get(), 3)
+                .pattern("PP").pattern("PP").pattern("PP")
+                .define('P', ModBlocks.MIRE_PLANKS.get())
+                .unlockedBy("has_mire_planks", has(ModBlocks.MIRE_PLANKS.get())).save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.MIRE_TRAPDOOR.get(), 2)
+                .pattern("PPP").pattern("PPP")
+                .define('P', ModBlocks.MIRE_PLANKS.get())
+                .unlockedBy("has_mire_planks", has(ModBlocks.MIRE_PLANKS.get())).save(recipeOutput);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, ModBlocks.MIRE_BUTTON.get(), 1)
+                .requires(ModBlocks.MIRE_PLANKS.get())
+                .unlockedBy("has_mire_planks", has(ModBlocks.MIRE_PLANKS.get())).save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.MIRE_PRESSURE_PLATE.get(), 1)
+                .pattern("PP")
+                .define('P', ModBlocks.MIRE_PLANKS.get())
+                .unlockedBy("has_mire_planks", has(ModBlocks.MIRE_PLANKS.get())).save(recipeOutput);
+
         // ── Menas de Namek ───────────────────────────────────────────────────
         // ── Compactado de cristales ──────────────────────────────────────────
 

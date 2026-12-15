@@ -3,6 +3,10 @@
     "zenkai:ajisa_log",
     "zenkai:ajisa_wood",
     "zenkai:stripped_ajisa_log",
-    "zenkai:stripped_ajisa_wood"
+    "zenkai:stripped_ajisa_wood",
+    "zenkai:mire_log",
+    "zenkai:mire_wood",
+    "zenkai:stripped_mire_log",
+    "zenkai:stripped_mire_wood"
   ]
 }

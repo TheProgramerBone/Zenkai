@@ -12,6 +12,19 @@
     "zenkai:ajisa_door",
     "zenkai:ajisa_trapdoor",
     "zenkai:ajisa_button",
-    "zenkai:ajisa_pressure_plate"
+    "zenkai:ajisa_pressure_plate",
+    "zenkai:mire_log",
+    "zenkai:mire_wood",
+    "zenkai:stripped_mire_log",
+    "zenkai:stripped_mire_wood",
+    "zenkai:mire_planks",
+    "zenkai:mire_slab",
+    "zenkai:mire_stairs",
+    "zenkai:mire_fence",
+    "zenkai:mire_fence_gate",
+    "zenkai:mire_door",
+    "zenkai:mire_trapdoor",
+    "zenkai:mire_button",
+    "zenkai:mire_pressure_plate"
   ]
 }

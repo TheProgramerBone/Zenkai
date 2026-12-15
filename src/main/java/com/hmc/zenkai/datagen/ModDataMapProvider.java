@@ -26,7 +26,9 @@ public class ModDataMapProvider extends DataMapProvider {
         // ── Desbastado con hacha ─────────────────────────────────────────────
         builder(NeoForgeDataMaps.STRIPPABLES)
                 .add(ModBlocks.AJISA_LOG.getKey(),  new Strippable(ModBlocks.STRIPPED_AJISA_LOG.get()), false)
-                .add(ModBlocks.AJISA_WOOD.getKey(), new Strippable(ModBlocks.STRIPPED_AJISA_WOOD.get()), false);
+                .add(ModBlocks.AJISA_WOOD.getKey(), new Strippable(ModBlocks.STRIPPED_AJISA_WOOD.get()), false)
+                .add(ModBlocks.MIRE_LOG.getKey(),  new Strippable(ModBlocks.STRIPPED_MIRE_LOG.get()), false)
+                .add(ModBlocks.MIRE_WOOD.getKey(), new Strippable(ModBlocks.STRIPPED_MIRE_WOOD.get()), false);
 
         // ── Créditos de modelos y texturas ───────────────────────────────────
         credit(ModItems.ARCOSIAN_RACE_HELMET.get(), "Kirbro", "All Arcosian Model and Texture");

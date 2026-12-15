@@ -274,6 +274,17 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
         // pasaba el punto tal cual, así que el cuerpo nacía media altura por ENCIMA del punto de
         // salida — imperceptible en un Kienzan, casi un bloque en una Genki Dama.
         proj.setPos(spawn.x, spawn.y - proj.getBbHeight() * 0.5, spawn.z);
+        // Esferas grandes (Genki Dama, Death Ball, Big Blast...) con un objetivo FIJADO: salen de una mano o de sobre la
+        // cabeza, no de los ojos, y la dirección de la mirada pasaba por encima del fijado. Se apunta desde el punto de
+        // salida real al centro del objetivo. Solo el primer proyectil: una ráfaga conserva su dispersión.
+        if (index == 0 && (type.chargeShowsRealSize() || type.animOverride() != null)
+                && !com.hmc.zenkai.feature.skills.SkillEffects.lockOnBlocked(sp)) {
+            var locked = com.hmc.zenkai.feature.combat.SenseServerState.lockedTarget(sp);
+            if (locked != null) {
+                Vec3 to = locked.getBoundingBox().getCenter().subtract(spawn);
+                if (to.lengthSqr() > 1.0E-4) dir = to.normalize();
+            }
+        }
         proj.setDeltaMovement(dir.scale(type.speed()));
         sp.level().addFreshEntity(proj);
 

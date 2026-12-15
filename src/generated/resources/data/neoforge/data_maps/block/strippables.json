@@ -5,6 +5,12 @@
     },
     "zenkai:ajisa_wood": {
       "stripped_block": "zenkai:stripped_ajisa_wood"
+    },
+    "zenkai:mire_log": {
+      "stripped_block": "zenkai:stripped_mire_log"
+    },
+    "zenkai:mire_wood": {
+      "stripped_block": "zenkai:stripped_mire_wood"
     }
   }
 }

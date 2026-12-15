@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-13T11:33:20.4599952	Item Models: zenkai
+// 1.21.1	2026-12-15T11:02:24.0666463	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -219,6 +219,16 @@ a66d38f59c37b1475b97f79c7e560c87f6a13dd3 assets/zenkai/models/item/magenta_terra
 301f44c615773732a6f248679171ba5b9ea6ee24 assets/zenkai/models/item/majin_race_helmet_female.json
 b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/majin_race_leggings.json
 b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/majin_race_leggings_female.json
+cfec0e538d9ae36dccf5ab396e2833eb62557c34 assets/zenkai/models/item/mire_button.json
+0a40a59a15b98dade57da10bbc6d49ffa87f742d assets/zenkai/models/item/mire_door.json
+60b3e32ef3ba4a4420ea42bb70294000977da632 assets/zenkai/models/item/mire_fence.json
+814028de1391c27a9e7dd8a83934375b97c24114 assets/zenkai/models/item/mire_fence_gate.json
+3e3204ab6de964c2f6d06791a2c0c67e0ac7dbb6 assets/zenkai/models/item/mire_log.json
+cd0ad10d37c03f4f5e381f4c9e078ad512dc990b assets/zenkai/models/item/mire_pressure_plate.json
+b51aeb6787937f9d6e528627ef855ebcfa1e476b assets/zenkai/models/item/mire_slab.json
+dc782aeb35d5b9c4ab08bcb2ba0f4e79dba0aa0e assets/zenkai/models/item/mire_stairs.json
+1e8327191f2d88f8cc3be8ee74062ed2c24bb045 assets/zenkai/models/item/mire_trapdoor.json
+fbe921e4bd4a603e8ed88f5dab4af58d62b1555f assets/zenkai/models/item/mire_wood.json
 0dfd83294e6f95654adf953bbf003f1271157956 assets/zenkai/models/item/namekian_herb.json
 cbfdeee8fe3cf4893ba271c7d2a10c3b8ec2897f assets/zenkai/models/item/namekian_herb_seeds.json
 544fade6fefd3acf6ca880d5ede9c7cd05f51df5 assets/zenkai/models/item/namekian_race_boots.json
@@ -314,6 +324,8 @@ b8aa0c86376eaa32e61b74cd0c16c0e6adf4d01c assets/zenkai/models/item/scouter_radar
 1fbf48bef79eb60ad4a4971916fae1976f95c966 assets/zenkai/models/item/strength_blood.json
 473d8df53841e77634ca9d63306d43ca492a958b assets/zenkai/models/item/stripped_ajisa_log.json
 7397baab3cc0cf09fa8484a957d0aed2538445f0 assets/zenkai/models/item/stripped_ajisa_wood.json
+751ba372c47d6cfa40e8409c7cf91df7b64a605f assets/zenkai/models/item/stripped_mire_log.json
+aca25c132bbd323c04b7f8403b9c374e15321a9b assets/zenkai/models/item/stripped_mire_wood.json
 18890d73493dbde811a8c717f2c9292d5e46c8dc assets/zenkai/models/item/structural_concrete_black_slab.json
 ef8439cd6a29cc3a330e0803b72ae8028baf25f0 assets/zenkai/models/item/structural_concrete_black_stairs.json
 8194fed51f01cfb14cbb8b3d20f90ed11683341d assets/zenkai/models/item/structural_concrete_black_wall.json

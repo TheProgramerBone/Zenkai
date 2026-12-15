@@ -45,15 +45,39 @@ public final class DimensionBiomeTables {
     private static final double SPIRES = 0.29;
     private static final Range NO_SPIRES = r(-1.0, SPIRES);
 
+    /**
+     * Pantano y bosque de ajisas gigantes (2026-12-15, variante «x3» medida con {@code NamekCandidateGameTests}, seed 62890840:
+     * pantano 5,8 %, bosque gigante 6,2 %, bosque 6,9 %, llanura 21,5 %). Las filas NO se solapan: con un empate de fitness el
+     * árbol de vanilla elige una cualquiera, no la primera. El pantano es la franja baja de tierra (continentalidad hasta
+     * {@link #SWAMP_COAST}) y húmeda; el bosque gigante, el bosque de la banda de temperatura {@link #GIANT_TEMP} (la
+     * temperatura no significa calor en Namek: reserva zonas, como las agujas). Todo lo húmedo (≥ 0) es bosque.
+     */
+    private static final double SWAMP_COAST = 0.06;
+    private static final double SWAMP_HUMIDITY = 0.10;
+    private static final double GIANT_TEMP = -0.15;
+    private static final Range WARM = r(GIANT_TEMP, SPIRES);
+    private static final Range COOL = r(-1.0, GIANT_TEMP);
+    private static final Range COAST_BAND = r(-0.11, SWAMP_COAST);
+    private static final Range INLAND = r(SWAMP_COAST, 1.0);
+    private static final Range DRY = r(-1.0, 0.0);
+    private static final Range DAMP = r(0.0, 1.0);
+
     public static final Dimension NAMEK = new Dimension("namek", "zenkai:namek_type", "zenkai:namek_noise", List.of(
             new Row("zenkai:namek_ocean",  ANY,               ANY,          r(-1.2, -0.45),  ANY,             ANY,     ANY,    0.0),
             new Row("zenkai:namek_ocean",  NO_SPIRES,         ANY,          r(-0.45, -0.19), ANY,             ANY,     ANY,    0.0),
             new Row("zenkai:namek_shore",  NO_SPIRES,         ANY,          r(-0.19, -0.11), ANY,             ANY,     ANY,    0.0),
             new Row("zenkai:namek_hills",  ANY,               ANY,          r(-0.11, 1.0),   r(-1.0, -0.26),  ANY,     ANY,    0.0),
-            new Row("zenkai:namek_forest", NO_SPIRES,         r(0.1, 1.0),  r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0),
-            new Row("zenkai:namek_plains", NO_SPIRES,         r(-1.0, 0.1), r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0),
             new Row("zenkai:namek_spires", r(SPIRES, 1.0),    ANY,          r(-0.45, -0.11), ANY,             ANY,     ANY,    0.0),
-            new Row("zenkai:namek_spires", r(SPIRES, 1.0),    ANY,          r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0)));
+            new Row("zenkai:namek_spires", r(SPIRES, 1.0),    ANY,          r(-0.11, 1.0),   r(-0.26, 1.0),   ANY,     ANY,    0.0),
+            // Franja baja: pantano (≥ 0,10), bosque (0 a 0,10) o llanura.
+            new Row("zenkai:namek_swamp",  NO_SPIRES,         r(SWAMP_HUMIDITY, 1.0), COAST_BAND, r(-0.26, 1.0), ANY, ANY,   0.0),
+            new Row("zenkai:namek_forest", NO_SPIRES,         r(0.0, SWAMP_HUMIDITY), COAST_BAND, r(-0.26, 1.0), ANY, ANY,   0.0),
+            new Row("zenkai:namek_plains", NO_SPIRES,         DRY,          COAST_BAND,      r(-0.26, 1.0),   ANY,     ANY,    0.0),
+            // Interior: banda cálida = bosque gigante; banda fría = bosque normal.
+            new Row("zenkai:namek_giant_forest", WARM,        DAMP,         INLAND,          r(-0.26, 1.0),   ANY,     ANY,    0.0),
+            new Row("zenkai:namek_plains", WARM,              DRY,          INLAND,          r(-0.26, 1.0),   ANY,     ANY,    0.0),
+            new Row("zenkai:namek_forest", COOL,              DAMP,         INLAND,          r(-0.26, 1.0),   ANY,     ANY,    0.0),
+            new Row("zenkai:namek_plains", COOL,              DRY,          INLAND,          r(-0.26, 1.0),   ANY,     ANY,    0.0)));
 
     /** Otherworld: la superficie (depth < -0.5) es un solo bioma; el HFIL de abajo se reparte por temperatura y humedad. */
     public static final Dimension OTHERWORLD = new Dimension("otherworld", "zenkai:otherworld_type", "zenkai:otherworld_noise", List.of(

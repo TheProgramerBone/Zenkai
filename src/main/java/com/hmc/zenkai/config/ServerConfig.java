@@ -1578,7 +1578,7 @@ public class ServerConfig {
     private static volatile double CLASH_TIE_DAMAGE = 0.5D;
     private static volatile double CLASH_SUM = 1.0D;
     private static final double CLASH_RETURN_SPEED = 0.9D;
-    private static final double CLASH_HOMING = 0.08D;
+    private static final double CLASH_HOMING = 0.0D;
     private static final double CLASH_HOMING_RANGE = 24.0D;
     private static volatile double CLASH_MIN_DAMAGE = 1.0D;
     private static final double CLASH_MOB_SKILL = 0.35D;

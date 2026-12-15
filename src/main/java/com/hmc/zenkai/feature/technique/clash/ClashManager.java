@@ -6,7 +6,6 @@ import com.hmc.zenkai.content.entity.technique.ClashOrbEntity;
 import com.hmc.zenkai.content.entity.technique.KiProjectileEntity;
 import com.hmc.zenkai.registry.ModEntities;
 import com.hmc.zenkai.feature.action.ActionResolver;
-import com.hmc.zenkai.feature.party.PartyManager;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.registry.ModParticles;
 import net.minecraft.resources.ResourceKey;
@@ -86,6 +85,8 @@ public final class ClashManager {
         long barStart;
         int mobPress = -1;
         boolean pressed;
+        /** Ya soltado por perder el choque (ver resolve): puede moverse, guardar o teletransportarse antes de que llegue el haz. */
+        boolean freed;
         double cursor;
         int stage = 2;
 
@@ -117,6 +118,8 @@ public final class ClashManager {
         final ResourceKey<Level> dim;
         final Side a = new Side(), b = new Side();
         final Vec3 mid;
+        /** Dónde estaba el LÍDER perdedor cuando salió «YOU LOSE»: hacia ahí sale el haz ganador (sin guiado), así que apartarse a tiempo sirve. */
+        Vec3 loserAim;
         final long created;
         final ClashRules.Params params;
 
@@ -208,20 +211,24 @@ public final class ClashManager {
             if (!(b.getOwner() instanceof LivingEntity ownerB) || !ownerB.isAlive()) continue;
             if (ownerB == ownerA || BY_OWNER.containsKey(ownerB.getUUID())) continue;
             if (b.damage() < ServerConfig.clashMinDamage()) continue;
-            if (sameParty(lvl.getServer(), ownerA, ownerB)) continue;
+            if (protectedByParty(ownerA, ownerB)) continue;
 
             Vec3 vb = b.getDeltaMovement();
             // Dos haces que van más o menos en el mismo sentido no «chocan», se persiguen.
             double la = va.length(), lb = vb.length();
             if (la > 1.0e-6 && lb > 1.0e-6 && va.dot(vb) > 0.2 * la * lb) continue;
 
-            // Distancia mínima entre los dos centros durante este tick (movimiento relativo).
-            Vec3 r0 = a.position().subtract(b.position());
+            // Distancia mínima entre los dos CENTROS DEL CUERPO durante este tick (movimiento relativo). Antes se medía
+            // entre position() = los PIES: con una esfera grande (Genki Dama, Death Ball) el centro queda varios bloques
+            // por encima de los pies y el haz, que viaja por el centro, pasaba «a lo lejos» sin chocar.
+            Vec3 r0 = a.getBoundingBox().getCenter().subtract(b.getBoundingBox().getCenter());
             Vec3 rv = va.subtract(vb);
             double rvSq = rv.lengthSqr();
             double t = rvSq < 1.0e-9 ? 0.0 : Math.max(0.0, Math.min(1.0, -r0.dot(rv) / rvSq));
             double dist = r0.add(rv.scale(t)).length();
-            double reach = (a.getBbWidth() + b.getBbWidth()) * 0.75 + 0.5;
+            // Contacto de superficies: suma de radios + un pequeño margen. (Antes 0,75 × anchos + 0,5: de más en cuanto
+            // un lado era grande, y el choque saltaba a varios bloques de la esfera.)
+            double reach = (a.getBbWidth() + b.getBbWidth()) * 0.55 + 0.4;
             if (dist > reach) continue;
 
             begin(lvl, ownerA, ownerB, a, b);
@@ -230,12 +237,10 @@ public final class ClashManager {
         return false;
     }
 
-    private static boolean sameParty(MinecraftServer server, LivingEntity x, LivingEntity y) {
-        if (!(x instanceof ServerPlayer) || !(y instanceof ServerPlayer)) return false;
-        var mgr = PartyManager.get(server);
-        var px = mgr.partyOf(x.getUUID());
-        var py = mgr.partyOf(y.getUUID());
-        return px != null && py != null && px.id.equals(py.id);
+    /** Solo se saltan los haces de la misma party SI el fuego amigo está apagado: con él encendido sí chocan. */
+    private static boolean protectedByParty(LivingEntity x, LivingEntity y) {
+        return x instanceof ServerPlayer sx && y instanceof ServerPlayer sy
+                && (com.hmc.zenkai.feature.party.PartyService.friendlyFireBlocked(sx, sy));
     }
 
     private static void begin(ServerLevel lvl, LivingEntity ownerA, LivingEntity ownerB,
@@ -420,7 +425,7 @@ public final class ClashManager {
         if (sp.distanceTo(target) > ServerConfig.clashJoinRange()) { joinReject(sp, "far"); return; }
         if (side.members.size() >= ServerConfig.clashTeamMaxSize()) { joinReject(sp, "full"); return; }
         for (Participant p : c.other(side).members) {
-            if (lvl.getEntity(p.uuid) instanceof LivingEntity foe && sameParty(lvl.getServer(), sp, foe)) {
+            if (lvl.getEntity(p.uuid) instanceof LivingEntity foe && protectedByParty(sp, foe)) {
                 joinReject(sp, "party");
                 return;
             }
@@ -709,7 +714,7 @@ public final class ClashManager {
         long now = lvl.getGameTime();
         for (Participant p : c.all()) {
             LivingEntity e = living(lvl, p.uuid);
-            if (e != null) stop(e);
+            if (e != null && !p.freed) stop(e);
         }
         tickFeeders(lvl, c);
 
@@ -801,6 +806,12 @@ public final class ClashManager {
         double scoreA = scoreOf(c, c.a);
         double scoreB = scoreOf(c, c.b);
         c.outcome = ClashRules.compare(scoreA, scoreB, ServerConfig.clashTieMargin());
+        if (c.outcome != ClashRules.Outcome.TIE) {
+            Side loseSide = c.outcome == ClashRules.Outcome.A_WINS ? c.b : c.a;
+            if (lvl.getEntity(loseSide.lead().uuid) instanceof LivingEntity ll) {
+                c.loserAim = ll.position().add(0, ll.getBbHeight() * 0.5, 0);
+            }
+        }
         c.phase = Phase.RESOLVE;
         c.resolveStart = lvl.getGameTime();
         // La esfera solo se entera del resultado AHORA: hasta aquí no se ha inclinado hacia nadie.
@@ -824,6 +835,18 @@ public final class ClashManager {
                     onA ? shownA : shownB, onA ? shownB : shownA, p.stage,
                     c.other(c.sideOf(p.uuid)).lead().stage));
         }
+        // El PERDEDOR se suelta en cuanto sale «YOU LOSE»: tiene clash.resolve_ticks (14, unos 0,7 s) para reaccionar (guardia, parry,
+        // teletransporte) antes de que el haz ganador salga. Con 4 ticks de vuelo y el choque reteniéndolo hasta el final, no había
+        // ventana humana. Los ayudantes también: solo el líder es el blanco, pero a todos les conviene apartarse del área.
+        if (c.outcome != ClashRules.Outcome.TIE) {
+            Side lose = c.outcome == ClashRules.Outcome.A_WINS ? c.b : c.a;
+            for (Participant p : lose.members) {
+                if (lvl.getEntity(p.uuid) instanceof LivingEntity e) {
+                    releaseOwner(e, p.wasNoAi);
+                    p.freed = true;
+                }
+            }
+        }
         // Ahora sí: la aportación de cada uno (barra × multiplicador), para las fichas del HUD.
         rosterChanged(lvl, c, true);
     }
@@ -841,42 +864,72 @@ public final class ClashManager {
         };
     }
 
-    /** Suelta a todos y lanza el golpe de vuelta (o detona, si fue empate). */
+    /** El haz ganador llega al perdedor en estos ticks como mucho, esté donde esté (no se ve venir ni se rodea). */
+    private static final int RETURN_ARRIVAL_TICKS = 4;
+    /** Fracción del ki ACTUAL que pierde quien pierde el choque. */
+    private static final double LOSER_KI_LOSS = 0.35;
+    /** Premio de ganar: fracción del ki máximo que se recupera (y las técnicas quedan listas). */
+    private static final double WINNER_KI_SURGE = 0.30;
+
+    /** Suelta a todos y lanza el golpe de vuelta (o detona, si fue empate). El perdedor puede reaccionar, pero el haz llega en pocos ticks. */
     private static void finish(ServerLevel lvl, Clash c, KiProjectileEntity ka, KiProjectileEntity kb) {
-        for (Participant p : c.all()) {
-            if (lvl.getEntity(p.uuid) instanceof LivingEntity e) releaseOwner(e, p.wasNoAi);
-        }
+        boolean tie = c.outcome == ClashRules.Outcome.TIE;
+        boolean aWins = c.outcome == ClashRules.Outcome.A_WINS;
+        Side lose = aWins ? c.b : c.a;
+        KiProjectileEntity winner = aWins ? ka : kb;
+        KiProjectileEntity loserProj = aWins ? kb : ka;
+
         // El ganador «absorbe» la esfera al relanzarse; en el empate la sustituye la detonación.
         // Los alimentadores de los ayudantes se funden en ella: su daño ya va en el del equipo.
         ClashOrbEntity orb = orbOf(lvl, c);
         if (orb != null) orb.discard();
         for (Participant p : c.all()) discardFeeder(lvl, p);
 
-        if (c.outcome == ClashRules.Outcome.TIE) {
+        if (tie) {
+            for (Participant p : c.all()) {
+                if (lvl.getEntity(p.uuid) instanceof LivingEntity e) releaseOwner(e, p.wasNoAi);
+            }
             double f = ServerConfig.clashTieDamageFraction();
             ka.clashDetonate(f);
             kb.clashDetonate(f);
             return;
         }
-        boolean aWins = c.outcome == ClashRules.Outcome.A_WINS;
-        Side win = aWins ? c.a : c.b, lose = aWins ? c.b : c.a;
-        KiProjectileEntity winner = aWins ? ka : kb;
-        KiProjectileEntity loserProj = aWins ? kb : ka;
+        Side win = aWins ? c.a : c.b;
         // Blanco: el LÍDER del lado perdedor, quien disparó el haz original (decidido con el
         // usuario); el área del impacto alcanza a sus ayudantes, que están a su lado.
         LivingEntity loser = living(lvl, lose.lead().uuid);
         if (loser == null && lvl.getEntity(lose.lead().uuid) instanceof LivingEntity le) loser = le;
 
+        // Premio del ganador: ki recuperado y técnicas listas. Castigo del perdedor: pierde parte de su ki.
+        for (Participant p : win.members) {
+            if (lvl.getEntity(p.uuid) instanceof ServerPlayer sp) {
+                var att = PlayerStatsAttachment.get(sp);
+                att.addKi(att.getKiPool() * WINNER_KI_SURGE);
+                com.hmc.zenkai.feature.technique.KiCombatServer.resetCooldowns(sp.getUUID());
+            }
+        }
+        for (Participant p : lose.members) {
+            if (lvl.getEntity(p.uuid) instanceof ServerPlayer sp) {
+                var att = PlayerStatsAttachment.get(sp);
+                att.addKi(-att.getKiCurrent() * LOSER_KI_LOSS);
+            }
+        }
+        // Todos se sueltan al lanzar el haz: esquivar andando no sirve (llega en RETURN_ARRIVAL_TICKS), pero un teletransporte
+        // lejano sí es una contrajugada (el homing tiene alcance corto).
+        for (Participant p : c.all()) {
+            if (lvl.getEntity(p.uuid) instanceof LivingEntity e) releaseOwner(e, p.wasNoAi);
+        }
+
         loserProj.clashDissipate();
         if (loser == null) return;
         Vec3 from = winner.position().add(0, winner.getBbHeight() * 0.5, 0);
-        Vec3 to = loser.position().add(0, loser.getBbHeight() * 0.5, 0);
+        Vec3 to = c.loserAim != null ? c.loserAim : loser.position().add(0, loser.getBbHeight() * 0.5, 0);
         // Daño: el del lado ganador entero + una fracción del perdedor. Cada miembro aporta el de
         // su técnica, «como si la lanzara»; con uno por lado es dW + dL × fracción, como siempre.
         winner.clashRelaunch(to.subtract(from),
                 ServerConfig.clashReturnSpeedMultiplier(),
                 win.totalDamage() + lose.totalDamage() * ServerConfig.clashDamageSumFraction(),
-                loser, ServerConfig.clashReturnHoming(), ServerConfig.clashReturnHomingRange());
+                loser, ServerConfig.clashReturnHoming(), ServerConfig.clashReturnHomingRange(), RETURN_ARRIVAL_TICKS);
         lvl.playSound(null, from.x, from.y, from.z, SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.PLAYERS, 0.9f, 1.8f);
     }

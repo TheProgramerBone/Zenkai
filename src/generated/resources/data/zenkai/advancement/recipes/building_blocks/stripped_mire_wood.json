@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_stripped_mire_log": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:stripped_mire_log"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:stripped_mire_wood"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_stripped_mire_log"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:stripped_mire_wood"
+    ]
+  }
+}

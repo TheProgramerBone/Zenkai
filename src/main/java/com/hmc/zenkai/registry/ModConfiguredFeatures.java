@@ -14,11 +14,16 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.WeightedPlacedFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.*;
 import net.minecraft.world.level.levelgen.feature.featuresize.TwoLayersFeatureSize;
-import net.minecraft.world.level.levelgen.feature.foliageplacers.CherryFoliagePlacer;
+import com.hmc.zenkai.worldgen.AjisaFoliagePlacer;
+import com.hmc.zenkai.worldgen.AjisaTrunkPlacer;
+import net.minecraft.world.level.levelgen.feature.trunkplacers.GiantTrunkPlacer;
+import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacer;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
+import net.minecraft.world.level.levelgen.feature.featuresize.FeatureSize;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
-import net.minecraft.world.level.levelgen.feature.trunkplacers.CherryTrunkPlacer;
 import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -151,9 +156,32 @@ public class ModConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_SPIRE_KEY = registerKey("namek_spire");
 
     // ── Namek: vegetación ────────────────────────────────────────────────────
+    /** Ajisa mediana: la del sapling (tronco fino y curvo, copa en bola). */
     public static final ResourceKey<ConfiguredFeature<?, ?>> AJISA_TREE         = registerKey("ajisa_tree");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> AJISA_SMALL        = registerKey("ajisa_small");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> AJISA_LARGE        = registerKey("ajisa_large");
+    /** Mezclas por bioma: lo que de verdad se coloca en el mundo (pequeñas, medianas y grandes con su peso). */
+    public static final ResourceKey<ConfiguredFeature<?, ?>> AJISA_MIX_LIGHT    = registerKey("ajisa_mix_light");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> AJISA_MIX_FOREST   = registerKey("ajisa_mix_forest");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> AJISA_MIX_GIANT    = registerKey("ajisa_mix_giant");
+    /** Árbol de pantano (madera «mire»): tronco 2×2 y copa ancha y baja. */
+    public static final ResourceKey<ConfiguredFeature<?, ?>> MIRE_TREE          = registerKey("mire_tree");
     public static final ResourceKey<ConfiguredFeature<?, ?>> AJISA_FLOWER_PATCH = registerKey("ajisa_flower_patch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_GRASS_PATCH  = registerKey("namek_grass_patch");
+    /** Plantas bajas y acuáticas (1b): bloques de vainilla que se tiñen con la paleta del bioma. */
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_TALL_GRASS_PATCH = registerKey("namek_tall_grass_patch");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_FERN_PATCH   = registerKey("namek_fern_patch");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_REEDS_PATCH  = registerKey("namek_reeds_patch");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_LILY_PATCH   = registerKey("namek_lily_patch");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_SEAGRASS     = registerKey("namek_seagrass");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_KELP         = registerKey("namek_kelp");
+
+    private static TreeConfiguration ajisaTree(TrunkPlacer trunk, FoliagePlacer foliage, FeatureSize size) {
+        return new TreeConfiguration.TreeConfigurationBuilder(
+                BlockStateProvider.simple(ModBlocks.AJISA_LOG.get()), trunk,
+                BlockStateProvider.simple(ModBlocks.AJISA_LEAVES.get()), foliage, size)
+                .ignoreVines().build();
+    }
 
     public static void bootstrap(BootstrapContext<ConfiguredFeature<?, ?>> context) {
         RuleTest stoneReplaceables     = new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES);
@@ -293,26 +321,38 @@ public class ModConfiguredFeatures {
         namekOre(context, SACRED_STONE_ORE,     namekRock, ModBlocks.SACRED_STONE_ORE,      12, 0.0F);
 
         // ── Namek: vegetación ────────────────────────────────────────────────
-        register(context, AJISA_TREE, Feature.TREE, new TreeConfiguration.TreeConfigurationBuilder(
-                BlockStateProvider.simple(ModBlocks.AJISA_LOG.get()),
-                new CherryTrunkPlacer(
-                        7, 1, 0,
-                        UniformInt.of(1, 3),      // nº de ramas
-                        UniformInt.of(2, 4),      // longitud horizontal de cada rama
-                        UniformInt.of(-4, -3),    // dónde arrancan, contando desde la copa
-                        UniformInt.of(-1, 0)),    // dónde terminan
-                BlockStateProvider.simple(ModBlocks.AJISA_LEAVES.get()),
-                new CherryFoliagePlacer(
-                        ConstantInt.of(4),        // radio
-                        ConstantInt.of(0),        // offset
-                        ConstantInt.of(5),        // altura de la copa
-                        0.25F,                    // huecos en la capa ancha inferior
-                        0.5F,                     // huecos en las esquinas
-                        0.16666667F,              // hojas colgantes
-                        0.33333334F),
-                new TwoLayersFeatureSize(1, 0, 2))
-                .ignoreVines()
-                .build());
+        // Ajisa canon: tronco fino y curvo, copa en bola. Tres tamaños con piezas de vanilla (sin placers propios).
+        register(context, AJISA_SMALL, Feature.TREE, ajisaTree(
+                new AjisaTrunkPlacer(5, 2, 1, 0),
+                new AjisaFoliagePlacer(ConstantInt.of(2), ConstantInt.of(1)),
+                new TwoLayersFeatureSize(1, 0, 2)));
+        register(context, AJISA_TREE, Feature.TREE, ajisaTree(
+                new AjisaTrunkPlacer(10, 3, 1, 0),
+                new AjisaFoliagePlacer(ConstantInt.of(3), ConstantInt.of(2)),
+                new TwoLayersFeatureSize(1, 0, 2)));
+        register(context, AJISA_LARGE, Feature.TREE, ajisaTree(
+                new AjisaTrunkPlacer(18, 4, 2, 1),
+                new AjisaFoliagePlacer(ConstantInt.of(5), ConstantInt.of(4)),
+                new TwoLayersFeatureSize(2, 0, 4)));
+
+        var smallP = PlacementUtils.inlinePlaced(context.lookup(Registries.CONFIGURED_FEATURE).getOrThrow(AJISA_SMALL));
+        var mediumP = PlacementUtils.inlinePlaced(context.lookup(Registries.CONFIGURED_FEATURE).getOrThrow(AJISA_TREE));
+        var largeP = PlacementUtils.inlinePlaced(context.lookup(Registries.CONFIGURED_FEATURE).getOrThrow(AJISA_LARGE));
+        register(context, AJISA_MIX_LIGHT, Feature.RANDOM_SELECTOR, new RandomFeatureConfiguration(List.of(
+                new WeightedPlacedFeature(mediumP, 0.25F)), smallP));
+        register(context, AJISA_MIX_FOREST, Feature.RANDOM_SELECTOR, new RandomFeatureConfiguration(List.of(
+                new WeightedPlacedFeature(largeP, 0.12F), new WeightedPlacedFeature(mediumP, 0.40F)), smallP));
+        register(context, AJISA_MIX_GIANT, Feature.RANDOM_SELECTOR, new RandomFeatureConfiguration(List.of(
+                new WeightedPlacedFeature(largeP, 0.55F), new WeightedPlacedFeature(mediumP, 0.30F)), smallP));
+
+        // Árbol de pantano: tronco gigante 2×2 con una copa elíptica de 15 de ancho y ~5 de alto.
+        register(context, MIRE_TREE, Feature.TREE, new TreeConfiguration.TreeConfigurationBuilder(
+                BlockStateProvider.simple(ModBlocks.MIRE_LOG.get()),
+                new GiantTrunkPlacer(6, 2, 2),
+                BlockStateProvider.simple(ModBlocks.MIRE_LEAVES.get()),
+                new AjisaFoliagePlacer(ConstantInt.of(7), ConstantInt.of(2), 35),
+                new TwoLayersFeatureSize(1, 1, 2))
+                .ignoreVines().build());
 
         // Flor de ajisa: mata de hasta 32 intentos, como las flores de vainilla.
         register(context, AJISA_FLOWER_PATCH, Feature.FLOWER,
@@ -328,6 +368,37 @@ public class ModConfiguredFeatures {
                         PlacementUtils.onlyWhenEmpty(Feature.SIMPLE_BLOCK,
                                 new SimpleBlockConfiguration(
                                         BlockStateProvider.simple(Blocks.SHORT_GRASS)))));
+
+        // Hierba alta y helecho grande (doble altura: SIMPLE_BLOCK pone la mitad de arriba solo).
+        register(context, NAMEK_TALL_GRASS_PATCH, Feature.RANDOM_PATCH,
+                FeatureUtils.simpleRandomPatchConfiguration(24,
+                        PlacementUtils.onlyWhenEmpty(Feature.SIMPLE_BLOCK,
+                                new SimpleBlockConfiguration(BlockStateProvider.simple(Blocks.TALL_GRASS)))));
+        register(context, NAMEK_FERN_PATCH, Feature.RANDOM_PATCH,
+                FeatureUtils.simpleRandomPatchConfiguration(20,
+                        PlacementUtils.onlyWhenEmpty(Feature.SIMPLE_BLOCK,
+                                new SimpleBlockConfiguration(BlockStateProvider.simple(Blocks.LARGE_FERN)))));
+
+        // Juncos: la caña de azúcar de vainilla (se tiñe con la hierba) pegada al agua, como en el pantano vanilla.
+        register(context, NAMEK_REEDS_PATCH, Feature.RANDOM_PATCH,
+                FeatureUtils.simpleRandomPatchConfiguration(20,
+                        PlacementUtils.filtered(Feature.BLOCK_COLUMN,
+                                BlockColumnConfiguration.simple(
+                                        net.minecraft.util.valueproviders.BiasedToBottomInt.of(2, 4),
+                                        BlockStateProvider.simple(Blocks.SUGAR_CANE)),
+                                net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.allOf(net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.ONLY_IN_AIR_PREDICATE,
+                                        net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.wouldSurvive(Blocks.SUGAR_CANE.defaultBlockState(),
+                                                net.minecraft.core.BlockPos.ZERO)))));
+        // Nenúfares sobre el agua somera.
+        register(context, NAMEK_LILY_PATCH, Feature.RANDOM_PATCH,
+                new RandomPatchConfiguration(10, 7, 3,
+                        PlacementUtils.filtered(Feature.SIMPLE_BLOCK,
+                                new SimpleBlockConfiguration(BlockStateProvider.simple(Blocks.LILY_PAD)),
+                                net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.allOf(net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.matchesBlocks(Blocks.AIR),
+                                        net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.matchesBlocks(new net.minecraft.core.Vec3i(0, -1, 0), Blocks.WATER)))));
+        // Algas del fondo: hierba marina y laminarias de vainilla.
+        register(context, NAMEK_SEAGRASS, Feature.SEAGRASS, new ProbabilityFeatureConfiguration(0.3F));
+        register(context, NAMEK_KELP, Feature.KELP, FeatureConfiguration.NONE);
     }
 
     public static ResourceKey<ConfiguredFeature<?, ?>> registerKey(String name) {

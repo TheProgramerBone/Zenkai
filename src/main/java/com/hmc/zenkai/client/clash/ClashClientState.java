@@ -218,8 +218,11 @@ public final class ClashClientState {
         // Pulsación: clic izquierdo o derecho. Se consumen SIEMPRE mientras dura el choque para
         // que ni el golpe vanilla ni la guardia se disparen por debajo.
         boolean click = false;
-        while (mc.options.keyAttack.consumeClick()) click = true;
-        while (mc.options.keyUse.consumeClick()) click = true;
+        // Con el resultado ya dado (YOU LOSE / WIN) no se consume nada: el perdedor necesita la guardia y el ataque para reaccionar.
+        if (result < 0) {
+            while (mc.options.keyAttack.consumeClick()) click = true;
+            while (mc.options.keyUse.consumeClick()) click = true;
+        }
         if (click && !pressed && running(now) && mc.screen == null) {
             pressed = true;
             pressedValue = cursorNow(now, 0f);

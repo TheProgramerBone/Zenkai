@@ -175,8 +175,16 @@ public class ModPlacedFeatures {
     public static final ResourceKey<PlacedFeature> AJISA_PLAINS  = registerKey("ajisa_plains");
     public static final ResourceKey<PlacedFeature> AJISA_HILLS   = registerKey("ajisa_hills");
     public static final ResourceKey<PlacedFeature> AJISA_SHORE   = registerKey("ajisa_shore");
+    public static final ResourceKey<PlacedFeature> AJISA_GIANT   = registerKey("ajisa_giant");
+    public static final ResourceKey<PlacedFeature> MIRE_SWAMP    = registerKey("mire_swamp");
     public static final ResourceKey<PlacedFeature> AJISA_FLOWERS = registerKey("ajisa_flowers");
     public static final ResourceKey<PlacedFeature> NAMEK_GRASS   = registerKey("namek_grass");
+    public static final ResourceKey<PlacedFeature> NAMEK_TALL_GRASS = registerKey("namek_tall_grass");
+    public static final ResourceKey<PlacedFeature> NAMEK_FERNS      = registerKey("namek_ferns");
+    public static final ResourceKey<PlacedFeature> NAMEK_REEDS      = registerKey("namek_reeds");
+    public static final ResourceKey<PlacedFeature> NAMEK_LILIES     = registerKey("namek_lilies");
+    public static final ResourceKey<PlacedFeature> NAMEK_SEAGRASS   = registerKey("namek_seagrass");
+    public static final ResourceKey<PlacedFeature> NAMEK_KELP       = registerKey("namek_kelp");
 
     public static void bootstrap(BootstrapContext<PlacedFeature> context) {
         var configuredFeatures = context.lookup(Registries.CONFIGURED_FEATURE);
@@ -522,18 +530,31 @@ public class ModPlacedFeatures {
                         HeightRangePlacement.uniform(VerticalAnchor.absolute(0), VerticalAnchor.absolute(128))));
 
         //  Namek: vegetación
-        Holder<ConfiguredFeature<?, ?>> ajisa = configuredFeatures.getOrThrow(ModConfiguredFeatures.AJISA_TREE);
-
         Block saplingBlock = ModBlocks.AJISA_SAPLING.get();
+        Holder<ConfiguredFeature<?, ?>> mixLight = configuredFeatures.getOrThrow(ModConfiguredFeatures.AJISA_MIX_LIGHT);
+        Holder<ConfiguredFeature<?, ?>> mixForest = configuredFeatures.getOrThrow(ModConfiguredFeatures.AJISA_MIX_FOREST);
+        Holder<ConfiguredFeature<?, ?>> mixGiant = configuredFeatures.getOrThrow(ModConfiguredFeatures.AJISA_MIX_GIANT);
+        Holder<ConfiguredFeature<?, ?>> small = configuredFeatures.getOrThrow(ModConfiguredFeatures.AJISA_SMALL);
 
-        register(context, AJISA_FOREST, ajisa,
+        // Mezclas de tamaños por bioma (ver ModConfiguredFeatures): el bosque normal casi todo pequeño y mediano, el gigante
+        // sobre todo ajisas grandes. Copas de hasta 13 de ancho: pocas por chunk.
+        register(context, AJISA_FOREST, mixForest,
                 treePlacement(NoiseThresholdCountPlacement.of(-0.5D, 0, 3), saplingBlock));
-        register(context, AJISA_PLAINS, ajisa,
+        register(context, AJISA_GIANT, mixGiant,
+                treePlacement(NoiseThresholdCountPlacement.of(-0.5D, 1, 3), saplingBlock));
+        register(context, AJISA_PLAINS, mixLight,
                 treePlacement(NoiseThresholdCountPlacement.of(-0.5D, 0, 1), saplingBlock));
-        register(context, AJISA_HILLS, ajisa,
+        register(context, AJISA_HILLS, mixLight,
                 treePlacement(RarityFilter.onAverageOnceEvery(12), saplingBlock));
-        register(context, AJISA_SHORE, ajisa,
+        register(context, AJISA_SHORE, small,
                 treePlacement(RarityFilter.onAverageOnceEvery(40), saplingBlock));
+        // Pantano: un árbol cada ~2 chunks (la copa mide 15). Puede crecer con el pie en agua somera.
+        register(context, MIRE_SWAMP, configuredFeatures.getOrThrow(ModConfiguredFeatures.MIRE_TREE),
+                List.of(RarityFilter.onAverageOnceEvery(2), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP_OCEAN_FLOOR, SurfaceWaterDepthFilter.forMaxDepth(2),
+                        BlockPredicateFilter.forPredicate(BlockPredicate.wouldSurvive(
+                                ModBlocks.MIRE_SAPLING.get().defaultBlockState(), BlockPos.ZERO)),
+                        BiomeFilter.biome()));
 
         register(context, AJISA_FLOWERS,
                 configuredFeatures.getOrThrow(ModConfiguredFeatures.AJISA_FLOWER_PATCH),
@@ -544,6 +565,32 @@ public class ModPlacedFeatures {
                 configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_GRASS_PATCH),
                 List.of(CountPlacement.of(5), InSquarePlacement.spread(),
                         PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+
+        // Plantas bajas y acuáticas (1b). Las matas de tierra van a HEIGHTMAP; las de agua, al fondo.
+        register(context, NAMEK_TALL_GRASS,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_TALL_GRASS_PATCH),
+                List.of(RarityFilter.onAverageOnceEvery(2), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        register(context, NAMEK_FERNS,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_FERN_PATCH),
+                List.of(CountPlacement.of(2), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        register(context, NAMEK_REEDS,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_REEDS_PATCH),
+                List.of(CountPlacement.of(3), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        register(context, NAMEK_LILIES,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_LILY_PATCH),
+                List.of(CountPlacement.of(2), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        register(context, NAMEK_SEAGRASS,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_SEAGRASS),
+                List.of(CountPlacement.of(24), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP_TOP_SOLID, BiomeFilter.biome()));
+        register(context, NAMEK_KELP,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_KELP),
+                List.of(NoiseBasedCountPlacement.of(40, 80.0, 0.0), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP_TOP_SOLID, BiomeFilter.biome()));
     }
 
     private static ResourceKey<PlacedFeature> registerKey(String name) {

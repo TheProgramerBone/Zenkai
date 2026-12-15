@@ -18,6 +18,7 @@ public final class AssetPaths {
             rule("(^|_)hfil_", "hfil"),
             rule("katchin", "katchin"),
             rule("^(stripped_)?ajisa_", "ajisa"),
+            rule("^(stripped_)?mire_", "mire"),
             rule("^capsule_", "capsules"),
             rule("dragon_ball", "dragon_balls"),
             rule("^namek(ian)?_", "namek"),

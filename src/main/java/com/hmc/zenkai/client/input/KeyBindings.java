@@ -64,6 +64,23 @@ public final class KeyBindings {
      */
     public static final KeyMapping[] COMBAT_SLOTS = new KeyMapping[9];
 
+    /**
+     * ¿Está FÍSICAMENTE pulsada la tecla de este slot? Se usa para sostener la carga de una técnica. NO se puede usar
+     * {@code COMBAT_SLOTS[i].isDown()}: el contexto COMBAT_MODE no choca con IN_GAME y, para esos contextos, NeoForge
+     * (KeyModifier.NONE.isActive) da la tecla por NO pulsada mientras haya Shift, Ctrl o Alt apretados. Resultado: pulsar Shift o
+     * fijar un objetivo (Alt izquierdo por defecto) a media carga soltaba la tecla a ojos del mod y cancelaba la carga.
+     */
+    public static boolean slotHeld(int i) {
+        if (i < 0 || i >= COMBAT_SLOTS.length || COMBAT_SLOTS[i] == null) return false;
+        var key = COMBAT_SLOTS[i].getKey();
+        if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE) {
+            return org.lwjgl.glfw.GLFW.glfwGetMouseButton(
+                    net.minecraft.client.Minecraft.getInstance().getWindow().getWindow(), key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        }
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(
+                net.minecraft.client.Minecraft.getInstance().getWindow().getWindow(), key.getValue());
+    }
+
     private static final int WHEEL_HOLD_TICKS = 6; // igual que el umbral de B
     private static int xHoldTicks = 0;
 
