@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "zenkai:block/namek/namek_dew_tuft",
+    "layer1": "zenkai:block/namek/namek_dew_tuft_overlay"
+  }
+}

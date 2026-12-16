@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/mangrove_roots",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "zenkai:block/mire/mire_roots_side",
+    "side": "zenkai:block/mire/mire_roots_side",
+    "top": "zenkai:block/mire/mire_roots_top"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "north": {
+          "texture": "#lichen",
+          "uv": [
+            16.0,
+            0.0,
+            0.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#lichen"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0.1
+      ],
+      "to": [
+        16,
+        16,
+        0.1
+      ]
+    }
+  ],
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "lichen": "zenkai:block/namek/namek_rock_lichen",
+    "particle": "zenkai:block/namek/namek_rock_lichen"
+  }
+}

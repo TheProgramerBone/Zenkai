@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "zenkai:block/namek/namek_cyan_stalk_top",
+    "layer1": "zenkai:block/namek/namek_cyan_stalk_top_overlay"
+  }
+}

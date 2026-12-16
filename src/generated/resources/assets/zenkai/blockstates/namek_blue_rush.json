@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "zenkai:block/namek_blue_rush_bottom"
+    },
+    "half=upper": {
+      "model": "zenkai:block/namek_blue_rush_top"
+    }
+  }
+}

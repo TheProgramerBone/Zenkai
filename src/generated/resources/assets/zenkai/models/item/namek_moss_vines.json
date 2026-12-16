@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "zenkai:block/namek/namek_moss_vines",
+    "layer1": "zenkai:block/namek/namek_moss_vines_overlay"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=1": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=10": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=11": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=12": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=13": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=14": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=15": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=16": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=17": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=18": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=19": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=2": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=20": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=21": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=22": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=23": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=24": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=25": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=3": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=4": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=5": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=6": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=7": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=8": {
+      "model": "zenkai:block/namek_moss_vines"
+    },
+    "age=9": {
+      "model": "zenkai:block/namek_moss_vines"
+    }
+  }
+}

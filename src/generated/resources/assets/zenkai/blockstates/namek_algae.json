@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "zenkai:block/namek_algae_bottom"
+    },
+    "half=upper": {
+      "model": "zenkai:block/namek_algae_top"
+    }
+  }
+}
