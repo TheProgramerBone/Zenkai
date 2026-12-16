@@ -145,7 +145,8 @@ public final class NamekTerrain {
         // Pantano: hierba sobre tierra firme y tierra (no arena) bajo el agua, aunque la orilla baja quede bajo Y 66.
         SurfaceRules.RuleSource swamp = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_SWAMP),
                 SurfaceRules.sequence(
-                        SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.waterBlockCheck(-1, 0)),
+                        // waterBlockCheck es verdadero EN SECO: con un not() delante salía hierba bajo el agua y tierra fuera.
+                        SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0),
                                 SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(0, false, CaveSurface.FLOOR), grass)),
                         SurfaceRules.ifTrue(under, dirt)));
         // Paredes de meseta en roca desnuda; las cimas y los escalones siguen con hierba.

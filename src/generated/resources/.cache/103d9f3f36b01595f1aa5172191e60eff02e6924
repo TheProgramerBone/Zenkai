@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-15T21:46:27.0023377	Registries
+// 1.21.1	2026-12-16T09:46:32.7367146	Registries
 bd6f2330be43a5be1fb54ce493e83bbd2148fe7e data/zenkai/neoforge/biome_modifier/add_katchin_ore.json
 017292215ebf76ee49087a29e74d2a2ed4ff7b48 data/zenkai/neoforge/biome_modifier/add_katchin_ore_rocky.json
 355bf9df15d84d1e5236f7bbe3ce85cbf9e7529b data/zenkai/worldgen/biome/hfil_blood_shore.json
@@ -112,7 +112,7 @@ d7071dfbe05fd50f4d0e6dc4f3504e5f9c92d5fc data/zenkai/worldgen/noise/namek/humidi
 775657fb22cf80c69021c2d79d5f06f1a676fb09 data/zenkai/worldgen/noise/namek/rolling.json
 422ebe6211ade6f43b937157342e4ebd6eb32e6f data/zenkai/worldgen/noise/namek/rough.json
 7da0a86accbf6dc898ca76cc43c7b64db3717cc0 data/zenkai/worldgen/noise/namek/temperature.json
-1d4ea447dbbf459f2fcec2a9be08a7efc344af25 data/zenkai/worldgen/noise_settings/namek_noise.json
+1f217d68202957c600f8a94c254e4ba0dd8cf998 data/zenkai/worldgen/noise_settings/namek_noise.json
 8db16eb294952ddaf3708b3978f775db3ce7b569 data/zenkai/worldgen/placed_feature/ajisa_flowers.json
 bda4968c5f721037eeaaef242cef09480cca0f1b data/zenkai/worldgen/placed_feature/ajisa_forest.json
 c9c3373dd50f53bb8d7b378b96a31cbed4ec3899 data/zenkai/worldgen/placed_feature/ajisa_giant.json

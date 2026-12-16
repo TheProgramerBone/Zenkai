@@ -57,6 +57,12 @@ public final class NamekPalette {
     // Resolvedores con mezcla de biomas (los mismos que usa vanilla para la hierba): hay que registrarlos en el cliente.
     public static final ColorResolver GRASS = (biome, x, z) -> tint(of(biome).grass());
     public static final ColorResolver FOLIAGE = (biome, x, z) -> tint(of(biome).foliage());
+    /** El helecho espiral sigue a la hierba salvo en el pantano, donde va en verde mangle (maqueta 2026-12-16). */
+    public static final int SWAMP_FERN = 0x2C6E62;
+    public static final ColorResolver FERN = (biome, x, z) -> {
+        Colors c = of(biome);
+        return tint(c == SWAMP ? SWAMP_FERN : c.grass());
+    };
     // La tierra tiene UN solo color en todo Namek (decisión del usuario 2026-12-15): solo la hierba y el follaje cambian
     // con el bioma. El resolvedor se mantiene para que el bloque de hierba (tintindex 1) y la tierra sigan por el mismo
     // camino, pero ignora el bioma; el campo dirt de cada paleta de bioma ya no se usa salvo en PLAINS.

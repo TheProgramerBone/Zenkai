@@ -25,6 +25,7 @@ public final class NamekTintColors {
         event.register(NamekPalette.GRASS);
         event.register(NamekPalette.FOLIAGE);
         event.register(NamekPalette.DIRT);
+        event.register(NamekPalette.FERN);
     }
 
     @SubscribeEvent
@@ -46,8 +47,13 @@ public final class NamekTintColors {
         event.register((state, level, pos, index) -> level == null || pos == null
                         ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.grass())
                         : 0xFF000000 | level.getBlockTint(pos, NamekPalette.GRASS),
-                ModBlocks.NAMEK_DEW_TUFT.get(), ModBlocks.NAMEK_SPIRAL_FERN.get(),
+                ModBlocks.NAMEK_DEW_TUFT.get(),
                 ModBlocks.NAMEK_CYAN_STALK.get(), ModBlocks.NAMEK_BLUE_RUSH.get(), ModBlocks.NAMEK_BERRY_BUSH.get());
+        // Helecho espiral: como la hierba, menos en el pantano (NamekPalette.FERN).
+        event.register((state, level, pos, index) -> level == null || pos == null
+                        ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.grass())
+                        : 0xFF000000 | level.getBlockTint(pos, NamekPalette.FERN),
+                ModBlocks.NAMEK_SPIRAL_FERN.get());
         // Moho colgante: el follaje del bioma (las hojas de mire no se tiñen, pero la hebra sí: así sigue al pantano).
         event.register((state, level, pos, index) -> level == null || pos == null
                         ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.foliage())

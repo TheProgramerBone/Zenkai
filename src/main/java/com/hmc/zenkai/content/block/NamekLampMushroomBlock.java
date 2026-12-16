@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Block;
  */
 public class NamekLampMushroomBlock extends BushBlock {
     public static final MapCodec<NamekLampMushroomBlock> CODEC = simpleCodec(NamekLampMushroomBlock::new);
-    private static final VoxelShape SHAPE = Block.box(2.0, 0.0, 2.0, 14.0, 9.0, 14.0);
+    private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 14.0, 15.0);
 
     public NamekLampMushroomBlock(Properties properties) {
         super(properties);
