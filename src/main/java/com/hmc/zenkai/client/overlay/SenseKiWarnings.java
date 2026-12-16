@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * Avisos NO VISUALES del sentir el ki (nivel 5). Dos disparadores:
- *  1. AMENAZA — entra en rango una presencia ABRUMADORA (PL aparente >= 4x el tuyo).
+ *  1. AMENAZA — entra en rango una presencia ABRUMADORA (su PL aparente >= 4x tu PL MÁXIMO).
  *  2. SUBIDA  — alguien sube dos categorías de fuerza entre dos escaneos consecutivos. Suprimir
  *     el ki ya existe (powerPercent de Ki Control) y la categoría se calcula con el PL APARENTE,
  *     así que dejar de esconderse ES un salto. No hay que detectar nada más.
@@ -104,7 +104,8 @@ public final class SenseKiWarnings {
         for (SenseKiDataPacket.Entry en : entries) {
             if (en.entityId() == mc.player.getId()) continue;
 
-            int strength = en.strength();
+            // Contra tu poder máximo, no contra el que llevas sacado: bajar tu % no convierte a nadie en amenaza.
+            int strength = en.threat();
             Track t = TRACKS.get(en.entityId());
             boolean isNew = (t == null) || (now - t.lastSeen > REARM_TICKS);
 

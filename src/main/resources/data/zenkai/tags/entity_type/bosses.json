@@ -5,6 +5,7 @@
     "minecraft:wither",
     "minecraft:warden",
     "minecraft:elder_guardian",
+    "zenkai:namek_crab_mother",
     { "id": "#c:bosses", "required": false }
   ]
 }

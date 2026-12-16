@@ -1,0 +1,456 @@
+package com.hmc.zenkai.gametest;
+
+import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock;
+import com.hmc.zenkai.content.entity.namek.NamekFrogEntity;
+import com.hmc.zenkai.content.entity.namek.NamekFrogVariant;
+import com.hmc.zenkai.content.entity.namek.NamekSauropodEntity;
+import com.hmc.zenkai.content.entity.namek.NamekTadpoleEntity;
+import com.hmc.zenkai.registry.ModBiomes;
+import com.hmc.zenkai.registry.ModBlocks;
+import com.hmc.zenkai.registry.ModEntities;
+import com.hmc.zenkai.registry.ModItems;
+import com.hmc.zenkai.registry.ZenkaiDataAttachments;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Set;
+
+/** Fauna pacífica de Namek: saurópodo (baya, cría, defensa de la cría) y rana (huevos, renacuajo, cubeta), con sus drops y en qué biomas salen. */
+@GameTestHolder(Zenkai.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class NamekFaunaGameTests {
+    private NamekFaunaGameTests() {}
+
+    private static BlockState ripe() {
+        return ModBlocks.NAMEK_BERRY_BUSH.get().defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3);
+    }
+
+    private static NamekSauropodEntity still(GameTestHelper helper, BlockPos at, boolean baby) {
+        NamekSauropodEntity e = helper.spawn(ModEntities.NAMEK_SAUROPOD.get(), at);
+        e.setNoAi(true);
+        e.setBaby(baby);
+        return e;
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekSauropodEatingLeavesTheBushAndShortensTheBreedWait(GameTestHelper helper) {
+        BlockPos bush = new BlockPos(3, 2, 3);
+        helper.setBlock(bush.below(), ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
+        helper.setBlock(bush, ripe());
+        NamekSauropodEntity animal = still(helper, new BlockPos(6, 2, 6), false);
+        try {
+            animal.setAge(6000);
+            helper.assertTrue(animal.eatBerriesAt(helper.absolutePos(bush)), "No se comió un arbusto con fruto");
+            BlockState after = helper.getBlockState(bush);
+            helper.assertTrue(after.is(ModBlocks.NAMEK_BERRY_BUSH.get()) && after.getValue(SweetBerryBushBlock.AGE) == 1,
+                    "El arbusto debía quedar en la etapa 1 y quedó " + after);
+            helper.assertTrue(animal.getAge() == 6000 - NamekSauropodEntity.EAT_BREED_BONUS, "Comer no acortó la espera para criar: " + animal.getAge());
+            helper.assertTrue(!animal.eatBerriesAt(helper.absolutePos(bush)), "Se comió un arbusto sin fruto");
+
+            helper.setBlock(bush, ripe());
+            animal.setAge(-24000);
+            animal.eatBerriesAt(helper.absolutePos(bush));
+            helper.assertTrue(animal.getAge() > -24000, "Comer no adelantó el crecimiento de la cría");
+        } finally {
+            animal.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "namek_fauna_griefing")
+    public static void namekSauropodLeavesBushesAloneWithoutMobGriefing(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos bush = new BlockPos(3, 2, 3);
+        helper.setBlock(bush.below(), ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
+        helper.setBlock(bush, ripe());
+        NamekSauropodEntity animal = still(helper, new BlockPos(6, 2, 6), false);
+        GameRules.BooleanValue rule = level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
+        boolean before = rule.get();
+        rule.set(false, level.getServer());
+        try {
+            helper.assertTrue(!animal.eatBerriesAt(helper.absolutePos(bush)), "Comió con mobGriefing apagado");
+            helper.assertTrue(helper.getBlockState(bush).getValue(SweetBerryBushBlock.AGE) == 3, "Tocó el arbusto con mobGriefing apagado");
+        } finally {
+            rule.set(before, level.getServer());
+            animal.discard();
+        }
+        helper.succeed();
+    }
+
+    /** Con la IA encendida: encuentra el arbusto, llega y se lo come. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 800, batch = "namek_fauna_ai_bush")
+    public static void namekSauropodWalksToARipeBush(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 1, z), ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
+        }
+        BlockPos bush = new BlockPos(4, 2, 1);
+        helper.setBlock(bush, ripe());
+        NamekSauropodEntity animal = helper.spawn(ModEntities.NAMEK_SAUROPOD.get(), new BlockPos(4, 2, 7));
+        animal.setBaby(false);
+        animal.makeHungry(0);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(helper.getBlockState(bush).getValue(SweetBerryBushBlock.AGE) == 1, "Todavía no se lo ha comido"))
+                .thenExecute(animal::discard)
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekSauropodBreedsWithNamekBerries(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NamekSauropodEntity a = still(helper, new BlockPos(3, 2, 3), false);
+        NamekSauropodEntity b = still(helper, new BlockPos(5, 2, 5), false);
+        List<NamekSauropodEntity> calves = List.of();
+        try {
+            helper.assertTrue(a.isFood(new ItemStack(ModItems.NAMEK_BERRY.get())), "La baya namek no es su comida");
+            helper.assertTrue(!a.isFood(new ItemStack(net.minecraft.world.item.Items.WHEAT)), "Se cría con trigo");
+            a.spawnChildFromBreeding(level, b);
+            calves = level.getEntitiesOfClass(NamekSauropodEntity.class, a.getBoundingBox().inflate(4), NamekSauropodEntity::isBaby);
+            helper.assertTrue(calves.size() == 1, "De dos adultos debía salir una cría y salieron " + calves.size());
+        } finally {
+            calves.forEach(NamekSauropodEntity::discard);
+            a.discard();
+            b.discard();
+        }
+        helper.succeed();
+    }
+
+    /** El camino entero del jugador: clic con la baya a cada adulto y, con la IA encendida, se buscan y nace la cría. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 800, batch = "namek_fauna_ai_breed")
+    public static void namekSauropodFedByAPlayerHaveACalf(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 1, z), ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
+        }
+        NamekSauropodEntity a = helper.spawn(ModEntities.NAMEK_SAUROPOD.get(), new BlockPos(2, 2, 2));
+        NamekSauropodEntity b = helper.spawn(ModEntities.NAMEK_SAUROPOD.get(), new BlockPos(6, 2, 6));
+        a.setBaby(false);
+        b.setBaby(false);
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "SauropodFeeder"));
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        for (NamekSauropodEntity e : List.of(a, b)) {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.NAMEK_BERRY.get(), 2));
+            var result = player.interactOn(e, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(e.isInLove(), "El clic con la baya no lo puso en celo (resultado " + result + ")");
+        }
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var area = a.getBoundingBox().inflate(16);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(
+                        !level.getEntitiesOfClass(NamekSauropodEntity.class, area, NamekSauropodEntity::isBaby).isEmpty(),
+                        "Los dos en celo no tuvieron cría: distancia " + a.distanceTo(b) + ", celo " + a.isInLove() + "/" + b.isInLove()))
+                .thenExecute(() -> level.getEntitiesOfClass(NamekSauropodEntity.class, area).forEach(NamekSauropodEntity::discard))
+                .thenSucceed();
+    }
+
+    /** Se le da de comer (y se le pega) apuntando a la cabeza, que queda muy por delante del torso. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekSauropodCanBeFedByTheHead(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NamekSauropodEntity animal = still(helper, new BlockPos(4, 2, 2), false);
+        animal.setYRot(0F);
+        animal.setYBodyRot(0F);
+        animal.setYHeadRot(0F);
+        helper.runAfterDelay(5, () -> {
+            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "SauropodHead"));
+            try {
+                var head = animal.position().add(0, 3.3, 2.45);
+                var eye = animal.position().add(0, 1.62, 4.2);
+                var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level, player, eye, head,
+                        new net.minecraft.world.phys.AABB(eye, head).inflate(2), e -> e.isPickable());
+                helper.assertTrue(hit != null, "Apuntándole a la cabeza el clic no le da a nada");
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.NAMEK_BERRY.get()));
+                player.interactOn(hit.getEntity(), net.minecraft.world.InteractionHand.MAIN_HAND);
+                helper.assertTrue(animal.isInLove(), "Le dio a " + hit.getEntity() + " pero no se puso en celo");
+                float before = animal.getHealth();
+                hit.getEntity().hurt(level.damageSources().generic(), 5F);
+                helper.assertTrue(animal.getHealth() < before, "Pegarle en la cabeza no le hizo daño");
+            } finally {
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                animal.discard();
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekSauropodAdultsOnlyChargeForACalf(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NamekSauropodEntity adult = still(helper, new BlockPos(3, 2, 3), false);
+        NamekSauropodEntity calf = still(helper, new BlockPos(6, 2, 6), true);
+        LivingEntity culprit = helper.spawn(EntityType.HUSK, new BlockPos(5, 2, 2));
+        ((net.minecraft.world.entity.Mob) culprit).setNoAi(true);
+        Runnable clean = () -> {
+            adult.discard();
+            calf.discard();
+            culprit.discard();
+        };
+        float before = culprit.getHealth();
+        try {
+            adult.hurt(level.damageSources().mobAttack(culprit), 1F);
+            helper.assertTrue(adult.getTarget() == null, "Un adulto contraatacó sin que tocaran a la cría");
+            calf.hurt(level.damageSources().mobAttack(culprit), 1F);
+            helper.assertTrue(adult.getTarget() == culprit, "Pegarle a la cría no hizo cargar al adulto");
+            adult.doHurtTarget(culprit);
+            helper.assertTrue(culprit.getHealth() == before, "El daño llegó antes de que la cabeza se moviera");
+        } catch (RuntimeException ex) {
+            clean.run();
+            throw ex;
+        }
+        helper.runAfterDelay(NamekSauropodEntity.STRIKE_TICKS + 4, () -> {
+            boolean hurt = culprit.getHealth() < before || !culprit.isAlive();
+            clean.run();
+            helper.assertTrue(hurt, "El testarazo no hizo daño");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekSauropodPaysTpByHealthAndDropsItsThreeItems(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NamekSauropodEntity animal = still(helper, new BlockPos(3, 2, 3), false);
+        try {
+            var stats = animal.getData(ZenkaiDataAttachments.ENTITY_STATS.get());
+            helper.assertTrue(stats.isInitialized(), "No recibió sus stats de la ficha");
+            // 40 de vida x 0,25: por PL (800) serían unos 200, y se puede criar.
+            helper.assertTrue(stats.getTpReward() == 10, "Debía dar 10 TP (por vida, no por PL) y da " + stats.getTpReward());
+            var table = level.getServer().reloadableRegistries().getLootTable(animal.getLootTable());
+            var params = new LootParams.Builder(level)
+                    .withParameter(LootContextParams.THIS_ENTITY, animal)
+                    .withParameter(LootContextParams.ORIGIN, animal.position())
+                    .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+                    .create(LootContextParamSets.ENTITY);
+            List<ItemStack> drops = table.getRandomItems(params);
+            for (Item wanted : List.of(ModItems.DINOSAUR_MEAT.get(), ModItems.NAMEK_HIDE.get(), ModItems.LARGE_BONE.get())) {
+                helper.assertTrue(drops.stream().anyMatch(s -> s.is(wanted)), "No soltó " + wanted + ": " + drops);
+            }
+        } finally {
+            animal.discard();
+        }
+        helper.succeed();
+    }
+
+    // ── Rana namek ──────────────────────────────────────────────────────────
+
+    /** Suelo de hierba namek con un estanque de 3x3 dentro del área de la prueba; el agua queda en y = 1. */
+    private static void pond(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) {
+                helper.setBlock(new BlockPos(x, 0, z), ModBlocks.NAMEKIAN_DIRT.get());
+                boolean water = x >= 3 && x <= 5 && z >= 3 && z <= 5;
+                helper.setBlock(new BlockPos(x, 1, z), water ? Blocks.WATER : ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
+            }
+        }
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFrogBreedingLeavesEggsWithBothSkins(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        pond(helper);
+        var a = helper.spawn(ModEntities.NAMEK_FROG.get(), new BlockPos(1, 2, 1));
+        var b = helper.spawn(ModEntities.NAMEK_FROG.get(), new BlockPos(2, 2, 1));
+        a.setNoAi(true);
+        b.setNoAi(true);
+        try {
+            a.setVariant(NamekFrogVariant.LAGOON);
+            b.setVariant(NamekFrogVariant.FIREFLY);
+            helper.assertTrue(a.isFood(new ItemStack(ModBlocks.NAMEK_LAMP_MUSHROOM.get())), "El hongo lámpara no es su comida");
+            a.spawnChildFromBreeding(level, b);
+            helper.assertTrue(a.isCarryingEggs(), "Después de criar no lleva huevos");
+            a.setAge(0);
+            helper.assertTrue(!a.canFallInLove(), "Se puso en celo otra vez llevando huevos sin poner");
+            helper.assertTrue(a.layEggsOn(helper.absolutePos(new BlockPos(4, 1, 4))), "No puso los huevos sobre el agua");
+            BlockState eggs = helper.getBlockState(new BlockPos(4, 2, 4));
+            helper.assertTrue(eggs.is(ModBlocks.NAMEK_FROGSPAWN.get()), "Sobre el agua no hay huevos: " + eggs);
+            helper.assertTrue(eggs.getValue(NamekFrogspawnBlock.PARENT_A) == NamekFrogVariant.LAGOON
+                    && eggs.getValue(NamekFrogspawnBlock.PARENT_B) == NamekFrogVariant.FIREFLY, "Los huevos no llevan las pieles de sus padres: " + eggs);
+            helper.assertTrue(!a.isCarryingEggs(), "Sigue cargada después de ponerlos");
+        } finally {
+            a.discard();
+            b.discard();
+            helper.setBlock(new BlockPos(4, 2, 4), Blocks.AIR);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFrogspawnHatchesIntoTadpolesOfItsParents(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        pond(helper);
+        BlockPos at = new BlockPos(4, 2, 4);
+        BlockState eggs = ModBlocks.NAMEK_FROGSPAWN.get().defaultBlockState()
+                .setValue(NamekFrogspawnBlock.PARENT_A, NamekFrogVariant.LAGOON)
+                .setValue(NamekFrogspawnBlock.PARENT_B, NamekFrogVariant.FIREFLY);
+        helper.setBlock(at, eggs);
+        ModBlocks.NAMEK_FROGSPAWN.get().hatch(eggs, level, helper.absolutePos(at), level.getRandom());
+        var area = new net.minecraft.world.phys.AABB(helper.absolutePos(at)).inflate(2);
+        var tadpoles = level.getEntitiesOfClass(NamekTadpoleEntity.class, area);
+        int count = tadpoles.size();
+        boolean skins = tadpoles.stream().allMatch(t -> t.getVariant() != NamekFrogVariant.POND);
+        tadpoles.forEach(NamekTadpoleEntity::discard);
+        helper.assertTrue(count >= 2 && count <= 5, "Debían salir de 2 a 5 renacuajos y salieron " + count);
+        helper.assertTrue(skins, "Salió un renacuajo con una piel que no era de ninguno de sus padres");
+        helper.assertTrue(helper.getBlockState(at).isAir(), "Los huevos no desaparecieron al eclosionar");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekTadpoleGrowsIntoAFrogWithItsSkin(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        pond(helper);
+        var tadpole = helper.spawn(ModEntities.NAMEK_TADPOLE.get(), new BlockPos(4, 1, 4));
+        tadpole.setVariant(NamekFrogVariant.FIREFLY);
+        tadpole.setGrowth(NamekTadpoleEntity.TICKS_TO_FROG - 2);
+        var area = new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(4, 1, 4))).inflate(4);
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(tadpole.isRemoved(), "Sigue siendo renacuajo");
+                    helper.assertTrue(level.getEntitiesOfClass(NamekFrogEntity.class, area).stream()
+                            .anyMatch(f -> f.getVariant() == NamekFrogVariant.FIREFLY), "No apareció una rana con su piel");
+                })
+                .thenExecute(() -> level.getEntitiesOfClass(NamekFrogEntity.class, area).forEach(NamekFrogEntity::discard))
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekTadpoleBucketKeepsAgeAndSkin(GameTestHelper helper) {
+        var from = helper.spawn(ModEntities.NAMEK_TADPOLE.get(), new BlockPos(3, 2, 3));
+        var to = helper.spawn(ModEntities.NAMEK_TADPOLE.get(), new BlockPos(5, 2, 5));
+        try {
+            from.setVariant(NamekFrogVariant.LAGOON);
+            from.setGrowth(12345);
+            ItemStack bucket = from.getBucketItemStack();
+            helper.assertTrue(bucket.is(ModItems.NAMEK_TADPOLE_BUCKET.get()), "Su cubeta no es la suya: " + bucket);
+            from.saveToBucketTag(bucket);
+            to.loadFromBucketTag(bucket.getOrDefault(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA,
+                    net.minecraft.world.item.component.CustomData.EMPTY).copyTag());
+            helper.assertTrue(to.getVariant() == NamekFrogVariant.LAGOON && to.getGrowth() == 12345,
+                    "La cubeta no conservó piel y edad: " + to.getVariant() + " " + to.getGrowth());
+        } finally {
+            from.discard();
+            to.discard();
+        }
+        helper.succeed();
+    }
+
+    /** Con la IA encendida: cargada de huevos, va sola hasta el agua y los pone. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 800, batch = "namek_fauna_ai_frog")
+    public static void namekFrogWalksToWaterToLay(GameTestHelper helper) {
+        pond(helper);
+        var frog = helper.spawn(ModEntities.NAMEK_FROG.get(), new BlockPos(1, 2, 7));
+        frog.spawnChildFromBreeding(helper.getLevel(), frog);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!frog.isCarryingEggs(), "Todavía no ha puesto los huevos"))
+                .thenExecute(() -> {
+                    frog.discard();
+                    for (int x = 0; x < 9; x++) {
+                        for (int z = 0; z < 9; z++) {
+                            BlockPos p = new BlockPos(x, 2, z);
+                            if (helper.getBlockState(p).is(ModBlocks.NAMEK_FROGSPAWN.get())) helper.setBlock(p, Blocks.AIR);
+                        }
+                    }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFrogPaysTpByHealthAndDropsLegs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var frog = helper.spawn(ModEntities.NAMEK_FROG.get(), new BlockPos(3, 2, 3));
+        frog.setNoAi(true);
+        try {
+            var stats = frog.getData(ZenkaiDataAttachments.ENTITY_STATS.get());
+            helper.assertTrue(stats.isInitialized(), "No recibió sus stats de la ficha");
+            helper.assertTrue(stats.getTpReward() == 3, "Con 10 de vida debía dar 3 TP y da " + stats.getTpReward());
+            var table = level.getServer().reloadableRegistries().getLootTable(frog.getLootTable());
+            var params = new LootParams.Builder(level)
+                    .withParameter(LootContextParams.THIS_ENTITY, frog)
+                    .withParameter(LootContextParams.ORIGIN, frog.position())
+                    .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+                    .create(LootContextParamSets.ENTITY);
+            List<ItemStack> drops = table.getRandomItems(params);
+            helper.assertTrue(drops.stream().anyMatch(s -> s.is(ModItems.NAMEK_FROG_LEGS.get())), "No soltó ancas: " + drops);
+        } finally {
+            frog.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void jumpingGlandBrewsLeaping(GameTestHelper helper) {
+
+        ItemStack awkward = net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION,
+                net.minecraft.world.item.alchemy.Potions.AWKWARD);
+        ItemStack out = helper.getLevel().potionBrewing().mix(new ItemStack(ModItems.JUMPING_GLAND.get()), awkward);
+        var contents = out.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        helper.assertTrue(contents != null && contents.is(net.minecraft.world.item.alchemy.Potions.LEAPING), "La glándula no da poción de Salto: " + out);
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFrogSpawnsOnlyInTheSwamp(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (ResourceKey<Biome> key : List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_GIANT_FOREST, ModBiomes.NAMEK_SHORE,
+                ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_HILLS, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP,
+                ModBiomes.NAMEK_NEST_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_CRYSTAL_CAVE)) {
+            boolean has = biomes.getOrThrow(key).getMobSettings().getMobs(MobCategory.CREATURE).unwrap().stream()
+                    .anyMatch(s -> s.type == ModEntities.NAMEK_FROG.get());
+            helper.assertTrue(has == (key == ModBiomes.NAMEK_SWAMP), key.location() + (has ? " no debía tener ranas" : " se quedó sin ranas"));
+        }
+        helper.succeed();
+    }
+
+    /** Lobo y oso polar tienen ficha con PL para pelear, pero son animales: pagan por vida como el resto. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void animalsWithStatsPayTpByHealth(GameTestHelper helper) {
+        for (EntityType<? extends net.minecraft.world.entity.Mob> type : List.of(EntityType.WOLF, EntityType.POLAR_BEAR)) {
+            net.minecraft.world.entity.Mob mob = helper.spawn(type, new BlockPos(3, 2, 3));
+            mob.setNoAi(true);
+            var stats = mob.getData(ZenkaiDataAttachments.ENTITY_STATS.get());
+            int reward = stats.getTpReward();
+            boolean ready = stats.isInitialized();
+            float max = mob.getMaxHealth();
+            mob.discard();
+            helper.assertTrue(ready, type + " no recibió stats");
+            helper.assertTrue(reward == Math.max(1, Math.round(max * 0.25F)), type + " con " + max + " de vida da " + reward + " TP");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekSauropodSpawnsOnlyInItsFourBiomes(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Set<ResourceKey<Biome>> with = Set.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_GIANT_FOREST, ModBiomes.NAMEK_SHORE);
+        for (ResourceKey<Biome> key : List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_GIANT_FOREST, ModBiomes.NAMEK_SHORE,
+                ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_HILLS, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP,
+                ModBiomes.NAMEK_NEST_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_CRYSTAL_CAVE)) {
+            boolean has = biomes.getOrThrow(key).getMobSettings().getMobs(MobCategory.CREATURE).unwrap().stream()
+                    .anyMatch(s -> s.type == ModEntities.NAMEK_SAUROPOD.get());
+            helper.assertTrue(has == with.contains(key), key.location() + (has ? " no debía tener saurópodos" : " se quedó sin saurópodos"));
+        }
+        helper.succeed();
+    }
+}

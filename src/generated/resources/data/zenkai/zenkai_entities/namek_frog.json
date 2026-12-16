@@ -1,0 +1,12 @@
+{
+  "alignment": 20,
+  "archetype": "speedster",
+  "entity": "zenkai:namek_frog",
+  "moveset": {
+    "melee": false
+  },
+  "power_level": 40,
+  "rewards": {
+    "tp": "animal"
+  }
+}

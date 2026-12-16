@@ -1,0 +1,55 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "move.swim": {
+   "loop": true,
+   "animation_length": 1.0,
+   "bones": {
+    "tail": {
+     "rotation": {
+      "0": [
+       0,
+       -15,
+       0
+      ],
+      "0.5": [
+       0,
+       15,
+       0
+      ],
+      "1": [
+       0,
+       -15,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "misc.flop": {
+   "loop": true,
+   "animation_length": 0.4,
+   "bones": {
+    "tail": {
+     "rotation": {
+      "0": [
+       0,
+       -32,
+       0
+      ],
+      "0.2": [
+       0,
+       32,
+       0
+      ],
+      "0.4": [
+       0,
+       -32,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

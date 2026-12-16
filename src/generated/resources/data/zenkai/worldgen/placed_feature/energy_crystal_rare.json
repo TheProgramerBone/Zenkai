@@ -21,7 +21,7 @@
       }
     },
     {
-      "type": "minecraft:biome"
+      "type": "zenkai:surface_biome"
     }
   ]
 }

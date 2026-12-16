@@ -1125,13 +1125,35 @@ public class ModBlocks {
                     .strength(1.5F, 6.0F)
                     .sound(SoundType.STONE)));
 
+    /** Nácar de la cámara del nido. No da luz a propósito: el nido lo iluminan los huevos. */
+    public static final DeferredBlock<Block> NAMEK_NACRE = registerBlock("namek_nacre",
+            ()-> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PINK)
+                    .requiresCorrectToolForDrops()
+                    .strength(1.5F, 6.0F)
+                    .sound(SoundType.CALCITE)));
+
+    public static final DeferredBlock<Block> NAMEK_NACRE_RIB = registerBlock("namek_nacre_rib",
+            ()-> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.TERRACOTTA_PINK)
+                    .requiresCorrectToolForDrops()
+                    .strength(1.5F, 6.0F)
+                    .sound(SoundType.CALCITE)));
+
+    /** Huevos de rana namek. Sin ítem ni loot: solo los pone una rana. */
+    public static final DeferredBlock<com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock> NAMEK_FROGSPAWN = MOD_BLOCKS.register("namek_frogspawn",
+            () -> new com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock(BlockBehaviour.Properties.of()
+                    .noCollission().instabreak().noOcclusion().noLootTable()
+                    .sound(SoundType.FROGSPAWN)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+
     public static final DeferredBlock<Block> NAMEK_PEARL_EGGS = registerBlock("namek_pearl_eggs",
             ()-> new com.hmc.zenkai.content.block.NamekPearlEggsBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.QUARTZ)
-                    .noCollission()
+                    .mapColor(MapColor.COLOR_PINK)
+                    .noOcclusion()
                     .strength(0.4F)
                     .sound(SoundType.FROGSPAWN)
-                    .lightLevel(s -> 6)
+                    .lightLevel(s -> 14)
                     .pushReaction(PushReaction.DESTROY)));
 
     // ── Menas exclusivas de Namek ────────────────────────────────────────────

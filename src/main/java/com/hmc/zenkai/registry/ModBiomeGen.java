@@ -73,7 +73,6 @@ public final class ModBiomeGen {
         ctx.register(ModBiomes.NAMEK_SWAMP, namek(features, carvers, NamekVeg.SWAMP));
         ctx.register(ModBiomes.NAMEK_GIANT_FOREST, namek(features, carvers, NamekVeg.GIANT_FOREST));
         ctx.register(ModBiomes.NAMEK_CRYSTAL_CAVE, namek(features, carvers, NamekVeg.CRYSTAL_CAVE));
-        ctx.register(ModBiomes.NAMEK_SPIRE_CAVE, namek(features, carvers, NamekVeg.SPIRE_CAVE));
         ctx.register(ModBiomes.NAMEK_FLOODED_CAVE, namek(features, carvers, NamekVeg.FLOODED_CAVE));
         ctx.register(ModBiomes.NAMEK_NEST_CAVE, namek(features, carvers, NamekVeg.NEST_CAVE));
     }
@@ -546,7 +545,7 @@ public final class ModBiomeGen {
     /** Qué vegetación lleva cada bioma de Namek. OCEAN no lleva ninguna. */
     private enum NamekVeg {
         PLAINS, FOREST, HILLS, SHORE, OCEAN, SPIRES, SWAMP, GIANT_FOREST,
-        CRYSTAL_CAVE, SPIRE_CAVE, FLOODED_CAVE, NEST_CAVE
+        CRYSTAL_CAVE, FLOODED_CAVE, NEST_CAVE
     }
 
     /**
@@ -566,7 +565,7 @@ public final class ModBiomeGen {
             case SHORE -> new NamekAir(0x3C909F, 0x3FB27A, 0x86E0AC, null);
             case OCEAN -> new NamekAir(0x3C909F, 0x17794B, 0x3E9E70, null);
             case SWAMP -> new NamekAir(0x4F8A62, 0x5C7A2E, 0x6E8A3A, namekMote(0xFFC24A, 0.75F, 0.0008F));
-            case CRYSTAL_CAVE, SPIRE_CAVE -> new NamekAir(0x3E8F9C, 0x4FBF8E, 0x8FE6C0, namekMote(0xB8F6FF, 0.55F, 0.0016F));
+            case CRYSTAL_CAVE -> new NamekAir(0x3E8F9C, 0x4FBF8E, 0x8FE6C0, namekMote(0xB8F6FF, 0.55F, 0.0016F));
             case FLOODED_CAVE -> new NamekAir(0x2F6E5C, 0x1FA07A, 0x4FC79A, namekMote(0x8CE6A0, 0.55F, 0.0012F));
             case NEST_CAVE -> new NamekAir(0x6E8F8A, 0x26975C, 0x68D496, namekDust(0xF3E6D2, 0.6F, 0.0009F));
         };
@@ -599,12 +598,12 @@ public final class ModBiomeGen {
             case SWAMP -> com.hmc.zenkai.worldgen.NamekPalette.SWAMP;
             case OCEAN -> com.hmc.zenkai.worldgen.NamekPalette.OCEAN;
             case CRYSTAL_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.CRYSTAL_CAVE;
-            case SPIRE_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.SPIRE_CAVE;
             case FLOODED_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.FLOODED_CAVE;
             case NEST_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.NEST_CAVE;
         };
 
         // Los carvers de un chunk salen del bioma en Y 0, que puede ser uno de cueva: las cuevas de bioma los llevan también.
+        // Que no abran túneles bajo el mar lo decide el propio carver (NamekCarvers).
         if (veg != NamekVeg.OCEAN) {
             gen.addCarver(GenerationStep.Carving.AIR, ModCarvers.NAMEK_CAVE);
             gen.addCarver(GenerationStep.Carving.AIR, ModCarvers.NAMEK_CANYON);
@@ -622,15 +621,16 @@ public final class ModBiomeGen {
             default -> { }
         }
         // Racimos de cristal en las paredes de las mesetas (los de las agujas los pone la propia aguja).
-        if (veg == NamekVeg.HILLS || veg == NamekVeg.CRYSTAL_CAVE) {
+        if (veg == NamekVeg.HILLS) {
             gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CRYSTAL_OUTCROP);
         }
 
         // Menas de Namek. El orden es el de vainilla y estas features son namespace zenkai,
         // así que no pueden entrar en conflicto de orden con ningún bioma ajeno.
         // Carbón e hierro «de arriba»: solo donde el suelo llega a su banda (OreBandReport: en el resto daban 0 vetas).
-        boolean highGround = veg == NamekVeg.HILLS || veg == NamekVeg.SPIRES
-                || veg == NamekVeg.CRYSTAL_CAVE || veg == NamekVeg.SPIRE_CAVE;
+        // Las menas que cambian de un bioma a otro (estas, la piedra sagrada y el cristal energético) solo van en los de
+        // superficie y filtran por el bioma de arriba (SurfaceBiomeFilter): así valen también dentro de una mancha de cueva.
+        boolean highGround = veg == NamekVeg.HILLS || veg == NamekVeg.SPIRES;
         if (highGround) gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.NAMEK_COAL_UPPER);
         gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.NAMEK_COAL_LOWER);
         if (highGround) gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.NAMEK_IRON_UPPER);
@@ -654,11 +654,11 @@ public final class ModBiomeGen {
 
         switch (veg) {
             // Las colinas son la única fuente decente de Cristal Energético.
-            case HILLS, CRYSTAL_CAVE -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL);
+            case HILLS -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL);
             // Llanura y bosque, la mitad.
-            case PLAINS, FOREST, SPIRES, GIANT_FOREST, SPIRE_CAVE, NEST_CAVE -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL_RARE);
+            case PLAINS, FOREST, SPIRES, GIANT_FOREST -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL_RARE);
             // Orilla y océano, nada.
-            case SHORE, OCEAN, SWAMP, FLOODED_CAVE -> { }
+            case SHORE, OCEAN, SWAMP, CRYSTAL_CAVE, FLOODED_CAVE, NEST_CAVE -> { }
         }
 
         // Vegetación. Árboles primero y matas después, que es el orden de vainilla: si la
@@ -723,7 +723,7 @@ public final class ModBiomeGen {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_KELP);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_ALGAE);
             }
-            case CRYSTAL_CAVE, SPIRE_CAVE -> {
+            case CRYSTAL_CAVE -> {
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CRYSTAL_GEODE);
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_POCKET);
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_HANGING_CRYSTAL);
@@ -739,11 +739,8 @@ public final class ModBiomeGen {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_CAVE_ALGAE);
             }
             case NEST_CAVE -> {
-                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_SHELL_STONE);
-                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_SAND);
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_NEST);
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_POCKET);
-                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_PEARL_EGGS);
-                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_CAVE_LAMP);
             }
         }
 
@@ -764,8 +761,34 @@ public final class ModBiomeGen {
                 .temperature(0.8F)
                 .downfall(0.8F)
                 .specialEffects(effects.build())
-                .mobSpawnSettings(new MobSpawnSettings.Builder().build())
+                .mobSpawnSettings(namekSpawns(veg))
                 .generationSettings(gen.build())
                 .build();
+    }
+
+    /**
+     * Fauna de cada bioma de Namek. La probabilidad de creatura es la del poblado al generar el chunk (la de vainilla es
+     * 0,1): manadas ocasionales, más en llanura. El spawn en caliente lo frena la regla de cada animal.
+     */
+    private static MobSpawnSettings namekSpawns(NamekVeg veg) {
+        MobSpawnSettings.Builder spawns = new MobSpawnSettings.Builder();
+        float herds = switch (veg) {
+            case PLAINS -> 0.06F;
+            case FOREST, GIANT_FOREST -> 0.03F;
+            case SHORE -> 0.025F;
+            default -> 0F;
+        };
+        if (herds > 0F) {
+            spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
+                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_SAUROPOD.get(), 10, 2, 4));
+            spawns.creatureGenerationProbability(herds);
+        }
+        if (veg == NamekVeg.SWAMP) {
+            // Las ranas son comunes: entras a un pantano y ves alguna.
+            spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
+                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_FROG.get(), 10, 2, 4));
+            spawns.creatureGenerationProbability(0.25F);
+        }
+        return spawns.build();
     }
 }

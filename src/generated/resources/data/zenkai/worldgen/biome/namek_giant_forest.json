@@ -5,6 +5,7 @@
       "zenkai:namek_canyon"
     ]
   },
+  "creature_spawn_probability": 0.03,
   "downfall": 0.8,
   "effects": {
     "fog_color": 3050600,
@@ -64,7 +65,14 @@
   "spawners": {
     "ambient": [],
     "axolotls": [],
-    "creature": [],
+    "creature": [
+      {
+        "type": "zenkai:namek_sauropod",
+        "maxCount": 4,
+        "minCount": 2,
+        "weight": 10
+      }
+    ],
     "misc": [],
     "monster": [],
     "underground_water_creature": [],

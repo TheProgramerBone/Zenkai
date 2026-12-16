@@ -1,0 +1,16 @@
+{
+  "alignment": 25,
+  "archetype": "tank",
+  "entity": "zenkai:namek_sauropod",
+  "moveset": {
+    "melee": true
+  },
+  "overrides": {
+    "body_mult": 1.2,
+    "ki_mult": 0.5
+  },
+  "power_level": 800,
+  "rewards": {
+    "tp": "animal"
+  }
+}

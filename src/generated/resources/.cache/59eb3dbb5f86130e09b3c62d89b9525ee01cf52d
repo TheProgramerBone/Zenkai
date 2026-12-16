@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-16T12:53:47.7108588	Loot Tables
+// 1.21.1	2026-12-16T14:20:20.8781585	Loot Tables
 ce23c9d992d0b026612247c98fab09e9a4c77d13 data/zenkai/loot_table/blocks/ajisa_button.json
 1c902309ab65853161114f52ae7b2f3a4f2a0bde data/zenkai/loot_table/blocks/ajisa_door.json
 71d1a278b29aa52b81445b0040480b6679e0148b data/zenkai/loot_table/blocks/ajisa_fence.json
@@ -233,6 +233,8 @@ e683b65720af1189fcfdc9a81aa0822eaefcd6e8 data/zenkai/loot_table/blocks/namek_han
 8dbddc7dca7ba8939c479901460b41422734789c data/zenkai/loot_table/blocks/namek_lamp_mushroom.json
 1abc3a6a4f7d55731301e8a65f812ced9fe3fd6a data/zenkai/loot_table/blocks/namek_moss_vines.json
 480c7d28ee1bbbcca91d6b71529fceb401d628f9 data/zenkai/loot_table/blocks/namek_moss_vines_plant.json
+d5ee8439c9a0bcd143a72615f27bcba16b307810 data/zenkai/loot_table/blocks/namek_nacre.json
+9916a4982db1b8bcb8373915afbbbb6c7a625c6b data/zenkai/loot_table/blocks/namek_nacre_rib.json
 3767ba328c375883f6f22b1418876fbe6f9de8ea data/zenkai/loot_table/blocks/namek_pearl_eggs.json
 06c317182bee47ae5d109738e7a2f1b28b4cd6f6 data/zenkai/loot_table/blocks/namek_rock_lichen.json
 ef35dba48108eb1c63761dac407deb2507dc1c0b data/zenkai/loot_table/blocks/namek_shell_stone.json

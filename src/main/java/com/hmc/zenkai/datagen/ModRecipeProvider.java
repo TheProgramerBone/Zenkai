@@ -389,6 +389,43 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 ModItems.KATCHIN_INGOT.get(), 0.7f, 100)
                 .unlockedBy("has_katchin_dust", has(ModItems.KATCHIN_DUST)).save(recipeOutput, "zenkai:katchin_ingot_from_dust_blasting");
 
+        // Cangrejos de cueva de Namek: la carne en horno, ahumador y fogata, y el caparazón de vuelta a nácar.
+        // Saurópodo de Namek: carne a cocinar, cuero namek a cuero (las recetas de vainilla piden el ítem, no el tag)
+        // y el hueso grande a polvo de hueso (en el triturador rinde más: recipe/crushing/large_bone.json).
+        // Rana namek: ancas cocidas.
+        var frogLegs = net.minecraft.world.item.crafting.Ingredient.of(ModItems.NAMEK_FROG_LEGS.get());
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smelting(frogLegs, RecipeCategory.FOOD, ModItems.COOKED_NAMEK_FROG_LEGS.get(), 0.35f, 200)
+                .unlockedBy("has_namek_frog_legs", has(ModItems.NAMEK_FROG_LEGS)).save(recipeOutput, "zenkai:cooked_namek_frog_legs_from_smelting");
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smoking(frogLegs, RecipeCategory.FOOD, ModItems.COOKED_NAMEK_FROG_LEGS.get(), 0.35f, 100)
+                .unlockedBy("has_namek_frog_legs", has(ModItems.NAMEK_FROG_LEGS)).save(recipeOutput, "zenkai:cooked_namek_frog_legs_from_smoking");
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.campfireCooking(frogLegs, RecipeCategory.FOOD, ModItems.COOKED_NAMEK_FROG_LEGS.get(), 0.35f, 600)
+                .unlockedBy("has_namek_frog_legs", has(ModItems.NAMEK_FROG_LEGS)).save(recipeOutput, "zenkai:cooked_namek_frog_legs_from_campfire_cooking");
+        var sauropodMeat = net.minecraft.world.item.crafting.Ingredient.of(ModItems.DINOSAUR_MEAT.get());
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smelting(sauropodMeat, RecipeCategory.FOOD, ModItems.COOKED_DINOSAUR_MEAT.get(), 0.35f, 200)
+                .unlockedBy("has_dinosaur_meat", has(ModItems.DINOSAUR_MEAT)).save(recipeOutput, "zenkai:cooked_dinosaur_meat_from_smelting");
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smoking(sauropodMeat, RecipeCategory.FOOD, ModItems.COOKED_DINOSAUR_MEAT.get(), 0.35f, 100)
+                .unlockedBy("has_dinosaur_meat", has(ModItems.DINOSAUR_MEAT)).save(recipeOutput, "zenkai:cooked_dinosaur_meat_from_smoking");
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.campfireCooking(sauropodMeat, RecipeCategory.FOOD, ModItems.COOKED_DINOSAUR_MEAT.get(), 0.35f, 600)
+                .unlockedBy("has_dinosaur_meat", has(ModItems.DINOSAUR_MEAT)).save(recipeOutput, "zenkai:cooked_dinosaur_meat_from_campfire_cooking");
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, Items.LEATHER)
+                .requires(ModItems.NAMEK_HIDE)
+                .unlockedBy("has_namek_hide", has(ModItems.NAMEK_HIDE)).save(recipeOutput, "zenkai:leather_from_namek_hide");
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, Items.BONE_MEAL, 6)
+                .requires(ModItems.LARGE_BONE)
+                .unlockedBy("has_large_bone", has(ModItems.LARGE_BONE)).save(recipeOutput, "zenkai:bone_meal_from_large_bone");
+
+        var crabMeat = net.minecraft.world.item.crafting.Ingredient.of(ModItems.NAMEK_CRAB_MEAT.get());
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smelting(crabMeat, RecipeCategory.FOOD, ModItems.COOKED_NAMEK_CRAB_MEAT.get(), 0.35f, 200)
+                .unlockedBy("has_namek_crab_meat", has(ModItems.NAMEK_CRAB_MEAT)).save(recipeOutput, "zenkai:cooked_namek_crab_meat_from_smelting");
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smoking(crabMeat, RecipeCategory.FOOD, ModItems.COOKED_NAMEK_CRAB_MEAT.get(), 0.35f, 100)
+                .unlockedBy("has_namek_crab_meat", has(ModItems.NAMEK_CRAB_MEAT)).save(recipeOutput, "zenkai:cooked_namek_crab_meat_from_smoking");
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.campfireCooking(crabMeat, RecipeCategory.FOOD, ModItems.COOKED_NAMEK_CRAB_MEAT.get(), 0.35f, 600)
+                .unlockedBy("has_namek_crab_meat", has(ModItems.NAMEK_CRAB_MEAT)).save(recipeOutput, "zenkai:cooked_namek_crab_meat_from_campfire_cooking");
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.NAMEK_NACRE.get(), 1)
+                .pattern("SS").pattern("SS")
+                .define('S', ModItems.NAMEK_CRAB_SHELL)
+                .unlockedBy("has_namek_crab_shell", has(ModItems.NAMEK_CRAB_SHELL)).save(recipeOutput, "zenkai:namek_nacre_from_crab_shell");
+
         // Estación de imbuido (separada de la fabricadora el 2026-11-23). Receta PROVISIONAL: como la fabricadora con un
         // soporte para pociones en vez de la mesa (imbuir con sangre es «alquimia» de la armadura).
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.IMBUING_STATION.get(), 1)
@@ -660,7 +697,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.WEIGHTED_STRAPS.get(), 1)
                 .pattern("LKL").pattern("K K").pattern("LKL")
                 .define('K', ModItems.KATCHIN_INGOT.get())
-                .define('L', Items.LEATHER)
+                .define('L', Tags.Items.LEATHERS)
                 .unlockedBy("has_katchin_ingot", has(ModItems.KATCHIN_INGOT)).save(recipeOutput);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.WEIGHTED_CAPE.get(), 1)

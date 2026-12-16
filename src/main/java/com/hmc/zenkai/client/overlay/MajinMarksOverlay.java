@@ -23,7 +23,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Marcas sobre la cabeza de las presas mientras el Majin tiene seleccionada la Absorción o el Rayo de caramelo: la gota
- * rosa (se puede tragar ahora) y la flecha dorada (ese tipo aún no le ha dado su bono; al conseguirlo desaparece).
+ * rosa (se puede tragar ahora; apagada si hay que cargar el alcance) y la flecha dorada (ese tipo aún no le ha dado su bono; al conseguirlo desaparece).
  * Se dibujan en la HUD proyectando el punto, como el anillo del lock-on: se ven igual con shaderpack y nunca se escalan.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)
@@ -33,7 +33,10 @@ public final class MajinMarksOverlay {
     private static final ResourceLocation TEX =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/hud/majin_marks.png");
     private static final int CELL = 14, GAP = 2;
-    private static final int REFRESH_TICKS = 10;
+    private static final int REFRESH_TICKS = 4;
+    /** Red de seguridad por si se pierden respuestas; lo normal es que borre el servidor mandando la lista vacía. */
+    private static final int STALE_TICKS = 15;
+    private static final float FAR_ALPHA = 0.4F;
 
     private static int[] ids = new int[0];
     private static byte[] bits = new byte[0];
@@ -43,7 +46,7 @@ public final class MajinMarksOverlay {
     /** Alto (px de GUI) que ocupan las marcas sobre esa entidad ahora mismo, 0 si no lleva: el Ki Sense se apoya encima. */
     static int heightOver(int entityId) {
         var level = Minecraft.getInstance().level;
-        if (level == null || level.getGameTime() - receivedAt > REFRESH_TICKS + 5) return 0;
+        if (level == null || level.getGameTime() - receivedAt > STALE_TICKS) return 0;
         for (int id : ids) if (id == entityId) return CELL + GAP;
         return 0;
     }
@@ -85,8 +88,7 @@ public final class MajinMarksOverlay {
     public static void onRenderGui(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (ids.length == 0 || mc.level == null || mc.options.hideGui || mc.screen != null) return;
-        // Sin respuesta reciente no hay presas: el servidor no contesta cuando la lista queda vacía.
-        if (mc.level.getGameTime() - receivedAt > REFRESH_TICKS + 5) return;
+        if (mc.level.getGameTime() - receivedAt > STALE_TICKS) return;
 
         GuiGraphics g = e.getGuiGraphics();
         float pt = e.getPartialTick().getGameTimeDeltaPartialTick(true);
@@ -102,7 +104,9 @@ public final class MajinMarksOverlay {
             int x = Math.round(s[0]) - width / 2, y = HeadStack.floor(ids[i], s[1]) - CELL + bob;
             RenderSystem.enableBlend();
             if (catchable) {
+                if ((bits[i] & MajinMarks.FAR) != 0) g.setColor(1f, 1f, 1f, FAR_ALPHA);
                 g.blit(TEX, x, y, 0, 0, CELL, CELL, CELL * 2, CELL);
+                g.setColor(1f, 1f, 1f, 1f);
                 x += CELL + GAP;
             }
             if (bonus) g.blit(TEX, x, y, CELL, 0, CELL, CELL, CELL * 2, CELL);

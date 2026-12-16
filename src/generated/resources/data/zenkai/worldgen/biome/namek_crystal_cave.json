@@ -30,9 +30,7 @@
     [],
     [],
     [
-      "zenkai:namek_coal_upper",
       "zenkai:namek_coal_lower",
-      "zenkai:namek_iron_upper",
       "zenkai:namek_iron_middle",
       "zenkai:namek_iron_small",
       "zenkai:namek_copper",
@@ -44,12 +42,9 @@
       "zenkai:namek_diamond_medium",
       "zenkai:namek_diamond_large",
       "zenkai:namek_diamond_buried",
-      "zenkai:namek_crystal",
-      "zenkai:sacred_stone",
-      "zenkai:energy_crystal"
+      "zenkai:namek_crystal"
     ],
     [
-      "zenkai:namek_crystal_outcrop",
       "zenkai:namek_crystal_geode",
       "zenkai:namek_cave_pocket",
       "zenkai:namek_hanging_crystal"

@@ -77,6 +77,9 @@ public class ModItemTagProvider extends ItemTagsProvider {
         // visor sobre un ojo y el halo flota por encima, ninguno de los dos reemplaza el
         // cráneo como sí hacen los cuerpos raciales (que también son HELMET pero SON la
         // cabeza, no van sobre ella) — esos dos siguen ocultando el pelo sin necesidad de tag.
+        tag(Tags.Items.LEATHERS).add(ModItems.NAMEK_HIDE.get());
+        tag(net.minecraft.tags.ItemTags.MEAT).add(ModItems.DINOSAUR_MEAT.get(), ModItems.COOKED_DINOSAUR_MEAT.get());
+        tag(net.minecraft.tags.ItemTags.MEAT).add(ModItems.NAMEK_FROG_LEGS.get(), ModItems.COOKED_NAMEK_FROG_LEGS.get());
         tag(ModTags.Items.KEEPS_HAIR).add(
                 ModItems.SCOUTER.get(),
                 ModItems.HALO.get()

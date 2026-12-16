@@ -4,8 +4,10 @@ import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.registry.ModBiomes;
 import com.hmc.zenkai.registry.ModBlocks;
 import com.hmc.zenkai.registry.ModConfiguredFeatures;
+import com.hmc.zenkai.registry.ModPlacedFeatures;
 import com.hmc.zenkai.registry.ModTags;
 import com.hmc.zenkai.worldgen.BiomeProbe;
+import com.hmc.zenkai.worldgen.terrain.NamekCavePatches;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -38,7 +40,7 @@ public final class NamekWorldgenGameTests {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         List<ResourceKey<Biome>> keys = List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_HILLS,
                 ModBiomes.NAMEK_SHORE, ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP, ModBiomes.NAMEK_GIANT_FOREST,
-                ModBiomes.NAMEK_CRYSTAL_CAVE, ModBiomes.NAMEK_SPIRE_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_NEST_CAVE);
+                ModBiomes.NAMEK_CRYSTAL_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_NEST_CAVE);
         List<Holder<Biome>> holders = keys.stream().<Holder<Biome>>map(biomes::getHolderOrThrow).toList();
         try {
             FeatureSorter.buildFeaturesPerStep(holders, h -> h.value().getGenerationSettings().features(), true);
@@ -55,7 +57,6 @@ public final class NamekWorldgenGameTests {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         var expected = java.util.Map.ofEntries(
                 java.util.Map.entry(ModBiomes.NAMEK_CRYSTAL_CAVE, com.hmc.zenkai.worldgen.NamekPalette.CRYSTAL_CAVE),
-                java.util.Map.entry(ModBiomes.NAMEK_SPIRE_CAVE, com.hmc.zenkai.worldgen.NamekPalette.SPIRE_CAVE),
                 java.util.Map.entry(ModBiomes.NAMEK_FLOODED_CAVE, com.hmc.zenkai.worldgen.NamekPalette.FLOODED_CAVE),
                 java.util.Map.entry(ModBiomes.NAMEK_NEST_CAVE, com.hmc.zenkai.worldgen.NamekPalette.NEST_CAVE),
                 e(ModBiomes.NAMEK_PLAINS, com.hmc.zenkai.worldgen.NamekPalette.PLAINS),
@@ -82,7 +83,9 @@ public final class NamekWorldgenGameTests {
 
     /**
      * Las manchas de cueva no pueden tocar la superficie: por encima de la profundidad de cueva sale el mismo bioma que
-     * daría la tabla sin cuevas, y por debajo, ese mismo o la cueva que le corresponde (nunca la de otro).
+     * daría la tabla sin cuevas. Por debajo y dentro de una mancha sale la cueva del TIPO de esa mancha, sea cual sea el
+     * bioma de arriba: es lo que garantiza que una mancha no se parta en dos cuevas. De paso comprueba el cableado entero
+     * (codec, seed y filas), porque compara lo que responde el generador cargado con las manchas calculadas aparte.
      */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 400)
     public static void namekCavesOnlyReplaceTheirOwnUnderground(GameTestHelper helper) {
@@ -93,33 +96,136 @@ public final class NamekWorldgenGameTests {
         var random = net.minecraft.world.level.levelgen.RandomState.create(gen.generatorSettings().value(),
                 server.registryAccess().lookupOrThrow(Registries.NOISE), 62890840L);
         var surface = com.hmc.zenkai.worldgen.DimensionMap.candidateList(com.hmc.zenkai.worldgen.DimensionBiomeTables.NAMEK_SURFACE);
+        var router = random.router();
+        var patches = new NamekCavePatches(NamekCavePatches.CONFIG,
+                random.getOrCreateNoise(ResourceKey.create(Registries.NOISE,
+                        ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek/caves"))),
+                router.continents(), router.erosion(), router.temperature(), router.vegetation());
         double edge = com.hmc.zenkai.worldgen.DimensionBiomeTables.CAVE_DEPTH;
-        double patch = com.hmc.zenkai.worldgen.DimensionBiomeTables.CAVE_PATCH;
-        int caves = 0;
-        for (int x = -2048; x < 2048; x += 96) {
-            for (int z = -2048; z < 2048; z += 96) {
+        var seen = java.util.EnumSet.noneOf(NamekCavePatches.Type.class);
+        for (int x = -4096; x < 4096; x += 96) {
+            for (int z = -4096; z < 4096; z += 96) {
+                var type = patches.at(x, z);
                 for (int y = -48; y < 160; y += 16) {
                     var t = random.sampler().sample(x >> 2, y >> 2, z >> 2);
                     double depth = net.minecraft.world.level.biome.Climate.unquantizeCoord(t.depth());
-                    double weird = net.minecraft.world.level.biome.Climate.unquantizeCoord(t.weirdness());
                     // En el borde exacto de dos filas el empate lo resuelve cualquiera.
-                    if (Math.abs(depth - edge) < 0.002 || Math.abs(weird - patch) < 0.002) continue;
-                    String base = surface.findValue(t);
+                    if (Math.abs(depth - edge) < 0.002 || tiedSurface(t)) continue;
+                    boolean inPatch = type != null && depth > edge
+                            && com.hmc.zenkai.worldgen.DimensionBiomeTables.GENERATED_CAVES.contains(type);
+                    String want = inPatch
+                            ? com.hmc.zenkai.worldgen.DimensionBiomeTables.caveBiome(type).substring("zenkai:".length())
+                            : surface.findValue(t);
                     String got = gen.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, random.sampler())
                             .unwrapKey().orElseThrow().location().getPath();
-                    String cave = com.hmc.zenkai.worldgen.DimensionBiomeTables.caveUnder("zenkai:" + base);
-                    boolean inPatch = cave != null && depth > edge && weird > patch;
-                    String want = inPatch ? cave.substring(cave.indexOf(':') + 1) : base;
                     if (!want.equals(got)) {
-                        helper.fail("En " + x + "," + y + "," + z + " (prof. " + depth + ", rareza " + weird + ") sale " + got + " y no " + want);
+                        helper.fail("En " + x + "," + y + "," + z + " (prof. " + depth + ", mancha " + type + ") sale " + got + " y no " + want);
                         return;
                     }
-                    if (inPatch) caves++;
+                    if (inPatch) seen.add(type);
                 }
             }
         }
-        helper.assertTrue(caves > 0, "No salió ninguna mancha de cueva en 4 km");
+        helper.assertTrue(seen.equals(com.hmc.zenkai.worldgen.DimensionBiomeTables.GENERATED_CAVES), "En 8 km salieron " + seen + " y deben generar " + com.hmc.zenkai.worldgen.DimensionBiomeTables.GENERATED_CAVES);
         helper.succeed();
+    }
+
+    /** Sobre el terreno real de Namek: casi cada nido tiene que encontrar una cueva a la que salir. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 2400)
+    public static void namekNestsConnectToCaves(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var stem = BiomeProbe.loadStem(server, ResourceKey.create(Registries.LEVEL_STEM,
+                ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek")));
+        var gen = (NoiseBasedChunkGenerator) stem.generator();
+        long seed = 62890840L;
+        var random = net.minecraft.world.level.levelgen.RandomState.create(gen.generatorSettings().value(),
+                server.registryAccess().lookupOrThrow(Registries.NOISE), seed);
+        var router = random.router();
+        var patches = new NamekCavePatches(NamekCavePatches.CONFIG,
+                random.getOrCreateNoise(ResourceKey.create(Registries.NOISE,
+                        ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek/caves"))),
+                router.continents(), router.erosion(), router.temperature(), router.vegetation());
+        var heights = net.minecraft.world.level.LevelHeightAccessor.create(gen.getMinY(), gen.getGenDepth());
+        var centers = new java.util.LinkedHashSet<NamekCavePatches.Center>();
+        for (int x = -6144; x < 6144 && centers.size() < 16; x += 192) {
+            for (int z = -6144; z < 6144 && centers.size() < 16; z += 192) {
+                var c = patches.centerAt(x, z);
+                if (c != null && c.type() == NamekCavePatches.Type.NEST) centers.add(c);
+            }
+        }
+        int connected = 0, exits = 0;
+        long start = System.nanoTime();
+        for (var c : centers) {
+            var chamber = com.hmc.zenkai.worldgen.NamekNest.plan(gen, random, heights, seed, c.x(), c.z());
+            int n = (int) chamber.galleries().stream().filter(com.hmc.zenkai.worldgen.NamekNest.Gallery::connected).count();
+            exits += n;
+            if (n > 0) connected++;
+        }
+        Zenkai.LOGGER.info("[nidos] {} de {} conectados a una cueva, {} salidas, {} ms por nido", connected, centers.size(), exits,
+                (System.nanoTime() - start) / 1_000_000 / Math.max(1, centers.size()));
+        helper.assertTrue(centers.size() >= 8, "Solo salieron " + centers.size() + " nidos para probar");
+        helper.assertTrue(connected * 4 >= centers.size() * 3, "Solo " + connected + " de " + centers.size() + " nidos conectan con una cueva");
+        helper.succeed();
+    }
+
+    /** ¿Dos biomas de superficie distintos quedan igual de cerca de este punto? Ahí cuál sale es arbitrario. */
+    private static boolean tiedSurface(net.minecraft.world.level.biome.Climate.TargetPoint t) {
+        long best = Long.MAX_VALUE;
+        String winner = null;
+        boolean tied = false;
+        for (var row : com.hmc.zenkai.worldgen.DimensionBiomeTables.NAMEK_SURFACE) {
+            long fitness = axis(row.temperature(), t.temperature()) + axis(row.humidity(), t.humidity())
+                    + axis(row.continentalness(), t.continentalness()) + axis(row.erosion(), t.erosion());
+            if (fitness < best) {
+                best = fitness;
+                winner = row.biome();
+                tied = false;
+            } else if (fitness == best && !row.biome().equals(winner)) {
+                tied = true;
+            }
+        }
+        return tied;
+    }
+
+    private static long axis(com.hmc.zenkai.worldgen.DimensionBiomeTables.Range range, long value) {
+        long min = net.minecraft.world.level.biome.Climate.quantizeCoord((float) range.min());
+        long max = net.minecraft.world.level.biome.Climate.quantizeCoord((float) range.max());
+        long d = value > max ? value - max : Math.max(min - value, 0L);
+        return d * d;
+    }
+
+    /**
+     * Dentro de una mancha, las menas son las de arriba: las que cambian de un bioma a otro filtran por el bioma de la
+     * superficie y no están en ningún bioma de cueva, y el resto del juego es el mismo en los tres (más el lapis de la inundada).
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekCaveBiomesDoNotDecideOres(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var biomes = access.registryOrThrow(Registries.BIOME);
+        var placed = access.registryOrThrow(Registries.PLACED_FEATURE);
+        var variable = List.of(ModPlacedFeatures.NAMEK_COAL_UPPER, ModPlacedFeatures.NAMEK_IRON_UPPER, ModPlacedFeatures.SACRED_STONE,
+                ModPlacedFeatures.ENERGY_CRYSTAL, ModPlacedFeatures.ENERGY_CRYSTAL_RARE, ModPlacedFeatures.NAMEK_CRYSTAL_OUTCROP);
+        for (var key : variable) {
+            var modifiers = placed.getOrThrow(key).placement();
+            helper.assertTrue(modifiers.get(modifiers.size() - 1) instanceof com.hmc.zenkai.worldgen.SurfaceBiomeFilter,
+                    key.location() + " no filtra por el bioma de superficie");
+        }
+        int step = net.minecraft.world.level.levelgen.GenerationStep.Decoration.UNDERGROUND_ORES.ordinal();
+        var plain = ores(biomes.getOrThrow(ModBiomes.NAMEK_PLAINS), step);
+        plain.removeAll(variable);
+        for (var cave : List.of(ModBiomes.NAMEK_CRYSTAL_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_NEST_CAVE)) {
+            var got = ores(biomes.getOrThrow(cave), step);
+            var expected = new java.util.ArrayList<>(plain);
+            if (cave == ModBiomes.NAMEK_FLOODED_CAVE) expected.add(ModPlacedFeatures.NAMEK_CAVE_LAPIS);
+            helper.assertTrue(got.equals(expected), "Menas de " + cave.location() + ": " + got + " y no " + expected);
+        }
+        helper.succeed();
+    }
+
+    private static List<ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature>> ores(Biome biome, int step) {
+        var out = new java.util.ArrayList<ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature>>();
+        biome.getGenerationSettings().features().get(step).forEach(h -> out.add(h.unwrapKey().orElseThrow()));
+        return out;
     }
 
     /** El JSON de Namek apunta a sus ajustes propios, con la resolución de vanilla (la de antes lo alisaba). */

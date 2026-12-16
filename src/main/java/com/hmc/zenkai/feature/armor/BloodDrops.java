@@ -26,6 +26,8 @@ public final class BloodDrops {
         LivingEntity dead = e.getEntity();
         if (dead.level().isClientSide) return;
         if (!(e.getSource().getEntity() instanceof Player killer) || killer instanceof FakePlayer) return;
+        // Una cría no suelta nada en su loot table; este evento sí salta con ella, así que la sangre se corta aquí.
+        if (dead instanceof net.minecraft.world.entity.animal.Animal && dead.isBaby()) return;
         java.util.List<ModDataMaps.BloodSource> list = dead.getType().builtInRegistryHolder().getData(ModDataMaps.BLOOD_SOURCES);
         if (list == null) return;
         for (ModDataMaps.BloodSource src : list) {   // cada sangre tira su probabilidad por separado

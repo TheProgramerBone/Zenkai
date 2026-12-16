@@ -111,7 +111,9 @@ public final class NamekTerrain {
                 kit.function(EROSION),
                 kit.noise2d(TEMPERATURE),
                 kit.noise2d(HUMIDITY),
-                kit.noise2d(CAVES),
+                DensityFunctions.flatCache(new NamekCavePatchesFunction(
+                        new DensityFunction.NoiseHolder(ctx.lookup(Registries.NOISE).getOrThrow(CAVES)),
+                        kit.function(CONTINENTS), kit.function(EROSION), kit.noise2d(TEMPERATURE), kit.noise2d(HUMIDITY))),
                 ModBlocks.NAMEKIAN_STONE.get().defaultBlockState(),
                 Blocks.WATER.defaultBlockState(),
                 surface(),
@@ -143,7 +145,7 @@ public final class NamekTerrain {
                         SurfaceRules.ifTrue(floor, sand),
                         SurfaceRules.ifTrue(deeper, dirt)));
         // Fondo somero de los campos de agujas: arena, como el océano.
-        SurfaceRules.RuleSource spireSea = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SPIRE_CAVE),
+        SurfaceRules.RuleSource spireSea = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_SPIRES),
                 SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.waterBlockCheck(-1, 0)),
                         SurfaceRules.ifTrue(floor, sand)));
         // Pantano: hierba sobre tierra firme y tierra (no arena) bajo el agua, aunque la orilla baja quede bajo Y 66.
@@ -153,9 +155,10 @@ public final class NamekTerrain {
                         SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0),
                                 SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(0, false, CaveSurface.FLOOR), grass)),
                         SurfaceRules.ifTrue(under, dirt)));
-        // Paredes de meseta en roca desnuda; las cimas y los escalones siguen con hierba. La cueva de cristal va incluida:
-        // una pared a más de ~25 bloques de la cima cae en su mancha y sin ella saldría con hierba.
-        SurfaceRules.RuleSource cliffs = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_HILLS, ModBiomes.NAMEK_CRYSTAL_CAVE),
+        // Paredes de meseta en roca desnuda; las cimas y los escalones siguen con hierba. Van incluidas las tres cuevas: una
+        // pared a más de ~25 bloques de la cima cae en la mancha que haya debajo y sin ellas saldría con hierba.
+        SurfaceRules.RuleSource cliffs = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_HILLS, ModBiomes.NAMEK_CRYSTAL_CAVE,
+                        ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_NEST_CAVE),
                 SurfaceRules.ifTrue(SurfaceRules.steep(), stone));
         SurfaceRules.RuleSource underwater = SurfaceRules.ifTrue(
                 SurfaceRules.not(SurfaceRules.waterBlockCheck(-1, 0)),

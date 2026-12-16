@@ -7,6 +7,7 @@ import com.hmc.zenkai.registry.ModBlocks;
 import com.hmc.zenkai.registry.ModFeatures;
 import com.hmc.zenkai.registry.ModGameRules;
 import com.hmc.zenkai.worldgen.NamekCaveKi;
+import com.hmc.zenkai.worldgen.NamekNest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -118,6 +119,81 @@ public final class NamekCaveGameTests {
             fill(level, min, max, Blocks.AIR.defaultBlockState());
         }
         helper.succeed();
+    }
+
+    /** El nido en un macizo de piedra namek levantado en el aire: cámara, cáscara, huevos apoyados y menas intactas. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 600)
+    public static void namekNestChamberIsBuiltAsDesigned(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(1, 1, 1));
+        int cx = base.getX(), cz = base.getZ(), floor = 230;
+        var chamber = new NamekNest.Chamber(cx, floor, cz, 4242L);
+        int r = 30;
+        BlockPos min = new BlockPos(cx - r, floor - 12, cz - r);
+        BlockPos max = new BlockPos(cx + r - 1, floor + 28, cz + r - 1);
+        BlockPos ore = new BlockPos(cx + 21, floor + 4, cz);
+        try {
+            fill(level, min, max, ModBlocks.NAMEKIAN_STONE.get().defaultBlockState());
+            level.setBlock(ore, Blocks.IRON_ORE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            NamekNest.apply(level, chamber, min.getX(), min.getZ(), max.getX(), max.getZ(), false);
+            helper.assertTrue(level.getBlockState(new BlockPos(cx, floor + 9, cz)).isAir(), "La cámara no está hueca");
+            helper.assertTrue(level.getBlockState(ore).is(Blocks.IRON_ORE), "El revestimiento se comió una mena");
+            int eggs = 0, nacre = 0, rib = 0, shell = 0, sand = 0;
+            for (BlockPos p : BlockPos.betweenClosed(min, max)) {
+                BlockState state = level.getBlockState(p);
+                if (state.is(ModBlocks.NAMEK_PEARL_EGGS.get())) {
+                    eggs++;
+                    helper.assertTrue(state.canSurvive(level, p), "Huevo sin apoyo en " + p);
+                    helper.assertTrue(p.distSqr(new BlockPos(cx, p.getY(), cz)) < 64, "Huevo fuera del montón en " + p);
+                }
+                if (state.is(ModBlocks.NAMEK_NACRE.get())) nacre++;
+                if (state.is(ModBlocks.NAMEK_NACRE_RIB.get())) rib++;
+                if (state.is(ModBlocks.NAMEK_SHELL_STONE.get())) shell++;
+                if (state.is(ModBlocks.NAMEKIAN_SAND.get())) sand++;
+            }
+            helper.assertTrue(eggs >= 9 && eggs <= 11, "Hay " + eggs + " huevos y el montón es de unos 11");
+            helper.assertTrue(nacre > 800 && rib > 100, "Poco nácar: " + nacre + " y " + rib + " de costilla");
+            helper.assertTrue(shell > 40 && sand > 300, "Poco suelo: " + shell + " de conchas y " + sand + " de arena");
+            helper.assertTrue(canWalkOut(level, new BlockPos(cx, floor + 6, cz - 12), min, max), "No se puede salir de la cámara: las galerías están tapiadas");
+            String dump = System.getenv("ZENKAI_NEST_DUMP");
+            if (dump != null) {
+                var out = new StringBuilder();
+                for (BlockPos p : BlockPos.betweenClosed(min, max)) {
+                    BlockState state = level.getBlockState(p);
+                    if (state.isAir()) continue;
+                    out.append(p.getX() - min.getX()).append(' ').append(p.getY() - min.getY()).append(' ').append(p.getZ() - min.getZ())
+                            .append(' ').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()).append('\n');
+                }
+                try {
+                    java.nio.file.Files.writeString(java.nio.file.Path.of(dump), out);
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+        } finally {
+            fill(level, min, max, Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    /** ¿Hay un camino de aire de dos bloques de alto desde {@code start} hasta un costado de la caja? */
+    private static boolean canWalkOut(ServerLevel level, BlockPos start, BlockPos min, BlockPos max) {
+        var seen = new java.util.HashSet<BlockPos>();
+        var queue = new java.util.ArrayDeque<BlockPos>();
+        queue.add(start);
+        seen.add(start);
+        while (!queue.isEmpty()) {
+            BlockPos p = queue.poll();
+            if (p.getX() == min.getX() || p.getX() == max.getX() || p.getZ() == min.getZ() || p.getZ() == max.getZ()) return true;
+            for (var d : net.minecraft.core.Direction.values()) {
+                BlockPos n = p.relative(d);
+                if (n.getY() <= min.getY() || n.getY() >= max.getY() || seen.contains(n)) continue;
+                if (!level.getBlockState(n).isAir() || !level.getBlockState(n.above()).isAir()) continue;
+                seen.add(n);
+                queue.add(n);
+            }
+        }
+        return false;
     }
 
     private static boolean run(ServerLevel level, Feature<NoneFeatureConfiguration> feature, BlockPos origin) {

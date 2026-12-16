@@ -6,7 +6,7 @@
       "item": "zenkai:katchin_ingot"
     },
     "L": {
-      "item": "minecraft:leather"
+      "tag": "c:leathers"
     }
   },
   "pattern": [

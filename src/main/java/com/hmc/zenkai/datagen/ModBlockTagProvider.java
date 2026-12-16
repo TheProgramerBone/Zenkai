@@ -28,7 +28,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         // ==========================================
 
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(
-                ModBlocks.NAMEK_HANGING_CRYSTAL.get(), ModBlocks.NAMEK_CRACKED_STONE.get(), ModBlocks.NAMEK_SHELL_STONE.get(),
+                ModBlocks.NAMEK_HANGING_CRYSTAL.get(), ModBlocks.NAMEK_CRACKED_STONE.get(), ModBlocks.NAMEK_SHELL_STONE.get(), ModBlocks.NAMEK_NACRE.get(), ModBlocks.NAMEK_NACRE_RIB.get(),
                 ModBlocks.NAMEK_CRYSTAL_CLUSTER.get(), ModBlocks.BUDDING_NAMEK_CRYSTAL.get(),
                 ModBlocks.SMALL_NAMEK_CRYSTAL_BUD.get(), ModBlocks.MEDIUM_NAMEK_CRYSTAL_BUD.get(), ModBlocks.LARGE_NAMEK_CRYSTAL_BUD.get(),
                 // Bloques base y de construcción
@@ -352,7 +352,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         );
 
         tag(BlockTags.OVERWORLD_CARVER_REPLACEABLES).add(
-                ModBlocks.NAMEK_SHELL_STONE.get(),
+                ModBlocks.NAMEK_SHELL_STONE.get(), ModBlocks.NAMEK_NACRE.get(), ModBlocks.NAMEK_NACRE_RIB.get(),
                 ModBlocks.NAMEKIAN_STONE.get(),
                 ModBlocks.NAMEKIAN_DIRT.get(),
                 ModBlocks.NAMEKIAN_GRASS_BLOCK.get(),

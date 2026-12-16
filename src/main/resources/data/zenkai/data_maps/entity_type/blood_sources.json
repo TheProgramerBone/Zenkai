@@ -194,6 +194,20 @@
         "chance": 0.1
       }
     ],
+    "zenkai:namek_sauropod": [
+      {
+        "blood": "zenkai:constitution_blood",
+        "quality": 1,
+        "chance": 0.15
+      }
+    ],
+    "zenkai:namek_frog": [
+      {
+        "blood": "zenkai:dexterity_blood",
+        "quality": 1,
+        "chance": 0.15
+      }
+    ],
     "zenkai:saibaman": [
       {
         "blood": "zenkai:strength_blood",

@@ -5,6 +5,7 @@
       "zenkai:namek_canyon"
     ]
   },
+  "creature_spawn_probability": 0.25,
   "downfall": 0.8,
   "effects": {
     "fog_color": 5212770,
@@ -65,7 +66,14 @@
   "spawners": {
     "ambient": [],
     "axolotls": [],
-    "creature": [],
+    "creature": [
+      {
+        "type": "zenkai:namek_frog",
+        "maxCount": 4,
+        "minCount": 2,
+        "weight": 10
+      }
+    ],
     "misc": [],
     "monster": [],
     "underground_water_creature": [],

@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:canyon",
+  "type": "zenkai:namek_canyon",
   "config": {
     "lava_level": {
       "above_bottom": 8

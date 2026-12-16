@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:cave",
+  "type": "zenkai:namek_cave",
   "config": {
     "floor_level": {
       "type": "minecraft:uniform",

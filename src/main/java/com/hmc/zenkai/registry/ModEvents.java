@@ -37,7 +37,12 @@ public class ModEvents {
                 com.hmc.zenkai.content.entity.misc.TrainingDummyEntity.createAttributes().build());
         event.put(ModEntities.KINTOUN.get(), KintounEntity.createAttributes().build());
         event.put(ModEntities.SAIBAMAN.get(), SaibamanEntity.createAttributes().build());
-        event.put(ModEntities.SHADOW_KINTOUN.get(), ShadowKintounEntity.createAttributes().build());
+        event.put(ModEntities.NAMEK_CRAB.get(), com.hmc.zenkai.content.entity.namek.NamekCrabEntity.createAttributes().build());
+        event.put(ModEntities.NAMEK_CRAB_MOTHER.get(), com.hmc.zenkai.content.entity.namek.NamekCrabMotherEntity.createAttributes().build());
+        event.put(ModEntities.NAMEK_SAUROPOD.get(), com.hmc.zenkai.content.entity.namek.NamekSauropodEntity.createAttributes().build());
+        event.put(ModEntities.NAMEK_FROG.get(), com.hmc.zenkai.content.entity.namek.NamekFrogEntity.createAttributes().build());
+        event.put(ModEntities.NAMEK_TADPOLE.get(), net.minecraft.world.entity.animal.AbstractFish.createAttributes().build());
+        event.put(ModEntities.SHADOW_KINTOUN.get(),ShadowKintounEntity.createAttributes().build());
         event.put(ModEntities.ISAAC.get(), IsaacEntity.createAttributes().build());
         event.put(ModEntities.YEMMA.get(), YemmaEntity.createAttributes().build());
         event.put(ModEntities.URANAI_BABA.get(),
@@ -66,6 +71,14 @@ public class ModEvents {
                     net.minecraft.world.entity.Mob::checkMobSpawnRules,
                     net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         }
+        event.register(ModEntities.NAMEK_SAUROPOD.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.hmc.zenkai.content.entity.namek.NamekSauropodEntity::checkSpawnRules,
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.NAMEK_FROG.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.hmc.zenkai.content.entity.namek.NamekFrogEntity::checkSpawnRules,
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         // Saibaman salvaje (páramo rocoso): como un monstruo corriente, de noche o a oscuras y nunca en pacífico. No usa
         // checkMonsterSpawnRules porque exige una subclase de Monster.
         event.register(ModEntities.SAIBAMAN.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,

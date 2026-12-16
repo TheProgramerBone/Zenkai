@@ -15,7 +15,6 @@ import net.minecraft.world.level.levelgen.carver.CanyonCarverConfiguration;
 import net.minecraft.world.level.levelgen.carver.CarverDebugSettings;
 import net.minecraft.world.level.levelgen.carver.CaveCarverConfiguration;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
-import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.heightproviders.UniformHeight;
 import net.minecraft.world.level.levelgen.placement.CaveSurface;
 
@@ -36,7 +35,7 @@ public final class ModCarvers {
     public static void bootstrap(BootstrapContext<ConfiguredWorldCarver<?>> ctx) {
         HolderGetter<Block> blocks = ctx.lookup(Registries.BLOCK);
 
-        ctx.register(NAMEK_CAVE, WorldCarver.CAVE.configured(new CaveCarverConfiguration(
+        ctx.register(NAMEK_CAVE, ModWorldgenTypes.NAMEK_CAVE.get().configured(new CaveCarverConfiguration(
                 0.10F,
                 UniformHeight.of(VerticalAnchor.aboveBottom(8), VerticalAnchor.absolute(180)),
                 UniformFloat.of(0.1F, 0.9F),
@@ -47,7 +46,7 @@ public final class ModCarvers {
                 UniformFloat.of(0.8F, 1.3F),
                 UniformFloat.of(-1.0F, -0.4F))));
 
-        ctx.register(NAMEK_CANYON, WorldCarver.CANYON.configured(new CanyonCarverConfiguration(
+        ctx.register(NAMEK_CANYON, ModWorldgenTypes.NAMEK_CANYON.get().configured(new CanyonCarverConfiguration(
                 0.01F,
                 UniformHeight.of(VerticalAnchor.absolute(10), VerticalAnchor.absolute(67)),
                 ConstantFloat.of(3.0F),

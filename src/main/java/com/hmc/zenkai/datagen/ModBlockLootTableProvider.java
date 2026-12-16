@@ -212,6 +212,8 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.NAMEK_HANGING_CRYSTAL.get());
         dropSelf(ModBlocks.NAMEK_SHELL_STONE.get());
         dropSelf(ModBlocks.NAMEK_PEARL_EGGS.get());
+        dropSelf(ModBlocks.NAMEK_NACRE.get());
+        dropSelf(ModBlocks.NAMEK_NACRE_RIB.get());
         add(ModBlocks.NAMEK_CRACKED_STONE.get(),
                 createSingleItemTableWithSilkTouch(ModBlocks.NAMEK_CRACKED_STONE.get(), ModBlocks.NAMEKIAN_COBBLESTONE));
 

@@ -112,6 +112,7 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
         int level = SkillEffects.senseLevel(sp);
         LivingEntity locked = SenseServerState.lockedTarget(sp);
         long myPl = ownPowerLevel(sp);
+        long myMaxPl = ownMaxPowerLevel(sp);
 
         List<LivingEntity> found;
         if (mode == Mode.LOCK_ONLY) {
@@ -130,7 +131,7 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
         SenseKiDataPacket.TargetReading reading = null;
         for (LivingEntity le : found) {
             Raw raw = read(le);
-            out.add(entryOf(le, raw, level, myPl, sp));
+            out.add(entryOf(le, raw, level, myPl, myMaxPl, sp));
             if (le == locked && level >= SENSE_READING_LEVEL
                     && !out.get(out.size() - 1).has(SenseKiDataPacket.FLAG_DIVINE_UNKNOWN)) {
                 reading = readingOf(le, raw);
@@ -149,16 +150,32 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
         return le instanceof Mob m && m.getTarget() == sp;
     }
 
-    /** PL REAL de quien siente (su propio PL no se lo esconde a sí mismo). Misma escala que read(). */
-    private static long ownPowerLevel(ServerPlayer sp) {
+    /**
+     * PL APARENTE de quien siente, el mismo que read() mide en los demás. Con el REAL la comparación era asimétrica:
+     * alguien al 50 % que igualaba a otro al 100 % se leía a sí mismo como el más fuerte.
+     */
+    public static long ownPowerLevel(ServerPlayer sp) {
         if (sp.getServer() != null && ModGameRules.enableRaceBoosts(sp.getServer())) {
             PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-            if (att.isRaceChosen()) return att.getPowerLevel();
+            if (att.isRaceChosen()) return att.getApparentPowerLevel();
         }
         return Math.round(sp.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor());
     }
 
-    // Cortes de la fuerza relativa (PL aparente del otro / tu PL).
+    /**
+     * Con qué se mide el PELIGRO (alarma, viñeta, {@code Entry.isDanger}): el PL real, sin tu % de Ki Control, o el aparente
+     * si estás forzando por encima del 100 %. Con el aparente a secas, esconder tu ki volvía monstruoso a cualquier mob.
+     */
+    public static long ownMaxPowerLevel(ServerPlayer sp) {
+        long shown = ownPowerLevel(sp);
+        if (sp.getServer() != null && ModGameRules.enableRaceBoosts(sp.getServer())) {
+            PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+            if (att.isRaceChosen()) return Math.max(att.getPowerLevel(), shown);
+        }
+        return shown;
+    }
+
+    // Cortes de la fuerza relativa (PL aparente del otro / tu PL aparente).
     private static final double FAINT_BELOW = 0.25;
     private static final double INFERIOR_BELOW = 0.67;
     private static final double COMPARABLE_UP_TO = 1.5;
@@ -196,12 +213,13 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
      * Filtra la lectura cruda por nivel ANTES de serializar: lo que el nivel no autoriza sale como
      * -1 / NO_ALIGNMENT / bit a cero, nunca como dato real que el cliente tenga que esconder.
      */
-    private static SenseKiDataPacket.Entry entryOf(LivingEntity le, Raw raw, int level, long myPl, ServerPlayer sp) {
+    private static SenseKiDataPacket.Entry entryOf(LivingEntity le, Raw raw, int level, long myPl, long myMaxPl,
+                                                   ServerPlayer sp) {
         // Ki divino (skill tree F5, §5): sin God Ki no se lee. La firma no desaparece (sigue ahí,
         // «algo» está), pero llega como desconocida y tenue: ni fuerza, ni vida, ni estados.
         if (hasDivineKi(le) && !com.hmc.zenkai.feature.skilltree.SkillTree.hasGodKi(sp)) {
             return new SenseKiDataPacket.Entry(le.getId(), (float) le.getX(), (float) le.getY(), (float) le.getZ(),
-                    le.getBbHeight(), le instanceof Player, SenseKiDataPacket.STRENGTH_FAINT,
+                    le.getBbHeight(), le instanceof Player, SenseKiDataPacket.STRENGTH_FAINT, SenseKiDataPacket.STRENGTH_FAINT,
                     SenseKiDataPacket.NO_ALIGNMENT, -1, -1, -1, SenseKiDataPacket.FLAG_DIVINE_UNKNOWN);
         }
         int health = -1;
@@ -225,7 +243,8 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
         int sta = bars && raw.staminaFrac() >= 0f ? Math.round(raw.staminaFrac() * 1000f) : -1;
         int ki = bars && raw.kiFrac() >= 0f ? Math.round(raw.kiFrac() * 1000f) : -1;
         return new SenseKiDataPacket.Entry(le.getId(), (float) le.getX(), (float) le.getY(), (float) le.getZ(),
-                le.getBbHeight(), raw.isPlayer(), strengthOf(raw.powerLevel(), myPl), alignment,
+                le.getBbHeight(), raw.isPlayer(), strengthOf(raw.powerLevel(), myPl),
+                strengthOf(raw.powerLevel(), myMaxPl), alignment,
                 health, sta, ki, flags);
     }
 

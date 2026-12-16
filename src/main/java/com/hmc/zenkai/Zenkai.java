@@ -104,6 +104,7 @@ public class Zenkai {
         ModEffects.register(modEventBus);
         ZenkaiDataAttachments.REGISTER.register(modEventBus);
         ModFeatures.register(modEventBus);
+        com.hmc.zenkai.registry.ModWorldgenTypes.register(modEventBus);
         ModPlacementModifierTypes.register(modEventBus);
         com.hmc.zenkai.worldgen.ModTreePlacers.register(modEventBus);
         ModMenuTypes.MENUS.register(modEventBus);
@@ -403,6 +404,50 @@ public class Zenkai {
                     ctx -> new GenericGeoRenderer<>(ctx,
                             new GenericGeoModel<>("saibaman",
                                     "saibaman", "zenkai_animations", true, false), 0.5f));
+
+            EntityRenderers.register(ModEntities.NAMEK_SAUROPOD.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.namek.NamekSauropodEntity>("namek_sauropod") {
+                        // La cría es otro modelo (cabeza grande, cuello corto) con los mismos huesos y clips.
+                        private final ResourceLocation babyModel = ResourceLocation.fromNamespaceAndPath(MOD_ID, "geo/entity/namek_sauropod_baby.geo.json");
+                        private final ResourceLocation babyTexture = ResourceLocation.fromNamespaceAndPath(MOD_ID, "textures/entity/namek_sauropod_baby.png");
+
+                        @Override
+                        public ResourceLocation getModelResource(com.hmc.zenkai.content.entity.namek.NamekSauropodEntity e) {
+                            return e.isBaby() ? babyModel : super.getModelResource(e);
+                        }
+
+                        @Override
+                        public ResourceLocation getTextureResource(com.hmc.zenkai.content.entity.namek.NamekSauropodEntity e) {
+                            return e.isBaby() ? babyTexture : super.getTextureResource(e);
+                        }
+                    }, 0.9f));
+            EntityRenderers.register(ModEntities.NAMEK_FROG.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.namek.NamekFrogEntity>("namek_frog") {
+                        @Override
+                        public ResourceLocation getTextureResource(com.hmc.zenkai.content.entity.namek.NamekFrogEntity e) {
+                            return ResourceLocation.fromNamespaceAndPath(MOD_ID, "textures/entity/namek_frog_" + e.getVariant().getSerializedName() + ".png");
+                        }
+                    }, 0.3f));
+            EntityRenderers.register(ModEntities.NAMEK_TADPOLE.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.namek.NamekTadpoleEntity>("namek_tadpole") {
+                        @Override
+                        public ResourceLocation getTextureResource(com.hmc.zenkai.content.entity.namek.NamekTadpoleEntity e) {
+                            return ResourceLocation.fromNamespaceAndPath(MOD_ID, "textures/entity/namek_tadpole_" + e.getVariant().getSerializedName() + ".png");
+                        }
+                    }, 0.14f));
+            EntityRenderers.register(ModEntities.NAMEK_CRAB.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("namek_crab"), 0.55f));
+
+            // La madre cambia a su textura roja en la fase de furia; mismo modelo y mismos UV.
+            EntityRenderers.register(ModEntities.NAMEK_CRAB_MOTHER.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.namek.NamekCrabMotherEntity>("namek_crab_mother") {
+                        private final ResourceLocation fury = ResourceLocation.fromNamespaceAndPath(MOD_ID, "textures/entity/namek_crab_mother_fury.png");
+
+                        @Override
+                        public ResourceLocation getTextureResource(com.hmc.zenkai.content.entity.namek.NamekCrabMotherEntity mother) {
+                            return mother.isEnraged() ? fury : super.getTextureResource(mother);
+                        }
+                    }, 1.5f));
 
             // Ogros del HFIL: un solo modelo con rig y UV de jugador (geo/ogre), una textura por tipo.
             EntityRenderers.register(ModEntities.RED_OGRE.get(),

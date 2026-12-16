@@ -71,16 +71,20 @@ public record SenseKiDataPacket(int level, boolean lockOnly, List<Entry> entries
      * @param stamina  milésimas, o -1 si no tiene o el nivel no la deja ver (nivel 3+)
      * @param ki       milésimas, o -1 igual que stamina
      * @param alignment -100..+100, o {@link #NO_ALIGNMENT}
-     * @param strength  STRENGTH_*
+     * @param strength  STRENGTH_* contra tu poder ACTUAL: llama, tamaño y etiqueta
+     * @param threat    STRENGTH_* contra tu poder MÁXIMO: alarma, viñeta y {@link #isDanger}
      */
     public record Entry(int entityId, float x, float y, float z, float height, boolean isPlayer,
-                        int strength, int alignment, int health, int stamina, int ki, int flags) {
+                        int strength, int threat, int alignment, int health, int stamina, int ki, int flags) {
         public float healthFraction() { return health / 1000f; }
         public boolean hasHealth() { return health >= 0; }
         public boolean hasAlignment() { return alignment != NO_ALIGNMENT; }
         public boolean has(int flag) { return (flags & flag) != 0; }
-        /** Un peligro: te fija o es abrumador. Lo único que se sigue viendo del resto mientras tienes a alguien fijado. */
-        public boolean isDanger() { return has(FLAG_TARGETING_YOU) || strength >= STRENGTH_OVERWHELMING; }
+        /**
+         * Un peligro: te fija o es abrumador incluso con tu poder entero fuera (con {@link #strength}, bastaba esconder tu ki
+         * para que cualquiera lo fuera). Lo único que se sigue viendo del resto mientras tienes a alguien fijado.
+         */
+        public boolean isDanger() { return has(FLAG_TARGETING_YOU) || threat >= STRENGTH_OVERWHELMING; }
     }
 
     /**
@@ -109,6 +113,7 @@ public record SenseKiDataPacket(int level, boolean lockOnly, List<Entry> entries
             buf.writeFloat(e.height());
             buf.writeBoolean(e.isPlayer());
             buf.writeByte(e.strength());
+            buf.writeByte(e.threat());
             buf.writeByte(e.alignment());
             buf.writeShort(e.health());
             buf.writeShort(e.stamina());
@@ -133,7 +138,7 @@ public record SenseKiDataPacket(int level, boolean lockOnly, List<Entry> entries
         List<Entry> list = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
             list.add(new Entry(buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                    buf.readFloat(), buf.readBoolean(), buf.readByte(), buf.readByte(),
+                    buf.readFloat(), buf.readBoolean(), buf.readByte(), buf.readByte(), buf.readByte(),
                     buf.readShort(), buf.readShort(), buf.readShort(), buf.readShort()));
         }
         TargetReading reading = null;

@@ -28,7 +28,8 @@ public record MajinMarksRequestPacket(int tech) implements CustomPacketPayload {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             var marks = MajinMarks.scan(sp, PhysicalTechnique.byOrdinal(pkt.tech()));
-            if (!marks.isEmpty()) PacketDistributor.sendToPlayer(sp, MajinMarksPacket.of(marks));
+            // La lista vacía también se manda: sin ella, la última gota se quedaba hasta caducar en el cliente.
+            if (marks != null) PacketDistributor.sendToPlayer(sp, MajinMarksPacket.of(marks));
         });
     }
 }

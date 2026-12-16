@@ -595,6 +595,54 @@ public class ModBlockStateProvider extends BlockStateProvider {
         generatedItem(name, name + "_top", overlayOf(name + "_top"));
     }
 
+    /**
+     * Huevo-perla: un ovoide de capas que sale por arriba de su bloque. Tres tallas y cuatro giros, sorteados por posición,
+     * para que un montón no se vea como el mismo huevo repetido.
+     */
+    private void pearlEggs() {
+        // Por talla, capas de {hasta qué altura, ancho} en píxeles.
+        int[][][] sizes = {
+                {{3, 8}, {7, 12}, {15, 14}, {20, 12}, {23, 8}, {25, 4}},
+                {{3, 9}, {8, 13}, {17, 15}, {23, 13}, {26, 9}, {28, 5}},
+                {{4, 10}, {9, 14}, {19, 16}, {25, 14}, {29, 10}, {31, 5}},
+        };
+        var variants = new java.util.ArrayList<ConfiguredModel>();
+        for (int s = 0; s < sizes.length; s++) {
+            var model = models().withExistingParent("namek_pearl_eggs_" + s, mcLoc("block/block"))
+                    .texture("egg", tex("block/namek_pearl_eggs")).texture("particle", tex("block/namek_pearl_eggs"));
+            float from = 0, top = sizes[s][sizes[s].length - 1][0];
+            for (int[] layer : sizes[s]) {
+                float min = 8 - layer[1] / 2f, max = 8 + layer[1] / 2f, to = layer[0], bottom = from;
+                // La textura se estira a lo alto del huevo entero, no se repite por capa: arriba claro, abajo en sombra.
+                float v0 = 16 - to * 16 / top, v1 = 16 - bottom * 16 / top;
+                var box = model.element().from(min, bottom, min).to(max, to, max);
+                for (var side : net.minecraft.core.Direction.values()) {
+                    boolean cap = side.getAxis().isVertical();
+                    float cv = side == net.minecraft.core.Direction.UP ? v0 : Math.max(0, v1 - 1);
+                    box.face(side).texture("#egg").uvs(min, cap ? cv : v0, max, cap ? Math.min(16, cv + 1) : v1);
+                }
+                from = to;
+            }
+            for (int y = 0; y < 360; y += 90) {
+                variants.add(new ConfiguredModel(model, 0, y, false));
+            }
+        }
+        // Huevos de rana: una lámina sobre el agua con la textura de la piel de quien los puso.
+        getVariantBuilder(ModBlocks.NAMEK_FROGSPAWN.get()).forAllStatesExcept(state -> {
+            String n = "namek_frogspawn_" + state.getValue(com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock.PARENT_A).getSerializedName();
+            var model = models().withExistingParent(n, mcLoc("block/block")).renderType("translucent")
+                    .texture("egg", tex("block/" + n)).texture("particle", tex("block/" + n))
+                    .element().from(0, 0.25F, 0).to(16, 0.25F, 16)
+                    .face(net.minecraft.core.Direction.UP).texture("#egg").uvs(0, 0, 16, 16).end()
+                    .face(net.minecraft.core.Direction.DOWN).texture("#egg").uvs(0, 16, 16, 0).end()
+                    .end();
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(model).build();
+        }, com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock.PARENT_B);
+        getVariantBuilder(ModBlocks.NAMEK_PEARL_EGGS.get()).partialState()
+                .setModels(variants.toArray(ConfiguredModel[]::new));
+        generatedItem("namek_pearl_eggs", "namek_pearl_eggs_icon", null);
+    }
+
     private void namekPlants() {
         lowCross(ModBlocks.NAMEK_DEW_TUFT.get(), "namek_dew_tuft", true);
         lowCross(ModBlocks.NAMEK_SPIRAL_FERN.get(), "namek_spiral_fern", true);
@@ -612,15 +660,27 @@ public class ModBlockStateProvider extends BlockStateProvider {
             return ConfiguredModel.builder().modelFile(models().cross(n, tex("block/" + n)).renderType("cutout")).build();
         });
         generatedItem("namek_hanging_crystal", "namek_hanging_crystal_tip", null);
-        simpleBlock(ModBlocks.NAMEK_PEARL_EGGS.get(),
-                models().cross("namek_pearl_eggs", tex("block/namek_pearl_eggs")).renderType("cutout"));
-        generatedItem("namek_pearl_eggs", "namek_pearl_eggs", null);
+        pearlEggs();
+        for (var nacre : java.util.List.of(ModBlocks.NAMEK_NACRE, ModBlocks.NAMEK_NACRE_RIB)) {
+            String name = nacre.getId().getPath();
+            var model = models().cubeAll(name, tex("block/" + name));
+            simpleBlock(nacre.get(), model);
+            itemModels().getBuilder(name).parent(model);
+        }
         var cracked = models().cubeAll("namek_cracked_stone", tex("block/namek_cracked_stone"));
         getVariantBuilder(ModBlocks.NAMEK_CRACKED_STONE.get())
                 .forAllStates(state -> ConfiguredModel.builder().modelFile(cracked).build());
         itemModels().getBuilder("namek_cracked_stone").parent(cracked);
         var shell = models().cubeAll("namek_shell_stone", tex("block/namek_shell_stone"));
-        simpleBlock(ModBlocks.NAMEK_SHELL_STONE.get(), shell);
+        // Girada por posición: con una sola orientación, un suelo entero repite las dos conchas en cuadrícula.
+        var shellTurns = new java.util.ArrayList<ConfiguredModel>();
+        for (int x = 0; x < 360; x += 90) {
+            for (int y = 0; y < 360; y += 90) {
+                shellTurns.add(new ConfiguredModel(shell, x, y, false));
+            }
+        }
+        getVariantBuilder(ModBlocks.NAMEK_SHELL_STONE.get()).partialState()
+                .setModels(shellTurns.toArray(ConfiguredModel[]::new));
         itemModels().getBuilder("namek_shell_stone").parent(shell);
         // Racimo de cristal y sus brotes: cruz girada hacia la cara en la que crecen, como los de amatista.
         for (var crystal : java.util.List.of(ModBlocks.NAMEK_CRYSTAL_CLUSTER, ModBlocks.SMALL_NAMEK_CRYSTAL_BUD,

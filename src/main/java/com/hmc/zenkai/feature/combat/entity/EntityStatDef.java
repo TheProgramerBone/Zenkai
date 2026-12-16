@@ -27,7 +27,7 @@ import java.util.List;
  *       { "type": "dash_punch", "cooldown": 60, "range": 4, "damage_mult": 1.0 }
  *     ]
  *   },
- *   "rewards": { "tp": "auto" }
+ *   "rewards": { "tp": "auto" }   // o un entero, o "animal" (por vida máxima: fauna criable)
  * }
  */
 public record EntityStatDef(

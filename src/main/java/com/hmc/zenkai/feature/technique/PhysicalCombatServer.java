@@ -128,6 +128,8 @@ public final class PhysicalCombatServer {
         long checkStart = -1;
         long nextCheckAt;
         long seed;
+        /** GRAB de un agarrador que no es jugador: a cuántos bloques de sus ojos queda el agarrado. */
+        double holdReach = 1.6;
         /** Golpe instantáneo EN ESPERA de su contacto: se ejecuta cuando ticksLeft llega a 0 (null = movimiento normal). */
         Runnable strike;
         /** Ticks de armado antes de que el movimiento empiece a contar (BARRAGE: hasta su primer contacto). */
@@ -185,7 +187,7 @@ public final class PhysicalCombatServer {
     }
 
     /**
-     * Agarres de PRUEBA cuyo agarrador no es un jugador (el muñeco de «/zenkai debug dummy grab»), por UUID del
+     * Agarres cuyo agarrador no es un jugador (el muñeco de «/zenkai debug dummy grab», la madre cangrejo), por UUID del
      * agarrador. Mismo {@link Active}, mismo skill check y mismas salidas que un agarre real; se tickea desde el
      * PlayerTickEvent de la VÍCTIMA ({@link #tickDebugHold}) porque el agarrador no es un jugador. Nunca entra en ACTIVE
      * para que no cuente como «movimiento en curso» de nadie.
@@ -194,15 +196,37 @@ public final class PhysicalCombatServer {
 
     /** Empieza un agarre de prueba: {@code grabber} (un muñeco) sujeta a {@code victim} hasta que este se zafe. */
     public static void startDebugGrab(LivingEntity grabber, ServerPlayer victim) {
+        startMobGrab(grabber, victim, 1.6);
+    }
+
+    /**
+     * Un NPC agarra a un jugador, con el mismo skill check para zafarse. {@code reach} es la distancia de sujeción desde
+     * sus ojos: un mob ancho necesita más o el agarrado queda dentro de su cuerpo. Lo termina el skill check, la muerte o
+     * desaparición de cualquiera de los dos, o {@link #endMobGrab}.
+     */
+    public static void startMobGrab(LivingEntity grabber, ServerPlayer victim, double reach) {
         releaseHeld(victim);
+        endMobGrab(grabber);
         Active a = new Active(PhysicalTechnique.GRAB, 0.0, grabber.getLookAngle(), HOLD_FOREVER);
         a.heldId = victim.getId();
         a.heldUuid = victim.getUUID();
         a.seed = victim.getRandom().nextLong();
         a.nextCheckAt = victim.level().getGameTime() + ServerConfig.grabCheckGapTicks();
+        a.holdReach = reach;
         DEBUG_HOLDS.put(grabber.getUUID(), a);
         StunState.hold(victim, HOLD_FOREVER);
         sendGrabState(victim, a, 0);
+    }
+
+    /** ¿Sigue este NPC sujetando a alguien? */
+    public static boolean isMobHolding(LivingEntity grabber) {
+        return DEBUG_HOLDS.containsKey(grabber.getUUID());
+    }
+
+    /** El NPC suelta a quien tenga sujeto, si tiene a alguien. */
+    public static void endMobGrab(LivingEntity grabber) {
+        Active a = DEBUG_HOLDS.remove(grabber.getUUID());
+        if (a != null) dropHold(grabber.getServer(), a, true);
     }
 
     /** Tick del agarre de prueba que sujeta a este jugador. El muñeco que agarra se queda quieto delante de él. */
@@ -218,7 +242,7 @@ public final class PhysicalCombatServer {
                 return;
             }
             a.age++;
-            Vec3 pos = grabber.getEyePosition().add(grabber.getLookAngle().scale(1.6))
+            Vec3 pos = grabber.getEyePosition().add(grabber.getLookAngle().scale(a.holdReach))
                     .subtract(0, victim.getBbHeight() * 0.5, 0);
             holdInPlace(victim, pos);
             victim.setDeltaMovement(Vec3.ZERO);

@@ -4,6 +4,7 @@ import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.worldgen.DimensionBiomeTables;
 import com.hmc.zenkai.worldgen.DimensionBiomeTables.Row;
 import com.hmc.zenkai.worldgen.DimensionMap;
+import com.hmc.zenkai.worldgen.terrain.NamekCavePatches;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -119,11 +120,12 @@ public final class NamekCandidateGameTests {
     }
 
     /**
-     * Qué parte del SUBSUELO (desde la profundidad de cueva hasta Y -56) ocupa cada bioma de cueva, para varios umbrales de
-     * mancha. Es con lo que se elige {@link DimensionBiomeTables#CAVE_PATCH}. Salida: {@code [NamekCaves]}.
+     * El reparto de manchas de cueva visto en PLANTA: cuántas hay, de qué tamaño, a qué distancia unas de otras y si cada una
+     * es de un solo tipo. Compara el reparto cargado («actual») con configs de {@code NamekCavePatches}, sin aplicar nada.
+     * Salida: {@code [NamekCavePatches]} en el log y un PNG por candidato (semilla 62890840).
      */
     @GameTest(templateNamespace = "zenkai_maps", template = "empty", timeoutTicks = 100_000)
-    public static void measureNamekCaves(GameTestHelper helper) {
+    public static void measureNamekCavePatches(GameTestHelper helper) throws IOException {
         var server = helper.getLevel().getServer();
         ResourceKey<LevelStem> key = ResourceKey.create(Registries.LEVEL_STEM,
                 ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek"));
@@ -131,40 +133,158 @@ public final class NamekCandidateGameTests {
         NoiseBasedChunkGenerator gen = (NoiseBasedChunkGenerator) stem.generator();
         var type = stem.type().value();
         LevelHeightAccessor height = LevelHeightAccessor.create(type.minY(), type.height());
-        double[] patches = {0.10, 0.15, 0.20, 0.25, 0.30};
-        for (long seed : new long[]{62890840L, 424242L, 1L}) {
+        Path out = FMLPaths.GAMEDIR.get().toAbsolutePath().normalize().getParent().resolve(".claude/banco/activo/mapas");
+        java.nio.file.Files.createDirectories(out);
+        var noiseKey = ResourceKey.create(Registries.NOISE, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek/caves"));
+
+        // «actual» es lo que responde el generador cargado y debe coincidir con la config aprobada; para probar otra, añadirla aquí.
+        String[] names = {"actual", "E_equilibrada"};
+        NamekCavePatches.Config[] configs = {null, NamekCavePatches.CONFIG};
+        long[] seeds = {62890840L, 424242L, 1L, 777L, 20261216L};
+        int n = 512, step = 16, half = n * step / 2;
+        double[][] sums = new double[names.length][7];
+
+        for (long seed : seeds) {
             RandomState random = RandomState.create(gen.generatorSettings().value(),
                     server.registryAccess().lookupOrThrow(Registries.NOISE), seed);
-            var lists = new ArrayList<net.minecraft.world.level.biome.Climate.ParameterList<String>>();
-            var counts = new ArrayList<java.util.Map<String, Integer>>();
-            for (double p : patches) {
-                lists.add(DimensionMap.candidateList(DimensionBiomeTables.withCaves(DimensionBiomeTables.NAMEK_SURFACE, p)));
-                counts.add(new java.util.TreeMap<>());
+            int[] floor = new int[n * n];
+            java.util.stream.IntStream.range(0, n * n).parallel().forEach(i ->
+                    floor[i] = gen.getBaseHeight((i % n) * step - half, (i / n) * step - half,
+                            Heightmap.Types.OCEAN_FLOOR_WG, height, random));
+            for (int c = 0; c < names.length; c++) {
+                NamekCavePatches patches = configs[c] == null ? null
+                        : new NamekCavePatches(configs[c], random.getOrCreateNoise(noiseKey), random.router().continents(),
+                                random.router().erosion(), random.router().temperature(), random.router().vegetation());
+                // Tipo de cueva de cada columna: 0 = normal, 1 = nido, 2 = inundada, 3 = cristal.
+                int[] kind = new int[n * n];
+                java.util.stream.IntStream.range(0, n * n).parallel().forEach(i -> {
+                    int x = (i % n) * step - half, z = (i / n) * step - half;
+                    if (patches != null) {
+                        var t = patches.at(x, z);
+                        kind[i] = t == null ? 0 : t.ordinal() + 1;
+                        return;
+                    }
+                    int y = Math.max(-56, floor[i] - 40);
+                    String id = gen.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, random.sampler())
+                            .unwrapKey().orElseThrow().location().getPath();
+                    kind[i] = !id.endsWith("_cave") ? 0 : id.contains("nest") ? 1 : id.contains("flooded") ? 2 : 3;
+                });
+                double[] m = patchStats(kind, floor, n, step);
+                for (int k = 0; k < m.length; k++) sums[c][k] += m[k] / seeds.length;
+                Zenkai.LOGGER.info("[NamekCavePatches] seed {} {}: {}", seed, names[c], describe(m));
+                if (seed == seeds[0]) drawPatches(kind, floor, n, out.resolve("cuevas_" + names[c] + ".png"));
             }
-            int total = 0;
-            for (int x = -3072; x < 3072; x += 24) {
-                for (int z = -3072; z < 3072; z += 24) {
-                    int floor = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, height, random);
-                    for (int y = floor - 28; y >= -56; y -= 16) {
-                        var t = random.sampler().sample(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z));
-                        total++;
-                        for (int i = 0; i < patches.length; i++) counts.get(i).merge(lists.get(i).findValue(t), 1, Integer::sum);
+        }
+        for (int c = 0; c < names.length; c++) {
+            Zenkai.LOGGER.info("[NamekCavePatches] MEDIA {}: {}", names[c], describe(sums[c]));
+        }
+        helper.succeed();
+    }
+
+    private static String describe(double[] m) {
+        return String.format(Locale.ROOT, "manchas %.0f | diámetro mediano %.0f p90 %.0f | a la vecina %.0f | mezcladas %.0f%% | subsuelo %.1f%% | manchas sueltas (<128) %.0f",
+                m[0], m[1], m[2], m[3], m[4], m[5], m[6]);
+    }
+
+    /**
+     * @return manchas, diámetro equivalente mediano y p90, mediana de la distancia de borde a borde a la mancha más cercana,
+     * % de manchas con un segundo tipo en ≥ 10 % de su área, % del subsuelo en cueva de bioma y nº de motas menores de 128.
+     */
+    private static double[] patchStats(int[] kind, int[] floor, int n, int step) {
+        int total = n * n;
+        int[] label = new int[total];
+        int[] queue = new int[total];
+        List<int[]> areas = new ArrayList<>(); // por mancha: celdas de cada tipo, índice 1..3
+        for (int start = 0; start < total; start++) {
+            if (kind[start] == 0 || label[start] != 0) continue;
+            int[] a = new int[4];
+            areas.add(a);
+            int id = areas.size(), head = 0, tail = 0;
+            queue[tail++] = start;
+            label[start] = id;
+            while (head < tail) {
+                int i = queue[head++];
+                a[kind[i]]++;
+                int x = i % n, z = i / n;
+                int[] near = {x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, z > 0 ? i - n : -1, z < n - 1 ? i + n : -1};
+                for (int j : near) {
+                    if (j >= 0 && kind[j] != 0 && label[j] == 0) {
+                        label[j] = id;
+                        queue[tail++] = j;
                     }
                 }
             }
-            for (int i = 0; i < patches.length; i++) {
-                StringBuilder sb = new StringBuilder();
-                int caves = 0;
-                for (var e : counts.get(i).entrySet()) {
-                    if (!e.getKey().endsWith("_cave")) continue;
-                    caves += e.getValue();
-                    sb.append(String.format(Locale.ROOT, "  %s %.1f%%", e.getKey(), 100.0 * e.getValue() / total));
+        }
+        List<Double> diameters = new ArrayList<>();
+        int mixed = 0, small = 0;
+        for (int[] a : areas) {
+            int cells = a[1] + a[2] + a[3];
+            double d = 2 * Math.sqrt(cells * (double) step * step / Math.PI);
+            if (d < 128) {
+                small++;
+                continue;
+            }
+            diameters.add(d);
+            if (cells - Math.max(a[1], Math.max(a[2], a[3])) >= cells * 0.10) mixed++;
+        }
+        diameters.sort(null);
+
+        // Distancia a la vecina: crecimiento simultáneo desde cada mancha; donde se tocan dos frentes está el hueco.
+        int[] owner = new int[total];
+        int[] dist = new int[total];
+        int head = 0, tail = 0;
+        for (int i = 0; i < total; i++) {
+            if (label[i] == 0) continue;
+            int[] a = areas.get(label[i] - 1);
+            if (2 * Math.sqrt((a[1] + a[2] + a[3]) * (double) step * step / Math.PI) < 128) continue;
+            owner[i] = label[i];
+            queue[tail++] = i;
+        }
+        double[] gaps = new double[areas.size() + 1];
+        java.util.Arrays.fill(gaps, Double.MAX_VALUE);
+        while (head < tail) {
+            int i = queue[head++];
+            int x = i % n, z = i / n;
+            int[] near = {x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, z > 0 ? i - n : -1, z < n - 1 ? i + n : -1};
+            for (int j : near) {
+                if (j < 0) continue;
+                if (owner[j] == 0) {
+                    owner[j] = owner[i];
+                    dist[j] = dist[i] + 1;
+                    queue[tail++] = j;
+                } else if (owner[j] != owner[i]) {
+                    double g = (dist[i] + dist[j]) * (double) step;
+                    gaps[owner[i]] = Math.min(gaps[owner[i]], g);
+                    gaps[owner[j]] = Math.min(gaps[owner[j]], g);
                 }
-                Zenkai.LOGGER.info("[NamekCaves] seed {} umbral {}: total {}% |{}", seed, f(patches[i]),
-                        String.format(Locale.ROOT, "%.1f", 100.0 * caves / total), sb);
             }
         }
-        helper.succeed();
+        List<Double> nearest = new ArrayList<>();
+        for (double g : gaps) if (g != Double.MAX_VALUE) nearest.add(g);
+        nearest.sort(null);
+
+        long under = 0, cave = 0;
+        for (int i = 0; i < total; i++) {
+            int span = Math.max(0, floor[i] - 28 + 56);
+            under += span;
+            if (kind[i] != 0) cave += span;
+        }
+        int count = diameters.size();
+        return new double[]{count,
+                count == 0 ? 0 : diameters.get(count / 2), count == 0 ? 0 : diameters.get(count * 9 / 10),
+                nearest.isEmpty() ? 0 : nearest.get(nearest.size() / 2),
+                count == 0 ? 0 : 100.0 * mixed / count, 100.0 * cave / under, small};
+    }
+
+    private static void drawPatches(int[] kind, int[] floor, int n, Path file) throws IOException {
+        int[] colors = {0, 0xF0A030, 0x2070E0, 0xD040C0};
+        var img = new java.awt.image.BufferedImage(n, n, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int i = 0; i < n * n; i++) {
+            int rgb = kind[i] != 0 ? colors[kind[i]] : floor[i] < 63 ? 0x3A4A42 : 0x8C9088;
+            if (kind[i] != 0 && floor[i] < 63) rgb = (rgb >> 1) & 0x7F7F7F;
+            img.setRGB(i % n, i / n, rgb);
+        }
+        javax.imageio.ImageIO.write(img, "png", file.toFile());
     }
 
     /** Percentiles de humedad, temperatura, continentalidad y erosión sobre tierra, para calibrar los umbrales. */

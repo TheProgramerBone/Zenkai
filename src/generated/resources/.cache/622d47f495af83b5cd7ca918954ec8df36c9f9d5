@@ -1,7 +1,8 @@
-// 1.21.1	2026-12-15T18:38:15.7333581	Tags for minecraft:item mod id zenkai
+// 1.21.1	2026-12-16T18:11:11.0224777	Tags for minecraft:item mod id zenkai
 6e61aa80667ff185bfdbf13e9a6f50a5d047a030 data/c/tags/item/dusts.json
 94ed4157fe76b0bf0e1c6d0004ad67b6909ea553 data/c/tags/item/dusts/energy_crystal.json
 32cebea10c170d859c7c63eb98de18caa0674710 data/c/tags/item/dusts/katchin.json
+a7997fef3f2f318afa3a97738c0502c67fc0d6f5 data/c/tags/item/leathers.json
 fe588a35d47219c3f97563e3eb732b9225fd3212 data/c/tags/item/ores/coal.json
 c3a2c9d4ecdc046cab4c9113b70a7c6537df9627 data/c/tags/item/ores/copper.json
 403711dce9705a591c90e8b9092daa0210c8fd66 data/c/tags/item/ores/diamond.json
@@ -21,6 +22,7 @@ a28b31c70080a9f9e0d24cccc2b07d7c5261f1d4 data/minecraft/tags/item/copper_ores.js
 2110c729e4c613aad9b9e90179008331cedb9b94 data/minecraft/tags/item/lapis_ores.json
 e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/item/leaves.json
 9fca0d66d5730008ca1b6adb00e70b0ce16f6d0e data/minecraft/tags/item/logs_that_burn.json
+8b20601f0fc5ef18b9381ca9fc4bc8d5fa38431b data/minecraft/tags/item/meat.json
 5238d2c600de330640a1e49f19b9d92af5546964 data/minecraft/tags/item/planks.json
 b16a219f61135f620f83b72309c3ba19633a7a42 data/minecraft/tags/item/redstone_ores.json
 5cf061924e11715c5dce759ca2eda50184f4d6db data/minecraft/tags/item/sand.json

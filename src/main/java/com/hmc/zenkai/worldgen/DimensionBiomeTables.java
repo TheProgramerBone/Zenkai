@@ -2,6 +2,8 @@ package com.hmc.zenkai.worldgen;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.hmc.zenkai.worldgen.terrain.NamekCavePatches;
+import com.hmc.zenkai.worldgen.terrain.NamekCavePatchesFunction;
 
 import java.util.List;
 
@@ -42,7 +44,7 @@ public final class DimensionBiomeTables {
      * Temperatura a partir de la cual salen los campos de agujas (en Namek la temperatura no significa calor: es la mancha
      * que reserva esas zonas). Ocupan llanura y mar poco hondo; las mesetas y el mar abierto no cambian.
      */
-    private static final double SPIRES = 0.29;
+    public static final double SPIRES = 0.29;
     private static final Range NO_SPIRES = r(-1.0, SPIRES);
 
     /**
@@ -52,8 +54,8 @@ public final class DimensionBiomeTables {
      * {@link #SWAMP_COAST}) y húmeda; el bosque gigante, el bosque de la banda de temperatura {@link #GIANT_TEMP} (la
      * temperatura no significa calor en Namek: reserva zonas, como las agujas). Todo lo húmedo (≥ 0) es bosque.
      */
-    private static final double SWAMP_COAST = 0.06;
-    private static final double SWAMP_HUMIDITY = 0.10;
+    public static final double SWAMP_COAST = 0.06;
+    public static final double SWAMP_HUMIDITY = 0.10;
     private static final double GIANT_TEMP = -0.15;
     private static final Range WARM = r(GIANT_TEMP, SPIRES);
     private static final Range COOL = r(-1.0, GIANT_TEMP);
@@ -63,7 +65,7 @@ public final class DimensionBiomeTables {
      * es donde acaba la orilla y empieza la tierra (todas las filas de tierra arrancan ahí).
      */
     private static final double SHORE_START = -0.22;
-    private static final double LAND_START = -0.08;
+    public static final double LAND_START = -0.08;
     private static final Range COAST_BAND = r(LAND_START, SWAMP_COAST);
     private static final Range INLAND = r(SWAMP_COAST, 1.0);
     private static final Range DRY = r(-1.0, 0.0);
@@ -89,44 +91,46 @@ public final class DimensionBiomeTables {
 
     /** Desde esta profundidad (≈ 25 bloques bajo el suelo de la columna) puede haber bioma de cueva. */
     public static final double CAVE_DEPTH = 0.2;
-    /** La rareza (ruido {@code namek/caves}) por encima de la cual hay mancha. Decide qué parte del subsuelo es cueva de bioma. */
-    public static final double CAVE_PATCH = 0.2;
-
-    public static final Dimension NAMEK = new Dimension("namek", "zenkai:namek_type", "zenkai:namek_noise",
-            withCaves(NAMEK_SURFACE, CAVE_PATCH));
 
     /**
-     * El bioma de cueva que puede salir bajo uno de superficie, o null. Cada uno cubre SOLO biomas de arriba con el mismo
-     * juego de menas y copia ese juego: el bioma de cueva ocupa también la roca, y con otro juego la mancha cambiaría las
-     * menas. Por eso el bosque gigante (piedra sagrada) no tiene, y mesetas y agujas (distinto cristal energético) van aparte.
+     * Tipos de mancha que generan. La de cristal está RETIRADA (2026-12-16, el usuario quiere pensar su diseño desde cero):
+     * sus manchas siguen calculándose, para no mover las de los demás tipos, pero por dentro son cueva normal. Para volver
+     * a encenderla basta añadir {@code CRYSTAL} aquí y correr {@code runData}.
      */
-    public static String caveUnder(String surfaceBiome) {
-        return switch (surfaceBiome) {
-            case "zenkai:namek_ocean", "zenkai:namek_shore", "zenkai:namek_swamp" -> "zenkai:namek_flooded_cave";
-            case "zenkai:namek_hills" -> "zenkai:namek_crystal_cave";
-            case "zenkai:namek_spires" -> "zenkai:namek_spire_cave";
-            case "zenkai:namek_plains", "zenkai:namek_forest" -> "zenkai:namek_nest_cave";
-            default -> null;
+    public static final java.util.Set<NamekCavePatches.Type> GENERATED_CAVES =
+            java.util.Set.of(NamekCavePatches.Type.NEST, NamekCavePatches.Type.FLOODED);
+
+    public static final Dimension NAMEK = new Dimension("namek", "zenkai:namek_type", "zenkai:namek_noise",
+            withCaves(NAMEK_SURFACE));
+
+    /** El bioma de cueva de cada tipo de mancha. */
+    public static String caveBiome(NamekCavePatches.Type type) {
+        return switch (type) {
+            case NEST -> "zenkai:namek_nest_cave";
+            case FLOODED -> "zenkai:namek_flooded_cave";
+            case CRYSTAL -> "zenkai:namek_crystal_cave";
         };
     }
 
     /**
-     * Parte cada fila con cueva en tres que no se solapan: fuera de la mancha (cualquier profundidad), dentro y arriba
-     * (el bioma de superficie) y dentro y abajo (la cueva). Profundidad y rareza pasan a [-2, 2] en TODAS las filas: el
-     * eje de profundidad llega a ~1,5 bajo una meseta y con [-1, 1] las filas enteras pagarían distancia frente a las de cueva.
+     * Parte cada fila de superficie en filas que no se solapan: fuera de cualquier mancha, dentro y arriba (el bioma de
+     * superficie) y dentro y abajo (una fila por tipo de mancha). Qué mancha es cada columna llega por el eje de rareza
+     * ({@link NamekCavePatchesFunction}), así que el tipo no depende del bioma de arriba. Profundidad y rareza pasan a [-2, 2]
+     * en TODAS las filas: el eje de profundidad llega a ~1,5 bajo una meseta y con [-1, 1] las filas enteras pagarían distancia.
      */
-    public static List<Row> withCaves(List<Row> surface, double patch) {
+    public static List<Row> withCaves(List<Row> surface) {
         Range full = r(-2.0, 2.0);
+        var types = NamekCavePatches.Type.values();
+        double patch = NamekCavePatchesFunction.band(types[0]);
         List<Row> out = new java.util.ArrayList<>();
         for (Row s : surface) {
-            String cave = caveUnder(s.biome());
-            if (cave == null) {
-                out.add(at(s, s.biome(), full, full));
-                continue;
-            }
             out.add(at(s, s.biome(), full, r(-2.0, patch)));
             out.add(at(s, s.biome(), r(-2.0, CAVE_DEPTH), r(patch, 2.0)));
-            out.add(at(s, cave, r(CAVE_DEPTH, 2.0), r(patch, 2.0)));
+            for (int i = 0; i < types.length; i++) {
+                double max = i + 1 < types.length ? NamekCavePatchesFunction.band(types[i + 1]) : 2.0;
+                String below = GENERATED_CAVES.contains(types[i]) ? caveBiome(types[i]) : s.biome();
+                out.add(at(s, below, r(CAVE_DEPTH, 2.0), r(NamekCavePatchesFunction.band(types[i]), max)));
+            }
         }
         return List.copyOf(out);
     }

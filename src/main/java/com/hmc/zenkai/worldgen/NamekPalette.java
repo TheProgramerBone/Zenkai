@@ -37,14 +37,13 @@ public final class NamekPalette {
     // Cuevas: la de su bioma de arriba con un punto de diferencia. A la vista son iguales (la mezcla de color no debe
     // manchar la hierba al pie de una meseta) y el color de hierba sigue siendo único.
     public static final Colors CRYSTAL_CAVE = new Colors(0x52C4E1, 0x4AA3D6, 0xB8703C);
-    public static final Colors SPIRE_CAVE = new Colors(0x6C9CAD, 0x5C88A8, 0x8C7F6A);
     public static final Colors FLOODED_CAVE = new Colors(0x19B4C9, 0x2A7EBC, 0xAF8563);
     public static final Colors NEST_CAVE = new Colors(0x19B4CA, 0x2A7EBC, 0xAF8563);
 
     private static final Map<Integer, Colors> BY_GRASS = new HashMap<>();
     static {
         for (Colors c : new Colors[]{PLAINS, FOREST, GIANT_FOREST, HILLS, SHORE, SPIRES, SWAMP,
-                CRYSTAL_CAVE, SPIRE_CAVE, FLOODED_CAVE, NEST_CAVE}) {
+                CRYSTAL_CAVE, FLOODED_CAVE, NEST_CAVE}) {
             if (BY_GRASS.put(c.grass(), c) != null) throw new IllegalStateException("Color de hierba repetido en NamekPalette");
         }
     }

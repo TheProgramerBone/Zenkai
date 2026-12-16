@@ -113,6 +113,7 @@ public final class MajinAbsorptionGameTests {
     public static void preyMarksFollowRuleAndCatalog(GameTestHelper helper) {
         ServerPlayer sp = strongMajin(helper);
         LivingEntity zombie = helper.spawn(EntityType.ZOMBIE, 1, 2, 1);
+        sp.setPos(zombie.position());
         int both = MajinMarks.CATCHABLE | MajinMarks.BONUS;
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         att.consumeEnergy(att.getEnergy());
@@ -123,6 +124,14 @@ public final class MajinAbsorptionGameTests {
         MajinCatalog.record(sp, EntityType.ZOMBIE);
         helper.assertTrue(MajinMarks.marks(sp, zombie, PhysicalTechnique.ABSORB) == MajinMarks.CATCHABLE,
                 "cobrado el bono solo queda la gota");
+        double tap = PhysicalTechnique.ABSORB.range();
+        sp.setPos(zombie.position().add(tap - 1, 0, 0));
+        helper.assertTrue(MajinMarks.marks(sp, zombie, PhysicalTechnique.ABSORB) == MajinMarks.CATCHABLE,
+                "dentro del alcance de un toque la gota va llena");
+        sp.setPos(zombie.position().add(tap + 3, 0, 0));
+        helper.assertTrue(MajinMarks.marks(sp, zombie, PhysicalTechnique.ABSORB) == (MajinMarks.CATCHABLE | MajinMarks.FAR),
+                "más allá de un toque la gota va apagada");
+        sp.setPos(zombie.position());
         LivingEntity wither = helper.spawn(EntityType.WITHER, 1, 2, 1);
         helper.assertTrue(MajinMarks.marks(sp, wither, PhysicalTechnique.CANDY_BEAM) == MajinMarks.BONUS,
                 "a un jefe sano no se le puede tragar, pero sigue debiendo el bono");

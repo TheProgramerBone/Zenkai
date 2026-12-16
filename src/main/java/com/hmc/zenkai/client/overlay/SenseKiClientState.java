@@ -159,7 +159,7 @@ public final class SenseKiClientState {
 
     /**
      * Viñeta de presencia (P4.2): id de la presencia viva más cercana a {@code (x, y, z)} cuya categoría llegue a
-     * {@code minStrength}, o -1. {@code latchedId} es la que ya oscurecía: para ella basta con {@code latchedMin} (histéresis
+     * {@code minStrength} contra tu poder MÁXIMO ({@code Entry.threat}), o -1. {@code latchedId} es la que ya oscurecía: para ella basta con {@code latchedMin} (histéresis
      * en el corte x4, donde una presencia que oscila entre SUPERIOR y ABRUMADORA haría parpadear la viñeta).
      * {@code outDistSq[0]} recibe su distancia al cuadrado. Recorre el conjunto entero, no solo lo seleccionado: el
      * presupuesto visual no debe decidir si se siente la presión.
@@ -171,7 +171,7 @@ public final class SenseKiClientState {
         for (SenseKiPresence p : PRESENCES.values()) {
             if (p.lostNanos >= 0) continue;
             int need = p.id == latchedId ? latchedMin : minStrength;
-            if (p.entry.strength() < need) continue;
+            if (p.entry.threat() < need) continue;
             double dx = p.feetX() - x, dy = p.feetY() + p.entry.height() * 0.5 - y, dz = p.feetZ() - z;
             double d = dx * dx + dy * dy + dz * dz;
             if (d < bestD) { bestD = d; best = p.id; }

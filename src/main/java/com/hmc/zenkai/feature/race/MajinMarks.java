@@ -27,10 +27,12 @@ public final class MajinMarks {
     public static final int CATCHABLE = 1;
     /** Ese tipo de criatura todavía no ha pagado sus puntos permanentes. */
     public static final int BONUS = 2;
+    /** Acompaña a {@link #CATCHABLE}: con un toque no llega, hay que cargar el alcance. El cliente apaga la gota. */
+    public static final int FAR = 4;
 
     /** Como mucho estas presas por petición, las más cercanas. */
     private static final int MAX_MARKS = 40;
-    private static final int MIN_TICKS_BETWEEN = 8;
+    private static final int MIN_TICKS_BETWEEN = 3;
 
     private static final Map<ServerPlayer, Long> LAST = new WeakHashMap<>();
 
@@ -44,6 +46,10 @@ public final class MajinMarks {
                         && (PhysicalCombatServer.hasIFrames(p.getUUID()) || DashServer.hasIFrames(p)))
                 && canUseNow(owner, tech)) {
             bits |= CATCHABLE;
+            // Se mide de los ojos a la hitbox con el alcance SIN cargar. Con el cargado (el del barrido de scan) la gota
+            // prometía hasta 20 bloques y un toque dejaba caer la masa a los 10.
+            double tap = tech.range();
+            if (target.getBoundingBox().distanceToSqr(owner.getEyePosition()) > tap * tap) bits |= FAR;
         }
         var type = target.getType();
         boolean taken = PlayerStatsAttachment.get(owner).flags().getAbsorbedTypes()
@@ -63,7 +69,10 @@ public final class MajinMarks {
                 && att.getStamina() >= PhysicalCombatServer.staminaCost(att, tech);
     }
 
-    /** Presas a la vista y al alcance máximo (cargado), de cerca a lejos: id de entidad y bits. */
+    /**
+     * Presas a la vista y al alcance máximo (cargado), de cerca a lejos: id de entidad y bits. Vacío = ya no hay ninguna y
+     * el cliente debe borrar las suyas; null = petición demasiado seguida, no se contesta.
+     */
     public static Map<Integer, Integer> scan(ServerPlayer sp, PhysicalTechnique tech) {
         Map<Integer, Integer> out = new LinkedHashMap<>();
         if (!tech.chargesRange() || !ServerConfig.majinAbsorbEnabled()) return out;
@@ -71,7 +80,7 @@ public final class MajinMarks {
         if (att.getRace() != Race.MAJIN || !att.techniques().isUnlocked(tech)) return out;
         long now = sp.level().getGameTime();
         Long last = LAST.get(sp);
-        if (last != null && now >= last && now - last < MIN_TICKS_BETWEEN) return out;
+        if (last != null && now >= last && now - last < MIN_TICKS_BETWEEN) return null;
         LAST.put(sp, now);
 
         double reach = tech.range() * PhysicalTechnique.RANGE_CHARGE_MAX;

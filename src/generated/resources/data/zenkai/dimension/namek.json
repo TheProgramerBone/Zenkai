@@ -31,7 +31,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -60,8 +60,38 @@
               1.0
             ],
             "weirdness": [
+              0.25,
+              2.0
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_nest_cave",
+          "parameters": {
+            "continentalness": [
+              -1.2,
+              -0.45
+            ],
+            "depth": [
               0.2,
               2.0
+            ],
+            "erosion": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              1.0
+            ],
+            "weirdness": [
+              0.25,
+              0.75
             ]
           }
         },
@@ -90,7 +120,37 @@
               1.0
             ],
             "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_ocean",
+          "parameters": {
+            "continentalness": [
+              -1.2,
+              -0.45
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              1.0
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -121,7 +181,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -150,8 +210,38 @@
               0.29
             ],
             "weirdness": [
+              0.25,
+              2.0
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_nest_cave",
+          "parameters": {
+            "continentalness": [
+              -0.45,
+              -0.22
+            ],
+            "depth": [
               0.2,
               2.0
+            ],
+            "erosion": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.29
+            ],
+            "weirdness": [
+              0.25,
+              0.75
             ]
           }
         },
@@ -180,7 +270,37 @@
               0.29
             ],
             "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_ocean",
+          "parameters": {
+            "continentalness": [
+              -0.45,
+              -0.22
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.29
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -211,7 +331,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -240,8 +360,38 @@
               0.29
             ],
             "weirdness": [
+              0.25,
+              2.0
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_nest_cave",
+          "parameters": {
+            "continentalness": [
+              -0.22,
+              -0.08
+            ],
+            "depth": [
               0.2,
               2.0
+            ],
+            "erosion": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.29
+            ],
+            "weirdness": [
+              0.25,
+              0.75
             ]
           }
         },
@@ -270,7 +420,37 @@
               0.29
             ],
             "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_shore",
+          "parameters": {
+            "continentalness": [
+              -0.22,
+              -0.08
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.29
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -301,7 +481,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -330,13 +510,13 @@
               1.0
             ],
             "weirdness": [
-              0.2,
+              0.25,
               2.0
             ]
           }
         },
         {
-          "biome": "zenkai:namek_crystal_cave",
+          "biome": "zenkai:namek_nest_cave",
           "parameters": {
             "continentalness": [
               -0.08,
@@ -360,7 +540,67 @@
               1.0
             ],
             "weirdness": [
+              0.25,
+              0.75
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_flooded_cave",
+          "parameters": {
+            "continentalness": [
+              -0.08,
+              1.0
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -1.0,
+              -0.26
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              1.0
+            ],
+            "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_hills",
+          "parameters": {
+            "continentalness": [
+              -0.08,
+              1.0
+            ],
+            "depth": [
+              0.2,
+              2.0
+            ],
+            "erosion": [
+              -1.0,
+              -0.26
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              1.0
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -391,7 +631,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -420,13 +660,13 @@
               1.0
             ],
             "weirdness": [
-              0.2,
+              0.25,
               2.0
             ]
           }
         },
         {
-          "biome": "zenkai:namek_spire_cave",
+          "biome": "zenkai:namek_nest_cave",
           "parameters": {
             "continentalness": [
               -0.45,
@@ -450,7 +690,67 @@
               1.0
             ],
             "weirdness": [
+              0.25,
+              0.75
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_flooded_cave",
+          "parameters": {
+            "continentalness": [
+              -0.45,
+              -0.08
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              0.29,
+              1.0
+            ],
+            "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_spires",
+          "parameters": {
+            "continentalness": [
+              -0.45,
+              -0.08
+            ],
+            "depth": [
+              0.2,
+              2.0
+            ],
+            "erosion": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              0.29,
+              1.0
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -481,7 +781,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -510,13 +810,13 @@
               1.0
             ],
             "weirdness": [
-              0.2,
+              0.25,
               2.0
             ]
           }
         },
         {
-          "biome": "zenkai:namek_spire_cave",
+          "biome": "zenkai:namek_nest_cave",
           "parameters": {
             "continentalness": [
               -0.08,
@@ -540,7 +840,67 @@
               1.0
             ],
             "weirdness": [
+              0.25,
+              0.75
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_flooded_cave",
+          "parameters": {
+            "continentalness": [
+              -0.08,
+              1.0
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              0.29,
+              1.0
+            ],
+            "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_spires",
+          "parameters": {
+            "continentalness": [
+              -0.08,
+              1.0
+            ],
+            "depth": [
+              0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              0.29,
+              1.0
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -571,7 +931,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -600,8 +960,38 @@
               0.29
             ],
             "weirdness": [
+              0.25,
+              2.0
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_nest_cave",
+          "parameters": {
+            "continentalness": [
+              -0.08,
+              0.06
+            ],
+            "depth": [
               0.2,
               2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              0.1,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.29
+            ],
+            "weirdness": [
+              0.25,
+              0.75
             ]
           }
         },
@@ -630,7 +1020,37 @@
               0.29
             ],
             "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_swamp",
+          "parameters": {
+            "continentalness": [
+              -0.08,
+              0.06
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              0.1,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.29
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -661,7 +1081,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -690,7 +1110,7 @@
               0.29
             ],
             "weirdness": [
-              0.2,
+              0.25,
               2.0
             ]
           }
@@ -720,7 +1140,67 @@
               0.29
             ],
             "weirdness": [
+              0.25,
+              0.75
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_flooded_cave",
+          "parameters": {
+            "continentalness": [
+              -0.08,
+              0.06
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              0.0,
+              0.1
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.29
+            ],
+            "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_forest",
+          "parameters": {
+            "continentalness": [
+              -0.08,
+              0.06
+            ],
+            "depth": [
+              0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              0.0,
+              0.1
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.29
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -751,7 +1231,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -780,7 +1260,7 @@
               0.29
             ],
             "weirdness": [
-              0.2,
+              0.25,
               2.0
             ]
           }
@@ -810,7 +1290,67 @@
               0.29
             ],
             "weirdness": [
+              0.25,
+              0.75
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_flooded_cave",
+          "parameters": {
+            "continentalness": [
+              -0.08,
+              0.06
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              0.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.29
+            ],
+            "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_plains",
+          "parameters": {
+            "continentalness": [
+              -0.08,
+              0.06
+            ],
+            "depth": [
+              0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              0.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.29
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -841,42 +1381,12 @@
             ],
             "weirdness": [
               -2.0,
-              2.0
+              0.25
             ]
           }
         },
         {
-          "biome": "zenkai:namek_plains",
-          "parameters": {
-            "continentalness": [
-              0.06,
-              1.0
-            ],
-            "depth": [
-              -2.0,
-              2.0
-            ],
-            "erosion": [
-              -0.26,
-              1.0
-            ],
-            "humidity": [
-              -1.0,
-              0.0
-            ],
-            "offset": 0.0,
-            "temperature": [
-              -0.15,
-              0.29
-            ],
-            "weirdness": [
-              -2.0,
-              0.2
-            ]
-          }
-        },
-        {
-          "biome": "zenkai:namek_plains",
+          "biome": "zenkai:namek_giant_forest",
           "parameters": {
             "continentalness": [
               0.06,
@@ -891,8 +1401,8 @@
               1.0
             ],
             "humidity": [
-              -1.0,
-              0.0
+              0.0,
+              1.0
             ],
             "offset": 0.0,
             "temperature": [
@@ -900,7 +1410,157 @@
               0.29
             ],
             "weirdness": [
+              0.25,
+              2.0
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_nest_cave",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              0.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -0.15,
+              0.29
+            ],
+            "weirdness": [
+              0.25,
+              0.75
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_flooded_cave",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
+              0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              0.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -0.15,
+              0.29
+            ],
+            "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_giant_forest",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
+              0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              0.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -0.15,
+              0.29
+            ],
+            "weirdness": [
+              1.25,
+              2.0
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_plains",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
+              -2.0,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              0.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -0.15,
+              0.29
+            ],
+            "weirdness": [
+              -2.0,
+              0.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_plains",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
+              -2.0,
+              0.2
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              0.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -0.15,
+              0.29
+            ],
+            "weirdness": [
+              0.25,
               2.0
             ]
           }
@@ -930,7 +1590,67 @@
               0.29
             ],
             "weirdness": [
+              0.25,
+              0.75
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_flooded_cave",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              0.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -0.15,
+              0.29
+            ],
+            "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_plains",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
+              0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              0.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -0.15,
+              0.29
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -961,7 +1681,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -990,7 +1710,7 @@
               -0.15
             ],
             "weirdness": [
-              0.2,
+              0.25,
               2.0
             ]
           }
@@ -1020,7 +1740,67 @@
               -0.15
             ],
             "weirdness": [
+              0.25,
+              0.75
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_flooded_cave",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              0.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              -0.15
+            ],
+            "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_forest",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
+              0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              0.0,
+              1.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              -0.15
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }
@@ -1051,7 +1831,7 @@
             ],
             "weirdness": [
               -2.0,
-              0.2
+              0.25
             ]
           }
         },
@@ -1080,7 +1860,7 @@
               -0.15
             ],
             "weirdness": [
-              0.2,
+              0.25,
               2.0
             ]
           }
@@ -1110,7 +1890,67 @@
               -0.15
             ],
             "weirdness": [
+              0.25,
+              0.75
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_flooded_cave",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
               0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              0.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              -0.15
+            ],
+            "weirdness": [
+              0.75,
+              1.25
+            ]
+          }
+        },
+        {
+          "biome": "zenkai:namek_plains",
+          "parameters": {
+            "continentalness": [
+              0.06,
+              1.0
+            ],
+            "depth": [
+              0.2,
+              2.0
+            ],
+            "erosion": [
+              -0.26,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              0.0
+            ],
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              -0.15
+            ],
+            "weirdness": [
+              1.25,
               2.0
             ]
           }

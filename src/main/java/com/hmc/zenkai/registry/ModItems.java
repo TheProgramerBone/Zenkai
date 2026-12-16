@@ -371,6 +371,28 @@ public class ModItems {
             props -> new ItemNameBlockItem(ModBlocks.NAMEK_BERRY_BUSH.get(), props),
             new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3f).build()));
 
+    /** Lo que sueltan los cangrejos de cueva: carne (cocida rinde como un filete) y caparazón (4 = 1 bloque de nácar). */
+    public static final DeferredItem<Item> NAMEK_CRAB_MEAT = ITEMS.registerItem("namek_crab_meat",
+            Item::new, new Item.Properties().food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.3f).build()));
+    public static final DeferredItem<Item> COOKED_NAMEK_CRAB_MEAT = ITEMS.registerItem("cooked_namek_crab_meat",
+            Item::new, new Item.Properties().food(new FoodProperties.Builder().nutrition(8).saturationModifier(0.8f).build()));
+    public static final DeferredItem<Item> NAMEK_CRAB_SHELL = ITEMS.registerItem("namek_crab_shell",
+            Item::new, new Item.Properties());
+
+    /** Lo que suelta el saurópodo de Namek: carne, cuero (vale como cuero) y un hueso grande (abono). */
+    public static final DeferredItem<Item> DINOSAUR_MEAT = ITEMS.registerItem("dinosaur_meat",
+            Item::new, new Item.Properties().food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.3f).build()));
+    public static final DeferredItem<Item> COOKED_DINOSAUR_MEAT = ITEMS.registerItem("cooked_dinosaur_meat",
+            Item::new, new Item.Properties().food(new FoodProperties.Builder().nutrition(10).saturationModifier(0.8f).build()));
+    public static final DeferredItem<Item> NAMEK_HIDE = ITEMS.registerItem("namek_hide",
+            Item::new, new Item.Properties());
+    public static final DeferredItem<Item> LARGE_BONE = ITEMS.registerItem("large_bone",
+            Item::new, new Item.Properties());
+
+    /** Trofeo de la madre del nido. Todavía sin uso. */
+    public static final DeferredItem<Item> NAMEK_GIANT_CLAW = ITEMS.registerItem("namek_giant_claw",
+            Item::new, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+
     /** Producto de la cosecha. Ingrediente del líquido curativo. */
     public static final DeferredItem<Item> NAMEKIAN_HERB = ITEMS.registerItem("namekian_herb",
             Item::new, new Item.Properties());
@@ -428,7 +450,22 @@ public class ModItems {
     public static final DeferredItem<Item> NAMEKIAN_SPAWN_EGG = ITEMS.register("namekian_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEKIAN,0x28ad1b ,0xfdfefe, new Item.Properties()));
 
-    public static final DeferredItem<Item> YEMMA_SPAWN_EGG = ITEMS.register("yemma_spawn_egg",
+    public static final DeferredItem<Item> NAMEK_CRAB_SPAWN_EGG = ITEMS.register("namek_crab_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.NAMEK_CRAB, 0xDE7062, 0xFAE8D6, new Item.Properties()));
+
+    // Rana namek: ancas (comida), glándula (poción de Salto) y el renacuajo en cubeta.
+    public static final DeferredItem<Item> NAMEK_FROG_LEGS = ITEMS.registerItem("namek_frog_legs", Item::new,
+            new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build()));
+    public static final DeferredItem<Item> COOKED_NAMEK_FROG_LEGS = ITEMS.registerItem("cooked_namek_frog_legs", Item::new,
+            new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(6).saturationModifier(0.6F).build()));
+    public static final DeferredItem<Item> JUMPING_GLAND = ITEMS.registerItem("jumping_gland", Item::new, new Item.Properties());
+    public static final DeferredItem<Item> NAMEK_TADPOLE_BUCKET = ITEMS.register("namek_tadpole_bucket",
+            () -> new com.hmc.zenkai.content.entity.namek.NamekTadpoleBucketItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> NAMEK_FROG_SPAWN_EGG = ITEMS.register("namek_frog_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.NAMEK_FROG, 0x8EBA42, 0xF0E8A0, new Item.Properties()));
+    public static final DeferredItem<Item> NAMEK_SAUROPOD_SPAWN_EGG = ITEMS.register("namek_sauropod_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.NAMEK_SAUROPOD, 0x4A9C7A, 0xDEE2B2, new Item.Properties()));
+    public static final DeferredItem<Item> YEMMA_SPAWN_EGG =ITEMS.register("yemma_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.YEMMA,0xc96a6f,0x565f97, new Item.Properties()));
 
     public static final DeferredItem<Item> SAIBAMAN_SPAWN_EGG = ITEMS.register("saibaman_spawn_egg",

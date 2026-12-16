@@ -56,6 +56,34 @@ public class ModEntities {
             ENTITY_TYPES.register("saibaman",() -> EntityType.Builder.of(SaibamanEntity::new, MobCategory.MONSTER)
                     .sized(1,2f).build("saibaman"));
 
+    /** Cangrejo de cueva de Namek. No spawnea por el juego: lo saca su nido (feature/nest/NamekNestSystem). */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekCrabEntity>> NAMEK_CRAB =
+            ENTITY_TYPES.register("namek_crab", () -> EntityType.Builder
+                    .of(com.hmc.zenkai.content.entity.namek.NamekCrabEntity::new, MobCategory.CREATURE)
+                    .sized(0.95f, 0.7f).eyeHeight(0.6f).build("namek_crab"));
+
+    /** La madre del nido: la pone y la repone feature/nest/NamekNests. */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekCrabMotherEntity>> NAMEK_CRAB_MOTHER =
+            ENTITY_TYPES.register("namek_crab_mother", () -> EntityType.Builder
+                    .of(com.hmc.zenkai.content.entity.namek.NamekCrabMotherEntity::new, MobCategory.CREATURE)
+                    .sized(2.8f, 2.1f).eyeHeight(1.6f).clientTrackingRange(10).build("namek_crab_mother"));
+
+    /** Saurópodo de Namek: fauna de superficie, con spawn natural (ModBiomeGen.namek + ModEvents). */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekSauropodEntity>> NAMEK_SAUROPOD =
+            ENTITY_TYPES.register("namek_sauropod", () -> EntityType.Builder
+                    .of(com.hmc.zenkai.content.entity.namek.NamekSauropodEntity::new, MobCategory.CREATURE)
+                    .sized(1.7f, 2.6f).eyeHeight(2.4f).clientTrackingRange(10).build("namek_sauropod"));
+
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekFrogEntity>> NAMEK_FROG =
+            ENTITY_TYPES.register("namek_frog", () -> EntityType.Builder
+                    .of(com.hmc.zenkai.content.entity.namek.NamekFrogEntity::new, MobCategory.CREATURE)
+                    .sized(0.5f, 0.5f).eyeHeight(0.45f).clientTrackingRange(10).build("namek_frog"));
+
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekTadpoleEntity>> NAMEK_TADPOLE =
+            ENTITY_TYPES.register("namek_tadpole", () -> EntityType.Builder
+                    .of(com.hmc.zenkai.content.entity.namek.NamekTadpoleEntity::new, MobCategory.CREATURE)
+                    .sized(0.4f, 0.3f).eyeHeight(0.195f).build("namek_tadpole"));
+
     public static final Supplier<EntityType<NamekianEntity>> NAMEKIAN =
             ENTITY_TYPES.register("namekian",() -> EntityType.Builder.of(NamekianEntity::new, MobCategory.CREATURE)
                     .sized(1,2).build("namekian"));

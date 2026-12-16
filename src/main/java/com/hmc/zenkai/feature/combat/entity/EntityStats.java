@@ -78,7 +78,7 @@ public final class EntityStats implements ZenkaiCombatStats {
         stamina = staminaMax;
         energy  = energyMax;
 
-        tpReward = resolveReward(def.rewardTp(), getPowerLevel());
+        tpReward = resolveReward(def.rewardTp(), getPowerLevel(), le);
         initialized = true;
 
         // Y el espejo en la otra dirección, para que vida y pool arranquen de acuerdo aunque el
@@ -116,14 +116,31 @@ public final class EntityStats implements ZenkaiCombatStats {
         body    = MathUtil.clamp(Math.round(bodyMax * ratio) + (int) Math.round(bodyMax * t.healPct() / 100.0), 1, bodyMax);
         stamina = staminaMax;
         energy  = energyMax;
-        tpReward = resolveReward(def.rewardTp(), getPowerLevel());
+        tpReward = resolveReward(def.rewardTp(), getPowerLevel(), le);
         stage++;
         mirrorToVanilla(le);
     }
 
-    private static int resolveReward(String raw, long pl) {
+    /** Vuelve a la fase base con la vida llena: un jefe que se retira se cura y puede volver a transformarse. */
+    public void resetStages(EntityStatDef def, LivingEntity le) {
+        stage = 0;
+        le.setHealth(le.getMaxHealth());
+        applyDef(def, le);
+        body = bodyMax;
+        mirrorToVanilla(le);
+    }
+
+    /**
+     * TP por matarla, según "rewards.tp" de la ficha: un entero fijo, "auto" (por PL) o "animal". "animal" es la misma
+     * fórmula que la de un animal sin stats (vida máxima, ver EntityDeathRewardHandler): la fauna criable necesita PL para
+     * defenderse, y pagada por PL sería una granja de TP.
+     */
+    private static int resolveReward(String raw, long pl, LivingEntity le) {
         int auto = (int) Math.max(1, Math.round(pl * ServerConfig.tpPerPl()));
         if (raw == null || raw.equalsIgnoreCase("auto")) return auto;
+        if (raw.equalsIgnoreCase("animal")) {
+            return (int) Math.max(1, Math.round(le.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor() * ServerConfig.tpPerPl()));
+        }
         try { return Math.max(0, Integer.parseInt(raw.trim())); }
         catch (Exception ex) { return auto; }
     }
@@ -231,8 +248,10 @@ public final class EntityStats implements ZenkaiCombatStats {
         stamina = staminaMax;
         energy  = energyMax;
 
-        tpReward = (int) Math.max(0, Math.round(getPowerLevel() * ServerConfig.tpPerPl()
-                * ServerConfig.vanillaTpRewardFactor()));
+        // Un animal sin ficha (de otro mod, p. ej.) paga por vida igual que la vaca; el hoglin es Animal pero es un monstruo.
+        tpReward = le instanceof net.minecraft.world.entity.animal.Animal && le.getType().getCategory() != MobCategory.MONSTER
+                ? resolveReward("animal", getPowerLevel(), le)
+                : (int) Math.max(0, Math.round(getPowerLevel() * ServerConfig.tpPerPl() * ServerConfig.vanillaTpRewardFactor()));
         initialized = true;
         mirrorToVanilla(le);
     }

@@ -1,7 +1,51 @@
 {
   "variants": {
-    "": {
-      "model": "zenkai:block/namek_pearl_eggs"
-    }
+    "": [
+      {
+        "model": "zenkai:block/namek_pearl_eggs_0"
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_0",
+        "y": 90
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_0",
+        "y": 180
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_0",
+        "y": 270
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_1"
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_1",
+        "y": 90
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_1",
+        "y": 180
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_1",
+        "y": 270
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_2"
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_2",
+        "y": 90
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_2",
+        "y": 180
+      },
+      {
+        "model": "zenkai:block/namek_pearl_eggs_2",
+        "y": 270
+      }
+    ]
   }
 }

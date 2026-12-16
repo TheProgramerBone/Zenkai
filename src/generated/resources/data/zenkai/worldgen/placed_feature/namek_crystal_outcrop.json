@@ -13,7 +13,7 @@
       "heightmap": "OCEAN_FLOOR_WG"
     },
     {
-      "type": "minecraft:biome"
+      "type": "zenkai:surface_biome"
     }
   ]
 }

@@ -65,6 +65,44 @@ public final class SenseKiGameTests {
         helper.succeed();
     }
 
+    /** La fuerza se mide de aparente a aparente: al 50 % igualas a quien muestra esa misma cifra, y al subir lo superas. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void ownStrengthFollowsPowerPercent(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var att = PlayerStatsAttachment.get(sp);
+        for (var a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) att.setAttribute(a, 500);
+        att.setPowerPercent(50, 100);
+        long theirs = att.getApparentPowerLevel();
+        helper.assertTrue(SenseKiScanPacket.strengthOf(theirs, SenseKiScanPacket.ownPowerLevel(sp))
+                == SenseKiDataPacket.STRENGTH_COMPARABLE, "al 50 % y el otro mostrando lo mismo: parejo");
+        att.setPowerPercent(100, 100);
+        helper.assertTrue(SenseKiScanPacket.strengthOf(theirs, SenseKiScanPacket.ownPowerLevel(sp))
+                == SenseKiDataPacket.STRENGTH_INFERIOR, "al 100 % el otro pasa a ser más débil");
+        att.setPowerPercent(20, 100);
+        helper.assertTrue(SenseKiScanPacket.strengthOf(theirs, SenseKiScanPacket.ownPowerLevel(sp))
+                == SenseKiDataPacket.STRENGTH_SUPERIOR, "al 20 % el otro pasa a ser más fuerte");
+        helper.succeed();
+    }
+
+    /** El peligro se mide contra tu máximo: escondido, alguien igual que tú se lee enorme pero no dispara la alarma. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void threatIgnoresOwnSuppression(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var att = PlayerStatsAttachment.get(sp);
+        for (var a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) att.setAttribute(a, 500);
+        att.setPowerPercent(100, 100);
+        long theirs = att.getApparentPowerLevel();
+        att.setPowerPercent(10, 100);
+        int strength = SenseKiScanPacket.strengthOf(theirs, SenseKiScanPacket.ownPowerLevel(sp));
+        int threat = SenseKiScanPacket.strengthOf(theirs, SenseKiScanPacket.ownMaxPowerLevel(sp));
+        helper.assertTrue(strength >= SenseKiDataPacket.STRENGTH_OVERWHELMING, "al 10 % se lee abrumador");
+        helper.assertTrue(threat == SenseKiDataPacket.STRENGTH_COMPARABLE, "pero como peligro sigue parejo: " + threat);
+        var entry = new SenseKiDataPacket.Entry(1, 0f, 0f, 0f, 1.8f, false, strength, threat,
+                SenseKiDataPacket.NO_ALIGNMENT, -1, -1, -1, 0);
+        helper.assertTrue(!entry.isDanger(), "y no cuenta como peligro");
+        helper.succeed();
+    }
+
     /** Fijar con el sentido apagado: solo viaja el fijado, filtrado por nivel, y no cuenta como sentido encendido. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void lockOnlyScanReadsJustTheTarget(GameTestHelper helper) {
@@ -107,6 +145,6 @@ public final class SenseKiGameTests {
     }
 
     private static SenseKiDataPacket.Entry presence(int strength, int flags) {
-        return new SenseKiDataPacket.Entry(1, 0f, 0f, 0f, 1.8f, false, strength, SenseKiDataPacket.NO_ALIGNMENT, -1, -1, -1, flags);
+        return new SenseKiDataPacket.Entry(1, 0f, 0f, 0f, 1.8f, false, strength, strength, SenseKiDataPacket.NO_ALIGNMENT, -1, -1, -1, flags);
     }
 }

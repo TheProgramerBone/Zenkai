@@ -424,6 +424,10 @@ public class ModCommands {
                         .then(com.hmc.zenkai.registry.commands.RageDebugCommands.node())
                         // /zenkai debug fluid [ticks]: lo que el servidor sabe del jugador dentro de un fluido (atasco en fosos de agua curativa).
                         .then(com.hmc.zenkai.registry.commands.FluidDebugCommands.node())
+                        // /zenkai debug nest: a la cámara del nido de cangrejos más cercano (Namek).
+                        .then(com.hmc.zenkai.registry.commands.NestDebugCommands.node())
+                        .then(com.hmc.zenkai.registry.commands.CrabDebugCommands.node())
+                        .then(com.hmc.zenkai.registry.commands.FaunaDebugCommands.node())
                         // /zenkai debug imbue <attr> <n> | clear: imbuye la pieza de la mano (Fase 5a, sin máquina aún).
                         .then(com.hmc.zenkai.feature.armor.ImbueDebugCommands.node())
                         .then(Commands.literal("entity")

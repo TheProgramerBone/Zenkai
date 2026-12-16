@@ -186,10 +186,8 @@ public class ModConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_FERN        = registerKey("namek_cave_fern");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_LAMP        = registerKey("namek_cave_lamp");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_MOSS        = registerKey("namek_cave_moss");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_PEARL_EGGS_KEY   = registerKey("namek_pearl_eggs");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_SHELL_STONE_KEY  = registerKey("namek_shell_stone");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_NEST             = registerKey("namek_nest");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_ALGAE       = registerKey("namek_cave_algae");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_SAND        = registerKey("namek_cave_sand");
     /** Plantas bajas y acuáticas (1b): bloques de vainilla que se tiñen con la paleta del bioma. */
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_TALL_GRASS_PATCH = registerKey("namek_tall_grass_patch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_FERN_PATCH   = registerKey("namek_fern_patch");
@@ -463,8 +461,7 @@ public class ModConfiguredFeatures {
                 BlockStateProvider.simple(ModBlocks.NAMEK_SPIRAL_FERN.get())));
         register(context, NAMEK_CAVE_LAMP, Feature.RANDOM_PATCH, cavePatch(10, 4, 2,
                 BlockStateProvider.simple(ModBlocks.NAMEK_LAMP_MUSHROOM.get())));
-        register(context, NAMEK_PEARL_EGGS_KEY, Feature.RANDOM_PATCH, cavePatch(8, 2, 1,
-                BlockStateProvider.simple(ModBlocks.NAMEK_PEARL_EGGS.get())));
+        register(context, NAMEK_NEST, ModFeatures.NAMEK_NEST.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, NAMEK_CAVE_MOSS, Feature.BLOCK_COLUMN,
                 new net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration(
                         List.of(net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration.layer(
@@ -475,11 +472,6 @@ public class ModConfiguredFeatures {
                                         BlockStateProvider.simple(ModBlocks.NAMEK_MOSS_VINES.get()))),
                         net.minecraft.core.Direction.DOWN,
                         net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.ONLY_IN_AIR_PREDICATE, true));
-        register(context, NAMEK_SHELL_STONE_KEY, Feature.ORE, new OreConfiguration(
-                new net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest(ModBlocks.NAMEKIAN_STONE.get()), ModBlocks.NAMEK_SHELL_STONE.get().defaultBlockState(), 33));
-        register(context, NAMEK_CAVE_SAND, Feature.ORE, new OreConfiguration(
-                new net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest(ModBlocks.NAMEKIAN_STONE.get()), ModBlocks.NAMEKIAN_SAND.get().defaultBlockState(), 28));
-
         // Juncos: la caña de azúcar de vainilla (se tiñe con la hierba) pegada al agua, como en el pantano vanilla.
         register(context, NAMEK_REEDS_PATCH, Feature.RANDOM_PATCH,
                 FeatureUtils.simpleRandomPatchConfiguration(20,

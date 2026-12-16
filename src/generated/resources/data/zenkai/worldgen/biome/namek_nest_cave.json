@@ -46,21 +46,15 @@
       "zenkai:namek_diamond_medium",
       "zenkai:namek_diamond_large",
       "zenkai:namek_diamond_buried",
-      "zenkai:namek_crystal",
-      "zenkai:energy_crystal_rare"
+      "zenkai:namek_crystal"
     ],
     [
-      "zenkai:namek_shell_stone",
-      "zenkai:namek_cave_sand",
+      "zenkai:namek_nest",
       "zenkai:namek_cave_pocket"
     ],
     [
       "minecraft:spring_water",
       "minecraft:spring_lava"
-    ],
-    [
-      "zenkai:namek_pearl_eggs",
-      "zenkai:namek_cave_lamp"
     ]
   ],
   "has_precipitation": true,

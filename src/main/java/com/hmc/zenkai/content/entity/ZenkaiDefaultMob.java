@@ -645,12 +645,25 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
     }
 
     /**
+     * Trigger del controlador {@link #MELEE_CONTROLLER} para un NPC cuyo rig NO es humanoide (cangrejos), o null para la cadena de
+     * puños y patada. El daño llega en el mismo tick que el de un puño, así que su clip debe tener el contacto hacia 0,2 s.
+     */
+    @Nullable
+    protected String meleeSwingTrigger() { return null; }
+
+    /**
      * REGLA (decisión del usuario, 2026-11-27): los NPC golpean con las MISMAS animaciones que el jugador y en el mismo orden que
      * BasicStrikeAnim: puño de la mano principal, puño de la otra, puño… y patada de remate cada combo.finisher_every golpes; la
      * cadena se reinicia tras combo.window_ticks sin golpear. Antes era un único "attack.strike" de brazo.
      * @return true si este golpe es la patada.
      */
     private boolean playMeleeSwing() {
+        String own = meleeSwingTrigger();
+        if (own != null) {
+            triggerAnim(MELEE_CONTROLLER, own);
+            meleeStrikeProtectedUntil = level().getGameTime() + MELEE_KICK_ANIM_TICKS;
+            return false;
+        }
         long now = level().getGameTime();
         if (now - lastStrikeAt > com.hmc.zenkai.config.ServerConfig.comboWindowTicks()) strikeCounter = 0;
         lastStrikeAt = now;

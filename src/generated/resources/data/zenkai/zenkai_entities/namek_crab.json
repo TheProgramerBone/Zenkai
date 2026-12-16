@@ -1,0 +1,16 @@
+{
+  "alignment": -10,
+  "archetype": "tank",
+  "entity": "zenkai:namek_crab",
+  "moveset": {
+    "melee": true
+  },
+  "overrides": {
+    "body_mult": 1.0,
+    "ki_mult": 0.5
+  },
+  "power_level": 1500,
+  "rewards": {
+    "tp": "auto"
+  }
+}

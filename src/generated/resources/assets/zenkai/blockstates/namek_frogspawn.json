@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "parent_a=firefly": {
+      "model": "zenkai:block/namek_frogspawn_firefly"
+    },
+    "parent_a=lagoon": {
+      "model": "zenkai:block/namek_frogspawn_lagoon"
+    },
+    "parent_a=pond": {
+      "model": "zenkai:block/namek_frogspawn_pond"
+    }
+  }
+}

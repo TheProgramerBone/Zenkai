@@ -104,6 +104,18 @@ public class ModEntityStatsProvider implements DataProvider {
                 .physTier("heavy_blow", "medium", 3).launch()
                 .physTier("dash_punch", "weak", 5));
 
+        // Cangrejo de cueva de Namek (Z ep. 59-60): neutral, solo pinzas. Por debajo del guerrero namekiano, pero salen cinco.
+        put(out, "namek_crab", Def.of("zenkai:namek_crab", 1500, "tank", -10).mults(1.0, 0.5));
+
+        // Su madre: minijefe, también solo pinzas. Al 40 % de vida se pone roja (la transformación dura lo que su clip).
+        put(out, "namek_crab_mother", Def.of("zenkai:namek_crab_mother", 9000, "tank", -20).mults(1.6, 0.5)
+                .transformation(40, 1.35, 60, 0));
+
+        // Fauna pacífica de Namek: TP como un animal de vainilla (animalTp). Se cría, y pagada por PL sería una granja de TP.
+        put(out, "namek_frog", Def.of("zenkai:namek_frog", 40, "speedster", 20).noMelee().animalTp());
+        put(out, "namek_tadpole", Def.displayOnly("zenkai:namek_tadpole", 5, 20));
+        put(out, "namek_sauropod", Def.of("zenkai:namek_sauropod", 800, "tank", 25).mults(1.2, 0.5).animalTp());
+
         // Ángeles del capullo de Freezer: pacíficos (sin targetSelector), vuelan y no pegan.
         put(out, "angel", Def.of("zenkai:angel", 80, "balanced", 100).noMelee().canFly(true));
 
@@ -189,9 +201,9 @@ public class ModEntityStatsProvider implements DataProvider {
         put(out, "zoglin",           Def.of("minecraft:zoglin",           305, "brawler",   -50));
         put(out, "phantom",          Def.of("minecraft:phantom",          280, "speedster", -45));
         put(out, "slime",            Def.of("minecraft:slime",            280, "balanced",  -10));
-        put(out, "wolf",             Def.of("minecraft:wolf",             280, "speedster",  30));
+        put(out, "wolf",             Def.of("minecraft:wolf",             280, "speedster",  30).animalTp());
         put(out, "piglin",           Def.of("minecraft:piglin",           265, "brawler",   -25));
-        put(out, "polar_bear",       Def.of("minecraft:polar_bear",       265, "brawler",   -15));
+        put(out, "polar_bear",       Def.of("minecraft:polar_bear",       265, "brawler",   -15).animalTp());
         put(out, "zombified_piglin", Def.of("minecraft:zombified_piglin", 265, "brawler",   -20));
         put(out, "husk",             Def.of("minecraft:husk",             240, "brawler",   -55));
         put(out, "endermite",        Def.of("minecraft:endermite",        225, "speedster", -25));
@@ -271,6 +283,7 @@ public class ModEntityStatsProvider implements DataProvider {
         private JsonObject moveset;
         private JsonArray kiAttacks;
         private JsonArray physicalAttacks;
+        private String tp = "auto";
 
         private Def() {}
 
@@ -310,6 +323,12 @@ public class ModEntityStatsProvider implements DataProvider {
             if (overrides == null) overrides = new JsonObject();
             overrides.addProperty("body_mult", body);
             overrides.addProperty("ki_mult", ki);
+            return this;
+        }
+
+        /** TP por vida máxima, como un animal de vainilla, en vez de por PL. */
+        Def animalTp() {
+            tp = "animal";
             return this;
         }
 
@@ -493,7 +512,7 @@ public class ModEntityStatsProvider implements DataProvider {
             if (moveset != null) {
                 root.add("moveset", moveset);
                 JsonObject rewards = new JsonObject();
-                rewards.addProperty("tp", "auto");
+                rewards.addProperty("tp", tp);
                 root.add("rewards", rewards);
             }
             return root;

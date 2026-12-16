@@ -90,6 +90,10 @@ public final class ModFeatures {
             FEATURES.register("namek_healing_pool",
                     () -> new com.hmc.zenkai.worldgen.NamekHealingPoolFeature(NoneFeatureConfiguration.CODEC));
 
+    public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekNestFeature> NAMEK_NEST =
+            FEATURES.register("namek_nest",
+                    () -> new com.hmc.zenkai.worldgen.NamekNestFeature(NoneFeatureConfiguration.CODEC));
+
     public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekCavePocketFeature> NAMEK_CAVE_POCKET =
             FEATURES.register("namek_cave_pocket",
                     () -> new com.hmc.zenkai.worldgen.NamekCavePocketFeature(NoneFeatureConfiguration.CODEC));

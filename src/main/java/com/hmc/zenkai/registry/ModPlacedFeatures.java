@@ -196,9 +196,7 @@ public class ModPlacedFeatures {
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_FERN       = registerKey("namek_cave_fern");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_LAMP       = registerKey("namek_cave_lamp");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_MOSS       = registerKey("namek_cave_moss");
-    public static final ResourceKey<PlacedFeature> NAMEK_PEARL_EGGS      = registerKey("namek_pearl_eggs");
-    public static final ResourceKey<PlacedFeature> NAMEK_SHELL_STONE     = registerKey("namek_shell_stone");
-    public static final ResourceKey<PlacedFeature> NAMEK_CAVE_SAND       = registerKey("namek_cave_sand");
+    public static final ResourceKey<PlacedFeature> NAMEK_NEST            = registerKey("namek_nest");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_ALGAE      = registerKey("namek_cave_algae");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_LAPIS      = registerKey("namek_cave_lapis");
     public static final ResourceKey<PlacedFeature> NAMEK_TALL_GRASS = registerKey("namek_tall_grass");
@@ -497,17 +495,18 @@ public class ModPlacedFeatures {
         // Namek: racimos en paredes (la feature busca la pared alrededor del origen).
         register(context, NAMEK_CRYSTAL_OUTCROP, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CRYSTAL_OUTCROP_KEY),
                 List.of(RarityFilter.onAverageOnceEvery(6), InSquarePlacement.spread(),
-                        HeightmapPlacement.onHeightmap(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG), BiomeFilter.biome()));
+                        HeightmapPlacement.onHeightmap(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG),
+                        com.hmc.zenkai.worldgen.SurfaceBiomeFilter.surfaceBiome()));
 
         // Namek: menas
         register(context, NAMEK_COAL_UPPER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_COAL),
-                ModOrePlacement.commonOrePlacement(10, HeightRangePlacement.uniform(VerticalAnchor.absolute(70), VerticalAnchor.absolute(150))));
+                surfaceOrePlacement(10, HeightRangePlacement.uniform(VerticalAnchor.absolute(70), VerticalAnchor.absolute(150))));
         // Carbón de base en cada bioma (antes era 1 veta cada 20 chunks: la llanura casi no tenía). Medido con OreBandReport.
         register(context, NAMEK_COAL_LOWER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_COAL_BURIED),
                 ModOrePlacement.commonOrePlacement(14, HeightRangePlacement.triangle(VerticalAnchor.absolute(30), VerticalAnchor.absolute(130))));
 
         register(context, NAMEK_IRON_UPPER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_IRON),
-                ModOrePlacement.commonOrePlacement(30, HeightRangePlacement.triangle(VerticalAnchor.absolute(70), VerticalAnchor.absolute(150))));
+                surfaceOrePlacement(30, HeightRangePlacement.triangle(VerticalAnchor.absolute(70), VerticalAnchor.absolute(150))));
         register(context, NAMEK_IRON_MIDDLE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_IRON),
                 ModOrePlacement.commonOrePlacement(10, HeightRangePlacement.triangle(VerticalAnchor.absolute(-24), VerticalAnchor.absolute(56))));
         register(context, NAMEK_IRON_SMALL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_IRON_SMALL),
@@ -543,15 +542,15 @@ public class ModPlacedFeatures {
                         HeightRangePlacement.triangle(VerticalAnchor.absolute(-48), VerticalAnchor.absolute(48))));
 
         register(context, ENERGY_CRYSTAL, configuredFeatures.getOrThrow(ModConfiguredFeatures.ENERGY_CRYSTAL_ORE),
-                ModOrePlacement.commonOrePlacement(4,
+                surfaceOrePlacement(4,
                         HeightRangePlacement.triangle(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(-16))));
 
         register(context, ENERGY_CRYSTAL_RARE, configuredFeatures.getOrThrow(ModConfiguredFeatures.ENERGY_CRYSTAL_ORE),
-                ModOrePlacement.commonOrePlacement(2,
+                surfaceOrePlacement(2,
                         HeightRangePlacement.triangle(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(-16))));
 
         register(context, SACRED_STONE, configuredFeatures.getOrThrow(ModConfiguredFeatures.SACRED_STONE_ORE),
-                ModOrePlacement.commonOrePlacement(8,
+                surfaceOrePlacement(8,
                         HeightRangePlacement.uniform(VerticalAnchor.absolute(40), VerticalAnchor.absolute(128))));
 
         //  Namek: vegetación
@@ -638,7 +637,8 @@ public class ModPlacedFeatures {
         // ── Cuevas de Namek (1d). BiomeFilter al final: el punto ya escaneado tiene que seguir dentro de la mancha.
         caveFloor(context, NAMEK_CAVE_FERN, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_FERN), CountPlacement.of(40));
         caveFloor(context, NAMEK_CAVE_LAMP, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_LAMP), CountPlacement.of(30));
-        caveFloor(context, NAMEK_PEARL_EGGS, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_PEARL_EGGS_KEY), CountPlacement.of(12));
+        // Sin modificadores: una llamada por chunk, y la propia feature decide qué le toca de la cámara.
+        register(context, NAMEK_NEST, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_NEST), List.of());
         caveFloor(context, NAMEK_HEALING_POOL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_HEALING_POOL), CountPlacement.of(3));
         caveFloor(context, NAMEK_CAVE_POCKET, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_POCKET), CountPlacement.of(5));
         caveCeiling(context, NAMEK_HANGING_CRYSTAL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_HANGING_CRYSTAL), CountPlacement.of(90));
@@ -655,10 +655,6 @@ public class ModPlacedFeatures {
         register(context, NAMEK_CRYSTAL_GEODE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CRYSTAL_GEODE),
                 List.of(RarityFilter.onAverageOnceEvery(40), InSquarePlacement.spread(),
                         HeightRangePlacement.uniform(VerticalAnchor.absolute(-48), VerticalAnchor.absolute(40)), BiomeFilter.biome()));
-        register(context, NAMEK_SHELL_STONE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_SHELL_STONE_KEY),
-                ModOrePlacement.commonOrePlacement(30, HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(60))));
-        register(context, NAMEK_CAVE_SAND, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_SAND),
-                ModOrePlacement.commonOrePlacement(18, HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(60))));
         register(context, NAMEK_CAVE_LAPIS, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_LAPIS),
                 ModOrePlacement.commonOrePlacement(5, HeightRangePlacement.triangle(VerticalAnchor.absolute(-32), VerticalAnchor.absolute(50))));
 
@@ -692,6 +688,12 @@ public class ModPlacedFeatures {
                 configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_KELP),
                 List.of(NoiseBasedCountPlacement.of(16, 80.0, 0.0), InSquarePlacement.spread(),
                         PlacementUtils.HEIGHTMAP_TOP_SOLID, BiomeFilter.biome()));
+    }
+
+    /** Mena de Namek que solo sale bajo algunos biomas: la misma colocación, filtrada por el bioma de la superficie. */
+    private static List<PlacementModifier> surfaceOrePlacement(int count, PlacementModifier height) {
+        return List.of(CountPlacement.of(count), InSquarePlacement.spread(), height,
+                com.hmc.zenkai.worldgen.SurfaceBiomeFilter.surfaceBiome());
     }
 
     /** Celda de aire justo sobre un suelo de cueva. */
