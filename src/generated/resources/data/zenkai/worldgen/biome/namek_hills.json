@@ -5,11 +5,23 @@
       "zenkai:namek_canyon"
     ]
   },
-  "downfall": 0.0,
+  "downfall": 0.8,
   "effects": {
-    "fog_color": 3969183,
+    "fog_color": 7320494,
     "foliage_color": 4891606,
     "grass_color": 5424352,
+    "particle": {
+      "options": {
+        "type": "minecraft:dust",
+        "color": [
+          0.8509804,
+          0.7882353,
+          0.64705884
+        ],
+        "scale": 0.6
+      },
+      "probability": 3.0E-4
+    },
     "sky_color": 3977375,
     "water_color": 2529116,
     "water_fog_color": 6870166
@@ -40,7 +52,9 @@
       "zenkai:sacred_stone",
       "zenkai:energy_crystal"
     ],
-    [],
+    [
+      "zenkai:namek_crystal_outcrop"
+    ],
     [
       "minecraft:spring_water",
       "minecraft:spring_lava"
@@ -52,7 +66,7 @@
       "zenkai:namek_lichen"
     ]
   ],
-  "has_precipitation": false,
+  "has_precipitation": true,
   "spawn_costs": {},
   "spawners": {
     "ambient": [],

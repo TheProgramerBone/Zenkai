@@ -3,6 +3,7 @@ package com.hmc.zenkai.worldgen;
 import com.hmc.zenkai.registry.ModBlocks;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -39,6 +40,9 @@ public class NamekSpireFeature extends Feature<NoneFeatureConfiguration> {
     private static final int SINK = 6;
     /** Alcance horizontal máximo (radio acanalado + inclinación), para buscar estructuras. */
     private static final int REACH = 15;
+    /** Una de cada N agujas lleva racimos de cristal en su tercio alto, y una de cada M, una veta de oro a la vista. */
+    private static final int CRYSTAL_ONE_IN = 4;
+    private static final int GOLD_ONE_IN = 5;
 
     public NamekSpireFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -94,7 +98,55 @@ public class NamekSpireFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
+
+        Axis axis = new Axis(origin, leanX, leanZ, height);
+        if (random.nextInt(CRYSTAL_ONE_IN) == 0) addCrystals(level, random, axis);
+        if (random.nextInt(GOLD_ONE_IN) == 0) addGoldVein(level, random, axis);
         return true;
+    }
+
+    /** Eje (inclinado) de una aguja ya levantada, para encontrar su cara exterior a una altura y en una dirección. */
+    record Axis(BlockPos origin, double leanX, double leanZ, int height) {
+        /** Último bloque de piedra namek saliendo del eje hacia {@code out}, a {@code dy} del pie, o {@code null}. */
+        BlockPos face(WorldGenLevel level, int dy, Direction out, int lateral) {
+            Direction side = out.getClockWise();
+            BlockPos pos = new BlockPos((int) Math.round(origin.getX() + leanX * dy), origin.getY() + dy,
+                    (int) Math.round(origin.getZ() + leanZ * dy)).relative(side, lateral);
+            BlockPos last = null;
+            for (int i = 0; i <= MAX_RADIUS + 3; i++) {
+                if (level.getBlockState(pos).is(ModBlocks.NAMEKIAN_STONE.get())) last = pos;
+                else if (last != null) return last;
+                pos = pos.relative(out);
+            }
+            return null;
+        }
+    }
+
+    /** 1-2 cristales germinales en la cara exterior del tercio alto, cada uno con su racimo ya crecido. */
+    static void addCrystals(WorldGenLevel level, RandomSource random, Axis axis) {
+        Direction out = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+        int wanted = 1 + random.nextInt(NamekCrystalOutcropFeature.MAX_BUDDING);
+        int base = axis.height * 2 / 3 + random.nextInt(Math.max(1, axis.height / 3 - CAP_LAYERS - 2));
+        int placed = 0;
+        for (int i = 0; i < wanted * 12 && placed < wanted; i++) {
+            BlockPos stone = axis.face(level, base + random.nextInt(5) - 2, out, random.nextInt(3) - 1);
+            if (stone == null || !level.isEmptyBlock(stone.relative(out))) continue;
+            NamekCrystalOutcropFeature.placeBudding(level, stone, out);
+            placed++;
+        }
+    }
+
+    /** Franja de mena que sube por la cara exterior, zigzagueando un bloque a los lados. */
+    static void addGoldVein(WorldGenLevel level, RandomSource random, Axis axis) {
+        Direction out = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+        int wanted = 4 + random.nextInt(4);
+        int dy = axis.height / 2 + random.nextInt(Math.max(1, axis.height / 2 - wanted - CAP_LAYERS));
+        int lateral = 0;
+        for (int i = 0; i < wanted; i++, dy++) {
+            BlockPos stone = axis.face(level, dy, out, lateral);
+            if (stone != null) level.setBlock(stone, ModBlocks.NAMEKIAN_GOLD_ORE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            lateral = Math.clamp(lateral + random.nextInt(3) - 1, -1, 1);
+        }
     }
 
     private static boolean flatGround(WorldGenLevel level, BlockPos origin, int ring) {
@@ -108,7 +160,7 @@ public class NamekSpireFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    private static boolean nearStructure(WorldGenLevel level, BlockPos origin) {
+    static boolean nearStructure(WorldGenLevel level, BlockPos origin) {
         if (!(level instanceof WorldGenRegion region)) return false;
         var structures = level.getLevel().structureManager().forWorldGenRegion(region);
         for (int dx = -REACH; dx <= REACH; dx += REACH) {

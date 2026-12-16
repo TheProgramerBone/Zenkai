@@ -1,0 +1,12 @@
+{
+  "type": "zenkai:single_template",
+  "template": "zenkai:namek_ancient_ajisa",
+  "offset": [-17, -4, -17],
+  "foot_size": 16,
+  "max_slope": 3,
+  "min_base_y": 58,
+  "biomes": "#zenkai:has_structure/namek_ancient_ajisa",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

@@ -1110,6 +1110,47 @@ public class ModBlocks {
                     .randomTicks()
                     .lightLevel(s -> s.getValue(EnergyCrystalOreBlock.LIT) ? 12 : 6)));
 
+    /** Racimo de cristal de Namek: afloramiento visible en agujas y paredes de mesetas. Es el racimo de amatista de vanilla
+     *  (direccional, se cae sin soporte, anegable) con nuestra textura y una luz suave. */
+    public static final DeferredBlock<Block> NAMEK_CRYSTAL_CLUSTER = registerBlock("namek_crystal_cluster",
+            ()-> new net.minecraft.world.level.block.AmethystClusterBlock(7.0F, 3.0F, BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_GREEN)
+                    .forceSolidOn()
+                    .noOcclusion()
+                    .strength(1.5F)
+                    .sound(SoundType.AMETHYST_CLUSTER)
+                    .lightLevel(s -> 6)
+                    .pushReaction(PushReaction.DESTROY)));
+
+    /** Cristal germinal: del que vuelven a brotar los racimos. No suelta nada (ni con toque de seda) ni se deja mover. */
+    public static final DeferredBlock<Block> BUDDING_NAMEK_CRYSTAL = registerBlock("budding_namek_crystal",
+            ()-> new com.hmc.zenkai.content.block.BuddingNamekCrystalBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_GREEN)
+                    .randomTicks()
+                    .strength(1.5F)
+                    .sound(SoundType.AMETHYST)
+                    .requiresCorrectToolForDrops()
+                    .pushReaction(PushReaction.DESTROY)));
+
+    private static DeferredBlock<Block> namekCrystalBud(String name, float height, float offset, int light, SoundType sound) {
+        return registerBlock(name, ()-> new net.minecraft.world.level.block.AmethystClusterBlock(height, offset,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_LIGHT_GREEN)
+                        .forceSolidOn()
+                        .noOcclusion()
+                        .strength(1.5F)
+                        .sound(sound)
+                        .lightLevel(s -> light)
+                        .pushReaction(PushReaction.DESTROY)));
+    }
+
+    public static final DeferredBlock<Block> SMALL_NAMEK_CRYSTAL_BUD =
+            namekCrystalBud("small_namek_crystal_bud", 3.0F, 4.0F, 3, SoundType.SMALL_AMETHYST_BUD);
+    public static final DeferredBlock<Block> MEDIUM_NAMEK_CRYSTAL_BUD =
+            namekCrystalBud("medium_namek_crystal_bud", 4.0F, 3.0F, 4, SoundType.MEDIUM_AMETHYST_BUD);
+    public static final DeferredBlock<Block> LARGE_NAMEK_CRYSTAL_BUD =
+            namekCrystalBud("large_namek_crystal_bud", 5.0F, 3.0F, 5, SoundType.LARGE_AMETHYST_BUD);
+
     public static final DeferredBlock<Block> SACRED_STONE_ORE = registerBlock("sacred_stone_ore",
             ()-> new DropExperienceBlock(UniformInt.of(1, 3), oreProps()));
 

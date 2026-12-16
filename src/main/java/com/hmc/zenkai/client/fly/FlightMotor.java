@@ -287,7 +287,7 @@ public final class FlightMotor {
         imposing = true;
 
         // El empuje vertical de Espacio/Shift de vanilla se descuenta en onMovementInput, con las teclas del tick que lo aplica.
-        p.setDeltaMovement(vel);
+        p.setDeltaMovement(vel.add(com.hmc.zenkai.client.world.namek.NamekWind.gust(p)));
     }
 
     /** Suelta el control: la física de vanilla manda y el motor se sincroniza con ella para retomar sin tirón. */

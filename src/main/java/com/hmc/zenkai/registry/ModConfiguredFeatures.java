@@ -153,6 +153,7 @@ public class ModConfiguredFeatures {
 
     /** Agujas de roca de Namek. Ver NamekSpireFeature. */
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_SPIRE_KEY = registerKey("namek_spire");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CRYSTAL_OUTCROP_KEY = registerKey("namek_crystal_outcrop");
 
     // ── Namek: vegetación ────────────────────────────────────────────────────
     /** Ajisa mediana: la del sapling (tronco fino y curvo, copa en bola). */
@@ -254,6 +255,8 @@ public class ModConfiguredFeatures {
                 ModFeatures.HFIL_SPIKE.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, HFIL_CINDER_SPIKE_KEY,
                 ModFeatures.HFIL_CINDER_SPIKE.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_CRYSTAL_OUTCROP_KEY,
+                ModFeatures.NAMEK_CRYSTAL_OUTCROP.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, NAMEK_SPIRE_KEY,
                 ModFeatures.NAMEK_SPIRE.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, ROCKY_WASTELAND_SPIRE_KEY,

@@ -683,6 +683,11 @@
   "block.zenkai.namek_algae": "Namekian Algae",
   "block.zenkai.namek_berry_bush": "Namek Berry Bush",
   "block.zenkai.namek_bellflower": "Skybell",
+  "block.zenkai.namek_crystal_cluster": "Namek Crystal Cluster",
+  "block.zenkai.budding_namek_crystal": "Budding Namek Crystal",
+  "block.zenkai.small_namek_crystal_bud": "Small Namek Crystal Bud",
+  "block.zenkai.medium_namek_crystal_bud": "Medium Namek Crystal Bud",
+  "block.zenkai.large_namek_crystal_bud": "Large Namek Crystal Bud",
   "block.zenkai.namek_star_flower": "Namek Star",
   "block.zenkai.namek_moss_vines": "Hanging Moss",
   "block.zenkai.namek_moss_vines_plant": "Hanging Moss",
@@ -4163,5 +4168,12 @@
   "skill_tree.zenkai.node.tech_false_moon.name": "False Moon",
   "death.attack.zenkai.candy_beam": "%1$s could not withstand %2$s's beam",
   "messages.zenkai.candy.broken": "The beam broke off",
-  "book.zenkai.tecnologia.text.machine_ports.2": "The $(bold)containment chamber$() and the $(bold)recovery tank$() are not configured: glass has no ports: the chamber connects only through the back, top and bottom; the tank, also through its sides."
+  "book.zenkai.tecnologia.text.machine_ports.2": "The $(bold)containment chamber$() and the $(bold)recovery tank$() are not configured: glass has no ports: the chamber connects only through the back, top and bottom; the tank, also through its sides.",
+  "command.zenkai.namek.weather.status": "Namek weather: %s (%s s left)",
+  "command.zenkai.namek.weather.set": "Namek weather set to %s for %s s",
+  "command.zenkai.namek.weather.no_dimension": "Namek is not loaded in this world",
+  "command.zenkai.namek.weather.state.clear": "clear",
+  "command.zenkai.namek.weather.state.rain": "rain",
+  "command.zenkai.namek.weather.state.storm": "thunderstorm",
+  "command.zenkai.namek.weather.state.great_storm": "great storm"
 }

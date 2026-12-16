@@ -543,8 +543,37 @@ public final class ModBiomeGen {
     private enum NamekVeg { PLAINS, FOREST, HILLS, SHORE, OCEAN, SPIRES, SWAMP, GIANT_FOREST }
 
     /**
-     * Los biomas de Namek comparten cielo, niebla y agua a propósito (el agua verde y el cielo son lo canon); la hierba,
-     * las hojas de ajisa y la tierra cambian por bioma ({@code NamekPalette}, maqueta 1b).
+     * Aire de cada bioma de Namek (1c, 2026-12-16): niebla, agua y partículas. El cielo verde es uno solo (es del planeta);
+     * pantano, bosque gigante y agujas tienen personalidad clara y los otros cinco solo matices sobre el verde canon
+     * (decisión del usuario). La distancia de la niebla no es dato de bioma: la pone {@code client/world/NamekBiomeFog}.
+     */
+    private record NamekAir(int fog, int water, int waterFog, AmbientParticleSettings particles) {}
+
+    private static NamekAir namekAir(NamekVeg veg) {
+        return switch (veg) {
+            case PLAINS -> new NamekAir(0x3C909F, 0x26975C, 0x68D496, namekDust(0xE8FFF4, 0.7F, 0.00012F));
+            case FOREST -> new NamekAir(0x37937F, 0x26975C, 0x68D496, namekMote(0x8CE6A0, 0.55F, 0.00035F));
+            case GIANT_FOREST -> new NamekAir(0x2E8C68, 0x14A070, 0x3FC48A, namekMote(0x7FE08C, 0.7F, 0.0012F));
+            case HILLS -> new NamekAir(0x6FB3AE, 0x26975C, 0x68D496, namekDust(0xD9C9A5, 0.6F, 0.0003F));
+            case SPIRES -> new NamekAir(0x62BCC4, 0x4FBF8E, 0x8FE6C0, namekMote(0xB8F6FF, 0.5F, 0.00045F));
+            case SHORE -> new NamekAir(0x3C909F, 0x3FB27A, 0x86E0AC, null);
+            case OCEAN -> new NamekAir(0x3C909F, 0x17794B, 0x3E9E70, null);
+            case SWAMP -> new NamekAir(0x4F8A62, 0x5C7A2E, 0x6E8A3A, namekMote(0xFFC24A, 0.75F, 0.0008F));
+        };
+    }
+
+    private static AmbientParticleSettings namekMote(int rgb, float scale, float probability) {
+        return new AmbientParticleSettings(ModParticles.energyMote(rgb, scale), probability);
+    }
+
+    private static AmbientParticleSettings namekDust(int rgb, float scale, float probability) {
+        return new AmbientParticleSettings(new DustParticleOptions(new Vector3f(((rgb >> 16) & 255) / 255F,
+                ((rgb >> 8) & 255) / 255F, (rgb & 255) / 255F), scale), probability);
+    }
+
+    /**
+     * El cielo lo comparten los ocho; niebla, agua y partículas salen de {@link #namekAir}, y la hierba y las hojas de
+     * ajisa cambian por bioma ({@code NamekPalette}, maqueta 1b).
      */
     private static Biome namek(HolderGetter<PlacedFeature> features,
                                HolderGetter<ConfiguredWorldCarver<?>> carvers,
@@ -576,6 +605,10 @@ public final class ModBiomeGen {
             case OCEAN -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS,
                     ModPlacedFeatures.NAMEK_SPIRE_RARE);
             case PLAINS, FOREST, HILLS, SHORE, SWAMP, GIANT_FOREST -> { }
+        }
+        // Racimos de cristal en las paredes de las mesetas (los de las agujas los pone la propia aguja).
+        if (veg == NamekVeg.HILLS) {
+            gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CRYSTAL_OUTCROP);
         }
 
         // Menas de Namek. El orden es el de vainilla y estas features son namespace zenkai,
@@ -676,18 +709,23 @@ public final class ModBiomeGen {
             }
         }
 
+        NamekAir air = namekAir(veg);
+        BiomeSpecialEffects.Builder effects = new BiomeSpecialEffects.Builder()
+                .skyColor(0x3CB09F)
+                .fogColor(air.fog())
+                .waterColor(air.water())
+                .waterFogColor(air.waterFog())
+                .grassColorOverride(colors.grass())
+                .foliageColorOverride(colors.foliage());
+        if (air.particles() != null) effects.ambientParticle(air.particles());
+
+        // Con precipitación desde la 1c: el clima de Namek es propio (feature/namekweather). A 0,8 llueve y no nieva
+        // en ninguna altura del mundo.
         return new Biome.BiomeBuilder()
-                .hasPrecipitation(false)
+                .hasPrecipitation(true)
                 .temperature(0.8F)
-                .downfall(0.0F)
-                .specialEffects(new BiomeSpecialEffects.Builder()
-                        .skyColor(3977375)
-                        .fogColor(3969183)
-                        .waterColor(2529116)
-                        .waterFogColor(6870166)
-                        .grassColorOverride(colors.grass())
-                        .foliageColorOverride(colors.foliage())
-                        .build())
+                .downfall(0.8F)
+                .specialEffects(effects.build())
                 .mobSpawnSettings(new MobSpawnSettings.Builder().build())
                 .generationSettings(gen.build())
                 .build();

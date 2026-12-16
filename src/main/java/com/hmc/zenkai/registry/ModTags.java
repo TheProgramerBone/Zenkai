@@ -14,6 +14,8 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 public class ModTags {
     public static class Blocks {
         public static final TagKey<Block> DRAGON_BALLS_BLOCK = createTag("dragon_balls_block");
+        /** Bloques que ninguna plantilla de worldgen ({@code zenkai:single_template}) puede pisar: las esferas y sus piedras. */
+        public static final TagKey<Block> TEMPLATE_PROTECTED = createTag("template_protected");
         public static final TagKey<Block> NAMEKIAN_ORE_REPLACEABLES = createTag("namekian_ore_replaceables");
         public static final TagKey<Block> KI_INDESTRUCTIBLE = createTag("ki_indestructible");
         /** Bloques que una cápsula Hoi-Poi NO guarda (se quedan en el mundo): esferas, máquinas ligadas a su sitio, bedrock,

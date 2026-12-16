@@ -9,7 +9,7 @@
   "infiniburn": "#minecraft:infiniburn_overworld",
   "respawn_anchor_works": false,
   "bed_works": true,
-  "effects": "minecraft:overworld",
+  "effects": "zenkai:namek",
   "min_y": -64,
   "height": 384,
   "logical_height": 384,

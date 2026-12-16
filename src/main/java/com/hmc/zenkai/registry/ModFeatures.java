@@ -68,6 +68,11 @@ public final class ModFeatures {
             FEATURES.register("rocky_wasteland_spire", () -> new RockyWastelandSpireFeature(NoneFeatureConfiguration.CODEC, ModBlocks.ROCKY_BLOCK));
 
     /** Agujas de roca de Namek. */
+    /** Racimos de cristal en paredes de mesetas de Namek. */
+    public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekCrystalOutcropFeature> NAMEK_CRYSTAL_OUTCROP =
+            FEATURES.register("namek_crystal_outcrop",
+                    () -> new com.hmc.zenkai.worldgen.NamekCrystalOutcropFeature(NoneFeatureConfiguration.CODEC));
+
     public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekSpireFeature> NAMEK_SPIRE =
             FEATURES.register("namek_spire",
                     () -> new com.hmc.zenkai.worldgen.NamekSpireFeature(NoneFeatureConfiguration.CODEC));

@@ -21,7 +21,7 @@ public final class AssetPaths {
             rule("^(stripped_)?mire_", "mire"),
             rule("^capsule_", "capsules"),
             rule("dragon_ball", "dragon_balls"),
-            rule("^namek(ian)?_", "namek"),
+            rule("^namek(ian)?_|_namek_crystal", "namek"),
             rule("^structural_concrete_", "concrete"),
             rule("sacred_stone", "sacred_stone"),
             rule("^saibaman_", "saibaman"),

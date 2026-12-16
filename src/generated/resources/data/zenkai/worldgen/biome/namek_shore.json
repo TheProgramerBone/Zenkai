@@ -5,14 +5,14 @@
       "zenkai:namek_canyon"
     ]
   },
-  "downfall": 0.0,
+  "downfall": 0.8,
   "effects": {
     "fog_color": 3969183,
     "foliage_color": 4176036,
     "grass_color": 6476976,
     "sky_color": 3977375,
-    "water_color": 2529116,
-    "water_fog_color": 6870166
+    "water_color": 4174458,
+    "water_fog_color": 8839340
   },
   "features": [
     [],
@@ -50,7 +50,7 @@
       "zenkai:namek_seagrass"
     ]
   ],
-  "has_precipitation": false,
+  "has_precipitation": true,
   "spawn_costs": {},
   "spawners": {
     "ambient": [],

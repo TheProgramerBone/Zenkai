@@ -27,7 +27,7 @@ BLOCK = [
     (r"^(stripped_)?mire_", "mire"),
     (r"^capsule_", "capsules"),
     (r"dragon_ball", "dragon_balls"),
-    (r"^namek(ian)?_", "namek"),
+    (r"^namek(ian)?_|_namek_crystal", "namek"),
     (r"^structural_concrete_", "concrete"),
     (r"sacred_stone", "sacred_stone"),
     (r"^saibaman_", "saibaman"),

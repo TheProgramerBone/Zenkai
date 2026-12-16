@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "zenkai:block/namek/medium_namek_crystal_bud"
+  }
+}

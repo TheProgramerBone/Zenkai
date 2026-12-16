@@ -285,6 +285,18 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         add(ModBlocks.NAMEK_CRYSTAL_ORE.get(),
                 b -> createOreDrop(b, ModItems.NAMEK_CRYSTAL.get()));
 
+        // Racimo: 1-2 cristales (es la moneda del comercio: poco); con toque de seda, el racimo.
+        add(ModBlocks.NAMEK_CRYSTAL_CLUSTER.get(),
+                b -> createSilkTouchDispatchTable(b, applyExplosionDecay(b,
+                        LootItem.lootTableItem(ModItems.NAMEK_CRYSTAL.get())
+                                .apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F))))));
+
+        // El germinal y sus brotes no sueltan nada, ni con toque de seda: solo da cristal el racimo completo.
+        add(ModBlocks.BUDDING_NAMEK_CRYSTAL.get(), noDrop());
+        add(ModBlocks.SMALL_NAMEK_CRYSTAL_BUD.get(), noDrop());
+        add(ModBlocks.MEDIUM_NAMEK_CRYSTAL_BUD.get(), noDrop());
+        add(ModBlocks.LARGE_NAMEK_CRYSTAL_BUD.get(), noDrop());
+
         // Cristal Energético: 4-5 con fortuna, como la redstone. Es el "redstone de Namek",
         // así que tiene que salir a puñados o no da para fabricar nada.
         add(ModBlocks.ENERGY_CRYSTAL_ORE.get(),

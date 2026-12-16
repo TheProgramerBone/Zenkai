@@ -28,6 +28,8 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         // ==========================================
 
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(
+                ModBlocks.NAMEK_CRYSTAL_CLUSTER.get(), ModBlocks.BUDDING_NAMEK_CRYSTAL.get(),
+                ModBlocks.SMALL_NAMEK_CRYSTAL_BUD.get(), ModBlocks.MEDIUM_NAMEK_CRYSTAL_BUD.get(), ModBlocks.LARGE_NAMEK_CRYSTAL_BUD.get(),
                 // Bloques base y de construcción
                 ModBlocks.ROCKY_BLOCK.get(),
                 ModBlocks.SAIBAMAN_NEST.get(),

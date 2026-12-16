@@ -167,6 +167,7 @@ public class ModPlacedFeatures {
     //  Namek: agujas de roca (juntas en sus campos, alguna suelta en mar abierto)
     public static final ResourceKey<PlacedFeature> NAMEK_SPIRE      = registerKey("namek_spire");
     public static final ResourceKey<PlacedFeature> NAMEK_SPIRE_RARE = registerKey("namek_spire_rare");
+    public static final ResourceKey<PlacedFeature> NAMEK_CRYSTAL_OUTCROP = registerKey("namek_crystal_outcrop");
 
     //  Namek: vegetación
     public static final ResourceKey<PlacedFeature> AJISA_FOREST  = registerKey("ajisa_forest");
@@ -480,6 +481,11 @@ public class ModPlacedFeatures {
         register(context, NAMEK_SPIRE_RARE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_SPIRE_KEY),
                 List.of(RarityFilter.onAverageOnceEvery(90), InSquarePlacement.spread(),
                         PlacementUtils.HEIGHTMAP_OCEAN_FLOOR, BiomeFilter.biome()));
+
+        // Namek: racimos en paredes (la feature busca la pared alrededor del origen).
+        register(context, NAMEK_CRYSTAL_OUTCROP, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CRYSTAL_OUTCROP_KEY),
+                List.of(RarityFilter.onAverageOnceEvery(6), InSquarePlacement.spread(),
+                        HeightmapPlacement.onHeightmap(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG), BiomeFilter.biome()));
 
         // Namek: menas
         register(context, NAMEK_COAL_UPPER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_COAL),

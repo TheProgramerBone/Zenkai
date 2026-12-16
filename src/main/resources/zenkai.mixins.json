@@ -29,6 +29,7 @@
     "MobStunnedAiMixin",
     "ZombieVillagerInvoker",
     "LivingEntityPlayerCreditAccessor",
+    "ServerLevelWeatherMixin",
     "RegistryDataLoaderStabilityMixin",
     "WorldDimensionsStabilityMixin"
   ],

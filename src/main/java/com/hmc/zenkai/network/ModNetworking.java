@@ -133,6 +133,13 @@ public class ModNetworking {
                 SyncPlayerStatsPacket::handle
         );
 
+        // Estado del clima propio de Namek (1c): lluvia y trueno van por vanilla, esto distingue la gran tormenta.
+        registrar.playToClient(
+                com.hmc.zenkai.feature.namekweather.NamekWeatherPacket.TYPE,
+                com.hmc.zenkai.feature.namekweather.NamekWeatherPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.namekweather.NamekWeatherPacket::handle
+        );
+
         // Lanzamiento del despegue explosivo: lo sostiene el motor de vuelo del cliente.
         registrar.playToClient(
                 com.hmc.zenkai.feature.flight.FlightLaunchPacket.TYPE,

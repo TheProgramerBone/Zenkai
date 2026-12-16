@@ -5,14 +5,22 @@
       "zenkai:namek_canyon"
     ]
   },
-  "downfall": 0.0,
+  "downfall": 0.8,
   "effects": {
-    "fog_color": 3969183,
+    "fog_color": 5212770,
     "foliage_color": 4165498,
     "grass_color": 4166760,
+    "particle": {
+      "options": {
+        "type": "zenkai:energy_mote",
+        "rgb": 16761418,
+        "scale": 0.75
+      },
+      "probability": 8.0E-4
+    },
     "sky_color": 3977375,
-    "water_color": 2529116,
-    "water_fog_color": 6870166
+    "water_color": 6060590,
+    "water_fog_color": 7244346
   },
   "features": [
     [],
@@ -52,7 +60,7 @@
       "zenkai:namek_seagrass"
     ]
   ],
-  "has_precipitation": false,
+  "has_precipitation": true,
   "spawn_costs": {},
   "spawners": {
     "ambient": [],

@@ -3,6 +3,7 @@ package com.hmc.zenkai.worldgen.structure;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.feature.teleport.StructureAnchors;
 import com.hmc.zenkai.registry.ModStructures;
+import com.hmc.zenkai.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.ProtectedBlockProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
@@ -34,6 +36,9 @@ public class TemplateTilePiece extends TemplateStructurePiece {
 
     private static final BlockIgnoreProcessor IGNORE = new BlockIgnoreProcessor(
             List.of(Blocks.STRUCTURE_VOID, Blocks.STRUCTURE_BLOCK, Blocks.JIGSAW));
+
+    private static final ProtectedBlockProcessor PROTECTED =
+            new ProtectedBlockProcessor(ModTags.Blocks.TEMPLATE_PROTECTED);
 
     private final int tx, ty, tz;
 
@@ -65,7 +70,9 @@ public class TemplateTilePiece extends TemplateStructurePiece {
         // colocado antes que su vecino rompería lo que se apoya en él (antorchas, flores: updateShape devuelve aire si
         // falta el soporte, y nada lo devuelve después). Las formas guardadas ya son las correctas: se capturaron del
         // mundo. Mismo motivo que en StaticStructurePlacer.
-        return new StructurePlaceSettings().addProcessor(IGNORE).setKnownShape(true);
+        // PROTECTED: una plantilla que escribe tarde (top_layer_modification) y con aire borraría una esfera si se solapara.
+        return new StructurePlaceSettings().addProcessor(IGNORE).addProcessor(PROTECTED)
+                .addProcessor(SoftAirProcessor.INSTANCE).setKnownShape(true);
     }
 
     /** Solo lo usa el constructor de carga de vainilla: una plantilla vacía, el trozo real se pone después. */

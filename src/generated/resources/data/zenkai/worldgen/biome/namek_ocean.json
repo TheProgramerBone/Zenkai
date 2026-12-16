@@ -1,13 +1,13 @@
 {
   "carvers": {},
-  "downfall": 0.0,
+  "downfall": 0.8,
   "effects": {
     "fog_color": 3969183,
     "foliage_color": 2784956,
     "grass_color": 1684680,
     "sky_color": 3977375,
-    "water_color": 2529116,
-    "water_fog_color": 6870166
+    "water_color": 1538379,
+    "water_fog_color": 4103792
   },
   "features": [
     [],
@@ -44,7 +44,7 @@
       "zenkai:namek_algae"
     ]
   ],
-  "has_precipitation": false,
+  "has_precipitation": true,
   "spawn_costs": {},
   "spawners": {
     "ambient": [],

@@ -398,6 +398,9 @@ public class ModCommands {
                                                         (c, sp) -> PlayerCommands.alignmentSet(c, sp,
                                                                 IntegerArgumentType.getInteger(c, "value"))))))))
 
+                // ── /zenkai namek weather ────────────────────────────────────────
+                .then(com.hmc.zenkai.feature.namekweather.NamekWeatherCommands.node())
+
                 // ── /zenkai debug entity ─────────────────────────────────────────
                 // Vuelca vida vanilla + pool zenkai de la entidad en el punto de mira.
                 //

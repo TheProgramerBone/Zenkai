@@ -127,4 +127,183 @@ public final class NamekWorldgenGameTests {
         helper.assertTrue(stone > 200 && top >= 12, "Aguja demasiado pequeña: " + stone + " bloques, " + top + " de alto");
         helper.succeed();
     }
+
+    /** Un punto lejos de la rejilla de tests, con sus chunks cargados (sin cargar, el heightmap responde el fondo del mundo). */
+    private static BlockPos farOrigin(GameTestHelper helper, int offset) {
+        BlockPos origin = helper.absolutePos(new BlockPos(1, 2, 1)).offset(offset, 0, offset).atY(100);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) helper.getLevel().getChunk((origin.getX() >> 4) + dx, (origin.getZ() >> 4) + dz);
+        }
+        return origin;
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekCrystalOutcropGrowsOnACliff(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = farOrigin(helper, 2600);
+        // Un bloque de meseta: piedra namek de 9x9 y 24 de alto; alrededor, el suelo plano del mundo de pruebas.
+        var stone = com.hmc.zenkai.registry.ModBlocks.NAMEKIAN_STONE.get().defaultBlockState();
+        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-4, -24, -4), origin.offset(4, 0, 4))) level.setBlock(p, stone, 2);
+        var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE)
+                .getOrThrow(ModConfiguredFeatures.NAMEK_CRYSTAL_OUTCROP_KEY);
+        var generator = level.getChunkSource().getGenerator();
+        boolean placed = false;
+        for (int seed = 0; seed < 40 && !placed; seed++) {
+            placed = feature.place(level, generator, net.minecraft.util.RandomSource.create(seed), origin.above());
+        }
+        helper.assertTrue(placed, "La feature no encontró la pared");
+        int clusters = 0, budding = 0;
+        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-6, -24, -6), origin.offset(6, 2, 6))) {
+            var state = level.getBlockState(p);
+            if (state.is(com.hmc.zenkai.registry.ModBlocks.BUDDING_NAMEK_CRYSTAL.get())) budding++;
+            if (!state.is(com.hmc.zenkai.registry.ModBlocks.NAMEK_CRYSTAL_CLUSTER.get())) continue;
+            clusters++;
+            var facing = state.getValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING);
+            helper.assertTrue(facing.getAxis().isHorizontal(), "Un racimo de pared no mira hacia fuera");
+            helper.assertTrue(state.canSurvive(level, p), "Un racimo quedó sin soporte en " + p);
+            helper.assertTrue(level.getBlockState(p.relative(facing.getOpposite())).is(com.hmc.zenkai.registry.ModBlocks.BUDDING_NAMEK_CRYSTAL.get()),
+                    "Un racimo de pared no sale de un cristal germinal: " + p);
+        }
+        helper.assertTrue(budding >= 1 && budding <= 2, "Cristales germinales en el afloramiento: " + budding);
+        helper.assertTrue(clusters == budding, "Racimos " + clusters + " para " + budding + " germinales");
+        helper.succeed();
+    }
+
+    /** Algunas agujas llevan racimos de cristal y algunas una veta de oro, a la vista y sobre su cara exterior. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 400)
+    public static void namekSpiresCarryCrystalsAndGold(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE)
+                .getOrThrow(ModConfiguredFeatures.NAMEK_SPIRE_KEY);
+        var generator = level.getChunkSource().getGenerator();
+        boolean crystal = false, gold = false;
+        for (int i = 0; i < 80 && !(crystal && gold); i++) {
+            BlockPos origin = farOrigin(helper, 4400 + i * 64);
+            if (!feature.place(level, generator, net.minecraft.util.RandomSource.create(i), origin)) continue;
+            for (BlockPos p : BlockPos.betweenClosed(origin.offset(-14, 0, -14), origin.offset(14, 200, 14))) {
+                var state = level.getBlockState(p);
+                if (state.is(com.hmc.zenkai.registry.ModBlocks.NAMEK_CRYSTAL_CLUSTER.get())) {
+                    crystal = true;
+                    helper.assertTrue(state.canSurvive(level, p), "Un racimo de aguja quedó sin soporte en " + p);
+                    var facing = state.getValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING);
+                    helper.assertTrue(level.getBlockState(p.relative(facing.getOpposite())).is(com.hmc.zenkai.registry.ModBlocks.BUDDING_NAMEK_CRYSTAL.get()),
+                            "Un racimo de aguja no sale de un cristal germinal: " + p);
+                } else if (state.is(com.hmc.zenkai.registry.ModBlocks.NAMEKIAN_GOLD_ORE.get())) {
+                    gold = true;
+                }
+            }
+        }
+        helper.assertTrue(crystal, "Ninguna aguja llevó racimos de cristal");
+        helper.assertTrue(gold, "Ninguna aguja llevó veta de oro");
+        helper.succeed();
+    }
+
+    /** El germinal pasa por los tres brotes hasta el racimo, no suelta nada y no cabe en una cápsula. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekBuddingCrystalRegrowsClusters(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = farOrigin(helper, 10400);
+        var blocks = List.of(com.hmc.zenkai.registry.ModBlocks.SMALL_NAMEK_CRYSTAL_BUD.get(),
+                com.hmc.zenkai.registry.ModBlocks.MEDIUM_NAMEK_CRYSTAL_BUD.get(),
+                com.hmc.zenkai.registry.ModBlocks.LARGE_NAMEK_CRYSTAL_BUD.get(),
+                com.hmc.zenkai.registry.ModBlocks.NAMEK_CRYSTAL_CLUSTER.get());
+        var budding = com.hmc.zenkai.registry.ModBlocks.BUDDING_NAMEK_CRYSTAL.get().defaultBlockState();
+        level.setBlock(at, budding, 2);
+        for (var side : net.minecraft.core.Direction.values()) {
+            if (side != net.minecraft.core.Direction.UP) level.setBlock(at.relative(side), Blocks.STONE.defaultBlockState(), 2);
+        }
+        level.setBlock(at.above(), Blocks.AIR.defaultBlockState(), 2);
+        var random = net.minecraft.util.RandomSource.create(7);
+        int stage = -1;
+        for (int i = 0; i < 100_000 && stage < 3; i++) {
+            budding.randomTick(level, at, random);
+            int now = blocks.indexOf(level.getBlockState(at.above()).getBlock());
+            if (now == stage) continue;
+            helper.assertTrue(now == stage + 1, "El cristal saltó de la etapa " + stage + " a la " + now);
+            stage = now;
+        }
+        helper.assertTrue(stage == 3, "El germinal no llegó a racimo, se quedó en la etapa " + stage);
+        var pick = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+        for (int i = 0; i < 3; i++) {
+            helper.assertTrue(net.minecraft.world.level.block.Block.getDrops(blocks.get(i).defaultBlockState(), level, at, null, null, pick).isEmpty(),
+                    "Un brote sin terminar soltó algo");
+        }
+        helper.assertTrue(net.minecraft.world.level.block.Block.getDrops(budding, level, at, null, null, pick).isEmpty(), "El germinal soltó algo");
+        helper.assertTrue(budding.is(ModTags.Blocks.CAPSULE_BLACKLIST_BLOCKS), "Una cápsula Hoi-Poi podría llevarse el germinal");
+        helper.succeed();
+    }
+
+    private static com.hmc.zenkai.worldgen.structure.TemplateTiles.Tiles tiles(GameTestHelper helper, String name) {
+        return com.hmc.zenkai.worldgen.structure.TemplateTiles.get(helper.getLevel().getStructureManager(),
+                ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, name)).orElseThrow();
+    }
+
+    private static int count(com.hmc.zenkai.worldgen.structure.TemplateTiles.Tiles tiles, net.minecraft.world.level.block.Block block) {
+        var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
+        int n = 0;
+        for (var tile : tiles.tiles()) n += tile.template().filterBlocks(BlockPos.ZERO, settings, block).size();
+        return n;
+    }
+
+    /** Las dos plantillas cargan con lo que tienen que llevar, y sus JSON de estructura y de set existen. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekLooseStructuresLoad(GameTestHelper helper) {
+        var structures = helper.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
+        var sets = helper.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
+        for (String name : List.of("namek_ancient_ajisa", "namek_healing_spring")) {
+            var id = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, name);
+            helper.assertTrue(structures.containsKey(id), "Falta la estructura " + name);
+            helper.assertTrue(sets.containsKey(id), "Falta el structure_set " + name);
+        }
+        var ajisa = tiles(helper, "namek_ancient_ajisa");
+        helper.assertTrue(ajisa.size().getY() >= 55, "La ajisa ancestral mide " + ajisa.size());
+        helper.assertTrue(count(ajisa, com.hmc.zenkai.registry.ModBlocks.AJISA_LEAVES.get()) > 5000, "La ajisa ancestral no tiene copas");
+        helper.assertTrue(count(ajisa, com.hmc.zenkai.registry.ModBlocks.NAMEK_LAMP_MUSHROOM.get()) >= 4, "El hueco no tiene hongos");
+        helper.assertTrue(count(ajisa, com.hmc.zenkai.registry.ModBlocks.NAMEK_BERRY_BUSH.get()) >= 8, "No hay arbustos de baya");
+        var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
+        for (var tile : ajisa.tiles()) {
+            for (var info : tile.template().filterBlocks(BlockPos.ZERO, settings, com.hmc.zenkai.registry.ModBlocks.AJISA_LEAVES.get())) {
+                if (!info.state().getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)) {
+                    helper.fail("La ajisa ancestral tiene hojas que se caerían");
+                    return;
+                }
+            }
+        }
+        int water = count(tiles(helper, "namek_healing_spring"), com.hmc.zenkai.registry.ModBlocks.HEALING_WATER_BLOCK.get());
+        helper.assertTrue(water >= 15 && water <= 25, "Fuentes de agua curativa en la poza: " + water);
+        helper.succeed();
+    }
+
+    /** El aire blando solo quita árboles, el aire normal quita lo que haya y ninguno de los dos borra una esfera. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekTemplateProcessorsSpareTerrainAndDragonBalls(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = farOrigin(helper, 3800);
+        var ball = com.hmc.zenkai.registry.ModBlocks.NAMEK_DRAGON_BALL_STONE.get();
+        var stone = com.hmc.zenkai.registry.ModBlocks.NAMEKIAN_STONE.get();
+        var tag = new net.minecraft.nbt.CompoundTag();
+        // En una sección vacía el chunk descarta el cave_air (cuenta como «ya es aire»): la sección necesita un bloque.
+        level.setBlock(at.above(), stone.defaultBlockState(), 2);
+        var cases = List.of(
+                new Object[]{Blocks.CAVE_AIR, com.hmc.zenkai.registry.ModBlocks.AJISA_LOG.get(), Blocks.CAVE_AIR},
+                new Object[]{Blocks.CAVE_AIR, com.hmc.zenkai.registry.ModBlocks.AJISA_LEAVES.get(), Blocks.CAVE_AIR},
+                new Object[]{Blocks.CAVE_AIR, stone, stone},
+                new Object[]{Blocks.AIR, stone, Blocks.AIR},
+                new Object[]{Blocks.AIR, ball, ball});
+        for (Object[] c : cases) {
+            var source = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate();
+            level.setBlock(at, ((net.minecraft.world.level.block.Block) c[0]).defaultBlockState(), 2);
+            source.fillFromWorld(level, at, new net.minecraft.core.Vec3i(1, 1, 1), false, null);
+            source.save(tag);
+            var tiles = com.hmc.zenkai.worldgen.structure.TemplateTiles.split(source);
+            var piece = new com.hmc.zenkai.worldgen.structure.TemplateTilePiece(level.getStructureManager(),
+                    ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "test"), tiles.tiles().get(0), at);
+            level.setBlock(at, ((net.minecraft.world.level.block.Block) c[1]).defaultBlockState(), 2);
+            piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
+                    piece.getBoundingBox(), new net.minecraft.world.level.ChunkPos(at), at);
+            var got = level.getBlockState(at).getBlock();
+            helper.assertTrue(got == c[2], "Plantilla " + c[0] + " sobre " + c[1] + " dejó " + got + " y no " + c[2]);
+        }
+        helper.succeed();
+    }
 }

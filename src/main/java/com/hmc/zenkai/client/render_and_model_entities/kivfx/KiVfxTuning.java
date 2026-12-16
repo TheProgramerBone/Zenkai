@@ -132,6 +132,11 @@ public final class KiVfxTuning {
         // 2026-12-01 (el «cuadrado transparente» con hueco antes de la cabeza): la envolvente del cuerpo de un haz es un cono que
         // va de `cone` veces la cáscara en las manos al radio de la envolvente de la cabeza. 0 = el tubo recto de antes.
         KI_ENVELOPE_CONE("ki.envelope_cone", 1.15f, true, "envolvente del haz en cono: ancho en las manos, en veces la cáscara (0 = tubo recto de antes)"),
+        // Cielo y clima de Namek (1c): interruptores por efecto para aislar un problema en vivo. 0 = apagado.
+        NAMEK_SKY("namek.sky", 1f, false, "cielo de Namek con tres soles (0 = cielo de vanilla)"),
+        NAMEK_RAIN("namek.rain", 1f, false, "lluvia verdosa de Namek (0 = lluvia de vanilla)"),
+        NAMEK_FOG("namek.fog", 1f, false, "distancia de niebla por bioma y en la gran tormenta (0 = la de vanilla)"),
+        NAMEK_WIND("namek.wind", 1f, false, "ráfagas de la gran tormenta al volar (0 = sin viento)"),
         KI_ENVELOPE_TIP_FADE("ki.envelope_tip_fade", 0.6f, true, "fundido de la punta del cono de la envolvente, en radios del haz");
 
         public final String key;

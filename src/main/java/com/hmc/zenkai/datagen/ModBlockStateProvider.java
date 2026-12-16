@@ -606,6 +606,16 @@ public class ModBlockStateProvider extends BlockStateProvider {
         itemModels().getBuilder("namek_lamp_mushroom").parent(itemModels().getExistingFile(mcLoc("item/generated")))
                 .texture("layer0", tex("block/namek_lamp_mushroom"));
         namekPlants2();
+        // Racimo de cristal y sus brotes: cruz girada hacia la cara en la que crecen, como los de amatista.
+        for (var crystal : java.util.List.of(ModBlocks.NAMEK_CRYSTAL_CLUSTER, ModBlocks.SMALL_NAMEK_CRYSTAL_BUD,
+                ModBlocks.MEDIUM_NAMEK_CRYSTAL_BUD, ModBlocks.LARGE_NAMEK_CRYSTAL_BUD)) {
+            String name = crystal.getId().getPath();
+            directionalBlock(crystal.get(), models().cross(name, tex("block/" + name)).renderType("cutout"));
+            generatedItem(name, name, null);
+        }
+        var budding = models().cubeAll("budding_namek_crystal", tex("block/budding_namek_crystal"));
+        simpleBlock(ModBlocks.BUDDING_NAMEK_CRYSTAL.get(), budding);
+        itemModels().getBuilder("budding_namek_crystal").parent(budding);
     }
 
     // ── Segunda tanda ────────────────────────────────────────────────────────
