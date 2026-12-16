@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-16T11:00:59.1647345	Tags for minecraft:block mod id zenkai
+// 1.21.1	2026-12-16T12:56:06.2490221	Tags for minecraft:block mod id zenkai
 8912682f310bd3f4d32caa8aa6602d47f7ae797a data/c/tags/block/cobblestones.json
 e35360f19a76a691d096e179818b83ba31bea13e data/c/tags/block/gravels.json
 8c1139716227b52d587ceff2a1aca439af78ee88 data/c/tags/block/ores/coal.json
@@ -27,12 +27,12 @@ e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/block/leaves.json
 9fca0d66d5730008ca1b6adb00e70b0ce16f6d0e data/minecraft/tags/block/logs_that_burn.json
 d1dd46667f58ba03ce88546bccb3582bb246e3c4 data/minecraft/tags/block/mineable/axe.json
 e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/block/mineable/hoe.json
-6a2d7c01aed83a7814e6b7f04b226d36616adfbe data/minecraft/tags/block/mineable/pickaxe.json
+0c3f1453c20e658daa9347cdbd5db8cf091d7543 data/minecraft/tags/block/mineable/pickaxe.json
 fb2922c37d00cab8af37ebab6e2ecc27a7c0b4e1 data/minecraft/tags/block/mineable/shovel.json
 c8f07c5ded85ca25a0e9196d9781307c7ced23ab data/minecraft/tags/block/needs_diamond_tool.json
 d1aadb97849142d9f7f26b6b07067efb73e1795f data/minecraft/tags/block/needs_iron_tool.json
 a1832f48ff39d94e9dda96f65dbe38873f4a34cc data/minecraft/tags/block/needs_stone_tool.json
-93d0c9a4e557035a5f62592cedb2ecfe60ce9f5d data/minecraft/tags/block/overworld_carver_replaceables.json
+6ee6a82ef1d5190bb348d51e3bf00db05e4fcadb data/minecraft/tags/block/overworld_carver_replaceables.json
 5238d2c600de330640a1e49f19b9d92af5546964 data/minecraft/tags/block/planks.json
 b16a219f61135f620f83b72309c3ba19633a7a42 data/minecraft/tags/block/redstone_ores.json
 cac5e44d397e8acbb5f3bcc4bd5174435bba3c34 data/minecraft/tags/block/replaceable_by_trees.json
@@ -57,3 +57,4 @@ f92363748e9f74d98bdada11943d2db1722efbc9 data/minecraft/tags/block/wooden_trapdo
 5849ba0c4cf7636bc3c3bcf338ef337a0aaff44c data/zenkai/tags/block/dragon_balls_block.json
 cf7dc6083bbc755ef0df5ac5946e00b7cba70cdf data/zenkai/tags/block/ki_indestructible.json
 9ca1bdd176a0137c9324c09ee5f0017a52561844 data/zenkai/tags/block/namekian_ore_replaceables.json
+5f825e4530605667f0b27808495c1448c59fb5bc data/zenkai/tags/block/namek_crab_eggs.json

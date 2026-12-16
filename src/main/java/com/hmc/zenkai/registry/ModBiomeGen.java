@@ -72,6 +72,10 @@ public final class ModBiomeGen {
         ctx.register(ModBiomes.NAMEK_SPIRES, namek(features, carvers, NamekVeg.SPIRES));
         ctx.register(ModBiomes.NAMEK_SWAMP, namek(features, carvers, NamekVeg.SWAMP));
         ctx.register(ModBiomes.NAMEK_GIANT_FOREST, namek(features, carvers, NamekVeg.GIANT_FOREST));
+        ctx.register(ModBiomes.NAMEK_CRYSTAL_CAVE, namek(features, carvers, NamekVeg.CRYSTAL_CAVE));
+        ctx.register(ModBiomes.NAMEK_SPIRE_CAVE, namek(features, carvers, NamekVeg.SPIRE_CAVE));
+        ctx.register(ModBiomes.NAMEK_FLOODED_CAVE, namek(features, carvers, NamekVeg.FLOODED_CAVE));
+        ctx.register(ModBiomes.NAMEK_NEST_CAVE, namek(features, carvers, NamekVeg.NEST_CAVE));
     }
 
     // ── Overworld ────────────────────────────────────────────────────────────
@@ -540,7 +544,10 @@ public final class ModBiomeGen {
     }
 
     /** Qué vegetación lleva cada bioma de Namek. OCEAN no lleva ninguna. */
-    private enum NamekVeg { PLAINS, FOREST, HILLS, SHORE, OCEAN, SPIRES, SWAMP, GIANT_FOREST }
+    private enum NamekVeg {
+        PLAINS, FOREST, HILLS, SHORE, OCEAN, SPIRES, SWAMP, GIANT_FOREST,
+        CRYSTAL_CAVE, SPIRE_CAVE, FLOODED_CAVE, NEST_CAVE
+    }
 
     /**
      * Aire de cada bioma de Namek (1c, 2026-12-16): niebla, agua y partículas. El cielo verde es uno solo (es del planeta);
@@ -559,6 +566,9 @@ public final class ModBiomeGen {
             case SHORE -> new NamekAir(0x3C909F, 0x3FB27A, 0x86E0AC, null);
             case OCEAN -> new NamekAir(0x3C909F, 0x17794B, 0x3E9E70, null);
             case SWAMP -> new NamekAir(0x4F8A62, 0x5C7A2E, 0x6E8A3A, namekMote(0xFFC24A, 0.75F, 0.0008F));
+            case CRYSTAL_CAVE, SPIRE_CAVE -> new NamekAir(0x3E8F9C, 0x4FBF8E, 0x8FE6C0, namekMote(0xB8F6FF, 0.55F, 0.0016F));
+            case FLOODED_CAVE -> new NamekAir(0x2F6E5C, 0x1FA07A, 0x4FC79A, namekMote(0x8CE6A0, 0.55F, 0.0012F));
+            case NEST_CAVE -> new NamekAir(0x6E8F8A, 0x26975C, 0x68D496, namekDust(0xF3E6D2, 0.6F, 0.0009F));
         };
     }
 
@@ -588,8 +598,13 @@ public final class ModBiomeGen {
             case SPIRES -> com.hmc.zenkai.worldgen.NamekPalette.SPIRES;
             case SWAMP -> com.hmc.zenkai.worldgen.NamekPalette.SWAMP;
             case OCEAN -> com.hmc.zenkai.worldgen.NamekPalette.OCEAN;
+            case CRYSTAL_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.CRYSTAL_CAVE;
+            case SPIRE_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.SPIRE_CAVE;
+            case FLOODED_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.FLOODED_CAVE;
+            case NEST_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.NEST_CAVE;
         };
 
+        // Los carvers de un chunk salen del bioma en Y 0, que puede ser uno de cueva: las cuevas de bioma los llevan también.
         if (veg != NamekVeg.OCEAN) {
             gen.addCarver(GenerationStep.Carving.AIR, ModCarvers.NAMEK_CAVE);
             gen.addCarver(GenerationStep.Carving.AIR, ModCarvers.NAMEK_CANYON);
@@ -604,17 +619,18 @@ public final class ModBiomeGen {
             case SPIRES -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS, ModPlacedFeatures.NAMEK_SPIRE);
             case OCEAN -> gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS,
                     ModPlacedFeatures.NAMEK_SPIRE_RARE);
-            case PLAINS, FOREST, HILLS, SHORE, SWAMP, GIANT_FOREST -> { }
+            default -> { }
         }
         // Racimos de cristal en las paredes de las mesetas (los de las agujas los pone la propia aguja).
-        if (veg == NamekVeg.HILLS) {
+        if (veg == NamekVeg.HILLS || veg == NamekVeg.CRYSTAL_CAVE) {
             gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CRYSTAL_OUTCROP);
         }
 
         // Menas de Namek. El orden es el de vainilla y estas features son namespace zenkai,
         // así que no pueden entrar en conflicto de orden con ningún bioma ajeno.
         // Carbón e hierro «de arriba»: solo donde el suelo llega a su banda (OreBandReport: en el resto daban 0 vetas).
-        boolean highGround = veg == NamekVeg.HILLS || veg == NamekVeg.SPIRES;
+        boolean highGround = veg == NamekVeg.HILLS || veg == NamekVeg.SPIRES
+                || veg == NamekVeg.CRYSTAL_CAVE || veg == NamekVeg.SPIRE_CAVE;
         if (highGround) gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.NAMEK_COAL_UPPER);
         gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.NAMEK_COAL_LOWER);
         if (highGround) gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.NAMEK_IRON_UPPER);
@@ -638,11 +654,11 @@ public final class ModBiomeGen {
 
         switch (veg) {
             // Las colinas son la única fuente decente de Cristal Energético.
-            case HILLS -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL);
+            case HILLS, CRYSTAL_CAVE -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL);
             // Llanura y bosque, la mitad.
-            case PLAINS, FOREST, SPIRES, GIANT_FOREST -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL_RARE);
+            case PLAINS, FOREST, SPIRES, GIANT_FOREST, SPIRE_CAVE, NEST_CAVE -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL_RARE);
             // Orilla y océano, nada.
-            case SHORE, OCEAN, SWAMP -> { }
+            case SHORE, OCEAN, SWAMP, FLOODED_CAVE -> { }
         }
 
         // Vegetación. Árboles primero y matas después, que es el orden de vainilla: si la
@@ -706,6 +722,28 @@ public final class ModBiomeGen {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_SEAGRASS);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_KELP);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_ALGAE);
+            }
+            case CRYSTAL_CAVE, SPIRE_CAVE -> {
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CRYSTAL_GEODE);
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_POCKET);
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_HANGING_CRYSTAL);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_LICHEN);
+            }
+            case FLOODED_CAVE -> {
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.NAMEK_CAVE_LAPIS);
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_POCKET);
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_HEALING_POOL);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_CAVE_FERN);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_CAVE_LAMP);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_CAVE_MOSS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_CAVE_ALGAE);
+            }
+            case NEST_CAVE -> {
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_SHELL_STONE);
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_SAND);
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_POCKET);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_PEARL_EGGS);
+                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_CAVE_LAMP);
             }
         }
 

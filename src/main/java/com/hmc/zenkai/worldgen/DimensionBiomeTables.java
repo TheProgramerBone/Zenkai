@@ -69,7 +69,8 @@ public final class DimensionBiomeTables {
     private static final Range DRY = r(-1.0, 0.0);
     private static final Range DAMP = r(0.0, 1.0);
 
-    public static final Dimension NAMEK = new Dimension("namek", "zenkai:namek_type", "zenkai:namek_noise", List.of(
+    /** Reparto de la SUPERFICIE de Namek, sin cuevas. La tabla real es {@link #NAMEK}, que le añade las manchas de cueva. */
+    public static final List<Row> NAMEK_SURFACE = List.of(
             new Row("zenkai:namek_ocean",  ANY,               ANY,          r(-1.2, -0.45),  ANY,             ANY,     ANY,    0.0),
             new Row("zenkai:namek_ocean",  NO_SPIRES,         ANY,          r(-0.45, SHORE_START), ANY,        ANY,     ANY,    0.0),
             new Row("zenkai:namek_shore",  NO_SPIRES,         ANY,          r(SHORE_START, LAND_START), ANY,   ANY,     ANY,    0.0),
@@ -84,7 +85,55 @@ public final class DimensionBiomeTables {
             new Row("zenkai:namek_giant_forest", WARM,        DAMP,         INLAND,          r(-0.26, 1.0),   ANY,     ANY,    0.0),
             new Row("zenkai:namek_plains", WARM,              DRY,          INLAND,          r(-0.26, 1.0),   ANY,     ANY,    0.0),
             new Row("zenkai:namek_forest", COOL,              DAMP,         INLAND,          r(-0.26, 1.0),   ANY,     ANY,    0.0),
-            new Row("zenkai:namek_plains", COOL,              DRY,          INLAND,          r(-0.26, 1.0),   ANY,     ANY,    0.0)));
+            new Row("zenkai:namek_plains", COOL,              DRY,          INLAND,          r(-0.26, 1.0),   ANY,     ANY,    0.0));
+
+    /** Desde esta profundidad (≈ 25 bloques bajo el suelo de la columna) puede haber bioma de cueva. */
+    public static final double CAVE_DEPTH = 0.2;
+    /** La rareza (ruido {@code namek/caves}) por encima de la cual hay mancha. Decide qué parte del subsuelo es cueva de bioma. */
+    public static final double CAVE_PATCH = 0.2;
+
+    public static final Dimension NAMEK = new Dimension("namek", "zenkai:namek_type", "zenkai:namek_noise",
+            withCaves(NAMEK_SURFACE, CAVE_PATCH));
+
+    /**
+     * El bioma de cueva que puede salir bajo uno de superficie, o null. Cada uno cubre SOLO biomas de arriba con el mismo
+     * juego de menas y copia ese juego: el bioma de cueva ocupa también la roca, y con otro juego la mancha cambiaría las
+     * menas. Por eso el bosque gigante (piedra sagrada) no tiene, y mesetas y agujas (distinto cristal energético) van aparte.
+     */
+    public static String caveUnder(String surfaceBiome) {
+        return switch (surfaceBiome) {
+            case "zenkai:namek_ocean", "zenkai:namek_shore", "zenkai:namek_swamp" -> "zenkai:namek_flooded_cave";
+            case "zenkai:namek_hills" -> "zenkai:namek_crystal_cave";
+            case "zenkai:namek_spires" -> "zenkai:namek_spire_cave";
+            case "zenkai:namek_plains", "zenkai:namek_forest" -> "zenkai:namek_nest_cave";
+            default -> null;
+        };
+    }
+
+    /**
+     * Parte cada fila con cueva en tres que no se solapan: fuera de la mancha (cualquier profundidad), dentro y arriba
+     * (el bioma de superficie) y dentro y abajo (la cueva). Profundidad y rareza pasan a [-2, 2] en TODAS las filas: el
+     * eje de profundidad llega a ~1,5 bajo una meseta y con [-1, 1] las filas enteras pagarían distancia frente a las de cueva.
+     */
+    public static List<Row> withCaves(List<Row> surface, double patch) {
+        Range full = r(-2.0, 2.0);
+        List<Row> out = new java.util.ArrayList<>();
+        for (Row s : surface) {
+            String cave = caveUnder(s.biome());
+            if (cave == null) {
+                out.add(at(s, s.biome(), full, full));
+                continue;
+            }
+            out.add(at(s, s.biome(), full, r(-2.0, patch)));
+            out.add(at(s, s.biome(), r(-2.0, CAVE_DEPTH), r(patch, 2.0)));
+            out.add(at(s, cave, r(CAVE_DEPTH, 2.0), r(patch, 2.0)));
+        }
+        return List.copyOf(out);
+    }
+
+    private static Row at(Row s, String biome, Range depth, Range weirdness) {
+        return new Row(biome, s.temperature(), s.humidity(), s.continentalness(), s.erosion(), depth, weirdness, s.offset());
+    }
 
     /** Otherworld: la superficie (depth < -0.5) es un solo bioma; el HFIL de abajo se reparte por temperatura y humedad. */
     public static final Dimension OTHERWORLD = new Dimension("otherworld", "zenkai:otherworld_type", "zenkai:otherworld_noise", List.of(

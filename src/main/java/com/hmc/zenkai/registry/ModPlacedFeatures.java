@@ -189,6 +189,18 @@ public class ModPlacedFeatures {
     public static final ResourceKey<PlacedFeature> NAMEK_BELLFLOWERS    = registerKey("namek_bellflowers");
     public static final ResourceKey<PlacedFeature> NAMEK_STAR_FLOWERS   = registerKey("namek_star_flowers");
     public static final ResourceKey<PlacedFeature> NAMEK_LICHEN         = registerKey("namek_lichen");
+    public static final ResourceKey<PlacedFeature> NAMEK_HANGING_CRYSTAL = registerKey("namek_hanging_crystal");
+    public static final ResourceKey<PlacedFeature> NAMEK_CRYSTAL_GEODE   = registerKey("namek_crystal_geode");
+    public static final ResourceKey<PlacedFeature> NAMEK_HEALING_POOL    = registerKey("namek_healing_pool");
+    public static final ResourceKey<PlacedFeature> NAMEK_CAVE_POCKET     = registerKey("namek_cave_pocket");
+    public static final ResourceKey<PlacedFeature> NAMEK_CAVE_FERN       = registerKey("namek_cave_fern");
+    public static final ResourceKey<PlacedFeature> NAMEK_CAVE_LAMP       = registerKey("namek_cave_lamp");
+    public static final ResourceKey<PlacedFeature> NAMEK_CAVE_MOSS       = registerKey("namek_cave_moss");
+    public static final ResourceKey<PlacedFeature> NAMEK_PEARL_EGGS      = registerKey("namek_pearl_eggs");
+    public static final ResourceKey<PlacedFeature> NAMEK_SHELL_STONE     = registerKey("namek_shell_stone");
+    public static final ResourceKey<PlacedFeature> NAMEK_CAVE_SAND       = registerKey("namek_cave_sand");
+    public static final ResourceKey<PlacedFeature> NAMEK_CAVE_ALGAE      = registerKey("namek_cave_algae");
+    public static final ResourceKey<PlacedFeature> NAMEK_CAVE_LAPIS      = registerKey("namek_cave_lapis");
     public static final ResourceKey<PlacedFeature> NAMEK_TALL_GRASS = registerKey("namek_tall_grass");
     public static final ResourceKey<PlacedFeature> NAMEK_FERNS      = registerKey("namek_ferns");
     public static final ResourceKey<PlacedFeature> NAMEK_REEDS      = registerKey("namek_reeds");
@@ -623,6 +635,33 @@ public class ModPlacedFeatures {
                         PlacementUtils.HEIGHTMAP_WORLD_SURFACE, BiomeFilter.biome()));
 
         // Alga: muchos intentos sueltos por chunk, sobre el suelo del mar.
+        // ── Cuevas de Namek (1d). BiomeFilter al final: el punto ya escaneado tiene que seguir dentro de la mancha.
+        caveFloor(context, NAMEK_CAVE_FERN, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_FERN), CountPlacement.of(40));
+        caveFloor(context, NAMEK_CAVE_LAMP, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_LAMP), CountPlacement.of(30));
+        caveFloor(context, NAMEK_PEARL_EGGS, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_PEARL_EGGS_KEY), CountPlacement.of(12));
+        caveFloor(context, NAMEK_HEALING_POOL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_HEALING_POOL), CountPlacement.of(3));
+        caveFloor(context, NAMEK_CAVE_POCKET, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_POCKET), CountPlacement.of(5));
+        caveCeiling(context, NAMEK_HANGING_CRYSTAL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_HANGING_CRYSTAL), CountPlacement.of(90));
+        caveCeiling(context, NAMEK_CAVE_MOSS, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_MOSS), CountPlacement.of(70));
+        register(context, NAMEK_CAVE_ALGAE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_ALGAE),
+                List.of(CountPlacement.of(60), InSquarePlacement.spread(),
+                        HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(60)),
+                        net.minecraft.world.level.levelgen.placement.EnvironmentScanPlacement.scanningFor(
+                                net.minecraft.core.Direction.DOWN, BlockPredicate.solid(),
+                                BlockPredicate.matchesBlocks(net.minecraft.world.level.block.Blocks.WATER), 16),
+                        net.minecraft.world.level.levelgen.placement.RandomOffsetPlacement.vertical(
+                                net.minecraft.util.valueproviders.ConstantInt.of(1)),
+                        BiomeFilter.biome()));
+        register(context, NAMEK_CRYSTAL_GEODE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CRYSTAL_GEODE),
+                List.of(RarityFilter.onAverageOnceEvery(40), InSquarePlacement.spread(),
+                        HeightRangePlacement.uniform(VerticalAnchor.absolute(-48), VerticalAnchor.absolute(40)), BiomeFilter.biome()));
+        register(context, NAMEK_SHELL_STONE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_SHELL_STONE_KEY),
+                ModOrePlacement.commonOrePlacement(30, HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(60))));
+        register(context, NAMEK_CAVE_SAND, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_SAND),
+                ModOrePlacement.commonOrePlacement(18, HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(60))));
+        register(context, NAMEK_CAVE_LAPIS, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_LAPIS),
+                ModOrePlacement.commonOrePlacement(5, HeightRangePlacement.triangle(VerticalAnchor.absolute(-32), VerticalAnchor.absolute(50))));
+
         register(context, NAMEK_ALGAE,
                 configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_ALGAE_KEY),
                 List.of(CountPlacement.of(36), InSquarePlacement.spread(),
@@ -653,6 +692,30 @@ public class ModPlacedFeatures {
                 configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_KELP),
                 List.of(NoiseBasedCountPlacement.of(16, 80.0, 0.0), InSquarePlacement.spread(),
                         PlacementUtils.HEIGHTMAP_TOP_SOLID, BiomeFilter.biome()));
+    }
+
+    /** Celda de aire justo sobre un suelo de cueva. */
+    private static void caveFloor(BootstrapContext<PlacedFeature> context, ResourceKey<PlacedFeature> key,
+                                  Holder<ConfiguredFeature<?, ?>> feature, PlacementModifier count) {
+        cave(context, key, feature, count, net.minecraft.core.Direction.DOWN, 1);
+    }
+
+    /** Celda de aire justo bajo un techo de cueva. */
+    private static void caveCeiling(BootstrapContext<PlacedFeature> context, ResourceKey<PlacedFeature> key,
+                                    Holder<ConfiguredFeature<?, ?>> feature, PlacementModifier count) {
+        cave(context, key, feature, count, net.minecraft.core.Direction.UP, -1);
+    }
+
+    private static void cave(BootstrapContext<PlacedFeature> context, ResourceKey<PlacedFeature> key,
+                             Holder<ConfiguredFeature<?, ?>> feature, PlacementModifier count,
+                             net.minecraft.core.Direction scan, int offset) {
+        register(context, key, feature, List.of(count, InSquarePlacement.spread(),
+                HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(80)),
+                net.minecraft.world.level.levelgen.placement.EnvironmentScanPlacement.scanningFor(scan,
+                        BlockPredicate.solid(), BlockPredicate.ONLY_IN_AIR_PREDICATE, 16),
+                net.minecraft.world.level.levelgen.placement.RandomOffsetPlacement.vertical(
+                        net.minecraft.util.valueproviders.ConstantInt.of(offset)),
+                BiomeFilter.biome()));
     }
 
     private static ResourceKey<PlacedFeature> registerKey(String name) {

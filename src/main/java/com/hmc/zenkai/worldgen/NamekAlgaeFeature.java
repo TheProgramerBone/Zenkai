@@ -20,8 +20,16 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * intento por llamada, con el desplazamiento de vainilla (±8); se llama varias veces por chunk desde el placed feature.
  */
 public class NamekAlgaeFeature extends Feature<NoneFeatureConfiguration> {
+    /** En cueva el punto lo da el placed feature: el heightmap señalaría el fondo del mar de arriba. */
+    private final boolean atOrigin;
+
     public NamekAlgaeFeature(Codec<NoneFeatureConfiguration> codec) {
+        this(codec, false);
+    }
+
+    public NamekAlgaeFeature(Codec<NoneFeatureConfiguration> codec, boolean atOrigin) {
         super(codec);
+        this.atOrigin = atOrigin;
     }
 
     @Override
@@ -32,7 +40,7 @@ public class NamekAlgaeFeature extends Feature<NoneFeatureConfiguration> {
         int dx = random.nextInt(8) - random.nextInt(8);
         int dz = random.nextInt(8) - random.nextInt(8);
         int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX() + dx, origin.getZ() + dz);
-        BlockPos pos = new BlockPos(origin.getX() + dx, y, origin.getZ() + dz);
+        BlockPos pos = atOrigin ? origin : new BlockPos(origin.getX() + dx, y, origin.getZ() + dz);
         if (!level.getBlockState(pos).is(Blocks.WATER)) return false;
         BlockState lower = ModBlocks.NAMEK_ALGAE.get().defaultBlockState();
         BlockPos up = pos.above();

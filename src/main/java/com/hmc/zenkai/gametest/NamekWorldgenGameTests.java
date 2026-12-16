@@ -37,7 +37,8 @@ public final class NamekWorldgenGameTests {
     public static void namekFeatureOrderHasNoCycle(GameTestHelper helper) {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         List<ResourceKey<Biome>> keys = List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_HILLS,
-                ModBiomes.NAMEK_SHORE, ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP, ModBiomes.NAMEK_GIANT_FOREST);
+                ModBiomes.NAMEK_SHORE, ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP, ModBiomes.NAMEK_GIANT_FOREST,
+                ModBiomes.NAMEK_CRYSTAL_CAVE, ModBiomes.NAMEK_SPIRE_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_NEST_CAVE);
         List<Holder<Biome>> holders = keys.stream().<Holder<Biome>>map(biomes::getHolderOrThrow).toList();
         try {
             FeatureSorter.buildFeaturesPerStep(holders, h -> h.value().getGenerationSettings().features(), true);
@@ -52,14 +53,18 @@ public final class NamekWorldgenGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void namekBiomesCarryTheirPalette(GameTestHelper helper) {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-        var expected = java.util.Map.of(
-                ModBiomes.NAMEK_PLAINS, com.hmc.zenkai.worldgen.NamekPalette.PLAINS,
-                ModBiomes.NAMEK_FOREST, com.hmc.zenkai.worldgen.NamekPalette.FOREST,
-                ModBiomes.NAMEK_GIANT_FOREST, com.hmc.zenkai.worldgen.NamekPalette.GIANT_FOREST,
-                ModBiomes.NAMEK_HILLS, com.hmc.zenkai.worldgen.NamekPalette.HILLS,
-                ModBiomes.NAMEK_SHORE, com.hmc.zenkai.worldgen.NamekPalette.SHORE,
-                ModBiomes.NAMEK_SPIRES, com.hmc.zenkai.worldgen.NamekPalette.SPIRES,
-                ModBiomes.NAMEK_SWAMP, com.hmc.zenkai.worldgen.NamekPalette.SWAMP);
+        var expected = java.util.Map.ofEntries(
+                java.util.Map.entry(ModBiomes.NAMEK_CRYSTAL_CAVE, com.hmc.zenkai.worldgen.NamekPalette.CRYSTAL_CAVE),
+                java.util.Map.entry(ModBiomes.NAMEK_SPIRE_CAVE, com.hmc.zenkai.worldgen.NamekPalette.SPIRE_CAVE),
+                java.util.Map.entry(ModBiomes.NAMEK_FLOODED_CAVE, com.hmc.zenkai.worldgen.NamekPalette.FLOODED_CAVE),
+                java.util.Map.entry(ModBiomes.NAMEK_NEST_CAVE, com.hmc.zenkai.worldgen.NamekPalette.NEST_CAVE),
+                e(ModBiomes.NAMEK_PLAINS, com.hmc.zenkai.worldgen.NamekPalette.PLAINS),
+                e(ModBiomes.NAMEK_FOREST, com.hmc.zenkai.worldgen.NamekPalette.FOREST),
+                e(ModBiomes.NAMEK_GIANT_FOREST, com.hmc.zenkai.worldgen.NamekPalette.GIANT_FOREST),
+                e(ModBiomes.NAMEK_HILLS, com.hmc.zenkai.worldgen.NamekPalette.HILLS),
+                e(ModBiomes.NAMEK_SHORE, com.hmc.zenkai.worldgen.NamekPalette.SHORE),
+                e(ModBiomes.NAMEK_SPIRES, com.hmc.zenkai.worldgen.NamekPalette.SPIRES),
+                e(ModBiomes.NAMEK_SWAMP, com.hmc.zenkai.worldgen.NamekPalette.SWAMP));
         for (var e : expected.entrySet()) {
             Biome biome = biomes.getOrThrow(e.getKey());
             var colors = com.hmc.zenkai.worldgen.NamekPalette.of(biome);
@@ -67,6 +72,53 @@ public final class NamekWorldgenGameTests {
             helper.assertTrue(biome.getSpecialEffects().getFoliageColorOverride().orElse(-1) == e.getValue().foliage(),
                     "Follaje equivocado en " + e.getKey().location());
         }
+        helper.succeed();
+    }
+
+    private static java.util.Map.Entry<ResourceKey<Biome>, com.hmc.zenkai.worldgen.NamekPalette.Colors> e(
+            ResourceKey<Biome> key, com.hmc.zenkai.worldgen.NamekPalette.Colors colors) {
+        return java.util.Map.entry(key, colors);
+    }
+
+    /**
+     * Las manchas de cueva no pueden tocar la superficie: por encima de la profundidad de cueva sale el mismo bioma que
+     * daría la tabla sin cuevas, y por debajo, ese mismo o la cueva que le corresponde (nunca la de otro).
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 400)
+    public static void namekCavesOnlyReplaceTheirOwnUnderground(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var stem = BiomeProbe.loadStem(server, ResourceKey.create(Registries.LEVEL_STEM,
+                ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek")));
+        var gen = (NoiseBasedChunkGenerator) stem.generator();
+        var random = net.minecraft.world.level.levelgen.RandomState.create(gen.generatorSettings().value(),
+                server.registryAccess().lookupOrThrow(Registries.NOISE), 62890840L);
+        var surface = com.hmc.zenkai.worldgen.DimensionMap.candidateList(com.hmc.zenkai.worldgen.DimensionBiomeTables.NAMEK_SURFACE);
+        double edge = com.hmc.zenkai.worldgen.DimensionBiomeTables.CAVE_DEPTH;
+        double patch = com.hmc.zenkai.worldgen.DimensionBiomeTables.CAVE_PATCH;
+        int caves = 0;
+        for (int x = -2048; x < 2048; x += 96) {
+            for (int z = -2048; z < 2048; z += 96) {
+                for (int y = -48; y < 160; y += 16) {
+                    var t = random.sampler().sample(x >> 2, y >> 2, z >> 2);
+                    double depth = net.minecraft.world.level.biome.Climate.unquantizeCoord(t.depth());
+                    double weird = net.minecraft.world.level.biome.Climate.unquantizeCoord(t.weirdness());
+                    // En el borde exacto de dos filas el empate lo resuelve cualquiera.
+                    if (Math.abs(depth - edge) < 0.002 || Math.abs(weird - patch) < 0.002) continue;
+                    String base = surface.findValue(t);
+                    String got = gen.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, random.sampler())
+                            .unwrapKey().orElseThrow().location().getPath();
+                    String cave = com.hmc.zenkai.worldgen.DimensionBiomeTables.caveUnder("zenkai:" + base);
+                    boolean inPatch = cave != null && depth > edge && weird > patch;
+                    String want = inPatch ? cave.substring(cave.indexOf(':') + 1) : base;
+                    if (!want.equals(got)) {
+                        helper.fail("En " + x + "," + y + "," + z + " (prof. " + depth + ", rareza " + weird + ") sale " + got + " y no " + want);
+                        return;
+                    }
+                    if (inPatch) caves++;
+                }
+            }
+        }
+        helper.assertTrue(caves > 0, "No salió ninguna mancha de cueva en 4 km");
         helper.succeed();
     }
 

@@ -118,6 +118,55 @@ public final class NamekCandidateGameTests {
         helper.succeed();
     }
 
+    /**
+     * Qué parte del SUBSUELO (desde la profundidad de cueva hasta Y -56) ocupa cada bioma de cueva, para varios umbrales de
+     * mancha. Es con lo que se elige {@link DimensionBiomeTables#CAVE_PATCH}. Salida: {@code [NamekCaves]}.
+     */
+    @GameTest(templateNamespace = "zenkai_maps", template = "empty", timeoutTicks = 100_000)
+    public static void measureNamekCaves(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ResourceKey<LevelStem> key = ResourceKey.create(Registries.LEVEL_STEM,
+                ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek"));
+        LevelStem stem = com.hmc.zenkai.worldgen.BiomeProbe.loadStem(server, key);
+        NoiseBasedChunkGenerator gen = (NoiseBasedChunkGenerator) stem.generator();
+        var type = stem.type().value();
+        LevelHeightAccessor height = LevelHeightAccessor.create(type.minY(), type.height());
+        double[] patches = {0.10, 0.15, 0.20, 0.25, 0.30};
+        for (long seed : new long[]{62890840L, 424242L, 1L}) {
+            RandomState random = RandomState.create(gen.generatorSettings().value(),
+                    server.registryAccess().lookupOrThrow(Registries.NOISE), seed);
+            var lists = new ArrayList<net.minecraft.world.level.biome.Climate.ParameterList<String>>();
+            var counts = new ArrayList<java.util.Map<String, Integer>>();
+            for (double p : patches) {
+                lists.add(DimensionMap.candidateList(DimensionBiomeTables.withCaves(DimensionBiomeTables.NAMEK_SURFACE, p)));
+                counts.add(new java.util.TreeMap<>());
+            }
+            int total = 0;
+            for (int x = -3072; x < 3072; x += 24) {
+                for (int z = -3072; z < 3072; z += 24) {
+                    int floor = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, height, random);
+                    for (int y = floor - 28; y >= -56; y -= 16) {
+                        var t = random.sampler().sample(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z));
+                        total++;
+                        for (int i = 0; i < patches.length; i++) counts.get(i).merge(lists.get(i).findValue(t), 1, Integer::sum);
+                    }
+                }
+            }
+            for (int i = 0; i < patches.length; i++) {
+                StringBuilder sb = new StringBuilder();
+                int caves = 0;
+                for (var e : counts.get(i).entrySet()) {
+                    if (!e.getKey().endsWith("_cave")) continue;
+                    caves += e.getValue();
+                    sb.append(String.format(Locale.ROOT, "  %s %.1f%%", e.getKey(), 100.0 * e.getValue() / total));
+                }
+                Zenkai.LOGGER.info("[NamekCaves] seed {} umbral {}: total {}% |{}", seed, f(patches[i]),
+                        String.format(Locale.ROOT, "%.1f", 100.0 * caves / total), sb);
+            }
+        }
+        helper.succeed();
+    }
+
     /** Percentiles de humedad, temperatura, continentalidad y erosión sobre tierra, para calibrar los umbrales. */
     private static void climateStats(net.minecraft.server.MinecraftServer server, ResourceKey<LevelStem> key, long seed) {
         LevelStem stem = com.hmc.zenkai.worldgen.BiomeProbe.loadStem(server, key);

@@ -79,7 +79,8 @@ public final class NamekWeatherGameTests {
     public static void namekBiomesCanRain(GameTestHelper helper) {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         for (var key : List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_HILLS, ModBiomes.NAMEK_SHORE,
-                ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP, ModBiomes.NAMEK_GIANT_FOREST)) {
+                ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP, ModBiomes.NAMEK_GIANT_FOREST,
+                ModBiomes.NAMEK_CRYSTAL_CAVE, ModBiomes.NAMEK_SPIRE_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_NEST_CAVE)) {
             Biome biome = biomes.getOrThrow(key);
             helper.assertTrue(biome.hasPrecipitation(), key.location() + " sin precipitación");
             // Lo alto del mundo es el caso frío: ni ahí debe nevar.

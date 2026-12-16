@@ -18,6 +18,8 @@ public class ModTags {
         public static final TagKey<Block> TEMPLATE_PROTECTED = createTag("template_protected");
         public static final TagKey<Block> NAMEKIAN_ORE_REPLACEABLES = createTag("namekian_ore_replaceables");
         public static final TagKey<Block> KI_INDESTRUCTIBLE = createTag("ki_indestructible");
+        /** Huevos de cangrejo del nido de Namek: romper uno enfurecerá a la madre (fauna, bloque 3 de la 1d). */
+        public static final TagKey<Block> NAMEK_CRAB_EGGS = createTag("namek_crab_eggs");
         /** Bloques que una cápsula Hoi-Poi NO guarda (se quedan en el mundo): esferas, máquinas ligadas a su sitio, bedrock,
          *  spawners, portales… Ampliable por datapack (P18). */
         public static final TagKey<Block> CAPSULE_BLACKLIST_BLOCKS = createTag("capsule_blacklist_blocks");

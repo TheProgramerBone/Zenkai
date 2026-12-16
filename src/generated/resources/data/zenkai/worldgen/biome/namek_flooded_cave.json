@@ -1,0 +1,76 @@
+{
+  "carvers": {
+    "air": [
+      "zenkai:namek_cave",
+      "zenkai:namek_canyon"
+    ]
+  },
+  "downfall": 0.8,
+  "effects": {
+    "fog_color": 3108444,
+    "foliage_color": 2784956,
+    "grass_color": 1684681,
+    "particle": {
+      "options": {
+        "type": "zenkai:energy_mote",
+        "rgb": 9234080,
+        "scale": 0.55
+      },
+      "probability": 0.0012
+    },
+    "sky_color": 3977375,
+    "water_color": 2072698,
+    "water_fog_color": 5228442
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "zenkai:namek_coal_lower",
+      "zenkai:namek_iron_middle",
+      "zenkai:namek_iron_small",
+      "zenkai:namek_copper",
+      "zenkai:namek_gold",
+      "zenkai:namek_gold_lower",
+      "zenkai:namek_redstone",
+      "zenkai:namek_lapis",
+      "zenkai:namek_diamond",
+      "zenkai:namek_diamond_medium",
+      "zenkai:namek_diamond_large",
+      "zenkai:namek_diamond_buried",
+      "zenkai:namek_crystal",
+      "zenkai:namek_cave_lapis"
+    ],
+    [
+      "zenkai:namek_cave_pocket",
+      "zenkai:namek_healing_pool"
+    ],
+    [
+      "minecraft:spring_water",
+      "minecraft:spring_lava"
+    ],
+    [
+      "zenkai:namek_cave_fern",
+      "zenkai:namek_cave_lamp",
+      "zenkai:namek_cave_moss",
+      "zenkai:namek_cave_algae"
+    ]
+  ],
+  "has_precipitation": true,
+  "spawn_costs": {},
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "creature": [],
+    "misc": [],
+    "monster": [],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "temperature": 0.8
+}

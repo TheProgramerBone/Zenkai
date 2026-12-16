@@ -209,6 +209,11 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         add(ModBlocks.NAMEK_BLUE_RUSH.get(), b -> createSinglePropConditionTable(b, DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
         add(ModBlocks.NAMEK_ALGAE.get(), this::createDoublePlantShearsDrop);
         dropSelf(ModBlocks.NAMEK_LAMP_MUSHROOM.get());
+        dropSelf(ModBlocks.NAMEK_HANGING_CRYSTAL.get());
+        dropSelf(ModBlocks.NAMEK_SHELL_STONE.get());
+        dropSelf(ModBlocks.NAMEK_PEARL_EGGS.get());
+        add(ModBlocks.NAMEK_CRACKED_STONE.get(),
+                createSingleItemTableWithSilkTouch(ModBlocks.NAMEK_CRACKED_STONE.get(), ModBlocks.NAMEKIAN_COBBLESTONE));
 
         // Segunda tanda: flores y raíces, siempre; el moho y el liquen, solo con tijeras (como sus equivalentes de vanilla);
         // el arbusto de baya, como la baya dulce (2-3 bayas maduro, 1-2 a medias) y también con fortuna.

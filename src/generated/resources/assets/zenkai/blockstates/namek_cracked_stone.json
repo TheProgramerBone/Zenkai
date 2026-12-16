@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "natural=false": {
+      "model": "zenkai:block/namek_cracked_stone"
+    },
+    "natural=true": {
+      "model": "zenkai:block/namek_cracked_stone"
+    }
+  }
+}

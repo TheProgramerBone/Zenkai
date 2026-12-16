@@ -606,6 +606,22 @@ public class ModBlockStateProvider extends BlockStateProvider {
         itemModels().getBuilder("namek_lamp_mushroom").parent(itemModels().getExistingFile(mcLoc("item/generated")))
                 .texture("layer0", tex("block/namek_lamp_mushroom"));
         namekPlants2();
+        // Cuevas de Namek: colgante con una textura por tramo (la marca `natural` no cambia el modelo), rocas y huevos.
+        getVariantBuilder(ModBlocks.NAMEK_HANGING_CRYSTAL.get()).forAllStates(state -> {
+            String n = "namek_hanging_crystal_" + state.getValue(com.hmc.zenkai.content.block.NamekHangingCrystalBlock.PART).getSerializedName();
+            return ConfiguredModel.builder().modelFile(models().cross(n, tex("block/" + n)).renderType("cutout")).build();
+        });
+        generatedItem("namek_hanging_crystal", "namek_hanging_crystal_tip", null);
+        simpleBlock(ModBlocks.NAMEK_PEARL_EGGS.get(),
+                models().cross("namek_pearl_eggs", tex("block/namek_pearl_eggs")).renderType("cutout"));
+        generatedItem("namek_pearl_eggs", "namek_pearl_eggs", null);
+        var cracked = models().cubeAll("namek_cracked_stone", tex("block/namek_cracked_stone"));
+        getVariantBuilder(ModBlocks.NAMEK_CRACKED_STONE.get())
+                .forAllStates(state -> ConfiguredModel.builder().modelFile(cracked).build());
+        itemModels().getBuilder("namek_cracked_stone").parent(cracked);
+        var shell = models().cubeAll("namek_shell_stone", tex("block/namek_shell_stone"));
+        simpleBlock(ModBlocks.NAMEK_SHELL_STONE.get(), shell);
+        itemModels().getBuilder("namek_shell_stone").parent(shell);
         // Racimo de cristal y sus brotes: cruz girada hacia la cara en la que crecen, como los de amatista.
         for (var crystal : java.util.List.of(ModBlocks.NAMEK_CRYSTAL_CLUSTER, ModBlocks.SMALL_NAMEK_CRYSTAL_BUD,
                 ModBlocks.MEDIUM_NAMEK_CRYSTAL_BUD, ModBlocks.LARGE_NAMEK_CRYSTAL_BUD)) {

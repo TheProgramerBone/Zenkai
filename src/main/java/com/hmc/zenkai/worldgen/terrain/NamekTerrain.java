@@ -38,6 +38,8 @@ public final class NamekTerrain {
     private static final ResourceKey<NormalNoise.NoiseParameters> ROUGH = noise("rough");
     private static final ResourceKey<NormalNoise.NoiseParameters> TEMPERATURE = noise("temperature");
     private static final ResourceKey<NormalNoise.NoiseParameters> HUMIDITY = noise("humidity");
+    /** Manchas de los biomas de cueva: va en el eje de rareza, que no interviene en la forma. */
+    private static final ResourceKey<NormalNoise.NoiseParameters> CAVES = noise("caves");
 
     /** «Continentalidad»: tierra o mar. La misma función reparte los biomas, así que una isla es tierra también en bioma. */
     private static final ResourceKey<DensityFunction> CONTINENTS = function("continents");
@@ -58,6 +60,7 @@ public final class NamekTerrain {
         // motas de pocos cientos de bloques. Medido con NamekCandidateGameTests (variante n2, seed 62890840): parches pequeños
         // del bosque 42 % → 29 %, del bosque gigante 43 % → 23 %, y el reparto de áreas casi igual.
         ctx.register(HUMIDITY, new NormalNoise.NoiseParameters(-10, 1.0, 0.5));
+        ctx.register(CAVES, new NormalNoise.NoiseParameters(-8, 1.0, 0.5));
     }
 
     public static void functions(BootstrapContext<DensityFunction> ctx) {
@@ -108,6 +111,7 @@ public final class NamekTerrain {
                 kit.function(EROSION),
                 kit.noise2d(TEMPERATURE),
                 kit.noise2d(HUMIDITY),
+                kit.noise2d(CAVES),
                 ModBlocks.NAMEKIAN_STONE.get().defaultBlockState(),
                 Blocks.WATER.defaultBlockState(),
                 surface(),
@@ -139,7 +143,7 @@ public final class NamekTerrain {
                         SurfaceRules.ifTrue(floor, sand),
                         SurfaceRules.ifTrue(deeper, dirt)));
         // Fondo somero de los campos de agujas: arena, como el océano.
-        SurfaceRules.RuleSource spireSea = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_SPIRES),
+        SurfaceRules.RuleSource spireSea = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SPIRE_CAVE),
                 SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.waterBlockCheck(-1, 0)),
                         SurfaceRules.ifTrue(floor, sand)));
         // Pantano: hierba sobre tierra firme y tierra (no arena) bajo el agua, aunque la orilla baja quede bajo Y 66.
@@ -149,8 +153,9 @@ public final class NamekTerrain {
                         SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0),
                                 SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(0, false, CaveSurface.FLOOR), grass)),
                         SurfaceRules.ifTrue(under, dirt)));
-        // Paredes de meseta en roca desnuda; las cimas y los escalones siguen con hierba.
-        SurfaceRules.RuleSource cliffs = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_HILLS),
+        // Paredes de meseta en roca desnuda; las cimas y los escalones siguen con hierba. La cueva de cristal va incluida:
+        // una pared a más de ~25 bloques de la cima cae en su mancha y sin ella saldría con hierba.
+        SurfaceRules.RuleSource cliffs = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.NAMEK_HILLS, ModBiomes.NAMEK_CRYSTAL_CAVE),
                 SurfaceRules.ifTrue(SurfaceRules.steep(), stone));
         SurfaceRules.RuleSource underwater = SurfaceRules.ifTrue(
                 SurfaceRules.not(SurfaceRules.waterBlockCheck(-1, 0)),

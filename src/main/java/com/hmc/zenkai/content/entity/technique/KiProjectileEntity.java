@@ -673,6 +673,9 @@ public class KiProjectileEntity extends Projectile {
         double radius = techniqueType().explosionRadius(size()) * machineAreaMult;
         if (radius <= 0.0) return;
 
+        // Roca agrietada y cristales colgantes de las cuevas de Namek: ceden a cualquier impacto, lleve o no Explosivo.
+        com.hmc.zenkai.worldgen.NamekCaveKi.onImpact(sl, center, radius, getOwner());
+
         // Radio de los EFECTOS del impacto (destello, chispas, onda de choque y, en el cliente, el humo que sale de ella): el del área
         // por el tamaño visual del tirador (×1,0-×2,0, solo pinta). El área que hace DAÑO sigue siendo `radius`.
         double fxRadius = techniqueType().effectRadius(size(), visualScale());

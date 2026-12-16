@@ -18,6 +18,12 @@ public class ModBiomes {
     /** Janemba Rift (2026-10-04): la grieta de maldad de Fusion Reborn; el bioma "peligroso". */
     public static final ResourceKey<Biome> HFIL_JANEMBA_RIFT = register("hfil_janemba_rift");
     public static final ResourceKey<Biome> NAMEK_PLAINS = register("namek_plains");
+    // Biomas de cueva (1d): manchas bajo tierra, ver DimensionBiomeTables.caveUnder. La de agujas solo se distingue de la
+    // de cristal por sus menas; aspecto y nombre son los mismos.
+    public static final ResourceKey<Biome> NAMEK_CRYSTAL_CAVE = register("namek_crystal_cave");
+    public static final ResourceKey<Biome> NAMEK_SPIRE_CAVE = register("namek_spire_cave");
+    public static final ResourceKey<Biome> NAMEK_FLOODED_CAVE = register("namek_flooded_cave");
+    public static final ResourceKey<Biome> NAMEK_NEST_CAVE = register("namek_nest_cave");
     public static final ResourceKey<Biome> NAMEK_HILLS  = register("namek_hills");
     public static final ResourceKey<Biome> NAMEK_OCEAN  = register("namek_ocean");
     public static final ResourceKey<Biome> NAMEK_SHORE  = register("namek_shore");

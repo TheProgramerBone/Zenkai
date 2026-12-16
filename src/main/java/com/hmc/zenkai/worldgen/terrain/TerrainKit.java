@@ -89,6 +89,7 @@ public final class TerrainKit {
     /**
      * Ajustes completos de una dimensión.
      *
+     * @param weirdness   eje de rareza del clima; no toca la forma (cero si la dimensión no lo usa)
      * @param height      altura del suelo en bloques, por columna
      * @param jitter      desplazamiento 3D de la superficie en bloques (voladizos); puede ser cero
      * @param preliminary altura aproximada para la superficie preliminar: la regla de superficie solo pinta por encima de
@@ -97,7 +98,7 @@ public final class TerrainKit {
      */
     public NoiseGeneratorSettings build(DensityFunction height, DensityFunction jitter, DensityFunction preliminary,
                                         DensityFunction continents, DensityFunction erosion, DensityFunction temperature,
-                                        DensityFunction humidity, BlockState stone, BlockState fluid,
+                                        DensityFunction humidity, DensityFunction weirdness, BlockState stone, BlockState fluid,
                                         SurfaceRules.RuleSource surface, int seaLevel) {
         DensityFunction terrain = depth(DensityFunctions.add(height, jitter), 1.0 / SLOPE);
         NoiseRouter router = new NoiseRouter(
@@ -110,7 +111,7 @@ public final class TerrainKit {
                 continents,
                 erosion,
                 depth(height, 128.0),
-                DensityFunctions.zero(),
+                weirdness,
                 slide(depth(preliminary, 1.0 / SLOPE)),
                 finalDensity(terrain),
                 DensityFunctions.zero(),

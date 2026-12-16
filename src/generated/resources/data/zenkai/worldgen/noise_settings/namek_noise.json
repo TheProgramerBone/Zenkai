@@ -354,7 +354,18 @@
       "xz_scale": 1.0,
       "y_scale": 1.0
     },
-    "ridges": 0.0,
+    "ridges": {
+      "type": "minecraft:flat_cache",
+      "argument": {
+        "type": "minecraft:shifted_noise",
+        "noise": "zenkai:namek/caves",
+        "shift_x": "minecraft:shift_x",
+        "shift_y": 0.0,
+        "shift_z": "minecraft:shift_z",
+        "xz_scale": 1.0,
+        "y_scale": 0.0
+      }
+    },
     "temperature": {
       "type": "minecraft:flat_cache",
       "argument": {
@@ -527,7 +538,8 @@
               "if_true": {
                 "type": "minecraft:biome",
                 "biome_is": [
-                  "zenkai:namek_spires"
+                  "zenkai:namek_spires",
+                  "zenkai:namek_spire_cave"
                 ]
               },
               "then_run": {
@@ -622,7 +634,8 @@
               "if_true": {
                 "type": "minecraft:biome",
                 "biome_is": [
-                  "zenkai:namek_hills"
+                  "zenkai:namek_hills",
+                  "zenkai:namek_crystal_cave"
                 ]
               },
               "then_run": {

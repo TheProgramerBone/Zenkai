@@ -179,6 +179,17 @@ public class ModConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_BELLFLOWER_PATCH = registerKey("namek_bellflower_patch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_STAR_PATCH       = registerKey("namek_star_patch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_LICHEN           = registerKey("namek_lichen");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_HANGING_CRYSTAL  = registerKey("namek_hanging_crystal");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CRYSTAL_GEODE    = registerKey("namek_crystal_geode");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_HEALING_POOL     = registerKey("namek_healing_pool");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_POCKET      = registerKey("namek_cave_pocket");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_FERN        = registerKey("namek_cave_fern");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_LAMP        = registerKey("namek_cave_lamp");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_MOSS        = registerKey("namek_cave_moss");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_PEARL_EGGS_KEY   = registerKey("namek_pearl_eggs");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_SHELL_STONE_KEY  = registerKey("namek_shell_stone");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_ALGAE       = registerKey("namek_cave_algae");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_SAND        = registerKey("namek_cave_sand");
     /** Plantas bajas y acuáticas (1b): bloques de vainilla que se tiñen con la paleta del bioma. */
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_TALL_GRASS_PATCH = registerKey("namek_tall_grass_patch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_FERN_PATCH   = registerKey("namek_fern_patch");
@@ -193,6 +204,14 @@ public class ModConfiguredFeatures {
                 BlockStateProvider.simple(ModBlocks.AJISA_LEAVES.get()), foliage, size)
                 .decorators(List.of(new com.hmc.zenkai.worldgen.FarLeavesDecorator(ModBlocks.AJISA_LEAVES.get().defaultBlockState())))
                 .ignoreVines().build();
+    }
+
+    /** Parche de plantas para suelo de cueva: solo en aire (la supervivencia la comprueba cada bloque). */
+    private static net.minecraft.world.level.levelgen.feature.configurations.RandomPatchConfiguration cavePatch(
+            int tries, int xz, int y, BlockStateProvider block) {
+        return new net.minecraft.world.level.levelgen.feature.configurations.RandomPatchConfiguration(tries, xz, y,
+                PlacementUtils.filtered(Feature.SIMPLE_BLOCK, new SimpleBlockConfiguration(block),
+                        net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.ONLY_IN_AIR_PREDICATE));
     }
 
     public static void bootstrap(BootstrapContext<ConfiguredFeature<?, ?>> context) {
@@ -433,6 +452,33 @@ public class ModConfiguredFeatures {
 
         // Alga de Namek: una llamada = un intento (ver NamekAlgaeFeature).
         register(context, NAMEK_ALGAE_KEY, ModFeatures.NAMEK_ALGAE.get(), NoneFeatureConfiguration.INSTANCE);
+
+        // ── Cuevas de Namek (1d). Los parches no llevan heightmap: el placed feature les da el punto con environment_scan.
+        register(context, NAMEK_HANGING_CRYSTAL, ModFeatures.NAMEK_HANGING_CRYSTAL.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_CRYSTAL_GEODE, ModFeatures.NAMEK_CRYSTAL_GEODE.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_HEALING_POOL, ModFeatures.NAMEK_HEALING_POOL.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_CAVE_POCKET, ModFeatures.NAMEK_CAVE_POCKET.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_CAVE_ALGAE, ModFeatures.NAMEK_CAVE_ALGAE.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_CAVE_FERN, Feature.RANDOM_PATCH, cavePatch(24, 5, 2,
+                BlockStateProvider.simple(ModBlocks.NAMEK_SPIRAL_FERN.get())));
+        register(context, NAMEK_CAVE_LAMP, Feature.RANDOM_PATCH, cavePatch(10, 4, 2,
+                BlockStateProvider.simple(ModBlocks.NAMEK_LAMP_MUSHROOM.get())));
+        register(context, NAMEK_PEARL_EGGS_KEY, Feature.RANDOM_PATCH, cavePatch(8, 2, 1,
+                BlockStateProvider.simple(ModBlocks.NAMEK_PEARL_EGGS.get())));
+        register(context, NAMEK_CAVE_MOSS, Feature.BLOCK_COLUMN,
+                new net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration(
+                        List.of(net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration.layer(
+                                        net.minecraft.util.valueproviders.UniformInt.of(0, 3),
+                                        BlockStateProvider.simple(ModBlocks.NAMEK_MOSS_VINES_PLANT.get())),
+                                net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration.layer(
+                                        net.minecraft.util.valueproviders.ConstantInt.of(1),
+                                        BlockStateProvider.simple(ModBlocks.NAMEK_MOSS_VINES.get()))),
+                        net.minecraft.core.Direction.DOWN,
+                        net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.ONLY_IN_AIR_PREDICATE, true));
+        register(context, NAMEK_SHELL_STONE_KEY, Feature.ORE, new OreConfiguration(
+                new net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest(ModBlocks.NAMEKIAN_STONE.get()), ModBlocks.NAMEK_SHELL_STONE.get().defaultBlockState(), 33));
+        register(context, NAMEK_CAVE_SAND, Feature.ORE, new OreConfiguration(
+                new net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest(ModBlocks.NAMEKIAN_STONE.get()), ModBlocks.NAMEKIAN_SAND.get().defaultBlockState(), 28));
 
         // Juncos: la caña de azúcar de vainilla (se tiñe con la hierba) pegada al agua, como en el pantano vanilla.
         register(context, NAMEK_REEDS_PATCH, Feature.RANDOM_PATCH,

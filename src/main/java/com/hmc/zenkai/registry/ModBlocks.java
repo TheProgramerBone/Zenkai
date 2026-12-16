@@ -1096,6 +1096,44 @@ public class ModBlocks {
                     .sound(SoundType.GLOW_LICHEN)
                     .pushReaction(PushReaction.DESTROY)));
 
+    // ── Cuevas de Namek ──────────────────────────────────────────────────────
+
+    /** Cristal colgante: tipo estalactita, se suelta a sí mismo y no da ningún cristal. */
+    public static final DeferredBlock<Block> NAMEK_HANGING_CRYSTAL = registerBlock("namek_hanging_crystal",
+            ()-> new com.hmc.zenkai.content.block.NamekHangingCrystalBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_GREEN)
+                    .forceSolidOn()
+                    .noOcclusion()
+                    .strength(1.0F)
+                    .sound(SoundType.AMETHYST_CLUSTER)
+                    .lightLevel(s -> 9)
+                    .isRedstoneConductor((s, l, p) -> false)
+                    .pushReaction(PushReaction.DESTROY)));
+
+    /** Roca agrietada: lentísima con pico; se abre con ki. */
+    public static final DeferredBlock<Block> NAMEK_CRACKED_STONE = registerBlock("namek_cracked_stone",
+            ()-> new com.hmc.zenkai.content.block.NamekCrackedStoneBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .requiresCorrectToolForDrops()
+                    .strength(30.0F, 6.0F)
+                    .sound(SoundType.STONE)));
+
+    public static final DeferredBlock<Block> NAMEK_SHELL_STONE = registerBlock("namek_shell_stone",
+            ()-> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .requiresCorrectToolForDrops()
+                    .strength(1.5F, 6.0F)
+                    .sound(SoundType.STONE)));
+
+    public static final DeferredBlock<Block> NAMEK_PEARL_EGGS = registerBlock("namek_pearl_eggs",
+            ()-> new com.hmc.zenkai.content.block.NamekPearlEggsBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.QUARTZ)
+                    .noCollission()
+                    .strength(0.4F)
+                    .sound(SoundType.FROGSPAWN)
+                    .lightLevel(s -> 6)
+                    .pushReaction(PushReaction.DESTROY)));
+
     // ── Menas exclusivas de Namek ────────────────────────────────────────────
 
     public static final DeferredBlock<Block> NAMEK_CRYSTAL_ORE = registerBlock("namek_crystal_ore",
