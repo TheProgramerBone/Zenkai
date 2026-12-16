@@ -42,6 +42,17 @@ public final class NamekTintColors {
                         ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.foliage())
                         : 0xFF000000 | level.getBlockTint(pos, NamekPalette.FOLIAGE),
                 ModBlocks.AJISA_LEAVES.get());
+        // Plantas bajas: el color de la hierba del bioma.
+        event.register((state, level, pos, index) -> level == null || pos == null
+                        ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.grass())
+                        : 0xFF000000 | level.getBlockTint(pos, NamekPalette.GRASS),
+                ModBlocks.NAMEK_DEW_TUFT.get(), ModBlocks.NAMEK_SPIRAL_FERN.get(),
+                ModBlocks.NAMEK_CYAN_STALK.get(), ModBlocks.NAMEK_BLUE_RUSH.get(), ModBlocks.NAMEK_BERRY_BUSH.get());
+        // Moho colgante: el follaje del bioma (las hojas de mire no se tiñen, pero la hebra sí: así sigue al pantano).
+        event.register((state, level, pos, index) -> level == null || pos == null
+                        ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.foliage())
+                        : 0xFF000000 | level.getBlockTint(pos, NamekPalette.FOLIAGE),
+                ModBlocks.NAMEK_MOSS_VINES.get(), ModBlocks.NAMEK_MOSS_VINES_PLANT.get());
     }
 
     @SubscribeEvent
@@ -52,5 +63,11 @@ public final class NamekTintColors {
                 ModBlocks.NAMEKIAN_DIRT.get(), ModBlocks.NAMEKIAN_DIRT_PATH.get());
         event.register((stack, index) -> 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.foliage()),
                 ModBlocks.AJISA_LEAVES.get());
+        // Solo la capa 0 se tiñe; la capa 1 (`_overlay`, color fijo) se queda tal cual.
+        event.register((stack, index) -> index == 0 ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.grass()) : 0xFFFFFFFF,
+                ModBlocks.NAMEK_DEW_TUFT.get(), ModBlocks.NAMEK_SPIRAL_FERN.get(),
+                ModBlocks.NAMEK_CYAN_STALK.get(), ModBlocks.NAMEK_BLUE_RUSH.get());
+        event.register((stack, index) -> index == 0 ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.foliage()) : 0xFFFFFFFF,
+                ModBlocks.NAMEK_MOSS_VINES.get());
     }
 }

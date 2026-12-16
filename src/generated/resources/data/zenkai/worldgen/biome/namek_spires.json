@@ -33,9 +33,7 @@
       "zenkai:namek_gold",
       "zenkai:namek_gold_lower",
       "zenkai:namek_redstone",
-      "zenkai:namek_redstone_lower",
       "zenkai:namek_lapis",
-      "zenkai:namek_lapis_buried",
       "zenkai:namek_diamond",
       "zenkai:namek_diamond_medium",
       "zenkai:namek_diamond_large",
@@ -51,7 +49,9 @@
     ],
     [
       "zenkai:ajisa_hills",
-      "zenkai:namek_grass"
+      "zenkai:namek_grass_low",
+      "zenkai:namek_star_flowers",
+      "zenkai:namek_lichen"
     ]
   ],
   "has_precipitation": false,

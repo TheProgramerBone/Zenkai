@@ -143,7 +143,6 @@ public class ModConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_GOLD_BURIED     = registerKey("namek_gold_buried");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_REDSTONE        = registerKey("namek_redstone");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_LAPIS           = registerKey("namek_lapis");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_LAPIS_BURIED    = registerKey("namek_lapis_buried");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_DIAMOND_SMALL   = registerKey("namek_diamond_small");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_DIAMOND_MEDIUM  = registerKey("namek_diamond_medium");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_DIAMOND_LARGE   = registerKey("namek_diamond_large");
@@ -168,6 +167,17 @@ public class ModConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> MIRE_TREE          = registerKey("mire_tree");
     public static final ResourceKey<ConfiguredFeature<?, ?>> AJISA_FLOWER_PATCH = registerKey("ajisa_flower_patch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_GRASS_PATCH  = registerKey("namek_grass_patch");
+    /** Mismas matas con más (90 %) o menos (70 %) planta propia que la vainilla: la proporción cambia por bioma. */
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_GRASS_PATCH_HIGH = registerKey("namek_grass_patch_high");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_GRASS_PATCH_LOW  = registerKey("namek_grass_patch_low");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_RUSH_PATCH       = registerKey("namek_rush_patch");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_LAMP_PATCH       = registerKey("namek_lamp_patch");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_ALGAE_KEY        = registerKey("namek_algae");
+    // Segunda tanda
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_BERRY_PATCH      = registerKey("namek_berry_patch");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_BELLFLOWER_PATCH = registerKey("namek_bellflower_patch");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_STAR_PATCH       = registerKey("namek_star_patch");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_LICHEN           = registerKey("namek_lichen");
     /** Plantas bajas y acuáticas (1b): bloques de vainilla que se tiñen con la paleta del bioma. */
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_TALL_GRASS_PATCH = registerKey("namek_tall_grass_patch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_FERN_PATCH   = registerKey("namek_fern_patch");
@@ -312,7 +322,6 @@ public class ModConfiguredFeatures {
         namekOre(context, NAMEK_GOLD_BURIED,    namekRock, ModBlocks.NAMEKIAN_GOLD_ORE,      9, 0.5F);
         namekOre(context, NAMEK_REDSTONE,       namekRock, ModBlocks.NAMEKIAN_REDSTONE_ORE,  8, 0.0F);
         namekOre(context, NAMEK_LAPIS,          namekRock, ModBlocks.NAMEKIAN_LAPIS_ORE,     7, 0.0F);
-        namekOre(context, NAMEK_LAPIS_BURIED,   namekRock, ModBlocks.NAMEKIAN_LAPIS_ORE,     7, 0.7F);
         namekOre(context, NAMEK_DIAMOND_SMALL,  namekRock, ModBlocks.NAMEKIAN_DIAMOND_ORE,   4, 0.5F);
         namekOre(context, NAMEK_DIAMOND_MEDIUM, namekRock, ModBlocks.NAMEKIAN_DIAMOND_ORE,   8, 0.5F);
         namekOre(context, NAMEK_DIAMOND_LARGE,  namekRock, ModBlocks.NAMEKIAN_DIAMOND_ORE,  12, 0.7F);
@@ -353,7 +362,9 @@ public class ModConfiguredFeatures {
                 BlockStateProvider.simple(ModBlocks.MIRE_LEAVES.get()),
                 new AjisaFoliagePlacer(ConstantInt.of(7), ConstantInt.of(2), 35),
                 new TwoLayersFeatureSize(1, 1, 2))
-                .decorators(List.of(new com.hmc.zenkai.worldgen.FarLeavesDecorator(ModBlocks.MIRE_LEAVES.get().defaultBlockState())))
+                .decorators(List.of(new com.hmc.zenkai.worldgen.FarLeavesDecorator(ModBlocks.MIRE_LEAVES.get().defaultBlockState()),
+                        new com.hmc.zenkai.worldgen.MossVinesDecorator(0.06f, 5),
+                        new com.hmc.zenkai.worldgen.MireRootsDecorator()))
                 .ignoreVines().build());
 
         // Flor de ajisa: mata de hasta 32 intentos, como las flores de vainilla.
@@ -363,23 +374,62 @@ public class ModConfiguredFeatures {
                                 new SimpleBlockConfiguration(
                                         BlockStateProvider.simple(ModBlocks.AJISA_FLOWER.get())))));
 
-        // Hierba: short_grass VANILLA, que se tiñe con el grass_color del bioma. Cero
-        // bloques nuevos y cambia de tono solo si algún día retocas la paleta de Namek.
-        register(context, NAMEK_GRASS_PATCH, Feature.RANDOM_PATCH,
-                FeatureUtils.simpleRandomPatchConfiguration(32,
-                        PlacementUtils.onlyWhenEmpty(Feature.SIMPLE_BLOCK,
-                                new SimpleBlockConfiguration(
-                                        BlockStateProvider.simple(Blocks.SHORT_GRASS)))));
+        // Plantas bajas (1b, 2026-12-15): mata de rocío / tallo cian / helecho espiral PROPIOS, con la vainilla de relleno
+        // (pedido del usuario: bajar la proporción de la vainilla sin quitarla). Peso propio : vainilla = 85:15 de base, 90:10
+        // en el bosque gigante y 70:30 en colinas, agujas y orilla. Se tiñen con la hierba del bioma, igual que la vainilla.
+        register(context, NAMEK_GRASS_PATCH, Feature.RANDOM_PATCH, grassPatch(32, ModBlocks.NAMEK_DEW_TUFT.get(), 85, Blocks.SHORT_GRASS, 15));
+        register(context, NAMEK_GRASS_PATCH_HIGH, Feature.RANDOM_PATCH, grassPatch(32, ModBlocks.NAMEK_DEW_TUFT.get(), 90, Blocks.SHORT_GRASS, 10));
+        register(context, NAMEK_GRASS_PATCH_LOW, Feature.RANDOM_PATCH, grassPatch(32, ModBlocks.NAMEK_DEW_TUFT.get(), 70, Blocks.SHORT_GRASS, 30));
 
-        // Hierba alta y helecho grande (doble altura: SIMPLE_BLOCK pone la mitad de arriba solo).
-        register(context, NAMEK_TALL_GRASS_PATCH, Feature.RANDOM_PATCH,
-                FeatureUtils.simpleRandomPatchConfiguration(24,
+        // Planta alta y helecho (doble altura: SIMPLE_BLOCK pone la mitad de arriba solo).
+        register(context, NAMEK_TALL_GRASS_PATCH, Feature.RANDOM_PATCH, grassPatch(24, ModBlocks.NAMEK_CYAN_STALK.get(), 85, Blocks.TALL_GRASS, 15));
+        register(context, NAMEK_FERN_PATCH, Feature.RANDOM_PATCH, grassPatch(20, ModBlocks.NAMEK_SPIRAL_FERN.get(), 85, Blocks.FERN, 15));
+
+        // Junco azul: pegado al agua (una de las cuatro casillas vecinas del suelo es agua), como la caña de vainilla.
+        register(context, NAMEK_RUSH_PATCH, Feature.RANDOM_PATCH,
+                FeatureUtils.simpleRandomPatchConfiguration(16,
+                        PlacementUtils.filtered(Feature.SIMPLE_BLOCK,
+                                new SimpleBlockConfiguration(BlockStateProvider.simple(ModBlocks.NAMEK_BLUE_RUSH.get())),
+                                net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.allOf(
+                                        net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.ONLY_IN_AIR_PREDICATE,
+                                        net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.anyOf(
+                                                net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.matchesFluids(new net.minecraft.core.Vec3i(1, -1, 0), net.minecraft.world.level.material.Fluids.WATER),
+                                                net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.matchesFluids(new net.minecraft.core.Vec3i(-1, -1, 0), net.minecraft.world.level.material.Fluids.WATER),
+                                                net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.matchesFluids(new net.minecraft.core.Vec3i(0, -1, 1), net.minecraft.world.level.material.Fluids.WATER),
+                                                net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.matchesFluids(new net.minecraft.core.Vec3i(0, -1, -1), net.minecraft.world.level.material.Fluids.WATER))))));
+
+        // Hongo lámpara: matas pequeñas y densas (el hongo se sostiene sobre cualquier suelo firme: ver NamekLampMushroomBlock).
+        register(context, NAMEK_LAMP_PATCH, Feature.RANDOM_PATCH,
+                new RandomPatchConfiguration(10, 5, 2,
                         PlacementUtils.onlyWhenEmpty(Feature.SIMPLE_BLOCK,
-                                new SimpleBlockConfiguration(BlockStateProvider.simple(Blocks.TALL_GRASS)))));
-        register(context, NAMEK_FERN_PATCH, Feature.RANDOM_PATCH,
-                FeatureUtils.simpleRandomPatchConfiguration(20,
+                                new SimpleBlockConfiguration(BlockStateProvider.simple(ModBlocks.NAMEK_LAMP_MUSHROOM.get())))));
+
+        // Arbusto de baya: unos pocos, casi siempre ya con fruta (el pasto de los herbívoros).
+        register(context, NAMEK_BERRY_PATCH, Feature.RANDOM_PATCH,
+                FeatureUtils.simpleRandomPatchConfiguration(6,
                         PlacementUtils.onlyWhenEmpty(Feature.SIMPLE_BLOCK,
-                                new SimpleBlockConfiguration(BlockStateProvider.simple(Blocks.LARGE_FERN)))));
+                                new SimpleBlockConfiguration(new net.minecraft.world.level.levelgen.feature.stateproviders.WeightedStateProvider(
+                                        net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.world.level.block.state.BlockState>builder()
+                                                .add(ModBlocks.NAMEK_BERRY_BUSH.get().defaultBlockState()
+                                                        .setValue(net.minecraft.world.level.block.SweetBerryBushBlock.AGE, 3), 3)
+                                                .add(ModBlocks.NAMEK_BERRY_BUSH.get().defaultBlockState()
+                                                        .setValue(net.minecraft.world.level.block.SweetBerryBushBlock.AGE, 2), 1))))));
+        // Flores: como la flor de ajisa (mata de hasta 32 intentos).
+        register(context, NAMEK_BELLFLOWER_PATCH, Feature.FLOWER,
+                FeatureUtils.simpleRandomPatchConfiguration(32, PlacementUtils.onlyWhenEmpty(Feature.SIMPLE_BLOCK,
+                        new SimpleBlockConfiguration(BlockStateProvider.simple(ModBlocks.NAMEK_BELLFLOWER.get())))));
+        register(context, NAMEK_STAR_PATCH, Feature.FLOWER,
+                FeatureUtils.simpleRandomPatchConfiguration(32, PlacementUtils.onlyWhenEmpty(Feature.SIMPLE_BLOCK,
+                        new SimpleBlockConfiguration(BlockStateProvider.simple(ModBlocks.NAMEK_STAR_FLOWER.get())))));
+        // Liquen de roca: se pega a las caras de la piedra namek (paredes de colinas y agujas), buscando hasta 12 bloques.
+        register(context, NAMEK_LICHEN, Feature.MULTIFACE_GROWTH,
+                new net.minecraft.world.level.levelgen.feature.configurations.MultifaceGrowthConfiguration(
+                        (net.minecraft.world.level.block.MultifaceBlock) ModBlocks.NAMEK_ROCK_LICHEN.get(), 12, true, true, true, 0.5F,
+                        net.minecraft.core.HolderSet.direct(ModBlocks.NAMEKIAN_STONE.get().builtInRegistryHolder(),
+                                ModBlocks.NAMEKIAN_COBBLESTONE.get().builtInRegistryHolder())));
+
+        // Alga de Namek: una llamada = un intento (ver NamekAlgaeFeature).
+        register(context, NAMEK_ALGAE_KEY, ModFeatures.NAMEK_ALGAE.get(), NoneFeatureConfiguration.INSTANCE);
 
         // Juncos: la caña de azúcar de vainilla (se tiñe con la hierba) pegada al agua, como en el pantano vanilla.
         register(context, NAMEK_REEDS_PATCH, Feature.RANDOM_PATCH,
@@ -401,6 +451,16 @@ public class ModConfiguredFeatures {
         // Algas del fondo: hierba marina y laminarias de vainilla.
         register(context, NAMEK_SEAGRASS, Feature.SEAGRASS, new ProbabilityFeatureConfiguration(0.3F));
         register(context, NAMEK_KELP, Feature.KELP, FeatureConfiguration.NONE);
+    }
+
+    /** Mata de tierra con mezcla ponderada propia:vainilla. {@code tries} = intentos del parche. */
+    private static RandomPatchConfiguration grassPatch(int tries, Block own, int ownWeight, Block vanilla, int vanillaWeight) {
+        return FeatureUtils.simpleRandomPatchConfiguration(tries,
+                PlacementUtils.onlyWhenEmpty(Feature.SIMPLE_BLOCK,
+                        new SimpleBlockConfiguration(new net.minecraft.world.level.levelgen.feature.stateproviders.WeightedStateProvider(
+                                net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.world.level.block.state.BlockState>builder()
+                                        .add(own.defaultBlockState(), ownWeight)
+                                        .add(vanilla.defaultBlockState(), vanillaWeight)))));
     }
 
     public static ResourceKey<ConfiguredFeature<?, ?>> registerKey(String name) {

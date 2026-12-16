@@ -154,9 +154,7 @@ public class ModPlacedFeatures {
     public static final ResourceKey<PlacedFeature> NAMEK_GOLD            = registerKey("namek_gold");
     public static final ResourceKey<PlacedFeature> NAMEK_GOLD_LOWER      = registerKey("namek_gold_lower");
     public static final ResourceKey<PlacedFeature> NAMEK_REDSTONE        = registerKey("namek_redstone");
-    public static final ResourceKey<PlacedFeature> NAMEK_REDSTONE_LOWER  = registerKey("namek_redstone_lower");
     public static final ResourceKey<PlacedFeature> NAMEK_LAPIS           = registerKey("namek_lapis");
-    public static final ResourceKey<PlacedFeature> NAMEK_LAPIS_BURIED    = registerKey("namek_lapis_buried");
     public static final ResourceKey<PlacedFeature> NAMEK_DIAMOND         = registerKey("namek_diamond");
     public static final ResourceKey<PlacedFeature> NAMEK_DIAMOND_MEDIUM  = registerKey("namek_diamond_medium");
     public static final ResourceKey<PlacedFeature> NAMEK_DIAMOND_LARGE   = registerKey("namek_diamond_large");
@@ -179,6 +177,17 @@ public class ModPlacedFeatures {
     public static final ResourceKey<PlacedFeature> MIRE_SWAMP    = registerKey("mire_swamp");
     public static final ResourceKey<PlacedFeature> AJISA_FLOWERS = registerKey("ajisa_flowers");
     public static final ResourceKey<PlacedFeature> NAMEK_GRASS   = registerKey("namek_grass");
+    public static final ResourceKey<PlacedFeature> NAMEK_GRASS_HIGH = registerKey("namek_grass_high");
+    public static final ResourceKey<PlacedFeature> NAMEK_GRASS_LOW  = registerKey("namek_grass_low");
+    public static final ResourceKey<PlacedFeature> NAMEK_RUSH       = registerKey("namek_rush");
+    public static final ResourceKey<PlacedFeature> NAMEK_LAMP       = registerKey("namek_lamp");
+    public static final ResourceKey<PlacedFeature> NAMEK_ALGAE      = registerKey("namek_algae");
+    // Segunda tanda
+    public static final ResourceKey<PlacedFeature> NAMEK_BERRIES        = registerKey("namek_berries");
+    public static final ResourceKey<PlacedFeature> NAMEK_BERRIES_RARE   = registerKey("namek_berries_rare");
+    public static final ResourceKey<PlacedFeature> NAMEK_BELLFLOWERS    = registerKey("namek_bellflowers");
+    public static final ResourceKey<PlacedFeature> NAMEK_STAR_FLOWERS   = registerKey("namek_star_flowers");
+    public static final ResourceKey<PlacedFeature> NAMEK_LICHEN         = registerKey("namek_lichen");
     public static final ResourceKey<PlacedFeature> NAMEK_TALL_GRASS = registerKey("namek_tall_grass");
     public static final ResourceKey<PlacedFeature> NAMEK_FERNS      = registerKey("namek_ferns");
     public static final ResourceKey<PlacedFeature> NAMEK_REEDS      = registerKey("namek_reeds");
@@ -474,19 +483,20 @@ public class ModPlacedFeatures {
 
         // Namek: menas
         register(context, NAMEK_COAL_UPPER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_COAL),
-                ModOrePlacement.commonOrePlacement(30, HeightRangePlacement.uniform(VerticalAnchor.absolute(80), VerticalAnchor.absolute(160))));
+                ModOrePlacement.commonOrePlacement(10, HeightRangePlacement.uniform(VerticalAnchor.absolute(70), VerticalAnchor.absolute(150))));
+        // Carbón de base en cada bioma (antes era 1 veta cada 20 chunks: la llanura casi no tenía). Medido con OreBandReport.
         register(context, NAMEK_COAL_LOWER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_COAL_BURIED),
-                ModOrePlacement.rareOrePlacement(20, HeightRangePlacement.triangle(VerticalAnchor.absolute(0), VerticalAnchor.absolute(192))));
+                ModOrePlacement.commonOrePlacement(14, HeightRangePlacement.triangle(VerticalAnchor.absolute(30), VerticalAnchor.absolute(130))));
 
         register(context, NAMEK_IRON_UPPER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_IRON),
-                ModOrePlacement.commonOrePlacement(90, HeightRangePlacement.triangle(VerticalAnchor.absolute(80), VerticalAnchor.absolute(192))));
+                ModOrePlacement.commonOrePlacement(30, HeightRangePlacement.triangle(VerticalAnchor.absolute(70), VerticalAnchor.absolute(150))));
         register(context, NAMEK_IRON_MIDDLE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_IRON),
                 ModOrePlacement.commonOrePlacement(10, HeightRangePlacement.triangle(VerticalAnchor.absolute(-24), VerticalAnchor.absolute(56))));
         register(context, NAMEK_IRON_SMALL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_IRON_SMALL),
                 ModOrePlacement.commonOrePlacement(10, HeightRangePlacement.uniform(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(72))));
 
         register(context, NAMEK_COPPER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_COPPER),
-                ModOrePlacement.commonOrePlacement(20, HeightRangePlacement.triangle(VerticalAnchor.absolute(-16), VerticalAnchor.absolute(112))));
+                ModOrePlacement.commonOrePlacement(24, HeightRangePlacement.triangle(VerticalAnchor.absolute(-8), VerticalAnchor.absolute(110))));
 
         register(context, NAMEK_GOLD, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_GOLD),
                 ModOrePlacement.commonOrePlacement(5, HeightRangePlacement.triangle(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(32))));
@@ -495,14 +505,11 @@ public class ModPlacedFeatures {
                         HeightRangePlacement.triangle(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(-48))));
 
         register(context, NAMEK_REDSTONE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_REDSTONE),
-                ModOrePlacement.commonOrePlacement(4, HeightRangePlacement.uniform(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(15))));
-        register(context, NAMEK_REDSTONE_LOWER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_REDSTONE),
-                ModOrePlacement.commonOrePlacement(8, HeightRangePlacement.triangle(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(-32))));
+                ModOrePlacement.commonOrePlacement(12, HeightRangePlacement.triangle(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(20))));
 
+        // Un solo lapis, de roca profunda hasta el fondo del mar (la banda llega a Y 50; el suelo del océano está en ~46).
         register(context, NAMEK_LAPIS, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_LAPIS),
-                ModOrePlacement.commonOrePlacement(2, HeightRangePlacement.triangle(VerticalAnchor.absolute(-32), VerticalAnchor.absolute(32))));
-        register(context, NAMEK_LAPIS_BURIED, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_LAPIS_BURIED),
-                ModOrePlacement.commonOrePlacement(4, HeightRangePlacement.uniform(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(64))));
+                ModOrePlacement.commonOrePlacement(6, HeightRangePlacement.triangle(VerticalAnchor.absolute(-32), VerticalAnchor.absolute(50))));
 
         register(context, NAMEK_DIAMOND, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_DIAMOND_SMALL),
                 ModOrePlacement.commonOrePlacement(2, HeightRangePlacement.triangle(VerticalAnchor.aboveBottom(-80), VerticalAnchor.aboveBottom(80))));
@@ -526,8 +533,8 @@ public class ModPlacedFeatures {
                         HeightRangePlacement.triangle(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(-16))));
 
         register(context, SACRED_STONE, configuredFeatures.getOrThrow(ModConfiguredFeatures.SACRED_STONE_ORE),
-                ModOrePlacement.commonOrePlacement(14,
-                        HeightRangePlacement.uniform(VerticalAnchor.absolute(0), VerticalAnchor.absolute(128))));
+                ModOrePlacement.commonOrePlacement(8,
+                        HeightRangePlacement.uniform(VerticalAnchor.absolute(40), VerticalAnchor.absolute(128))));
 
         //  Namek: vegetación
         Block saplingBlock = ModBlocks.AJISA_SAPLING.get();
@@ -568,6 +575,53 @@ public class ModPlacedFeatures {
                 List.of(CountPlacement.of(5), InSquarePlacement.spread(),
                         PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
 
+        register(context, NAMEK_GRASS_HIGH,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_GRASS_PATCH_HIGH),
+                List.of(CountPlacement.of(5), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        register(context, NAMEK_GRASS_LOW,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_GRASS_PATCH_LOW),
+                List.of(CountPlacement.of(5), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        // Junco azul: pocos parches, pegados al agua (el filtro está en la configurada).
+        register(context, NAMEK_RUSH,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_RUSH_PATCH),
+                List.of(CountPlacement.of(4), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP_WORLD_SURFACE, BiomeFilter.biome()));
+        // Hongo lámpara: un parche cada pocos chunks, en bosque gigante y pantano.
+        register(context, NAMEK_LAMP,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_LAMP_PATCH),
+                List.of(RarityFilter.onAverageOnceEvery(2), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        // Segunda tanda. Arbusto de baya: un parche cada ~2 chunks en llanura y bosque, cada ~4 en la orilla.
+        register(context, NAMEK_BERRIES,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_BERRY_PATCH),
+                List.of(RarityFilter.onAverageOnceEvery(2), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        register(context, NAMEK_BERRIES_RARE,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_BERRY_PATCH),
+                List.of(RarityFilter.onAverageOnceEvery(4), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        register(context, NAMEK_BELLFLOWERS,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_BELLFLOWER_PATCH),
+                List.of(RarityFilter.onAverageOnceEvery(5), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        register(context, NAMEK_STAR_FLOWERS,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_STAR_PATCH),
+                List.of(RarityFilter.onAverageOnceEvery(4), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP, BiomeFilter.biome()));
+        // Liquen: varios intentos por chunk desde la superficie; la feature busca la piedra vecina.
+        register(context, NAMEK_LICHEN,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_LICHEN),
+                List.of(CountPlacement.of(8), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP_WORLD_SURFACE, BiomeFilter.biome()));
+
+        // Alga: muchos intentos sueltos por chunk, sobre el suelo del mar.
+        register(context, NAMEK_ALGAE,
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_ALGAE_KEY),
+                List.of(CountPlacement.of(36), InSquarePlacement.spread(),
+                        PlacementUtils.HEIGHTMAP_TOP_SOLID, BiomeFilter.biome()));
+
         // Plantas bajas y acuáticas (1b). Las matas de tierra van a HEIGHTMAP; las de agua, al fondo.
         register(context, NAMEK_TALL_GRASS,
                 configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_TALL_GRASS_PATCH),
@@ -591,7 +645,7 @@ public class ModPlacedFeatures {
                         PlacementUtils.HEIGHTMAP_TOP_SOLID, BiomeFilter.biome()));
         register(context, NAMEK_KELP,
                 configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_KELP),
-                List.of(NoiseBasedCountPlacement.of(40, 80.0, 0.0), InSquarePlacement.spread(),
+                List.of(NoiseBasedCountPlacement.of(16, 80.0, 0.0), InSquarePlacement.spread(),
                         PlacementUtils.HEIGHTMAP_TOP_SOLID, BiomeFilter.biome()));
     }
 

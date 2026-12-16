@@ -66,29 +66,42 @@ public final class ModVillagerTrades {
 
     // ── Tradeos por nivel ─────────────────────────────────────────────────────
 
+    /**
+     * Criterio (2026-12-15): lo que el jugador COMPRA es lo que no sale de minar en Namek (katchin, agua curativa, flora propia y
+     * piezas terminadas); lo que VENDE es el sobrante de minar (lapis, cobre, hierro, redstone, oro). El carbón ya no se compra:
+     * ninguna receta del mod lo usa.
+     */
+
     /** Nivel 1 — Novato: lo barato, para que la primera aldea ya sirva de algo. */
     public static final VillagerTrades.ItemListing[] LEVEL_1 = {
             buy(2, ModBlocks.AJISA_SAPLING.get(), 1, 16, 2, 0.05f),
             buy(2, ModBlocks.NAMEKIAN_SAND.get(), 8, 16, 2, 0.05f),
-            sellFor(Items.COAL, 16, 1, 16, 2, 0.05f),
+            buy(1, ModItems.NAMEK_BERRY.get(), 4, 16, 2, 0.05f),
+            sellFor(Items.LAPIS_LAZULI, 12, 2, 16, 2, 0.05f),
     };
 
-    /** Nivel 2 — Aprendiz: la hierba medicinal y el hierro. */
+    /** Nivel 2 — Aprendiz: la hierba medicinal, la flora y los metales básicos. */
     public static final VillagerTrades.ItemListing[] LEVEL_2 = {
             buy(3, ModItems.NAMEKIAN_HERB_SEEDS.get(), 2, 12, 5, 0.05f),
-            sellFor(Items.RAW_IRON, 12, 2, 12, 5, 0.05f),
+            buy(2, ModBlocks.NAMEK_LAMP_MUSHROOM.get(), 4, 12, 5, 0.05f),
+            sellFor(Items.RAW_IRON, 12, 3, 12, 5, 0.05f),
+            sellFor(Items.RAW_COPPER, 16, 2, 12, 5, 0.05f),
+            sellFor(Items.REDSTONE, 16, 2, 12, 5, 0.05f),
     };
 
-    /** Nivel 3 — Oficial: material de construcción de templos. */
+    /** Nivel 3 — Oficial: material de construcción de templos y el agua curativa. */
     public static final VillagerTrades.ItemListing[] LEVEL_3 = {
             buy(4, ModBlocks.SACRED_STONE_BLOCK.get(), 8, 12, 10, 0.05f),
-            sellFor(Items.RAW_GOLD, 8, 3, 12, 10, 0.05f),
+            buy(4, ModItems.HEALING_WATER_BUCKET.get(), 1, 8, 10, 0.05f),
+            sellFor(Items.RAW_GOLD, 8, 4, 12, 10, 0.05f),
     };
 
-    /** Nivel 4 — Experto: las variantes trabajadas y el diamante. */
+    /** Nivel 4 — Experto: las variantes trabajadas, el katchin (no sale de Namek) y el diamante. */
     public static final VillagerTrades.ItemListing[] LEVEL_4 = {
             buy(5, ModBlocks.POLISHED_SACRED_STONE.get(), 8, 8, 15, 0.05f),
             buy(6, ModBlocks.SACRED_STONE_BRICKS.get(), 8, 8, 15, 0.05f),
+            buy(10, ModBlocks.NAMEKIAN_LAMP.get(), 1, 8, 15, 0.05f),
+            buy(10, ModItems.KATCHIN_INGOT.get(), 1, 4, 15, 0.05f),
             sellFor(Items.DIAMOND, 2, 10, 8, 15, 0.05f),
     };
 

@@ -136,6 +136,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
         tag(ItemTags.WOODEN_BUTTONS).add(ModBlocks.MIRE_BUTTON.get().asItem());
         tag(ItemTags.WOODEN_PRESSURE_PLATES).add(ModBlocks.MIRE_PRESSURE_PLATE.get().asItem());
         tag(ItemTags.SMALL_FLOWERS).add(ModBlocks.AJISA_FLOWER.get().asItem());
+        tag(ItemTags.SMALL_FLOWERS).add(ModBlocks.NAMEK_BELLFLOWER.get().asItem(), ModBlocks.NAMEK_STAR_FLOWER.get().asItem());
         tag(ItemTags.VILLAGER_PLANTABLE_SEEDS).add(ModItems.NAMEKIAN_HERB_SEEDS.get());
 
         // ==========================================

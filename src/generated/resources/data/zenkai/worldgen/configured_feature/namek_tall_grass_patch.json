@@ -6,13 +6,27 @@
         "type": "minecraft:simple_block",
         "config": {
           "to_place": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "minecraft:tall_grass",
-              "Properties": {
-                "half": "lower"
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "zenkai:namek_cyan_stalk",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                },
+                "weight": 85
+              },
+              {
+                "data": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                },
+                "weight": 15
               }
-            }
+            ]
           }
         }
       },

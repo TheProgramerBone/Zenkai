@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-15T11:02:24.0887203	Loot Tables
+// 1.21.1	2026-12-15T18:38:15.7343591	Loot Tables
 ce23c9d992d0b026612247c98fab09e9a4c77d13 data/zenkai/loot_table/blocks/ajisa_button.json
 1c902309ab65853161114f52ae7b2f3a4f2a0bde data/zenkai/loot_table/blocks/ajisa_door.json
 71d1a278b29aa52b81445b0040480b6679e0148b data/zenkai/loot_table/blocks/ajisa_fence.json
@@ -185,6 +185,7 @@ fed33e79ba5124a20b608ac76f6138a3487f528f data/zenkai/loot_table/blocks/mire_leav
 9daff40d80e742aa2afb1b5c0a2ea2fd392a687d data/zenkai/loot_table/blocks/mire_log.json
 cab09b8b906e53e8be35213dd1f7e13fd6959a03 data/zenkai/loot_table/blocks/mire_planks.json
 6ff206f438f68f3aa79dcd21fce2c523da198982 data/zenkai/loot_table/blocks/mire_pressure_plate.json
+54fdcbc07fb9647248264a16fe8af147eff41488 data/zenkai/loot_table/blocks/mire_roots.json
 f6742f8ec55ef89f4328f80f1b0036afc4a341ce data/zenkai/loot_table/blocks/mire_sapling.json
 86cd1c26f2beb4abdafc5153895c0a19c1284561 data/zenkai/loot_table/blocks/mire_slab.json
 7b492b9a255da694660cc5739136791b05f596af data/zenkai/loot_table/blocks/mire_stairs.json
@@ -206,9 +207,15 @@ bdbd2feecd9aed92286406f15ac4c07cd67f9fc7 data/zenkai/loot_table/blocks/namekian_
 36e3adb6cc8b0576f1811e178b58609f7a9bcb29 data/zenkai/loot_table/blocks/namekian_redstone_ore.json
 f4b60ebb9c0a37a63dff3445622bbcd522ec5237 data/zenkai/loot_table/blocks/namekian_sand.json
 c5a381a942423c91af54d1276d1ed3fa568329bb data/zenkai/loot_table/blocks/namekian_stone.json
+a62dde968954bf3624f1ff802a79a869ef18dc94 data/zenkai/loot_table/blocks/namek_algae.json
 5756aea5b200fef64d1cbe3882729eb6874de9d0 data/zenkai/loot_table/blocks/namek_all_dragon_balls.json
+b631f6520c834c3b9fe496fc14c144c15b0b2f0a data/zenkai/loot_table/blocks/namek_bellflower.json
+7fb11a06e7e8495f3bd1f072810c0873d8ddd8e2 data/zenkai/loot_table/blocks/namek_berry_bush.json
+0bebff0af99080933236ae39558a44533436866e data/zenkai/loot_table/blocks/namek_blue_rush.json
 6676c5aa87e85a62a0e598311b0e0642bcdaace1 data/zenkai/loot_table/blocks/namek_crystal_block.json
 83480652f1ace9cf6a83d95425294be80a38b7ef data/zenkai/loot_table/blocks/namek_crystal_ore.json
+636d0c36c59c15f280d67b2637af131d90706bd8 data/zenkai/loot_table/blocks/namek_cyan_stalk.json
+d6ea54db645ddf5926e347de0999b180508b9aee data/zenkai/loot_table/blocks/namek_dew_tuft.json
 80a6577c564f9234bc6bca3c50b6b259feac3c33 data/zenkai/loot_table/blocks/namek_dragon_ball_1.json
 62e4fdd3328d1fd8cb79544a11d88507fd7fa37e data/zenkai/loot_table/blocks/namek_dragon_ball_2.json
 122665d3103a5dfe58c556e00a0cbccfb935b473 data/zenkai/loot_table/blocks/namek_dragon_ball_3.json
@@ -217,6 +224,12 @@ c5a381a942423c91af54d1276d1ed3fa568329bb data/zenkai/loot_table/blocks/namekian_
 4346a0e96630e35fe4ce1fcba45884d5224681d9 data/zenkai/loot_table/blocks/namek_dragon_ball_6.json
 a0549d10631001b3e0f84a0d0fc9c40746c9701f data/zenkai/loot_table/blocks/namek_dragon_ball_7.json
 ac048ed8ed83f7eca5e70af24e95bd4dfdd5e747 data/zenkai/loot_table/blocks/namek_dragon_ball_stone.json
+8dbddc7dca7ba8939c479901460b41422734789c data/zenkai/loot_table/blocks/namek_lamp_mushroom.json
+1abc3a6a4f7d55731301e8a65f812ced9fe3fd6a data/zenkai/loot_table/blocks/namek_moss_vines.json
+480c7d28ee1bbbcca91d6b71529fceb401d628f9 data/zenkai/loot_table/blocks/namek_moss_vines_plant.json
+06c317182bee47ae5d109738e7a2f1b28b4cd6f6 data/zenkai/loot_table/blocks/namek_rock_lichen.json
+1ab2f5472eebd5485c099f04903891204d8d191a data/zenkai/loot_table/blocks/namek_spiral_fern.json
+8a907d1d7b9517e881dc94f8798e9ef99677cdb4 data/zenkai/loot_table/blocks/namek_star_flower.json
 093f57915f7e238b9a94f414c4644e1acad85a01 data/zenkai/loot_table/blocks/orange_concrete_slab.json
 39283f77cb8a7fbb0f9a90ae3e610da08ad56dfd data/zenkai/loot_table/blocks/orange_concrete_stairs.json
 9ae24a8c2457eb43f328c90d42ae4b1a9ca7ef3d data/zenkai/loot_table/blocks/orange_terracotta_slab.json

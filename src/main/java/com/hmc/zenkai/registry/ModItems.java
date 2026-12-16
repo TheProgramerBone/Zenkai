@@ -366,6 +366,11 @@ public class ModItems {
             props -> new ItemNameBlockItem(ModBlocks.NAMEKIAN_HERB_CROP.get(), props),
             new Item.Properties());
 
+    /** Baya de Namek: comida y semilla del arbusto de baya (se planta con clic derecho en la tierra). */
+    public static final DeferredItem<Item> NAMEK_BERRY = ITEMS.registerItem("namek_berry",
+            props -> new ItemNameBlockItem(ModBlocks.NAMEK_BERRY_BUSH.get(), props),
+            new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3f).build()));
+
     /** Producto de la cosecha. Ingrediente del líquido curativo. */
     public static final DeferredItem<Item> NAMEKIAN_HERB = ITEMS.registerItem("namekian_herb",
             Item::new, new Item.Properties());

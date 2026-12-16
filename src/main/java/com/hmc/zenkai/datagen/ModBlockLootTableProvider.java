@@ -201,6 +201,25 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.AJISA_PRESSURE_PLATE.get());
         dropSelf(ModBlocks.AJISA_FLOWER.get());
 
+        // Plantas de Namek (1b): como sus equivalentes de vainilla (semillas de trigo o tijeras), salvo el junco, que se
+        // suelta entero, y el hongo, que se suelta siempre.
+        add(ModBlocks.NAMEK_DEW_TUFT.get(), this::createGrassDrops);
+        add(ModBlocks.NAMEK_SPIRAL_FERN.get(), this::createGrassDrops);
+        add(ModBlocks.NAMEK_CYAN_STALK.get(), b -> createDoublePlantWithSeedDrops(b, ModBlocks.NAMEK_DEW_TUFT.get()));
+        add(ModBlocks.NAMEK_BLUE_RUSH.get(), b -> createSinglePropConditionTable(b, DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+        add(ModBlocks.NAMEK_ALGAE.get(), this::createDoublePlantShearsDrop);
+        dropSelf(ModBlocks.NAMEK_LAMP_MUSHROOM.get());
+
+        // Segunda tanda: flores y raíces, siempre; el moho y el liquen, solo con tijeras (como sus equivalentes de vanilla);
+        // el arbusto de baya, como la baya dulce (2-3 bayas maduro, 1-2 a medias) y también con fortuna.
+        dropSelf(ModBlocks.NAMEK_BELLFLOWER.get());
+        dropSelf(ModBlocks.NAMEK_STAR_FLOWER.get());
+        dropSelf(ModBlocks.MIRE_ROOTS.get());
+        add(ModBlocks.NAMEK_MOSS_VINES.get(), b -> createShearsOnlyDrop(ModBlocks.NAMEK_MOSS_VINES.get()));
+        add(ModBlocks.NAMEK_MOSS_VINES_PLANT.get(), b -> createShearsOnlyDrop(ModBlocks.NAMEK_MOSS_VINES.get()));
+        add(ModBlocks.NAMEK_ROCK_LICHEN.get(), b -> createMultifaceBlockDrops(b, HAS_SHEARS));
+        add(ModBlocks.NAMEK_BERRY_BUSH.get(), this::berryBushDrops);
+
         // La losa suelta dos si estaba doble; la puerta solo una vez pese a ocupar dos bloques.
         add(ModBlocks.AJISA_SLAB.get(), this::createSlabItemTable);
         add(ModBlocks.AJISA_DOOR.get(), this::createDoorTable);
@@ -340,5 +359,24 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                                 .include(com.hmc.zenkai.registry.ModDataComponents.STORED_ENERGY.get())
                                 .include(com.hmc.zenkai.registry.ModDataComponents.TRANSPORT_FLUID.get())
                                 .include(com.hmc.zenkai.registry.ModDataComponents.TRANSPORT_MODES.get())))));
+    }
+
+    /** Arbusto de baya: 2-3 bayas con la etapa 3, 1-2 con la 2; ninguna antes. La fortuna suma bayas. */
+    private LootTable.Builder berryBushDrops(Block bush) {
+        var berry = ModItems.NAMEK_BERRY.get();
+        var age = net.minecraft.world.level.block.SweetBerryBushBlock.AGE;
+        return applyExplosionDecay(bush, LootTable.lootTable()
+                .withPool(LootPool.lootPool()
+                        .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(bush)
+                                .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(age, 3)))
+                        .add(LootItem.lootTableItem(berry))
+                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 3.0F)))
+                        .apply(ApplyBonusCount.addUniformBonusCount(registries.holderOrThrow(Enchantments.FORTUNE))))
+                .withPool(LootPool.lootPool()
+                        .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(bush)
+                                .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(age, 2)))
+                        .add(LootItem.lootTableItem(berry))
+                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F)))
+                        .apply(ApplyBonusCount.addUniformBonusCount(registries.holderOrThrow(Enchantments.FORTUNE)))));
     }
 }

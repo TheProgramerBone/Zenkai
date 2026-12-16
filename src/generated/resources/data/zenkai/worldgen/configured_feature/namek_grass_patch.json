@@ -6,10 +6,21 @@
         "type": "minecraft:simple_block",
         "config": {
           "to_place": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "minecraft:short_grass"
-            }
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "zenkai:namek_dew_tuft"
+                },
+                "weight": 85
+              },
+              {
+                "data": {
+                  "Name": "minecraft:short_grass"
+                },
+                "weight": 15
+              }
+            ]
           }
         }
       },

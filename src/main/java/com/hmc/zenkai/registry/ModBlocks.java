@@ -978,6 +978,124 @@ public class ModBlocks {
                     .offsetType(BlockBehaviour.OffsetType.XZ)
                     .mapColor(MapColor.PLANT)));
 
+    // Plantas propias de Namek (1b, 2026-12-15). Las cuatro de tierra se tiñen con la hierba del bioma (NamekTintColors).
+    private static BlockBehaviour.Properties namekPlantProps() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.PLANT)
+                .replaceable()
+                .noCollission()
+                .instabreak()
+                .sound(SoundType.GRASS)
+                .ignitedByLava()
+                .pushReaction(PushReaction.DESTROY);
+    }
+
+    /** Mata de rocío: hierba corta; con abono crece a tallo cian. */
+    public static final DeferredBlock<Block> NAMEK_DEW_TUFT = registerBlock("namek_dew_tuft",
+            ()-> new com.hmc.zenkai.content.block.NamekGrassBlock(
+                    namekPlantProps().offsetType(BlockBehaviour.OffsetType.XYZ),
+                    () -> (net.minecraft.world.level.block.DoublePlantBlock) ModBlocks.NAMEK_CYAN_STALK.get()));
+
+    /** Tallo cian: planta alta de dos bloques. */
+    public static final DeferredBlock<Block> NAMEK_CYAN_STALK = registerBlock("namek_cyan_stalk",
+            ()-> new net.minecraft.world.level.block.DoublePlantBlock(
+                    namekPlantProps().offsetType(BlockBehaviour.OffsetType.XZ)));
+
+    /** Helecho espiral: no crece con abono. */
+    public static final DeferredBlock<Block> NAMEK_SPIRAL_FERN = registerBlock("namek_spiral_fern",
+            ()-> new com.hmc.zenkai.content.block.NamekGrassBlock(
+                    namekPlantProps().offsetType(BlockBehaviour.OffsetType.XYZ), null));
+
+    /** Junco azul: dos bloques de alto, cerca del agua. A diferencia de la caña de azúcar no crece solo. */
+    public static final DeferredBlock<Block> NAMEK_BLUE_RUSH = registerBlock("namek_blue_rush",
+            ()-> new net.minecraft.world.level.block.DoublePlantBlock(
+                    namekPlantProps().offsetType(BlockBehaviour.OffsetType.XZ)));
+
+    /** Hongo lámpara: luz 7 con cualquier luz de ambiente. */
+    public static final DeferredBlock<Block> NAMEK_LAMP_MUSHROOM = registerBlock("namek_lamp_mushroom",
+            ()-> new com.hmc.zenkai.content.block.NamekLampMushroomBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .noCollission()
+                    .instabreak()
+                    .sound(SoundType.GRASS)
+                    .lightLevel(state -> 7)
+                    .offsetType(BlockBehaviour.OffsetType.XZ)
+                    .pushReaction(PushReaction.DESTROY)));
+
+    /** Alga de Namek: dos bloques de alto bajo el agua. */
+    public static final DeferredBlock<Block> NAMEK_ALGAE = registerBlock("namek_algae",
+            ()-> new com.hmc.zenkai.content.block.NamekAlgaeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WATER)
+                    .replaceable()
+                    .noCollission()
+                    .instabreak()
+                    .sound(SoundType.WET_GRASS)
+                    .pushReaction(PushReaction.DESTROY)));
+
+    // ── Plantas propias de Namek, segunda tanda (1b) ─────────────────────────
+
+    /** Arbusto de baya (4 etapas). SIN ítem de bloque: se planta con la baya ({@code ModItems.NAMEK_BERRY}). */
+    public static final DeferredBlock<Block> NAMEK_BERRY_BUSH = MOD_BLOCKS.register("namek_berry_bush",
+            ()-> new com.hmc.zenkai.content.block.NamekBerryBushBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT)
+                    .randomTicks()
+                    .noCollission()
+                    .sound(SoundType.SWEET_BERRY_BUSH)
+                    .pushReaction(PushReaction.DESTROY)));
+
+    public static final DeferredBlock<Block> NAMEK_BELLFLOWER = registerBlock("namek_bellflower",
+            ()-> new FlowerBlock(MobEffects.WATER_BREATHING, 6, namekFlowerProps()));
+
+    public static final DeferredBlock<Block> NAMEK_STAR_FLOWER = registerBlock("namek_star_flower",
+            ()-> new FlowerBlock(MobEffects.NIGHT_VISION, 5, namekFlowerProps()));
+
+    private static BlockBehaviour.Properties namekFlowerProps() {
+        return BlockBehaviour.Properties.of()
+                .noCollission()
+                .instabreak()
+                .sound(SoundType.GRASS)
+                .pushReaction(PushReaction.DESTROY)
+                .offsetType(BlockBehaviour.OffsetType.XZ)
+                .mapColor(MapColor.PLANT);
+    }
+
+    /** Punta del moho colgante (la que tiene ítem); el cuerpo no. */
+    public static final DeferredBlock<Block> NAMEK_MOSS_VINES = registerBlock("namek_moss_vines",
+            ()-> new com.hmc.zenkai.content.block.NamekMossVinesBlock(mossProps()));
+
+    public static final DeferredBlock<Block> NAMEK_MOSS_VINES_PLANT = MOD_BLOCKS.register("namek_moss_vines_plant",
+            ()-> new com.hmc.zenkai.content.block.NamekMossVinesPlantBlock(mossProps()));
+
+    private static BlockBehaviour.Properties mossProps() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.PLANT)
+                .noCollission()
+                .instabreak()
+                .sound(SoundType.WEEPING_VINES)
+                .pushReaction(PushReaction.DESTROY);
+    }
+
+    /** Raíz zancuda del árbol de pantano: como las del manglar (con agua, atravesable a la vista). */
+    public static final DeferredBlock<Block> MIRE_ROOTS = registerBlock("mire_roots",
+            ()-> new net.minecraft.world.level.block.MangroveRootsBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(0.7f)
+                    .sound(SoundType.MANGROVE_ROOTS)
+                    .noOcclusion()
+                    .isSuffocating((s, l, p) -> false)
+                    .isViewBlocking((s, l, p) -> false)
+                    .ignitedByLava()));
+
+    /** Liquen de roca: capa fina sobre las caras de la piedra namek. Sin luz. */
+    public static final DeferredBlock<Block> NAMEK_ROCK_LICHEN = registerBlock("namek_rock_lichen",
+            ()-> new net.minecraft.world.level.block.GlowLichenBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .replaceable()
+                    .noCollission()
+                    .strength(0.2f)
+                    .sound(SoundType.GLOW_LICHEN)
+                    .pushReaction(PushReaction.DESTROY)));
+
     // ── Menas exclusivas de Namek ────────────────────────────────────────────
 
     public static final DeferredBlock<Block> NAMEK_CRYSTAL_ORE = registerBlock("namek_crystal_ore",

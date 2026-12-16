@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-15T17:25:45.0159789	Item Models: zenkai
+// 1.21.1	2026-12-15T18:38:15.6944744	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -241,6 +241,7 @@ b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/namekian_race
 b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/namekian_race_leggings_colorable.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namekian_spawn_egg.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namekian_warrior_spawn_egg.json
+a2e1ee35b815498e84c8e1a59728f66331adf91c assets/zenkai/models/item/namek_berry.json
 980a1ecc8fde1b529d4b9644d63b7539cd0adc96 assets/zenkai/models/item/namek_crystal.json
 fb83a054527a0ef860d4a94a9a173510d90b6a19 assets/zenkai/models/item/namek_lens_base.json
 c610f795b20ac687d6d1a28813444fe062c82d84 assets/zenkai/models/item/namek_lens_blank.json

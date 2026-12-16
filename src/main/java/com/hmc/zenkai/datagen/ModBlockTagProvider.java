@@ -218,6 +218,17 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         tag(BlockTags.WOODEN_PRESSURE_PLATES).add(ModBlocks.MIRE_PRESSURE_PLATE.get());
         tag(BlockTags.SMALL_FLOWERS).add(ModBlocks.AJISA_FLOWER.get());
 
+        // Plantas de Namek (1b): se pisan al construir/plantar árboles y se cortan rápido con espada, como la hierba.
+        tag(BlockTags.REPLACEABLE_BY_TREES).add(ModBlocks.NAMEK_DEW_TUFT.get(), ModBlocks.NAMEK_SPIRAL_FERN.get(),
+                ModBlocks.NAMEK_CYAN_STALK.get(), ModBlocks.NAMEK_BLUE_RUSH.get());
+        // Segunda tanda: flores pequeñas, raíces con hacha, el moho se pisa al plantar árboles.
+        tag(BlockTags.SMALL_FLOWERS).add(ModBlocks.NAMEK_BELLFLOWER.get(), ModBlocks.NAMEK_STAR_FLOWER.get());
+        tag(BlockTags.MINEABLE_WITH_AXE).add(ModBlocks.MIRE_ROOTS.get());
+        // (el moho colgante es trepable: va en data/minecraft/tags/block/climbable.json, que ya existe a mano)
+        tag(BlockTags.SWORD_EFFICIENT).add(ModBlocks.NAMEK_BERRY_BUSH.get(), ModBlocks.NAMEK_ROCK_LICHEN.get());
+        tag(BlockTags.SWORD_EFFICIENT).add(ModBlocks.NAMEK_DEW_TUFT.get(), ModBlocks.NAMEK_SPIRAL_FERN.get(),
+                ModBlocks.NAMEK_CYAN_STALK.get(), ModBlocks.NAMEK_BLUE_RUSH.get(), ModBlocks.NAMEK_ALGAE.get());
+
         // ==========================================
         // 4. BLOQUES DE CONSTRUCCIÓN Y ESTRUCTURALES
         // ==========================================

@@ -66,6 +66,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.HALO.get());
         basicItem(ModItems.SCOUTER_RADAR_UPGRADE.get());
         basicItem(ModItems.NAMEKIAN_HERB.get());
+        basicItem(ModItems.NAMEK_BERRY.get());
         basicItem(ModItems.NAMEKIAN_HERB_SEEDS.get());
         basicItem(ModItems.HEALING_WATER_BOTTLE.get());
         basicItem(ModItems.HEALING_WATER_BUCKET.get());

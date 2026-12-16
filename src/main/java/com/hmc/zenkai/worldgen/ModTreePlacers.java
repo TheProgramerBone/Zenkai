@@ -31,6 +31,14 @@ public final class ModTreePlacers {
             net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<FarLeavesDecorator>> FAR_LEAVES =
             DECORATORS.register("far_leaves", () -> new net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<>(FarLeavesDecorator.CODEC));
 
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<?>,
+            net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<MossVinesDecorator>> MOSS_VINES =
+            DECORATORS.register("moss_vines", () -> new net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<>(MossVinesDecorator.CODEC));
+
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<?>,
+            net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<MireRootsDecorator>> MIRE_ROOTS =
+            DECORATORS.register("mire_roots", () -> new net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<>(MireRootsDecorator.CODEC));
+
     public static void register(IEventBus bus) {
         TRUNKS.register(bus);
         FOLIAGES.register(bus);

@@ -138,6 +138,7 @@ public final class DimensionMap {
         counts.forEach((key, n) -> out.append(String.format(Locale.ROOT, "%n  %-24s %6.1f%%  suelo medio Y %d",
                 key, 100.0 * n[0] / floor.length, sums.get(key)[0] / n[0])));
         out.append(patchReport(biome, pixels, step));
+        out.append(OreBandReport.report(biome, floor, sea));
         out.append(slopeReport(gen, height, random, biome, floor, pixels, step, half, sea));
         return out.toString();
     }

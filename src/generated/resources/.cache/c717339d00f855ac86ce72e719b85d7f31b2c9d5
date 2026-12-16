@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-15T11:02:24.1081997	Tags for minecraft:block mod id zenkai
+// 1.21.1	2026-12-15T18:40:43.731487	Tags for minecraft:block mod id zenkai
 8912682f310bd3f4d32caa8aa6602d47f7ae797a data/c/tags/block/cobblestones.json
 e35360f19a76a691d096e179818b83ba31bea13e data/c/tags/block/gravels.json
 8c1139716227b52d587ceff2a1aca439af78ee88 data/c/tags/block/ores/coal.json
@@ -25,7 +25,7 @@ b9a230b994fbd179ce5a7ba0bfdf6b8618083e4d data/minecraft/tags/block/dirt.json
 2110c729e4c613aad9b9e90179008331cedb9b94 data/minecraft/tags/block/lapis_ores.json
 e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/block/leaves.json
 9fca0d66d5730008ca1b6adb00e70b0ce16f6d0e data/minecraft/tags/block/logs_that_burn.json
-f1e776ab8a173be756a3701e269c772b3a81934c data/minecraft/tags/block/mineable/axe.json
+d1dd46667f58ba03ce88546bccb3582bb246e3c4 data/minecraft/tags/block/mineable/axe.json
 e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/block/mineable/hoe.json
 f6b754dee779f1876281b9d3280bd454b441d6a3 data/minecraft/tags/block/mineable/pickaxe.json
 fb2922c37d00cab8af37ebab6e2ecc27a7c0b4e1 data/minecraft/tags/block/mineable/shovel.json
@@ -35,14 +35,16 @@ a1832f48ff39d94e9dda96f65dbe38873f4a34cc data/minecraft/tags/block/needs_stone_t
 93d0c9a4e557035a5f62592cedb2ecfe60ce9f5d data/minecraft/tags/block/overworld_carver_replaceables.json
 5238d2c600de330640a1e49f19b9d92af5546964 data/minecraft/tags/block/planks.json
 b16a219f61135f620f83b72309c3ba19633a7a42 data/minecraft/tags/block/redstone_ores.json
+cac5e44d397e8acbb5f3bcc4bd5174435bba3c34 data/minecraft/tags/block/replaceable_by_trees.json
 5cf061924e11715c5dce759ca2eda50184f4d6db data/minecraft/tags/block/sand.json
 7de856fa17247b1ee4c6e8f438f0bbb5b2dcadeb data/minecraft/tags/block/saplings.json
 f9853ced037bf343df405bfefb4d4f6231e6e0a7 data/minecraft/tags/block/sculk_replaceable.json
 c55ebf70f525f8de882d721a936eca323c89985c data/minecraft/tags/block/slabs.json
-9dfac68a481565637dcfb2d36ac5275ada80f5e0 data/minecraft/tags/block/small_flowers.json
+b9bc8cc78f606a5cc400aac7c1efaf025fdd4eb0 data/minecraft/tags/block/small_flowers.json
 61537eacdc430bdafd7f9e59d59cd9c6787ecec7 data/minecraft/tags/block/snow_layer_cannot_survive_on.json
 2dc6bfacccb2066116beb908363387877902deac data/minecraft/tags/block/stairs.json
 de8fa1a601de203ddf19468d2d8c389cac54d17e data/minecraft/tags/block/stone_ore_replaceables.json
+38d1babe62720ffedeb55f68f323f6b1167cfc33 data/minecraft/tags/block/sword_efficient.json
 5f5ce741f2087ef9e72a43c93f910518f9747d8f data/minecraft/tags/block/walls.json
 13a78ba79f61794a460a56d6f656a525a96ca47b data/minecraft/tags/block/wooden_buttons.json
 5aebb3a03d330ec16675c2d7da3496b7ce28209c data/minecraft/tags/block/wooden_doors.json

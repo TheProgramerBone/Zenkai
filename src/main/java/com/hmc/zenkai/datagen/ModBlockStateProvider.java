@@ -217,6 +217,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 .parent(itemModels().getExistingFile(mcLoc("item/generated")))
                 .texture("layer0", tex("block/ajisa_flower"));
 
+        namekPlants();
+
         stairsBlock((StairBlock) ModBlocks.AJISA_STAIRS.get(), tex("block/ajisa_planks"));
         slabBlock((SlabBlock) ModBlocks.AJISA_SLAB.get(), modLoc("block/ajisa_planks"), tex("block/ajisa_planks"));
         fenceBlock((FenceBlock) ModBlocks.AJISA_FENCE.get(), tex("block/ajisa_planks"));
@@ -523,5 +525,135 @@ public class ModBlockStateProvider extends BlockStateProvider {
             return ConfiguredModel.builder().modelFile(
                     models().crop(modelName + age, tex("block/" + textureName + age)).renderType("cutout")).build();
         });
+    }
+
+    // ── Plantas propias de Namek (1b) ────────────────────────────────────────
+    //
+    // El tinte del cliente multiplica TODA la capa con tintindex; el color que no debe cambiar por bioma (gotas, bayas, espigas)
+    // va en una segunda capa «_overlay» sin tinte (tools/gen_namek_plants*.py las separan solas). Por eso el modelo es una
+    // cruz de dos capas, no el `tinted_cross` de vanilla.
+
+    /** Cruz de dos planos con capa teñida (tintindex 0) y, si existe, una capa de color fijo encima. */
+    private net.neoforged.neoforge.client.model.generators.BlockModelBuilder layeredCross(String modelName, String baseTex,
+                                                                                           String overlayTex, boolean tinted) {
+        var m = models().getBuilder(modelName).texture("particle", tex("block/" + baseTex)).texture("cross", tex("block/" + baseTex))
+                .renderType("cutout");
+        if (overlayTex != null) m.texture("overlay", tex("block/" + overlayTex));
+        crossLayer(m, "#cross", tinted ? 0 : -1, 0f);
+        if (overlayTex != null) crossLayer(m, "#overlay", -1, 0.03f);
+        return m;
+    }
+
+    /** Los dos planos cruzados de vanilla (inclinados 45°); {@code nudge} separa la capa de encima para que no parpadee. */
+    private static void crossLayer(net.neoforged.neoforge.client.model.generators.BlockModelBuilder m, String texture, int tint, float nudge) {
+        var e1 = m.element().from(0.8f, 0, 8 + nudge).to(15.2f, 16, 8 + nudge).shade(false)
+                .rotation().origin(8, 8, 8).axis(net.minecraft.core.Direction.Axis.Y).angle(45).rescale(true).end();
+        for (var dir : new net.minecraft.core.Direction[]{net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH}) {
+            var f = e1.face(dir).uvs(0, 0, 16, 16).texture(texture);
+            if (tint >= 0) f.tintindex(tint);
+            f.end();
+        }
+        e1.end();
+        var e2 = m.element().from(8 + nudge, 0, 0.8f).to(8 + nudge, 16, 15.2f).shade(false)
+                .rotation().origin(8, 8, 8).axis(net.minecraft.core.Direction.Axis.Y).angle(45).rescale(true).end();
+        for (var dir : new net.minecraft.core.Direction[]{net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST}) {
+            var f = e2.face(dir).uvs(0, 0, 16, 16).texture(texture);
+            if (tint >= 0) f.tintindex(tint);
+            f.end();
+        }
+        e2.end();
+    }
+
+    /** Texturas que llevan capa de color fijo (`<nombre>_overlay.png`); la lista sale de lo que escriben tools/gen_namek_plants*.py. */
+    private static final java.util.Set<String> WITH_OVERLAY = java.util.Set.of("namek_dew_tuft", "namek_cyan_stalk_top",
+            "namek_blue_rush_top", "namek_berry_bush_stage2", "namek_berry_bush_stage3", "namek_moss_vines");
+
+    /** Capa de color fijo de una textura, o {@code null} si la textura no la tiene. */
+    private String overlayOf(String name) {
+        return WITH_OVERLAY.contains(name) ? name + "_overlay" : null;
+    }
+
+    private void generatedItem(String itemName, String layer0, String layer1) {
+        var b = itemModels().getBuilder(itemName).parent(itemModels().getExistingFile(mcLoc("item/generated")))
+                .texture("layer0", tex("block/" + layer0));
+        if (layer1 != null) b.texture("layer1", tex("block/" + layer1));
+    }
+
+    /** Planta baja: cruz de dos capas con su ítem plano. */
+    private void lowCross(net.minecraft.world.level.block.Block block, String name, boolean tinted) {
+        simpleBlock(block, layeredCross(name, name, overlayOf(name), tinted));
+        generatedItem(name, name, overlayOf(name));
+    }
+
+    /** Planta alta: modelo propio por mitad. El ítem usa la mitad de arriba. */
+    private void doubleCross(net.minecraft.world.level.block.Block block, String name, boolean tinted) {
+        var lower = layeredCross(name + "_bottom", name + "_bottom", overlayOf(name + "_bottom"), tinted);
+        var upper = layeredCross(name + "_top", name + "_top", overlayOf(name + "_top"), tinted);
+        getVariantBuilder(block).forAllStates(state -> ConfiguredModel.builder()
+                .modelFile(state.getValue(net.minecraft.world.level.block.DoublePlantBlock.HALF)
+                        == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER ? lower : upper).build());
+        generatedItem(name, name + "_top", overlayOf(name + "_top"));
+    }
+
+    private void namekPlants() {
+        lowCross(ModBlocks.NAMEK_DEW_TUFT.get(), "namek_dew_tuft", true);
+        lowCross(ModBlocks.NAMEK_SPIRAL_FERN.get(), "namek_spiral_fern", true);
+        doubleCross(ModBlocks.NAMEK_CYAN_STALK.get(), "namek_cyan_stalk", true);
+        doubleCross(ModBlocks.NAMEK_BLUE_RUSH.get(), "namek_blue_rush", true);
+        doubleCross(ModBlocks.NAMEK_ALGAE.get(), "namek_algae", false);
+        simpleBlock(ModBlocks.NAMEK_LAMP_MUSHROOM.get(),
+                models().cross("namek_lamp_mushroom", tex("block/namek_lamp_mushroom")).renderType("cutout"));
+        itemModels().getBuilder("namek_lamp_mushroom").parent(itemModels().getExistingFile(mcLoc("item/generated")))
+                .texture("layer0", tex("block/namek_lamp_mushroom"));
+        namekPlants2();
+    }
+
+    // ── Segunda tanda ────────────────────────────────────────────────────────
+
+    private void namekPlants2() {
+        // Flores: cruz normal sin tinte, como la flor de ajisa.
+        for (var pair : java.util.List.of(
+                java.util.Map.entry(ModBlocks.NAMEK_BELLFLOWER, "namek_bellflower"),
+                java.util.Map.entry(ModBlocks.NAMEK_STAR_FLOWER, "namek_star_flower"))) {
+            simpleBlock(pair.getKey().get(), models().cross(pair.getValue(), tex("block/" + pair.getValue())).renderType("cutout"));
+            generatedItem(pair.getValue(), pair.getValue(), null);
+        }
+
+        // Arbusto de baya: un modelo por etapa (0-3), hojas teñidas + fruta fija. Sin ítem de bloque (lo da la baya).
+        getVariantBuilder(ModBlocks.NAMEK_BERRY_BUSH.get()).forAllStates(state -> {
+            int age = state.getValue(net.minecraft.world.level.block.SweetBerryBushBlock.AGE);
+            String n = "namek_berry_bush_stage" + age;
+            return ConfiguredModel.builder().modelFile(layeredCross(n, n, overlayOf(n), true)).build();
+        });
+
+        // Moho colgante: punta y cuerpo; teñidos con el follaje. La punta lleva las perlas fijas.
+        var head = layeredCross("namek_moss_vines", "namek_moss_vines", overlayOf("namek_moss_vines"), true);
+        var body = layeredCross("namek_moss_vines_plant", "namek_moss_vines_plant", overlayOf("namek_moss_vines_plant"), true);
+        getVariantBuilder(ModBlocks.NAMEK_MOSS_VINES.get()).forAllStates(s -> ConfiguredModel.builder().modelFile(head).build());
+        getVariantBuilder(ModBlocks.NAMEK_MOSS_VINES_PLANT.get()).forAllStates(s -> ConfiguredModel.builder().modelFile(body).build());
+        generatedItem("namek_moss_vines", "namek_moss_vines", overlayOf("namek_moss_vines"));
+
+        // Raíz zancuda: el modelo del manglar de vanilla con nuestras texturas (planos cruzados con huecos).
+        var roots = models().withExistingParent("mire_roots", mcLoc("block/mangrove_roots"))
+                .texture("side", tex("block/mire_roots_side")).texture("top", tex("block/mire_roots_top"))
+                .texture("particle", tex("block/mire_roots_side")).renderType("cutout");
+        simpleBlock(ModBlocks.MIRE_ROOTS.get(), roots);
+        itemModels().getBuilder("mire_roots").parent(roots);
+
+        // Liquen de roca: un plano pegado a cada cara activa (multipart como el liquen luminoso de vanilla).
+        var lichen = models().getBuilder("namek_rock_lichen").texture("particle", tex("block/namek_rock_lichen"))
+                .texture("lichen", tex("block/namek_rock_lichen")).renderType("cutout");
+        lichen.element().from(0, 0, 0.1f).to(16, 16, 0.1f)
+                .face(net.minecraft.core.Direction.NORTH).uvs(16, 0, 0, 16).texture("#lichen").end()
+                .face(net.minecraft.core.Direction.SOUTH).uvs(0, 0, 16, 16).texture("#lichen").end().end();
+        var multipart = getMultipartBuilder(ModBlocks.NAMEK_ROCK_LICHEN.get());
+        record Face(net.minecraft.core.Direction dir, int x, int y) {}
+        for (Face f : new Face[]{new Face(net.minecraft.core.Direction.NORTH, 0, 0), new Face(net.minecraft.core.Direction.EAST, 0, 90),
+                new Face(net.minecraft.core.Direction.SOUTH, 0, 180), new Face(net.minecraft.core.Direction.WEST, 0, 270),
+                new Face(net.minecraft.core.Direction.UP, 270, 0), new Face(net.minecraft.core.Direction.DOWN, 90, 0)}) {
+            multipart.part().modelFile(lichen).rotationX(f.x()).rotationY(f.y()).uvLock(true).addModel()
+                    .condition(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(f.dir()), true).end();
+        }
+        generatedItem("namek_rock_lichen", "namek_rock_lichen", null);
     }
 }

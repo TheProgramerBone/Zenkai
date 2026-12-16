@@ -12,6 +12,14 @@
             "waterlogged": "false"
           }
         }
+      },
+      {
+        "type": "zenkai:moss_vines",
+        "max_length": 5,
+        "probability": 0.06
+      },
+      {
+        "type": "zenkai:mire_roots"
       }
     ],
     "dirt_provider": {

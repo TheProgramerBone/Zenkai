@@ -72,6 +72,11 @@ public final class ModFeatures {
             FEATURES.register("namek_spire",
                     () -> new com.hmc.zenkai.worldgen.NamekSpireFeature(NoneFeatureConfiguration.CODEC));
 
+    /** Alga de Namek (planta de dos bloques bajo el agua). */
+    public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekAlgaeFeature> NAMEK_ALGAE =
+            FEATURES.register("namek_algae",
+                    () -> new com.hmc.zenkai.worldgen.NamekAlgaeFeature(NoneFeatureConfiguration.CODEC));
+
     // Propuestas C y A del HFIL (2026-10-02, ver .claude/docs/mundo/worldgen.md):
     // mojones de Sai no Kawara y pozas de los "infiernos" de Beppu.
     public static final DeferredHolder<Feature<?>, HfilCairnFeature> HFIL_CAIRNS =

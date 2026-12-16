@@ -2,8 +2,8 @@
   "feature": "zenkai:namek_coal_buried",
   "placement": [
     {
-      "type": "minecraft:rarity_filter",
-      "chance": 20
+      "type": "minecraft:count",
+      "count": 14
     },
     {
       "type": "minecraft:in_square"
@@ -13,10 +13,10 @@
       "height": {
         "type": "minecraft:trapezoid",
         "max_inclusive": {
-          "absolute": 192
+          "absolute": 130
         },
         "min_inclusive": {
-          "absolute": 0
+          "absolute": 30
         }
       }
     },

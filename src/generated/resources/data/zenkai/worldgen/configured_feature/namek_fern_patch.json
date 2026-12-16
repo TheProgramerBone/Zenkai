@@ -6,13 +6,21 @@
         "type": "minecraft:simple_block",
         "config": {
           "to_place": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "minecraft:large_fern",
-              "Properties": {
-                "half": "lower"
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "zenkai:namek_spiral_fern"
+                },
+                "weight": 85
+              },
+              {
+                "data": {
+                  "Name": "minecraft:fern"
+                },
+                "weight": 15
               }
-            }
+            ]
           }
         }
       },
