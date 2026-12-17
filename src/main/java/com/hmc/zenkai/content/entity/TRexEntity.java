@@ -1,6 +1,5 @@
-package com.hmc.zenkai.content.entity.namek;
+package com.hmc.zenkai.content.entity;
 
-import com.hmc.zenkai.content.entity.ZenkaiDefaultMob;
 import com.hmc.zenkai.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
@@ -27,15 +26,15 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 
 /**
- * Depredador de Namek: el dinosaurio de cresta y púas que persigue a Bulma. Cazador de superficie (bordes de llanura y colinas):
+ * T-Rex: el dinosaurio de cresta y púas que persigue a Bulma (hay uno solo; por ahora solo aparece en Namek). Cazador de superficie (bordes de llanura y colinas):
  * ataca a cualquier jugador que se le acerque y avisa a los suyos si le pegan.
  * <p>
- * No es humanoide: usa sus propios controladores sobre {@code animations/entity/namek_predator.animation.json} (generado por
- * {@code tools/gen_namek_predator.py}). De paseo camina; en cuanto persigue ({@code isAggressive()}, que viaja al cliente)
+ * No es humanoide: usa sus propios controladores sobre {@code animations/entity/trex.animation.json} (generado por
+ * {@code tools/gen_trex.py}). De paseo camina; en cuanto persigue ({@code isAggressive()}, que viaja al cliente)
  * corre. El mordisco pega a los 0,2 s del clip, que es donde cae el contacto del golpe básico de {@link ZenkaiDefaultMob}.
- * Su PL y su daño salen de la ficha {@code zenkai_entities/namek_predator.json}.
+ * Su PL y su daño salen de la ficha {@code zenkai_entities/trex.json}.
  */
-public class NamekPredatorEntity extends ZenkaiDefaultMob {
+public class TRexEntity extends ZenkaiDefaultMob {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("misc.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("move.walk");
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop("move.run");
@@ -45,7 +44,7 @@ public class NamekPredatorEntity extends ZenkaiDefaultMob {
     /** Probabilidad de que un intento de aparición natural prospere: es un cazador, no debe haber uno detrás de cada árbol. */
     private static final float NATURAL_SPAWN_CHANCE = 0.2F;
 
-    public NamekPredatorEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level) {
+    public TRexEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level) {
         super(type, level);
     }
 
@@ -83,7 +82,7 @@ public class NamekPredatorEntity extends ZenkaiDefaultMob {
     }
 
     /** Sobre suelo de hierba o arena de Namek; el resto del reparto lo decide el bioma. */
-    public static boolean checkSpawnRules(EntityType<NamekPredatorEntity> type, LevelAccessor level, MobSpawnType reason,
+    public static boolean checkSpawnRules(EntityType<TRexEntity> type, LevelAccessor level, MobSpawnType reason,
                                           BlockPos pos, RandomSource random) {
         BlockState below = level.getBlockState(pos.below());
         if (!below.is(ModBlocks.NAMEKIAN_GRASS_BLOCK.get()) && !below.is(ModBlocks.NAMEKIAN_SAND.get())) return false;

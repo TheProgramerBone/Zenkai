@@ -74,11 +74,11 @@ public class ModEntities {
                     .of(com.hmc.zenkai.content.entity.namek.NamekSauropodEntity::new, MobCategory.CREATURE)
                     .sized(1.7f, 2.6f).eyeHeight(2.4f).clientTrackingRange(10).build("namek_sauropod"));
 
-    /** Depredador de Namek: cazador de bordes de llanura y colinas (ModBiomeGen.namekSpawns + ModEvents). */
-    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekPredatorEntity>> NAMEK_PREDATOR =
-            ENTITY_TYPES.register("namek_predator", () -> EntityType.Builder
-                    .of(com.hmc.zenkai.content.entity.namek.NamekPredatorEntity::new, MobCategory.CREATURE)
-                    .sized(2.0f, 2.8f).eyeHeight(2.2f).clientTrackingRange(10).build("namek_predator"));
+    /** T-Rex (uno solo; hoy solo en Namek): cazador de bordes de llanura y colinas (ModBiomeGen.namekSpawns + ModEvents). */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.TRexEntity>> TREX =
+            ENTITY_TYPES.register("trex", () -> EntityType.Builder
+                    .of(com.hmc.zenkai.content.entity.TRexEntity::new, MobCategory.CREATURE)
+                    .sized(2.0f, 2.8f).eyeHeight(2.2f).clientTrackingRange(10).build("trex"));
 
     public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekFrogEntity>> NAMEK_FROG =
             ENTITY_TYPES.register("namek_frog", () -> EntityType.Builder

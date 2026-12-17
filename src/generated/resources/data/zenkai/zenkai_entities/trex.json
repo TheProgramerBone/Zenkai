@@ -1,7 +1,7 @@
 {
   "alignment": -15,
   "archetype": "brawler",
-  "entity": "zenkai:namek_predator",
+  "entity": "zenkai:trex",
   "moveset": {
     "melee": true
   },

@@ -783,14 +783,14 @@ public final class ModBiomeGen {
                     new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_SAUROPOD.get(), 10, 2, 4));
             spawns.creatureGenerationProbability(herds);
         }
-        // Depredador: en las llanuras es raro (peso 2 frente a 10 del saurópodo); en las colinas, que no tienen manadas, es la fauna.
+        // T-Rex: en las llanuras es raro (peso 2 frente a 10 del saurópodo); en las colinas, que no tienen manadas, es la fauna.
         if (veg == NamekVeg.PLAINS) {
             spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
-                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_PREDATOR.get(), 2, 1, 2));
+                    new MobSpawnSettings.SpawnerData(ModEntities.TREX.get(), 2, 1, 2));
         }
         if (veg == NamekVeg.HILLS) {
             spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
-                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_PREDATOR.get(), 10, 1, 2));
+                    new MobSpawnSettings.SpawnerData(ModEntities.TREX.get(), 10, 1, 2));
             spawns.creatureGenerationProbability(0.03F);
         }
         if (veg == NamekVeg.SWAMP) {

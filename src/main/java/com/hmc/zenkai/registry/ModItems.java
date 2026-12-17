@@ -472,8 +472,8 @@ public class ModItems {
     public static final DeferredItem<Item> NAMEK_SWIM_BLADDER = ITEMS.registerItem("namek_swim_bladder", Item::new, new Item.Properties());
     public static final DeferredItem<Item> NAMEK_FISH_SPAWN_EGG = ITEMS.register("namek_fish_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEK_FISH, 0x46967E, 0xEC9480, new Item.Properties()));
-    public static final DeferredItem<Item> NAMEK_PREDATOR_SPAWN_EGG = ITEMS.register("namek_predator_spawn_egg",
-            () -> new DeferredSpawnEggItem(ModEntities.NAMEK_PREDATOR, 0xD8803A, 0xF6E0AC, new Item.Properties()));
+    public static final DeferredItem<Item> TREX_SPAWN_EGG = ITEMS.register("trex_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.TREX, 0xD8803A, 0xF6E0AC, new Item.Properties()));
     public static final DeferredItem<Item> NAMEK_SAUROPOD_SPAWN_EGG = ITEMS.register("namek_sauropod_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEK_SAUROPOD, 0x4A9C7A, 0xDEE2B2, new Item.Properties()));
     public static final DeferredItem<Item> YEMMA_SPAWN_EGG =ITEMS.register("yemma_spawn_egg",
