@@ -1,0 +1,16 @@
+{
+  "alignment": -15,
+  "archetype": "brawler",
+  "entity": "zenkai:namek_predator",
+  "moveset": {
+    "melee": true
+  },
+  "overrides": {
+    "body_mult": 1.1,
+    "ki_mult": 0.5
+  },
+  "power_level": 2200,
+  "rewards": {
+    "tp": "auto"
+  }
+}

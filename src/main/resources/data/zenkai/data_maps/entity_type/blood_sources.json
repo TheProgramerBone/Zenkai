@@ -194,6 +194,13 @@
         "chance": 0.1
       }
     ],
+    "zenkai:namek_predator": [
+      {
+        "blood": "zenkai:strength_blood",
+        "quality": 1,
+        "chance": 0.15
+      }
+    ],
     "zenkai:namek_sauropod": [
       {
         "blood": "zenkai:constitution_blood",

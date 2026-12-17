@@ -115,6 +115,8 @@ public class ModEntityStatsProvider implements DataProvider {
         put(out, "namek_frog", Def.of("zenkai:namek_frog", 40, "speedster", 20).noMelee().animalTp());
         put(out, "namek_tadpole", Def.displayOnly("zenkai:namek_tadpole", 5, 20));
         put(out, "namek_sauropod", Def.of("zenkai:namek_sauropod", 800, "tank", 25).mults(1.2, 0.5).animalTp());
+        // Depredador de superficie (el dinosaurio que persigue a Bulma): ataca a los jugadores que se acercan, solo con la boca.
+        put(out, "namek_predator", Def.of("zenkai:namek_predator", 2200, "brawler", -15).mults(1.1, 0.5));
         put(out, "namek_fish", Def.of("zenkai:namek_fish", 400, "tank", 20).mults(0.6, 0.5).animalTp());
 
         // Ángeles del capullo de Freezer: pacíficos (sin targetSelector), vuelan y no pegan.

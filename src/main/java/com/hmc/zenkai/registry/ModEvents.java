@@ -40,6 +40,7 @@ public class ModEvents {
         event.put(ModEntities.NAMEK_CRAB.get(), com.hmc.zenkai.content.entity.namek.NamekCrabEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_CRAB_MOTHER.get(), com.hmc.zenkai.content.entity.namek.NamekCrabMotherEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_SAUROPOD.get(), com.hmc.zenkai.content.entity.namek.NamekSauropodEntity.createAttributes().build());
+        event.put(ModEntities.NAMEK_PREDATOR.get(), com.hmc.zenkai.content.entity.namek.NamekPredatorEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_FROG.get(), com.hmc.zenkai.content.entity.namek.NamekFrogEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_TADPOLE.get(), net.minecraft.world.entity.animal.AbstractFish.createAttributes().build());
         event.put(ModEntities.NAMEK_FISH.get(), com.hmc.zenkai.content.entity.namek.NamekFishEntity.createAttributes().build());
@@ -75,6 +76,10 @@ public class ModEvents {
         event.register(ModEntities.NAMEK_SAUROPOD.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.hmc.zenkai.content.entity.namek.NamekSauropodEntity::checkSpawnRules,
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.NAMEK_PREDATOR.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.hmc.zenkai.content.entity.namek.NamekPredatorEntity::checkSpawnRules,
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(ModEntities.NAMEK_FROG.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

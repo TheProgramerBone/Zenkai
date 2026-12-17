@@ -421,6 +421,8 @@ public class Zenkai {
                             return e.isBaby() ? babyTexture : super.getTextureResource(e);
                         }
                     }, 0.9f));
+            EntityRenderers.register(ModEntities.NAMEK_PREDATOR.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("namek_predator"), 1.2f));
             EntityRenderers.register(ModEntities.NAMEK_FROG.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.namek.NamekFrogEntity>("namek_frog") {
                         @Override
