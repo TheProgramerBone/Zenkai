@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "zenkai:namek_nacre"
+    },
+    {
+      "item": "zenkai:namek_nacre"
+    },
+    {
+      "item": "zenkai:namek_nacre"
+    },
+    {
+      "item": "zenkai:namek_nacre"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:quartz"
+  }
+}

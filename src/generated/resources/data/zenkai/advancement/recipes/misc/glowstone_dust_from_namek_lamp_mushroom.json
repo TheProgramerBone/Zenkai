@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_namek_lamp_mushroom": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:namek_lamp_mushroom"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:glowstone_dust_from_namek_lamp_mushroom"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_namek_lamp_mushroom"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:glowstone_dust_from_namek_lamp_mushroom"
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_namek_nacre_rib": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:namek_nacre_rib"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:namek_nacre_from_namek_nacre_rib_stonecutting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_namek_nacre_rib"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:namek_nacre_from_namek_nacre_rib_stonecutting"
+    ]
+  }
+}

@@ -14,13 +14,22 @@ import software.bernie.geckolib.model.data.EntityModelData;
  * T-Rex: gira hacia donde mira por el hueso {@code look}, que ningún clip toca. El giro de cabeza de serie de GeckoLib
  * SUSTITUYE la rotación de {@code head}, así que borraría su pose de reposo y los clips de morder y rugir.
  * <p>
- * La piel depende de la dimensión: con manto en Namek, moteada fuera. Las dos salen de {@code tools/gen_trex.py}.
+ * La piel depende de la dimensión (con manto en Namek, moteada fuera) y de los párpados: dormido va cerrando los ojos. Las seis
+ * texturas salen de {@code tools/gen_trex.py}.
  */
 public class TRexModel extends GenericGeoModel<TRexEntity> {
     private static final float MAX_YAW = 45F, MAX_PITCH = 22F;
 
-    private static final ResourceLocation OUTSIDE_NAMEK =
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/trex_overworld.png");
+    /** Por piel (0 Namek, 1 fuera) y párpados ({@link TRexEntity#eyelids()}). */
+    private static final ResourceLocation[][] SKINS = {skin("trex"), skin("trex_overworld")};
+
+    private static ResourceLocation[] skin(String base) {
+        return new ResourceLocation[]{texture(base), texture(base + "_half"), texture(base + "_sleep")};
+    }
+
+    private static ResourceLocation texture(String name) {
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/" + name + ".png");
+    }
 
     public TRexModel() {
         super("trex");
@@ -28,7 +37,7 @@ public class TRexModel extends GenericGeoModel<TRexEntity> {
 
     @Override
     public ResourceLocation getTextureResource(TRexEntity animatable) {
-        return animatable.level().dimension() == ModDimensions.NAMEK_LEVEL ? super.getTextureResource(animatable) : OUTSIDE_NAMEK;
+        return SKINS[animatable.level().dimension() == ModDimensions.NAMEK_LEVEL ? 0 : 1][animatable.eyelids()];
     }
 
     @Override

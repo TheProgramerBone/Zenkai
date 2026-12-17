@@ -39,7 +39,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "zenkai:namek_fish_oil",
+          "name": "zenkai:namek_fish_liver",
           "functions": [
             {
               "function": "minecraft:set_count",

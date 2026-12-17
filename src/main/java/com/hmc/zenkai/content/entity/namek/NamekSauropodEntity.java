@@ -63,7 +63,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * ZenkaiDefaultMob: su PL y su daño salen de la ficha {@code zenkai_entities/namek_sauropod.json}, que vale para cualquier
  * entidad viva.
  * <p>
- * Un adulto al que le pegan huye; si le pegan a una CRÍA, los adultos cercanos cargan contra quien fue. De vez en cuando se
+ * Un adulto al que le pegan huye; si le pegan a una CRÍA, los adultos cercanos cargan contra quien fue. Quien ve un T-Rex
+ * despierto o recibe un golpe da la voz de alarma y la manada entera huye junta. De vez en cuando se
  * acerca a un arbusto de baya namek con fruto y se lo come (nunca rompe el arbusto). Modelo, cría y clips:
  * {@code tools/gen_namek_sauropod.py}.
  */
@@ -94,8 +95,14 @@ public class NamekSauropodEntity extends Animal implements GeoEntity {
     private static final RawAnimation HEADBUTT = RawAnimation.begin().thenPlay("attack.headbutt");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    /** Hasta dónde llega la voz de alarma, lo que dura la huida y a qué distancia ve a un T-Rex. */
+    private static final double ALARM_RADIUS = 24.0, TREX_SIGHT = 16.0;
+    private static final int ALARM_TICKS = 140;
+
     private int eatCooldown;
     private int defendTicks;
+    private int alarmTicks;
+    private @Nullable net.minecraft.world.phys.Vec3 alarmFrom;
 
     /** Ticks desde que arranca el testarazo hasta que pega: 3 de mezcla del controlador + 0,5 s del clip attack.headbutt. */
     public static final int STRIKE_TICKS = 13;
@@ -197,7 +204,9 @@ public class NamekSauropodEntity extends Animal implements GeoEntity {
             }
         });
         // Del T-Rex huye en cuanto lo ve, salvo que esté defendiendo a una cría.
-        goalSelector.addGoal(2, new AvoidEntityGoal<>(this, TRexEntity.class, 16.0F, 1.4D, 1.7D, e -> getTarget() == null));
+        goalSelector.addGoal(2, new HerdFleeGoal());
+        goalSelector.addGoal(2, new AvoidEntityGoal<>(this, TRexEntity.class, (float) TREX_SIGHT, 1.4D, 1.7D,
+                e -> getTarget() == null && !((TRexEntity) e).isAsleep()));
         goalSelector.addGoal(3, new BreedGoal(this, 1.0D));
         goalSelector.addGoal(4, new TemptGoal(this, 1.1D, Ingredient.of(ModItems.NAMEK_BERRY.get()), false));
         goalSelector.addGoal(5, new FollowParentGoal(this, 1.1D));
@@ -228,6 +237,11 @@ public class NamekSauropodEntity extends Animal implements GeoEntity {
     @Override
     public boolean hurt(@NotNull DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker
+                && !(attacker instanceof NamekSauropodEntity)
+                && !(attacker instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+            raiseAlarm(attacker.position());
+        }
         if (hurt && !level().isClientSide && isBaby() && source.getEntity() instanceof LivingEntity culprit
                 && !(culprit instanceof NamekSauropodEntity)
                 && !(culprit instanceof Player p && (p.isCreative() || p.isSpectator()))) {
@@ -237,6 +251,35 @@ public class NamekSauropodEntity extends Animal implements GeoEntity {
             }
         }
         return hurt;
+    }
+
+    /** Avisa a la manada (y a sí mismo) de un peligro en {@code danger}. No se reenvía: un solo aviso, sin ecos. */
+    private void raiseAlarm(net.minecraft.world.phys.Vec3 danger) {
+        boolean heard = false;
+        for (NamekSauropodEntity other : level().getEntitiesOfClass(NamekSauropodEntity.class,
+                getBoundingBox().inflate(ALARM_RADIUS, 8.0, ALARM_RADIUS), LivingEntity::isAlive)) {
+            heard |= other.alarmTicks == 0 && other != this;
+            other.alarmTicks = ALARM_TICKS;
+            other.alarmFrom = danger;
+        }
+        if (heard) playSound(SoundEvents.SNIFFER_SCENTING, 2.0F, 0.6F);
+    }
+
+    public boolean isAlarmed() { return alarmTicks > 0; }
+
+    /** Huir juntos del peligro anunciado. Quien está defendiendo a una cría no escucha. */
+    private class HerdFleeGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        HerdFleeGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE)); }
+
+        @Override
+        public boolean canUse() { return alarmTicks > 0 && alarmFrom != null && getTarget() == null; }
+
+        @Override
+        public void tick() {
+            if (!getNavigation().isDone() || alarmFrom == null) return;
+            var away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(NamekSauropodEntity.this, 16, 7, alarmFrom);
+            if (away != null) getNavigation().moveTo(away.x, away.y, away.z, 1.7D);
+        }
     }
 
     private void defendAgainst(LivingEntity culprit) {
@@ -258,6 +301,12 @@ public class NamekSauropodEntity extends Animal implements GeoEntity {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (eatCooldown > 0) eatCooldown--;
+        if (alarmTicks > 0) alarmTicks--;
+        else if (tickCount % 20 == 0) {
+            var rexes = level().getEntitiesOfClass(TRexEntity.class, getBoundingBox().inflate(TREX_SIGHT, 6.0, TREX_SIGHT),
+                    rex -> rex.isAlive() && !rex.isAsleep() && getSensing().hasLineOfSight(rex));
+            if (!rexes.isEmpty()) raiseAlarm(rexes.getFirst().position());
+        }
         if (strikeTicks > 0) {
             // Se planta mientras carga el golpe: sin esto seguía corriendo con el cuello echado atrás.
             getNavigation().stop();

@@ -19,7 +19,6 @@ public class ModBiomes {
     public static final ResourceKey<Biome> HFIL_JANEMBA_RIFT = register("hfil_janemba_rift");
     public static final ResourceKey<Biome> NAMEK_PLAINS = register("namek_plains");
     // Biomas de cueva (1d): uno por tipo de mancha, ver worldgen/terrain/NamekCavePatches.
-    public static final ResourceKey<Biome> NAMEK_CRYSTAL_CAVE = register("namek_crystal_cave");
     public static final ResourceKey<Biome> NAMEK_FLOODED_CAVE = register("namek_flooded_cave");
     public static final ResourceKey<Biome> NAMEK_NEST_CAVE = register("namek_nest_cave");
     public static final ResourceKey<Biome> NAMEK_HILLS  = register("namek_hills");

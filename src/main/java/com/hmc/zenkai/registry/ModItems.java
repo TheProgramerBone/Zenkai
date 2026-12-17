@@ -389,9 +389,15 @@ public class ModItems {
     public static final DeferredItem<Item> LARGE_BONE = ITEMS.registerItem("large_bone",
             Item::new, new Item.Properties());
 
-    /** Trofeo de la madre del nido. Todavía sin uso. */
+    /** Trofeo de la madre del nido: en la mano secundaria alarga 2 bloques el alcance. No se gasta. */
     public static final DeferredItem<Item> NAMEK_GIANT_CLAW = ITEMS.registerItem("namek_giant_claw",
-            Item::new, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+            Item::new, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)
+                    .attributes(ItemAttributeModifiers.builder().add(
+                            net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE,
+                            new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("zenkai", "giant_claw_reach"), 2.0,
+                                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                            net.minecraft.world.entity.EquipmentSlotGroup.OFFHAND).build()));
 
     /** Producto de la cosecha. Ingrediente del líquido curativo. */
     public static final DeferredItem<Item> NAMEKIAN_HERB = ITEMS.registerItem("namekian_herb",
@@ -459,6 +465,9 @@ public class ModItems {
     public static final DeferredItem<Item> COOKED_NAMEK_FROG_LEGS = ITEMS.registerItem("cooked_namek_frog_legs", Item::new,
             new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(6).saturationModifier(0.6F).build()));
     public static final DeferredItem<Item> JUMPING_GLAND = ITEMS.registerItem("jumping_gland", Item::new, new Item.Properties());
+    /** Huevos de rana con toque de seda: solo sobre agua, y conservan la piel de los dos padres. */
+    public static final DeferredItem<Item> NAMEK_FROGSPAWN = ITEMS.register("namek_frogspawn",
+            () -> new net.minecraft.world.item.PlaceOnWaterBlockItem(ModBlocks.NAMEK_FROGSPAWN.get(), new Item.Properties()));
     public static final DeferredItem<Item> NAMEK_TADPOLE_BUCKET = ITEMS.register("namek_tadpole_bucket",
             () -> new com.hmc.zenkai.content.entity.namek.NamekTadpoleBucketItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> NAMEK_FROG_SPAWN_EGG = ITEMS.register("namek_frog_spawn_egg",
@@ -468,7 +477,7 @@ public class ModItems {
             new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).build()));
     public static final DeferredItem<Item> COOKED_NAMEK_FISH = ITEMS.registerItem("cooked_namek_fish", Item::new,
             new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(9).saturationModifier(0.8F).build()));
-    public static final DeferredItem<Item> NAMEK_FISH_OIL = ITEMS.registerItem("namek_fish_oil", Item::new, new Item.Properties());
+    public static final DeferredItem<Item> NAMEK_FISH_LIVER = ITEMS.registerItem("namek_fish_liver", Item::new, new Item.Properties());
     public static final DeferredItem<Item> NAMEK_SWIM_BLADDER = ITEMS.registerItem("namek_swim_bladder", Item::new, new Item.Properties());
     public static final DeferredItem<Item> NAMEK_FISH_SPAWN_EGG = ITEMS.register("namek_fish_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEK_FISH, 0x46967E, 0xEC9480, new Item.Properties()));

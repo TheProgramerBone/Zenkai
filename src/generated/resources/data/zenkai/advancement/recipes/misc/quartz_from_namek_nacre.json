@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_namek_nacre": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:namek_nacre"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:quartz_from_namek_nacre"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_namek_nacre"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:quartz_from_namek_nacre"
+    ]
+  }
+}

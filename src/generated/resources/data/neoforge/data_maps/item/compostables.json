@@ -1,0 +1,46 @@
+{
+  "values": {
+    "zenkai:mire_leaves": {
+      "chance": 0.3
+    },
+    "zenkai:mire_roots": {
+      "chance": 0.3
+    },
+    "zenkai:mire_sapling": {
+      "chance": 0.3
+    },
+    "zenkai:namek_algae": {
+      "chance": 0.3
+    },
+    "zenkai:namek_bellflower": {
+      "chance": 0.65
+    },
+    "zenkai:namek_berry": {
+      "chance": 0.3
+    },
+    "zenkai:namek_blue_rush": {
+      "chance": 0.5
+    },
+    "zenkai:namek_cyan_stalk": {
+      "chance": 0.5
+    },
+    "zenkai:namek_dew_tuft": {
+      "chance": 0.3
+    },
+    "zenkai:namek_lamp_mushroom": {
+      "chance": 0.65
+    },
+    "zenkai:namek_moss_vines": {
+      "chance": 0.5
+    },
+    "zenkai:namek_rock_lichen": {
+      "chance": 0.5
+    },
+    "zenkai:namek_spiral_fern": {
+      "chance": 0.65
+    },
+    "zenkai:namek_star_flower": {
+      "chance": 0.65
+    }
+  }
+}

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-17T11:15:32.7079933	Item Models: zenkai
+// 1.21.1	2026-12-17T12:44:23.8602419	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -254,8 +254,9 @@ f3fb84693233b91369cfa1797729c2cfe969328a assets/zenkai/models/item/namek_crab_me
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namek_crab_spawn_egg.json
 980a1ecc8fde1b529d4b9644d63b7539cd0adc96 assets/zenkai/models/item/namek_crystal.json
 a75e2bb918c98c81e521aa55d65de7865b6f0b6c assets/zenkai/models/item/namek_fish.json
-a63a5fccb36384644322d5ec10a57db07b53e26c assets/zenkai/models/item/namek_fish_oil.json
+d7f090c157e5d7b59bac14b5716f5bc62b3f5aa1 assets/zenkai/models/item/namek_fish_liver.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namek_fish_spawn_egg.json
+6509608bae5c4b9fe80db1aaa2995c1d775c4f9b assets/zenkai/models/item/namek_frogspawn.json
 251dfac0b5b6cd48ee889f52e592a567360a36c4 assets/zenkai/models/item/namek_frog_legs.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namek_frog_spawn_egg.json
 162f167db6ac9ec71980894c3fd73f5e6f7f4f44 assets/zenkai/models/item/namek_giant_claw.json

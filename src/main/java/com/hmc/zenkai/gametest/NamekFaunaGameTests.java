@@ -419,7 +419,7 @@ public final class NamekFaunaGameTests {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         for (ResourceKey<Biome> key : List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_GIANT_FOREST, ModBiomes.NAMEK_SHORE,
                 ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_HILLS, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP,
-                ModBiomes.NAMEK_NEST_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_CRYSTAL_CAVE)) {
+                ModBiomes.NAMEK_NEST_CAVE, ModBiomes.NAMEK_FLOODED_CAVE)) {
             boolean has = biomes.getOrThrow(key).getMobSettings().getMobs(MobCategory.CREATURE).unwrap().stream()
                     .anyMatch(s -> s.type == ModEntities.NAMEK_FROG.get());
             helper.assertTrue(has == (key == ModBiomes.NAMEK_SWAMP), key.location() + (has ? " no debía tener ranas" : " se quedó sin ranas"));
@@ -496,7 +496,7 @@ public final class NamekFaunaGameTests {
             int bladders = 0;
             for (int i = 0; i < 300; i++) {
                 List<ItemStack> drops = table.getRandomItems(params);
-                for (Item wanted : List.of(ModItems.NAMEK_FISH.get(), ModItems.NAMEK_FISH_OIL.get())) {
+                for (Item wanted : List.of(ModItems.NAMEK_FISH.get(), ModItems.NAMEK_FISH_LIVER.get())) {
                     helper.assertTrue(drops.stream().anyMatch(s -> s.is(wanted)), "No soltó " + wanted + ": " + drops);
                 }
                 if (drops.stream().anyMatch(s -> s.is(ModItems.NAMEK_SWIM_BLADDER.get()))) bladders++;
@@ -596,7 +596,7 @@ public final class NamekFaunaGameTests {
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void namekFishOilIsFurnaceFuel(GameTestHelper helper) {
-        int burn = new ItemStack(ModItems.NAMEK_FISH_OIL.get()).getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING);
+        int burn = new ItemStack(ModItems.NAMEK_FISH_LIVER.get()).getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING);
         helper.assertTrue(burn == 3200, "El aceite debía arder 3200 ticks y arde " + burn);
         helper.succeed();
     }
@@ -607,7 +607,7 @@ public final class NamekFaunaGameTests {
         Set<ResourceKey<Biome>> with = Set.of(ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SWAMP);
         for (ResourceKey<Biome> key : List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_GIANT_FOREST, ModBiomes.NAMEK_SHORE,
                 ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_HILLS, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP,
-                ModBiomes.NAMEK_NEST_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_CRYSTAL_CAVE)) {
+                ModBiomes.NAMEK_NEST_CAVE, ModBiomes.NAMEK_FLOODED_CAVE)) {
             boolean has = biomes.getOrThrow(key).getMobSettings().getMobs(MobCategory.WATER_CREATURE).unwrap().stream()
                     .anyMatch(s -> s.type == ModEntities.NAMEK_FISH.get());
             helper.assertTrue(has == with.contains(key), key.location() + (has ? " no debía tener peces gigantes" : " se quedó sin peces gigantes"));
@@ -638,7 +638,7 @@ public final class NamekFaunaGameTests {
         Set<ResourceKey<Biome>> with = Set.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_GIANT_FOREST, ModBiomes.NAMEK_SHORE);
         for (ResourceKey<Biome> key : List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_GIANT_FOREST, ModBiomes.NAMEK_SHORE,
                 ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_HILLS, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP,
-                ModBiomes.NAMEK_NEST_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_CRYSTAL_CAVE)) {
+                ModBiomes.NAMEK_NEST_CAVE, ModBiomes.NAMEK_FLOODED_CAVE)) {
             boolean has = biomes.getOrThrow(key).getMobSettings().getMobs(MobCategory.CREATURE).unwrap().stream()
                     .anyMatch(s -> s.type == ModEntities.NAMEK_SAUROPOD.get());
             helper.assertTrue(has == with.contains(key), key.location() + (has ? " no debía tener saurópodos" : " se quedó sin saurópodos"));
@@ -674,8 +674,8 @@ public final class NamekFaunaGameTests {
         var cow = cowAhead(helper, rex, 3.6);
         try {
             helper.assertTrue(rex.isWithinMeleeAttackRange(cow), "No alcanza a lo que tiene delante de la boca");
-            cow.setPos(rex.getX(), rex.getY(), rex.getZ() + 6);
-            helper.assertTrue(!rex.isWithinMeleeAttackRange(cow), "Muerde a seis bloques, más allá del hocico");
+            cow.setPos(rex.getX(), rex.getY(), rex.getZ() + 7.5);
+            helper.assertTrue(!rex.isWithinMeleeAttackRange(cow), "Muerde a siete bloques y medio, más allá del hocico");
             cow.setPos(rex.getX(), rex.getY(), rex.getZ() - 2);
             helper.assertTrue(!rex.isWithinMeleeAttackRange(cow), "Muerde a lo que tiene detrás");
             helper.assertTrue(!rex.removeWhenFarAway(130 * 130), "Se borraría al alejarse el jugador");
@@ -759,8 +759,21 @@ public final class NamekFaunaGameTests {
         });
     }
 
-    /** Con hambre caza un saurópodo y, al matarlo, descansa; saciado lo deja en paz. */
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_hunt", timeoutTicks = 800)
+    /** Una caza que se le escapa no gasta el descanso: lo reintenta pronto. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_retry")
+    public static void trexRetriesSoonWhenThePreyGetsAway(GameTestHelper helper) {
+        TRexEntity rex = rex(helper, true);
+        NamekSauropodEntity prey = still(helper, new BlockPos(7, 2, 7), false);
+        rex.setTarget(prey);
+        rex.setTarget(null);
+        helper.assertTrue(rex.huntCooldown() == TRexEntity.HUNT_RETRY, "Presa escapada y descansa " + rex.huntCooldown());
+        rex.discard();
+        prey.discard();
+        helper.succeed();
+    }
+
+    /** Con hambre caza un saurópodo, al matarlo descansa y después se come la carne que soltó; saciado lo deja en paz. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_hunt", timeoutTicks = 1600)
     public static void trexHuntsASauropodWhenHungryAndThenRests(GameTestHelper helper) {
         for (int x = 0; x < 9; x++) {
             for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 1, z), ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
@@ -774,7 +787,156 @@ public final class NamekFaunaGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(!prey.isAlive(), "El saurópodo sigue vivo; objetivo " + rex.getTarget()))
                 .thenWaitUntil(() -> helper.assertTrue(rex.huntCooldown() > 1000, "Tras cazar no descansa: " + rex.huntCooldown()))
+                // Matado de verdad: la carne sale del botín y la tiene que encontrar solo.
+                .thenWaitUntil(() -> helper.assertTrue(rex.isAsleep(), "No comió y se echó: objetivo " + rex.getTarget()
+                        + ", carne en el suelo " + helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                                rex.getBoundingBox().inflate(16), i -> i.getItem().is(ModItems.DINOSAUR_MEAT.get()))
+                        .stream().map(i -> i.getItem().getCount() + " a " + (int) rex.distanceTo(i)).toList()))
+                .thenExecute(() -> {
+                    helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                            rex.getBoundingBox().inflate(24), i -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                    rex.discard();
+                })
+                .thenSucceed();
+    }
+
+    /** Carne tirada en el suelo, que no es de su caza: va a por ella, se la come y recupera vida. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_eat", timeoutTicks = 600)
+    public static void trexEatsTheMeatOfItsKill(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 1, z), ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
+        }
+        TRexEntity rex = rex(helper, true);
+        rex.setHealth(20F);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(6.5, 2, 6.5));
+        var meat = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), at.x, at.y, at.z,
+                new ItemStack(ModItems.DINOSAUR_MEAT.get(), 2), 0, 0, 0);
+        helper.getLevel().addFreshEntity(meat);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!meat.isAlive(), "No se comió la carne; queda " + meat.getItem().getCount()))
+                .thenExecute(() -> helper.assertTrue(rex.getHealth() > 30F, "Comió y no recuperó vida: " + rex.getHealth()))
                 .thenExecute(rex::discard)
+                .thenSucceed();
+    }
+
+    private static void floor(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 1, z), ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
+        }
+    }
+
+    /** Las crías no sueltan carne: con hambre y solo una cría delante, no caza. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_calf", timeoutTicks = 200)
+    public static void trexLeavesCalvesAlone(GameTestHelper helper) {
+        floor(helper);
+        TRexEntity rex = rex(helper, true);
+        NamekSauropodEntity calf = still(helper, new BlockPos(7, 2, 7), true);
+        rex.makeHungry(0);
+        helper.runAfterDelay(100, () -> {
+            helper.assertTrue(rex.getTarget() == null, "Fue a por " + rex.getTarget());
+            rex.discard();
+            calf.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Hambriento y con una presa a la vista deja en paz al jugador lejano; dormido solo nota al que pasa muy cerca. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_notice", timeoutTicks = 200)
+    public static void trexPrefersItsPreyAndSleepsThroughSneakers(GameTestHelper helper) {
+        floor(helper);
+        TRexEntity rex = rex(helper, true);
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(rex.getX() + 14, rex.getY(), rex.getZ());
+        helper.assertTrue(rex.noticesPlayer(player), "Libre y saciado, ignora al jugador");
+        NamekSauropodEntity prey = still(helper, new BlockPos(7, 2, 7), false);
+        rex.makeHungry(0);
+        helper.assertTrue(!rex.noticesPlayer(player), "Con hambre y presa a la vista fue a por el jugador lejano");
+        player.setPos(rex.getX() + 8, rex.getY(), rex.getZ());
+        helper.assertTrue(rex.noticesPlayer(player), "No defiende su caza de quien se acerca");
+        prey.discard();
+        rex.makeHungry(100000);
+        rex.makeSleepy(400);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(rex.isAsleep(), "No se durmió"))
+                .thenExecute(() -> {
+                    player.setShiftKeyDown(true);
+                    helper.assertTrue(!rex.noticesPlayer(player), "Dormido, nota a quien va agachado a ocho bloques");
+                    player.setShiftKeyDown(false);
+                    helper.assertTrue(rex.noticesPlayer(player), "Dormido, no nota a quien pasa de pie a ocho bloques");
+                    var cow = helper.spawn(EntityType.COW, new BlockPos(1, 2, 1));
+                    rex.hurt(helper.getLevel().damageSources().mobAttack(cow), 1F);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!rex.isAsleep(), "Le pegan y sigue durmiendo"))
+                .thenExecute(rex::discard)
+                .thenSucceed();
+    }
+
+    /** El golpe a uno alarma a la manada. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "sauropod_alarm")
+    public static void sauropodsWarnTheHerd(GameTestHelper helper) {
+        NamekSauropodEntity a = still(helper, new BlockPos(2, 2, 2), false);
+        NamekSauropodEntity b = still(helper, new BlockPos(6, 2, 6), false);
+        var cow = helper.spawn(EntityType.COW, new BlockPos(4, 2, 4));
+        a.hurt(helper.getLevel().damageSources().mobAttack(cow), 1F);
+        boolean heard = b.isAlarmed();
+        a.discard();
+        b.discard();
+        cow.discard();
+        helper.assertTrue(heard, "El otro saurópodo no se enteró");
+        helper.succeed();
+    }
+
+    /** Las ranas salvajes ponen solas: de ahí salen los renacuajos. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "frog_wild")
+    public static void wildFrogsBreedOnTheirOwn(GameTestHelper helper) {
+        floor(helper);
+        var a = helper.spawn(ModEntities.NAMEK_FROG.get(), new BlockPos(3, 2, 3));
+        var b = helper.spawn(ModEntities.NAMEK_FROG.get(), new BlockPos(5, 2, 5));
+        a.makeBroody(1);
+        helper.runAfterDelay(10, () -> {
+            boolean carrying = a.isCarryingEggs();
+            a.discard();
+            b.discard();
+            helper.assertTrue(carrying, "No quedó con huevos");
+            helper.succeed();
+        });
+    }
+
+    /** El pez gigante salvaje y con hambre se come un renacuajo. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "fish_tadpole", timeoutTicks = 600)
+    public static void fishEatsTadpoles(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) {
+                boolean wall = x == 0 || x == 8 || z == 0 || z == 8;
+                helper.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.STONE);
+                for (int y = 2; y <= 3; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), wall ? net.minecraft.world.level.block.Blocks.STONE
+                            : net.minecraft.world.level.block.Blocks.WATER);
+                }
+            }
+        }
+        var fish = helper.spawn(ModEntities.NAMEK_FISH.get(), new BlockPos(3, 2, 3));
+        fish.setUpFor(true);
+        var tadpole = helper.spawn(ModEntities.NAMEK_TADPOLE.get(), new BlockPos(6, 2, 6));
+        fish.makeHungry(0);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!tadpole.isAlive(), "El renacuajo sigue vivo"))
+                .thenExecute(fish::discard)
+                .thenSucceed();
+    }
+
+    /** El cangrejo sin pelea va a un huevo y lo repasa sin romperlo. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "crab_eggs", timeoutTicks = 400)
+    public static void crabTendsItsEggs(GameTestHelper helper) {
+        floor(helper);
+        var egg = new BlockPos(6, 2, 6);
+        helper.setBlock(egg, ModBlocks.NAMEK_PEARL_EGGS.get());
+        var crab = helper.spawn(ModEntities.NAMEK_CRAB.get(), new BlockPos(2, 2, 2));
+        crab.makeAttentive();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(crab.eggsTended() >= 2, "Repasos: " + crab.eggsTended()))
+                .thenExecute(() -> helper.assertBlockPresent(ModBlocks.NAMEK_PEARL_EGGS.get(), egg))
+                .thenExecute(crab::discard)
                 .thenSucceed();
     }
 

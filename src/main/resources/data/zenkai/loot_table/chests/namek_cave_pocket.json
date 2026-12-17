@@ -11,9 +11,7 @@
         { "type": "minecraft:item", "name": "zenkai:namek_berry", "weight": 8,
           "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 3, "max": 8 } }] },
         { "type": "minecraft:item", "name": "zenkai:namek_lamp_mushroom", "weight": 6,
-          "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 2, "max": 5 } }] },
-        { "type": "minecraft:item", "name": "zenkai:namek_hanging_crystal", "weight": 5,
-          "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 2, "max": 4 } }] }
+          "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 2, "max": 5 } }] }
       ]
     }
   ]

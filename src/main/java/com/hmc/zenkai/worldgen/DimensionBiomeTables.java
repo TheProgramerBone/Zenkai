@@ -93,9 +93,9 @@ public final class DimensionBiomeTables {
     public static final double CAVE_DEPTH = 0.2;
 
     /**
-     * Tipos de mancha que generan. La de cristal está RETIRADA (2026-12-16, el usuario quiere pensar su diseño desde cero):
-     * sus manchas siguen calculándose, para no mover las de los demás tipos, pero por dentro son cueva normal. Para volver
-     * a encenderla basta añadir {@code CRYSTAL} aquí y correr {@code runData}.
+     * Tipos de mancha que generan. La de cristal está RETIRADA (el usuario la retomará): sus manchas siguen calculándose,
+     * para no mover las de los demás tipos, pero por dentro son cueva normal. Su bioma, geoda y colgante se borraron el
+     * 2026-12-17 (están en la historia de git); al rehacerla: registrar el bioma, añadir {@code CRYSTAL} aquí y runData.
      */
     public static final java.util.Set<NamekCavePatches.Type> GENERATED_CAVES =
             java.util.Set.of(NamekCavePatches.Type.NEST, NamekCavePatches.Type.FLOODED);

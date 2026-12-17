@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "predicates": {
+              "minecraft:enchantments": [
+                {
+                  "enchantments": "minecraft:silk_touch",
+                  "levels": {
+                    "min": 1
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "block": "zenkai:namek_frogspawn",
+              "function": "minecraft:copy_state",
+              "properties": [
+                "parent_a",
+                "parent_b"
+              ]
+            }
+          ],
+          "name": "zenkai:namek_frogspawn"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "zenkai:blocks/namek_frogspawn"
+}

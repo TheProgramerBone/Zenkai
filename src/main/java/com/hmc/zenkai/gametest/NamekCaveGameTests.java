@@ -2,7 +2,6 @@ package com.hmc.zenkai.gametest;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.content.block.NamekCrackedStoneBlock;
-import com.hmc.zenkai.content.block.NamekHangingCrystalBlock;
 import com.hmc.zenkai.registry.ModBlocks;
 import com.hmc.zenkai.registry.ModFeatures;
 import com.hmc.zenkai.registry.ModGameRules;
@@ -28,24 +27,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class NamekCaveGameTests {
     private NamekCaveGameTests() {}
-
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void hangingCrystalFallsWithoutSupport(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos roof = helper.absolutePos(new BlockPos(1, 8, 1));
-        BlockState crystal = ModBlocks.NAMEK_HANGING_CRYSTAL.get().defaultBlockState();
-        level.setBlock(roof, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-        level.setBlock(roof.below(), crystal, Block.UPDATE_ALL);
-        level.setBlock(roof.below(2), crystal, Block.UPDATE_ALL);
-        helper.assertTrue(!crystal.getValue(NamekHangingCrystalBlock.NATURAL), "Uno colocado no puede nacer natural: sería ki infinito");
-        level.setBlock(roof, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-        helper.runAfterDelay(8, () -> {
-            helper.assertTrue(!level.getBlockState(roof.below()).is(crystal.getBlock()), "La base no se soltó");
-            helper.assertTrue(!level.getBlockState(roof.below(2)).is(crystal.getBlock())
-                    || roof.below(2).getY() < roof.getY() - 4, "La punta no se soltó");
-            helper.succeed();
-        });
-    }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void crackedStoneYieldsToKi(GameTestHelper helper) {
@@ -74,7 +55,7 @@ public final class NamekCaveGameTests {
         helper.succeed();
     }
 
-    /** Geoda, bolsa y poza, cada una en un bloque de piedra namek levantado en el aire. */
+    /** Bolsa y poza, cada una en un bloque de piedra namek levantado en el aire. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void namekCaveFeaturesPlaceWhatWasDecided(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -84,14 +65,6 @@ public final class NamekCaveGameTests {
         BlockPos min = center.offset(-r, -r, -r);
         BlockPos max = center.offset(r, r, r);
         try {
-            fill(level, min, max, stone);
-            helper.assertTrue(run(level, ModFeatures.NAMEK_CRYSTAL_GEODE.get(), center), "La geoda no se colocó");
-            int budding = 0;
-            for (BlockPos p : BlockPos.betweenClosed(min, max)) {
-                if (level.getBlockState(p).is(ModBlocks.BUDDING_NAMEK_CRYSTAL.get())) budding++;
-            }
-            helper.assertTrue(budding == 1, "La geoda trae " + budding + " germinales y debe traer 1");
-
             fill(level, min, max, stone);
             // Un pasillo de cueva a la izquierda, con suelo, y roca de sobra a la derecha.
             fill(level, center.offset(-6, 0, -6), center.offset(-3, 2, 6), Blocks.CAVE_AIR.defaultBlockState());

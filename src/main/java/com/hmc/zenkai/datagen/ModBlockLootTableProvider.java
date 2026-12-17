@@ -209,9 +209,14 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         add(ModBlocks.NAMEK_BLUE_RUSH.get(), b -> createSinglePropConditionTable(b, DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
         add(ModBlocks.NAMEK_ALGAE.get(), this::createDoublePlantShearsDrop);
         dropSelf(ModBlocks.NAMEK_LAMP_MUSHROOM.get());
-        dropSelf(ModBlocks.NAMEK_HANGING_CRYSTAL.get());
         dropSelf(ModBlocks.NAMEK_SHELL_STONE.get());
         dropSelf(ModBlocks.NAMEK_PEARL_EGGS.get());
+        add(ModBlocks.NAMEK_FROGSPAWN.get(), b -> LootTable.lootTable()
+                .withPool(LootPool.lootPool().when(hasSilkTouch()).setRolls(ConstantValue.exactly(1.0f))
+                        .add(LootItem.lootTableItem(b)
+                                .apply(net.minecraft.world.level.storage.loot.functions.CopyBlockState.copyState(b)
+                                        .copy(com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock.PARENT_A)
+                                        .copy(com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock.PARENT_B)))));
         dropSelf(ModBlocks.NAMEK_NACRE.get());
         dropSelf(ModBlocks.NAMEK_NACRE_RIB.get());
         add(ModBlocks.NAMEK_CRACKED_STONE.get(),

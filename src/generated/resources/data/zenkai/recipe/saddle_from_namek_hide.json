@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "zenkai:large_bone"
+    },
+    "H": {
+      "item": "zenkai:namek_hide"
+    }
+  },
+  "pattern": [
+    "HHH",
+    "BHB",
+    "B B"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:saddle"
+  }
+}

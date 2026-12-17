@@ -655,7 +655,6 @@
                 "type": "minecraft:biome",
                 "biome_is": [
                   "zenkai:namek_hills",
-                  "zenkai:namek_crystal_cave",
                   "zenkai:namek_flooded_cave",
                   "zenkai:namek_nest_cave"
                 ]

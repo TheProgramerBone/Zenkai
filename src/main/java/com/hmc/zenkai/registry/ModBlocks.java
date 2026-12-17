@@ -1098,24 +1098,11 @@ public class ModBlocks {
 
     // ── Cuevas de Namek ──────────────────────────────────────────────────────
 
-    /** Cristal colgante: tipo estalactita, se suelta a sí mismo y no da ningún cristal. */
-    public static final DeferredBlock<Block> NAMEK_HANGING_CRYSTAL = registerBlock("namek_hanging_crystal",
-            ()-> new com.hmc.zenkai.content.block.NamekHangingCrystalBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_LIGHT_GREEN)
-                    .forceSolidOn()
-                    .noOcclusion()
-                    .strength(1.0F)
-                    .sound(SoundType.AMETHYST_CLUSTER)
-                    .lightLevel(s -> 9)
-                    .isRedstoneConductor((s, l, p) -> false)
-                    .pushReaction(PushReaction.DESTROY)));
-
-    /** Roca agrietada: lentísima con pico; se abre con ki. */
+    /** Roca agrietada: tapa escondites. No se pica en supervivencia (dureza -1); la abren el ki y las explosiones. */
     public static final DeferredBlock<Block> NAMEK_CRACKED_STONE = registerBlock("namek_cracked_stone",
             ()-> new com.hmc.zenkai.content.block.NamekCrackedStoneBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE)
-                    .requiresCorrectToolForDrops()
-                    .strength(30.0F, 6.0F)
+                    .strength(-1.0F, 6.0F)
                     .sound(SoundType.STONE)));
 
     public static final DeferredBlock<Block> NAMEK_SHELL_STONE = registerBlock("namek_shell_stone",
@@ -1143,7 +1130,7 @@ public class ModBlocks {
     /** Huevos de rana namek. Sin ítem ni loot: solo los pone una rana. */
     public static final DeferredBlock<com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock> NAMEK_FROGSPAWN = MOD_BLOCKS.register("namek_frogspawn",
             () -> new com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock(BlockBehaviour.Properties.of()
-                    .noCollission().instabreak().noOcclusion().noLootTable()
+                    .noCollission().instabreak().noOcclusion()
                     .sound(SoundType.FROGSPAWN)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 

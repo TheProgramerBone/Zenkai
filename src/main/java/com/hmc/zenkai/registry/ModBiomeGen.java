@@ -72,7 +72,6 @@ public final class ModBiomeGen {
         ctx.register(ModBiomes.NAMEK_SPIRES, namek(features, carvers, NamekVeg.SPIRES));
         ctx.register(ModBiomes.NAMEK_SWAMP, namek(features, carvers, NamekVeg.SWAMP));
         ctx.register(ModBiomes.NAMEK_GIANT_FOREST, namek(features, carvers, NamekVeg.GIANT_FOREST));
-        ctx.register(ModBiomes.NAMEK_CRYSTAL_CAVE, namek(features, carvers, NamekVeg.CRYSTAL_CAVE));
         ctx.register(ModBiomes.NAMEK_FLOODED_CAVE, namek(features, carvers, NamekVeg.FLOODED_CAVE));
         ctx.register(ModBiomes.NAMEK_NEST_CAVE, namek(features, carvers, NamekVeg.NEST_CAVE));
     }
@@ -89,7 +88,7 @@ public final class ModBiomeGen {
         // T-Rex del Overworld: solo en el páramo, raro y de uno en uno (TRexEntity.checkSpawnRules lo frena más).
         spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
                 new MobSpawnSettings.SpawnerData(ModEntities.TREX.get(), 2, 1, 1));
-        spawns.creatureGenerationProbability(0.03F);
+        spawns.creatureGenerationProbability(0.05F);
 
         BiomeGenerationSettings.Builder gen = new BiomeGenerationSettings.Builder(features, carvers);
 
@@ -549,7 +548,7 @@ public final class ModBiomeGen {
     /** Qué vegetación lleva cada bioma de Namek. OCEAN no lleva ninguna. */
     private enum NamekVeg {
         PLAINS, FOREST, HILLS, SHORE, OCEAN, SPIRES, SWAMP, GIANT_FOREST,
-        CRYSTAL_CAVE, FLOODED_CAVE, NEST_CAVE
+        FLOODED_CAVE, NEST_CAVE
     }
 
     /**
@@ -569,7 +568,6 @@ public final class ModBiomeGen {
             case SHORE -> new NamekAir(0x3C909F, 0x3FB27A, 0x86E0AC, null);
             case OCEAN -> new NamekAir(0x3C909F, 0x17794B, 0x3E9E70, null);
             case SWAMP -> new NamekAir(0x4F8A62, 0x5C7A2E, 0x6E8A3A, namekMote(0xFFC24A, 0.75F, 0.0008F));
-            case CRYSTAL_CAVE -> new NamekAir(0x3E8F9C, 0x4FBF8E, 0x8FE6C0, namekMote(0xB8F6FF, 0.55F, 0.0016F));
             case FLOODED_CAVE -> new NamekAir(0x2F6E5C, 0x1FA07A, 0x4FC79A, namekMote(0x8CE6A0, 0.55F, 0.0012F));
             case NEST_CAVE -> new NamekAir(0x6E8F8A, 0x26975C, 0x68D496, namekDust(0xF3E6D2, 0.6F, 0.0009F));
         };
@@ -601,7 +599,6 @@ public final class ModBiomeGen {
             case SPIRES -> com.hmc.zenkai.worldgen.NamekPalette.SPIRES;
             case SWAMP -> com.hmc.zenkai.worldgen.NamekPalette.SWAMP;
             case OCEAN -> com.hmc.zenkai.worldgen.NamekPalette.OCEAN;
-            case CRYSTAL_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.CRYSTAL_CAVE;
             case FLOODED_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.FLOODED_CAVE;
             case NEST_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.NEST_CAVE;
         };
@@ -662,7 +659,7 @@ public final class ModBiomeGen {
             // Llanura y bosque, la mitad.
             case PLAINS, FOREST, SPIRES, GIANT_FOREST -> gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.ENERGY_CRYSTAL_RARE);
             // Orilla y océano, nada.
-            case SHORE, OCEAN, SWAMP, CRYSTAL_CAVE, FLOODED_CAVE, NEST_CAVE -> { }
+            case SHORE, OCEAN, SWAMP, FLOODED_CAVE, NEST_CAVE -> { }
         }
 
         // Vegetación. Árboles primero y matas después, que es el orden de vainilla: si la
@@ -727,12 +724,6 @@ public final class ModBiomeGen {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_KELP);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_ALGAE);
             }
-            case CRYSTAL_CAVE -> {
-                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CRYSTAL_GEODE);
-                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_POCKET);
-                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_HANGING_CRYSTAL);
-                gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_LICHEN);
-            }
             case FLOODED_CAVE -> {
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.NAMEK_CAVE_LAPIS);
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_POCKET);
@@ -787,15 +778,15 @@ public final class ModBiomeGen {
                     new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_SAUROPOD.get(), 10, 2, 4));
             spawns.creatureGenerationProbability(herds);
         }
-        // T-Rex: en las llanuras es raro (peso 2 frente a 10 del saurópodo); en las colinas, que no tienen manadas, es la fauna.
+        // T-Rex: en las llanuras es raro (peso 4 frente a 10 del saurópodo); en las colinas, que no tienen manadas, es la fauna.
         if (veg == NamekVeg.PLAINS) {
             spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
-                    new MobSpawnSettings.SpawnerData(ModEntities.TREX.get(), 2, 1, 2));
+                    new MobSpawnSettings.SpawnerData(ModEntities.TREX.get(), 4, 1, 1));
         }
         if (veg == NamekVeg.HILLS) {
             spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
-                    new MobSpawnSettings.SpawnerData(ModEntities.TREX.get(), 10, 1, 2));
-            spawns.creatureGenerationProbability(0.03F);
+                    new MobSpawnSettings.SpawnerData(ModEntities.TREX.get(), 10, 1, 1));
+            spawns.creatureGenerationProbability(0.05F);
         }
         if (veg == NamekVeg.SWAMP) {
             // Las ranas son comunes: entras a un pantano y ves alguna.
@@ -803,11 +794,11 @@ public final class ModBiomeGen {
                     new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_FROG.get(), 10, 2, 4));
             spawns.creatureGenerationProbability(0.25F);
         }
-        // El pez gigante va en su propia categoría (criatura acuática): no le quita sitio a la fauna de tierra. Lo de
-        // «ocasional» lo pone NamekFishEntity.checkSpawnRules.
+        // El pez gigante va en su propia categoría (criatura acuática): no le quita sitio a la fauna de tierra. En grupos de
+        // calamar: es el único de su categoría en Namek, así que el peso no decide nada.
         if (veg == NamekVeg.SWAMP || veg == NamekVeg.OCEAN) {
             spawns.addSpawn(net.minecraft.world.entity.MobCategory.WATER_CREATURE,
-                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_FISH.get(), 10, 1, 2));
+                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_FISH.get(), 10, 2, 4));
         }
         return spawns.build();
     }

@@ -60,8 +60,10 @@ public final class RockyWastelandPlacement {
      * Profundidad: span continuo para que el bioma baje hasta la mena de katchin (Y -64 a 32). Con TerraBlender el techo
      * era 0.85 por miedo a acercarse a FLOOR (1.0) con el vecino más cercano; con umbrales duros 0.85 dejaba Y -56 fuera
      * del bioma en el 100 % de las columnas, y 1.1 lo deja dentro en el 65-79 % (sonda, 5 seeds, 2026-12-10).
+     * <p>El suelo del span llega hasta el techo del mundo (Y 319 es depth -2): vanilla elige la fauna que nace con el terreno
+     * mirando el bioma ALLÍ ARRIBA, y con -0.15 el T-Rex del páramo no aparecía nunca.
      */
-    public static final float DEPTH_MIN = -0.15f;
+    public static final float DEPTH_MIN = -4.0f;
     public static final float DEPTH_MAX = 1.1f;
 
     /**

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "zenkai:mire_roots"
+    },
+    {
+      "item": "zenkai:mire_roots"
+    },
+    {
+      "item": "zenkai:mire_roots"
+    },
+    {
+      "item": "zenkai:mire_roots"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "minecraft:stick"
+  }
+}

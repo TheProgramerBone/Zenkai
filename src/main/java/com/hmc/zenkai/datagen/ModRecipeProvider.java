@@ -432,6 +432,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .pattern("SS").pattern("SS")
                 .define('S', ModItems.NAMEK_CRAB_SHELL)
                 .unlockedBy("has_namek_crab_shell", has(ModItems.NAMEK_CRAB_SHELL)).save(recipeOutput, "zenkai:namek_nacre_from_crab_shell");
+        namekUses(recipeOutput);
 
         // Estación de imbuido (separada de la fabricadora el 2026-11-23). Receta PROVISIONAL: como la fabricadora con un
         // soporte para pociones en vez de la mesa (imbuir con sangre es «alquimia» de la armadura).
@@ -1096,6 +1097,49 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                     .save(out, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
                             "hfil_janemba_bubble_" + color.getSerializedName() + "_from_dyeing"));
         }
+    }
+
+    /** Un uso para cada cosa de Namek (2026-12-17): lo que se convierte en material de vainilla. */
+    private static void namekUses(RecipeOutput out) {
+        convert(out, ModBlocks.NAMEK_STAR_FLOWER.get(), 1, Items.YELLOW_DYE, 1);
+        convert(out, ModBlocks.NAMEK_BELLFLOWER.get(), 1, Items.LIGHT_BLUE_DYE, 1);
+        convert(out, ModBlocks.NAMEK_ROCK_LICHEN.get(), 1, Items.GREEN_DYE, 1);
+        convert(out, ModBlocks.NAMEK_BLUE_RUSH.get(), 1, Items.SUGAR, 1);
+        convert(out, ModBlocks.NAMEK_LAMP_MUSHROOM.get(), 4, Items.GLOWSTONE_DUST, 1);
+        convert(out, ModBlocks.MIRE_ROOTS.get(), 4, Items.STICK, 4);
+        convert(out, ModBlocks.NAMEK_NACRE.get(), 4, Items.QUARTZ, 1);
+
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, Items.MOSSY_COBBLESTONE)
+                .requires(Items.COBBLESTONE).requires(ModBlocks.NAMEK_MOSS_VINES.get())
+                .unlockedBy("has_namek_moss_vines", has(ModBlocks.NAMEK_MOSS_VINES.get()))
+                .save(out, "zenkai:mossy_cobblestone_from_namek_moss_vines");
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Items.SADDLE)
+                .pattern("HHH").pattern("BHB").pattern("B B")
+                .define('H', ModItems.NAMEK_HIDE).define('B', ModItems.LARGE_BONE)
+                .unlockedBy("has_namek_hide", has(ModItems.NAMEK_HIDE))
+                .save(out, "zenkai:saddle_from_namek_hide");
+
+        var algae = Ingredient.of(ModBlocks.NAMEK_ALGAE.get());
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smelting(algae, RecipeCategory.FOOD, Items.DRIED_KELP, 0.1f, 200)
+                .unlockedBy("has_namek_algae", has(ModBlocks.NAMEK_ALGAE.get())).save(out, "zenkai:dried_kelp_from_namek_algae_smelting");
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smoking(algae, RecipeCategory.FOOD, Items.DRIED_KELP, 0.1f, 100)
+                .unlockedBy("has_namek_algae", has(ModBlocks.NAMEK_ALGAE.get())).save(out, "zenkai:dried_kelp_from_namek_algae_smoking");
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.campfireCooking(algae, RecipeCategory.FOOD, Items.DRIED_KELP, 0.1f, 600)
+                .unlockedBy("has_namek_algae", has(ModBlocks.NAMEK_ALGAE.get())).save(out, "zenkai:dried_kelp_from_namek_algae_campfire_cooking");
+
+        stonecut(out, ModBlocks.NAMEK_NACRE.get(), ModBlocks.NAMEK_NACRE_RIB.get(), 1);
+        stonecut(out, ModBlocks.NAMEK_NACRE_RIB.get(), ModBlocks.NAMEK_NACRE.get(), 1);
+    }
+
+    /** {@code inputN} de una sola cosa dan {@code resultN} de otra, sin forma. */
+    private static void convert(RecipeOutput out, ItemLike input, int inputN, ItemLike result, int resultN) {
+        String in = BuiltInRegistries.ITEM.getKey(input.asItem()).getPath();
+        String res = BuiltInRegistries.ITEM.getKey(result.asItem()).getPath();
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, result, resultN)
+                .requires(input, inputN)
+                .unlockedBy("has_" + in, has(input))
+                .save(out, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, res + "_from_" + in));
     }
 
     private static void stonecut(RecipeOutput out, ItemLike input, ItemLike result, int count) {

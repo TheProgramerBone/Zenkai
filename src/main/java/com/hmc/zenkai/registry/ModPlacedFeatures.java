@@ -189,8 +189,6 @@ public class ModPlacedFeatures {
     public static final ResourceKey<PlacedFeature> NAMEK_BELLFLOWERS    = registerKey("namek_bellflowers");
     public static final ResourceKey<PlacedFeature> NAMEK_STAR_FLOWERS   = registerKey("namek_star_flowers");
     public static final ResourceKey<PlacedFeature> NAMEK_LICHEN         = registerKey("namek_lichen");
-    public static final ResourceKey<PlacedFeature> NAMEK_HANGING_CRYSTAL = registerKey("namek_hanging_crystal");
-    public static final ResourceKey<PlacedFeature> NAMEK_CRYSTAL_GEODE   = registerKey("namek_crystal_geode");
     public static final ResourceKey<PlacedFeature> NAMEK_HEALING_POOL    = registerKey("namek_healing_pool");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_POCKET     = registerKey("namek_cave_pocket");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_FERN       = registerKey("namek_cave_fern");
@@ -641,7 +639,6 @@ public class ModPlacedFeatures {
         register(context, NAMEK_NEST, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_NEST), List.of());
         caveFloor(context, NAMEK_HEALING_POOL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_HEALING_POOL), CountPlacement.of(3));
         caveFloor(context, NAMEK_CAVE_POCKET, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_POCKET), CountPlacement.of(5));
-        caveCeiling(context, NAMEK_HANGING_CRYSTAL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_HANGING_CRYSTAL), CountPlacement.of(90));
         caveCeiling(context, NAMEK_CAVE_MOSS, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_MOSS), CountPlacement.of(70));
         register(context, NAMEK_CAVE_ALGAE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_ALGAE),
                 List.of(CountPlacement.of(60), InSquarePlacement.spread(),
@@ -652,9 +649,6 @@ public class ModPlacedFeatures {
                         net.minecraft.world.level.levelgen.placement.RandomOffsetPlacement.vertical(
                                 net.minecraft.util.valueproviders.ConstantInt.of(1)),
                         BiomeFilter.biome()));
-        register(context, NAMEK_CRYSTAL_GEODE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CRYSTAL_GEODE),
-                List.of(RarityFilter.onAverageOnceEvery(40), InSquarePlacement.spread(),
-                        HeightRangePlacement.uniform(VerticalAnchor.absolute(-48), VerticalAnchor.absolute(40)), BiomeFilter.biome()));
         register(context, NAMEK_CAVE_LAPIS, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_LAPIS),
                 ModOrePlacement.commonOrePlacement(5, HeightRangePlacement.triangle(VerticalAnchor.absolute(-32), VerticalAnchor.absolute(50))));
 

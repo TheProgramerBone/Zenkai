@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "zenkai:namek_nacre_rib"
+  },
+  "result": {
+    "count": 1,
+    "id": "zenkai:namek_nacre"
+  }
+}

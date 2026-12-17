@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-16T14:20:20.8862212	Tags for minecraft:block mod id zenkai
+// 1.21.1	2026-12-17T12:34:13.9216471	Tags for minecraft:block mod id zenkai
 8912682f310bd3f4d32caa8aa6602d47f7ae797a data/c/tags/block/cobblestones.json
 e35360f19a76a691d096e179818b83ba31bea13e data/c/tags/block/gravels.json
 8c1139716227b52d587ceff2a1aca439af78ee88 data/c/tags/block/ores/coal.json
@@ -27,7 +27,7 @@ e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/block/leaves.json
 9fca0d66d5730008ca1b6adb00e70b0ce16f6d0e data/minecraft/tags/block/logs_that_burn.json
 d1dd46667f58ba03ce88546bccb3582bb246e3c4 data/minecraft/tags/block/mineable/axe.json
 e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/block/mineable/hoe.json
-4e1281fbeca94022e6b23e6e489c44d0d669d78d data/minecraft/tags/block/mineable/pickaxe.json
+eb19089d9c0ccd2cefb347175f6406ca0eb1b979 data/minecraft/tags/block/mineable/pickaxe.json
 fb2922c37d00cab8af37ebab6e2ecc27a7c0b4e1 data/minecraft/tags/block/mineable/shovel.json
 c8f07c5ded85ca25a0e9196d9781307c7ced23ab data/minecraft/tags/block/needs_diamond_tool.json
 d1aadb97849142d9f7f26b6b07067efb73e1795f data/minecraft/tags/block/needs_iron_tool.json

@@ -78,14 +78,6 @@ public final class ModFeatures {
                     () -> new com.hmc.zenkai.worldgen.NamekSpireFeature(NoneFeatureConfiguration.CODEC));
 
     /** Alga de Namek (planta de dos bloques bajo el agua). */
-    public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekHangingCrystalFeature> NAMEK_HANGING_CRYSTAL =
-            FEATURES.register("namek_hanging_crystal",
-                    () -> new com.hmc.zenkai.worldgen.NamekHangingCrystalFeature(NoneFeatureConfiguration.CODEC));
-
-    public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekCrystalGeodeFeature> NAMEK_CRYSTAL_GEODE =
-            FEATURES.register("namek_crystal_geode",
-                    () -> new com.hmc.zenkai.worldgen.NamekCrystalGeodeFeature(NoneFeatureConfiguration.CODEC));
-
     public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekHealingPoolFeature> NAMEK_HEALING_POOL =
             FEATURES.register("namek_healing_pool",
                     () -> new com.hmc.zenkai.worldgen.NamekHealingPoolFeature(NoneFeatureConfiguration.CODEC));

@@ -655,11 +655,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 .texture("layer0", tex("block/namek_lamp_mushroom"));
         namekPlants2();
         // Cuevas de Namek: colgante con una textura por tramo (la marca `natural` no cambia el modelo), rocas y huevos.
-        getVariantBuilder(ModBlocks.NAMEK_HANGING_CRYSTAL.get()).forAllStates(state -> {
-            String n = "namek_hanging_crystal_" + state.getValue(com.hmc.zenkai.content.block.NamekHangingCrystalBlock.PART).getSerializedName();
-            return ConfiguredModel.builder().modelFile(models().cross(n, tex("block/" + n)).renderType("cutout")).build();
-        });
-        generatedItem("namek_hanging_crystal", "namek_hanging_crystal_tip", null);
         pearlEggs();
         for (var nacre : java.util.List.of(ModBlocks.NAMEK_NACRE, ModBlocks.NAMEK_NACRE_RIB)) {
             String name = nacre.getId().getPath();

@@ -179,8 +179,6 @@ public class ModConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_BELLFLOWER_PATCH = registerKey("namek_bellflower_patch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_STAR_PATCH       = registerKey("namek_star_patch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_LICHEN           = registerKey("namek_lichen");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_HANGING_CRYSTAL  = registerKey("namek_hanging_crystal");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CRYSTAL_GEODE    = registerKey("namek_crystal_geode");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_HEALING_POOL     = registerKey("namek_healing_pool");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_POCKET      = registerKey("namek_cave_pocket");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_FERN        = registerKey("namek_cave_fern");
@@ -452,8 +450,6 @@ public class ModConfiguredFeatures {
         register(context, NAMEK_ALGAE_KEY, ModFeatures.NAMEK_ALGAE.get(), NoneFeatureConfiguration.INSTANCE);
 
         // ── Cuevas de Namek (1d). Los parches no llevan heightmap: el placed feature les da el punto con environment_scan.
-        register(context, NAMEK_HANGING_CRYSTAL, ModFeatures.NAMEK_HANGING_CRYSTAL.get(), NoneFeatureConfiguration.INSTANCE);
-        register(context, NAMEK_CRYSTAL_GEODE, ModFeatures.NAMEK_CRYSTAL_GEODE.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, NAMEK_HEALING_POOL, ModFeatures.NAMEK_HEALING_POOL.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, NAMEK_CAVE_POCKET, ModFeatures.NAMEK_CAVE_POCKET.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, NAMEK_CAVE_ALGAE, ModFeatures.NAMEK_CAVE_ALGAE.get(), NoneFeatureConfiguration.INSTANCE);

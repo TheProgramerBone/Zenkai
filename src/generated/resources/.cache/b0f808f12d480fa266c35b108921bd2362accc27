@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-16T17:59:58.4078998	Block States: zenkai
+// 1.21.1	2026-12-17T12:39:44.7000208	Block States: zenkai
 a94084a882e8e97f815eec1bcc0de31216c39653 assets/zenkai/blockstates/ajisa_button.json
 1941064c3fa3ef874b3f58b16d1e5260b932f041 assets/zenkai/blockstates/ajisa_door.json
 7b6b9fc8b8aecaa2d034bb21ffc7f4b12a529146 assets/zenkai/blockstates/ajisa_fence.json
@@ -211,7 +211,6 @@ a9832c8f6080f7e1fb8ed05b9d3be471f1d05ed1 assets/zenkai/blockstates/namek_crystal
 10b8de80adfb0a37b786060bb7423364982f96b5 assets/zenkai/blockstates/namek_cyan_stalk.json
 248e9b286a5d373e42f38d6d0ea52bf7407be853 assets/zenkai/blockstates/namek_dew_tuft.json
 3831ac8d8a91716ecf37dd221500c383a629d8f9 assets/zenkai/blockstates/namek_frogspawn.json
-aa3ed65b2422171f90991a6a252ba696e008885a assets/zenkai/blockstates/namek_hanging_crystal.json
 6c32fe53f9a2a820d4f3804da954b9f4a000118d assets/zenkai/blockstates/namek_lamp_mushroom.json
 77749fc8e6121de49ca7b5d5c00241897495c082 assets/zenkai/blockstates/namek_moss_vines.json
 750c9fb81d248b1a69bf0f60df7f29f5d5303049 assets/zenkai/blockstates/namek_moss_vines_plant.json
@@ -777,9 +776,6 @@ e88c4fcbc0d5093700bffd8c61b077614fb9cb19 assets/zenkai/models/block/namek_cracke
 b0c653b2fa9971dda68ed41d6f9d6649804a9ac0 assets/zenkai/models/block/namek_frogspawn_firefly.json
 5b90cfa145c099c3942a4683469a6c374f17ac10 assets/zenkai/models/block/namek_frogspawn_lagoon.json
 c7e1784ebbce70b08cc08c1fc3bd62c7a58a466c assets/zenkai/models/block/namek_frogspawn_pond.json
-06f9416c85dc406fd07fb05006eeb29ebd8fa818 assets/zenkai/models/block/namek_hanging_crystal_base.json
-ab0d7fff6d9163a4369668ff4fc7024832d96d7d assets/zenkai/models/block/namek_hanging_crystal_middle.json
-ed8050274a8789c8a907b8af1a704adf33e4180a assets/zenkai/models/block/namek_hanging_crystal_tip.json
 7c3d83c11ceb489bb9ecf96fb0d9c5e03eea657b assets/zenkai/models/block/namek_lamp_mushroom.json
 87f3399c87bd7b1f6f6a4de1044c3d824195d093 assets/zenkai/models/block/namek_moss_vines.json
 23583a59069723825f0c43f6531bba2500164ec1 assets/zenkai/models/block/namek_moss_vines_plant.json
@@ -1242,7 +1238,6 @@ ea19bd40dbf3969556cd683018714624ef476d37 assets/zenkai/models/item/namek_algae.j
 c187a554b1246433e9a488ae52dccccf559cc3b6 assets/zenkai/models/item/namek_crystal_ore.json
 7608ec813b2184446040708dd20c66761ea82340 assets/zenkai/models/item/namek_cyan_stalk.json
 0c6f505063e24d1fd3b3e1059406f338f072c60d assets/zenkai/models/item/namek_dew_tuft.json
-2087c18d7c5045b246b722a0215be9524f36bd4c assets/zenkai/models/item/namek_hanging_crystal.json
 729aa322f7729aebb83b9731db2ae5cfb4cb9445 assets/zenkai/models/item/namek_lamp_mushroom.json
 78553a7320eeba880b4d4cc51ee1827f9bedcff4 assets/zenkai/models/item/namek_moss_vines.json
 85bc263bf899b91c8be508fcfdb8c7163b8c8cf6 assets/zenkai/models/item/namek_nacre.json

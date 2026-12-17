@@ -63,7 +63,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * Pez gigante de Namek (océano y pantano). Hereda del {@link Animal} de vainilla, como el resto de la fauna pacífica, para
  * que la cría, la edad y la tentación salgan gratis; lo acuático (nado, aire al revés, spawn en agua) se pone aquí.
  * <p>
- * Si le pegan huye; si no consigue quitarse de encima a quien le pegó, da un coletazo. También sale pescando
+ * Si le pegan huye; si no consigue quitarse de encima a quien le pegó, da un coletazo. Los adultos salvajes se comen de vez en
+ * cuando un renacuajo. También sale pescando
  * ({@code feature/namekfish/NamekFishing}). Modelo, pieles y clips: {@code tools/gen_namek_fish.py}.
  */
 public class NamekFishEntity extends Animal implements GeoEntity {
@@ -78,6 +79,8 @@ public class NamekFishEntity extends Animal implements GeoEntity {
     /** Ticks desde que arranca el coletazo hasta que pega: 2 de mezcla del controlador + 0,45 s del clip attack.tail. */
     public static final int STRIKE_TICKS = 11;
     private static final int STRIKE_COOLDOWN = 50;
+    /** Peces a menos de 48 bloques a partir de los cuales no sale otro grupo. */
+    private static final int NEARBY_CAP = 8;
     /** Lo que tiene que llevar con el agresor encima para darse por acorralado. */
     private static final int CORNERED_TICKS = 15;
 
@@ -94,6 +97,9 @@ public class NamekFishEntity extends Animal implements GeoEntity {
     private int strikeTicks;
     private int strikeCooldown;
     private @Nullable LivingEntity strikeTarget;
+    /** Espera entre un renacuajo y el siguiente (mínimo y holgura). */
+    private static final int FEED_TICKS = 3600, FEED_SPREAD = 2400;
+    private int feedCooldown = 600;
 
     private final NamekFishPart[] parts = {
             new NamekFishPart(this, 0.85F, 0.7F, 1.15F),
@@ -135,17 +141,15 @@ public class NamekFishEntity extends Animal implements GeoEntity {
     }
 
     /**
-     * Regla de spawn natural: con agua por lo menos de dos bloques. El spawner de criaturas acuáticas reintenta sin parar
-     * hasta llenar su cupo, así que «ocasional» lo ponen la tirada y el tope de peces cercanos, no el peso del bioma.
+     * Regla de spawn natural: con agua por lo menos de dos bloques. Sin tirada propia: tan común como el calamar (decisión
+     * del usuario, 2026-12-17). El cupo de criaturas acuáticas de vainilla pone el techo; el tope de cercanos, que no se amontonen.
      */
     public static boolean checkSpawnRules(EntityType<NamekFishEntity> type, LevelAccessor level, MobSpawnType reason,
                                           BlockPos pos, RandomSource random) {
         if (!level.getFluidState(pos).is(FluidTags.WATER)) return false;
         if (!level.getFluidState(pos.below()).is(FluidTags.WATER) && !level.getFluidState(pos.above()).is(FluidTags.WATER)) return false;
-        if (reason != MobSpawnType.NATURAL) return true;
-        float chance = level.getBiome(pos).is(ModBiomes.NAMEK_SWAMP) ? 0.06F : 0.15F;
-        if (random.nextFloat() >= chance) return false;
-        return level.getEntitiesOfClass(NamekFishEntity.class, new AABB(pos).inflate(48)).size() < 3;
+        return reason != MobSpawnType.NATURAL
+                || level.getEntitiesOfClass(NamekFishEntity.class, new AABB(pos).inflate(48)).size() < NEARBY_CAP;
     }
 
     /** Talla, vida y piel según de dónde sea. Se llama antes de meterlo al mundo: su ficha paga el TP por la vida máxima. */
@@ -183,8 +187,58 @@ public class NamekFishEntity extends Animal implements GeoEntity {
         goalSelector.addGoal(0, new PanicGoal(this, 1.8D));
         goalSelector.addGoal(1, new BreedGoal(this, 1.0D));
         goalSelector.addGoal(2, new TemptGoal(this, 1.2D, Ingredient.of(ModBlocks.NAMEK_ALGAE.get()), false));
+        goalSelector.addGoal(3, new HuntTadpoleGoal());
         goalSelector.addGoal(3, new LeapGoal());
         goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0D, 40));
+    }
+
+    /** Deja listo el hambre en esos ticks (gametests). */
+    public void makeHungry(int ticks) { feedCooldown = ticks; }
+
+    /** Nada hasta un renacuajo y se lo traga. No toca los que tienen nombre, y el pez alimentado por alguien no caza. */
+    private class HuntTadpoleGoal extends Goal {
+        private @Nullable NamekTadpoleEntity prey;
+        private int ticks;
+
+        HuntTadpoleGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override
+        public boolean canUse() {
+            if (feedCooldown > 0 || kept || isBaby() || isInLove() || !isInWater()) return false;
+            prey = level().getEntitiesOfClass(NamekTadpoleEntity.class, getBoundingBox().inflate(12.0, 4.0, 12.0),
+                            t -> t.isAlive() && t.isInWater() && !t.hasCustomName() && hasLineOfSight(t))
+                    .stream().min(java.util.Comparator.comparingDouble(NamekFishEntity.this::distanceToSqr)).orElse(null);
+            if (prey == null) feedCooldown = 100;
+            return prey != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() { return prey != null && prey.isAlive() && isInWater() && ticks < 200; }
+
+        @Override
+        public void start() { ticks = 0; }
+
+        @Override
+        public void stop() {
+            if (feedCooldown == 0) feedCooldown = 200;
+            prey = null;
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (prey == null) return;
+            ticks++;
+            getLookControl().setLookAt(prey, 30F, 30F);
+            if (inReach(prey)) {
+                playSound(SoundEvents.GENERIC_EAT, 0.8F, 0.7F);
+                prey.hurt(damageSources().mobAttack(NamekFishEntity.this), Float.MAX_VALUE);
+                feedCooldown = FEED_TICKS + random.nextInt(FEED_SPREAD);
+                prey = null;
+            } else if (ticks % 10 == 1) {
+                getNavigation().moveTo(prey, 1.3D);
+            }
+        }
     }
 
     @Override
@@ -307,6 +361,7 @@ public class NamekFishEntity extends Animal implements GeoEntity {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (strikeCooldown > 0) strikeCooldown--;
+        if (feedCooldown > 0) feedCooldown--;
         LivingEntity hitter = getLastHurtByMob();
         boolean onTop = hitter != null && hitter.isAlive() && !isBaby() && isInWater()
                 && tickCount - getLastHurtByMobTimestamp() < 100 && inReach(hitter)

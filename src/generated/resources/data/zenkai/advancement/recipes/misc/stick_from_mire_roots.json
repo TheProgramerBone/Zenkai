@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_mire_roots": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:mire_roots"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:stick_from_mire_roots"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_mire_roots"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:stick_from_mire_roots"
+    ]
+  }
+}

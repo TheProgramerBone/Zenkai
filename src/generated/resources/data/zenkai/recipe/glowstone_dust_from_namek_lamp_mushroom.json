@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "zenkai:namek_lamp_mushroom"
+    },
+    {
+      "item": "zenkai:namek_lamp_mushroom"
+    },
+    {
+      "item": "zenkai:namek_lamp_mushroom"
+    },
+    {
+      "item": "zenkai:namek_lamp_mushroom"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:glowstone_dust"
+  }
+}

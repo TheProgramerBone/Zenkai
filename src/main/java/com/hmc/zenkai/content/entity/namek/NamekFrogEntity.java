@@ -66,7 +66,8 @@ import java.util.EnumSet;
  * lengüetazos, huevos en el agua), pero es entidad propia: la de vainilla tiene cableados sus huevos y su renacuajo.
  * <p>
  * Criar no da una ranita: la que criaba queda cargada, va al agua y pone {@link NamekFrogspawnBlock}, que lleva la piel de
- * los dos padres. Modelo, pieles y clips: {@code tools/gen_namek_frog.py}.
+ * los dos padres. Las salvajes ponen solas de vez en cuando, con tope de población: de ahí salen los renacuajos que caza el pez.
+ * Modelo, pieles y clips: {@code tools/gen_namek_frog.py}.
  */
 public class NamekFrogEntity extends Animal implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
@@ -86,6 +87,11 @@ public class NamekFrogEntity extends Animal implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     /** Piel de la pareja mientras lleva huevos sin poner; null = no lleva. */
     private @Nullable NamekFrogVariant carrying;
+
+    /** Espera entre puestas espontáneas (mínimo y holgura) y tope de ranas y renacuajos cercanos para que ocurra. */
+    private static final int WILD_LAY_TICKS = 12000, WILD_LAY_SPREAD = 12000, WILD_LIMIT = 6;
+    private static final double WILD_RADIUS = 32.0;
+    private int wildLayCooldown = -1;
 
     public NamekFrogEntity(EntityType<? extends NamekFrogEntity> type, Level level) {
         super(type, level);
@@ -125,6 +131,30 @@ public class NamekFrogEntity extends Animal implements GeoEntity {
 
     public boolean isCarryingEggs() {
         return carrying != null;
+    }
+
+    /** Deja lista la puesta espontánea en esos ticks (gametests). */
+    public void makeBroody(int ticks) { wildLayCooldown = ticks; }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (wildLayCooldown < 0) wildLayCooldown = WILD_LAY_TICKS + random.nextInt(WILD_LAY_SPREAD);
+        else if (wildLayCooldown > 0) wildLayCooldown--;
+        else {
+            wildLayCooldown = WILD_LAY_TICKS + random.nextInt(WILD_LAY_SPREAD);
+            tryWildClutch();
+        }
+    }
+
+    /** Necesita otra rana cerca y sitio en la charca. */
+    private void tryWildClutch() {
+        if (carrying != null || hasEffect(ModEffects.GENES_REBROTANDO)) return;
+        var area = getBoundingBox().inflate(WILD_RADIUS, 8.0, WILD_RADIUS);
+        var frogs = level().getEntitiesOfClass(NamekFrogEntity.class, area);
+        int tadpoles = level().getEntitiesOfClass(NamekTadpoleEntity.class, area).size();
+        if (frogs.size() < 2 || frogs.size() + tadpoles >= WILD_LIMIT) return;
+        frogs.stream().filter(other -> other != this).findAny().ifPresent(mate -> carrying = mate.getVariant());
     }
 
     @Override
@@ -462,12 +492,14 @@ public class NamekFrogEntity extends Animal implements GeoEntity {
         super.addAdditionalSaveData(tag);
         tag.putString("Variant", getVariant().getSerializedName());
         if (carrying != null) tag.putString("Carrying", carrying.getSerializedName());
+        tag.putInt("WildLay", wildLayCooldown);
     }
 
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setVariant(NamekFrogVariant.byName(tag.getString("Variant")));
+        if (tag.contains("WildLay")) wildLayCooldown = tag.getInt("WildLay");
         carrying = tag.contains("Carrying") ? NamekFrogVariant.byName(tag.getString("Carrying")) : null;
     }
 

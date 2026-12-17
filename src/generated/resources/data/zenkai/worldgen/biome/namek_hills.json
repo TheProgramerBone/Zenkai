@@ -5,7 +5,7 @@
       "zenkai:namek_canyon"
     ]
   },
-  "creature_spawn_probability": 0.03,
+  "creature_spawn_probability": 0.05,
   "downfall": 0.8,
   "effects": {
     "fog_color": 7320494,
@@ -75,7 +75,7 @@
     "creature": [
       {
         "type": "zenkai:trex",
-        "maxCount": 2,
+        "maxCount": 1,
         "minCount": 1,
         "weight": 10
       }

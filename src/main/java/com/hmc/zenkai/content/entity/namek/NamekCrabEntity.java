@@ -1,6 +1,9 @@
 package com.hmc.zenkai.content.entity.namek;
 
 import com.hmc.zenkai.content.entity.ZenkaiDefaultMob;
+import com.hmc.zenkai.registry.ModBlocks;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -25,7 +28,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 /**
  * Cangrejo de cueva de Namek (Z ep. 59-60). Neutral: no busca pelea; la empieza si le pegan a uno (avisa a los demás) o si se
  * rompe un huevo de su nido ({@code feature/nest/NamekNestSystem}). Vive atado a la cámara de su nido; uno sin nido (huevo de
- * spawn) se porta igual pero sin punto al que volver.
+ * spawn) se porta igual pero sin punto al que volver. Sin pelea, va de vez en cuando a repasar los huevos.
  * <p>
  * Su rig no es humanoide: controladores propios sobre {@code animations/entity/namek_crab.animation.json}
  * (generado por {@code tools/gen_namek_crabs.py}).
@@ -45,6 +48,11 @@ public class NamekCrabEntity extends ZenkaiDefaultMob {
 
     @Nullable
     private BlockPos nest;
+
+    /** Espera entre un repaso de huevos y el siguiente: mínimo y holgura. */
+    private static final int TEND_TICKS = 300, TEND_SPREAD = 500;
+    private TendEggsGoal tendGoal;
+    private int eggsTended;
 
     public NamekCrabEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level) {
         super(type, level);
@@ -67,9 +75,80 @@ public class NamekCrabEntity extends ZenkaiDefaultMob {
     @Override
     protected void registerGoals() {
         registerCombatGoals(1.15D);
+        this.tendGoal = new TendEggsGoal();
+        this.goalSelector.addGoal(4, tendGoal);
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.9D));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
     }
+
+    /** Sin pelea, va de vez en cuando hasta un huevo del nido y lo repasa con la pinza. No lo toca de verdad: el bloque no cambia. */
+    private final class TendEggsGoal extends Goal {
+        private @Nullable BlockPos egg;
+        private int ticks, tending, wait = 100 + random.nextInt(TEND_SPREAD);
+
+        private TendEggsGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override
+        public boolean canUse() {
+            if (getTarget() != null || --wait > 0) return false;
+            wait = reducedTickDelay(TEND_TICKS + random.nextInt(TEND_SPREAD));
+            var eggs = BlockPos.betweenClosedStream(blockPosition().offset(-12, -4, -12), blockPosition().offset(12, 4, 12))
+                    .filter(p -> level().getBlockState(p).is(ModBlocks.NAMEK_PEARL_EGGS.get()))
+                    .map(BlockPos::immutable).toList();
+            egg = eggs.isEmpty() ? null : eggs.get(random.nextInt(eggs.size()));
+            return egg != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return getTarget() == null && egg != null && ticks < 300 && level().getBlockState(egg).is(ModBlocks.NAMEK_PEARL_EGGS.get());
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() {
+            ticks = 0;
+            tending = 0;
+        }
+
+        @Override
+        public void stop() {
+            egg = null;
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (egg == null) return;
+            ticks++;
+            Vec3 at = Vec3.atBottomCenterOf(egg);
+            getLookControl().setLookAt(at.x, at.y + 0.5, at.z);
+            if (tending == 0 && position().distanceToSqr(at) > 4.0) {
+                if (getNavigation().isDone()) getNavigation().moveTo(at.x, at.y, at.z, 0.8D);
+                return;
+            }
+            getNavigation().stop();
+            // Dos repasos con la pinza, separados un segundo, y se va.
+            if (tending % 20 == 0) {
+                if (tending == 40) {
+                    egg = null;
+                    return;
+                }
+                triggerAnim(MELEE_CONTROLLER, "pinch");
+                playSound(SoundEvents.SNIFFER_EGG_PLOP, 0.4F, 1.4F);
+                eggsTended++;
+            }
+            tending++;
+        }
+    }
+
+    /** Repasos dados a huevos (gametests). */
+    public int eggsTended() { return eggsTended; }
+
+    /** Deja listo el próximo repaso en esos ticks (gametests). */
+    public void makeAttentive() { if (tendGoal != null) tendGoal.wait = 0; }
 
     @Override
     protected String meleeSwingTrigger() { return "pinch"; }

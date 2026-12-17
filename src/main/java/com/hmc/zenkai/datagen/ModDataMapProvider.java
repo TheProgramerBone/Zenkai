@@ -33,7 +33,22 @@ public class ModDataMapProvider extends DataMapProvider {
         // ── Combustibles de horno ────────────────────────────────────────────
         // El aceite de pez cuece 16 objetos, el doble que un carbón.
         builder(NeoForgeDataMaps.FURNACE_FUELS)
-                .add(ModItems.NAMEK_FISH_OIL, new net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel(3200), false);
+                .add(ModItems.NAMEK_FISH_LIVER, new net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel(3200), false);
+
+        // ── Compostables: la flora de Namek, con las probabilidades de su equivalente de vainilla.
+        var compost = builder(NeoForgeDataMaps.COMPOSTABLES);
+        for (ItemLike low : new ItemLike[]{ModBlocks.NAMEK_DEW_TUFT.get(), ModItems.NAMEK_BERRY.get(),
+                ModBlocks.MIRE_SAPLING.get(), ModBlocks.MIRE_LEAVES.get(), ModBlocks.NAMEK_ALGAE.get(), ModBlocks.MIRE_ROOTS.get()}) {
+            compost.add(BuiltInRegistries.ITEM.getKey(low.asItem()), new net.neoforged.neoforge.registries.datamaps.builtin.Compostable(0.3f), false);
+        }
+        for (ItemLike mid : new ItemLike[]{ModBlocks.NAMEK_CYAN_STALK.get(), ModBlocks.NAMEK_BLUE_RUSH.get(),
+                ModBlocks.NAMEK_MOSS_VINES.get(), ModBlocks.NAMEK_ROCK_LICHEN.get()}) {
+            compost.add(BuiltInRegistries.ITEM.getKey(mid.asItem()), new net.neoforged.neoforge.registries.datamaps.builtin.Compostable(0.5f), false);
+        }
+        for (ItemLike high : new ItemLike[]{ModBlocks.NAMEK_SPIRAL_FERN.get(), ModBlocks.NAMEK_STAR_FLOWER.get(),
+                ModBlocks.NAMEK_BELLFLOWER.get(), ModBlocks.NAMEK_LAMP_MUSHROOM.get()}) {
+            compost.add(BuiltInRegistries.ITEM.getKey(high.asItem()), new net.neoforged.neoforge.registries.datamaps.builtin.Compostable(0.65f), false);
+        }
 
         // ── Créditos de modelos y texturas ───────────────────────────────────
         credit(ModItems.ARCOSIAN_RACE_HELMET.get(), "Kirbro", "All Arcosian Model and Texture");

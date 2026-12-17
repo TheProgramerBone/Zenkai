@@ -64,6 +64,12 @@ public final class ModVillagerTrades {
                 maxUses, xp, mult);
     }
 
+    /** Entregar `give` x`giveN` -> recibir algo que no son cristales. */
+    private static VillagerTrades.ItemListing barter(ItemLike give, int giveN, ItemLike result, int maxUses, int xp, float mult) {
+        return (Entity e, RandomSource r) -> new MerchantOffer(
+                new ItemCost(give, giveN), new ItemStack(result), maxUses, xp, mult);
+    }
+
     // ── Tradeos por nivel ─────────────────────────────────────────────────────
 
     /**
@@ -84,6 +90,7 @@ public final class ModVillagerTrades {
     public static final VillagerTrades.ItemListing[] LEVEL_2 = {
             buy(3, ModItems.NAMEKIAN_HERB_SEEDS.get(), 2, 12, 5, 0.05f),
             buy(2, ModBlocks.NAMEK_LAMP_MUSHROOM.get(), 4, 12, 5, 0.05f),
+            sellFor(ModBlocks.NAMEK_PEARL_EGGS.get(), 4, 1, 12, 5, 0.05f),
             sellFor(Items.RAW_IRON, 12, 3, 12, 5, 0.05f),
             sellFor(Items.RAW_COPPER, 16, 2, 12, 5, 0.05f),
             sellFor(Items.REDSTONE, 16, 2, 12, 5, 0.05f),
@@ -103,6 +110,7 @@ public final class ModVillagerTrades {
             buy(10, ModBlocks.NAMEKIAN_LAMP.get(), 1, 8, 15, 0.05f),
             buy(10, ModItems.KATCHIN_INGOT.get(), 1, 4, 15, 0.05f),
             sellFor(Items.DIAMOND, 2, 10, 8, 15, 0.05f),
+            barter(ModBlocks.NAMEK_PEARL_EGGS.get(), 8, ModItems.ENERGY_CRYSTAL.get(), 4, 15, 0.0f),
     };
 
     /**

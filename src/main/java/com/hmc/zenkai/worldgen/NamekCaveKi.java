@@ -1,7 +1,6 @@
 package com.hmc.zenkai.worldgen;
 
 import com.hmc.zenkai.content.block.NamekCrackedStoneBlock;
-import com.hmc.zenkai.content.block.NamekHangingCrystalBlock;
 import com.hmc.zenkai.registry.ModGameRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,8 +15,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Lo que un impacto de ki le hace a los bloques de cueva de Namek: derrumba la roca agrietada (la mancha entera) y suelta
- * los cristales colgantes. Va aparte del grifeo de ki porque no exige el efecto Explosivo: cualquier técnica que impacte
+ * Lo que un impacto de ki le hace a los bloques de cueva de Namek: derrumba la roca agrietada (la mancha entera). Va aparte del grifeo de ki porque no exige el efecto Explosivo: cualquier técnica que impacte
  * abre una bolsa. Lo generado por el mundo cede siempre; lo colocado por un jugador, solo con {@code zenkai_enableKiGriefing}.
  */
 public final class NamekCaveKi {
@@ -37,10 +35,6 @@ public final class NamekCaveKi {
             BlockState state = level.getBlockState(p);
             if (state.getBlock() instanceof NamekCrackedStoneBlock) {
                 if (yields(level, p, state.getValue(NamekCrackedStoneBlock.NATURAL), grief)) cracked.add(p.immutable());
-            } else if (state.getBlock() instanceof NamekHangingCrystalBlock) {
-                if (yields(level, p, state.getValue(NamekHangingCrystalBlock.NATURAL), grief)) {
-                    NamekHangingCrystalBlock.release(level, p.immutable());
-                }
             }
         }
         ArrayDeque<BlockPos> queue = new ArrayDeque<>(cracked);
