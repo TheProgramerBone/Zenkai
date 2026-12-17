@@ -1,5 +1,6 @@
 package com.hmc.zenkai.content.entity.namek;
 
+import com.hmc.zenkai.content.entity.TRexEntity;
 import com.hmc.zenkai.registry.ModBlocks;
 import com.hmc.zenkai.registry.ModEntities;
 import com.hmc.zenkai.registry.ModItems;
@@ -23,6 +24,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
@@ -194,6 +196,8 @@ public class NamekSauropodEntity extends Animal implements GeoEntity {
                 return getTarget() == null && super.canUse();
             }
         });
+        // Del T-Rex huye en cuanto lo ve, salvo que esté defendiendo a una cría.
+        goalSelector.addGoal(2, new AvoidEntityGoal<>(this, TRexEntity.class, 16.0F, 1.4D, 1.7D, e -> getTarget() == null));
         goalSelector.addGoal(3, new BreedGoal(this, 1.0D));
         goalSelector.addGoal(4, new TemptGoal(this, 1.1D, Ingredient.of(ModItems.NAMEK_BERRY.get()), false));
         goalSelector.addGoal(5, new FollowParentGoal(this, 1.1D));

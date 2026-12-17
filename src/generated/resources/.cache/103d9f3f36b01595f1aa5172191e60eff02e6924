@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-16T18:58:39.1604259	Registries
+// 1.21.1	2026-12-17T11:15:32.7185204	Registries
 bd6f2330be43a5be1fb54ce493e83bbd2148fe7e data/zenkai/neoforge/biome_modifier/add_katchin_ore.json
 017292215ebf76ee49087a29e74d2a2ed4ff7b48 data/zenkai/neoforge/biome_modifier/add_katchin_ore_rocky.json
 355bf9df15d84d1e5236f7bbe3ce85cbf9e7529b data/zenkai/worldgen/biome/hfil_blood_shore.json
@@ -10,15 +10,15 @@ b3e1fe2bd414e400684b4871c2809db7d4c7e919 data/zenkai/worldgen/biome/namek_crysta
 b3d4e6c43e116c1a7a56b042140fe5d50c6d65b0 data/zenkai/worldgen/biome/namek_flooded_cave.json
 9a41e3acfcffca32e71a3698c8bb180147c24859 data/zenkai/worldgen/biome/namek_forest.json
 eff14e9d1b645c38a27cfc0ba3a3b8b8b9324f9a data/zenkai/worldgen/biome/namek_giant_forest.json
-252ede5396f3d07c76ed5dae5ed6bfcfc0df4ff1 data/zenkai/worldgen/biome/namek_hills.json
+3e0c3a80cecaafabf94586816ceddd8ad80cbc3c data/zenkai/worldgen/biome/namek_hills.json
 56fa2db810296f8ffb325657c978d47a6b21776f data/zenkai/worldgen/biome/namek_nest_cave.json
 34c7fe24b793a788ec3fafca9ce79169d7b31f39 data/zenkai/worldgen/biome/namek_ocean.json
-757fd5ab3e3ca9bb9f0b8bd484a5690e058d5997 data/zenkai/worldgen/biome/namek_plains.json
+820c1739357b4dd01e684a87511b8b749bdeaf4c data/zenkai/worldgen/biome/namek_plains.json
 3ce648bc4658cabbbc6d20b2f56ecc9e07eaa152 data/zenkai/worldgen/biome/namek_shore.json
 8eb6401770d9f918959317b8c82b54f6cc3b7b26 data/zenkai/worldgen/biome/namek_spires.json
 f38deff485a5e54c842c8394f7a61e1a2506acd3 data/zenkai/worldgen/biome/namek_swamp.json
 b48835706289c8578fe3a9eab71dab80a89ffe7a data/zenkai/worldgen/biome/otherworld.json
-ec9be19c327f128ca93c9444859a1a1163cce9db data/zenkai/worldgen/biome/rocky_wasteland.json
+f3a1bafccf4a8942d872e7234087fe753eb04649 data/zenkai/worldgen/biome/rocky_wasteland.json
 9093c82a89d4d37dafe638ae1a3b1db4e75c0113 data/zenkai/worldgen/configured_carver/namek_canyon.json
 0cd1855bc8008537f7db17a3eec90ab3648ff018 data/zenkai/worldgen/configured_carver/namek_cave.json
 0de6c30a22167a05c26f923f235c020299a627cb data/zenkai/worldgen/configured_feature/ajisa_flower_patch.json

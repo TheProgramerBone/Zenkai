@@ -626,7 +626,8 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
     public void startMeleeSwing(LivingEntity target) {
         boolean kick = playMeleeSwing();
         pendingMeleeTarget = target;
-        pendingMeleeAt = level().getGameTime() + (kick ? MELEE_KICK_CONTACT_TICKS : MELEE_PUNCH_CONTACT_TICKS);
+        pendingMeleeAt = level().getGameTime() + (meleeSwingTrigger() != null ? meleeContactTicks()
+                : kick ? MELEE_KICK_CONTACT_TICKS : MELEE_PUNCH_CONTACT_TICKS);
     }
 
     /** Aplica el golpe pendiente al llegar su contacto, si el objetivo sigue vivo y al alcance (con un margen pequeño). */
@@ -634,22 +635,42 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         LivingEntity t = pendingMeleeTarget;
         if (t == null || level().getGameTime() < pendingMeleeAt) return;
         pendingMeleeTarget = null;
+        onMeleeContact();
         if (!t.isAlive() || t.level() != level()) return;
-        if (!getAttackBoundingBox().inflate(MELEE_LATE_REACH).intersects(t.getHitbox())) return;
+        if (!meleeStillReaches(t)) return;
+        hurtWithoutSwing(t);
+    }
+
+    /** ¿El golpe ya animado alcanza todavía a su objetivo? */
+    protected boolean meleeStillReaches(LivingEntity t) {
+        return getAttackBoundingBox().inflate(MELEE_LATE_REACH).intersects(t.getHitbox());
+    }
+
+    /** Daño de un golpe cuyo clip ya está sonando: doHurtTarget sin volver a lanzar el de cuerpo a cuerpo. */
+    protected final boolean hurtWithoutSwing(LivingEntity t) {
         applyingSwungHit = true;
         try {
-            doHurtTarget(t);
+            return doHurtTarget(t);
         } finally {
             applyingSwungHit = false;
         }
     }
 
+    /** El clip llega a su fotograma de contacto, acierte o no (para el sonido del golpe). Solo servidor. */
+    protected void onMeleeContact() {}
+
     /**
      * Trigger del controlador {@link #MELEE_CONTROLLER} para un NPC cuyo rig NO es humanoide (cangrejos), o null para la cadena de
-     * puños y patada. El daño llega en el mismo tick que el de un puño, así que su clip debe tener el contacto hacia 0,2 s.
+     * puños y patada. El daño llega a los {@link #meleeContactTicks()}: el contacto de su clip tiene que caer ahí.
      */
     @Nullable
     protected String meleeSwingTrigger() { return null; }
+
+    /** Con clip propio: ticks desde que arranca hasta que pega, contando el tick de transición. De serie, los de un puño (0,2 s). */
+    protected int meleeContactTicks() { return MELEE_PUNCH_CONTACT_TICKS; }
+
+    /** Con clip propio: lo que dura, para que ki y físicas no lo corten. */
+    protected int meleeSwingTicks() { return MELEE_KICK_ANIM_TICKS; }
 
     /**
      * REGLA (decisión del usuario, 2026-11-27): los NPC golpean con las MISMAS animaciones que el jugador y en el mismo orden que
@@ -661,7 +682,7 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         String own = meleeSwingTrigger();
         if (own != null) {
             triggerAnim(MELEE_CONTROLLER, own);
-            meleeStrikeProtectedUntil = level().getGameTime() + MELEE_KICK_ANIM_TICKS;
+            meleeStrikeProtectedUntil = level().getGameTime() + meleeSwingTicks();
             return false;
         }
         long now = level().getGameTime();

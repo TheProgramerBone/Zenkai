@@ -5,6 +5,7 @@
       "zenkai:namek_canyon"
     ]
   },
+  "creature_spawn_probability": 0.03,
   "downfall": 0.8,
   "effects": {
     "fog_color": 7320494,
@@ -71,7 +72,14 @@
   "spawners": {
     "ambient": [],
     "axolotls": [],
-    "creature": [],
+    "creature": [
+      {
+        "type": "zenkai:trex",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 10
+      }
+    ],
     "misc": [],
     "monster": [],
     "underground_water_creature": [],

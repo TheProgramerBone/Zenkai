@@ -422,7 +422,7 @@ public class Zenkai {
                         }
                     }, 0.9f));
             EntityRenderers.register(ModEntities.TREX.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("trex"), 1.2f));
+                    ctx -> new GenericGeoRenderer<>(ctx, new com.hmc.zenkai.client.render_and_model_entities.entity.TRexModel(), 2.2f));
             EntityRenderers.register(ModEntities.NAMEK_FROG.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.namek.NamekFrogEntity>("namek_frog") {
                         @Override

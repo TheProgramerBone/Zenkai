@@ -718,6 +718,7 @@
   "item.zenkai.namek_tadpole_bucket": "Bucket of Namekian Tadpole",
   "item.zenkai.namek_frog_spawn_egg": "Namekian Frog Spawn Egg",
   "command.zenkai.fauna.frog": "Pond ready: three frogs (one of each skin), eggs that hatch in 10 s and a tadpole that turns into a frog in 30 s. You got lamp mushrooms and a bucket.",
+  "command.zenkai.fauna.trex": "A hungry T-Rex in front of you, with a sauropod to hunt. In survival it goes for you first.",
   "command.zenkai.fauna.sauropod": "A herd of %s sauropods in front of you, with a calf and fruiting bushes",
   "item.zenkai.namek_giant_claw": "Giant Crab Claw",
   "command.zenkai.crab.mother": "Nest reset: eggs back in place and the mother buried under them.",

@@ -6,6 +6,7 @@
       "minecraft:canyon"
     ]
   },
+  "creature_spawn_probability": 0.03,
   "downfall": 0.0,
   "effects": {
     "fog_color": 12638463,
@@ -95,7 +96,14 @@
       }
     ],
     "axolotls": [],
-    "creature": [],
+    "creature": [
+      {
+        "type": "zenkai:trex",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 2
+      }
+    ],
     "misc": [],
     "monster": [
       {

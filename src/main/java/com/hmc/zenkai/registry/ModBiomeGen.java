@@ -86,6 +86,10 @@ public final class ModBiomeGen {
         // Saibaman salvaje, poco común (un zombi pesa 95): la única fuente de semillas del nido.
         spawns.addSpawn(net.minecraft.world.entity.MobCategory.MONSTER,
                 new MobSpawnSettings.SpawnerData(ModEntities.SAIBAMAN.get(), 20, 1, 2));
+        // T-Rex del Overworld: solo en el páramo, raro y de uno en uno (TRexEntity.checkSpawnRules lo frena más).
+        spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
+                new MobSpawnSettings.SpawnerData(ModEntities.TREX.get(), 2, 1, 1));
+        spawns.creatureGenerationProbability(0.03F);
 
         BiomeGenerationSettings.Builder gen = new BiomeGenerationSettings.Builder(features, carvers);
 

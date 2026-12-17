@@ -75,6 +75,12 @@
         "maxCount": 4,
         "minCount": 2,
         "weight": 10
+      },
+      {
+        "type": "zenkai:trex",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 2
       }
     ],
     "misc": [],

@@ -2,6 +2,7 @@ package com.hmc.zenkai.gametest;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock;
+import com.hmc.zenkai.content.entity.TRexEntity;
 import com.hmc.zenkai.content.entity.namek.NamekFrogEntity;
 import com.hmc.zenkai.content.entity.namek.NamekFishEntity;
 import com.hmc.zenkai.content.entity.namek.NamekFishVariant;
@@ -39,7 +40,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.Set;
 
-/** Fauna pacífica de Namek: saurópodo (baya, cría, defensa de la cría) y rana (huevos, renacuajo, cubeta), con sus drops y en qué biomas salen. */
+/** Fauna de Namek y el T-Rex: saurópodo (baya, cría, defensa de la cría) y rana (huevos, renacuajo, cubeta), con sus drops y en qué biomas salen. */
 @GameTestHolder(Zenkai.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class NamekFaunaGameTests {
@@ -641,6 +642,160 @@ public final class NamekFaunaGameTests {
             boolean has = biomes.getOrThrow(key).getMobSettings().getMobs(MobCategory.CREATURE).unwrap().stream()
                     .anyMatch(s -> s.type == ModEntities.NAMEK_SAUROPOD.get());
             helper.assertTrue(has == with.contains(key), key.location() + (has ? " no debía tener saurópodos" : " se quedó sin saurópodos"));
+        }
+        helper.succeed();
+    }
+
+    // ── T-Rex ───────────────────────────────────────────────────────────────
+
+    /** T-Rex que mira hacia +Z, saciado para que no cace por su cuenta. */
+    private static TRexEntity rex(GameTestHelper helper, boolean ai) {
+        TRexEntity e = helper.spawn(ModEntities.TREX.get(), new BlockPos(4, 2, 4));
+        e.setNoAi(!ai);
+        e.setYRot(0F);
+        e.setYBodyRot(0F);
+        e.setYHeadRot(0F);
+        e.makeHungry(100000);
+        return e;
+    }
+
+    private static net.minecraft.world.entity.animal.Cow cowAhead(GameTestHelper helper, TRexEntity rex, double blocks) {
+        var cow = helper.spawn(EntityType.COW, new BlockPos(4, 2, 4));
+        cow.setNoAi(true);
+        cow.setNoGravity(true);
+        cow.setPos(rex.getX(), rex.getY(), rex.getZ() + blocks);
+        return cow;
+    }
+
+    /** Alcanza hasta la boca por delante, no por detrás, y los que nacen con el terreno no desaparecen. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_reach")
+    public static void trexReachesWhereItsMouthIs(GameTestHelper helper) {
+        TRexEntity rex = rex(helper, false);
+        var cow = cowAhead(helper, rex, 3.6);
+        try {
+            helper.assertTrue(rex.isWithinMeleeAttackRange(cow), "No alcanza a lo que tiene delante de la boca");
+            cow.setPos(rex.getX(), rex.getY(), rex.getZ() + 6);
+            helper.assertTrue(!rex.isWithinMeleeAttackRange(cow), "Muerde a seis bloques, más allá del hocico");
+            cow.setPos(rex.getX(), rex.getY(), rex.getZ() - 2);
+            helper.assertTrue(!rex.isWithinMeleeAttackRange(cow), "Muerde a lo que tiene detrás");
+            helper.assertTrue(!rex.removeWhenFarAway(130 * 130), "Se borraría al alejarse el jugador");
+        } finally {
+            cow.discard();
+            rex.discard();
+        }
+        helper.succeed();
+    }
+
+    /** El mordisco avisa: no daña antes de su contacto, sí a quien se queda, y no a quien se aparta. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_bite")
+    public static void trexBiteHitsOnContactAndCanBeDodged(GameTestHelper helper) {
+        TRexEntity rex = rex(helper, false);
+        var cow = cowAhead(helper, rex, 3.4);
+        float full = cow.getHealth();
+        rex.startMeleeSwing(cow);
+        helper.runAfterDelay(TRexEntity.BITE_CONTACT_TICKS - 3, () -> {
+            helper.assertTrue(cow.getHealth() == full, "Pegó antes de cerrar la boca");
+            cow.setPos(rex.getX() + 4, rex.getY(), rex.getZ() + 1);
+        });
+        helper.runAfterDelay(TRexEntity.BITE_CONTACT_TICKS + 3, () -> {
+            helper.assertTrue(cow.getHealth() == full, "Le pegó aunque se apartó");
+            cow.setPos(rex.getX(), rex.getY(), rex.getZ() + 3.4);
+            rex.startMeleeSwing(cow);
+        });
+        helper.runAfterDelay(TRexEntity.BITE_CONTACT_TICKS * 2 + 8, () -> {
+            boolean hurt = cow.getHealth() < full;
+            cow.discard();
+            rex.discard();
+            helper.assertTrue(hurt, "No le pegó a quien se quedó delante");
+            helper.succeed();
+        });
+    }
+
+    /** La cabeza queda tres bloques por delante del torso y la cola cinco por detrás: las dos reciben golpes. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_parts")
+    public static void trexTakesHitsOnHeadAndTail(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TRexEntity rex = rex(helper, false);
+        helper.runAfterDelay(5, () -> {
+            try {
+                for (double z : new double[]{3.0, -5.0}) {
+                    double y = z > 0 ? 3.0 : 1.6;
+                    var from = rex.position().add(6, y, z);
+                    var to = rex.position().add(-6, y, z);
+                    var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level, rex, from, to,
+                            new net.minecraft.world.phys.AABB(from, to).inflate(1), e -> e instanceof net.neoforged.neoforge.entity.PartEntity<?>);
+                    helper.assertTrue(hit != null, "A " + z + " bloques del centro el golpe no le da a nada");
+                    float before = rex.getHealth();
+                    rex.invulnerableTime = 0;
+                    hit.getEntity().hurt(level.damageSources().generic(), 5F);
+                    helper.assertTrue(rex.getHealth() < before, "Pegarle a " + z + " bloques del centro no le hizo daño");
+                }
+            } finally {
+                rex.discard();
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_tail", timeoutTicks = 200)
+    public static void trexWhipsWhoeverStandsBehind(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 1, z), ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
+        }
+        TRexEntity rex = rex(helper, true);
+        var behind = cowAhead(helper, rex, -3);
+        var front = cowAhead(helper, rex, 3);
+        float full = behind.getHealth();
+        rex.setTarget(behind);
+        rex.tailWhip();
+        helper.runAfterDelay(TRexEntity.TAIL_CONTACT_TICKS + 3, () -> {
+            boolean hit = behind.getHealth() < full, wrong = front.getHealth() < full;
+            behind.discard();
+            front.discard();
+            rex.discard();
+            helper.assertTrue(hit, "La cola no le dio a quien tenía detrás");
+            helper.assertTrue(!wrong, "La cola le dio a quien tenía delante");
+            helper.succeed();
+        });
+    }
+
+    /** Con hambre caza un saurópodo y, al matarlo, descansa; saciado lo deja en paz. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_hunt", timeoutTicks = 800)
+    public static void trexHuntsASauropodWhenHungryAndThenRests(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 1, z), ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
+        }
+        TRexEntity rex = rex(helper, true);
+        NamekSauropodEntity prey = still(helper, new BlockPos(7, 2, 7), false);
+        helper.startSequence()
+                .thenExecuteAfter(60, () -> {
+                    helper.assertTrue(rex.getTarget() == null, "Saciado fue a por " + rex.getTarget());
+                    rex.makeHungry(0);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!prey.isAlive(), "El saurópodo sigue vivo; objetivo " + rex.getTarget()))
+                .thenWaitUntil(() -> helper.assertTrue(rex.huntCooldown() > 1000, "Tras cazar no descansa: " + rex.huntCooldown()))
+                .thenExecute(rex::discard)
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void trexDropsMoreMeatThanItsPreyAndNoNamekHide(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TRexEntity rex = rex(helper, false);
+        try {
+            var table = level.getServer().reloadableRegistries().getLootTable(rex.getLootTable());
+            var params = new LootParams.Builder(level)
+                    .withParameter(LootContextParams.THIS_ENTITY, rex)
+                    .withParameter(LootContextParams.ORIGIN, rex.position())
+                    .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+                    .create(LootContextParamSets.ENTITY);
+            List<ItemStack> drops = table.getRandomItems(params);
+            int meat = drops.stream().filter(s -> s.is(ModItems.DINOSAUR_MEAT.get())).mapToInt(ItemStack::getCount).sum();
+            helper.assertTrue(meat >= 4, "Debía soltar 4 carnes o más y soltó " + meat);
+            helper.assertTrue(drops.stream().anyMatch(s -> s.is(ModItems.LARGE_BONE.get())), "No soltó hueso grande: " + drops);
+            helper.assertTrue(drops.stream().noneMatch(s -> s.is(ModItems.NAMEK_HIDE.get())), "Suelta cuero namek");
+        } finally {
+            rex.discard();
         }
         helper.succeed();
     }

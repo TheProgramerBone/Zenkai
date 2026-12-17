@@ -30,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * {@code /zenkai debug fauna <animal>}: saca el animal delante del jugador, en cualquier dimensión, con lo necesario para
  * probarlo. {@code sauropod}: dos adultos, una cría y arbustos de baya con fruto (van a comer en unos segundos).
- * {@code frog}: excava una charca con nenúfares y deja tres ranas, huevos a punto de eclosionar y un renacuajo casi crecido.
+ * {@code trex}: un T-Rex hambriento y, al lado, un saurópodo al que cazar. {@code frog}: excava una charca con nenúfares y deja tres ranas, huevos a punto de eclosionar y un renacuajo casi crecido.
  */
 public final class FaunaDebugCommands {
     private FaunaDebugCommands() {}
@@ -38,6 +38,7 @@ public final class FaunaDebugCommands {
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("fauna")
                 .then(Commands.literal("sauropod").executes(FaunaDebugCommands::sauropod))
+                .then(Commands.literal("trex").executes(FaunaDebugCommands::trex))
                 .then(Commands.literal("frog").executes(FaunaDebugCommands::frog))
                 .then(Commands.literal("fish").executes(FaunaDebugCommands::fish)
                         .then(Commands.literal("catch").executes(FaunaDebugCommands::fishCatch)));
@@ -68,6 +69,21 @@ public final class FaunaDebugCommands {
         int spawned = out;
         c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.fauna.sauropod", spawned), false);
         return spawned;
+    }
+
+    private static int trex(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 side = new Vec3(-look.z, 0, look.x);
+        Vec3 ahead = player.position().add(look.scale(16));
+        var rex = ModEntities.TREX.get().spawn(level, surface(level, ahead), MobSpawnType.COMMAND);
+        var prey = ModEntities.NAMEK_SAUROPOD.get().spawn(level, surface(level, ahead.add(side.scale(12))), MobSpawnType.COMMAND);
+        // Hambriento ya: con espera, la presa se aleja huyendo antes de que la busque. Contigo en supervivencia va antes a por ti.
+        if (rex != null) rex.makeHungry(0);
+        if (prey != null) prey.setBaby(false);
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.fauna.trex"), false);
+        return rex == null ? 0 : 1;
     }
 
     private static int frog(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

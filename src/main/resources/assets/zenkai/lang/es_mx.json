@@ -718,6 +718,7 @@
   "item.zenkai.namek_tadpole_bucket": "Cubeta con renacuajo namek",
   "item.zenkai.namek_frog_spawn_egg": "Huevo generador de rana namek",
   "command.zenkai.fauna.frog": "Charca lista: tres ranas (una de cada piel), huevos que eclosionan en 10 s y un renacuajo que se hace rana en 30 s. Tienes hongos lámpara y una cubeta.",
+  "command.zenkai.fauna.trex": "Un T-Rex hambriento delante de ti, con un saurópodo al que cazar. En supervivencia va primero a por ti.",
   "command.zenkai.fauna.sauropod": "Manada de %s saurópodos delante de ti, con cría y arbustos con fruto",
   "item.zenkai.namek_giant_claw": "Pinza de cangrejo gigante",
   "command.zenkai.crab.mother": "Nido reiniciado: huevos en su sitio y la madre enterrada debajo.",

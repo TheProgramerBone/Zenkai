@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-16T18:58:39.1407574	Zenkai Entity Stats
+// 1.21.1	2026-12-17T11:15:32.7034856	Zenkai Entity Stats
 d7ae4c4a23d154bfca4a8a95499bdc2a42ceb0f8 data/zenkai/zenkai_entities/allay.json
 8438a090d53da979554895b62b11b317d9383aef data/zenkai/zenkai_entities/angel.json
 1413a009c26f6ef828daee751a65eb1f55f908c7 data/zenkai/zenkai_entities/armadillo.json
@@ -76,6 +76,7 @@ aff2929bc475df2e16a03ed5b12f65aecd66437e data/zenkai/zenkai_entities/stray.json
 418bf0976e379bd0e88a6e6e660b88365e213b73 data/zenkai/zenkai_entities/tadpole.json
 2ba4920203c478bd176e52c3c70b5f001d9656dd data/zenkai/zenkai_entities/target_dummy_display.json
 0cdc5b10b90111698e764366a23e5358502e06d1 data/zenkai/zenkai_entities/trader_llama.json
+cceae13d941826e10ed6e66b0954e3bca586fcfa data/zenkai/zenkai_entities/trex.json
 cd5d29f0f2b05201994a8bf1e7451884f427abc3 data/zenkai/zenkai_entities/tropical_fish.json
 861eedecb08d8a59d401505c5b5d791307de252a data/zenkai/zenkai_entities/turtle.json
 40c5adb70b3fced5a570a1bc2553baee51a55d4f data/zenkai/zenkai_entities/vex.json
