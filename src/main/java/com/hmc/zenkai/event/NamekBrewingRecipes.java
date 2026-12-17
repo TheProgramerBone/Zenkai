@@ -15,5 +15,6 @@ public final class NamekBrewingRecipes {
     @SubscribeEvent
     public static void register(RegisterBrewingRecipesEvent event) {
         event.getBuilder().addMix(Potions.AWKWARD, ModItems.JUMPING_GLAND.get(), Potions.LEAPING);
+        event.getBuilder().addMix(Potions.AWKWARD, ModItems.NAMEK_SWIM_BLADDER.get(), Potions.WATER_BREATHING);
     }
 }

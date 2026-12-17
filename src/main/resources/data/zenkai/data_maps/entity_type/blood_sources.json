@@ -201,6 +201,13 @@
         "chance": 0.15
       }
     ],
+    "zenkai:namek_fish": [
+      {
+        "blood": "zenkai:spirit_blood",
+        "quality": 1,
+        "chance": 0.15
+      }
+    ],
     "zenkai:namek_frog": [
       {
         "blood": "zenkai:dexterity_blood",

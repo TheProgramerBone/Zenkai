@@ -463,6 +463,15 @@ public class ModItems {
             () -> new com.hmc.zenkai.content.entity.namek.NamekTadpoleBucketItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> NAMEK_FROG_SPAWN_EGG = ITEMS.register("namek_frog_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEK_FROG, 0x8EBA42, 0xF0E8A0, new Item.Properties()));
+    // Pez gigante de Namek: pescado (comida fuerte), aceite (combustible) y vejiga (poción de Respiración acuática).
+    public static final DeferredItem<Item> NAMEK_FISH = ITEMS.registerItem("namek_fish", Item::new,
+            new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).build()));
+    public static final DeferredItem<Item> COOKED_NAMEK_FISH = ITEMS.registerItem("cooked_namek_fish", Item::new,
+            new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(9).saturationModifier(0.8F).build()));
+    public static final DeferredItem<Item> NAMEK_FISH_OIL = ITEMS.registerItem("namek_fish_oil", Item::new, new Item.Properties());
+    public static final DeferredItem<Item> NAMEK_SWIM_BLADDER = ITEMS.registerItem("namek_swim_bladder", Item::new, new Item.Properties());
+    public static final DeferredItem<Item> NAMEK_FISH_SPAWN_EGG = ITEMS.register("namek_fish_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.NAMEK_FISH, 0x46967E, 0xEC9480, new Item.Properties()));
     public static final DeferredItem<Item> NAMEK_SAUROPOD_SPAWN_EGG = ITEMS.register("namek_sauropod_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEK_SAUROPOD, 0x4A9C7A, 0xDEE2B2, new Item.Properties()));
     public static final DeferredItem<Item> YEMMA_SPAWN_EGG =ITEMS.register("yemma_spawn_egg",

@@ -1,0 +1,16 @@
+{
+  "alignment": 20,
+  "archetype": "tank",
+  "entity": "zenkai:namek_fish",
+  "moveset": {
+    "melee": true
+  },
+  "overrides": {
+    "body_mult": 0.6,
+    "ki_mult": 0.5
+  },
+  "power_level": 400,
+  "rewards": {
+    "tp": "animal"
+  }
+}

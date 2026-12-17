@@ -42,6 +42,7 @@ public class ModEvents {
         event.put(ModEntities.NAMEK_SAUROPOD.get(), com.hmc.zenkai.content.entity.namek.NamekSauropodEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_FROG.get(), com.hmc.zenkai.content.entity.namek.NamekFrogEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_TADPOLE.get(), net.minecraft.world.entity.animal.AbstractFish.createAttributes().build());
+        event.put(ModEntities.NAMEK_FISH.get(), com.hmc.zenkai.content.entity.namek.NamekFishEntity.createAttributes().build());
         event.put(ModEntities.SHADOW_KINTOUN.get(),ShadowKintounEntity.createAttributes().build());
         event.put(ModEntities.ISAAC.get(), IsaacEntity.createAttributes().build());
         event.put(ModEntities.YEMMA.get(), YemmaEntity.createAttributes().build());
@@ -78,6 +79,10 @@ public class ModEvents {
         event.register(ModEntities.NAMEK_FROG.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.hmc.zenkai.content.entity.namek.NamekFrogEntity::checkSpawnRules,
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.NAMEK_FISH.get(), net.minecraft.world.entity.SpawnPlacementTypes.IN_WATER,
+                net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR,
+                com.hmc.zenkai.content.entity.namek.NamekFishEntity::checkSpawnRules,
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         // Saibaman salvaje (páramo rocoso): como un monstruo corriente, de noche o a oscuras y nunca en pacífico. No usa
         // checkMonsterSpawnRules porque exige una subclase de Monster.

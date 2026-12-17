@@ -30,6 +30,11 @@ public class ModDataMapProvider extends DataMapProvider {
                 .add(ModBlocks.MIRE_LOG.getKey(),  new Strippable(ModBlocks.STRIPPED_MIRE_LOG.get()), false)
                 .add(ModBlocks.MIRE_WOOD.getKey(), new Strippable(ModBlocks.STRIPPED_MIRE_WOOD.get()), false);
 
+        // ── Combustibles de horno ────────────────────────────────────────────
+        // El aceite de pez cuece 16 objetos, el doble que un carbón.
+        builder(NeoForgeDataMaps.FURNACE_FUELS)
+                .add(ModItems.NAMEK_FISH_OIL, new net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel(3200), false);
+
         // ── Créditos de modelos y texturas ───────────────────────────────────
         credit(ModItems.ARCOSIAN_RACE_HELMET.get(), "Kirbro", "All Arcosian Model and Texture");
         credit(ModItems.ARCOSIAN_RACE_CHESTPLATE.get(), "Kirbro", "All Arcosian Model and Texture");

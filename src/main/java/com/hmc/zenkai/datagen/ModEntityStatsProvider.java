@@ -115,6 +115,7 @@ public class ModEntityStatsProvider implements DataProvider {
         put(out, "namek_frog", Def.of("zenkai:namek_frog", 40, "speedster", 20).noMelee().animalTp());
         put(out, "namek_tadpole", Def.displayOnly("zenkai:namek_tadpole", 5, 20));
         put(out, "namek_sauropod", Def.of("zenkai:namek_sauropod", 800, "tank", 25).mults(1.2, 0.5).animalTp());
+        put(out, "namek_fish", Def.of("zenkai:namek_fish", 400, "tank", 20).mults(0.6, 0.5).animalTp());
 
         // Ángeles del capullo de Freezer: pacíficos (sin targetSelector), vuelan y no pegan.
         put(out, "angel", Def.of("zenkai:angel", 80, "balanced", 100).noMelee().canFly(true));

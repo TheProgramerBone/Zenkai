@@ -3,6 +3,9 @@ package com.hmc.zenkai.gametest;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock;
 import com.hmc.zenkai.content.entity.namek.NamekFrogEntity;
+import com.hmc.zenkai.content.entity.namek.NamekFishEntity;
+import com.hmc.zenkai.content.entity.namek.NamekFishVariant;
+import com.hmc.zenkai.feature.namekfish.NamekFishing;
 import com.hmc.zenkai.content.entity.namek.NamekFrogVariant;
 import com.hmc.zenkai.content.entity.namek.NamekSauropodEntity;
 import com.hmc.zenkai.content.entity.namek.NamekTadpoleEntity;
@@ -419,6 +422,194 @@ public final class NamekFaunaGameTests {
             boolean has = biomes.getOrThrow(key).getMobSettings().getMobs(MobCategory.CREATURE).unwrap().stream()
                     .anyMatch(s -> s.type == ModEntities.NAMEK_FROG.get());
             helper.assertTrue(has == (key == ModBiomes.NAMEK_SWAMP), key.location() + (has ? " no debía tener ranas" : " se quedó sin ranas"));
+        }
+        helper.succeed();
+    }
+
+    // ── Pez gigante namek ───────────────────────────────────────────────────
+
+    private static NamekFishEntity fish(GameTestHelper helper, BlockPos at, boolean swamp) {
+        NamekFishEntity e = ModEntities.NAMEK_FISH.get().create(helper.getLevel());
+        e.setUpFor(swamp);
+        BlockPos abs = helper.absolutePos(at);
+        e.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0F, 0F);
+        e.setNoAi(true);
+        helper.getLevel().addFreshEntity(e);
+        return e;
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFishSizeAndTpDependOnWhereItIsFrom(GameTestHelper helper) {
+        NamekFishEntity sea = fish(helper, new BlockPos(2, 2, 2), false);
+        NamekFishEntity swamp = fish(helper, new BlockPos(6, 2, 6), true);
+        try {
+            helper.assertTrue(sea.getMaxHealth() == 24F && sea.getScale() == 1F, "El de mar no tiene 24 de vida a escala 1: " + sea.getMaxHealth());
+            helper.assertTrue(swamp.getMaxHealth() == 16F && Math.abs(swamp.getScale() - 2F / 3F) < .001F, "El de pantano no tiene 16 de vida a escala 2/3: " + swamp.getMaxHealth());
+            helper.assertTrue(sea.getVariant() != NamekFishVariant.CORAL, "Salió un coral en el mar");
+            helper.assertTrue(swamp.getVariant() != NamekFishVariant.ABYSS, "Salió un abismo en el pantano");
+            int seaTp = sea.getData(ZenkaiDataAttachments.ENTITY_STATS.get()).getTpReward();
+            int swampTp = swamp.getData(ZenkaiDataAttachments.ENTITY_STATS.get()).getTpReward();
+            helper.assertTrue(seaTp == 6 && swampTp == 4, "Debían dar 6 y 4 TP (por vida, no por PL) y dan " + seaTp + " y " + swampTp);
+        } finally {
+            sea.discard();
+            swamp.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFishBreedsWithAlgaeIntoAFry(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NamekFishEntity a = fish(helper, new BlockPos(3, 2, 3), true);
+        NamekFishEntity b = fish(helper, new BlockPos(5, 2, 5), true);
+        List<NamekFishEntity> fry = List.of();
+        try {
+            helper.assertTrue(a.isFood(new ItemStack(ModBlocks.NAMEK_ALGAE.get())), "El alga namek no es su comida");
+            a.spawnChildFromBreeding(level, b);
+            fry = level.getEntitiesOfClass(NamekFishEntity.class, a.getBoundingBox().inflate(4), NamekFishEntity::isBaby);
+            helper.assertTrue(fry.size() == 1, "De dos adultos debía salir un alevín y salieron " + fry.size());
+            NamekFishEntity baby = fry.get(0);
+            helper.assertTrue(baby.getMaxHealth() == 16F, "El alevín de dos peces de pantano no es de pantano");
+            helper.assertTrue(baby.getVariant() == a.getVariant() || baby.getVariant() == b.getVariant(), "El alevín no tiene la piel de ninguno de sus padres");
+            helper.assertTrue(!baby.removeWhenFarAway(10000), "El alevín criado desaparecería al alejarse");
+            helper.assertTrue(a.removeWhenFarAway(10000), "Un pez salvaje no desaparecería nunca: llenaría el cupo");
+        } finally {
+            fry.forEach(NamekFishEntity::discard);
+            a.discard();
+            b.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFishDropsMeatOilAndSometimesTheBladder(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NamekFishEntity animal = fish(helper, new BlockPos(3, 2, 3), false);
+        try {
+            var table = level.getServer().reloadableRegistries().getLootTable(animal.getLootTable());
+            var params = new LootParams.Builder(level)
+                    .withParameter(LootContextParams.THIS_ENTITY, animal)
+                    .withParameter(LootContextParams.ORIGIN, animal.position())
+                    .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+                    .create(LootContextParamSets.ENTITY);
+            int bladders = 0;
+            for (int i = 0; i < 300; i++) {
+                List<ItemStack> drops = table.getRandomItems(params);
+                for (Item wanted : List.of(ModItems.NAMEK_FISH.get(), ModItems.NAMEK_FISH_OIL.get())) {
+                    helper.assertTrue(drops.stream().anyMatch(s -> s.is(wanted)), "No soltó " + wanted + ": " + drops);
+                }
+                if (drops.stream().anyMatch(s -> s.is(ModItems.NAMEK_SWIM_BLADDER.get()))) bladders++;
+            }
+            helper.assertTrue(bladders > 0 && bladders < 300, "La vejiga debía salir a veces y salió " + bladders + "/300");
+        } finally {
+            animal.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFishTailHitsOnlyWhenTheTailArrives(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        }
+        NamekFishEntity animal = fish(helper, new BlockPos(3, 2, 3), false);
+        LivingEntity culprit = helper.spawn(EntityType.HUSK, new BlockPos(4, 2, 3));
+        ((net.minecraft.world.entity.Mob) culprit).setNoAi(true);
+        float before = culprit.getHealth();
+        animal.startStrike(culprit);
+        helper.startSequence()
+                .thenExecuteAfter(NamekFishEntity.STRIKE_TICKS - 4, () -> {
+                    boolean early = culprit.getHealth() < before;
+                    if (early) {
+                        animal.discard();
+                        culprit.discard();
+                    }
+                    helper.assertTrue(!early, "El daño llegó antes que la cola");
+                })
+                .thenExecuteAfter(9, () -> {
+                    boolean hurt = culprit.getHealth() < before || !culprit.isAlive();
+                    animal.discard();
+                    culprit.discard();
+                    helper.assertTrue(hurt, "El coletazo no hizo daño");
+                })
+                .thenSucceed();
+    }
+
+    /** La velocidad sale de encadenar atributo, control de nado y travel: un factor de más lo deja clavado sin fallar nada más. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "namekFishSwim", timeoutTicks = 200)
+    public static void namekFishActuallySwims(GameTestHelper helper) {
+        for (int x = 0; x < 12; x++) {
+            for (int z = 0; z < 5; z++) {
+                boolean wall = x == 0 || x == 11 || z == 0 || z == 4;
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+                for (int y = 2; y <= 5; y++) helper.setBlock(new BlockPos(x, y, z), wall ? Blocks.GLASS : Blocks.WATER);
+            }
+        }
+        NamekFishEntity animal = fish(helper, new BlockPos(2, 3, 2), true);
+        animal.setNoAi(false);
+        animal.removeAllGoals(goal -> true);
+        var start = animal.position();
+        BlockPos goal = helper.absolutePos(new BlockPos(9, 3, 2));
+        helper.startSequence()
+                .thenExecuteAfter(10, () -> animal.getNavigation().moveTo(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5, 1.0))
+                .thenExecuteAfter(100, () -> {
+                    double moved = animal.position().subtract(start).horizontalDistance();
+                    animal.discard();
+                    helper.assertTrue(moved > 3, "En cinco segundos solo nadó " + moved + " bloques");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFishingOnlyInNamekSeaAndSwamp(GameTestHelper helper) {
+        var namek = com.hmc.zenkai.registry.ModDimensions.NAMEK_LEVEL;
+        helper.assertTrue(NamekFishing.eligible(namek, ModBiomes.NAMEK_OCEAN), "En el mar de Namek no pica");
+        helper.assertTrue(NamekFishing.eligible(namek, ModBiomes.NAMEK_SWAMP), "En el pantano de Namek no pica");
+        helper.assertTrue(!NamekFishing.eligible(namek, ModBiomes.NAMEK_PLAINS), "Pica en una charca de la llanura");
+        helper.assertTrue(!NamekFishing.eligible(net.minecraft.world.level.Level.OVERWORLD, ModBiomes.NAMEK_OCEAN), "Pica fuera de Namek");
+
+        ServerLevel level = helper.getLevel();
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "NamekAngler"));
+        BlockPos stand = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.moveTo(stand.getX(), stand.getY(), stand.getZ());
+        NamekFishEntity caught = NamekFishing.launch(level, player,
+                net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(7, 2, 7))), false);
+        helper.assertTrue(caught != null, "No salió el pez");
+        var v = caught.getDeltaMovement();
+        caught.discard();
+        level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, player.getBoundingBox().inflate(3)).forEach(net.minecraft.world.entity.Entity::discard);
+        helper.assertTrue(v.y > 0 && v.x < 0 && v.z < 0, "El pez no sale volando hacia quien pesca: " + v);
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void swimBladderBrewsWaterBreathing(GameTestHelper helper) {
+        ItemStack awkward = net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION,
+                net.minecraft.world.item.alchemy.Potions.AWKWARD);
+        ItemStack out = helper.getLevel().potionBrewing().mix(new ItemStack(ModItems.NAMEK_SWIM_BLADDER.get()), awkward);
+        var contents = out.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        helper.assertTrue(contents != null && contents.is(net.minecraft.world.item.alchemy.Potions.WATER_BREATHING), "La vejiga no da Respiración acuática: " + out);
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFishOilIsFurnaceFuel(GameTestHelper helper) {
+        int burn = new ItemStack(ModItems.NAMEK_FISH_OIL.get()).getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING);
+        helper.assertTrue(burn == 3200, "El aceite debía arder 3200 ticks y arde " + burn);
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFishSpawnsOnlyInSeaAndSwamp(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Set<ResourceKey<Biome>> with = Set.of(ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SWAMP);
+        for (ResourceKey<Biome> key : List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_GIANT_FOREST, ModBiomes.NAMEK_SHORE,
+                ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_HILLS, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP,
+                ModBiomes.NAMEK_NEST_CAVE, ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_CRYSTAL_CAVE)) {
+            boolean has = biomes.getOrThrow(key).getMobSettings().getMobs(MobCategory.WATER_CREATURE).unwrap().stream()
+                    .anyMatch(s -> s.type == ModEntities.NAMEK_FISH.get());
+            helper.assertTrue(has == with.contains(key), key.location() + (has ? " no debía tener peces gigantes" : " se quedó sin peces gigantes"));
         }
         helper.succeed();
     }

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-16T18:11:11.0224777	Tags for minecraft:item mod id zenkai
+// 1.21.1	2026-12-16T18:58:39.1472695	Tags for minecraft:item mod id zenkai
 6e61aa80667ff185bfdbf13e9a6f50a5d047a030 data/c/tags/item/dusts.json
 94ed4157fe76b0bf0e1c6d0004ad67b6909ea553 data/c/tags/item/dusts/energy_crystal.json
 32cebea10c170d859c7c63eb98de18caa0674710 data/c/tags/item/dusts/katchin.json
@@ -17,6 +17,7 @@ a28b31c70080a9f9e0d24cccc2b07d7c5261f1d4 data/minecraft/tags/item/copper_ores.js
 38012b0d7e438b4fdf2919ff6dba659ac3073769 data/minecraft/tags/item/diamond_ores.json
 597965b3bad01dbd14308ae360d34ff03aba1ce4 data/minecraft/tags/item/dyeable.json
 109613e68b15a40bb8fe80bacaf6e1e71e309b0f data/minecraft/tags/item/fence_gates.json
+c24fede548c471764ed93a63da1339a95780f4fc data/minecraft/tags/item/fishes.json
 3b0dffe9138e055d2f53c992f24e8846a5fabcfa data/minecraft/tags/item/gold_ores.json
 102217c2b2e42a2a0ccf7a2a6cbb7ec65446263c data/minecraft/tags/item/iron_ores.json
 2110c729e4c613aad9b9e90179008331cedb9b94 data/minecraft/tags/item/lapis_ores.json

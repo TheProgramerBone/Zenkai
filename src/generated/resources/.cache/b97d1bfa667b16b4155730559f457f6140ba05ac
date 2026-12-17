@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-16T17:59:58.39336	Zenkai Entity Stats
+// 1.21.1	2026-12-16T18:58:39.1407574	Zenkai Entity Stats
 d7ae4c4a23d154bfca4a8a95499bdc2a42ceb0f8 data/zenkai/zenkai_entities/allay.json
 8438a090d53da979554895b62b11b317d9383aef data/zenkai/zenkai_entities/angel.json
 1413a009c26f6ef828daee751a65eb1f55f908c7 data/zenkai/zenkai_entities/armadillo.json
@@ -42,6 +42,7 @@ c628cb9feb920d4ddd71d2f13edde42776ad4ffe data/zenkai/zenkai_entities/llama.json
 29ecea925c8cd5f69916b0c9ad764ec504115a7b data/zenkai/zenkai_entities/namekian_warrior.json
 871c172f66d3425ddb733149f573914fcc3fcd58 data/zenkai/zenkai_entities/namek_crab.json
 d60fac5ed524b4b5f3e44a0a788e63b9129bcc94 data/zenkai/zenkai_entities/namek_crab_mother.json
+be663376116a99d621cd58710c858ed70bb87673 data/zenkai/zenkai_entities/namek_fish.json
 04ee7f376c72772dca988d47dcc1604b4e940098 data/zenkai/zenkai_entities/namek_frog.json
 25cf5493e86166ae3c81e56cc90e59c9d9d9f98e data/zenkai/zenkai_entities/namek_sauropod.json
 8e211f7c31abf96405b63426dc9bb733b0bb243c data/zenkai/zenkai_entities/namek_tadpole.json

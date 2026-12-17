@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_namek_fish": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:namek_fish"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:cooked_namek_fish_from_smoking"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_namek_fish"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:cooked_namek_fish_from_smoking"
+    ]
+  }
+}

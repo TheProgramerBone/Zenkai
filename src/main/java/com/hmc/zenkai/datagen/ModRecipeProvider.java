@@ -400,6 +400,13 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .unlockedBy("has_namek_frog_legs", has(ModItems.NAMEK_FROG_LEGS)).save(recipeOutput, "zenkai:cooked_namek_frog_legs_from_smoking");
         net.minecraft.data.recipes.SimpleCookingRecipeBuilder.campfireCooking(frogLegs, RecipeCategory.FOOD, ModItems.COOKED_NAMEK_FROG_LEGS.get(), 0.35f, 600)
                 .unlockedBy("has_namek_frog_legs", has(ModItems.NAMEK_FROG_LEGS)).save(recipeOutput, "zenkai:cooked_namek_frog_legs_from_campfire_cooking");
+        var namekFish = net.minecraft.world.item.crafting.Ingredient.of(ModItems.NAMEK_FISH.get());
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smelting(namekFish, RecipeCategory.FOOD, ModItems.COOKED_NAMEK_FISH.get(), 0.35f, 200)
+                .unlockedBy("has_namek_fish", has(ModItems.NAMEK_FISH)).save(recipeOutput, "zenkai:cooked_namek_fish_from_smelting");
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smoking(namekFish, RecipeCategory.FOOD, ModItems.COOKED_NAMEK_FISH.get(), 0.35f, 100)
+                .unlockedBy("has_namek_fish", has(ModItems.NAMEK_FISH)).save(recipeOutput, "zenkai:cooked_namek_fish_from_smoking");
+        net.minecraft.data.recipes.SimpleCookingRecipeBuilder.campfireCooking(namekFish, RecipeCategory.FOOD, ModItems.COOKED_NAMEK_FISH.get(), 0.35f, 600)
+                .unlockedBy("has_namek_fish", has(ModItems.NAMEK_FISH)).save(recipeOutput, "zenkai:cooked_namek_fish_from_campfire_cooking");
         var sauropodMeat = net.minecraft.world.item.crafting.Ingredient.of(ModItems.DINOSAUR_MEAT.get());
         net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smelting(sauropodMeat, RecipeCategory.FOOD, ModItems.COOKED_DINOSAUR_MEAT.get(), 0.35f, 200)
                 .unlockedBy("has_dinosaur_meat", has(ModItems.DINOSAUR_MEAT)).save(recipeOutput, "zenkai:cooked_dinosaur_meat_from_smelting");

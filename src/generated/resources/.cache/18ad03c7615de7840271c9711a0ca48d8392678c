@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-16T18:11:11.0154447	Item Models: zenkai
+// 1.21.1	2026-12-16T18:58:39.1422697	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -71,6 +71,7 @@ db8feefc77aa57df6a723ce0b96ed005e6b56ad2 assets/zenkai/models/item/brown_wool_st
 2402f66df556ea1ce335906ef47f84a5440aa019 assets/zenkai/models/item/constitution_blood.json
 e5520207eca7fd8ee3b801038d94534ac9224365 assets/zenkai/models/item/cooked_dinosaur_meat.json
 d68d7f3855df2193fedb4e37c1b938d19db60615 assets/zenkai/models/item/cooked_namek_crab_meat.json
+2611035ed0f3675f016aec70f5046bf81f2557b1 assets/zenkai/models/item/cooked_namek_fish.json
 f7683731bef29db18cec94ba0d9318b2cd1f0bc9 assets/zenkai/models/item/cooked_namek_frog_legs.json
 72ba178419d174d9ad84619449e41b400e636fad assets/zenkai/models/item/copy_template.json
 223c60960208644fed9c0a545071a39d13d9a0c7 assets/zenkai/models/item/cut_hfil_cinder_sandstone_slab.json
@@ -252,6 +253,9 @@ f3fb84693233b91369cfa1797729c2cfe969328a assets/zenkai/models/item/namek_crab_me
 869faa86fd139c905be36493384c45164e07e415 assets/zenkai/models/item/namek_crab_shell.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namek_crab_spawn_egg.json
 980a1ecc8fde1b529d4b9644d63b7539cd0adc96 assets/zenkai/models/item/namek_crystal.json
+a75e2bb918c98c81e521aa55d65de7865b6f0b6c assets/zenkai/models/item/namek_fish.json
+a63a5fccb36384644322d5ec10a57db07b53e26c assets/zenkai/models/item/namek_fish_oil.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namek_fish_spawn_egg.json
 251dfac0b5b6cd48ee889f52e592a567360a36c4 assets/zenkai/models/item/namek_frog_legs.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namek_frog_spawn_egg.json
 162f167db6ac9ec71980894c3fd73f5e6f7f4f44 assets/zenkai/models/item/namek_giant_claw.json
@@ -266,6 +270,7 @@ caefc78873aa1a3b6f567ed80e97db5762baf02d assets/zenkai/models/item/namek_lens_su
 301f44c615773732a6f248679171ba5b9ea6ee24 assets/zenkai/models/item/namek_orange_helmet.json
 b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/namek_orange_leggings.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namek_sauropod_spawn_egg.json
+091915663285419c4afa6aa69a2939a9da76b4c0 assets/zenkai/models/item/namek_swim_bladder.json
 ff4553168c2d85fafa971aac9e0acf4775761f23 assets/zenkai/models/item/namek_tadpole_bucket.json
 544fade6fefd3acf6ca880d5ede9c7cd05f51df5 assets/zenkai/models/item/oozaru_boots.json
 821731c838e8b756c9b7c458c7ea49a231afdee5 assets/zenkai/models/item/oozaru_chestplate.json

@@ -789,6 +789,12 @@ public final class ModBiomeGen {
                     new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_FROG.get(), 10, 2, 4));
             spawns.creatureGenerationProbability(0.25F);
         }
+        // El pez gigante va en su propia categoría (criatura acuática): no le quita sitio a la fauna de tierra. Lo de
+        // «ocasional» lo pone NamekFishEntity.checkSpawnRules.
+        if (veg == NamekVeg.SWAMP || veg == NamekVeg.OCEAN) {
+            spawns.addSpawn(net.minecraft.world.entity.MobCategory.WATER_CREATURE,
+                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_FISH.get(), 10, 1, 2));
+        }
         return spawns.build();
     }
 }

@@ -435,6 +435,32 @@ public class Zenkai {
                             return ResourceLocation.fromNamespaceAndPath(MOD_ID, "textures/entity/namek_tadpole_" + e.getVariant().getSerializedName() + ".png");
                         }
                     }, 0.14f));
+            EntityRenderers.register(ModEntities.NAMEK_FISH.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.namek.NamekFishEntity>("namek_fish") {
+                        @Override
+                        public ResourceLocation getTextureResource(com.hmc.zenkai.content.entity.namek.NamekFishEntity e) {
+                            return ResourceLocation.fromNamespaceAndPath(MOD_ID, "textures/entity/namek_fish_" + e.getVariant().getSerializedName() + ".png");
+                        }
+                    }, 0.7f) {
+                        // El alevín es la misma malla encogida, y el cuerpo se inclina al subir, bajar y saltar.
+                        @Override
+                        public void scaleModelForRender(float widthScale, float heightScale, com.mojang.blaze3d.vertex.PoseStack poseStack,
+                                                        com.hmc.zenkai.content.entity.namek.NamekFishEntity fish,
+                                                        software.bernie.geckolib.cache.object.BakedGeoModel model, boolean isReRender,
+                                                        float partialTick, int packedLight, int packedOverlay) {
+                            float age = fish.getAgeScale();
+                            super.scaleModelForRender(widthScale * age, heightScale * age, poseStack, fish, model, isReRender, partialTick, packedLight, packedOverlay);
+                        }
+
+                        @Override
+                        protected void applyRotations(com.hmc.zenkai.content.entity.namek.NamekFishEntity fish, com.mojang.blaze3d.vertex.PoseStack poseStack,
+                                                      float ageInTicks, float rotationYaw, float partialTick, float nativeScale) {
+                            super.applyRotations(fish, poseStack, ageInTicks, rotationYaw, partialTick, nativeScale);
+                            if (fish.isAlive() && (fish.isInWater() || fish.getPose() == net.minecraft.world.entity.Pose.LONG_JUMPING)) {
+                                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-fish.getViewXRot(partialTick)));
+                            }
+                        }
+                    });
             EntityRenderers.register(ModEntities.NAMEK_CRAB.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("namek_crab"), 0.55f));
 

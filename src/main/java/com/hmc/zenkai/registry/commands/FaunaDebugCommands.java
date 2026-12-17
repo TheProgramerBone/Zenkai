@@ -20,6 +20,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock;
 import com.hmc.zenkai.content.entity.namek.NamekFrogEntity;
+import com.hmc.zenkai.content.entity.namek.NamekFishEntity;
+import com.hmc.zenkai.feature.namekfish.NamekFishing;
 import com.hmc.zenkai.content.entity.namek.NamekFrogVariant;
 import com.hmc.zenkai.content.entity.namek.NamekTadpoleEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -36,7 +38,9 @@ public final class FaunaDebugCommands {
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("fauna")
                 .then(Commands.literal("sauropod").executes(FaunaDebugCommands::sauropod))
-                .then(Commands.literal("frog").executes(FaunaDebugCommands::frog));
+                .then(Commands.literal("frog").executes(FaunaDebugCommands::frog))
+                .then(Commands.literal("fish").executes(FaunaDebugCommands::fish)
+                        .then(Commands.literal("catch").executes(FaunaDebugCommands::fishCatch)));
     }
 
     private static int sauropod(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
@@ -116,6 +120,55 @@ public final class FaunaDebugCommands {
         player.getInventory().add(new ItemStack(Items.WATER_BUCKET));
         c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.fauna.frog"), false);
         return out;
+    }
+
+    private static int fish(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        var facing = player.getDirection();
+        var right = facing.getClockWise();
+        BlockPos ground = player.blockPosition().below();
+
+        // Estanque de 17x15 y 6 de hondo, hundido en el suelo delante del jugador, con fondo por si hay hueco debajo.
+        for (int f = 4; f < 19; f++) {
+            for (int r = -8; r <= 8; r++) {
+                BlockPos p = ground.relative(facing, f).relative(right, r);
+                for (int d = 0; d < 6; d++) level.setBlockAndUpdate(p.below(d), Blocks.WATER.defaultBlockState());
+                level.setBlockAndUpdate(p.below(6), Blocks.DIRT.defaultBlockState());
+                for (int h = 1; h <= 3; h++) level.setBlockAndUpdate(p.above(h), Blocks.AIR.defaultBlockState());
+            }
+        }
+
+        int out = 0;
+        for (int i = 0; i < 4; i++) {
+            NamekFishEntity fish = ModEntities.NAMEK_FISH.get().create(level);
+            if (fish == null) continue;
+            boolean swamp = i >= 2;
+            fish.setUpFor(swamp);
+            if (i == 3) fish.setAge(-24000);
+            BlockPos pos = ground.relative(facing, 9 + 2 * i).relative(right, (i % 2 == 0 ? -3 : 3)).below(3);
+            fish.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot() + 90, 0);
+            fish.setPersistenceRequired();
+            if (level.addFreshEntity(fish)) out++;
+        }
+
+        player.getInventory().add(new ItemStack(Items.FISHING_ROD));
+        player.getInventory().add(new ItemStack(ModBlocks.NAMEK_ALGAE.get(), 16));
+        player.getInventory().add(new ItemStack(Items.WATER_BUCKET));
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.fauna.fish"), false);
+        return out;
+    }
+
+    /** Fuerza lo que pasa cuando pica uno, sin esperar la tirada ni estar en Namek: sale de 9 bloques por delante. */
+    private static int fishCatch(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        Vec3 from = player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(9));
+        if (NamekFishing.launch(player.serverLevel(), player, from, false) == null) {
+            c.getSource().sendFailure(Component.translatable("command.zenkai.fauna.fish_catch_failed"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.fauna.fish_catch"), false);
+        return 1;
     }
 
     private static BlockPos surface(ServerLevel level, Vec3 at) {

@@ -80,6 +80,11 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.NAMEK_FROG_LEGS.get());
         basicItem(ModItems.COOKED_NAMEK_FROG_LEGS.get());
         basicItem(ModItems.JUMPING_GLAND.get());
+        withExistingParent(ModItems.NAMEK_FISH_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        basicItem(ModItems.NAMEK_FISH.get());
+        basicItem(ModItems.COOKED_NAMEK_FISH.get());
+        basicItem(ModItems.NAMEK_FISH_OIL.get());
+        basicItem(ModItems.NAMEK_SWIM_BLADDER.get());
         basicItem(ModItems.NAMEK_TADPOLE_BUCKET.get());
         withExistingParent(ModItems.NAMEK_CRAB_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
         basicItem(ModItems.NAMEKIAN_HERB_SEEDS.get());
