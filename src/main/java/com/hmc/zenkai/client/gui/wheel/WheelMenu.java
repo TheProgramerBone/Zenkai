@@ -7,6 +7,7 @@ import com.hmc.zenkai.feature.forms.FormIds;
 import com.hmc.zenkai.feature.forms.FormRegistry;
 import com.hmc.zenkai.feature.forms.KaiokenTier;
 import com.hmc.zenkai.feature.player.PlayerFormAttachment;
+import com.hmc.zenkai.feature.pose.CombatPose;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.player.PlayerVisualAttachment;
 import com.hmc.zenkai.feature.skills.SkillToggles;
@@ -74,6 +75,9 @@ public final class WheelMenu {
 
         WheelNode tailMode = tailStyleToggle(p);
         if (tailMode != null) roots.add(tailMode);
+
+        WheelNode poses = poses(p);
+        if (poses != null) roots.add(poses);
 
         // Ultra Instinct / Ultra Ego: ya NO se reparten entre un interruptor suelto en la
         // raíz y una forma enterrada dentro de "Forms" — cada una es su propia rama con
@@ -354,6 +358,18 @@ public final class WheelMenu {
                 waist ? "wheel.zenkai.tail_mode.waist" : "wheel.zenkai.tail_mode.loose");
         return WheelNode.leaf(WheelNode.Kind.TAIL_MODE, "", label,
                 waist ? COL_ON : COL_OFF, true, waist);
+    }
+
+    /** Posturas: adorno sin coste, para cualquiera con raza. La puesta se resalta y volver a pulsarla la quita. */
+    private static WheelNode poses(Player p) {
+        if (!p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).isRaceChosen()) return null;
+        List<WheelNode> kids = new ArrayList<>();
+        for (CombatPose pose : CombatPose.values()) {
+            kids.add(WheelNode.leaf(WheelNode.Kind.POSE, Integer.toString(pose.ordinal()),
+                    Component.translatable(pose.langKey()), COL_CATEGORY, true,
+                    com.hmc.zenkai.client.PoseClientState.local() == pose.ordinal()));
+        }
+        return WheelNode.category(Component.translatable("wheel.zenkai.poses"), COL_CATEGORY, kids);
     }
 
     private static WheelNode toggleNode(Player p, String id) {

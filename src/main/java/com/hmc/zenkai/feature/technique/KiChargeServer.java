@@ -31,10 +31,10 @@ public final class KiChargeServer {
 
         // Una vez al empezar, no en bucle: un sonido sostenido necesitaría instancia
         // persistente en cliente, y aquí lo que importa es que cualquiera lo oiga arrancar.
+        // Atado a la ENTIDAD y no a una coordenada: sigue al jugador si se mueve.
         SoundEvent snd = TechniqueAssets.soundOf(tech.chargeSound());
         if (snd != null) {
-            sp.level().playSound(null, sp.getX(), sp.getEyeY(), sp.getZ(),
-                    snd, SoundSource.PLAYERS, 1.0f, 1.0f);
+            sp.level().playSound(null, sp, snd, SoundSource.PLAYERS, 1.0f, 1.0f);
         }
     }
 

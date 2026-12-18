@@ -82,7 +82,7 @@ public final class MasteryEffects {
     /** Qué es cada aporte al multiplicador de stats; el nombre en minúsculas es su clave de lang. */
     public enum Source {
         FORM, KAIOKEN, ARCOSIAN_PP, OVERDRIVE, ULTRA_EGO, NAMEK_GIANT, MASS, STOLEN, WILL,
-        MAJIN, LEGENDARY, STRAIN, ZENKAI
+        MAJIN, LEGENDARY, STRAIN
     }
 
     /**
@@ -92,11 +92,11 @@ public final class MasteryEffects {
     public record StatBonus(Source source, double value, boolean multiplies) {}
 
     /**
-     * Cada cosa que ahora mismo mueve el multiplicador de stats, salvo el zenkai racial (ver {@link #statBreakdown}).
+     * Cada cosa que ahora mismo mueve el multiplicador de stats, (forma, kaioken, pasivas y estados).
      * Es la ÚNICA lista: {@link #formStatFactor} sale de aquí y la pantalla de stats la enseña tal cual, así que no
      * pueden contar cosas distintas. La forma va siempre primero, aunque valga 0.
      */
-    private static List<StatBonus> formBonuses(Player p) {
+    public static List<StatBonus> formBonuses(Player p) {
         PlayerFormAttachment form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
         List<StatBonus> out = new ArrayList<>();
@@ -128,15 +128,7 @@ public final class MasteryEffects {
         if (fraction > 1.0e-9) out.add(new StatBonus(source, fraction, false));
     }
 
-    /** {@link #formBonuses} más el zenkai racial: el desglose entero del multiplicador, para la pantalla de stats. */
-    public static List<StatBonus> statBreakdown(Player p) {
-        List<StatBonus> out = formBonuses(p);
-        double zenkai = com.hmc.zenkai.event.tick.RacePassiveSystem.zenkaiMultiplier(p);
-        if (zenkai > 1.0) out.add(new StatBonus(Source.ZENKAI, zenkai, true));
-        return out;
-    }
-
-    /** (1 + lo que suma) por cada factor. Sin el zenkai, que no es de maestría y lo pone quien llama. */
+    /** (1 + lo que suma) por cada factor. */
     public static double formStatFactor(Player p) {
         double sum = 1.0, mult = 1.0;
         for (StatBonus b : formBonuses(p)) {

@@ -221,7 +221,7 @@ addon reaccione a — o vete — algo que pasa dentro de Zenkai sin polling por 
 | `KiConsumedEvent` | Antes de cobrar el ki de un disparo | Sí (y mutable: `setAmount`) | El disparo sale gratis, sin abortar la técnica |
 | `MasterPurchaseEvent` | Antes de cobrar TP por una compra en persona ante un maestro | Sí | La compra se rechaza |
 | `SkillTreeNodePurchaseEvent` | Con un nodo del skill tree ya confirmado como comprable, antes de cobrar | Sí | La compra se rechaza sin coste |
-| `TPGainedEvent` | Al ganar TP entrenando (golpes, kills, Meditación, Target Practice), antes de sumarlo | Sí (y mutable: `setAmount`) | No se suma nada. NO salta al gastar TP, devolverlo, comandos ni deseos |
+| `TPGainedEvent` | Al ganar TP entrenando (golpes, kills, Meditación, Target Practice) o por el Zenkai (categoría `zenkai`), antes de sumarlo | Sí (y mutable: `setAmount`) | No se suma nada. NO salta al gastar TP, devolverlo, comandos ni deseos |
 | `WishGrantedEvent` | Cuando Shenlong concede un deseo (efecto ya aplicado) | No | — (informativo; trae el texto del deseo) |
 | `PlayerDownedEvent` | Un jugador cae derribado (aún no ha muerto), una vez por caída | No | — (trae testigos de su party y cuándo expira la ventana) |
 | `PlayerRescuedEvent` | Otro jugador levanta (revivir o senzu) a uno derribado dentro de su ventana | No | — (trae quién, a quién, método y ticks restantes) |
@@ -492,7 +492,7 @@ to — or veto — something happening inside Zenkai without per-tick polling or
 | `KiConsumedEvent` | Before the ki cost of a shot is charged | Yes (and mutable: `setAmount`) | The shot is free, without aborting the technique |
 | `MasterPurchaseEvent` | Before TP is charged for an in-person purchase from a master | Yes | The purchase is rejected |
 | `SkillTreeNodePurchaseEvent` | With a skill tree node already confirmed purchasable, before charging | Yes | The purchase is rejected at no cost |
-| `TPGainedEvent` | When TP is earned by training (hits, kills, Meditation, Target Practice), before it is added | Yes (and mutable: `setAmount`) | Nothing is added. Does NOT fire on spending, refunds, commands or wishes |
+| `TPGainedEvent` | When TP is earned by training (hits, kills, Meditation, Target Practice) or by the Zenkai (category `zenkai`), before it is added | Yes (and mutable: `setAmount`) | Nothing is added. Does NOT fire on spending, refunds, commands or wishes |
 | `WishGrantedEvent` | When Shenlong grants a wish (effect already applied) | No | — (informational; carries the wish text) |
 | `PlayerDownedEvent` | A player falls downed (not dead yet), once per fall | No | — (carries party witnesses and when the window expires) |
 | `PlayerRescuedEvent` | Another player lifts a downed one (revive or senzu) inside its window | No | — (carries who, whom, method and ticks left) |

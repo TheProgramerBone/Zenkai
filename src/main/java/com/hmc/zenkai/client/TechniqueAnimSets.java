@@ -76,4 +76,7 @@ public final class TechniqueAnimSets {
     /** Subir ki (tecla C). Nada que ver con cargar una técnica. */
     public static final ResourceLocation KI_CHARGE_START = rl("zenkai.ki_charge_start");
     public static final ResourceLocation KI_CHARGE_LOOP  = rl("zenkai.ki_charge");
+    /** Sobrecarga (Shift + cargar al 100 % o más), de tools/gen_ki_overdrive_animations.py. */
+    public static final ResourceLocation KI_OVERDRIVE_START = rl("zenkai.ki_overdrive_start");
+    public static final ResourceLocation KI_OVERDRIVE_LOOP  = rl("zenkai.ki_overdrive");
 }

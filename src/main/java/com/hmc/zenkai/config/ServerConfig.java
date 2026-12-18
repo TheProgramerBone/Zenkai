@@ -72,7 +72,7 @@ public class ServerConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WHITELIST_ITEMS_RAW;
 
     // ── Training points (3) ─────────────────────────────────────────────────────
-    public static final ModConfigSpec.IntValue TRAINING_POINTS_AMOUNT;
+    public static final ModConfigSpec.IntValue TRAINING_POINTS_WISH_POINTS;
     public static final ModConfigSpec.IntValue AWAKEN_POTENTIAL_KI_CONTROL_LEVELS;
     public static final ModConfigSpec.DoubleValue AWAKEN_POTENTIAL_NAMEK_MASTERY;
 
@@ -160,9 +160,10 @@ public class ServerConfig {
         BUILDER.pop();
 
         BUILDER.push("training_points");
-        TRAINING_POINTS_AMOUNT = BUILDER
-                .comment("Amount of Training Points granted by the wish.")
-                .defineInRange("amount", 1000, 0, Integer.MAX_VALUE);
+        TRAINING_POINTS_WISH_POINTS = BUILDER
+                .comment("The wish grants the TP that this many attribute points cost RIGHT NOW for the player,",
+                         "so it is worth the same number of points early and late in the game.")
+                .defineInRange("points", 100, 0, 100000);
         BUILDER.pop();
 
         BUILDER.push("awaken_potential_wish");
@@ -2088,7 +2089,7 @@ public class ServerConfig {
     }
 
     // ── Helpers de balance ──────────────────────────────────────────────────────
-    public static int trainingPointsAmount()    { return TRAINING_POINTS_AMOUNT.get(); }
+    public static int trainingPointsWishPoints() { return TRAINING_POINTS_WISH_POINTS.get(); }
     public static int awakenPotentialKiControlLevels() { return AWAKEN_POTENTIAL_KI_CONTROL_LEVELS.get(); }
     public static double awakenPotentialNamekMastery() { return AWAKEN_POTENTIAL_NAMEK_MASTERY.get(); }
     public static long summonCooldownTicks()     { return (long) SUMMON_COOLDOWN_DAYS.get() * 24000L; }

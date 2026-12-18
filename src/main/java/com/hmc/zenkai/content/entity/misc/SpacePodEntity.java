@@ -12,6 +12,9 @@ import com.hmc.zenkai.util.TeleportUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -54,6 +57,17 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     private static final double VERTICAL_SPEED   = 1.5f;   // subir/bajar (input)
     private static final double INPUT_DEADZONE   = 1.0E-3;
 
+    /** Lo que gira la animación {@code launch} (space_pod.animation.json): 90° en 5 s, lineal, sobre el hueso raíz. */
+    private static final float LAUNCH_ANIM_DEGREES = 90f;
+    private static final float LAUNCH_ANIM_TICKS = 100f;
+    /** Altura del pivote de ese hueso en space_pod.geo.json (píxeles / 16). */
+    public static final double LAUNCH_PIVOT_Y = 1.33333 / 16.0;
+
+    private static final EntityDataAccessor<Boolean> LAUNCHING =
+            SynchedEntityData.defineId(SpacePodEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Solo cliente: ticks desde que se vio empezar el despegue, al ritmo de la animación. */
+    private int launchAnimTicks;
+
     // Input vertical (lo setea tu packet en servidor)
     private boolean inputUp;
     private boolean inputDown;
@@ -89,6 +103,18 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     public void setVerticalInput(boolean up, boolean down) {
         this.inputUp = up;
         this.inputDown = down;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(LAUNCHING, false);
+    }
+
+    /** Grados que lleva inclinada la nave por el despegue (0 si no está despegando). Para girar al piloto con ella. */
+    public float launchTilt(float partialTick) {
+        if (!this.entityData.get(LAUNCHING)) return 0f;
+        return LAUNCH_ANIM_DEGREES * Math.min(1f, (launchAnimTicks + partialTick) / LAUNCH_ANIM_TICKS);
     }
 
     @Override
@@ -259,6 +285,10 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
         // Con rider: sin gravedad (vuelo). Sin rider: con gravedad (cae) + tu travel también baja suave.
         this.setNoGravity(hasRider);
 
+        if (this.level().isClientSide()) {
+            launchAnimTicks = this.entityData.get(LAUNCHING) ? launchAnimTicks + 1 : 0;
+        }
+
         if (!this.level().isClientSide()) {
             if (launchTicksLeft >= 0) {
                 tickLaunchCountdown();
@@ -281,6 +311,7 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
         this.launchDestination = dest;
         this.launchTicksLeft = LAUNCH_COUNTDOWN_TICKS;
         triggerLaunchAnimation();
+        this.entityData.set(LAUNCHING, true);
         pilot.displayClientMessage(Component.literal("3"), true);
         // Dura exactamente los 3s de la cuenta atrás (ver tools/gen_space_pod_launch_sfx.py) —
         // pedido explícito del usuario tras probar el menú sin ningún sonido de despegue.
@@ -291,6 +322,7 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     private void cancelLaunch() {
         this.launchTicksLeft = -1;
         this.launchDestination = null;
+        this.entityData.set(LAUNCHING, false);
     }
 
     /** Un tick de la cuenta atrás YA en curso. Se cancela sola (sin viajar) si el piloto se

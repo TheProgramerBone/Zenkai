@@ -197,10 +197,10 @@ public class PlayerStateFlags {
     /** gameTime en que el derribado termina y muere de verdad si no lo curan. */
     private long downedUntil = 0L;
 
-    /** Fin del zenkai racial (gameTime): solo para que el cliente lo enseñe; el servidor manda con su propio estado. */
-    private long zenkaiUntil;
-    public long getZenkaiUntil() { return zenkaiUntil; }
-    public void setZenkaiUntil(long v) { zenkaiUntil = v; }
+    /** gameTime a partir del cual el zenkai racial vuelve a dar TP. */
+    private long zenkaiReadyAt;
+    public long getZenkaiReadyAt() { return zenkaiReadyAt; }
+    public void setZenkaiReadyAt(long v) { zenkaiReadyAt = v; }
 
     public boolean isImmortal()  { return isImmortal; }
     public boolean isDivine()    { return isDivine; }
@@ -339,7 +339,7 @@ public class PlayerStateFlags {
         absorbedPoints.forEach((a, v) -> points.putInt(a.name(), v));
         tag.put("absorbedPoints", points);
         tag.putDouble("absorbStolen", absorbStolen);
-        tag.putLong("zenkaiUntil", zenkaiUntil);
+        tag.putLong("zenkaiReadyAt", zenkaiReadyAt);
         tag.putDouble("uiHeat", uiHeat);
         tag.putDouble("ueCharge", ueCharge);
         tag.putBoolean("receivedKaioWeights", receivedKaioWeights);
@@ -381,7 +381,7 @@ public class PlayerStateFlags {
             if (points.getInt(a.name()) > 0) this.absorbedPoints.put(a, points.getInt(a.name()));
         }
         this.absorbStolen = tag.getDouble("absorbStolen");
-        this.zenkaiUntil = tag.getLong("zenkaiUntil");
+        this.zenkaiReadyAt = tag.getLong("zenkaiReadyAt");
         this.uiHeat = tag.getDouble("uiHeat");
         this.ueCharge = tag.getDouble("ueCharge");
         this.receivedKaioWeights = tag.getBoolean("receivedKaioWeights");

@@ -8,6 +8,7 @@ import com.hmc.zenkai.feature.action.ActionPhase;
 import com.hmc.zenkai.feature.action.ActionType;
 import com.hmc.zenkai.feature.player.PlayerFormAttachment;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.pose.CombatPose;
 import com.hmc.zenkai.feature.skills.SkillEffects;
 import com.hmc.zenkai.feature.technique.TechniqueAnimOverride;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
@@ -40,9 +41,8 @@ public final class ClientZenkaiPalTick {
         // explícito del usuario (el retraso del viaje de ida y vuelta se notaba), aceptando que
         // la animación de éxito se reproduzca igual si el blink termina fallando en silencio.
         boolean itPlaying = false;
-        boolean combatPlaying = false;
-        int combatStyle = -1;      // ordinal del Style con el que se posó
-        int combatStartTicks = 0;  // cuenta atrás del start antes del loop
+        int pose = -1;             // ordinal de CombatPose puesta, -1 = ninguna
+        int poseStartTicks = 0;    // cuenta atrás del start antes del loop
         // Ki: se reacciona a CAMBIOS DE INSTANCIA (fase + set + startTick), no cada tick.
         ActionPhase kiPhase = null;
         int kiSet = -1;
@@ -56,6 +56,8 @@ public final class ClientZenkaiPalTick {
         // Subir ki: start -> loop, y solo quieto.
         boolean chargeKiPlaying = false;
         int chargeKiStartTicks = 0;
+        /** La pose de carga puesta es la de sobrecarga. */
+        boolean chargeKiOverdrive = false;
         // Físicas: solo remotos. El jugador local anima por predicción, no por sync.
         long physSeenStart = -1L;
         /** El clip del picado dura más que cualquier picado: se apaga al terminar la acción. */
@@ -123,8 +125,8 @@ public final class ClientZenkaiPalTick {
 
         // Derribado: forzamos la pose acostada del jugador local (los demás la reciben por DATA_POSE).
         if (stats.flags().isDowned()) {
-            tickCombatIdle(p, st, -1);       // corta la pose ofensiva si estaba activa
-            tickChargeKi(p, st, false);      // y la de subir ki
+            tickPose(p, st, -1);             // corta la postura si estaba puesta
+            tickChargeKi(p, st, false, false); // y la de subir ki
             com.hmc.zenkai.client.fly.FlightController.tick(p, false, 0.0);
             driveFly(p, st, false, false);   // y aterriza la animación de vuelo
             if (p == mc.player) {
@@ -225,32 +227,21 @@ public final class ClientZenkaiPalTick {
             }
         }
 
-        // ── Quieto en tierra: condición compartida por la pose ofensiva y por subir ki ──
+        // ── Quieto en tierra: condición para la pose de subir ki ──
         boolean still = p.onGround() && p.walkAnimation.speed() < 0.05f && !p.isSwimming();
 
         // ── Subir ki (tecla C) ──
         // Cargar en movimiento SÍ está permitido; lo que no se reproduce es la pose, porque
         // una pose sostenida sobre un jugador andando da resultados raros.
-        // Va ANTES de la pose ofensiva y tiene prioridad: comparten COMBAT_LAYER, así que si
-        // se evaluaran al revés se pisarían cuando estás agachado en modo combate pulsando C.
+        // Va ANTES de la postura y tiene prioridad: comparten COMBAT_LAYER.
         boolean chargeKi = stats.isChargingKi() && still;
-        tickChargeKi(p, st, chargeKi);
+        boolean overdrive = chargeKi && stats.isOverdriveCharging() && stats.getPowerPercent() >= 100;
+        tickChargeKi(p, st, chargeKi, overdrive);
 
-        // ── Pose ofensiva del modo combate (SHIFT + quieto en tierra; start -> loop, por estilo) ──
-        // Si se mueve con shift pulsado, walkAnimation.speed() sube -> se cancela sola.
-        int combatStyleOrd = -1;
-        boolean sneaking = (p == mc.player) ? p.isShiftKeyDown() : p.isCrouching();
-        if (still && sneaking && !chargeKi) {
-            if (p == mc.player) {
-                if (CombatModeClientState.isActive() && stats.isStyleChosen()) {
-                    combatStyleOrd = stats.getStyle().ordinal();
-                }
-            } else {
-                CombatModeClientState.Remote cr = CombatModeClientState.remote(p.getId());
-                if (cr != null) combatStyleOrd = cr.styleOrdinal();
-            }
-        }
-        tickCombatIdle(p, st, combatStyleOrd);
+        // ── Postura de la rueda (la propia se deja sola al moverse, ver PoseClientState) ──
+        if (p == mc.player) PoseClientState.tickLocal(mc.player);
+        int pose = p == mc.player ? PoseClientState.local() : PoseClientState.of(p.getId());
+        tickPose(p, st, chargeKi ? -1 : pose);
 
         // ── Técnicas de ki: local y remotos por igual, desde el estado sincronizado ──
         tickKiAnim(p, st);
@@ -456,31 +447,30 @@ public final class ClientZenkaiPalTick {
         return new FlyPose(true, st.flyState == FLY_BOOSTING);
     }
 
-    // ── Pose ofensiva del modo combate ───────────────────────────────────────
-    /** Duración (ticks) del start antes del loop. Ajústala a tus animaciones. */
+    // ── Posturas ─────────────────────────────────────────────────────────────
+    /** Duración (ticks) del start antes del loop, en las posturas que lo tienen y en la carga de ki. */
     private static final int COMBAT_START_TICKS = 6; // ~0.3 s
 
-    /** styleOrd < 0 = sin pose (fuera de modo combate / derribado / sin estilo / subiendo ki). */
-    private static void tickCombatIdle(AbstractClientPlayer p, AnimState st, int styleOrd) {
-        if (styleOrd < 0) {
-            if (st.combatPlaying) {
-                st.combatPlaying = false;
-                st.combatStyle = -1;
-                st.combatStartTicks = 0;
-                ZenkaiPalAnimations.stopCombatIdle(p);
+    /** ordinal < 0 = sin postura. */
+    private static void tickPose(AbstractClientPlayer p, AnimState st, int ordinal) {
+        CombatPose pose = CombatPose.byOrdinal(ordinal);
+        if (pose == null) {
+            if (st.pose >= 0) {
+                st.pose = -1;
+                st.poseStartTicks = 0;
+                // Comparte capa con la carga de ki: si esta ya tomó el relevo, cortar aquí se la llevaría.
+                if (!st.chargeKiPlaying) ZenkaiPalAnimations.stopCombatIdle(p);
             }
             return;
         }
-        if (!st.combatPlaying || st.combatStyle != styleOrd) {
-            st.combatPlaying = true;
-            st.combatStyle = styleOrd;
-            st.combatStartTicks = COMBAT_START_TICKS;
-            ZenkaiPalAnimations.playCombatIdleStart(p, styleOrd);
+        if (st.pose != ordinal) {
+            st.pose = ordinal;
+            st.poseStartTicks = pose.hasStart() ? COMBAT_START_TICKS : 0;
+            if (pose.hasStart()) ZenkaiPalAnimations.playPoseStart(p, pose);
+            else ZenkaiPalAnimations.playPoseLoop(p, pose);
             return;
         }
-        if (st.combatStartTicks > 0 && --st.combatStartTicks == 0) {
-            ZenkaiPalAnimations.playCombatIdleLoop(p, styleOrd);
-        }
+        if (st.poseStartTicks > 0 && --st.poseStartTicks == 0) ZenkaiPalAnimations.playPoseLoop(p, pose);
     }
 
     /**
@@ -577,23 +567,42 @@ public final class ClientZenkaiPalTick {
         }
     }
 
+    /** Duración (ticks) de la entrada de la sobrecarga; es la de ki_overdrive_start (0,45 s). */
+    private static final int OVERDRIVE_START_TICKS = 9;
+
     /**
      * Subir ki (tecla C). El llamante decide si toca (flag + quieto); aquí solo se encadena
-     * start -> loop y se corta. Comparte COMBAT_LAYER con la pose ofensiva, que se suprime
-     * mientras esto esté activo.
+     * start -> loop y se corta. Comparte COMBAT_LAYER con las posturas, que se suprimen
+     * mientras esto esté activo. Con {@code overdrive} (Shift al 100 % o más) entra la pose de
+     * sobrecarga; al soltar Shift sin soltar la carga vuelve directa al bucle normal.
      */
-    private static void tickChargeKi(AbstractClientPlayer p, AnimState st, boolean want) {
-        if (want && !st.chargeKiPlaying) {
+    private static void tickChargeKi(AbstractClientPlayer p, AnimState st, boolean want, boolean overdrive) {
+        if (!want) {
+            if (st.chargeKiPlaying) {
+                st.chargeKiPlaying = false;
+                st.chargeKiOverdrive = false;
+                st.chargeKiStartTicks = 0;
+                ZenkaiPalAnimations.stopCombatIdle(p);
+            }
+            return;
+        }
+        if (!st.chargeKiPlaying || st.chargeKiOverdrive != overdrive) {
+            boolean wasCharging = st.chargeKiPlaying;
             st.chargeKiPlaying = true;
-            st.chargeKiStartTicks = COMBAT_START_TICKS;
-            ZenkaiPalAnimations.playChargeKiStart(p);
-        } else if (!want && st.chargeKiPlaying) {
-            st.chargeKiPlaying = false;
-            st.chargeKiStartTicks = 0;
-            ZenkaiPalAnimations.stopCombatIdle(p);
-        } else if (st.chargeKiPlaying && st.chargeKiStartTicks > 0
-                && --st.chargeKiStartTicks == 0) {
-            ZenkaiPalAnimations.playChargeKiLoop(p);
+            st.chargeKiOverdrive = overdrive;
+            if (overdrive) {
+                st.chargeKiStartTicks = OVERDRIVE_START_TICKS;
+                ZenkaiPalAnimations.playOverdriveStart(p);
+            } else if (wasCharging) {
+                st.chargeKiStartTicks = 0;
+                ZenkaiPalAnimations.playChargeKiLoop(p);
+            } else {
+                st.chargeKiStartTicks = COMBAT_START_TICKS;
+                ZenkaiPalAnimations.playChargeKiStart(p);
+            }
+        } else if (st.chargeKiStartTicks > 0 && --st.chargeKiStartTicks == 0) {
+            if (overdrive) ZenkaiPalAnimations.playOverdriveLoop(p);
+            else ZenkaiPalAnimations.playChargeKiLoop(p);
         }
     }
 

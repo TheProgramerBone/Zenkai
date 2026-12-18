@@ -6,6 +6,7 @@ import com.hmc.zenkai.registry.ModSounds;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
@@ -60,8 +61,8 @@ public final class ZenkaiPlayerSounds {
 
     /** Bucle ya en marcha (cargar ki, transformando o turbo). */
     private static final Map<Integer, PlayerLoopSound> LOOP = new HashMap<>();
-    /** Arranque de una sola vez todavía sonando. SimpleSoundInstance NO es un
-     *  TickableSoundInstance — nunca se marca "stopped" sola — así que su fin se vigila con
+    /** Arranque de una sola vez todavía sonando. EntityBoundSoundInstance solo se marca "stopped"
+     *  si la entidad desaparece, no al acabar el audio, así que su fin se vigila con
      *  SoundManager.isActive() (¿sigue teniendo canal en el motor?), no con isStopped(). */
     private static final Map<Integer, SoundInstance> INTRO = new HashMap<>();
     /** Grupo de sonido con el que arrancó el bucle de cada jugador. */
@@ -191,9 +192,9 @@ public final class ZenkaiPlayerSounds {
         if (turbo) {
             startLoop(p, true, false); // turbo: directo al bucle, sin arranque
         } else {
-            SimpleSoundInstance s = new SimpleSoundInstance(ModSounds.KI_CHARGE_START.get(),
-                    SoundSource.PLAYERS, ONE_SHOT_VOLUME, 1.0f,
-                    SoundInstance.createUnseededRandom(), p.getX(), p.getY(), p.getZ());
+            // Atado al jugador, como el bucle que lo releva: con coordenada fija se quedaba atrás al moverse.
+            EntityBoundSoundInstance s = new EntityBoundSoundInstance(ModSounds.KI_CHARGE_START.get(),
+                    SoundSource.PLAYERS, ONE_SHOT_VOLUME, 1.0f, p, p.getRandom().nextLong());
             INTRO.put(id, s);
             mc.getSoundManager().play(s);
         }

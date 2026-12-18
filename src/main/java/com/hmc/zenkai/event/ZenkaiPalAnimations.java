@@ -3,6 +3,7 @@ package com.hmc.zenkai.event;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.TechniqueAnimSets;
 import com.hmc.zenkai.client.ZenkaiTransitions;
+import com.hmc.zenkai.feature.pose.CombatPose;
 import com.hmc.zenkai.feature.technique.PhysicalTechnique;
 import com.hmc.zenkai.feature.technique.TechniqueAnimOverride;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
@@ -252,36 +253,21 @@ public final class ZenkaiPalAnimations {
         ZenkaiTransitions.stop(blockController(player), ZenkaiTransitions.BLOCK_OUT);
     }
 
-    // ── Pose ofensiva del modo combate ───────────────────────────────────────
-    /** Por estilo (orden = Style.ordinal()):
-     *   start = "zenkai.combat_idle_<estilo>_start" (transición, se ve una vez)
-     *   loop  = "zenkai.combat_idle_<estilo>"        (pose sostenida, loop) */
-    private static final String[] COMBAT_STYLES = {"warrior", "martial_artist", "spiritualist"};
-    private static final ResourceLocation[] COMBAT_IDLE_START = new ResourceLocation[COMBAT_STYLES.length];
-    private static final ResourceLocation[] COMBAT_IDLE_LOOP  = new ResourceLocation[COMBAT_STYLES.length];
-    static {
-        for (int i = 0; i < COMBAT_STYLES.length; i++) {
-            COMBAT_IDLE_START[i] = ResourceLocation.fromNamespaceAndPath(
-                    Zenkai.MOD_ID, "zenkai.combat_idle_" + COMBAT_STYLES[i] + "_start");
-            COMBAT_IDLE_LOOP[i] = ResourceLocation.fromNamespaceAndPath(
-                    Zenkai.MOD_ID, "zenkai.combat_idle_" + COMBAT_STYLES[i]);
-        }
-    }
-
+    // ── Posturas de la rueda (feature/pose/CombatPose) ───────────────────────
     public static PlayerAnimationController combatController(AbstractClientPlayer player) {
         return (PlayerAnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(player, ZenkaiPalLayers.COMBAT_LAYER);
     }
 
-    public static void playCombatIdleStart(AbstractClientPlayer player, int styleOrdinal) {
-        if (styleOrdinal < 0 || styleOrdinal >= COMBAT_IDLE_START.length) return;
-        ZenkaiTransitions.play(combatController(player), COMBAT_IDLE_START[styleOrdinal],
-                ZenkaiTransitions.COMBAT);
+    private static ResourceLocation poseClip(CombatPose pose, String suffix) {
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + pose.clip() + suffix);
     }
 
-    public static void playCombatIdleLoop(AbstractClientPlayer player, int styleOrdinal) {
-        if (styleOrdinal < 0 || styleOrdinal >= COMBAT_IDLE_LOOP.length) return;
-        ZenkaiTransitions.play(combatController(player), COMBAT_IDLE_LOOP[styleOrdinal],
-                ZenkaiTransitions.COMBAT);
+    public static void playPoseStart(AbstractClientPlayer player, CombatPose pose) {
+        ZenkaiTransitions.play(combatController(player), poseClip(pose, "_start"), ZenkaiTransitions.COMBAT);
+    }
+
+    public static void playPoseLoop(AbstractClientPlayer player, CombatPose pose) {
+        ZenkaiTransitions.play(combatController(player), poseClip(pose, ""), ZenkaiTransitions.COMBAT);
     }
 
     public static void stopCombatIdle(AbstractClientPlayer player) {
@@ -583,6 +569,16 @@ public final class ZenkaiPalAnimations {
                 ZenkaiTransitions.KI_CHARGE);
     }
 
+    public static void playOverdriveStart(AbstractClientPlayer p) {
+        ZenkaiTransitions.play(combatController(p), TechniqueAnimSets.KI_OVERDRIVE_START,
+                ZenkaiTransitions.KI_CHARGE);
+    }
+
+    public static void playOverdriveLoop(AbstractClientPlayer p) {
+        ZenkaiTransitions.play(combatController(p), TechniqueAnimSets.KI_OVERDRIVE_LOOP,
+                ZenkaiTransitions.KI_CHARGE);
+    }
+
     public static void playOverrideCharge(AbstractClientPlayer p, TechniqueAnimOverride ov) {
         ZenkaiTransitions.play(kiController(p), TechniqueAnimSets.overrideCharge(ov),
                 ZenkaiTransitions.KI_CHARGE);
@@ -648,6 +644,9 @@ public final class ZenkaiPalAnimations {
     static {
         // Esquives de Ultra Instinct: el cuerpo entero se mueve y en 1ª persona rompen la vista.
         Collections.addAll(THIRD_PERSON_ONLY, UI_DODGE_ANIMS);
+        // Posturas: brazos cruzados o dos dedos en la frente tapan la vista pegados a la cámara.
+        for (CombatPose pose : CombatPose.values()) THIRD_PERSON_ONLY.add(poseClip(pose, ""));
+        for (CombatPose pose : CombatPose.values()) if (pose.hasStart()) THIRD_PERSON_ONLY.add(poseClip(pose, "_start"));
     }
 
     // ── Capa de PREVIEW (editores) ───────────────────────────────────────────

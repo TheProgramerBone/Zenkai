@@ -209,7 +209,7 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
 
         SoundEvent snd = TechniqueAssets.soundOf(tech.releaseSound());
         if (snd != null) {
-            sp.level().playSound(null, c.x, c.y, c.z, snd, SoundSource.PLAYERS, 1.0f, 1.0f);
+            sp.level().playSound(null, sp, snd, SoundSource.PLAYERS, 1.0f, 1.0f);
         }
     }
     /** Pista de origen del disparo en curso (ver {@link #spawnCenter}); null fuera de handle(). */
@@ -289,12 +289,12 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
         sp.level().addFreshEntity(proj);
 
         // Sonido de disparo: solo con el primer proyectil, o una ráfaga lo solaparía cinco
-        // veces. Desde el servidor y con player=null, así lo oye cualquiera de alrededor.
+        // veces. Desde el servidor y con player=null, así lo oye cualquiera de alrededor; atado al
+        // tirador (no al punto de salida) para que lo acompañe si se mueve.
         if (index == 0) {
             SoundEvent snd = TechniqueAssets.soundOf(tech.releaseSound());
             if (snd != null) {
-                sp.level().playSound(null, spawn.x, spawn.y, spawn.z,
-                        snd, SoundSource.PLAYERS, 1.0f, 1.0f);
+                sp.level().playSound(null, sp, snd, SoundSource.PLAYERS, 1.0f, 1.0f);
             }
         }
     }

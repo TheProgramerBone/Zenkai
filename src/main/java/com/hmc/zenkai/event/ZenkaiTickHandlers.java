@@ -110,6 +110,12 @@ public class ZenkaiTickHandlers {
         }
     }
 
+    /** Al reaparecer se olvida el zenkai armado antes de morir. */
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent e) {
+        RacePassiveSystem.disarm(e.getEntity().getUUID());
+    }
+
     /** Limpia el estado transitorio por jugador al desloguear. */
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {

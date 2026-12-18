@@ -82,8 +82,9 @@ public class WheelScreen extends Screen {
     private static final float ROTATE_BELOW_DEG = 30f;
     // El texto radial ("aguja") solo se usa a partir del TERCER nivel (depth >= 2: las
     // transformaciones). Los dos primeros anillos (categorías raíz y su nivel "Race/Super Forms/
-    // Divine...") siempre van horizontales (pedido del usuario, 2026-09-29).
+    // Divine...") van horizontales (pedido del usuario, 2026-09-29) salvo que el gajo no dé para ello.
     private static final int ROTATE_FROM_DEPTH = 2;
+    private static final float ROTATE_SECOND_RING_DEG = 16f;
     private static final float ROTATE_STAGGER   = 11f; // radio extra de los gajos impares al rotar
     private final WheelNode root;
 
@@ -175,8 +176,12 @@ public class WheelScreen extends Screen {
         }
 
         if (target != null && target.enabled() && target.isLeaf()) {
-            PacketDistributor.sendToServer(
-                    new WheelSelectPacket(target.kind().name(), target.value()));
+            if (target.kind() == WheelNode.Kind.POSE) {
+                com.hmc.zenkai.client.PoseClientState.toggle(Integer.parseInt(target.value()));
+            } else {
+                PacketDistributor.sendToServer(
+                        new WheelSelectPacket(target.kind().name(), target.value()));
+            }
             onClose();
         }
         return true;
@@ -215,7 +220,9 @@ public class WheelScreen extends Screen {
             // (sus hijos se muestran) pero sin el golpe de brillo, igual que ya hacía el
             // ring0 antes de esta generalización.
             boolean deepest = hoverPath.size() == depth + 1;
-            boolean rotated = depth >= ROTATE_FROM_DEPTH && size < ROTATE_BELOW_DEG;
+            // En el segundo anillo solo giran los gajos de verdad finos (las ocho posturas): en horizontal se pisaban.
+            boolean rotated = depth >= ROTATE_FROM_DEPTH ? size < ROTATE_BELOW_DEG
+                    : depth == 1 && size < ROTATE_SECOND_RING_DEG;
 
             for (int k = 0; k < n; k++) {
                 WheelNode node = level.get(k);

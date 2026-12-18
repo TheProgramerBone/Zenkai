@@ -1509,6 +1509,8 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         Race race = att.getRace();
         lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.passive.now"), TIP_BODY));
         addPassiveEffects(lines, race, e.level(), TIP_BODY);
+        Component cooldown = com.hmc.zenkai.client.gui.RacePassiveText.zenkaiCooldownLine(mc.player);
+        if (cooldown != null) lines.add(new TipLine(cooldown, ZenkaiPalette.OK));
         if (e.level() < e.maxLevel()) {
             lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.passive.next"), ZenkaiPalette.VALUE));
             addPassiveEffects(lines, race, e.level() + 1, ZenkaiPalette.VALUE);

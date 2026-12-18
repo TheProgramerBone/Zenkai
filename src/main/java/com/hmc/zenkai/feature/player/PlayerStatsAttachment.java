@@ -157,6 +157,7 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
 
     public int  getTP()              { return raceStats.getTP(); }
     public void addTP(int amount)    { raceStats.addTP(amount); }
+    public int  tpForPoints(int points) { return raceStats.tpForPoints(points); }
 
     public boolean spendTP(ZenkaiAttributes attr, int points) {
         boolean ok = raceStats.spendTP(attr, points);

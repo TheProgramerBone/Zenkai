@@ -451,6 +451,16 @@ public class ModNetworking {
                 CombatModePacket::handle);
 
         registrar.playToServer(
+                com.hmc.zenkai.feature.pose.PosePacket.TYPE,
+                com.hmc.zenkai.feature.pose.PosePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.pose.PosePacket::handle);
+
+        registrar.playToClient(
+                com.hmc.zenkai.feature.pose.PoseSyncPacket.TYPE,
+                com.hmc.zenkai.feature.pose.PoseSyncPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.pose.PoseSyncPacket::handle);
+
+        registrar.playToServer(
                 DashPacket.TYPE,
                 DashPacket.STREAM_CODEC,
                 DashPacket::handle);

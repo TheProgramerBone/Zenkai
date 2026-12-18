@@ -2,9 +2,11 @@ package com.hmc.zenkai.client.gui;
 
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.Race;
+import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.race.RacePassives;
 import com.hmc.zenkai.util.ZenkaiNumbers;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,8 +41,7 @@ public final class RacePassiveText {
         switch (race) {
             case SAIYAN -> {
                 out.add(effect(race, "zenkai",
-                        pct(RacePassives.valueAt(race, "zenkai_bonus", level, RacePassives.ZENKAI_BONUS)),
-                        num(RacePassives.valueAt(race, "zenkai_duration_s", level, RacePassives.ZENKAI_DURATION / 20.0)),
+                        num(RacePassives.valueAt(race, "zenkai_points", level, RacePassives.ZENKAI_POINTS)),
                         num(RacePassives.valueAt(race, "zenkai_cooldown_s", level, RacePassives.ZENKAI_COOLDOWN / 20.0) / 60.0)));
                 out.add(effect(race, "gravity",
                         pct(RacePassives.valueAt(race, "gravity_tp", level, RacePassives.SAIYAN_GRAVITY_TP))));
@@ -77,6 +78,20 @@ public final class RacePassiveText {
             }
         }
         return out;
+    }
+
+    /**
+     * Estado del enfriamiento del zenkai del propio jugador, o {@code null} si su raza no es Saiyan. Va aparte de
+     * {@link #lines}: esas describen la pasiva (también en el selector de raza), esta depende de la partida.
+     */
+    public static Component zenkaiCooldownLine(Player p) {
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
+        if (!att.isRaceChosen() || att.getRace() != Race.SAIYAN) return null;
+        long ticks = att.flags().getZenkaiReadyAt() - p.level().getGameTime();
+        if (ticks <= 0) return Component.translatable("race.zenkai.passive.zenkai.ready");
+        long seconds = (ticks + 19) / 20;
+        return Component.translatable("race.zenkai.passive.zenkai.cooldown",
+                ZenkaiNumbers.screen(seconds / 60), ZenkaiNumbers.screen(seconds % 60));
     }
 
     private static Component effect(Race race, String id, Object... args) {

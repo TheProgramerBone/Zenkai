@@ -38,6 +38,11 @@ public final class ClientVfxStateReset {
         forget(e.getNewPlayer().getId());
     }
 
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut e) {
+        PoseClientState.reset();
+    }
+
     private static void forget(int id) {
         // Los mapas del aura son HashMap sin sincronizar: se tocan SIEMPRE en el hilo de render.
         Minecraft.getInstance().execute(() -> {

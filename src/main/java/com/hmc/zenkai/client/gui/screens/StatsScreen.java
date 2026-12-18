@@ -15,7 +15,6 @@ import com.hmc.zenkai.client.gui.buttons.PlusIconButton;
 import com.hmc.zenkai.client.gui.buttons.TextOnlyButton;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.event.tick.KaiokenSystem;
-import com.hmc.zenkai.event.tick.RacePassiveSystem;
 import com.hmc.zenkai.feature.Race;
 import com.hmc.zenkai.feature.RaceStatTable;
 import com.hmc.zenkai.feature.StatSynergy;
@@ -845,13 +844,13 @@ public class StatsScreen extends ZenkaiMenuScreen {
 
     /**
      * De dónde sale el multiplicador de melee, defensa y poder de ki ahora mismo: la forma, lo que se le suma (en %),
-     * lo que la multiplica y el total. Las filas vienen de {@code MasteryEffects.statBreakdown}, la misma lista con la
+     * lo que la multiplica y el total. Las filas vienen de {@code MasteryEffects.formBonuses}, la misma lista con la
      * que se calcula. Cada una explica al ratón de qué viene.
      */
     private void addBonusRows(List<Row> out) {
         assert mc.player != null;
         List<Row> rows = new ArrayList<>();
-        for (MasteryEffects.StatBonus b : MasteryEffects.statBreakdown(mc.player)) {
+        for (MasteryEffects.StatBonus b : MasteryEffects.formBonuses(mc.player)) {
             boolean form = b.source() == MasteryEffects.Source.FORM;
             if (form && b.value() <= 0.0) continue;
             String value = form ? "x" + ZenkaiNumbers.fmt2(1.0 + b.value())
@@ -859,11 +858,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
                     : (b.value() < 0 ? "-" : "+") + ZenkaiNumbers.percent(Math.abs(b.value()));
             boolean bad = b.multiplies() ? b.value() < 1.0 : b.value() < 0.0;
             String key = b.source().name().toLowerCase(Locale.ROOT);
-            // El Zenkai racial es temporal: la misma fila dice cuánto le queda.
-            Component label = b.source() == MasteryEffects.Source.ZENKAI
-                    ? Component.translatable(K + "bonus.zenkai_timer",
-                            ZenkaiNumbers.screen((long) RacePassiveSystem.zenkaiSecondsLeft(mc.player)))
-                    : Component.translatable(K + "bonus." + key);
+            Component label = Component.translatable(K + "bonus." + key);
             rows.add(bonusRow(key, label, value, bad ? ZenkaiPalette.ERROR : ZenkaiPalette.OK));
         }
         double weights = att.getWeightFactor();
@@ -993,6 +988,8 @@ public class StatsScreen extends ZenkaiMenuScreen {
             StatsTips.line(tip, StatsTips.colored("• ", ZenkaiPalette.SECTION_RACE)
                     .append(StatsTips.highlight(effect, ZenkaiPalette.OK)));
         }
+        Component cooldown = com.hmc.zenkai.client.gui.RacePassiveText.zenkaiCooldownLine(mc.player);
+        if (cooldown != null) StatsTips.line(tip, cooldown.copy().withStyle(ChatFormatting.GOLD));
         return tip;
     }
 

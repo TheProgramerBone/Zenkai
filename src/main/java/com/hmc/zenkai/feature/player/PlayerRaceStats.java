@@ -167,7 +167,8 @@ public class PlayerRaceStats {
 
     // ── TP ───────────────────────────────────────────────────────────────────
     public int  getTP() { return tp; }
-    public void addTP(int amount) { this.tp = Math.max(0, this.tp + amount); }
+    /** Satura en el máximo del int: una recompensa grande no puede dar la vuelta y dejar el TP a 0. */
+    public void addTP(int amount) { this.tp = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, (long) this.tp + amount)); }
 
     /** TP gastado en atributos (redondeado hacia abajo). Lo enseña la pantalla de stats. */
     public int getTpSpent() { return (int) Math.floor(tpSpent); }
@@ -175,6 +176,18 @@ public class PlayerRaceStats {
     /** Puntos invertidos en total. Es el índice de la curva de coste. */
     public int totalInvested() {
         return invested.values().stream().mapToInt(Integer::intValue).sum();
+    }
+
+    /**
+     * TP que cuestan hoy {@code points} puntos de atributo. Es la medida de las recompensas permanentes (zenkai, deseo
+     * de TP): así valen lo mismo en puntos al principio y al final. Sin margen hasta el tope, devuelve 0.
+     */
+    public int tpForPoints(int points) {
+        long room = 0;
+        for (ZenkaiAttributes a : ZenkaiAttributes.values()) {
+            room += Math.max(0, ServerConfig.globalAttributeCap() - attributes.get(a));
+        }
+        return TpCurve.cost(totalInvested(), (int) Math.min(points, room));
     }
 
     public int investedIn(ZenkaiAttributes a) { return invested.getOrDefault(a, 0); }

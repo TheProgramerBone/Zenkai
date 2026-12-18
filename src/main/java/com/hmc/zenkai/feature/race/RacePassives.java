@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
  * tener coeficientes distintos en las mismas seis columnas. Race.baseScale() de Arcosian era
  * literalmente la única propiedad no numérica del sistema entero.
  * Las cinco pasivas, y por qué esa y no otra:
- *   SAIYAN — Zenkai. Recuperarse de un daño casi mortal te deja más fuerte. Es LA mecánica
+ *   SAIYAN — Zenkai. Recuperarse de un daño casi mortal te deja TP para siempre. Es LA mecánica
  *     saiyan del canon y la que da nombre al mod.
  *   NAMEKIAN — Regeneración. Piccolo se rehace un brazo; el precio es ki, como en la serie.
  *   MAJIN — Cuerpo elástico. Buu encaja golpes físicos que partirían a cualquiera, pero las
@@ -28,7 +28,7 @@ import net.minecraft.world.entity.player.Player;
  *   HUMAN — Potencial. Los humanos del canon no tienen techo biológico, tienen esfuerzo:
  *     Krilin y Ten Shin Han aguantan el ritmo entrenando más, no naciendo mejor.
  * Esta clase es SOLO consulta: constantes y funciones puras. El estado temporal (el zenkai
- * activo, sus contadores) vive en RacePassiveSystem, que es quien ticka.
+ * armado) vive en RacePassiveSystem, que es quien ticka.
  */
 public final class RacePassives {
     private RacePassives() {}
@@ -38,12 +38,10 @@ public final class RacePassives {
     public static final double ZENKAI_TRIGGER = 0.20;
     /** Fracción de body a la que hay que volver para que el zenkai dispare. */
     public static final double ZENKAI_RECOVER = 0.60;
-    /** Bonus de stats mientras dura. Se suma al multiplicador de forma. */
-    public static final double ZENKAI_BONUS = 0.12;
-    /** Duración en ticks (60 s). */
-    public static final int ZENKAI_DURATION = 20 * 60;
-    /** Enfriamiento en ticks (10 min). Sin él, bastaría con ir tirándose a un cactus. */
-    public static final int ZENKAI_COOLDOWN = 20 * 60 * 10;
+    /** Recompensa permanente: el TP que cuestan hoy estos puntos de atributo (curva {@code zenkai_points}). */
+    public static final int ZENKAI_POINTS = 5;
+    /** Enfriamiento en ticks jugados (1 h). La recompensa es permanente: sin él bastaría con ir tirándose a un cactus. */
+    public static final int ZENKAI_COOLDOWN = 20 * 60 * 60;
 
     // ── NAMEKIAN: Regeneración ───────────────────────────────────────────────
     /** Multiplicador de la regeneración de body. */
@@ -109,9 +107,8 @@ public final class RacePassives {
         return d == null ? fallback : d.value(key, level, fallback);
     }
 
-    public static double zenkaiBonus(Player p)  { return value(p, "zenkai_bonus", ZENKAI_BONUS); }
-    public static int zenkaiDuration(Player p) {
-        return (int) Math.round(value(p, "zenkai_duration_s", ZENKAI_DURATION / 20.0) * 20);
+    public static int zenkaiPoints(Player p) {
+        return (int) Math.round(value(p, "zenkai_points", ZENKAI_POINTS));
     }
     public static int zenkaiCooldown(Player p) {
         return (int) Math.round(value(p, "zenkai_cooldown_s", ZENKAI_COOLDOWN / 20.0) * 20);

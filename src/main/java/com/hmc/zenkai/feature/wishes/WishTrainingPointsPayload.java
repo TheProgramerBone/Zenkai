@@ -5,6 +5,7 @@ import com.hmc.zenkai.feature.advancement.ZenkaiTriggers;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
+import com.hmc.zenkai.util.ZenkaiNumbers;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -33,16 +34,18 @@ public record WishTrainingPointsPayload() implements CustomPacketPayload {
                     return;
                 }
 
-                int amount = ServerConfig.trainingPointsAmount();
+                int points = ServerConfig.trainingPointsWishPoints();
                 PlayerStatsAttachment att = player.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
+                int amount = att.tpForPoints(points);
                 att.addTP(amount);
                 PlayerLifeCycle.sync(player); // refleja el nuevo TP en el cliente
 
                 player.displayClientMessage(
-                        Component.translatable("messages.zenkai.training_points_granted", amount), false);
+                        Component.translatable("messages.zenkai.training_points_granted",
+                                ZenkaiNumbers.screen((long) amount), ZenkaiNumbers.screen((long) points)), false);
 
                 WishFinalizer.finalizeWish(player, Component.translatable(
-                        "messages.zenkai.wish_desc.training_points", amount));
+                        "messages.zenkai.wish_desc.training_points", ZenkaiNumbers.screen((long) amount)));
                 ZenkaiTriggers.WISH_GRANTED.get().trigger(player, "training_points");
             });
         }
