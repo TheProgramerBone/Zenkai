@@ -415,6 +415,7 @@ public class StyleSelectionScreen extends Screen {
                 drawRight(g, Component.literal("—"), lp + STATS_R, y, COLOR_DESC);
             } else {
                 double coef = RaceStatTable.get(race, style, col);
+                if (col == RaceStatTable.Col.HEALTH) coef *= PlayerRaceStats.PLAYER_BODY_FACTOR;   // vida real por punto
                 drawRight(g, Component.literal("×" + trim(coef)), lp + COL_COEF_R, y, COLOR_DESC);
                 drawRight(g, boldValue(String.valueOf(Math.round(base[a.ordinal()] * coef))),
                         lp + STATS_R, y, COLOR_VALUE);
@@ -428,7 +429,7 @@ public class StyleSelectionScreen extends Screen {
 
         // Los pools no son stats de combate: llevan offset y su propia escala de config, así
         // que salen del mismo sitio que los del jugador real y no de una fórmula copiada.
-        var p = PlayerRaceStats.pools(race, style, con, spi);
+        var p = PlayerRaceStats.pools(race, style, con, dex, spi);
         drawPool(g, "screen.zenkai.style.body",    p.bodyMax(),    lp, y);
         drawPool(g, "screen.zenkai.style.stamina", p.staminaMax(), lp, y + STAT_ROW_H);
         drawPool(g, "screen.zenkai.style.ki",      p.energyMax(),  lp, y + STAT_ROW_H * 2);

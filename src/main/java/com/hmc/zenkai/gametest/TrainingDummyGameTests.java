@@ -85,4 +85,19 @@ public final class TrainingDummyGameTests {
         helper.assertTrue(h.isPresent(), "la receta zenkai:training_dummy no carga");
         helper.succeed();
     }
+
+    /** El muñeco espejo de «/zenkai debug dummy» cuenta como jugador y conserva el cuerpo exacto que copia. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void debugMirrorCountsAsPlayer(GameTestHelper helper) {
+        var shadow = helper.spawnWithNoFreeWill(ModEntities.SHADOW_CLONE.get(), new Vec3(2.5, 2.0, 2.5));
+        helper.assertTrue(!com.hmc.zenkai.feature.combat.DefenseCurve.countsAsPlayer(shadow), "una Sombra normal es un NPC");
+        shadow.setPlayerForm(2.0);
+        helper.assertTrue(com.hmc.zenkai.feature.combat.DefenseCurve.countsAsPlayer(shadow)
+                && com.hmc.zenkai.feature.combat.DefenseCurve.statMultiplierOf(shadow) == 2.0, "espejo ×2");
+        var stats = shadow.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.ENTITY_STATS.get());
+        stats.mirrorPlayer(1000, 500, 800, 5620, shadow);
+        helper.assertTrue(stats.getBodyMax() == 5620 && stats.getBody() == 5620 && stats.computeMeleeFinal() == 1000,
+                "cuerpo y ataque exactos, salió " + stats.getBodyMax() + " / " + stats.computeMeleeFinal());
+        helper.succeed();
+    }
 }

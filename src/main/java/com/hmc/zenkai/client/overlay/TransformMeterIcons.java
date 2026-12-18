@@ -139,6 +139,9 @@ public final class TransformMeterIcons {
     private static void cell(GuiGraphics g, Minecraft mc, int x, int y, Meter m) {
         double frac = Math.max(0.0, Math.min(1.0, m.frac()));
         Kind k = m.kind();
+        // Nombre y explicación al pasar el ratón (chat o inventario abiertos), como el resto de iconos de estado.
+        com.hmc.zenkai.client.overlay.hud.BadgeTooltips.track(g, x, y, TILE,
+                "meter_" + k.name().toLowerCase(java.util.Locale.ROOT));
         RenderSystem.enableBlend();
         // 1) marco apagado completo (contorno, anillo tenue e interior)
         g.blit(FRAMES, x, y, k.uDim, 0, TILE, TILE, TEX_W, TEX_H);

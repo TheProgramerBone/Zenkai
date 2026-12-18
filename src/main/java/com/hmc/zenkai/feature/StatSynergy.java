@@ -40,6 +40,23 @@ public final class StatSynergy {
     /** SPI aporta a potencia de ki: la reserva espiritual empuja la técnica. */
     public static final double KIPOWER_FROM_SPI = 0.08;
 
+    /** CON aporta a estamina: el aguante también da fondo (2026-12-17; simulado CON/DEX 66/34; con 0.25 daba 72/28). */
+    public static final double STAMINA_FROM_CON = 0.10;
+    /** MND acelera la regeneración de ki: +0,1 % por punto. No toca el PL (no es una columna de la tabla). */
+    public static final double KI_REGEN_PER_MND = 0.001;
+    /** Tope del aporte de MND (+50 %). */
+    public static final double KI_REGEN_MND_CAP = 0.5;
+
+    /** estamina (sin la base fija) = DEX·sta + CON·sta·0.10 */
+    public static double stamina(int dex, int con, double staminaCoef) {
+        return (dex + con * STAMINA_FROM_CON) * staminaCoef;
+    }
+
+    /** Multiplicador de la regeneración de ki según MND. */
+    public static double kiRegenFactor(int mnd) {
+        return 1.0 + Math.min(KI_REGEN_MND_CAP, Math.max(0, mnd) * KI_REGEN_PER_MND);
+    }
+
     /** melee = STR·melee + WIL·melee·0.15 */
     public static double melee(int str, int wil, double meleeCoef) {
         return (str + wil * MELEE_FROM_WIL) * meleeCoef;

@@ -459,6 +459,7 @@ public class KiProjectileEntity extends Projectile {
     @Override
     public void tick() {
         super.tick();
+        captureCasterForm();
 
         // Congelada por "/zenkai debug kivfx" (ver freeze()): ni movimiento, ni detección de
         // impacto, ni cuenta atrás de vida — se queda exactamente donde está hasta que se borre
@@ -655,6 +656,18 @@ public class KiProjectileEntity extends Projectile {
 
     public double refPower() { return refPower; }
 
+    /** Multiplicador de estadísticas de quien LANZÓ (0 = aún sin anotar). Se congela como {@link #refPower}: desviar la onda o
+     *  destransformarse con ella en vuelo no cambia la compensación de forma ({@code DefenseCurve.formDivisor}). */
+    private double casterFormMultiplier = 0.0;
+
+    public double casterFormMultiplier() { return casterFormMultiplier; }
+
+    private void captureCasterForm() {
+        if (casterFormMultiplier > 0.0 || level().isClientSide) return;
+        if (getOwner() == null) return;
+        casterFormMultiplier = com.hmc.zenkai.feature.combat.DefenseCurve.statMultiplierOf(getOwner());
+    }
+
     /** Disparo de máquina: poder del dueño de la torreta como referencia de defensa (misma regla que un ki de jugador). */
     public void setRefPower(double power) { this.refPower = Math.max(0.0, power); }
 
@@ -798,6 +811,7 @@ public class KiProjectileEntity extends Projectile {
         for (int i = 0; i < count; i++) {
             KiProjectileEntity frag = new KiProjectileEntity(ModEntities.KI_PROJECTILE.get(), sl);
             frag.configure(owner, type, rgb(), fragSize, fragDamage, 30, TechniqueEffect.NONE);
+            frag.casterFormMultiplier = casterFormMultiplier;
             frag.setPos(center.x, center.y, center.z);
             frag.setDeltaMovement(randomSpread().scale(type.speed() * 0.8));
             sl.addFreshEntity(frag);
@@ -1019,6 +1033,7 @@ public class KiProjectileEntity extends Projectile {
             var st = ZenkaiStats.of(original);
             if (st != null) refPower = st.computeKiPowerFinal();
         }
+        captureCasterForm();
         setOwner(newOwner);
         pierced.clear(); // DISK: puede volver a atravesar a los que ya cruzó de ida
         return true;

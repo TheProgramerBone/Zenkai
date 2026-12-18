@@ -107,7 +107,8 @@ public final class KaiokenSystem {
         KaiokenTier tier = form.getKaioken();
         if (!tier.isOn()) return 0.0;
         return tier.drainPctPerSecond() / 100.0
-                * powerStat(att) * KAIOKEN_DRAIN_SCALE / 20.0
+                // La quema es un número fijo, no un % del cuerpo: va ×2 con la vida de jugador o el Kaioken saldría a mitad de precio.
+                * powerStat(att) * KAIOKEN_DRAIN_SCALE * com.hmc.zenkai.feature.player.PlayerRaceStats.PLAYER_BODY_FACTOR / 20.0
                 * skillFactor * masteryFactor(form) * formFactor(form, att.getRace()) * releaseFactor(att);
     }
 

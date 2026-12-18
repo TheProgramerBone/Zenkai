@@ -2,6 +2,7 @@ package com.hmc.zenkai.feature.sense;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.event.CombatZenkaiHooks;
+import com.hmc.zenkai.feature.combat.DefenseCurve;
 import com.hmc.zenkai.feature.combat.SenseServerState;
 import com.hmc.zenkai.feature.combat.UnracedBaseline;
 import com.hmc.zenkai.feature.combat.ZenkaiCombatStats;
@@ -26,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class LockTargetInfoSync {
     private LockTargetInfoSync() {}
 
-    private record Last(int id, float defense, boolean blocking) {}
+    private record Last(int id, float defense, boolean blocking, float formDivisor, boolean playerRules) {}
     private static final Map<UUID, Last> LAST = new ConcurrentHashMap<>();
 
     @SubscribeEvent
@@ -38,9 +39,11 @@ public final class LockTargetInfoSync {
         ZenkaiCombatStats st = UnracedBaseline.combatStatsOf(t);
         float def = st == null ? 0f : (float) st.computeDefenseFinal();
         boolean blocking = CombatZenkaiHooks.isBlockingNow(t);
-        Last now = new Last(t.getId(), def, blocking);
+        float divisor = (float) Math.max(1.0, DefenseCurve.statMultiplierOf(t));
+        boolean playerRules = DefenseCurve.countsAsPlayer(t);
+        Last now = new Last(t.getId(), def, blocking, divisor, playerRules);
         if (now.equals(LAST.put(sp.getUUID(), now))) return;
-        PacketDistributor.sendToPlayer(sp, new LockTargetInfoPacket(now.id(), def, blocking));
+        PacketDistributor.sendToPlayer(sp, new LockTargetInfoPacket(now.id(), def, blocking, divisor, playerRules));
     }
 
     @SubscribeEvent

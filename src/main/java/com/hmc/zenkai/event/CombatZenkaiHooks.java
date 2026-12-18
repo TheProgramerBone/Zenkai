@@ -17,6 +17,7 @@ import com.hmc.zenkai.registry.ModSounds;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.player.OtherworldManager;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
+import com.hmc.zenkai.feature.player.PlayerRaceStats;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.skills.SkillEffects;
 import com.hmc.zenkai.feature.technique.KiCombatServer;
@@ -241,6 +242,11 @@ public class CombatZenkaiHooks {
         float dmg = e.getNewDamage();
 
         if (atkStats == null || !atkStats.isCombatActive()) return dmg;
+        // La autodetonación ya cobró el cuerpo a mano (KiFirePacket.selfDamage); este golpe solo dispara el derribo.
+        if (e.getSource().is(ModDamageTypes.KI_SELF_DESTRUCT)) return 1.0F;
+        // El ki trae su daño ya calculado, venga de un proyectil o de una zona persistente. La zona usa al dueño como
+        // entidad directa y sin esta línea se recalculaba como un puñetazo suyo cada medio segundo.
+        if (e.getSource().is(ModDamageTypes.KI_DAMAGE_TAG)) return dmg;
         if (e.getSource().getDirectEntity() instanceof KiProjectileEntity) return dmg;
         if (PhysicalCombatServer.isFiring()) return dmg;
 
@@ -323,6 +329,11 @@ public class CombatZenkaiHooks {
                 e.getSource().getEntity() instanceof LivingEntity le ? le : null));
     }
 
+    /** Fracción del golpe que sale con {@code stamina} disponible cuando cuesta {@code cost} (0..1). */
+    public static double staminaPower(int stamina, int cost) {
+        return cost <= 0 ? 1.0 : Math.min(1.0, Math.max(0, stamina) / (double) cost);
+    }
+
     /**
      * Golpe cuerpo a cuerpo de un JUGADOR. Compuerta de MODO COMBATE: fuera de él, daño
      * VANILLA puro. EL ARMA MULTIPLICA (ver KiInfusion.weaponMultiplier).
@@ -387,6 +398,9 @@ public class CombatZenkaiHooks {
 
         int staminaCost = (int) Math.ceil(strDamage * chargeF
                 * ServerConfig.meleeStaminaPerHit() * atkStats.staminaCostMult());
+        // El golpe rinde según la estamina que puede pagar (antes, con 1 punto salía entero), nunca por debajo del de vanilla.
+        double paid = staminaPower(atkStats.getStamina(), staminaCost);
+        if (paid < 1.0) base = Math.max(base * paid, KiInfusion.attackDamageOf(attacker));
         if (staminaCost > 0) atkStats.consumeStamina(staminaCost);
 
         // El crítico multiplica el golpe COMPLETO (base de arma + bonus de ki), igual que en
@@ -540,7 +554,10 @@ public class CombatZenkaiHooks {
             if (bodySpent > 0 && e.getSource().getEntity() instanceof ServerPlayer ancestor
                     && ancestor != e.getEntity()
                     && com.hmc.zenkai.feature.race.RacePassives.wearingNamekLegendary(ancestor)) {
-                int heal = (int) Math.round(bodySpent * com.hmc.zenkai.config.ServerConfig.namekLegendLifesteal());
+                // Contra un NPC se dobla: su propia vida va ×2 y el daño que le hace a un NPC no cambió.
+                double lifesteal = com.hmc.zenkai.config.ServerConfig.namekLegendLifesteal()
+                        * (e.getEntity() instanceof Player ? 1.0 : PlayerRaceStats.PLAYER_BODY_FACTOR);
+                int heal = (int) Math.round(bodySpent * lifesteal);
                 if (heal > 0) {
                     PlayerStatsAttachment.get(ancestor).addBody(heal);
                     PlayerLifeCycle.syncIfServer(ancestor);
@@ -610,6 +627,8 @@ public class CombatZenkaiHooks {
                                    ZenkaiCombatStats defStats, float dmg, double armorMult,
                                    boolean environmental, boolean ignoreGuard) {
         double finalDamage;
+        // Regla del jugador (DefenseCurve): quien recibe es un jugador o el muñeco espejo del comando de depuración.
+        boolean playerVictim = DefenseCurve.countsAsPlayer(e.getEntity());
 
         if (environmental) {
             // AMBIENTAL (lava, fuego, ahogamiento): sin atacante, así que ni STR (no hay quién
@@ -628,19 +647,23 @@ public class CombatZenkaiHooks {
             finalDamage = pct * defStats.getBodyMax();
         } else {
             double defense = computeDefense(e, atkStats, defStats, dmg);
-            finalDamage = KiCombatServer.afterDefense(dmg, defense);
+            finalDamage = DefenseCurve.afterDefense(dmg, defense, playerVictim);
 
             finalDamage *= armorMult;
-            finalDamage = Math.max(finalDamage, dmg * ServerConfig.minDamagePercent());
+            finalDamage = Math.max(finalDamage, dmg * DefenseCurve.minFraction(playerVictim));
 
-            // PvP: entre jugadores el daño se escala (combat.pvp_damage_scale, 0,5). Sin esto dos iguales se
-            // mataban en 1-2 s (simulación 2026-10-15, docs/combate/combate-y-muerte.md). Solo jugador contra jugador:
-            // el PvE no cambia.
-            if (e.getSource().getEntity() instanceof Player && e.getEntity() instanceof Player
-                    && e.getSource().getEntity() != e.getEntity()) {
-                finalDamage *= ServerConfig.pvpDamageScale();
+            // La vida de los jugadores va ×2: lo que pega un NPC o el mundo se dobla para que el PvE quede igual. Entre
+            // jugadores no se toca (es lo que alarga el PvP). Lo ambiental ya va en % de la vida, así que no entra aquí.
+            Entity source = e.getSource().getEntity();
+            if (playerVictim && (!DefenseCurve.countsAsPlayer(source) || source == e.getEntity())) {
+                finalDamage *= DefenseCurve.NPC_VS_PLAYER;
             }
         }
+
+        // Compensación de forma (DefenseCurve): después del suelo de daño, para que el suelo también se divida, y antes de la
+        // guardia, cuyo aguante no crece con la forma.
+        double formDivisor = environmental ? 1.0 : formDivisorOf(e, atkStats);
+        finalDamage /= formDivisor;
 
         // Black Flash (ignoreGuard): el golpe perfecto atraviesa la guardia. Se eligió la guardia y no la defensa
         // porque entre iguales perforar defensa apenas cambia nada (+2 %) y contra rivales muy superiores lo
@@ -663,10 +686,30 @@ public class CombatZenkaiHooks {
         if (e.getEntity() instanceof ServerPlayer defSp && !UnracedBaseline.is(defStats)) {
             // Barrera de ki (habilidad activa) ANTES que la absorción (consumible): lo que
             // gastas gestionando tú se consume antes que lo que te comiste hace diez minutos.
-            finalDamage = KiCombatServer.absorb(defSp, finalDamage);
+            // Su reserva SÍ crece con la forma (sale del poder de ki), así que gasta el daño sin compensar.
+            finalDamage = KiCombatServer.absorb(defSp, finalDamage * formDivisor) / formDivisor;
             finalDamage = VanillaMitigation.consumeAbsorption(defSp, defStats, finalDamage);
         }
         return finalDamage;
+    }
+
+    /** Divisor de forma de ESTE golpe: solo de jugador a otro jugador y solo para el daño que escala con la forma del que
+     *  pega (ki, técnica física, golpe directo, proyectil infusionado). Flechas sin infusionar o TNT son vanilla. */
+    private static double formDivisorOf(LivingDamageEvent.Pre e, ZenkaiCombatStats atkStats) {
+        LivingEntity victim = e.getEntity();
+        Entity source = e.getSource().getEntity();
+        if (!DefenseCurve.countsAsPlayer(victim) || !DefenseCurve.countsAsPlayer(source) || source == victim) return 1.0;
+        if (atkStats == null || !atkStats.isCombatActive() || UnracedBaseline.is(atkStats)) return 1.0;
+        Entity direct = e.getSource().getDirectEntity();
+        boolean scales = direct == source || PhysicalCombatServer.isFiring()
+                || e.getSource().is(ModDamageTypes.KI_DAMAGE_TAG) || direct instanceof KiProjectileEntity
+                || KiInfusedShot.of(direct).isInfused();
+        if (!scales) return 1.0;
+        // Un proyectil trae anotada la forma de quien lo lanzó (desviado, el «atacante» del evento es otro).
+        double attacker = direct instanceof KiProjectileEntity proj && proj.casterFormMultiplier() > 0.0
+                ? proj.casterFormMultiplier()
+                : DefenseCurve.statMultiplierOf(source);
+        return DefenseCurve.formDivisor(attacker, DefenseCurve.statMultiplierOf(victim));
     }
 
     /** ¿Está bloqueando ESTE defensor, sea jugador (ActionState, vía KiCombatServer) o un mob
@@ -713,8 +756,12 @@ public class CombatZenkaiHooks {
         // Proyectil ki: la DEF se escala según lo cargado que venía el disparo respecto al
         // poder de QUIEN LO LANZÓ. refPower > 0 = fue desviado (kiai), así que el dueño actual
         // ya no es quien disparó y hay que usar la referencia congelada en el proyectil.
-        if (e.getSource().getDirectEntity() instanceof KiProjectileEntity proj) {
-            double kiPower = proj.refPower() > 0.0
+        // La zona persistente es ki aunque no sea un proyectil. Las físicas de ki (Kiai) van por el puente físico.
+        KiProjectileEntity proj = e.getSource().getDirectEntity() instanceof KiProjectileEntity p ? p : null;
+        boolean kiHit = proj != null || (e.getSource().is(ModDamageTypes.KI_DAMAGE_TAG)
+                && e.getSource().getEntity() != null && !PhysicalCombatServer.isFiring());
+        if (kiHit) {
+            double kiPower = proj != null && proj.refPower() > 0.0
                     ? proj.refPower()
                     : (atkStats != null ? atkStats.computeKiPowerFinal() : 0.0);
             if (kiPower > 1.0e-6) defense *= (dmg / kiPower);
@@ -742,7 +789,7 @@ public class CombatZenkaiHooks {
         // igual. Solo golpes DIRECTOS: las flechas y proyectiles de mobs siguen con la fórmula de siempre.
         Entity src = e.getSource().getEntity();
         boolean direct = src != null && (e.getSource().getDirectEntity() == src || PhysicalCombatServer.isFiring());
-        if (direct && atkStats != null && dmg > 0f && !(e.getSource().getDirectEntity() instanceof KiProjectileEntity)
+        if (direct && atkStats != null && dmg > 0f && !kiHit
                 && !KiInfusedShot.of(e.getSource().getDirectEntity()).isInfused()) {
             Double ref = PhysicalCombatServer.isFiring() ? null : MELEE_REF.remove(src.getUUID());
             double k = ref != null ? ref : atkStats.computeMeleeFinal();
@@ -787,6 +834,8 @@ public class CombatZenkaiHooks {
     private static void grantTraining(LivingDamageEvent.Pre e, double amount) {
         Entity source = e.getSource().getEntity();
         if (source instanceof ServerPlayer trainer && trainer != e.getEntity()) {
+            // Contra un jugador el daño va el doble que antes (sin escala PvP) pero su vida también: el TP se deja igual.
+            if (e.getEntity() instanceof Player) amount /= PlayerRaceStats.PLAYER_BODY_FACTOR;
             TrainingHooks.grantFromDamage(trainer, amount, victimPowerLevel(e.getEntity()));
         }
     }

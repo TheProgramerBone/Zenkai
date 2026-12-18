@@ -262,7 +262,15 @@ public final class OverlayMetersSystem {
             var st = com.hmc.zenkai.feature.combat.UnracedBaseline.combatStatsOf(source.getEntity());
             if (st != null) raw = Math.max(raw, st.computeMeleeFinal());
         }
-        double ratio = raw / Math.max(1.0, victim.getBodyMax());
+        // Entre jugadores el golpe real va dividido por la forma del que recibe (DefenseCurve): el peso también.
+        var attacker = source.getEntity();
+        if (com.hmc.zenkai.feature.combat.DefenseCurve.countsAsPlayer(attacker)) {
+            double cast = direct instanceof com.hmc.zenkai.content.entity.technique.KiProjectileEntity ki
+                    && ki.casterFormMultiplier() > 0.0
+                    ? ki.casterFormMultiplier() : com.hmc.zenkai.feature.combat.DefenseCurve.statMultiplierOf(attacker);
+            raw /= com.hmc.zenkai.feature.combat.DefenseCurve.formDivisor(cast, victim.getStatMultiplier());
+        }
+        double ratio = raw * com.hmc.zenkai.feature.player.PlayerRaceStats.PLAYER_BODY_FACTOR / Math.max(1.0, victim.getBodyMax());
         return Math.max(HIT_WEIGHT_MIN, Math.min(HIT_WEIGHT_MAX, ratio / HIT_REF_FRACTION));
     }
 

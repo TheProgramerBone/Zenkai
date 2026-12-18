@@ -591,6 +591,12 @@ public class ModCommands {
                                 .then(DebugCommands.dummyModes(false))
                                 .then(Commands.literal("clear")
                                         .executes(DebugCommands::debugClearDummies))
+                                // ── /zenkai debug dummy form <mult> ───────────────────
+                                // Forma simulada del muñeco espejo: 2 = SSJ1 sin maestría, 3.34 = SSJ2, 15.93 = SSJ Blue.
+                                .then(Commands.literal("form")
+                                        .then(Commands.argument("mult", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.1, 1000))
+                                                .executes(c -> DebugCommands.debugDummyForm(c,
+                                                        com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "mult")))))
                                 .then(Commands.literal("clash")
                                         .executes(c -> DebugCommands.debugDummyClash(c, "wave"))
                                         .then(Commands.argument("type", StringArgumentType.word())

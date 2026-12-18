@@ -149,10 +149,32 @@ public final class EntityStats implements ZenkaiCombatStats {
     //    con los multiplicadores del arquetipo encima (body/ki). ──
     private void recalc() {
         double con = getAttr(ZenkaiAttributes.CONSTITUTION);
+        double dex = getAttr(ZenkaiAttributes.DEXTERITY);
         double spi = getAttr(ZenkaiAttributes.SPIRIT);
         this.bodyMax    = (int) Math.max(1, Math.round(10 + con * bodyMult * ServerConfig.bodyScale()));
-        this.staminaMax = (int) Math.max(1, Math.round(90 + con * ServerConfig.staminaScale()));
+        this.staminaMax = (int) Math.max(1, Math.round(90 + com.hmc.zenkai.feature.StatSynergy.stamina((int) dex, (int) con, 1.0) * ServerConfig.staminaScale()));
         this.energyMax  = (int) Math.max(1, Math.round(90 + spi * kiMult * ServerConfig.energyScale()));
+    }
+
+    /** Espejo de un jugador (muñeco de «/zenkai debug dummy»): ataque, defensa y ki como números finales y SU cuerpo máximo
+     *  tal cual, lleno. No es el reparto normal de un NPC por PL. */
+    public void mirrorPlayer(int melee, int defense, int kiPower, int body, LivingEntity le) {
+        attr.clear();
+        for (ZenkaiAttributes a : ZenkaiAttributes.values()) attr.put(a, 0);
+        attr.put(ZenkaiAttributes.STRENGTH, melee);
+        attr.put(ZenkaiAttributes.DEXTERITY, defense);
+        attr.put(ZenkaiAttributes.WILLPOWER, kiPower);
+        attr.put(ZenkaiAttributes.SPIRIT, kiPower);
+        attr.put(ZenkaiAttributes.CONSTITUTION, Math.max(1, body - 10));
+        bodyMult = 1.0 / Math.max(1.0e-6, ServerConfig.bodyScale()); // así recalc() da exactamente `body`
+        kiMult = 1.0;
+        recalc();
+        this.body = bodyMax;
+        stamina = staminaMax;
+        energy = energyMax;
+        tpReward = 0;
+        initialized = true;
+        mirrorToVanilla(le);
     }
 
     public int getAttr(ZenkaiAttributes a) { return attr.getOrDefault(a, 0); }

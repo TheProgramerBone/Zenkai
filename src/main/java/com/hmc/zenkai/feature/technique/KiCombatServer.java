@@ -140,22 +140,17 @@ public final class KiCombatServer {
         return (int) Math.round(powerVisualScale(kiPower) * 100.0);
     }
 
-    /** Defensa → daño que llega: {@code dmg · (1 − d/(d + dmg))}, o {@code dmg} sin defensa. UNA función para el golpe real
-     *  ({@code CombatZenkaiHooks.mitigate}) y para el daño previsto contra el objetivo fijado. */
-    public static double afterDefense(double dmg, double defense) {
-        return defense <= 0.0 ? dmg : dmg * (1.0 - defense / (defense + dmg));
-    }
-
     /** Daño que una técnica de ki de poder {@code kiPower} y daño {@code shotDmg} haría a un objetivo de DEF
      *  {@code targetDefense}, como lo resuelve {@code CombatZenkaiHooks.computeDefense} para un proyectil de ki: la DEF se escala por
-     *  lo cargado que viene el disparo (shotDmg / kiPower) y por {@code combat.ki_defense_factor}, con el suelo
-     *  {@code combat.min_damage_percent}. NO incluye armadura vanilla, perforación de Ultra Ego ni la guardia (el HUD lo marca con «≈»). */
-    public static double kiDamageVsTarget(double shotDmg, double kiPower, double targetDefense) {
+     *  lo cargado que viene el disparo (shotDmg / kiPower) y por {@code combat.ki_defense_factor}, con la curva y el suelo de
+     *  {@code DefenseCurve} según si el objetivo es un jugador. NO incluye armadura vanilla, perforación de Ultra Ego ni la guardia (el HUD lo marca con «≈»). */
+    public static double kiDamageVsTarget(double shotDmg, double kiPower, double targetDefense, boolean playerTarget) {
         if (shotDmg <= 0.0) return 0.0;
         double d = targetDefense;
         if (kiPower > 1.0e-6) d *= shotDmg / kiPower;
         d *= ServerConfig.kiDefenseFactor();
-        return Math.max(afterDefense(shotDmg, d), shotDmg * ServerConfig.minDamagePercent());
+        return Math.max(com.hmc.zenkai.feature.combat.DefenseCurve.afterDefense(shotDmg, d, playerTarget),
+                shotDmg * com.hmc.zenkai.feature.combat.DefenseCurve.minFraction(playerTarget));
     }
 
     /** Daño de la SALVA entera a carga normal (100 %): por proyectil × {@code type.count()}. Es el número
@@ -219,7 +214,9 @@ public final class KiCombatServer {
      * cuidado y probando en grupo, no en un muñeco.
      */
     public static double explosionSacrificeDamage(int bodySpent) {
-        return Math.max(0, bodySpent) * ServerConfig.explosionSacrificeConversion();
+        // La vida gastada se divide por el factor de vida: con el doble de cuerpo el estallido no debe pegar el doble.
+        return Math.max(0, bodySpent) / (double) com.hmc.zenkai.feature.player.PlayerRaceStats.PLAYER_BODY_FACTOR
+                * ServerConfig.explosionSacrificeConversion();
     }
 
     private static final double MIN_CHARGE_D = KiTechniqueType.MIN_CHARGE;
@@ -319,7 +316,7 @@ public final class KiCombatServer {
     }
     // ── Barrera ──────────────────────────────────────────────────────────────
 
-    public static final double BARRIER_ABSORB_MULT = 3.0;  // pool = kiPower * mult * sizeF
+    public static final double BARRIER_ABSORB_MULT = 6.0;  // pool = kiPower * mult * sizeF (×2 junto con la vida de jugador)
     public static final int BARRIER_DURATION_TICKS = 200;  // 10 s
 
     private record Barrier(double pool, long expiryTick, int entityId) {}

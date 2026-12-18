@@ -736,25 +736,19 @@ public class StatsScreen extends ZenkaiMenuScreen {
         List<Row> out = new ArrayList<>();
         out.add(Row.header("screen.zenkai.stats_screen.section.offense", ZenkaiPalette.SECTION_COMBAT));
         out.add(bigVal("screen.zenkai.stats_screen.stat.melee", att.computeMeleeFinal(), ZenkaiPalette.TEXT));
-        out.add(bigVal("screen.zenkai.stats_screen.stat.defense", att.computeDefenseFinal(), ZenkaiPalette.TEXT));
+        out.add(bigVal("screen.zenkai.stats_screen.stat.defense", att.computeDefenseFinal(), ZenkaiPalette.TEXT,
+                Math.round(com.hmc.zenkai.config.ServerConfig.kiDefenseFactor() * 100.0) + "%"));
         out.add(bigVal("screen.zenkai.stats_screen.stat.ki_power", att.computeKiPowerFinal(), ZenkaiPalette.TEXT));
         addBonusRows(out);
 
         // Sección de estados especiales: solo aparece si hay algo que enseñar, igual que la
         // sección de Carga solo aparece con pesas puestas — nada de una cabecera vacía.
-        boolean divine = att.isDivine();
         // Rebote de genes: la explicación vive aquí, en el hover (decisión del usuario 2026-12-07). El tiempo que queda
-        // no se repite: ya lo da el icono del efecto en el inventario.
-        boolean rebound = mc.player.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
-        boolean legendary = att.isLegendary();
-        boolean immortal = att.isImmortal();
-        if (divine || rebound || legendary || immortal) {
+        // no se repite: ya lo da el icono del efecto en el inventario. Divino, Legendario e inmortal no salen: ya están
+        // siempre en las insignias del HUD.
+        if (mc.player.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO)) {
             out.add(Row.header("screen.zenkai.stats_screen.section.status", ZenkaiPalette.SECTION_STATUS));
-            String active = Component.translatable("screen.zenkai.stats_screen.status.active").getString();
-            if (divine) out.add(val("screen.zenkai.stats_screen.status.divine", active, ZenkaiPalette.MAXED));
-            if (legendary) out.add(val("screen.zenkai.stats_screen.status.legendary", active, ZenkaiPalette.MAXED));
-            if (immortal) out.add(val("screen.zenkai.stats_screen.status.immortal", active, ZenkaiPalette.MAXED));
-            if (rebound) out.add(Row.tip(
+            out.add(Row.tip(
                     Component.translatable("screen.zenkai.stats_screen.status.genes.label"),
                     Component.translatable("screen.zenkai.stats_screen.status.genes.value"), ZenkaiPalette.ERROR,
                     Component.translatable("screen.zenkai.stats_screen.status.genes.desc",
@@ -832,8 +826,8 @@ public class StatsScreen extends ZenkaiMenuScreen {
         List<Row> out = new ArrayList<>();
 
         out.add(Row.header("screen.zenkai.stats_screen.section.form", ZenkaiPalette.SECTION_FORM));
-        out.add(Row.of(formName(form.getFormId()),
-                Component.literal("x" + ZenkaiNumbers.fmt2(1.0 + form.formStatPercent(att.getRace()))), ZenkaiPalette.OK));
+        // Solo el nombre: su multiplicador ya está en «Multiplicadores» del otro popup.
+        out.add(Row.of(formName(form.getFormId()), Component.empty(), ZenkaiPalette.OK));
         out.add(Row.bar(Component.translatable("screen.zenkai.stats_screen.mastery_short.label"),
                 Component.literal(fmt(form.getFormMastery(form.getFormId())) + "%"),
                 ZenkaiPalette.GOLD, form.getFormMastery(form.getFormId()), ZenkaiPalette.BAR_MASTERY));
@@ -875,7 +869,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
             double hpPerSecond = KaiokenSystem.drainPerTick(att, form,
                     SkillEffects.kaiokenDrainFactor(mc.player)) * 20.0;
             out.add(Row.of(Component.literal(tier.label()),
-                    Component.literal("+" + fmt(tier.statPercent() * 100.0) + "%"), ZenkaiPalette.DENIED));
+                    Component.literal("+" + ZenkaiNumbers.fmt2(tier.statPercent())), ZenkaiPalette.DENIED));
             out.add(Row.bar(Component.translatable("screen.zenkai.stats_screen.mastery_short.label"),
                     Component.literal(fmt(form.getKaiokenMastery()) + "%"),
                     ZenkaiPalette.GOLD, form.getKaiokenMastery(), ZenkaiPalette.BAR_MASTERY));
@@ -947,21 +941,19 @@ public class StatsScreen extends ZenkaiMenuScreen {
         return Row.of(Component.translatable(key + ".label"), Component.literal(value), color);
     }
 
-    /** Fila de un stat que puede crecer sin techo (melee/defensa/ki power escalan con el
-     *  power level, que a su vez llega a los millones — ver el logro pl_1m). Por debajo de
-     *  COMPACT_FROM se enseña el decimal exacto de siempre (fmt); por encima, compacto con
-     *  ZenkaiNumbers y el valor exacto en el tooltip — MISMO reparto que ya usa tp_spent unas
-     *  filas más abajo, y el mismo umbral que ya usa attrText() para los atributos. Por
-     *  convención del mod, cualquier número de screen/GUI que pueda llegar a esa magnitud pasa
-     *  por ZenkaiNumbers en vez de imprimirse en crudo. */
-    private Row bigVal(String key, double raw, int color) {
+    /** Fila de un stat que puede crecer sin techo (melee/defensa/ki power escalan con el power level). Por debajo de
+     *  COMPACT_FROM se enseña el decimal exacto ({@code fmt}); por encima, compacto con ZenkaiNumbers y el valor exacto
+     *  en el tooltip. El tooltip explica SIEMPRE para qué sirve la cifra (clave {@code .desc}, con {@code args}). */
+    private Row bigVal(String key, double raw, int color, Object... args) {
         Component label = Component.translatable(key + ".label");
+        Component desc = Component.translatable(key + ".desc", args);
         if (Math.abs(raw) < COMPACT_FROM) {
-            return Row.of(label, Component.literal(fmt(raw)), color);
+            return Row.tip(label, Component.literal(fmt(raw)), color, desc);
         }
         long rounded = Math.round(raw);
-        return Row.tip(label, Component.literal(ZenkaiNumbers.format(rounded)), color,
-                Component.translatable("screen.zenkai.stats_screen.exact_tp", ZenkaiNumbers.exact(rounded)));
+        return Row.tip(label, Component.literal(ZenkaiNumbers.format(rounded)), color, Component.empty().append(desc)
+                .append("\n\n")
+                .append(Component.translatable("screen.zenkai.stats_screen.exact_tp", ZenkaiNumbers.exact(rounded))));
     }
 
     private static String fmt(double d) { return String.format(Locale.ROOT, "%.1f", d); }
@@ -1080,10 +1072,11 @@ public class StatsScreen extends ZenkaiMenuScreen {
                     fmt(RaceStatTable.melee(race, style))));
             case CONSTITUTION -> {
                 out.add(Component.translatable("tooltip.zenkai.attr.con",
-                        fmt(RaceStatTable.health(race, style)),
-                        fmt(RaceStatTable.stamina(race, style))));
+                        fmt(RaceStatTable.health(race, style) * com.hmc.zenkai.feature.player.PlayerRaceStats.PLAYER_BODY_FACTOR)));
                 out.add(cross("tooltip.zenkai.attr.con.cross",
                         fmt(RaceStatTable.defense(race, style) * StatSynergy.DEFENSE_FROM_CON)));
+                out.add(cross("tooltip.zenkai.attr.con.cross_stamina",
+                        fmt(RaceStatTable.stamina(race, style) * StatSynergy.STAMINA_FROM_CON)));
                 var me = net.minecraft.client.Minecraft.getInstance().player;
                 if (me != null && com.hmc.zenkai.feature.combat.GuardStamina.max() > 0f) {
                     out.add(cross("tooltip.zenkai.attr.con.guard", String.valueOf(
@@ -1092,7 +1085,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
             }
             case DEXTERITY -> {
                 out.add(Component.translatable("tooltip.zenkai.attr.dex",
-                        fmt(RaceStatTable.defense(race, style))));
+                        fmt(RaceStatTable.defense(race, style)), fmt(RaceStatTable.stamina(race, style))));
                 var me = net.minecraft.client.Minecraft.getInstance().player;
                 if (me != null && com.hmc.zenkai.feature.combat.GuardStamina.max() > 0f) {
                     out.add(cross("tooltip.zenkai.attr.dex.guard", String.format(java.util.Locale.ROOT, "%.1f",
@@ -1112,7 +1105,9 @@ public class StatsScreen extends ZenkaiMenuScreen {
                         fmt(RaceStatTable.kiDamage(race, style) * StatSynergy.KIPOWER_FROM_SPI)));
             }
             case MIND -> {
-                out.add(Component.translatable("tooltip.zenkai.attr.mnd"));
+                out.add(Component.translatable("tooltip.zenkai.attr.mnd",
+                        fmt(StatSynergy.KI_REGEN_PER_MND * 100.0),
+                        String.valueOf(Math.round(StatSynergy.KI_REGEN_MND_CAP * 100.0))));
                 int free = att.mindFree();
                 out.add(Component.translatable("tooltip.zenkai.attr.mnd.free", free)
                         .withStyle(free < 0 ? net.minecraft.ChatFormatting.RED

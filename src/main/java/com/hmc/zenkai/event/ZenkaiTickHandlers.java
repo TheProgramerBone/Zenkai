@@ -75,6 +75,7 @@ public class ZenkaiTickHandlers {
         // válida); si sale, FormSystem ve Base normal el resto del tick.
         OozaruSystem.tick(c);
 
+        c.att().pools().setKiLocked(com.hmc.zenkai.feature.kichamber.KiChamberSessions.isInside(p));
         ArcosianPowerSystem.tick(c);
         com.hmc.zenkai.feature.race.MajinAbsorption.tick(c);
         if (p instanceof net.minecraft.server.level.ServerPlayer isp && p.tickCount % 20 == 0) {

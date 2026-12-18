@@ -33,6 +33,11 @@ public class PlayerResourcePools {
      * segundo a partir del efecto, y la cámara al aplicarlo.
      */
     private boolean rebound = false;
+    /** Sujeto en una cámara de contención: el ki no sube por NINGUNA vía (comida, semilla, parry, robo...). Sin persistir: lo
+     *  pone ZenkaiTickHandlers cada tick. */
+    private boolean kiLocked = false;
+
+    public void setKiLocked(boolean locked) { this.kiLocked = locked; }
     public static final double REBOUND_KI_MULT = 0.8;
     public static final double REBOUND_STAMINA_MULT = 0.9;
     public static final double REBOUND_REGEN_MULT = 0.25;
@@ -94,10 +99,12 @@ public class PlayerResourcePools {
     private int energyCap() { return effectiveEnergyMax() + overchargeRoom; }
 
     public void addEnergy(int delta) {
+        if (kiLocked && delta > 0) return;
         energy = MathUtil.clamp(energy + delta, 0, energyCap());
     }
 
     public void addKi(double delta) {
+        if (kiLocked && delta > 0) return;
         energy = MathUtil.clamp((int) Math.round(energy + delta), 0, energyCap());
     }
 

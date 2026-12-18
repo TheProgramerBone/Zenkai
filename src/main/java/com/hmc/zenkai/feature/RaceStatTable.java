@@ -7,10 +7,10 @@ import java.util.Map;
 
 /**
  * Cuánto rinde UN punto de atributo, por raza y estilo.
- * Columnas de RENDIMIENTO: MELEE=STR · DEFENSE=DEX · HEALTH y STAMINA=CON · KI_DMG=WIL ·
+ * Columnas de RENDIMIENTO: MELEE=STR · DEFENSE y STAMINA=DEX · HEALTH=CON · KI_DMG=WIL ·
  * KI_RES=SPI. HEALTH y STAMINA son independientes: Majin es un tanque (52 HP/punto) sin ser un
  * pozo de estamina, y Namekian al revés. DEX ya NO alimenta la velocidad (eso vive en las
- * habilidades run/fly), así que subirla es puramente defensivo.
+ * habilidades run/fly): subirla da defensa y sostiene el ritmo de golpes.
  * Columnas de COSTE: KI_COST y STAM_COST son multiplicadores sobre los factores globales.
  * Existen porque el número de usos por barra llena es (pool / poder) / factor, y ese ratio
  * varía 2.8× entre un saiyan warrior y un namekiano martial artist: un único factor global o

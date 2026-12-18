@@ -229,6 +229,37 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob implements PosedAttacker
 
     public ShadowDebugMode debugMode() { return debugMode; }
 
+    /** 0 = no es un espejo de jugador. Mayor que 0: el muñeco cuenta como JUGADOR en el daño, con este multiplicador de forma.
+     *  No se guarda en NBT, como el guion. */
+    private double playerForm = 0.0;
+    /** Lo del dueño SIN forma, para recalcular al cambiar el multiplicador. */
+    private double baseMelee, baseDefense, baseKi;
+    private int baseBody;
+
+    public boolean countsAsPlayer() { return playerForm > 0.0; }
+    public double playerFormMultiplier() { return playerForm; }
+
+    /** Copia las estadísticas de {@code owner} (quitando su forma) y le pone el multiplicador pedido. Llamar antes de añadirlo. */
+    public void mirrorAsPlayer(ServerPlayer owner, double form) {
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(owner);
+        double own = Math.max(1.0e-6, att.getStatMultiplier());
+        baseMelee = att.computeMeleeFinal() / own;
+        baseDefense = att.computeDefenseFinal() / own;
+        baseKi = att.computeKiPowerFinal() / own;
+        baseBody = att.getBodyMax();
+        setPlayerForm(form);
+    }
+
+    /** Cambia la forma simulada y rellena el cuerpo. */
+    public void setPlayerForm(double form) {
+        playerForm = Math.max(0.01, form);
+        var stats = getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.ENTITY_STATS.get());
+        stats.mirrorPlayer(scaled(baseMelee), scaled(baseDefense), scaled(baseKi), baseBody, this);
+        setData(com.hmc.zenkai.registry.ZenkaiDataAttachments.ENTITY_STATS.get(), stats);
+    }
+
+    private int scaled(double v) { return (int) Math.min(Integer.MAX_VALUE, Math.round(v * playerForm)); }
+
     /** Con un guion de depuración (/zenkai debug dummy: quieta, seguir, huir) el muñeco se mueve por su guion, no por el cerebro de
      *  vuelo de combate. */
     @Override

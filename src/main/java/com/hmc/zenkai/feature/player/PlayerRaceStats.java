@@ -282,16 +282,20 @@ public class PlayerRaceStats {
     public record RecalcResult(int bodyMax, int staminaMax, int energyMax,
                                double speed, double flySpeed) {}
 
+    /** La vida de los jugadores va ×2 (2026-12-17, al quitar la escala de daño PvP). No toca el PL, que sale de CON, ni la
+     *  vida de los NPC. Lo que golpea a un jugador sin ser jugador se dobla en {@code DefenseCurve.NPC_VS_PLAYER}. */
+    public static final int PLAYER_BODY_FACTOR = 2;
+
     /**
      * Máximos de los tres pools para una combinación arbitraria. Estático y sin estado a
      * propósito: lo llaman tanto el recalc del jugador como la pantalla de creación, y si
      * cada uno llevara su copia de las fórmulas se separarían al primer rebalanceo.
      */
-    public static RecalcResult pools(Race race, Style style, int con, int spi) {
+    public static RecalcResult pools(Race race, Style style, int con, int dex, int spi) {
         int bodyMax    = (int) Math.max(1, Math.round(
-                10 + con * RaceStatTable.health(race, style)  * ServerConfig.bodyScale()));
+                PLAYER_BODY_FACTOR * (10 + con * RaceStatTable.health(race, style) * ServerConfig.bodyScale())));
         int staminaMax = (int) Math.max(1, Math.round(
-                90 + con * RaceStatTable.stamina(race, style) * ServerConfig.staminaScale()));
+                90 + StatSynergy.stamina(dex, con, RaceStatTable.stamina(race, style)) * ServerConfig.staminaScale()));
         int energyMax  = (int) Math.max(1, Math.round(
                 90 + spi * RaceStatTable.kiReserves(race, style) * ServerConfig.energyScale()));
         return new RecalcResult(bodyMax, staminaMax, energyMax, 0.0, 0.0);
@@ -301,6 +305,7 @@ public class PlayerRaceStats {
         // speed/flySpeed ya no salen de DEX: los gobiernan las habilidades Run y Fly.
         return pools(race, style,
                 getAttributeWithArmor(ZenkaiAttributes.CONSTITUTION),
+                getAttributeWithArmor(ZenkaiAttributes.DEXTERITY),
                 getAttributeWithArmor(ZenkaiAttributes.SPIRIT));
     }
 

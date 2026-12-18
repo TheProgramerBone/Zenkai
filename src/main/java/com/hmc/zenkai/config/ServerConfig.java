@@ -818,7 +818,7 @@ public class ServerConfig {
                     .defineInRange("pools.body_scale", 1.0D, 0.1D, 1000.0D);
 
     private static final ModConfigSpec.DoubleValue STAMINA_SCALE_RAW =
-            BUILDER.comment("staminaMax = 90 + CON * scale")
+            BUILDER.comment("staminaMax = 90 + DEX * scale")
                     .defineInRange("pools.stamina_scale", 1.0D, 0.1D, 1000.0D);
 
     private static final ModConfigSpec.DoubleValue ENERGY_SCALE_RAW =
@@ -978,10 +978,6 @@ public class ServerConfig {
 
     // Balance PvP (2026-10-15, ver docs/combate/combate-y-muerte.md "Fórmula de defensa única"). Los dos costes de ki de arriba
     // bajaron un 40 % a la vez (0.70 -> 0.42 y 0.50 -> 0.30): con combates más largos el ki se agotaba antes de matar.
-    private static final ModConfigSpec.DoubleValue PVP_DAMAGE_SCALE_RAW =
-            BUILDER.comment("Multiplier for damage dealt by a PLAYER to another PLAYER, after defense. 0.5 = PvP fights last about twice as long. Mobs and PvE are unaffected. 1.0 = off.")
-                    .defineInRange("combat.pvp_damage_scale", 0.5D, 0.05D, 2.0D);
-
     private static final ModConfigSpec.DoubleValue KI_DEFENSE_FACTOR_RAW =
             BUILDER.comment("Fraction of the target's defense that counts against KI projectiles (energy is harder to stop than a fist, and it can be dodged). 0.6 = 60%. 1.0 = same as melee.")
                     .defineInRange("combat.ki_defense_factor", 0.6D, 0.0D, 2.0D);
@@ -1642,7 +1638,6 @@ public class ServerConfig {
     private static volatile double PROJECTILE_SCALE = 1.0D;
     private static volatile double PROJECTILE_MULT_CAP = 3.0D;
     private static volatile double KI_PER_BONUS_DAMAGE = 0.30D;
-    private static volatile double PVP_DAMAGE_SCALE = 0.5D;
     private static volatile double KI_DEFENSE_FACTOR = 0.6D;
     private static volatile double KI_DAMAGE_SCALE = 1.5D;
     private static volatile double COMBAT_ATTACK_SPEED = 1.6D;
@@ -1912,7 +1907,6 @@ public class ServerConfig {
         PROJECTILE_SCALE       = PROJECTILE_SCALE_RAW.get();
         PROJECTILE_MULT_CAP    = PROJECTILE_MULT_CAP_RAW.get();
         KI_PER_BONUS_DAMAGE   = KI_PER_BONUS_DAMAGE_RAW.get();
-        PVP_DAMAGE_SCALE      = PVP_DAMAGE_SCALE_RAW.get();
         KI_DEFENSE_FACTOR     = KI_DEFENSE_FACTOR_RAW.get();
         KI_DAMAGE_SCALE       = KI_DAMAGE_SCALE_RAW.get();
         COMBAT_ATTACK_SPEED   = COMBAT_ATTACK_SPEED_RAW.get();
@@ -2421,7 +2415,6 @@ public class ServerConfig {
     public static double projectileMultCap()   { return PROJECTILE_MULT_CAP; }
     /** Ki por punto de daño EXTRA de Ki Infuse / Ki Fist. */
     public static double kiPerBonusDamage()  { return KI_PER_BONUS_DAMAGE; }
-    public static double pvpDamageScale()    { return PVP_DAMAGE_SCALE; }
     public static double kiDefenseFactor()   { return KI_DEFENSE_FACTOR; }
     public static double kiDamageScale()     { return KI_DAMAGE_SCALE; }
 

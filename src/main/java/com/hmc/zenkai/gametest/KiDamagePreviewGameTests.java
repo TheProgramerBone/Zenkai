@@ -1,6 +1,7 @@
 package com.hmc.zenkai.gametest;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.feature.combat.DefenseCurve;
 import com.hmc.zenkai.feature.technique.KiCombatServer;
 import com.hmc.zenkai.feature.technique.KiTechniqueType;
 import net.minecraft.gametest.framework.GameTest;
@@ -91,14 +92,35 @@ public final class KiDamagePreviewGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void kiDamageVsTargetFollowsDefenseFormula(GameTestHelper h) {
         double shot = 1000, ki = 2000;
-        double none = KiCombatServer.kiDamageVsTarget(shot, ki, 0);
+        double none = KiCombatServer.kiDamageVsTarget(shot, ki, 0, false);
         h.assertTrue(Math.abs(none - shot) < 1e-9, "sin defensa llega el daño entero, salió " + none);
-        double low = KiCombatServer.kiDamageVsTarget(shot, ki, 500);
-        double high = KiCombatServer.kiDamageVsTarget(shot, ki, 50_000);
+        double low = KiCombatServer.kiDamageVsTarget(shot, ki, 500, false);
+        double high = KiCombatServer.kiDamageVsTarget(shot, ki, 50_000, false);
         h.assertTrue(low < shot && high < low, "más defensa, menos daño: " + low + " / " + high);
         h.assertTrue(high >= shot * com.hmc.zenkai.config.ServerConfig.minDamagePercent() - 1e-9, "respeta el suelo de daño mínimo");
-        h.assertTrue(Math.abs(KiCombatServer.afterDefense(100, 100) - 50) < 1e-9, "d = dmg deja la mitad");
-        h.assertTrue(KiCombatServer.kiDamageVsTarget(0, ki, 500) == 0.0, "sin daño no hay nada que mitigar");
+        h.assertTrue(Math.abs(DefenseCurve.afterDefense(100, 100, false) - 50) < 1e-9
+                && Math.abs(DefenseCurve.afterDefense(100, 100, true) - 50) < 1e-9, "d = dmg deja la mitad en las dos curvas");
+        h.assertTrue(DefenseCurve.afterDefense(100, 50, true) == DefenseCurve.afterDefense(100, 50, false),
+                "con la defensa por debajo del golpe el jugador y el NPC reciben igual");
+        h.assertTrue(Math.abs(DefenseCurve.afterDefense(1000, 5000, true) - 1000.0 / 26) < 1e-9, "jugador con ×5: 1/(1+25)");
+        h.assertTrue(Math.abs(DefenseCurve.afterDefense(1000, 5000, false) - 1000.0 / 6) < 1e-9, "NPC con ×5: 1/(1+5)");
+        h.assertTrue(DefenseCurve.formDivisor(16, 16) == 16 && DefenseCurve.formDivisor(16, 3) == 3
+                && DefenseCurve.formDivisor(3, 16) == 3 && DefenseCurve.formDivisor(1, 16) == 1
+                && DefenseCurve.formDivisor(0.7, 16) == 1, "divide el menor de los dos; un castigo no aumenta el daño");
+        h.assertTrue(DefenseCurve.Verdict.of(0.6) == DefenseCurve.Verdict.STRONG
+                && DefenseCurve.Verdict.of(0.5) == DefenseCurve.Verdict.EVEN
+                && DefenseCurve.Verdict.of(0.2) == DefenseCurve.Verdict.WEAK
+                && DefenseCurve.Verdict.of(0.02) == DefenseCurve.Verdict.MINIMAL, "cortes del veredicto de fijado");
+        h.assertTrue(com.hmc.zenkai.event.CombatZenkaiHooks.staminaPower(5, 10) == 0.5
+                && com.hmc.zenkai.event.CombatZenkaiHooks.staminaPower(30, 10) == 1.0, "el golpe rinde segun la estamina");
+        var lowDex = com.hmc.zenkai.feature.player.PlayerRaceStats.pools(
+                com.hmc.zenkai.feature.Race.SAIYAN, com.hmc.zenkai.feature.Style.WARRIOR, 500, 10, 10);
+        var highDex = com.hmc.zenkai.feature.player.PlayerRaceStats.pools(
+                com.hmc.zenkai.feature.Race.SAIYAN, com.hmc.zenkai.feature.Style.WARRIOR, 10, 500, 10);
+        h.assertTrue(highDex.staminaMax() > lowDex.staminaMax(), "la estamina sale sobre todo de DEX, con ayuda de CON");
+        h.assertTrue(com.hmc.zenkai.feature.StatSynergy.kiRegenFactor(100) == 1.1
+                && com.hmc.zenkai.feature.StatSynergy.kiRegenFactor(9000) == 1.5, "MND acelera la regeneracion de ki, con tope");
+        h.assertTrue(KiCombatServer.kiDamageVsTarget(0, ki, 500, false) == 0.0, "sin daño no hay nada que mitigar");
         h.succeed();
     }
 }

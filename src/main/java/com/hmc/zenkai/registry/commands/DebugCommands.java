@@ -297,6 +297,7 @@ public final class DebugCommands {
             shadow.setOwner(sp);
             shadow.setFlightAllowed(false);
             shadow.setDebugScript(mode, type, size, interval);
+            mirrorIfRaced(sp, shadow);
             sl.addFreshEntity(shadow);
             ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.dummy.created", mode.id()), false);
             return 1;
@@ -411,10 +412,32 @@ public final class DebugCommands {
         shadow.setFlightAllowed(false);
         shadow.setDebugScript(com.hmc.zenkai.content.entity.misc.ShadowDebugMode.IDLE, null,
                 DUMMY_DEFAULT_SIZE, DUMMY_DEFAULT_INTERVAL);
+        mirrorIfRaced(sp, shadow);
         sl.addFreshEntity(shadow);
         com.hmc.zenkai.feature.technique.PhysicalCombatServer.startDebugGrab(shadow, sp);
         ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.grab.started"), false);
         return 1;
+    }
+
+    /** El muñeco del comando es un espejo de quien lo crea y cuenta como jugador en el daño. Sin raza no hay qué copiar. */
+    private static void mirrorIfRaced(ServerPlayer sp, com.hmc.zenkai.content.entity.misc.ShadowCloneEntity dummy) {
+        if (PlayerStatsAttachment.get(sp).isRaceChosen()) dummy.mirrorAsPlayer(sp, 1.0);
+    }
+
+    /** «/zenkai debug dummy form <mult>»: forma simulada de los muñecos cercanos (1 = base), con el cuerpo lleno. */
+    public static int debugDummyForm(CommandContext<CommandSourceStack> ctx, double mult) throws CommandSyntaxException {
+        ServerPlayer sp = ctx.getSource().getPlayerOrException();
+        if (!(sp.level() instanceof ServerLevel sl)) return 0;
+        var dummies = sl.getEntitiesOfClass(
+                com.hmc.zenkai.content.entity.misc.ShadowCloneEntity.class,
+                sp.getBoundingBox().inflate(DUMMY_SEARCH_RADIUS),
+                s -> s.getTags().contains(com.hmc.zenkai.content.entity.misc.ShadowCloneEntity.DEBUG_DUMMY_TAG)
+                        && s.countsAsPlayer());
+        for (var d : dummies) d.setPlayerForm(mult);
+        final int n = dummies.size();
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.dummy.form_set", n,
+                String.valueOf(mult)), false);
+        return n;
     }
 
     public static int debugStun(CommandContext<CommandSourceStack> ctx, int ticks)

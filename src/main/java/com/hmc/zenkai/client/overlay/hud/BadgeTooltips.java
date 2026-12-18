@@ -74,6 +74,9 @@ public final class BadgeTooltips {
             case "mass", "stolen" -> 0xFF8FC8;
             case "stunned" -> 0xFFE066;
             case "moon", "transmission" -> 0xAAAAFF;
+            case "legendary", "meter_pp" -> 0xFFE680;
+            case "immortal" -> 0x8CE08C;
+            case "divine", "meter_ue" -> 0xE090FF;
             default -> 0x9BE8FF;
         };
     }
@@ -91,8 +94,17 @@ public final class BadgeTooltips {
             case "combat" -> new Object[]{mult(ServerConfig.inCombatBodyRegenMult())};
             case "earth_visit" -> new Object[]{com.hmc.zenkai.feature.player.EarthVisit
                     .remainingLabel(att.flags().getEarthVisitTicksLeft())};
+            case "legendary" -> new Object[]{mult(1.0 + ServerConfig.legendaryStateStatBonus())};
+            case "meter_ui" -> new Object[]{percent(1.0 - att.getUiHeat() / 100.0)};
+            case "meter_ue" -> new Object[]{percent(att.getUeCharge() / 100.0)};
+            case "meter_pp" -> new Object[]{ZenkaiNumbers.screen((long) att.getArcosianPp()),
+                    ZenkaiNumbers.screen((long) com.hmc.zenkai.event.tick.ArcosianPowerSystem.ppMax(p))};
             default -> new Object[0];
         };
+    }
+
+    private static String percent(double frac) {
+        return Math.round(Math.max(0.0, Math.min(1.0, frac)) * 100.0) + "%";
     }
 
     private static Component expiry(LocalPlayer p) {

@@ -2,6 +2,10 @@ package com.hmc.zenkai.client.overlay;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.LockOnClientState;
+import com.hmc.zenkai.client.LockTargetInfoClientState;
+import com.hmc.zenkai.feature.combat.DefenseCurve;
+import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.technique.KiCombatServer;
 import com.hmc.zenkai.config.ClientConfig;
 import com.hmc.zenkai.feature.sense.SenseKiDataPacket;
 import com.hmc.zenkai.util.ZenkaiNumbers;
@@ -16,6 +20,8 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+
+import java.util.Locale;
 
 /**
  * Panel del objetivo fijado (Ki Sense nivel 2+), pegado a él. Crece con el dominio: la vida (nivel 2, a cuartos), ki y
@@ -50,8 +56,15 @@ public final class TargetReadingOverlay {
     private static final int C_KI = 0xFF000000 | SenseKiOverlayRenderer.C_KI;
     private static final int C_STAMINA = 0xFF000000 | SenseKiOverlayRenderer.C_STAMINA;
 
-    /** Alto de muestra para la pantalla de colocación: categoría y tres barras. */
-    public static final int SAMPLE_HEIGHT = PAD * 2 + LINE * 4;
+    /** Lo que suma la fila de veredictos (puño y ki) bajo las barras. */
+    private static final int VERDICT_H = 12;
+    private static final int ICON = 7;
+    private static final String[] FIST_ICON = {".##.##.", "#..#..#", "#######", "######.", "#######", ".#####.", ".####.."};
+    private static final String[] KI_ICON = {"...#...", "..###..", ".#####.", "#######", ".#####.", "..###..", "...#..."};
+    private static final int[] VERDICT_COLORS = {0xFF6EE66E, 0xFFFFE066, 0xFFFFA046, 0xFFFF5A5A};
+
+    /** Alto de muestra para la pantalla de colocación: categoría, tres barras y los veredictos. */
+    public static final int SAMPLE_HEIGHT = PAD * 2 + LINE * 4 + VERDICT_H;
 
     private static final String[] STRENGTH_KEYS = {
             "hud.zenkai.ki_sense.strength.faint",
@@ -86,6 +99,9 @@ public final class TargetReadingOverlay {
         int stamina = exact ? r.stamina() : en.stamina();
         int h = PAD * 2 + LINE * (2 + (ki >= 0 ? 1 : 0) + (stamina >= 0 ? 1 : 0));
 
+        DefenseCurve.Verdict[] verdicts = verdicts(mc, id);
+        if (verdicts != null) h += VERDICT_H;
+
         GuiGraphics g = e.getGuiGraphics();
         int x, y;
         if (ClientConfig.readingHudIsDefault()) {
@@ -108,16 +124,31 @@ public final class TargetReadingOverlay {
             x = pos.x();
             y = pos.y();
         }
-        draw(g, mc.font, x, y, h, en.strength(), health, ki, stamina, exact);
+        draw(g, mc.font, x, y, h, en.strength(), health, ki, stamina, exact, verdicts);
+    }
+
+    /** {puño, ki} contra el fijado, o null si aún no llegó su defensa o el jugador no tiene raza. */
+    private static DefenseCurve.Verdict[] verdicts(Minecraft mc, int targetId) {
+        if (mc.player == null || !LockTargetInfoClientState.has(targetId)) return null;
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(mc.player);
+        if (!att.isRaceChosen()) return null;
+        double def = LockTargetInfoClientState.defense();
+        boolean asPlayer = LockTargetInfoClientState.playerRules();
+        double melee = att.computeMeleeFinal(), kiPower = att.computeKiPowerFinal();
+        double fist = melee <= 0 ? 0 : Math.max(DefenseCurve.afterDefense(melee, def, asPlayer) / melee,
+                DefenseCurve.minFraction(asPlayer));
+        double beam = kiPower <= 0 ? 0 : KiCombatServer.kiDamageVsTarget(kiPower, kiPower, def, asPlayer) / kiPower;
+        return new DefenseCurve.Verdict[]{DefenseCurve.Verdict.of(fist), DefenseCurve.Verdict.of(beam)};
     }
 
     /** Maqueta del panel para la pantalla de colocación. */
     public static void drawSample(GuiGraphics g, Font font, int x, int y) {
-        draw(g, font, x, y, SAMPLE_HEIGHT, SenseKiDataPacket.STRENGTH_SUPERIOR, 0.75f, 600, 400, true);
+        draw(g, font, x, y, SAMPLE_HEIGHT, SenseKiDataPacket.STRENGTH_SUPERIOR, 0.75f, 600, 400, true,
+                new DefenseCurve.Verdict[]{DefenseCurve.Verdict.WEAK, DefenseCurve.Verdict.EVEN});
     }
 
     private static void draw(GuiGraphics g, Font font, int x, int y, int h, int strength, float health,
-                             int ki, int stamina, boolean percent) {
+                             int ki, int stamina, boolean percent, DefenseCurve.Verdict[] verdicts) {
         int s = Mth.clamp(strength, 0, STRENGTH_KEYS.length - 1);
         int accent = s >= SenseKiDataPacket.STRENGTH_SUPERIOR
                 ? 0xFF000000 | SenseKiOverlayRenderer.C_CORAL : C_TEXT;
@@ -132,6 +163,28 @@ public final class TargetReadingOverlay {
         ty = row(g, font, tx, ty, tw, "hud.zenkai.ki_sense.health", health, C_HEALTH, percent);
         if (ki >= 0) ty = row(g, font, tx, ty, tw, "hud.zenkai.ki_sense.ki", ki / 1000f, C_KI, percent);
         if (stamina >= 0) row(g, font, tx, ty, tw, "hud.zenkai.ki_sense.stamina", stamina / 1000f, C_STAMINA, percent);
+
+        if (verdicts == null) return;
+        // Dos columnas iguales a cada lado de un divisor de 2 px, cada veredicto centrado en la suya.
+        int vy = y + h - PAD - ICON;
+        int half = tw / 2 - 1;
+        g.fill(tx, vy - 4, tx + tw, vy - 3, C_TRACK);
+        g.fill(tx + half, vy - 1, tx + half + 2, vy + 8, C_TRACK);
+        verdict(g, font, tx, vy, half, FIST_ICON, verdicts[0]);
+        verdict(g, font, tx + half + 2, vy, half, KI_ICON, verdicts[1]);
+    }
+
+    private static void verdict(GuiGraphics g, Font font, int x, int y, int width, String[] icon,
+                                DefenseCurve.Verdict v) {
+        Component word = Component.translatable("hud.zenkai.ki_sense.verdict." + v.name().toLowerCase(Locale.ROOT));
+        int color = VERDICT_COLORS[v.ordinal()];
+        int ix = x + Math.max(0, (width - (ICON + 3 + font.width(word) - 1)) / 2);
+        for (int row = 0; row < ICON; row++) {
+            for (int col = 0; col < ICON; col++) {
+                if (icon[row].charAt(col) == '#') g.fill(ix + col, y + row, ix + col + 1, y + row + 1, color);
+            }
+        }
+        g.drawString(font, word, ix + ICON + 3, y, color, false);
     }
 
     private static int row(GuiGraphics g, Font font, int x, int y, int width, String key, float frac, int color,

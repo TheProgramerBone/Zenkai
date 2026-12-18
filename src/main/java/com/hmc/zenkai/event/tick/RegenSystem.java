@@ -84,6 +84,7 @@ public final class RegenSystem {
         if (kiCur < kiMax && !com.hmc.zenkai.feature.kichamber.KiChamberSessions.isInside(p)) {
             int gain = accrue(carry, 2, kiMax * (ServerConfig.baseRegenEnergy() / 100.0)
                     * SkillEffects.kiRegenFactor(p)
+                    * com.hmc.zenkai.feature.StatSynergy.kiRegenFactor(att.getAttribute(com.hmc.zenkai.feature.ZenkaiAttributes.MIND))
                     * (att.pools().isRebound() ? PlayerResourcePools.REBOUND_REGEN_MULT : 1.0));
             if (gain > 0) att.addEnergy(gain);
         }

@@ -137,6 +137,10 @@ public final class ClientZenkaiHooks {
     // campo isMajin aparte que no representaba nada real; se eliminó para no confundir los dos.
     private static final IconUV ICON_STRAIN = IconUV.grid(10, 1);
     private static final IconUV ICON_MOON = IconUV.grid(6, 0);
+    /** Rasgos permanentes: siempre a la vista, además de la sección «Estado» de la pantalla de estadísticas. */
+    private static final IconUV ICON_DIVINE = IconUV.grid(5, 0);
+    private static final IconUV ICON_IMMORTAL = IconUV.grid(11, 0);
+    private static final IconUV ICON_LEGENDARY = IconUV.grid(5, 2);
     /** Celda del cooldown de Transmisión Instantánea — mismo ícono que
      *  InstantTransmissionCrosshairOverlay pinta sobre la mira mientras se mantiene TAB (ver
      *  drawInstantTransmissionIcon, expuesto para que la otra clase no duplique esta celda por
@@ -348,8 +352,10 @@ public final class ClientZenkaiHooks {
 
         // --- Estados "especiales" (antes de acciones, misma altura) ---
         if (form.isTransforming()) out.add(Badge.of("transforming", ICON_TRANSFORMING));
-        // Los rasgos permanentes (Legendario, divino, inmortal) viven en la pantalla de estadísticas, y la marca Majin y la
-        // inmortalidad ya tienen su icono de efecto de Minecraft: esta fila es solo para lo que está PASANDO.
+        // Rasgos permanentes: se enseñan siempre (decisión del usuario 2026-12-17). La marca Majin no, ya tiene su icono de efecto.
+        if (stats.isDivine()) out.add(Badge.of("divine", ICON_DIVINE));
+        if (stats.isImmortal()) out.add(Badge.of("immortal", ICON_IMMORTAL));
+        if (stats.isLegendary()) out.add(Badge.of("legendary", ICON_LEGENDARY));
         if (com.hmc.zenkai.feature.weights.WeightSystem.isOverloaded(stats.getWeightLoad())) {
             out.add(Badge.of("overload", ICON_OVERLOAD));
         }

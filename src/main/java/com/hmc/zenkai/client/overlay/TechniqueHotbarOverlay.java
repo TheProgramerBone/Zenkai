@@ -281,7 +281,11 @@ public final class TechniqueHotbarOverlay {
             if (!isBarrier && com.hmc.zenkai.client.LockOnClientState.target(mc) != null
                     && com.hmc.zenkai.client.LockTargetInfoClientState.has(lockId)) {
                 value = KiCombatServer.kiDamageVsTarget(value, att.computeKiPowerFinal(),
-                        com.hmc.zenkai.client.LockTargetInfoClientState.defense());
+                        com.hmc.zenkai.client.LockTargetInfoClientState.defense(),
+                        com.hmc.zenkai.client.LockTargetInfoClientState.playerRules())
+                        // El menor de los dos multiplicadores (DefenseCurve): el paquete trae el del objetivo, 1 si no es jugador.
+                        / com.hmc.zenkai.feature.combat.DefenseCurve.formDivisor(att.getStatMultiplier(),
+                                com.hmc.zenkai.client.LockTargetInfoClientState.formDivisor());
                 prefix = (com.hmc.zenkai.client.LockTargetInfoClientState.blocking() ? "≈" : "") + "→ ";
             }
             String txt = prefix + ZenkaiNumbers.screen(value);

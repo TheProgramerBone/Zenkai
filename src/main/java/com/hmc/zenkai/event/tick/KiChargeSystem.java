@@ -44,7 +44,8 @@ public final class KiChargeSystem {
             // Porcentual sobre el pool, igual que el regen pasivo: antes era un plano
             // getRegenEnergyPerTick() = 1.0, que ignoraba pool y config por completo.
             double perTick = att.getEnergyMax() * (ServerConfig.baseRegenEnergy() / 100.0) / 20.0;
-            att.addKi(perTick * chargeMul);
+            att.addKi(perTick * chargeMul * com.hmc.zenkai.feature.StatSynergy.kiRegenFactor(
+                    att.getAttribute(com.hmc.zenkai.feature.ZenkaiAttributes.MIND)));
         }
 
         // Subir el % por encima de 100 SIEMPRE exige Shift sostenido, siempre — no solo
