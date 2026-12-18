@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client.gui.screens;
 
+import com.hmc.zenkai.client.gui.StatsTips;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.client.gui.NineSlice;
@@ -221,12 +222,12 @@ public class PartyScreen extends ZenkaiMenuScreen {
             int y = panelTop + BG_H / 2 + 14;
             AtlasIconButton create = new AtlasIconButton(rowX, y, CREATE_U, CREATE_V,
                     () -> runCommand("zparty create"));
-            create.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.party.create_button")));
+            create.setTooltip(Tooltip.create(tip("screen.zenkai.party.create_button", ZenkaiPalette.OK)));
             addRenderableWidget(create);
 
             AtlasIconButton invite = new AtlasIconButton(rowX + ICON_CELL + 8, y, MAIL_U, MAIL_V,
                     () -> mc.setScreen(new ChatScreen("/zparty invite ")));
-            invite.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.party.invite_button")));
+            invite.setTooltip(Tooltip.create(tip("screen.zenkai.party.invite_button", ZenkaiPalette.MAXED)));
             addRenderableWidget(invite);
             return;
         }
@@ -248,7 +249,7 @@ public class PartyScreen extends ZenkaiMenuScreen {
                         if (configOpen) pendingMaxSize = state.maxSize();
                         this.rebuildWidgets();
                     });
-            config.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.party.config_icon.tooltip")));
+            config.setTooltip(Tooltip.create(tip("screen.zenkai.party.config_icon.tooltip", ZenkaiPalette.GOLD)));
             addRenderableWidget(config);
         }
 
@@ -274,7 +275,7 @@ public class PartyScreen extends ZenkaiMenuScreen {
                     rowRight - 20, panelTop + CONTENT_TOP,
                     state::friendlyFire,
                     () -> runCommand("zparty friendlyfire " + (state.friendlyFire() ? "off" : "on")));
-            ff.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.party.ff_icon.tooltip")));
+            ff.setTooltip(Tooltip.create(tip("screen.zenkai.party.ff_icon.tooltip", ZenkaiPalette.ERROR)));
             addRenderableWidget(ff);
         }
 
@@ -286,15 +287,15 @@ public class PartyScreen extends ZenkaiMenuScreen {
 
         if (selfLeader) {
             ConfirmIconButton disband = new ConfirmIconButton(0, 0, DISBAND_SIZE, TEX_TRASH, TEX_TRASH_HL,
-                    Component.translatable("screen.zenkai.party.disband_button.tooltip"),
-                    Component.translatable("screen.zenkai.party.disband_confirm.tooltip"),
+                    tip("screen.zenkai.party.disband_button.tooltip", ZenkaiPalette.ERROR),
+                    tip("screen.zenkai.party.disband_confirm.tooltip", ZenkaiPalette.ERROR),
                     () -> runCommand("zparty disband"));
             if (canInvite) {
                 int rowW = ICON_CELL + 8 + DISBAND_SIZE;
                 int rowX = panelLeft + (BG_W - rowW) / 2;
                 AtlasIconButton invite = new AtlasIconButton(rowX, footerY, MAIL_U, MAIL_V,
                         () -> mc.setScreen(new ChatScreen("/zparty invite ")));
-                invite.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.party.invite_button")));
+                invite.setTooltip(Tooltip.create(tip("screen.zenkai.party.invite_button", ZenkaiPalette.MAXED)));
                 addRenderableWidget(invite);
                 disband.setX(rowX + ICON_CELL + 8);
                 disband.setY(footerY + (ICON_CELL - DISBAND_SIZE) / 2);
@@ -359,6 +360,12 @@ public class PartyScreen extends ZenkaiMenuScreen {
                 });
         confirm.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.gui.confirm")));
         addRenderableWidget(confirm);
+    }
+
+    /** Tooltip de los iconos: nombre de la acción en color y debajo qué hace (clave {@code .desc}). */
+    private static Component tip(String key, int color) {
+        var tip = StatsTips.title(Component.translatable(key), color);
+        return StatsTips.body(tip, Component.translatable(key + ".desc"));
     }
 
     /** Esquina superior izquierda del popup de PartyConfig. FUERA del panel, a su izquierda —

@@ -167,6 +167,51 @@ public final class TechniqueIcons {
         RenderSystem.disableBlend();
     }
 
+    /** Píxeles del borde de la silueta de cada icono (x, y), leídos una vez del PNG. */
+    private static final java.util.Map<ResourceLocation, java.util.List<int[]>> EDGES = new java.util.HashMap<>();
+
+    /**
+     * Icono a 20 px con el efecto pintado sobre el BORDE DE SU PROPIA SILUETA, sin salirse de ella. Para el editor,
+     * donde el icono va suelto sobre el panel y el marco cuadrado de {@link #draw} sobresalía del dibujo; en las
+     * casillas (HUD, barra, lista) el marco sigue siendo lo correcto.
+     */
+    public static void drawContoured(GuiGraphics g, int x, int y, KiTechnique t) {
+        int color = t.effect().borderRgb();
+        String custom = t.type().icon();
+        ResourceLocation tex = custom.isEmpty() ? null : ResourceLocation.tryParse(custom);
+        if (tex == null || !RaceTextureUtil.resourceExists(tex)) tex = existsFor(t.type()) ? locationOf(t.type()) : null;
+        draw(g, x, y, CELL, t.type(), rgbOf(t));
+        if (color == 0 || tex == null) return;
+        for (int[] p : EDGES.computeIfAbsent(tex, TechniqueIcons::edgesOf)) {
+            g.fill(x + p[0], y + p[1], x + p[0] + 1, y + p[1] + 1, color);
+        }
+    }
+
+    /** Píxeles opacos con algún vecino transparente (o en el canto de la celda). */
+    private static java.util.List<int[]> edgesOf(ResourceLocation tex) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        var resource = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(tex);
+        if (resource.isEmpty()) return out;
+        try (var in = resource.get().open(); var img = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+            for (int py = 0; py < img.getHeight(); py++) {
+                for (int px = 0; px < img.getWidth(); px++) {
+                    if (opaque(img, px, py) && !(opaque(img, px - 1, py) && opaque(img, px + 1, py)
+                            && opaque(img, px, py - 1) && opaque(img, px, py + 1))) {
+                        out.add(new int[]{px, py});
+                    }
+                }
+            }
+        } catch (java.io.IOException e) {
+            Zenkai.LOGGER.warn("No se pudo leer el icono {}", tex, e);
+        }
+        return out;
+    }
+
+    private static boolean opaque(com.mojang.blaze3d.platform.NativeImage img, int x, int y) {
+        return x >= 0 && y >= 0 && x < img.getWidth() && y < img.getHeight()
+                && (img.getPixelRGBA(x, y) >>> 24) >= 128;
+    }
+
     /** blit de un PNG de capa (20x20) escalado a {@code size}. */
     private static void blit(GuiGraphics g, int x, int y, int size, ResourceLocation tex) {
         g.blit(tex, x, y, size, size, 0f, 0f, CELL, CELL, CELL, CELL);

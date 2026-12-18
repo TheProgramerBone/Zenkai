@@ -1,5 +1,7 @@
 package com.hmc.zenkai.client.gui.screens.skilltree;
 
+import com.hmc.zenkai.client.gui.ZenkaiPalette;
+import com.hmc.zenkai.client.gui.PanelText;
 import com.hmc.zenkai.client.gui.screens.ZenkaiMenuScreen;
 import com.hmc.zenkai.client.gui.widgets.TutorialOverlay;
 import com.hmc.zenkai.util.ZenkaiNumbers;
@@ -135,6 +137,19 @@ public abstract class TreeCanvasScreen extends ZenkaiMenuScreen {
         clampPan();
     }
 
+    /** Uno o dos renglones: se parte por el espacio que deja el primer renglón más largo posible. */
+    protected List<Component> labelLines(Component name, int max) {
+        String text = name.getString();
+        if (this.font.width(text) <= max) return List.of(name);
+        int cut = -1;
+        for (int i = text.indexOf(' '); i >= 0; i = text.indexOf(' ', i + 1)) {
+            if (this.font.width(text.substring(0, i)) <= max) cut = i;
+        }
+        if (cut < 0) return List.of(PanelText.fit(this.font, name, max));
+        return List.of(Component.literal(text.substring(0, cut)),
+                PanelText.fit(this.font, Component.literal(text.substring(cut + 1)), max));
+    }
+
     // ── Placas de TP/MND y utilidades de dibujo ──
 
     protected int plateWidth(Component text) { return 5 + this.font.width(text) + 5; }
@@ -166,8 +181,11 @@ public abstract class TreeCanvasScreen extends ZenkaiMenuScreen {
         return (r << 16) | (gr << 8) | b;
     }
 
-    /** Línea de tooltip: texto y color. */
-    protected record TipLine(Component text, int color) {}
+    /** Línea de tooltip: texto y color. Con {@code mid}/{@code right} es una fila de tabla (etiqueta, ahora, dominada). */
+    protected record TipLine(Component text, int color, Component mid, int midColor, Component right, int rightColor) {
+        protected TipLine(Component text, int color) { this(text, color, null, 0, null, 0); }
+        boolean columns() { return mid != null; }
+    }
 
     /**
      * Parte en renglones (a {@code maxW} px) una línea de tooltip que no cabe, conservando el color y el estilo
@@ -175,7 +193,7 @@ public abstract class TreeCanvasScreen extends ZenkaiMenuScreen {
      * renglón; las líneas sueltas (estado, coste, pista de armas, «aprendida también con…») no se partían a mano.
      */
     protected final List<TipLine> splitTip(TipLine line, int maxW) {
-        if (this.font.width(line.text()) <= maxW) return List.of(line);
+        if (line.columns() || this.font.width(line.text()) <= maxW) return List.of(line);
         List<TipLine> out = new ArrayList<>();
         for (var seq : this.font.split(line.text(), maxW)) {
             net.minecraft.network.chat.MutableComponent part = Component.empty();
@@ -194,5 +212,64 @@ public abstract class TreeCanvasScreen extends ZenkaiMenuScreen {
             out.add(new TipLine(part, line.color()));
         }
         return out;
+    }
+
+    /** Caja del tooltip; {@code mastery} >= 0 pinta su barra antes de la línea {@code barAfter}. */
+    protected final void drawTipBox(GuiGraphics g, List<TipLine> rawLines, float mastery, int rawBarAfter,
+                              int wrap, int mx, int my) {
+        List<TipLine> lines = new ArrayList<>();
+        int barAfter = rawBarAfter;
+        for (int i = 0; i < rawLines.size(); i++) {
+            if (i == rawBarAfter) barAfter = lines.size(); // la barra de maestría sigue yendo tras las mismas líneas
+            if (i == 0) lines.add(rawLines.get(0)); else lines.addAll(splitTip(rawLines.get(i), wrap));
+        }
+        if (rawBarAfter >= rawLines.size()) barAfter = lines.size();
+        int w = 0, labelW = 0, midW = 0, rightW = 0;
+        for (TipLine l : lines) {
+            if (l.columns()) {
+                labelW = Math.max(labelW, this.font.width(l.text()));
+                midW = Math.max(midW, this.font.width(l.mid()));
+                rightW = Math.max(rightW, this.font.width(l.right()));
+            } else {
+                w = Math.max(w, this.font.width(l.text()));
+            }
+        }
+        if (rightW > 0) w = Math.max(w, labelW + 8 + midW + 8 + rightW);
+        w = Math.max(w, 90) + 8;
+        int h = lines.size() * 10 + 6 + (mastery >= 0 ? 6 : 0);
+        int x = mx + 12, y = my - 4;
+        if (x + w > this.width - 2) x = mx - 12 - w;
+        if (y + h > this.height - 2) y = this.height - 2 - h;
+        y = Math.max(2, y);
+
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(0, 0, 400);
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF1A0C04);
+        g.fill(x, y, x + w, y + h, 0xFFE8901C);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xF0100C1C);
+        g.fill(x + 3, y + 12, x + w - 3, y + 13, 0x60E8901C); // filete bajo el nombre
+        int ly = y + 3;
+        for (int i = 0; i <= lines.size(); i++) {
+            if (i == barAfter && mastery >= 0) {
+                int bw = w - 8;
+                boolean maxed = mastery >= 100f;
+                g.fill(x + 4, ly, x + 4 + bw, ly + 4, 0xFF000000);
+                g.fill(x + 5, ly + 1, x + 4 + bw - 1, ly + 3, 0xFF2A2438);
+                int filled = Math.round((bw - 2) * Math.min(1f, mastery / 100f));
+                if (filled > 0) g.fill(x + 5, ly + 1, x + 5 + filled, ly + 3,
+                        maxed ? ZenkaiPalette.MAXED : 0xFFF0A020);
+                ly += 6;
+            }
+            if (i == lines.size()) break;
+            TipLine l = lines.get(i);
+            g.drawString(this.font, l.text(), x + 4, ly + (i == 0 ? 0 : 1), l.color(), true);
+            if (l.columns()) {
+                g.drawString(this.font, l.mid(), x + w - 4 - rightW - 8 - midW, ly + 1, l.midColor(), true);
+                g.drawString(this.font, l.right(), x + w - 4 - this.font.width(l.right()), ly + 1, l.rightColor(), true);
+            }
+            ly += 10;
+        }
+        pose.popPose();
     }
 }

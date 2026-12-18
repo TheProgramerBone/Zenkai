@@ -102,7 +102,8 @@ public class SkillTreeScreen extends TreeCanvasScreen {
     /** Lado de un nodo de técnica: el hueco del marco es el lado menos 8, justo para el icono de 20. */
     private static final int TECH_NODE = TECH_ICON + 8;
     private static final int COL = 46;
-    private static final int ROW = 40;
+    /** 48 y no 40: entre un nodo y el de debajo tienen que caber los dos renglones de su letrero (19 px). */
+    private static final int ROW = 48;
     private static final long DOUBLE_CLICK_MS = 300L;
     private static final long CONFIRM_MIN_MS = 250L;
     /** Duración de cada fundido entre fondos: lento y continuo, como un difuminado (petición del usuario). */
@@ -814,7 +815,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             drawSealTooltip(g, mx, my);
         } else if (overLongPlate(mx, my)) {
             drawTipBox(g, List.of(new TipLine(Component.translatable("screen.zenkai.skill_tree.always_long"), TIP_NAME),
-                    new TipLine(Component.translatable("screen.zenkai.skill_tree.always_long_tip"), TIP_HINT)), -1f, -1, mx, my);
+                    new TipLine(Component.translatable("screen.zenkai.skill_tree.always_long_tip"), TIP_HINT)), -1f, -1, TIP_WRAP, mx, my);
         }
     }
 
@@ -1196,13 +1197,22 @@ public class SkillTreeScreen extends TreeCanvasScreen {
      */
     private void drawLabels(GuiGraphics g) {
         for (Label l : labels) {
-            Component name = PanelText.fit(this.font, l.name(), Math.round(COL * zoom()) - 6);
-            int w = this.font.width(name) + 4;
+            List<Component> lines = labelLines(l.name(), Math.round(COL * zoom()) - 4);
+            int w = 0;
+            for (Component line : lines) w = Math.max(w, this.font.width(line));
+            w += 4;
+            int h = lines.size() * 8 + 1;
             int lx = Math.round(toScreenX(l.wx()) - w / 2f);
             int ly = Math.round(toScreenY(l.wy()));
-            g.fill(lx - 1, ly - 1, lx + w + 1, ly + 10, (0xFF << 24) | darken(l.accent(), l.owned() ? 0.6f : 0.3f));
-            g.fill(lx, ly, lx + w, ly + 9, LABEL_BG);
-            g.drawString(this.font, name, lx + 2, ly + 1, l.owned() ? 0xFFFFFFFF : TIP_MUTED, false);
+            g.fill(lx - 1, ly - 1, lx + w + 1, ly + h + 1,
+                    (0xFF << 24) | darken(l.accent(), l.owned() ? 0.6f : 0.3f));
+            g.fill(lx, ly, lx + w, ly + h, LABEL_BG);
+            int ty = ly + 1;
+            for (Component line : lines) {
+                g.drawString(this.font, line, lx + (w - this.font.width(line)) / 2, ty,
+                        l.owned() ? 0xFFFFFFFF : TIP_MUTED, false);
+                ty += 8;
+            }
         }
         labels.clear();
     }
@@ -1276,7 +1286,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         List<TipLine> lines = List.of(new TipLine(nameOf(gk), TIP_NAME),
                 new TipLine(Component.translatable(chainEnabled ? "screen.zenkai.skill_tree.chain_enabled"
                         : "screen.zenkai.skill_tree.sealed"), TIP_SPECIAL));
-        drawTipBox(g, lines, -1f, -1, mx, my);
+        drawTipBox(g, lines, -1f, -1, TIP_WRAP, mx, my);
     }
 
     /**
@@ -1411,8 +1421,10 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         Component level = (n.kind() == Kind.LEVELED || n.kind() == Kind.PASSIVE) && e.maxLevel() > 1
                 ? Component.translatable("screen.zenkai.skill_tree.level", e.level(), e.maxLevel())
                 : null;
-        lines.add(new TipLine(level == null ? nameOf(n) : nameOf(n).copy().append("  ").append(level), TIP_NAME));
-        lines.add(new TipLine(stateLine(n, e), stateColor(e.state())));
+        lines.add(new TipLine((level == null ? nameOf(n).copy() : nameOf(n).copy().append("  ").append(level))
+                .withStyle(net.minecraft.ChatFormatting.BOLD), TIP_NAME));
+        lines.add(new TipLine(e.state() == State.OWNED
+                ? Component.literal("\u2714 ").append(stateLine(n, e)) : stateLine(n, e), stateColor(e.state())));
         // Forma de un datapack de addon: de qué pack viene (dos autores pueden colgar ramas del mismo padre).
         if (n.form() != null && !com.hmc.zenkai.Zenkai.MOD_ID.equals(n.form().getNamespace())) {
             lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.source", n.form().getNamespace()), TIP_HINT));
@@ -1428,10 +1440,15 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         }
         if (SkillTreeMigration.NODE_ARCOSIAN_POWER.equals(n.id()) && e.level() > 0) addPowerPointLines(lines);
 
-        // Requisitos tipo advancement (F3): verde lo cumplido, rojo lo que falta.
-        for (SkillTreeNodes.ReqLine r : SkillTreeNodes.requirementLines(mc.player, n)) {
-            lines.add(new TipLine(Component.literal(r.met() ? "\u2714 " : "\u2718 ").append(r.text()),
-                    r.met() ? ZenkaiPalette.OK : ZenkaiPalette.ERROR));
+        // Requisitos tipo advancement (F3): verde lo cumplido, rojo (con su aspa) lo que falta.
+        var reqs = SkillTreeNodes.requirementLines(mc.player, n);
+        if (reqs.size() > 1) lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.requires"), TIP_MUTED));
+        for (SkillTreeNodes.ReqLine r : reqs) {
+            int color = r.met() ? ZenkaiPalette.OK : ZenkaiPalette.ERROR;
+            Component text = Component.literal(r.met() ? "" : "\u2718 ").append(r.text())
+                    .withStyle(s -> s.withColor(color & 0xFFFFFF));
+            lines.add(new TipLine(reqs.size() > 1 ? text : Component.translatable("screen.zenkai.skill_tree.requires")
+                    .append(" ").append(text), TIP_MUTED));
         }
         if (SkillTreeMigration.NODE_GOD_KI.equals(n.id()) && e.state() != State.OWNED) addGodKiLines(lines);
 
@@ -1458,7 +1475,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             lines.add(new TipLine(Component.translatable(wheelHidden(n) ? "screen.zenkai.skill_tree.wheel_hint_hidden"
                     : "screen.zenkai.skill_tree.wheel_hint"), TIP_MUTED));
         }
-        drawTipBox(g, lines, mastery, barAfter, mx, my);
+        drawTipBox(g, lines, mastery, barAfter, TIP_WRAP, mx, my);
     }
 
     /** Clave de la pista del nodo si el idioma la tiene (God Ki cambia de pista al habilitarse). */
@@ -1525,50 +1542,6 @@ public class SkillTreeScreen extends TreeCanvasScreen {
                 com.hmc.zenkai.config.ServerConfig.godKiRitualParticipants()), TIP_SPECIAL));
     }
 
-    /** Caja del tooltip; {@code mastery} >= 0 pinta su barra antes de la línea {@code barAfter}. */
-    private void drawTipBox(GuiGraphics g, List<TipLine> rawLines, float mastery, int rawBarAfter, int mx, int my) {
-        List<TipLine> lines = new ArrayList<>();
-        int barAfter = rawBarAfter;
-        for (int i = 0; i < rawLines.size(); i++) {
-            if (i == rawBarAfter) barAfter = lines.size(); // la barra de maestría sigue yendo tras las mismas líneas
-            if (i == 0) lines.add(rawLines.get(0)); else lines.addAll(splitTip(rawLines.get(i), TIP_WRAP));
-        }
-        if (rawBarAfter >= rawLines.size()) barAfter = lines.size();
-        int w = 0;
-        for (TipLine l : lines) w = Math.max(w, this.font.width(l.text()));
-        w = Math.max(w, 90) + 8;
-        int h = lines.size() * 10 + 6 + (mastery >= 0 ? 6 : 0);
-        int x = mx + 12, y = my - 4;
-        if (x + w > this.width - 2) x = mx - 12 - w;
-        if (y + h > this.height - 2) y = this.height - 2 - h;
-        y = Math.max(2, y);
-
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(0, 0, 400);
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF1A0C04);
-        g.fill(x, y, x + w, y + h, TIP_BORDER);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, TIP_BG);
-        g.fill(x + 3, y + 12, x + w - 3, y + 13, 0x60E8901C); // filete bajo el nombre
-        int ly = y + 3;
-        for (int i = 0; i < lines.size(); i++) {
-            if (i == barAfter && mastery >= 0) {
-                int bw = w - 8;
-                boolean maxed = mastery >= 100f;
-                g.fill(x + 4, ly, x + 4 + bw, ly + 4, 0xFF000000);
-                g.fill(x + 5, ly + 1, x + 4 + bw - 1, ly + 3, 0xFF2A2438);
-                int filled = Math.round((bw - 2) * Math.min(1f, mastery / 100f));
-                if (filled > 0) g.fill(x + 5, ly + 1, x + 5 + filled, ly + 3,
-                        maxed ? ZenkaiPalette.MAXED : 0xFFF0A020);
-                ly += 6;
-            }
-            TipLine l = lines.get(i);
-            g.drawString(this.font, l.text(), x + 4, ly + (i == 0 ? 0 : 1), l.color(), true);
-            ly += 10;
-        }
-        pose.popPose();
-    }
-
     /** Forma cuya maestría se enseña en el tooltip del nodo (la doctrina de Mystic ES su forma). */
     private static @Nullable ResourceLocation masteryForm(Node n) {
         if (n.kind() == Kind.FORM) return n.form();
@@ -1586,29 +1559,48 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         PlayerFormAttachment form = mc.player.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         float m = form.getFormMastery(formId);
         boolean owned = SkillTreeNodes.owned(mc.player, n) || SkillTreeNodes.evaluate(mc.player, n).level() > 0;
+        // Tabla «ahora / dominada»: una fila por dato, para no descifrar flechas.
         if (FormIds.POTENTIAL_UNLOCK.equals(formId)) {
             double ceiling = form.getPuCeiling();
-            lines.add(new TipLine(Component.literal(statsRange(PotentialUnlock.statPercent(ceiling, m),
-                    ceiling * PotentialUnlock.MASTERY_CEIL_FACTOR) + "  0 ki/s"), TIP_BODY));
+            addTableHeader(lines);
+            lines.add(tableRow("multiplier", multiplier(PotentialUnlock.statPercent(ceiling, m)),
+                    multiplier(ceiling * PotentialUnlock.MASTERY_CEIL_FACTOR), ZenkaiPalette.OK));
+            lines.add(tableRow("drain", "0 ki/s", "0 ki/s", ZenkaiPalette.MAXED));
         } else {
             FormDef d = FormDef.get(formId);
             if (d == null) return -1f;
+            addTableHeader(lines);
             // Con la escala universal de la raza (F8): UI/UE/Beast rinden según el techo de cada raza.
-            lines.add(new TipLine(Component.literal(statsRange(d.statPercent(att.getRace(), m),
-                    d.statPercentMastered(att.getRace()))),
-                    TIP_BODY));
-            lines.add(new TipLine(Component.literal(ZenkaiNumbers.format(d.kiDrainPerSecond(m, att)) + " → "
-                    + ZenkaiNumbers.format(d.kiDrainPerSecond(100.0, att)) + " ki/s"), TIP_MUTED));
+            lines.add(tableRow("multiplier", multiplier(d.statPercent(att.getRace(), m)),
+                    multiplier(d.statPercentMastered(att.getRace())), ZenkaiPalette.OK));
+            lines.add(tableRow("drain", ZenkaiNumbers.format(d.kiDrainPerSecond(m, att)) + " ki/s",
+                    ZenkaiNumbers.format(d.kiDrainPerSecond(100.0, att)) + " ki/s", ZenkaiPalette.MAXED));
             if (owned && d.holdTicks() > 0) {
                 double mastered = Math.max(1, Math.round(d.holdTicks() * PlayerFormAttachment.MASTERED_HOLD_FACTOR));
-                lines.add(new TipLine(Component.translatable("screen.zenkai.mastery.hold",
-                        f1(form.holdTicksFor(d) / 20.0), f1(mastered / 20.0)), TIP_MUTED));
+                lines.add(tableRow("time", f1(form.holdTicksFor(d) / 20.0) + " s", f1(mastered / 20.0) + " s",
+                        ZenkaiPalette.SECTION_TRAINING));
             }
         }
         if (!owned) return -1f;
-        lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.mastery", f1(m) + "%"),
-                m >= 100f ? ZenkaiPalette.MAXED : TIP_BODY));
+        int color = m >= 100f ? ZenkaiPalette.MAXED : ZenkaiPalette.VALUE;
+        lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.form.mastery"), TIP_BODY,
+                Component.empty(), 0, Component.literal(f1(m) + "%"), color));
         return m;
+    }
+
+    private void addTableHeader(List<TipLine> lines) {
+        lines.add(new TipLine(Component.empty(), TIP_MUTED,
+                Component.translatable("screen.zenkai.skill_tree.form.now"), TIP_MUTED,
+                Component.translatable("screen.zenkai.skill_tree.form.mastered"), TIP_NAME));
+    }
+
+    private static TipLine tableRow(String key, String now, String mastered, int masteredColor) {
+        return new TipLine(Component.translatable("screen.zenkai.skill_tree.form." + key), TIP_MUTED,
+                Component.literal(now), TIP_BODY, Component.literal(mastered), masteredColor);
+    }
+
+    private static String multiplier(double percent) {
+        return "x" + ZenkaiNumbers.fmt2(1.0 + percent);
     }
 
     private Component nameOf(Node n) {
@@ -1627,6 +1619,11 @@ public class SkillTreeScreen extends TreeCanvasScreen {
     /** Letrero bajo el nodo: la raíz se llama "Base" a secas (el nombre largo va en el tooltip). */
     private Component shortName(Node n) {
         if (n.kind() == Kind.ROOT) return Component.translatable("form.zenkai.base");
+        // En el lienzo manda el nombre corto ({@code form.<ns>.<id>.short}): «SSJ2» en vez de «Súper…».
+        if (n.form() != null) {
+            String key = FormDef.nameKey(n.form()) + ".short";
+            if (net.minecraft.client.resources.language.I18n.exists(key)) return Component.translatable(key);
+        }
         return nameOf(n);
     }
 
@@ -1696,12 +1693,6 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             case NEED_MASTER, CONDITION -> TIP_SPECIAL;
             case LOCKED -> TIP_MUTED;
         };
-    }
-
-    /** "x1.40 → x2.50": multiplicador de stats actual y con la forma dominada. */
-    private static String statsRange(double now, double mastered) {
-        return "x" + String.format(Locale.ROOT, "%.2f", 1.0 + now) + " → x"
-                + String.format(Locale.ROOT, "%.2f", 1.0 + mastered);
     }
 
     private static String f1(double d) { return String.format(Locale.ROOT, "%.1f", d); }

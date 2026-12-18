@@ -1085,13 +1085,14 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
         headerTip = null;
         drawChip(g, frameL(), y, sideW, GLYPH_TP_U, GLYPH_TP_V, "TP:", compact(att.getTP()),
                 ZenkaiPalette.TP_ON_DARK, ZenkaiNumbers.exact(att.getTP()), mouseX, mouseY);
-        drawChip(g, frameL() + sideW + CHIP_GAP, y, MND_W, -1, 0, "MND:",
+        drawChip(g, frameL() + sideW + CHIP_GAP, y, MND_W, -1, 0, Component.translatable("screen.zenkai.techniques.chip_mnd").getString(),
                 compact(free) + "/" + compact(total),
                 free < 0 ? ZenkaiPalette.DENIED : ZenkaiPalette.MIND_ON_DARK,
                 ZenkaiNumbers.exact(free) + " / " + ZenkaiNumbers.exact(total), mouseX, mouseY);
-        drawChip(g, frameR() - sideW, y, sideW, GLYPH_KI_U, GLYPH_V, "Ki:",
+        drawChip(g, frameR() - sideW, y, sideW, -1, 0, Component.translatable("screen.zenkai.techniques.chip_count").getString(),
                 att.techniques().customSlotCount() + "/" + ServerConfig.techniqueMaxSlots(),
-                0xFFFFFFFF, null, mouseX, mouseY);
+                0xFFFFFFFF, Component.translatable("screen.zenkai.techniques.chip_count.desc").getString() + ": "
+                        + att.techniques().customSlotCount() + "/" + ServerConfig.techniqueMaxSlots(), mouseX, mouseY);
     }
 
     /** Convención del mod (ver ZenkaiNumbers): exacto por debajo de 20 000, compacto por encima. */
@@ -1347,7 +1348,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
                             (1.0 - com.hmc.zenkai.event.tick.KaiokenSystem.masteryFactor(form)) * 100.0));
         }
         boolean maxed = mastery >= 100f;
-        String pct = String.format(Locale.ROOT, "%.1f%%", mastery);
+        String pct = ZenkaiNumbers.screen((double) mastery) + "%";
         int right = rightEdge();
         PanelText.rightOnPanel(g, this.font, Component.literal(pct), right, y + 2,
                 maxed ? ZenkaiPalette.MAXED_ON_PANEL : ZenkaiPalette.LABEL_ON_PANEL);
@@ -1361,16 +1362,15 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
                 maxed ? ZenkaiPalette.MAXED_ON_PANEL : ZenkaiPalette.BAR_MASTERY);
     }
 
-    /** "+12% dmg  -8% cost  -5% charge": lo que da la maestría AHORA (al 100 % es el valor de config). */
+    /** «+12% daño  -8% costo  -5% carga»: lo que da la maestría AHORA (al 100 % es el valor de config). */
     private static Component techMasteryDetail(float mastery, boolean ki) {
         double m = mastery / 100.0;
-        StringBuilder sb = new StringBuilder();
-        sb.append("+").append(String.format(Locale.ROOT, "%.0f%%", ServerConfig.masteryTechDamageBonus() * m * 100.0)).append(" dmg");
-        sb.append("  -").append(String.format(Locale.ROOT, "%.0f%%", ServerConfig.masteryTechCostReduction() * m * 100.0)).append(" cost");
-        if (ki) {
-            sb.append("  -").append(String.format(Locale.ROOT, "%.0f%%", ServerConfig.masteryTechCastReduction() * m * 100.0)).append(" charge");
-        }
-        return Component.literal(sb.toString());
+        String damage = ZenkaiNumbers.percent(ServerConfig.masteryTechDamageBonus() * m);
+        String cost = ZenkaiNumbers.percent(ServerConfig.masteryTechCostReduction() * m);
+        return ki
+                ? Component.translatable("screen.zenkai.mastery.tech_detail_ki", damage, cost,
+                        ZenkaiNumbers.percent(ServerConfig.masteryTechCastReduction() * m))
+                : Component.translatable("screen.zenkai.mastery.tech_detail", damage, cost);
     }
 
     /** Nombre + la tecla asignada, pegada a él. En columna fija quedaba un salto vacío entre

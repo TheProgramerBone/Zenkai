@@ -3,6 +3,11 @@ package com.hmc.zenkai.client.gui.screens;
 import com.hmc.zenkai.feature.mastery.MasteryEffects;
 import com.hmc.zenkai.client.gui.ScreenTitle;
 import com.hmc.zenkai.client.gui.StatBar;
+import com.hmc.zenkai.client.gui.StatsTips;
+import com.hmc.zenkai.client.gui.TooltipText;
+import com.hmc.zenkai.feature.alignment.AlignmentTier;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.MutableComponent;
 import com.hmc.zenkai.client.gui.NineSlice;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
 import com.hmc.zenkai.client.gui.buttons.MinusIconButton;
@@ -442,7 +447,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
         // ══ Popups ══
         pendingTip = null;
         if (showStats)    renderPopup(g, font, true,  buildStatRows(),
-                Component.translatable("screen.zenkai.stats_screen.popup.stats"), mouseX, mouseY);
+                Component.translatable("screen.zenkai.stats_screen.popup.stats.title"), mouseX, mouseY);
         if (showProgress) renderPopup(g, font, false, buildProgressRows(form),
                 Component.translatable("screen.zenkai.stats_screen.popup.progress"), mouseX, mouseY);
 
@@ -453,7 +458,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
         renderKiBarTooltip(g, mouseX, mouseY);
         renderTpFieldTooltip(g, mouseX, mouseY);
         if (pendingTip != null) {
-            g.renderTooltip(this.font, this.font.split(pendingTip, 180), mouseX, mouseY);
+            TooltipText.render(g, this.font, pendingTip, mouseX, mouseY);
         }
     }
 
@@ -578,7 +583,12 @@ public class StatsScreen extends ZenkaiMenuScreen {
     // ── Pools ────────────────────────────────────────────────────────────────
 
     private void renderPools(GuiGraphics g, Font font, int left, int right, int y) {
-        int barX = left + 34;
+        // La barra arranca tras la etiqueta MÁS ancha del idioma: con un hueco fijo «Cuerpo» se montaba sobre ella.
+        int barX = left;
+        for (String pool : new String[]{"body_short", "stamina_short", "ki_short"}) {
+            barX = Math.max(barX, left + font.width(
+                    Component.translatable("screen.zenkai.stats_screen.stat." + pool)) + 4);
+        }
 
         StatBar.row(g, font, left, barX, right, y,
                 Component.translatable("screen.zenkai.stats_screen.stat.body_short"),
@@ -629,25 +639,31 @@ public class StatsScreen extends ZenkaiMenuScreen {
 
     // ── Popups laterales ─────────────────────────────────────────────────────
 
-    /** Fila de popup. bar >= 0 dibuja además una barra de progreso bajo el texto.
-     *  tip != null cuelga una explicación del ratón: el popup no tiene ancho para meter dos
-     *  líneas de descripción dentro de la fila, y el nombre a secas no dice qué hace. */
-    private record Row(Component label, Component value, int color, float bar, int barColor,
-                       Component tip) {
+    private enum Kind { HEADER, TEXT, SEPARATOR, ALIGNMENT }
+
+    /** Fila de popup. bar >= 0 dibuja además una barra de progreso bajo el texto; en ALIGNMENT, {@code amount} es el
+     *  alineamiento (-100..+100) que marca la escala. tip != null cuelga una explicación del ratón. */
+    private record Row(Kind kind, Component label, Component value, int color, float bar, int barColor,
+                       int amount, Component tip) {
         /** Cabecera de sección. El color lo pone quien la crea, desde ZenkaiPalette.SECTION_*. */
         static Row header(String key, int color) {
-            return new Row(Component.translatable(key), null, color, -1f, 0, null);
+            return new Row(Kind.HEADER, Component.translatable(key), null, color, -1f, 0, 0, null);
         }
-        static Row of(Component l, Component v, int c) { return new Row(l, v, c, -1f, 0, null); }
+        static Row separator() { return new Row(Kind.SEPARATOR, null, null, 0, -1f, 0, 0, null); }
+        static Row of(Component l, Component v, int c) { return tip(l, v, c, null); }
         static Row bar(Component l, Component v, int c, float pct, int bc) {
-            return new Row(l, v, c, pct, bc, null);
+            return new Row(Kind.TEXT, l, v, c, pct, bc, 0, null);
         }
         static Row tip(Component l, Component v, int c, Component tip) {
-            return new Row(l, v, c, -1f, 0, tip);
+            return new Row(Kind.TEXT, l, v, c, -1f, 0, 0, tip);
         }
-        boolean isHeader() { return value == null; }
+        static Row alignment(Component l, Component v, int c, int amount, Component tip) {
+            return new Row(Kind.ALIGNMENT, l, v, c, -1f, 0, amount, tip);
+        }
         boolean hasBar() { return bar >= 0f; }
     }
+
+    private static final int ROW_H = 11, HEADER_H = 22, FIRST_HEADER_H = 14, BAR_EXTRA = 8, SEPARATOR_H = 5;
 
     /** Tooltip que una fila de popup ha reclamado este frame. Se resuelve DESPUÉS de pintar
      *  los dos popups: si se dibujara dentro de renderPopup, el popup derecho lo taparía. */
@@ -662,20 +678,19 @@ public class StatsScreen extends ZenkaiMenuScreen {
     private void renderPopup(GuiGraphics g, Font font, boolean leftSide,
                              List<Row> rows, Component title, int mouseX, int mouseY) {
         // Alturas. La cabecera necesita AIRE ARRIBA, no solo debajo: pegada a la última fila de
-        // la sección anterior, "Combat" y "Melee" se leían como una sola cosa de dos líneas
-        // —igual que "Mobility/Running" e "Investment/TP spent"— y el popup perdía la
-        // estructura que las cabeceras existen para dar. Lo que separa bloques es el espacio
-        // por ENCIMA del título, así que va ahí y no repartido.
-        final int rowH = 11, headerH = 22, barExtra = 8, firstHeaderH = 14;
-
+        // la sección anterior se leían como una sola cosa de dos líneas y el popup perdía la
+        // estructura que las cabeceras existen para dar.
         int h = 7 + 13;
         boolean first = true;
         for (Row r : rows) {
-            if (r.isHeader()) {
-                h += first ? firstHeaderH : headerH;
-                first = false;
-            } else {
-                h += rowH + (r.hasBar() ? barExtra : 0);
+            switch (r.kind()) {
+                case HEADER -> {
+                    h += first ? FIRST_HEADER_H : HEADER_H;
+                    first = false;
+                }
+                case SEPARATOR -> h += SEPARATOR_H;
+                case ALIGNMENT -> h += ROW_H + BAR_EXTRA;
+                case TEXT -> h += ROW_H + (r.hasBar() ? BAR_EXTRA : 0);
             }
         }
         h += 8;
@@ -697,7 +712,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
 
         first = true;
         for (Row r : rows) {
-            if (r.isHeader()) {
+            if (r.kind() == Kind.HEADER) {
                 int gap = first ? 2 : 10;   // aire antes de la cabecera
                 // Filete del color de la sección a la izquierda del título: marca el bloque en
                 // vertical aunque el jugador esté mirando la fila de abajo.
@@ -707,85 +722,131 @@ public class StatsScreen extends ZenkaiMenuScreen {
                 // Línea tenue bajo el título, del mismo color y muy atenuada.
                 g.fill(tx, ty + gap + font.lineHeight + 3, tr, ty + gap + font.lineHeight + 4,
                         ZenkaiPalette.withAlpha(r.color(), 60));
-                ty += first ? firstHeaderH : headerH;
+                ty += first ? FIRST_HEADER_H : HEADER_H;
                 first = false;
                 continue;
             }
+            if (r.kind() == Kind.SEPARATOR) {
+                g.fill(tx + 6, ty + 4, tr, ty + 5, ZenkaiPalette.withAlpha(ZenkaiPalette.TEXT_DIM, 80));
+                ty += SEPARATOR_H;
+                continue;
+            }
             // La etiqueta en NEGRITA hereda el color del valor: es la señal de que esa fila ES
-            // el dato, no la descripción de otro (el alineamiento, el nombre de la forma). El
-            // resto van en gris para que el ojo caiga en la columna de la derecha.
+            // el dato, no la descripción de otro. El resto van en gris.
             boolean emphasized = r.label().getStyle().isBold();
-            g.drawString(font, r.label(), tx + 6, ty + 4,
+            // Si etiqueta y valor no caben juntos, se recorta la etiqueta y se lee entera al pasar el ratón.
+            Component label = r.label();
+            Component tip = r.tip();
+            int valueW = font.width(r.value());
+            int room = tr - (tx + 6) - valueW - (valueW > 0 ? 4 : 0);
+            if (font.width(label) > room) {
+                if (tip == null) tip = r.label();
+                label = Component.literal(font.plainSubstrByWidth(label.getString(),
+                        room - font.width("…") - 4) + "…").withStyle(label.getStyle());
+            }
+            g.drawString(font, label, tx + 6, ty + 4,
                     emphasized ? r.color() : ZenkaiPalette.TEXT_DIM, true);
-            g.drawString(font, r.value(), tr - font.width(r.value()), ty + 4, r.color(), true);
-            if (r.tip() != null && mouseX >= tx && mouseX <= tr
-                    && mouseY >= ty + 2 && mouseY < ty + 2 + rowH) {
-                pendingTip = r.tip();
+            g.drawString(font, r.value(), tr - valueW, ty + 4, r.color(), true);
+            int height = ROW_H + (r.hasBar() || r.kind() == Kind.ALIGNMENT ? BAR_EXTRA : 0);
+            if (tip != null && mouseX >= tx && mouseX <= tr && mouseY >= ty + 2 && mouseY < ty + 2 + height) {
+                pendingTip = tip;
             }
-            ty += rowH;
             if (r.hasBar()) {
-                StatBar.drawOnDark(g, tx + 6, ty + 5, tr - tx - 6, StatBar.H_THIN,
+                StatBar.drawOnDark(g, tx + 6, ty + ROW_H + 5, tr - tx - 6, StatBar.H_THIN,
                         r.bar(), 100.0, r.barColor());
-                ty += barExtra;
+            } else if (r.kind() == Kind.ALIGNMENT) {
+                drawAlignmentScale(g, tx + 6, ty + ROW_H + 4, tr - tx - 6, r.amount());
             }
+            ty += height;
         }
     }
+
+    /** Escala -100..+100 en sus tres tramos, con la marca en el valor actual. */
+    private void drawAlignmentScale(GuiGraphics g, int x, int y, int w, int value) {
+        int evilEnd = x + Math.round((AlignmentTier.EVIL_THRESHOLD + 100) / 200f * w);
+        int goodStart = x + Math.round((AlignmentTier.GOOD_THRESHOLD + 100) / 200f * w);
+        g.fill(x, y, evilEnd, y + 3, ZenkaiPalette.ALIGN_EVIL);
+        g.fill(evilEnd, y, goodStart, y + 3, ZenkaiPalette.ALIGN_NEUTRAL);
+        g.fill(goodStart, y, x + w, y + 3, ZenkaiPalette.ALIGN_GOOD);
+        int mx = x + Math.round((value + 100) / 200f * (w - 1));
+        g.fill(mx - 1, y - 2, mx + 2, y + 5, 0xFF000000);
+        g.fill(mx, y - 1, mx + 1, y + 4, ZenkaiPalette.TEXT);
+    }
+
+    private static final String K = "screen.zenkai.stats_screen.";
 
     private List<Row> buildStatRows() {
         assert mc.player != null;
         List<Row> out = new ArrayList<>();
-        out.add(Row.header("screen.zenkai.stats_screen.section.offense", ZenkaiPalette.SECTION_COMBAT));
-        out.add(bigVal("screen.zenkai.stats_screen.stat.melee", att.computeMeleeFinal(), ZenkaiPalette.TEXT));
-        out.add(bigVal("screen.zenkai.stats_screen.stat.defense", att.computeDefenseFinal(), ZenkaiPalette.TEXT,
-                Math.round(com.hmc.zenkai.config.ServerConfig.kiDefenseFactor() * 100.0) + "%"));
-        out.add(bigVal("screen.zenkai.stats_screen.stat.ki_power", att.computeKiPowerFinal(), ZenkaiPalette.TEXT));
+        out.add(Row.header(K + "section.offense", ZenkaiPalette.SECTION_COMBAT));
+        out.add(bigVal(K + "stat.melee", att.computeMeleeFinal(), ZenkaiPalette.STAT_MELEE));
+        out.add(bigVal(K + "stat.defense", att.computeDefenseFinal(), ZenkaiPalette.STAT_DEFENSE,
+                StatsTips.colored(ZenkaiNumbers.percent(ServerConfig.kiDefenseFactor()), ZenkaiPalette.GOLD)));
+        out.add(bigVal(K + "stat.ki_power", att.computeKiPowerFinal(), ZenkaiPalette.STAT_KI));
         addBonusRows(out);
 
-        // Sección de estados especiales: solo aparece si hay algo que enseñar, igual que la
-        // sección de Carga solo aparece con pesas puestas — nada de una cabecera vacía.
+        // Sección de estados especiales: solo aparece si hay algo que enseñar.
         // Rebote de genes: la explicación vive aquí, en el hover (decisión del usuario 2026-12-07). El tiempo que queda
         // no se repite: ya lo da el icono del efecto en el inventario. Divino, Legendario e inmortal no salen: ya están
         // siempre en las insignias del HUD.
         if (mc.player.hasEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO)) {
-            out.add(Row.header("screen.zenkai.stats_screen.section.status", ZenkaiPalette.SECTION_STATUS));
-            out.add(Row.tip(
-                    Component.translatable("screen.zenkai.stats_screen.status.genes.label"),
-                    Component.translatable("screen.zenkai.stats_screen.status.genes.value"), ZenkaiPalette.ERROR,
-                    Component.translatable("screen.zenkai.stats_screen.status.genes.desc",
-                            ZenkaiNumbers.fmt2(com.hmc.zenkai.feature.player.PlayerResourcePools.REBOUND_KI_MULT),
-                            ZenkaiNumbers.fmt2(com.hmc.zenkai.feature.player.PlayerResourcePools.REBOUND_REGEN_MULT),
-                            ZenkaiNumbers.fmt2(com.hmc.zenkai.feature.player.PlayerResourcePools.REBOUND_STAMINA_MULT))));
+            out.add(Row.header(K + "section.status", ZenkaiPalette.SECTION_STATUS));
+            out.add(Row.tip(Component.translatable(K + "status.genes.label"),
+                    Component.translatable(K + "status.genes.value"), ZenkaiPalette.ERROR, genesTip()));
         }
 
-        out.add(Row.header("screen.zenkai.stats_screen.section.mobility", ZenkaiPalette.SECTION_MOBILITY));
-        // Techo REAL (habilidad × estadísticas, con el tope de config), el mismo número que aplica el movimiento (P2.10). Antes
-        // leía una fórmula muerta (siempre 100 %). Sin habilidad Run/Fly vale 100 %.
-        var self = net.minecraft.client.Minecraft.getInstance().player;
-        out.add(val("screen.zenkai.stats_screen.stat.running",
-                com.hmc.zenkai.util.ZenkaiNumbers.screen(Math.round(com.hmc.zenkai.feature.skills.SkillEffects.runCeiling(self) * 100)) + "%", ZenkaiPalette.TEXT));
-        out.add(val("screen.zenkai.stats_screen.stat.flying",
-                com.hmc.zenkai.util.ZenkaiNumbers.screen(Math.round(com.hmc.zenkai.feature.skills.SkillEffects.flyCeiling(self) * 100)) + "%", ZenkaiPalette.TEXT));
+        out.add(Row.header(K + "section.mobility", ZenkaiPalette.SECTION_MOBILITY));
+        // Techo REAL (habilidad × estadísticas, con el tope de config), el mismo número que aplica el movimiento (P2.10).
+        // Sin habilidad Run/Fly vale 100 %.
+        out.add(described(K + "stat.running", ZenkaiNumbers.percent(SkillEffects.runCeiling(mc.player)),
+                ZenkaiPalette.TEXT, ZenkaiPalette.SECTION_MOBILITY));
+        out.add(described(K + "stat.flying", ZenkaiNumbers.percent(SkillEffects.flyCeiling(mc.player)),
+                ZenkaiPalette.TEXT, ZenkaiPalette.SECTION_MOBILITY));
 
-        // La sección de Carga (pesas) se migró entera a TrainingHubScreen ("TP Modifiers"), con
-        // sitio de sobra para mostrar TAMBIÉN el multiplicador de HTC — ver CLAUDE.md/el plan de
-        // la pestaña Training. Las lang keys stat.load_short/.load_pct/.weight_tp viven ahora ahí.
-
-        out.add(Row.header("screen.zenkai.stats_screen.section.investment", ZenkaiPalette.SECTION_INVESTMENT));
-        // Compacto en la fila ("17.4M"), exacto en el tooltip al pasar el ratón — mismo
-        // reparto que ya usa el Power Level (renderPowerTooltip) para números grandes.
+        out.add(Row.header(K + "section.investment", ZenkaiPalette.SECTION_TRAINING));
+        // Compacto en la fila ("17.4M"), exacto en el tooltip al pasar el ratón.
         int tpSpent = att.raceStats().getTpSpent();
-        out.add(Row.tip(Component.translatable("screen.zenkai.stats_screen.tp_spent.label"),
-                Component.literal(ZenkaiNumbers.format(tpSpent)), ZenkaiPalette.VALUE,
-                Component.translatable("screen.zenkai.stats_screen.exact_tp", tpSpent)));
-        out.add(val("screen.zenkai.stats_screen.points_invested",
-                attrText(att.raceStats().totalInvested()), ZenkaiPalette.TEXT));
+        Component tpLabel = Component.translatable(K + "tp_spent.label");
+        MutableComponent tpTip = StatsTips.title(tpLabel, ZenkaiPalette.VALUE);
+        StatsTips.body(tpTip, Component.translatable(K + "tp_spent.desc"));
+        StatsTips.note(tpTip, Component.translatable(K + "exact_tp", ZenkaiNumbers.exact((long) tpSpent)));
+        out.add(Row.tip(tpLabel, Component.literal(ZenkaiNumbers.format(tpSpent)), ZenkaiPalette.VALUE, tpTip));
+        out.add(described(K + "points_invested", attrText(att.raceStats().totalInvested()),
+                ZenkaiPalette.TEXT, ZenkaiPalette.SECTION_TRAINING));
         return out;
     }
 
+    /** Fila etiqueta/valor cuyo tooltip es su nombre y su clave {@code .desc}. */
+    private Row described(String key, String value, int color, int titleColor) {
+        Component label = Component.translatable(key + ".label");
+        MutableComponent tip = StatsTips.title(label, titleColor);
+        StatsTips.body(tip, Component.translatable(key + ".desc"));
+        return Row.tip(label, Component.literal(value), color, tip);
+    }
+
+    private Component genesTip() {
+        String base = K + "status.genes.";
+        MutableComponent tip = StatsTips.title(Component.translatable(base + "title"), ZenkaiPalette.ERROR);
+        StatsTips.body(tip, penalty(base + "ki", com.hmc.zenkai.feature.player.PlayerResourcePools.REBOUND_KI_MULT));
+        StatsTips.body(tip, penalty(base + "regen", com.hmc.zenkai.feature.player.PlayerResourcePools.REBOUND_REGEN_MULT));
+        StatsTips.body(tip, penalty(base + "stamina", com.hmc.zenkai.feature.player.PlayerResourcePools.REBOUND_STAMINA_MULT));
+        tip.append("\n");
+        StatsTips.body(tip, Component.translatable(base + "note"));
+        StatsTips.line(tip, Component.empty()
+                .append(Component.translatable(base + "cure_label").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD))
+                .append(" ")
+                .append(Component.translatable(base + "cure").withStyle(ChatFormatting.GREEN)));
+        return tip;
+    }
+
+    private static Component penalty(String key, double mult) {
+        return Component.translatable(key, StatsTips.colored("x" + ZenkaiNumbers.fmt2(mult), ZenkaiPalette.ERROR));
+    }
+
     /**
-     * De dónde sale el multiplicador de melee, defensa y poder de ki ahora mismo: la forma, lo que se le suma, lo que la
-     * multiplica y el total. Las filas vienen de {@code MasteryEffects.statBreakdown}, la misma lista con la que se
-     * calcula. Cada una explica al ratón de qué viene.
+     * De dónde sale el multiplicador de melee, defensa y poder de ki ahora mismo: la forma, lo que se le suma (en %),
+     * lo que la multiplica y el total. Las filas vienen de {@code MasteryEffects.statBreakdown}, la misma lista con la
+     * que se calcula. Cada una explica al ratón de qué viene.
      */
     private void addBonusRows(List<Row> out) {
         assert mc.player != null;
@@ -795,10 +856,15 @@ public class StatsScreen extends ZenkaiMenuScreen {
             if (form && b.value() <= 0.0) continue;
             String value = form ? "x" + ZenkaiNumbers.fmt2(1.0 + b.value())
                     : b.multiplies() ? "x" + ZenkaiNumbers.fmt2(b.value())
-                    : "+" + ZenkaiNumbers.fmt2(b.value());
-            boolean bad = b.multiplies() && b.value() < 1.0;
-            rows.add(bonusRow(b.source().name().toLowerCase(Locale.ROOT), value,
-                    bad ? ZenkaiPalette.ERROR : ZenkaiPalette.OK));
+                    : (b.value() < 0 ? "-" : "+") + ZenkaiNumbers.percent(Math.abs(b.value()));
+            boolean bad = b.multiplies() ? b.value() < 1.0 : b.value() < 0.0;
+            String key = b.source().name().toLowerCase(Locale.ROOT);
+            // El Zenkai racial es temporal: la misma fila dice cuánto le queda.
+            Component label = b.source() == MasteryEffects.Source.ZENKAI
+                    ? Component.translatable(K + "bonus.zenkai_timer",
+                            ZenkaiNumbers.screen((long) RacePassiveSystem.zenkaiSecondsLeft(mc.player)))
+                    : Component.translatable(K + "bonus." + key);
+            rows.add(bonusRow(key, label, value, bad ? ZenkaiPalette.ERROR : ZenkaiPalette.OK));
         }
         double weights = att.getWeightFactor();
         if (weights < 0.999) rows.add(bonusRow("weights", "x" + ZenkaiNumbers.fmt2(weights), ZenkaiPalette.ERROR));
@@ -808,16 +874,28 @@ public class StatsScreen extends ZenkaiMenuScreen {
                     release < 100 ? ZenkaiPalette.ERROR : ZenkaiPalette.OK));
         }
         if (rows.isEmpty()) return;
-        out.add(Row.header("screen.zenkai.stats_screen.section.bonuses", ZenkaiPalette.SECTION_FORM));
+        out.add(Row.header(K + "section.bonuses", ZenkaiPalette.SECTION_FORM));
         out.addAll(rows);
-        out.add(bonusRow("total", "x" + ZenkaiNumbers.fmt2(att.getStatMultiplier() * weights * release / 100.0),
-                ZenkaiPalette.MAXED));
+        out.add(Row.separator());
+
+        String total = "x" + ZenkaiNumbers.fmt2(att.getStatMultiplier() * weights * release / 100.0);
+        Component label = Component.translatable(K + "bonus.total");
+        MutableComponent tip = StatsTips.title(label, ZenkaiPalette.GOLD);
+        tip.append(Component.literal(" " + total).withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
+        StatsTips.body(tip, Component.translatable(K + "bonus.total.desc"));
+        StatsTips.note(tip, Component.translatable(K + "bonus.total.formula"));
+        out.add(Row.tip(label.copy().withStyle(ChatFormatting.BOLD),
+                Component.literal(total).withStyle(ChatFormatting.BOLD), ZenkaiPalette.GOLD, tip));
     }
 
     private Row bonusRow(String key, String value, int color) {
-        String base = "screen.zenkai.stats_screen.bonus." + key;
-        return Row.tip(Component.translatable(base), Component.literal(value), color,
-                Component.translatable(base + ".desc"));
+        return bonusRow(key, Component.translatable(K + "bonus." + key), value, color);
+    }
+
+    private Row bonusRow(String key, Component label, String value, int color) {
+        MutableComponent tip = StatsTips.title(Component.translatable(K + "bonus." + key), color);
+        StatsTips.body(tip, Component.translatable(K + "bonus." + key + ".desc"));
+        return Row.tip(label, Component.literal(value), color, tip);
     }
 
     /** Popup derecho: lo que ANTES vivía en el tooltip del render y se perdía al moverse. */
@@ -825,138 +903,134 @@ public class StatsScreen extends ZenkaiMenuScreen {
         assert mc.player != null;
         List<Row> out = new ArrayList<>();
 
-        out.add(Row.header("screen.zenkai.stats_screen.section.form", ZenkaiPalette.SECTION_FORM));
+        out.add(Row.header(K + "section.form", ZenkaiPalette.SECTION_FORM));
         // Solo el nombre: su multiplicador ya está en «Multiplicadores» del otro popup.
-        out.add(Row.of(formName(form.getFormId()), Component.empty(), ZenkaiPalette.OK));
-        out.add(Row.bar(Component.translatable("screen.zenkai.stats_screen.mastery_short.label"),
-                Component.literal(fmt(form.getFormMastery(form.getFormId())) + "%"),
-                ZenkaiPalette.GOLD, form.getFormMastery(form.getFormId()), ZenkaiPalette.BAR_MASTERY));
+        out.add(Row.of(formName(form.getFormId()).copy().withStyle(ChatFormatting.BOLD), Component.empty(),
+                ZenkaiPalette.SECTION_FORM));
+        out.add(masteryRow(form.getFormMastery(form.getFormId())));
 
         if (!FormIds.BASE.equals(form.getFormId())) {
             double kiPerSecond = form.formKiDrainPerTick(att, att.powerFraction()) * 20.0;
             // Compacto en la fila ("-3.4K ki/s"), exacto en el tooltip: el drenaje escala con el
             // poder y crece sin techo.
             out.add(kiPerSecond > 0.0
-                    ? Row.tip(Component.translatable("screen.zenkai.stats_screen.drain_short.label"),
-                            Component.literal("-" + ZenkaiNumbers.format(kiPerSecond) + " ki/s"), ZenkaiPalette.MAXED,
-                            Component.translatable("screen.zenkai.stats_screen.exact_tp",
-                                    "-" + ZenkaiNumbers.exact(kiPerSecond) + " ki/s"))
-                    : val("screen.zenkai.stats_screen.drain_short", "—", ZenkaiPalette.TEXT_DIM));
+                    ? drainRow(kiPerSecond, "ki/s", ZenkaiPalette.STAT_KI)
+                    : Row.of(Component.translatable(K + "drain_short.label"), Component.literal("—"),
+                            ZenkaiPalette.TEXT_DIM));
         }
 
-        // Forzando por encima de 100%: mismo dato que ya drena OverdriveSystem cada tick, aquí
-        // solo se MUESTRA — el multiplicador de coste sale de la forma puesta (si da alguno,
-        // ver FormDef.overdriveDrainMult), igual que hace OverdriveSystem.drainMultFor.
+        // Sobre el 100 %: aquí solo lo que CUESTA; lo que da ya está en «Ki liberado». El multiplicador de coste sale de
+        // la forma puesta (ver FormDef.overdriveDrainMult), igual que hace OverdriveSystem.drainMultFor.
         if (att.getPowerPercent() > 100) {
-            out.add(Row.header("screen.zenkai.stats_screen.section.overdrive",
-                    ZenkaiPalette.SECTION_OVERDRIVE));
+            out.add(Row.header(K + "section.overdrive", ZenkaiPalette.SECTION_OVERDRIVE));
             FormDef activeDef = form.activeDef();
             double mult = activeDef == null ? 1.0 : activeDef.overdriveDrainMult(form.activeMastery());
             double overPct = att.getPowerPercent() - 100;
-            double kiPerSecondOverdrive = OverdriveTuning.costPerTick(overPct, mult) * 20.0;
-            out.add(val("screen.zenkai.stats_screen.overdrive_pct_short",
-                    "+" + Math.round(overPct) + "%", ZenkaiPalette.SECTION_OVERDRIVE));
-            out.add(Row.tip(Component.translatable("screen.zenkai.stats_screen.drain_short.label"),
-                    Component.literal("-" + ZenkaiNumbers.format(kiPerSecondOverdrive) + " ki/s"),
-                    ZenkaiPalette.SECTION_OVERDRIVE,
-                    Component.translatable("screen.zenkai.stats_screen.exact_tp",
-                            "-" + ZenkaiNumbers.exact(kiPerSecondOverdrive) + " ki/s")));
+            out.add(drainRow(OverdriveTuning.costPerTick(overPct, mult) * 20.0, "ki/s", ZenkaiPalette.STAT_KI));
         }
 
         KaiokenTier tier = form.getKaioken();
         if (tier.isOn()) {
-            out.add(Row.header("screen.zenkai.stats_screen.section.kaioken", ZenkaiPalette.SECTION_KAIOKEN));
+            out.add(Row.header(K + "section.kaioken", ZenkaiPalette.SECTION_KAIOKEN));
+            out.add(Row.of(Component.translatable(K + "kaioken_level")
+                            .withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD),
+                    Component.literal(tier.label()).withStyle(ChatFormatting.BOLD), ZenkaiPalette.SECTION_KAIOKEN));
+            out.add(masteryRow(form.getKaiokenMastery()));
             double hpPerSecond = KaiokenSystem.drainPerTick(att, form,
                     SkillEffects.kaiokenDrainFactor(mc.player)) * 20.0;
-            out.add(Row.of(Component.literal(tier.label()),
-                    Component.literal("+" + ZenkaiNumbers.fmt2(tier.statPercent())), ZenkaiPalette.DENIED));
-            out.add(Row.bar(Component.translatable("screen.zenkai.stats_screen.mastery_short.label"),
-                    Component.literal(fmt(form.getKaiokenMastery()) + "%"),
-                    ZenkaiPalette.GOLD, form.getKaiokenMastery(), ZenkaiPalette.BAR_MASTERY));
-            // Compacto en la fila ("-3.4K HP/s"), exacto en el tooltip: con x20 y mucho poder el
-            // número crece sin techo (antes salía entero: "-12345.6 HP/s").
-            out.add(Row.tip(Component.translatable("screen.zenkai.stats_screen.drain_short.label"),
-                    Component.literal("-" + ZenkaiNumbers.format(hpPerSecond) + " HP/s"), ZenkaiPalette.ERROR,
-                    Component.translatable("screen.zenkai.stats_screen.exact_tp",
-                            "-" + ZenkaiNumbers.exact(hpPerSecond) + " HP/s")));
+            out.add(drainRow(hpPerSecond, "HP/s", ZenkaiPalette.ERROR));
         }
         if (form.isStrained(mc.player.level().getGameTime())) {
-            out.add(Row.tip(
-                    Component.translatable("screen.zenkai.stats_screen.strain_short.label"),
-                    Component.literal(fmt(form.strainSecondsLeft(mc.player.level().getGameTime())) + "s"),
-                    ZenkaiPalette.ERROR,
-                    Component.translatable("screen.zenkai.stats_screen.strain_short.desc")));
+            Component label = Component.translatable(K + "strain_short.label");
+            MutableComponent tip = StatsTips.title(label, ZenkaiPalette.ERROR);
+            StatsTips.body(tip, Component.translatable(K + "strain_short.desc"));
+            long left = Math.round((double) form.strainSecondsLeft(mc.player.level().getGameTime()));
+            out.add(Row.tip(label, Component.literal(ZenkaiNumbers.screen(left) + " s"), ZenkaiPalette.ERROR, tip));
         }
 
-        // Pasiva racial: permanente, así que va en su propia sección. El nombre en la fila y
-        // la descripción en el hover — meterla en el popup costaría tres filas y empujaría el
-        // alineamiento fuera de la pantalla en resoluciones bajas.
+        // Pasiva racial: el nombre en la fila y sus efectos en el hover.
         if (att.isRaceChosen()) {
-            out.add(Row.header("screen.zenkai.stats_screen.section.race_passive",
-                    ZenkaiPalette.SECTION_RACE));
+            out.add(Row.header(K + "section.race_passive", ZenkaiPalette.SECTION_RACE));
             out.add(Row.tip(
-                    Component.translatable(RacePassives.nameKey(att.getRace()))
-                            .withStyle(net.minecraft.ChatFormatting.BOLD),
-                    Component.empty(), ZenkaiPalette.MAXED,
-                    com.hmc.zenkai.client.gui.RacePassiveText.joined(att.getRace(),
-                            com.hmc.zenkai.feature.race.RacePassives.level(mc.player))));
-            if (RacePassiveSystem.zenkaiActive(mc.player)) {
-                out.add(val("screen.zenkai.stats_screen.zenkai_short",
-                        RacePassiveSystem.zenkaiSecondsLeft(mc.player) + "s", ZenkaiPalette.VALUE));
-            }
+                    Component.translatable(RacePassives.nameKey(att.getRace())).withStyle(ChatFormatting.BOLD),
+                    Component.empty(), ZenkaiPalette.SECTION_RACE, passiveTip()));
         }
 
-        // Alineamiento: se mueve aquí desde el pie del panel, que estaba apretado.
-        out.add(Row.header("screen.zenkai.stats_screen.alignment", ZenkaiPalette.SECTION_ALIGNMENT));
-        // El NOMBRE lleva el color del estado, no solo el número. Antes "Neutral" salía en el
-        // gris genérico de etiqueta y el color solo teñía el 0 de la derecha, así que el dato
-        // más legible de la fila era el que menos dice.
-        //
-        // Tres colores discretos y no el degradado: en la barra la posición es continua y el
-        // degradado tiene sentido, pero un nombre en un azul ligeramente distinto según tengas
-        // 40 o 60 no comunica nada y hace el texto menos reconocible.
+        // Alineamiento: el nombre lleva el color del estado y debajo va la escala.
+        out.add(Row.header(K + "alignment", ZenkaiPalette.SECTION_ALIGNMENT));
         int al = att.getAlignment();
         int alColor = ZenkaiPalette.alignmentColor(al);
-        String alignmentKey = switch (com.hmc.zenkai.feature.alignment.AlignmentTier.of(al)) {
-            case GOOD -> "screen.zenkai.alignment.good";
-            case EVIL -> "screen.zenkai.alignment.evil";
-            case NEUTRAL -> "screen.zenkai.alignment.neutral";
-        };
-        out.add(new Row(
-                Component.translatable(alignmentKey).withStyle(net.minecraft.ChatFormatting.BOLD),
-                Component.literal((al > 0 ? "+" : "") + al),
-                alColor, -1f, 0, null));
+        String signed = (al > 0 ? "+" : "") + al;
+        String alignmentKey = "screen.zenkai.alignment." + AlignmentTier.of(al).name().toLowerCase(Locale.ROOT);
+        out.add(Row.alignment(
+                Component.translatable(alignmentKey).withStyle(ChatFormatting.BOLD),
+                Component.literal(signed).withStyle(ChatFormatting.BOLD),
+                alColor, al, alignmentTip(signed, alColor)));
         return out;
     }
 
-    /**
-     * Fila etiqueta/valor del popup.
-         * Usa las claves .label, NO las antiguas. Las de siempre traen el valor incrustado
-     * ("Melee: %s", "Running: %s%%") porque se escribían en una sola línea; aquí la etiqueta y
-     * el valor van en columnas separadas, así que al pasar la clave suelta el marcador quedaba
-     * visible en pantalla como "Melee: %s   45.2". El sufijo .label da la versión sin marcador
-     * y deja intactas las originales para quien las siga usando en línea.
-     */
-    private Row val(String key, String value, int color) {
-        return Row.of(Component.translatable(key + ".label"), Component.literal(value), color);
+    private Row masteryRow(float mastery) {
+        return Row.bar(Component.translatable(K + "mastery_short.label"),
+                Component.literal(ZenkaiNumbers.screen((double) mastery) + "%"),
+                ZenkaiPalette.GOLD, mastery, ZenkaiPalette.BAR_MASTERY);
     }
 
-    /** Fila de un stat que puede crecer sin techo (melee/defensa/ki power escalan con el power level). Por debajo de
-     *  COMPACT_FROM se enseña el decimal exacto ({@code fmt}); por encima, compacto con ZenkaiNumbers y el valor exacto
-     *  en el tooltip. El tooltip explica SIEMPRE para qué sirve la cifra (clave {@code .desc}, con {@code args}). */
+    private Row drainRow(double perSecond, String unit, int color) {
+        Component label = Component.translatable(K + "drain_short.label");
+        MutableComponent tip = StatsTips.title(label, color);
+        StatsTips.note(tip, Component.translatable(K + "exact_tp",
+                "-" + ZenkaiNumbers.exact(perSecond) + " " + unit));
+        return Row.tip(label, Component.literal("-" + ZenkaiNumbers.format(perSecond) + " " + unit), color, tip);
+    }
+
+    private Component passiveTip() {
+        MutableComponent tip = StatsTips.title(
+                Component.translatable(RacePassives.nameKey(att.getRace())), ZenkaiPalette.SECTION_RACE);
+        tip.append("  ").append(Component.translatable(K + "passive_of", raceName())
+                .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        for (Component effect : com.hmc.zenkai.client.gui.RacePassiveText.lines(att.getRace(),
+                RacePassives.level(mc.player))) {
+            StatsTips.line(tip, StatsTips.colored("• ", ZenkaiPalette.SECTION_RACE)
+                    .append(StatsTips.highlight(effect, ZenkaiPalette.OK)));
+        }
+        return tip;
+    }
+
+    private Component alignmentTip(String signed, int color) {
+        MutableComponent tip = StatsTips.title(Component.translatable(K + "alignment"), color);
+        tip.append(Component.literal(" " + signed).withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
+        StatsTips.body(tip, Component.translatable(K + "alignment.desc"));
+        StatsTips.line(tip, Component.empty()
+                .append(tierName("evil", ZenkaiPalette.ALIGN_EVIL))
+                .append(dim(" < " + AlignmentTier.EVIL_THRESHOLD + " · "))
+                .append(tierName("neutral", ZenkaiPalette.ALIGN_NEUTRAL))
+                .append(dim(" · "))
+                .append(tierName("good", ZenkaiPalette.ALIGN_GOOD))
+                .append(dim(" > +" + AlignmentTier.GOOD_THRESHOLD)));
+        return tip;
+    }
+
+    private static Component tierName(String id, int color) {
+        return Component.translatable("screen.zenkai.alignment." + id)
+                .withStyle(st -> st.withColor(color & 0xFFFFFF));
+    }
+
+    private static Component dim(String text) {
+        return Component.literal(text).withStyle(ChatFormatting.DARK_GRAY);
+    }
+
+    /** Fila de un stat que puede crecer sin techo (melee/defensa/ki power escalan con el power level): exacto por debajo
+     *  de COMPACT_FROM, compacto por encima con el exacto al pie del tooltip. El tooltip explica SIEMPRE para qué sirve
+     *  la cifra (clave {@code .desc}, con {@code args}). */
     private Row bigVal(String key, double raw, int color, Object... args) {
         Component label = Component.translatable(key + ".label");
-        Component desc = Component.translatable(key + ".desc", args);
-        if (Math.abs(raw) < COMPACT_FROM) {
-            return Row.tip(label, Component.literal(fmt(raw)), color, desc);
+        MutableComponent tip = StatsTips.title(label, color);
+        StatsTips.body(tip, Component.translatable(key + ".desc", args));
+        if (ZenkaiNumbers.isCompacted(raw)) {
+            StatsTips.note(tip, Component.translatable(K + "exact_tp", ZenkaiNumbers.exact(Math.round(raw))));
         }
-        long rounded = Math.round(raw);
-        return Row.tip(label, Component.literal(ZenkaiNumbers.format(rounded)), color, Component.empty().append(desc)
-                .append("\n\n")
-                .append(Component.translatable("screen.zenkai.stats_screen.exact_tp", ZenkaiNumbers.exact(rounded))));
+        return Row.tip(label, Component.literal(ZenkaiNumbers.screen(raw)), color, tip);
     }
-
-    private static String fmt(double d) { return String.format(Locale.ROOT, "%.1f", d); }
 
     // ── Tooltips ─────────────────────────────────────────────────────────────
 
@@ -1002,7 +1076,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
     private void renderAttributeTooltip(GuiGraphics g, int mouseX, int mouseY) {
         for (AttrArea area : attrAreas) {
             if (area.contains(mouseX, mouseY)) {
-                g.renderComponentTooltip(this.font, getAttributeDescription(area.attr()), mouseX, mouseY);
+                TooltipText.render(g, this.font, getAttributeDescription(area.attr()), mouseX, mouseY);
                 break;
             }
         }
@@ -1041,6 +1115,10 @@ public class StatsScreen extends ZenkaiMenuScreen {
         Style style = att.getStyle();
         List<Component> out = new ArrayList<>();
 
+        String id = attrId(attr);
+        out.add(Component.translatable("tooltip.zenkai.attr." + id + ".name")
+                .withStyle(st -> st.withColor(attrColor(attr) & 0xFFFFFF).withBold(true)));
+
         // Valor EXACTO, y solo cuando la lista lo ha abreviado: repetir "STR: 5" en el tooltip
         // de una fila que ya dice "STR: 5" es ruido. Con separadores de miles, que es como se
         // lee un número de siete cifras sin contarlas.
@@ -1067,60 +1145,90 @@ public class StatsScreen extends ZenkaiMenuScreen {
             out.add(Component.empty());
         }
 
+        var me = net.minecraft.client.Minecraft.getInstance().player;
+        boolean guard = me != null && com.hmc.zenkai.feature.combat.GuardStamina.max() > 0f;
         switch (attr) {
-            case STRENGTH -> out.add(Component.translatable("tooltip.zenkai.attr.str",
-                    fmt(RaceStatTable.melee(race, style))));
+            case STRENGTH -> out.add(effectLine("tooltip.zenkai.attr.str", gain(RaceStatTable.melee(race, style))));
             case CONSTITUTION -> {
-                out.add(Component.translatable("tooltip.zenkai.attr.con",
-                        fmt(RaceStatTable.health(race, style) * com.hmc.zenkai.feature.player.PlayerRaceStats.PLAYER_BODY_FACTOR)));
+                out.add(effectLine("tooltip.zenkai.attr.con", gain(RaceStatTable.health(race, style)
+                        * com.hmc.zenkai.feature.player.PlayerRaceStats.PLAYER_BODY_FACTOR)));
                 out.add(cross("tooltip.zenkai.attr.con.cross",
-                        fmt(RaceStatTable.defense(race, style) * StatSynergy.DEFENSE_FROM_CON)));
+                        gain(RaceStatTable.defense(race, style) * StatSynergy.DEFENSE_FROM_CON)));
                 out.add(cross("tooltip.zenkai.attr.con.cross_stamina",
-                        fmt(RaceStatTable.stamina(race, style) * StatSynergy.STAMINA_FROM_CON)));
-                var me = net.minecraft.client.Minecraft.getInstance().player;
-                if (me != null && com.hmc.zenkai.feature.combat.GuardStamina.max() > 0f) {
-                    out.add(cross("tooltip.zenkai.attr.con.guard", String.valueOf(
-                            Math.round(com.hmc.zenkai.feature.combat.GuardStamina.max(me)))));
+                        gain(RaceStatTable.stamina(race, style) * StatSynergy.STAMINA_FROM_CON)));
+                if (guard) {
+                    long max = Math.round((double) com.hmc.zenkai.feature.combat.GuardStamina.max(me));
+                    out.add(cross("tooltip.zenkai.attr.con.guard", gold(ZenkaiNumbers.screen(max))));
                 }
             }
             case DEXTERITY -> {
-                out.add(Component.translatable("tooltip.zenkai.attr.dex",
-                        fmt(RaceStatTable.defense(race, style)), fmt(RaceStatTable.stamina(race, style))));
-                var me = net.minecraft.client.Minecraft.getInstance().player;
-                if (me != null && com.hmc.zenkai.feature.combat.GuardStamina.max() > 0f) {
-                    out.add(cross("tooltip.zenkai.attr.dex.guard", String.format(java.util.Locale.ROOT, "%.1f",
-                            com.hmc.zenkai.feature.combat.GuardStamina.regenPerTick(me) * 20f)));
+                out.add(effectLine("tooltip.zenkai.attr.dex",
+                        gain(RaceStatTable.defense(race, style)), gain(RaceStatTable.stamina(race, style))));
+                out.add(effectLine("tooltip.zenkai.attr.dex.note"));
+                if (guard) {
+                    double regen = com.hmc.zenkai.feature.combat.GuardStamina.regenPerTick(me) * 20.0;
+                    out.add(cross("tooltip.zenkai.attr.dex.guard", gold(ZenkaiNumbers.screen(regen))));
                 }
             }
             case WILLPOWER -> {
-                out.add(Component.translatable("tooltip.zenkai.attr.wil",
-                        fmt(RaceStatTable.kiDamage(race, style))));
+                out.add(effectLine("tooltip.zenkai.attr.wil", gain(RaceStatTable.kiDamage(race, style))));
                 out.add(cross("tooltip.zenkai.attr.wil.cross",
-                        fmt(RaceStatTable.melee(race, style) * StatSynergy.MELEE_FROM_WIL)));
+                        gain(RaceStatTable.melee(race, style) * StatSynergy.MELEE_FROM_WIL)));
             }
             case SPIRIT -> {
-                out.add(Component.translatable("tooltip.zenkai.attr.spi",
-                        fmt(RaceStatTable.kiReserves(race, style))));
+                out.add(effectLine("tooltip.zenkai.attr.spi", gain(RaceStatTable.kiReserves(race, style))));
                 out.add(cross("tooltip.zenkai.attr.spi.cross",
-                        fmt(RaceStatTable.kiDamage(race, style) * StatSynergy.KIPOWER_FROM_SPI)));
+                        gain(RaceStatTable.kiDamage(race, style) * StatSynergy.KIPOWER_FROM_SPI)));
             }
             case MIND -> {
-                out.add(Component.translatable("tooltip.zenkai.attr.mnd",
-                        fmt(StatSynergy.KI_REGEN_PER_MND * 100.0),
-                        String.valueOf(Math.round(StatSynergy.KI_REGEN_MND_CAP * 100.0))));
+                out.add(effectLine("tooltip.zenkai.attr.mnd"));
+                out.add(effectLine("tooltip.zenkai.attr.mnd.regen",
+                        gold(ZenkaiNumbers.screen(StatSynergy.KI_REGEN_PER_MND * 100.0)),
+                        gold(ZenkaiNumbers.screen(Math.round(StatSynergy.KI_REGEN_MND_CAP * 100.0)))));
                 int free = att.mindFree();
-                out.add(Component.translatable("tooltip.zenkai.attr.mnd.free", free)
-                        .withStyle(free < 0 ? net.minecraft.ChatFormatting.RED
-                                : net.minecraft.ChatFormatting.GRAY));
+                out.add(Component.translatable("tooltip.zenkai.attr.mnd.free", ZenkaiNumbers.screen((long) free))
+                        .withStyle(free < 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
             }
         }
 
+        out.add(Component.empty());
         out.add(Component.translatable("tooltip.zenkai.attr.invested",
-                att.raceStats().investedIn(attr)).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                        ZenkaiNumbers.screen((long) att.raceStats().investedIn(attr)))
+                .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         return out;
     }
 
-    private Component cross(String key, String value) {
-        return Component.translatable(key, value).withStyle(net.minecraft.ChatFormatting.DARK_AQUA);
+    private static String attrId(ZenkaiAttributes attr) {
+        return switch (attr) {
+            case STRENGTH -> "str";
+            case DEXTERITY -> "dex";
+            case CONSTITUTION -> "con";
+            case WILLPOWER -> "wil";
+            case MIND -> "mnd";
+            case SPIRIT -> "spi";
+        };
+    }
+
+    private static int attrColor(ZenkaiAttributes attr) {
+        return switch (attr) {
+            case STRENGTH -> ZenkaiPalette.STAT_MELEE;
+            case DEXTERITY -> ZenkaiPalette.STAT_DEFENSE;
+            case CONSTITUTION -> ZenkaiPalette.OK;
+            case WILLPOWER -> ZenkaiPalette.STAT_KI;
+            case SPIRIT -> ZenkaiPalette.SECTION_FORM;
+            case MIND -> ZenkaiPalette.VALUE;
+        };
+    }
+
+    private static Component gold(String value) { return StatsTips.colored(value, ZenkaiPalette.GOLD); }
+
+    private static Component gain(double perPoint) { return gold("+" + ZenkaiNumbers.screen(perPoint)); }
+
+    private static Component effectLine(String key, Object... args) {
+        return Component.translatable(key, args).withStyle(ChatFormatting.GRAY);
+    }
+
+    private Component cross(String key, Component value) {
+        return Component.translatable(key, value).withStyle(ChatFormatting.AQUA);
     }
 }

@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ÚNICA fuente del texto de las pasivas de raza (selector de raza, nodo del árbol y pantalla de Stats).
+ * ÚNICA fuente del texto de las pasivas de raza (selector de raza, nodo del árbol y Mis Estadísticas).
  * Cada efecto sale UNA sola vez, como una línea con su número: no hay descripción en prosa aparte, ni línea de
  * cifras, ni «segunda línea», que decían lo mismo con otras palabras (decisión del usuario, 2026-11-25).
  * Los números salen de las curvas del JSON de la pasiva ({@link RacePassives#valueAt}), las mismas que aplica el
@@ -75,17 +75,6 @@ public final class RacePassiveText {
                 out.add(effect(race, "repair",
                         num(RacePassives.valueAt(race, "armor_repair", level, RacePassives.MAJIN_ARMOR_REPAIR))));
             }
-        }
-        return out;
-    }
-
-    /** Todos los efectos en un solo texto con saltos de línea, para los tooltips de una sola fila (Stats). */
-    public static Component joined(Race race, int level) {
-        var out = Component.empty();
-        List<Component> ls = lines(race, level);
-        for (int i = 0; i < ls.size(); i++) {
-            if (i > 0) out.append("\n");
-            out.append(ls.get(i));
         }
         return out;
     }

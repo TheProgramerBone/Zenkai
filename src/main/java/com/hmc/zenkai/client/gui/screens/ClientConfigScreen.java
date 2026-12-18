@@ -2,11 +2,11 @@ package com.hmc.zenkai.client.gui.screens;
 
 import com.hmc.zenkai.client.gui.PanelText;
 import com.hmc.zenkai.client.gui.ScreenTitle;
+import com.hmc.zenkai.client.gui.StatsTips;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
 import com.hmc.zenkai.client.gui.buttons.ArrowIconButton;
 import com.hmc.zenkai.client.gui.buttons.PanelButton;
 import com.hmc.zenkai.client.gui.buttons.TextOnlyButton;
-import com.hmc.zenkai.client.gui.buttons.ToggleButton;
 import com.hmc.zenkai.client.gui.widgets.ColorPickerWidget;
 import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.config.ClientConfig;
@@ -52,8 +52,8 @@ import java.util.Locale;
 public class ClientConfigScreen extends ZenkaiMenuScreen {
 
     private static final int MARGIN = 15; // = StatsScreen/PartyScreen (era 20: el contenido quedaba más metido que en las demás pestañas)
-    /** 24 y no 30: título (y+3) y descripción (y+13) caben con 3 px de aire; a 30 sobraba media fila. */
-    private static final int ROW_H = 24;
+    /** Una línea por opción: la explicación vive en el tooltip de la fila. */
+    private static final int ROW_H = 15;
     /** Cabecera de carpeta: su texto y la regla de debajo. */
     private static final int GROUP_H = 16;
     /** Franja del buscador encima de la lista. */
@@ -68,7 +68,7 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
      *  enteros; el título pierde ese ancho, pero su texto completo ya está en el tooltip. */
     private static final int CONTROL_W = 88;
     /** Muestra de color de una ColorEntry (a su izquierda va el hexadecimal). */
-    private static final int SWATCH_W = 22, SWATCH_H = 14;
+    private static final int SWATCH_W = 22, SWATCH_H = 11;
     /** Lado real del icono de la flecha. */
     private static final int ARROW_W = 14;
     /** Separación entre la flecha y el valor. */
@@ -168,13 +168,22 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
     private int rowRight()   { return scrollX() - 3; }
     private int bandLeft()   { return panelLeft + 13; }
     private int bandRight()  { return scrollX() - 2; }
-    /** Ancho del control de la fila: el interruptor es más estrecho que un ciclador, y esas filas
-     *  aprovechan la diferencia para la descripción. */
+    /** Ancho del control de la fila: un «Sí/No» necesita menos que un ciclador y el título aprovecha la diferencia. */
     private int controlWidth(int item) {
-        if (item >= 0 && ClientConfig.entries().get(item) instanceof ClientConfig.BoolEntry) return ToggleButton.W;
+        if (item >= 0 && ClientConfig.entries().get(item) instanceof ClientConfig.BoolEntry) return 30;
         return CONTROL_W;
     }
-    private int textWidth(int item) { return rowRight() - controlWidth(item) - TEXT_GAP - (panelLeft + MARGIN); }
+    /** Lo que le queda al título: hasta donde empieza el valor REAL de la fila (un «Tecla» corto no reserva
+     *  la columna entera; los selectores numéricos sí la ocupan). */
+    private int textWidth(int item) {
+        int w = controlWidth(item);
+        if (item == ACTION) {
+            w = this.font.width(Component.translatable("screen.zenkai.client_config.hud_layout.open")) + 12;
+        } else if (item >= 0 && ClientConfig.entries().get(item) instanceof ClientConfig.EnumEntry<?>) {
+            w = this.font.width(Component.translatable(enumNameKey((Enum<?>) staged.get(item))));
+        }
+        return rowRight() - Math.min(w, CONTROL_W) - TEXT_GAP - (panelLeft + MARGIN);
+    }
     /** Filas de la pantalla = opciones + UNA fila de acción al final (colocar el HUD).
      *  La fila de acción NO está en ClientConfig.entries(): ese modelo es de valores con buffer
      *  y guardado, y una acción no tiene ninguna de las dos cosas. La lista visual es cosa de
@@ -386,31 +395,21 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         addRenderableWidget(credits);
     }
 
-    /**
-     * Fila de acción: rótulo a la izquierda como cualquier opción, botón en la columna de
-     * control ajustado a CONTROL_W para no invadir el texto.
-     */
+    /** Fila de acción: rótulo a la izquierda como cualquier opción y el verbo en la columna de valores. */
     private void addActionRow(int rowY) {
-        int y = rowY + (ROW_H - PanelButton.H) / 2;
-        int x = rowRight() - CONTROL_W;
-        var actionBtn = PanelButton.secondary(x, y,
-                Component.translatable("screen.zenkai.client_config.hud_layout.open"),
-                () -> mc.setScreen(new HudPlacementScreen(this)));
-        actionBtn.setWidth(CONTROL_W);
-        addRow(actionBtn);
+        addRow(new ValueText(rowRight() - CONTROL_W, rowY + 1, CONTROL_W,
+                () -> Component.translatable("screen.zenkai.client_config.hud_layout.open").append(" \u00bb"),
+                () -> ZenkaiPalette.ACCENT_ON_PANEL,
+                dir -> mc.setScreen(new HudPlacementScreen(this))));
     }
 
     /** Crea el control de una fila según su tipo. */
     private void addControlFor(ClientConfig.Entry entry, int index, int rowY) {
         switch (entry) {
-            case ClientConfig.BoolEntry ignored -> {
-                int y = rowY + (ROW_H - ToggleButton.H) / 2;
-                // El interruptor se alinea a la DERECHA del hueco de control, no lo llena: es
-                // más estrecho que un ciclador y estirarlo lo haría parecer otra cosa.
-                addRow(new ToggleButton(rowRight() - ToggleButton.W, y,
-                        () -> (Boolean) staged.get(index),
-                        v -> staged.set(index, v)));
-            }
+            case ClientConfig.BoolEntry ignored -> addRow(new ValueText(rowRight() - 30, rowY + 1, 30,
+                    () -> boolName((Boolean) staged.get(index)),
+                    () -> (Boolean) staged.get(index) ? ZenkaiPalette.OK_ON_PANEL : ZenkaiPalette.DENIED_ON_PANEL,
+                    dir -> staged.set(index, !(Boolean) staged.get(index))));
             case ClientConfig.EnumEntry<?> e -> addCycler(e, index, rowY);
             case ClientConfig.IntEntry e -> addStepper(e, index, rowY);
             case ClientConfig.ColorEntry ignored -> addColorSwatch(index, rowY);
@@ -483,30 +482,58 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
         }
     }
 
-    /**
-     * Ciclador de enumerado: [<] valor [>].
-     * Genérico auxiliar para poder nombrar el tipo del enum: EnumEntry&lt;?&gt; no deja llamar
-     * a cycle(), que necesita saber que el valor y la lista son del mismo tipo.
-     */
+    /** Enumerado: el valor en color; clic avanza y clic derecho retrocede.
+     *  Genérico auxiliar para poder nombrar el tipo del enum (EnumEntry&lt;?&gt; no deja llamar a cycle()). */
     private <T extends Enum<T>> void addCycler(ClientConfig.EnumEntry<T> entry, int index, int rowY) {
-        int y = rowY + (ROW_H - 14) / 2;
-        int x = rowRight() - CONTROL_W;
-        int labelW = CONTROL_W - (ARROW_W + ARROW_GAP) * 2;
+        addRow(new ValueText(rowRight() - CONTROL_W, rowY + 1, CONTROL_W,
+                () -> Component.translatable(enumNameKey(stagedEnum(entry, index))),
+                () -> ZenkaiPalette.ACCENT_ON_PANEL,
+                dir -> cycleStaged(entry, index, dir)));
+    }
 
-        addRow(new ArrowIconButton(x, y + 1, ArrowIconButton.Dir.LEFT,
-                () -> cycleStaged(entry, index, -1)));
+    private static Component boolName(boolean on) {
+        return Component.translatable(on ? "screen.zenkai.client_config.yes" : "screen.zenkai.client_config.no");
+    }
 
-        addRow(new TextOnlyButton(x + ARROW_W + ARROW_GAP, y, labelW, 14,
-                Component.empty(), () -> cycleStaged(entry, index, 1)) {
-            @Override
-            public @NotNull Component getMessage() {
-                return PanelText.fit(ClientConfigScreen.this.font,
-                        Component.translatable(enumNameKey(stagedEnum(entry, index))), labelW - 2);
+    /** Valor de una fila, alineado a la derecha; lo que no cabe se recorta (el tooltip de la fila lo da entero). */
+    private final class ValueText extends AbstractWidget {
+        private final java.util.function.Supplier<Component> text;
+        private final java.util.function.IntSupplier color;
+        private final java.util.function.IntConsumer onPress;
+
+        ValueText(int x, int y, int w, java.util.function.Supplier<Component> text,
+                  java.util.function.IntSupplier color, java.util.function.IntConsumer onPress) {
+            super(x, y, w, 12, Component.empty());
+            this.text = text;
+            this.color = color;
+            this.onPress = onPress;
+        }
+
+        @Override
+        protected void renderWidget(@NotNull GuiGraphics g, int mx, int my, float pt) {
+            Component value = PanelText.fit(ClientConfigScreen.this.font, text.get(), getWidth());
+            int tx = getX() + getWidth() - ClientConfigScreen.this.font.width(value);
+            PanelText.onPanel(g, ClientConfigScreen.this.font, value, tx, getY() + 2, color.getAsInt());
+            if (isHovered()) g.fill(tx, getY() + 11, getX() + getWidth(), getY() + 12, color.getAsInt());
+        }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int button) {
+            if (this.active && this.visible && (button == 0 || button == 1) && clicked(mx, my)) {
+                playDownSound(net.minecraft.client.Minecraft.getInstance().getSoundManager());
+                onPress.accept(button == 0 ? 1 : -1);
+                return true;
             }
-        }.onPanel());
+            return false;
+        }
 
-        addRow(new ArrowIconButton(rowRight() - ARROW_W, y + 1,
-                ArrowIconButton.Dir.RIGHT, () -> cycleStaged(entry, index, 1)));
+        @Override
+        public @NotNull Component getMessage() { return text.get(); }
+
+        @Override
+        protected void updateWidgetNarration(@NotNull NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
     }
 
     /** Selector numérico: [<] valor [>], saltando de step en step y sin dar la vuelta. */
@@ -697,29 +724,11 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
                 g.fill(bandLeft(), rowY, bandRight(), rowY + ROW_H - 1, ZenkaiPalette.ROW_BAND);
             }
 
-            String titleKey;
-            String descKey;
-            if (index == ACTION) {
-                titleKey = "screen.zenkai.client_config.hud_layout";
-                descKey = "screen.zenkai.client_config.hud_layout.desc";
-            } else {
-                var e = entries.get(index);
-                titleKey = e.titleKey();
-                descKey = e.titleKey() + ".desc";
-            }
-
-            // Título recortado si sobrepasa el ancho disponible antes de los controles
-            int tw = textWidth(index);
-            Component titleComp = PanelText.fit(this.font, Component.translatable(titleKey), tw);
+            String titleKey = index == ACTION ? "screen.zenkai.client_config.hud_layout" : entries.get(index).titleKey();
+            // Título recortado si sobrepasa el ancho disponible antes del valor
+            Component titleComp = PanelText.fit(this.font, Component.translatable(titleKey), textWidth(index));
             PanelText.onPanel(g, this.font, titleComp,
                     panelLeft + MARGIN, rowY + 3, ZenkaiPalette.LABEL_ON_PANEL);
-
-            // Descripción: una línea recortada. La completa va en el tooltip de la fila.
-            if (hasTranslation(descKey)) {
-                Component desc = Component.translatable(descKey);
-                PanelText.onPanel(g, this.font, PanelText.fit(this.font, desc, tw),
-                        panelLeft + MARGIN, rowY + 13, ZenkaiPalette.MUTED_ON_PANEL);
-            }
         }
         // Widgets de fila, recortados a la misma ventana. Con el ratón fuera de la lista se les
         // pasa una posición imposible: si no, una fila cortada se resaltaría por su parte oculta.
@@ -742,61 +751,36 @@ public class ClientConfigScreen extends ZenkaiMenuScreen {
     }
 
     /**
-     * Descripción completa al pasar el ratón por la fila.
-     * Se envuelve a 220 px y no al ancho de la fila: el tooltip flota libre y puede permitirse
-     * ser más ancho que la columna donde no cabía el texto — que es justo el motivo de que
-     * exista.
+     * Ficha de la fila al pasar el ratón: nombre entero, explicación, valor actual y cómo se cambia.
+     * La explicación ya no va en la fila, así que aquí está el único sitio donde se lee.
      */
     private void renderRowTooltip(GuiGraphics g, int mx, int my) {
-        if (mx >= rowRight() - CONTROL_W && mx <= rowRight()) {
-            renderValueTooltip(g, mx, my);
-            return;
-        }
-        if (mx < panelLeft + MARGIN) return;
+        if (mx < panelLeft + MARGIN || mx > rowRight()) return;
 
         var entries = ClientConfig.entries();
         for (RowArea area : rowAreas) {
             if (my < area.y() || my >= area.y() + ROW_H - 1) continue;
-            if (mx > panelLeft + MARGIN + textWidth(area.index())) return;
+            boolean action = area.index() == ACTION;
+            ClientConfig.Entry e = action ? null : entries.get(area.index());
+            String titleKey = action ? "screen.zenkai.client_config.hud_layout" : e.titleKey();
 
-            String titleKey;
-            String descKey;
-            if (area.index() == ACTION) {
-                titleKey = "screen.zenkai.client_config.hud_layout";
-                descKey = "screen.zenkai.client_config.hud_layout.desc";
-            } else {
-                var e = entries.get(area.index());
-                titleKey = e.titleKey();
-                descKey = e.titleKey() + ".desc";
+            var tip = StatsTips.title(Component.translatable(titleKey), ZenkaiPalette.MAXED);
+            if (hasTranslation(titleKey + ".desc")) StatsTips.body(tip, Component.translatable(titleKey + ".desc"));
+            Component value = switch (e) {
+                case ClientConfig.BoolEntry ignored -> boolName((Boolean) staged.get(area.index()));
+                case ClientConfig.EnumEntry<?> ignored ->
+                        Component.translatable(enumNameKey((Enum<?>) staged.get(area.index())));
+                case null, default -> null;
+            };
+            if (value != null) {
+                StatsTips.line(tip, Component.translatable("screen.zenkai.client_config.current")
+                        .withStyle(net.minecraft.ChatFormatting.DARK_GRAY)
+                        .append(" ").append(value.copy().withStyle(net.minecraft.ChatFormatting.WHITE)));
             }
-
-            if (!hasTranslation(descKey)) return;
-
-            List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable(titleKey));
-            for (var l : this.font.getSplitter().splitLines(
-                    Component.translatable(descKey), 220, net.minecraft.network.chat.Style.EMPTY)) {
-                lines.add(Component.literal(l.getString())
-                        .withStyle(net.minecraft.ChatFormatting.GRAY));
+            if (e instanceof ClientConfig.EnumEntry<?>) {
+                StatsTips.note(tip, Component.translatable("screen.zenkai.client_config.cycle_hint"));
             }
-            g.renderComponentTooltip(this.font, lines, mx, my);
-            return;
-        }
-    }
-
-    /**
-     * Valor de un ciclador recortado ("Minimal…"): el nombre completo al pasar el ratón por el
-     * control. Solo si de verdad no cabe — un tooltip que repite lo que ya se lee es ruido.
-     */
-    private void renderValueTooltip(GuiGraphics g, int mx, int my) {
-        var entries = ClientConfig.entries();
-        int labelW = CONTROL_W - (ARROW_W + ARROW_GAP) * 2;
-        for (RowArea area : rowAreas) {
-            if (my < area.y() || my >= area.y() + ROW_H - 1) continue;
-            if (area.index() == ACTION) return;
-            if (!(entries.get(area.index()) instanceof ClientConfig.EnumEntry<?>)) return;
-            Component full = Component.translatable(enumNameKey((Enum<?>) staged.get(area.index())));
-            if (this.font.width(full) > labelW - 2) com.hmc.zenkai.client.gui.TooltipText.render(g, this.font, full, mx, my);
+            com.hmc.zenkai.client.gui.TooltipText.render(g, this.font, tip, mx, my);
             return;
         }
     }

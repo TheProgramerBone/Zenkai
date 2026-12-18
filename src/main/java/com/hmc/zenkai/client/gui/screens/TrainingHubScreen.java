@@ -67,17 +67,19 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
     // de «TP Modifiers». Las medidas son del borde EXTERIOR de cada placa (el marco son 2 px por fuera).
     private static final int CARD_GAP = 4;
     private static final int CARD_W = (IN_X2 - IN_X1 - 2 * CARD_GAP) / 3;
-    private static final int CARD_H = 78;
     private static final int CARD_Y = CONTENT_TOP + 8;
-    private static final int STRIP_Y = CARD_Y + CARD_H + 6;
     private static final int STRIP_H = 14;
+    /** Con la franja abierta las tarjetas se compactan para dejar sitio a las filas; plegada, crecen y
+     *  explican cada minijuego. La franja plegada queda por encima del botón «?» de la esquina. */
+    private static final int CARD_H_OPEN = 78;
+    private static final int CARD_H_CLOSED = 202 - 6 - CARD_Y;
     private static final int PANEL_ROW_H = 12;
     /** La franja arranca plegada y recuerda su estado entre visitas (static: ZenkaiMenuScreen crea una
      *  Screen nueva en cada visita a la pestaña, ver StatsScreen.showStats). */
     private static boolean modsOpen = false;
     /** Y de la fila "Gravity" cuando la franja está abierta. Constante propia (no recalculada) porque
      *  clickHub necesita el MISMO número para el hit-test del botón. */
-    private static final int GRAVITY_ROW_Y = STRIP_Y + STRIP_H + 7;
+    private static final int GRAVITY_ROW_Y = CARD_Y + CARD_H_OPEN + 6 + STRIP_H + 7;
     /** Alto del botón "Gravity" — más que PANEL_ROW_H (12) porque lleva marco propio (1px
      *  arriba/abajo) y sin aire extra ese marco tocaba la fila siguiente ("TP bonus"),
      *  feedback de imagen 2026-09-10: "solapamiento de textos" era en realidad el borde
@@ -88,6 +90,9 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
      *  línea y el texto se solapaba (feedback de imagen, 2026-09-10). */
     private static final int GRAVITY_POPUP_W = 170;
     private static final int GRAVITY_POPUP_GAP = 8;
+
+    private static int cardH() { return modsOpen ? CARD_H_OPEN : CARD_H_CLOSED; }
+    private static int stripY() { return CARD_Y + cardH() + 6; }
 
     /** null hasta que responde TrainingFatigueRequestPacket — ver onFatigueReceived(). 1.0 =
      *  sin penalización (fatiga en 0). Las TRES son independientes desde 2026-09-09 (pedido
@@ -155,13 +160,13 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
         List<com.hmc.zenkai.client.gui.widgets.TutorialOverlay.Step> steps = new ArrayList<>();
         for (int i = 0; i < 3; i++) {
             final int col = i;
-            steps.add(tutorialStep(i + 1, () -> new int[]{cardX(col), panelTop + CARD_Y, CARD_W, CARD_H}));
+            steps.add(tutorialStep(i + 1, () -> new int[]{cardX(col), panelTop + CARD_Y, CARD_W, cardH()}));
         }
-        steps.add(tutorialStep(4, () -> new int[]{panelLeft + IN_X1, panelTop + STRIP_Y, IN_X2 - IN_X1,
-                modsOpen ? IN_Y2_HUB - STRIP_Y : STRIP_H}));
+        steps.add(tutorialStep(4, () -> new int[]{panelLeft + IN_X1, panelTop + stripY(), IN_X2 - IN_X1,
+                modsOpen ? IN_Y2_HUB - stripY() : STRIP_H}));
         steps.add(tutorialStep(5, () -> modsOpen
                 ? new int[]{panelLeft + IN_X1, panelTop + GRAVITY_ROW_Y - 1, IN_X2 - IN_X1, GRAVITY_ROW_H + 1}
-                : new int[]{panelLeft + IN_X1, panelTop + STRIP_Y, IN_X2 - IN_X1, STRIP_H}));
+                : new int[]{panelLeft + IN_X1, panelTop + stripY(), IN_X2 - IN_X1, STRIP_H}));
         steps.add(tutorialStep(6, () -> new int[]{hx - 2, hy - 2, HELP_BTN + 4, HELP_BTN + 4}));
         tutorial = new com.hmc.zenkai.client.gui.widgets.TutorialOverlay("training_hub", steps);
         tutorial.startIfFirstTime();
@@ -193,14 +198,14 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
         int w = IN_X2 - IN_X1;
 
         renderCard(g, 0, ICON_SHADOW_U, ICON_SHADOW_V,
-                Component.translatable("screen.zenkai.training_hub.row.shadow"), shadowRecord, mouseX, mouseY);
+                "shadow", shadowRecord, mouseX, mouseY);
         renderCard(g, 1, ICON_MEDITATION_U, ICON_MEDITATION_V,
-                Component.translatable("screen.zenkai.training_hub.row.meditation"), meditationRecord, mouseX, mouseY);
+                "meditation", meditationRecord, mouseX, mouseY);
         renderCard(g, 2, ICON_TARGET_PRACTICE_U, ICON_TARGET_PRACTICE_V,
-                Component.translatable("screen.zenkai.training_hub.row.target_practice"), targetPracticeRecord,
+                "target_practice", targetPracticeRecord,
                 mouseX, mouseY);
 
-        renderStrip(g, x, panelTop + STRIP_Y, w, mouseX, mouseY);
+        renderStrip(g, x, panelTop + stripY(), w, mouseX, mouseY);
         if (modsOpen) renderModifiersPanel(g, x, panelTop + GRAVITY_ROW_Y, w, mouseX, mouseY);
 
         if (showGravityPopup) renderGravityPopup(g, mouseX, mouseY);
@@ -214,11 +219,12 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
      * nombre y récord. La tarjeta entera es el botón; al pasar el cursor se aclara el interior. El récord
      * es null hasta que responde el servidor: entonces se enseña un guion en vez de un 0 falso.
      */
-    private void renderCard(GuiGraphics g, int col, int iconU, int iconV, Component name, Integer record,
+    private void renderCard(GuiGraphics g, int col, int iconU, int iconV, String key, Integer record,
                             int mouseX, int mouseY) {
+        Component name = Component.translatable("screen.zenkai.training_hub.row." + key);
         int x = cardX(col), y = panelTop + CARD_Y;
-        boolean hovered = mouseX >= x && mouseX < x + CARD_W && mouseY >= y && mouseY < y + CARD_H;
-        int ix = x + 2, iy = y + 2, iw = CARD_W - 4, ih = CARD_H - 4;
+        boolean hovered = mouseX >= x && mouseX < x + CARD_W && mouseY >= y && mouseY < y + cardH();
+        int ix = x + 2, iy = y + 2, iw = CARD_W - 4, ih = cardH() - 4;
         NineSlice.plateFrame(g, ix, iy, iw, ih);
         if (hovered) g.fill(ix, iy, ix + iw, iy + ih, 0x22FFD966);
         int cx = ix + iw / 2;
@@ -231,11 +237,20 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
             g.drawString(this.font, lines.get(i), cx - this.font.width(lines.get(i)) / 2, ny + i * 10,
                     ZenkaiPalette.TEXT, true);
         }
-        g.fill(ix + 6, iy + 50, ix + iw - 6, iy + 51, 0xFF46405A);
+        if (!modsOpen) {
+            var desc = this.font.split(Component.translatable("screen.zenkai.training_hub.card." + key), iw - 6);
+            for (int i = 0; i < Math.min(6, desc.size()); i++) {
+                g.drawString(this.font, desc.get(i), cx - this.font.width(desc.get(i)) / 2, iy + 54 + i * 10,
+                        ZenkaiPalette.TEXT_DIM, true);
+            }
+        }
+        // El récord va anclado al pie de la tarjeta, sea cual sea su alto.
+        int foot = iy + ih - 24;
+        g.fill(ix + 6, foot, ix + iw - 6, foot + 1, 0xFF46405A);
         g.drawString(this.font, Component.translatable("screen.zenkai.training_hub.card.record"),
-                ix + 6, iy + 54, ZenkaiPalette.TEXT_DIM, true);
+                ix + 6, foot + 4, ZenkaiPalette.TEXT_DIM, true);
         String value = record == null ? "-" : record >= 20_000 ? ZenkaiNumbers.format((long) record) : Integer.toString(record);
-        g.drawString(this.font, value, ix + iw - 6 - this.font.width(value), iy + 63,
+        g.drawString(this.font, value, ix + iw - 6 - this.font.width(value), foot + 13,
                 ZenkaiPalette.TP_ON_DARK, true);
         if (record != null && record >= 20_000 && hovered) {
             com.hmc.zenkai.client.gui.TooltipText.render(g, this.font, Component.literal(ZenkaiNumbers.exact((long) record) + " TP"), mouseX, mouseY);
@@ -529,7 +544,7 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
         int w = IN_X2 - IN_X1;
         if (mouseX < x || mouseX >= x + w) return false;
 
-        if (mouseY >= panelTop + CARD_Y && mouseY < panelTop + CARD_Y + CARD_H) {
+        if (mouseY >= panelTop + CARD_Y && mouseY < panelTop + CARD_Y + cardH()) {
             for (int col = 0; col < 3; col++) {
                 if (mouseX >= cardX(col) && mouseX < cardX(col) + CARD_W) {
                     mc.setScreen(switch (col) {
@@ -542,7 +557,7 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
             }
             return false;
         }
-        if (mouseY >= panelTop + STRIP_Y && mouseY < panelTop + STRIP_Y + STRIP_H) {
+        if (mouseY >= panelTop + stripY() && mouseY < panelTop + stripY() + STRIP_H) {
             modsOpen = !modsOpen;
             if (!modsOpen) showGravityPopup = false;
             return true;

@@ -130,6 +130,13 @@ public final class ZenkaiPalette {
     // = lo que has gastado, ciruela = transformación, verde = lo innato de tu raza. Repetir un
     // color en dos secciones distintas anularía justo la ventaja que se busca.
 
+    /** Color de cada dato derivado en Mis Estadísticas: el mismo en su fila y en el título de su tooltip. */
+    public static final int STAT_MELEE   = 0xFFFFA45C;
+    public static final int STAT_DEFENSE = 0xFF7FB2FF;
+    public static final int STAT_KI      = 0xFF6FE3F0;
+    /** Sección Entrenamiento: arena, para no confundirse con los celestes. */
+    public static final int SECTION_TRAINING = 0xFFD2B48C;
+
     /** Combate: melee, defensa, poder de ki. */
     public static final int SECTION_COMBAT     = 0xFFE87066;
     /** Movilidad: correr, volar. */

@@ -1086,13 +1086,24 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
                 pose.popPose();
                 continue;
             }
-            Component name = PanelText.fit(this.font, l.name(), Math.round(80 * zoom()));
-            int w = this.font.width(name) + 4;
-            int lx = Math.round(toScreenX(l.wx()) - w / 2f);
+            List<Component> lines = labelLines(l.name(), Math.round(80 * zoom()));
+            int w = 0;
+            for (Component line : lines) w = Math.max(w, this.font.width(line));
+            w += 4;
+            int h = lines.size() * 8 + 1;
+            float cx = toScreenX(l.wx());
+            int lx = Math.round(cx - w / 2f);
+            // Solo si el nodo está a la vista: el letrero de uno que quedó fuera no debe pegarse al borde.
+            if (cx >= vpLeft() && cx <= vpRight()) lx = Math.max(vpLeft() + 2, Math.min(lx, vpRight() - w - 2));
             int ly = Math.round(toScreenY(l.wy()));
-            g.fill(lx - 1, ly - 1, lx + w + 1, ly + 10, 0xFF000000 | darken(l.accent(), l.owned() ? 0.6f : 0.3f));
-            g.fill(lx, ly, lx + w, ly + 9, LABEL_BG);
-            g.drawString(this.font, name, lx + 2, ly + 1, l.owned() ? 0xFFFFFFFF : TIP_MUTED, false);
+            g.fill(lx - 1, ly - 1, lx + w + 1, ly + h + 1, 0xFF000000 | darken(l.accent(), l.owned() ? 0.6f : 0.3f));
+            g.fill(lx, ly, lx + w, ly + h, LABEL_BG);
+            int ty = ly + 1;
+            for (Component line : lines) {
+                g.drawString(this.font, line, lx + (w - this.font.width(line)) / 2, ty,
+                        l.owned() ? 0xFFFFFFFF : TIP_MUTED, false);
+                ty += 8;
+            }
         }
         labels.clear();
     }
@@ -1150,7 +1161,7 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
             }
             case SKILL -> skillLines(lines, n, master);
         }
-        drawTipBox(g, lines, mx, my);
+        drawTipBox(g, lines, -1f, -1, TIP_WRAP, mx, my);
     }
 
     private void masterLines(List<TipLine> lines, String master) {
@@ -1159,7 +1170,8 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
             lines.add(new TipLine(Component.translatable("screen.zenkai.skills_tree.unknown"), TIP_NAME));
             lines.add(new TipLine(Component.translatable("screen.zenkai.skills_tree.master_unknown"), TIP_SPECIAL));
         } else {
-            lines.add(new TipLine(Component.translatable("master.zenkai." + master), TIP_NAME));
+            lines.add(new TipLine(Component.translatable("master.zenkai." + master)
+                    .withStyle(ChatFormatting.BOLD), TIP_NAME));
             var names = Component.empty();
             for (SkillDef d : SkillDef.all()) {
                 if (!listed(d) || !d.masters().contains(master)) continue;
@@ -1184,7 +1196,7 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
         Component title = Component.translatable(def.nameKey());
         if (v.max() > 1) title = title.copy().append("  ")
                 .append(Component.translatable("screen.zenkai.skill_tree.level", v.level(), v.max()));
-        lines.add(new TipLine(title, TIP_NAME));
+        lines.add(new TipLine(title.copy().withStyle(ChatFormatting.BOLD), TIP_NAME));
         if (!v.owned() && !def.hasMaster()) {
             lines.add(new TipLine(Component.translatable("screen.zenkai.skills_tree.next",
                     ZenkaiNumbers.format(v.cost()), v.mindDelta()),
@@ -1193,7 +1205,8 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
             lines.add(new TipLine(Component.translatable("screen.zenkai.skills_tree.learn",
                     Component.translatable("master.zenkai." + master)), TIP_SPECIAL));
         } else if (v.maxed()) {
-            lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.state.maxed"), ZenkaiPalette.OK));
+            lines.add(new TipLine(Component.literal("\u2714 ")
+                    .append(Component.translatable("screen.zenkai.skill_tree.state.maxed")), ZenkaiPalette.OK));
         } else if (v.canLevel()) {
             lines.add(new TipLine(Component.translatable("screen.zenkai.skills_tree.next",
                     ZenkaiNumbers.format(v.cost()), v.mindDelta()),
@@ -1263,6 +1276,9 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
      * Sin la skill (nivel 0) enseña el efecto del nivel 1, el de «aprenderla».
      */
     private void valueLines(List<TipLine> lines, SkillDef def, View v) {
+        // Tabla como la de las formas: «ahora» y «siguiente»; al máximo o sin aprender queda una sola columna.
+        boolean both = v.owned() && v.level() < v.max();
+        List<TipLine> rows = new ArrayList<>();
         int shown = 0;
         for (Map.Entry<String, List<Double>> e : def.values().entrySet()) {
             if (shown >= 4) break;
@@ -1273,11 +1289,19 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
             String langKey = "skill.zenkai." + def.id() + ".value." + e.getKey();
             Component label = Language.getInstance().has(langKey) ? Component.translatable(langKey)
                     : Component.literal(e.getKey().replace('_', ' '));
-            String text = Double.isNaN(now) ? "\u2192 " + fmt(f, next)
-                    : fmt(f, now) + (Double.isNaN(next) ? "" : " \u2192 " + fmt(f, next));
-            lines.add(new TipLine(Component.empty().append(label).append(": " + text), TIP_MUTED));
+            Component nowText = both && !Double.isNaN(now) ? Component.literal(fmt(f, now)) : Component.empty();
+            double last = v.owned() && !both ? now : next;
+            String lastText = Double.isNaN(last) ? "-" : fmt(f, last);
+            rows.add(new TipLine(label, TIP_MUTED, nowText, TIP_BODY, Component.literal(lastText),
+                    v.owned() && !both ? TIP_BODY : ZenkaiPalette.OK));
             shown++;
         }
+        if (rows.isEmpty()) return;
+        String last = !v.owned() ? "on_learn" : both ? "next" : "now";
+        lines.add(new TipLine(Component.empty(), TIP_MUTED,
+                both ? Component.translatable("screen.zenkai.skills_tree.col.now") : Component.empty(), TIP_MUTED,
+                Component.translatable("screen.zenkai.skills_tree.col." + last), TIP_NAME));
+        lines.addAll(rows);
     }
 
     private static String num(double v) {
@@ -1293,36 +1317,6 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
             Component line = Component.literal(sb.toString());
             lines.add(new TipLine(italic ? line.copy().withStyle(ChatFormatting.ITALIC) : line, color));
         }
-    }
-
-    private void drawTipBox(GuiGraphics g, List<TipLine> rawLines, int mx, int my) {
-        List<TipLine> lines = new ArrayList<>();
-        for (int i = 0; i < rawLines.size(); i++) {
-            if (i == 0) lines.add(rawLines.get(0)); else lines.addAll(splitTip(rawLines.get(i), TIP_WRAP));
-        }
-        int w = 0;
-        for (TipLine l : lines) w = Math.max(w, this.font.width(l.text()));
-        w = Math.max(w, 90) + 8;
-        int h = lines.size() * 10 + 6;
-        int x = mx + 12, y = my - 4;
-        if (x + w > this.width - 2) x = mx - 12 - w;
-        if (y + h > this.height - 2) y = this.height - 2 - h;
-        y = Math.max(2, y);
-
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(0, 0, 400);
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF1A0C04);
-        g.fill(x, y, x + w, y + h, TIP_BORDER);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, TIP_BG);
-        g.fill(x + 3, y + 12, x + w - 3, y + 13, 0x60E8901C); // filete bajo el nombre
-        int ly = y + 3;
-        for (int i = 0; i < lines.size(); i++) {
-            TipLine l = lines.get(i);
-            g.drawString(this.font, l.text(), x + 4, ly + (i == 0 ? 0 : 1), l.color(), true);
-            ly += 10;
-        }
-        pose.popPose();
     }
 
     // ── Tutorial ─────────────────────────────────────────────────────────────

@@ -82,6 +82,8 @@ public class TechniqueEditScreen extends Screen {
     private static final int BG_H = CommonPanel.IDEAL;
     private static final int MARGIN = 16;
     private static final int ROW_H = 18;
+    /** Ancho del bloque etiqueta-valor de la pestaña Combate (lo que queda a su derecha es la vista previa). */
+    private static final int INFO_COL_W = 124;
     private static final int ARROW_W = 12;
 
     private static final int BTN_W = CommonPanel.FOOTER_BTN_W;
@@ -91,7 +93,7 @@ public class TechniqueEditScreen extends Screen {
     private static final int Y_NAME  = ScreenTitle.CONTENT_TOP;
     private static final int Y_TABS  = Y_NAME + 20;
     private static final int Y_ROWS  = Y_TABS + 22;
-    private static final int Y_BLOCK = 148;   // previews de combate
+    private static final int Y_BLOCK = 115;   // previews de combate
     // STYLE: color(58) → charge(76, con su ▶ de 20 px al final) → release(98, ídem) →
     // animación(120, 14 alto, acaba en 134). Los ▶ vivían en filas propias de 12 px y empujaron
     // Y_PREVIEW/Y_UNLOCK +10; al pasar a 20 px (regla: iconos de icons.png a su celda) van en la
@@ -108,8 +110,12 @@ public class TechniqueEditScreen extends Screen {
     private static final int SWATCH_W = 14;
     private static final int Y_PREVIEW = 156; // caja de animación (STYLE)
     private static final int PREVIEW_H = 50;
-    private static final int Y_UNLOCK = 214;
-    private static final int Y_BUTTONS = BG_H + 4; // FUERA del panel
+    private static final int Y_UNLOCK = 188; // fila «Desbloquear», bajo la segunda regla
+    private static final int Y_BUTTONS = 214;      // Cancelar/Guardar DENTRO del panel (maqueta 2026-12-18)
+    /** Paso entre las filas de selectores de Combate y entre sus cifras. */
+    private static final int COMBAT_ROW = 14, INFO_ROW = 13;
+    /** Borde derecho (desde el panel) de la columna de valores de los selectores. */
+    private static final int VALUE_X = 184;
     private static final int TRASH_SIZE = 16;  // 32px de textura / 2 → reducción limpia
     private static final int COPY_SIZE = 12;   // btn_copy.png, a su tamaño (familia de btn_pencil)
     private static final int COPY_GAP = 8;
@@ -235,7 +241,9 @@ public class TechniqueEditScreen extends Screen {
 
         // ── Nombre (común a las dos pestañas) ──
         String prevName = nameBox != null ? nameBox.getValue() : initialName();
-        nameBox = new EditBox(this.font, x + 35, topPos + Y_NAME, contentW - 60, 14,
+        int nameX = x + this.font.width(
+                Component.translatable("screen.zenkai.technique.name").append(":")) + 5;
+        nameBox = new EditBox(this.font, nameX, topPos + Y_NAME, x + contentW - X_SIZE - 6 - nameX, 14,
                 Component.translatable("screen.zenkai.technique.name"));
         nameBox.setMaxLength(KiTechnique.MAX_NAME_LENGTH);
         nameBox.setValue(prevName);
@@ -268,7 +276,10 @@ public class TechniqueEditScreen extends Screen {
         // salía por los dos lados de su propio marco. El precio se va al tooltip, que es
         // donde puede crecer sin romper nada.
         unlockButton = new LockIconButton(
-                leftPos + (BG_W - LockIconButton.SIZE) / 2, topPos + Y_UNLOCK,
+                tab == Tab.COMBAT
+                        ? leftPos + MARGIN + this.font.width(Component.translatable("screen.zenkai.technique.unlock_row")) + 4
+                        : leftPos + MARGIN,
+                topPos + Y_UNLOCK,
                 () -> PacketDistributor.sendToServer(TechniquePacket.unlock(type)));
         addRenderableWidget(unlockButton);
 
@@ -284,11 +295,9 @@ public class TechniqueEditScreen extends Screen {
         // El valor va en negrita y en dorado (VALUE_ON_PANEL), como el nombre de la forma en
         // Stats: sin esto "Type: Blast" era una sola línea plana y el ojo no distinguía la
         // etiqueta de lo que de verdad se está eligiendo.
-        Component typeLabel = Component.translatable("screen.zenkai.technique.type").append(": ")
-                .append(Component.translatable(type.nameKey())
-                        .withStyle(s -> s.withBold(true)
-                                .withColor(TextColor.fromRgb(
-                                        ZenkaiPalette.VALUE_ON_PANEL & 0xFFFFFF))));
+        Component typeLabel = Component.translatable(type.nameKey())
+                .withStyle(s -> s.withBold(true)
+                        .withColor(TextColor.fromRgb(ZenkaiPalette.VALUE_ON_PANEL & 0xFFFFFF)));
         Component typeTooltip = Component.translatable(type.descKey());
         if (slot >= 0) {
             // Editando una técnica ya creada: el tipo NO se puede tocar aquí. Decide daño,
@@ -298,12 +307,12 @@ public class TechniqueEditScreen extends Screen {
             // dejar las flechas activas solo enseñaría un cambio que luego no se guarda. Sin
             // flechas y sin acción es el mismo lenguaje que ya usa este editor para "este campo
             // está fijo" (ver la fila de animación en initStyleTab cuando el tipo la impone).
-            TextOnlyButton lockedType = new TextOnlyButton(x + ARROW_W + 2, y,
-                    contentW - (ARROW_W + 2) * 2, 14, typeLabel, () -> {}).onPanel();
+            TextOnlyButton lockedType = new TextOnlyButton(x + contentW / 2, y,
+                    VALUE_X - contentW / 2 - MARGIN, 14, typeLabel, () -> {}).onPanel();
             lockedType.setTooltip(Tooltip.create(typeTooltip));
             addRenderableWidget(lockedType);
         } else {
-            cyclerRow(x, y, contentW, typeLabel, typeTooltip,
+            statRow(x, y, contentW, typeLabel, typeTooltip,
                     dir -> {
                         // Las técnicas firma (master() != "") solo las concede el maestro
                         // correspondiente, no el editor genérico — igual que un tipo sin JSON
@@ -322,7 +331,7 @@ public class TechniqueEditScreen extends Screen {
                         rebuildWidgets();
                     });
         }
-        y += ROW_H;
+        y += COMBAT_ROW;
 
         // Ciruela + negrita solo cuando hay un efecto elegido: mismo trato que SPECIAL_ON_PANEL
         // le da a la forma en Stats ("estado especial"). En NONE se queda apagado a propósito,
@@ -334,12 +343,11 @@ public class TechniqueEditScreen extends Screen {
         // fondo oscuro y sobre el beige del panel el cian de PIERCING y el amarillo de
         // FRAGMENTATION quedan literalmente invisibles (ratio de contraste 1.0).
         int effectColor = effect == TechniqueEffect.NONE
-                ? ZenkaiPalette.MUTED_ON_PANEL : effect.panelRgb();
-        cyclerRow(x, y, contentW,
-                Component.translatable("screen.zenkai.technique.effect").append(": ")
-                        .append(Component.translatable(effect.langKey())
-                                .withStyle(s -> s.withBold(effect != TechniqueEffect.NONE)
-                                        .withColor(TextColor.fromRgb(effectColor & 0xFFFFFF)))),
+                ? ZenkaiPalette.VALUE_ON_PANEL : effect.panelRgb();
+        statRow(x, y, contentW,
+                Component.translatable(effect.langKey())
+                        .withStyle(s -> s.withBold(true)
+                                .withColor(TextColor.fromRgb(effectColor & 0xFFFFFF))),
                 Component.translatable(effect.descKey()),
                 dir -> {
                     // Salta los efectos que este tipo no admite: ciclar por opciones que el
@@ -353,10 +361,11 @@ public class TechniqueEditScreen extends Screen {
                     if (type.allowsEffect(next)) effect = next;
                     rebuildWidgets();
                 });
-        y += ROW_H;
+        y += COMBAT_ROW;
 
-        cyclerRow(x, y, contentW,
-                Component.translatable("screen.zenkai.technique.size", size),
+        statRow(x, y, contentW,
+                Component.literal(Integer.toString(size)).withStyle(st -> st.withBold(true)
+                        .withColor(TextColor.fromRgb(ZenkaiPalette.VALUE_ON_PANEL & 0xFFFFFF))), null,
                 dir -> {
                     int span = KiTechnique.MAX_SIZE - KiTechnique.MIN_SIZE + 1;
                     size = KiTechnique.MIN_SIZE
@@ -618,7 +627,7 @@ public class TechniqueEditScreen extends Screen {
         Component c = Component.translatable(t == Tab.COMBAT
                 ? "screen.zenkai.technique.tab.combat"
                 : "screen.zenkai.technique.tab.style");
-        return tab == t ? Component.literal("[ ").append(c).append(" ]") : c;
+        return tab == t ? c.copy().withStyle(ChatFormatting.BOLD) : c;
     }
 
     /** Nombre legible del sonido ("screen.zenkai.technique.sound.<path>" en el lang). Un sonido
@@ -646,6 +655,26 @@ public class TechniqueEditScreen extends Screen {
                 () -> onCycle.accept(-1));
         TextOnlyButton mid = new TextOnlyButton(x + ARROW_W + 2, y, w - (ARROW_W + 2) * 2, 14,
                 label, () -> onCycle.accept(1)).onPanel();
+        ArrowIconButton right = new ArrowIconButton(x + w - ARROW_W, y, ArrowIconButton.Dir.RIGHT,
+                () -> onCycle.accept(1));
+        if (tooltip != null) {
+            Tooltip t = Tooltip.create(tooltip);
+            left.setTooltip(t);
+            mid.setTooltip(t);
+            right.setTooltip(t);
+        }
+        addRenderableWidget(left);
+        addRenderableWidget(mid);
+        addRenderableWidget(right);
+    }
+
+    /** Fila de la pestaña Combate: la etiqueta se pinta en renderCombatTab; aquí solo las flechas y el valor,
+     *  en la segunda columna. */
+    private void statRow(int x, int y, int w, Component value, @Nullable Component tooltip,
+                         java.util.function.IntConsumer onCycle) {
+        ArrowIconButton left = new ArrowIconButton(x, y, ArrowIconButton.Dir.LEFT, () -> onCycle.accept(-1));
+        TextOnlyButton mid = new TextOnlyButton(x + w / 2, y, VALUE_X - w / 2 - MARGIN, 14,
+                value, () -> onCycle.accept(1)).onPanel();
         ArrowIconButton right = new ArrowIconButton(x + w - ARROW_W, y, ArrowIconButton.Dir.RIGHT,
                 () -> onCycle.accept(1));
         if (tooltip != null) {
@@ -721,13 +750,20 @@ public class TechniqueEditScreen extends Screen {
                 Component.translatable("screen.zenkai.technique.name").append(":"),
                 leftPos + MARGIN, topPos + Y_NAME + 3, ZenkaiPalette.LABEL_ON_PANEL);
 
+        // Pestaña activa: subrayado naranja bajo su nombre (antes iba entre corchetes).
+        int tabW = (BG_W - MARGIN * 2) / 2 - 2;
+        int tabX = leftPos + MARGIN + (tab == Tab.COMBAT ? 0 : tabW + 4);
+        int lineW = this.font.width(tabLabel(tab));
+        g.fill(tabX + (tabW - lineW) / 2, topPos + Y_TABS + 13,
+                tabX + (tabW + lineW) / 2, topPos + Y_TABS + 15, ZenkaiPalette.BORDER_MID);
+
         if (tab == Tab.COMBAT) renderCombatTab(g, partialTick);
         else renderStyleTab(g, mouseX, mouseY);
 
         if (deleteArmed && slot >= 0) {
             PanelText.centeredOnDark(g, this.font,
                     Component.translatable("screen.zenkai.technique.delete_confirm"),
-                    trashCenterX, topPos + Y_BUTTONS - 10, ZenkaiPalette.ERROR);
+                    trashCenterX, topPos + BG_H + 6, ZenkaiPalette.ERROR); // fuera del panel: dentro no queda renglón libre
         }
 
         for (InfoTip t : infoTips) {
@@ -803,25 +839,47 @@ public class TechniqueEditScreen extends Screen {
         int cost = KiCombatServer.computeCost(att, type, size,
                 effect);
 
+        String[] rowKeys = {"screen.zenkai.technique.type", "screen.zenkai.technique.effect",
+                "screen.zenkai.technique.size_label"};
+        for (int i = 0; i < rowKeys.length; i++) {
+            PanelText.onPanel(g, this.font, Component.translatable(rowKeys[i]),
+                    leftPos + 72, topPos + Y_ROWS + i * COMBAT_ROW + 3, ZenkaiPalette.LABEL_ON_PANEL);
+        }
+        g.fill(leftPos + MARGIN, topPos + Y_BLOCK - 6, leftPos + BG_W - MARGIN, topPos + Y_BLOCK - 5,
+                ZenkaiPalette.BAR_BG);
+
         int iy = topPos + Y_BLOCK;
-        info(g, iy, "screen.zenkai.technique.speed", speedLabel());
         double shown = isBarrier ? life : dmg;
-        info(g, iy += 11,
+        info(g, iy,
                 isBarrier ? "screen.zenkai.technique.life" : "screen.zenkai.technique.damage",
                 Component.literal(ZenkaiNumbers.screen(shown)),
+                isBarrier ? ZenkaiPalette.OK_ON_PANEL : ZenkaiPalette.DENIED_ON_PANEL,
                 ZenkaiNumbers.isCompacted(shown) ? ZenkaiNumbers.exact(Math.round(shown)) : null);
-        info(g, iy += 11, "screen.zenkai.technique.cost", Component.literal(ZenkaiNumbers.screen(cost)),
+        info(g, iy += INFO_ROW, "screen.zenkai.technique.cost", Component.literal(ZenkaiNumbers.screen(cost)),
+                ZenkaiPalette.ACCENT_ON_PANEL,
                 ZenkaiNumbers.isCompacted(cost) ? ZenkaiNumbers.exact((long) cost) : null);
-        info(g, iy += 11, "screen.zenkai.technique.casttime",
-                Component.literal(fmt(KiCombatServer.chargeTicksFor(type, size) / 20.0) + " sec"));
-        info(g, iy += 11, "screen.zenkai.technique.cooldown",
-                Component.literal(fmt(KiCombatServer.cooldownTicksFor(type, size) / 20.0) + " sec"));
+        info(g, iy += INFO_ROW, "screen.zenkai.technique.speed", speedLabel(), ZenkaiPalette.VALUE_ON_PANEL, null);
+        info(g, iy += INFO_ROW, "screen.zenkai.technique.casttime",
+                Component.literal(fmt(KiCombatServer.chargeTicksFor(type, size) / 20.0) + " s"),
+                ZenkaiPalette.SPECIAL_ON_PANEL, null);
+        info(g, iy += INFO_ROW, "screen.zenkai.technique.cooldown",
+                Component.literal(fmt(KiCombatServer.cooldownTicksFor(type, size) / 20.0) + " s"),
+                ZenkaiPalette.SPECIAL_ON_PANEL, null);
 
-        PanelText.rightOnPanel(g, this.font,
-                Component.translatable("screen.zenkai.technique.tp", ZenkaiNumbers.screen(att.getTP())),
-                leftPos + BG_W - MARGIN, topPos + Y_UNLOCK - 14, ZenkaiPalette.TP_ON_PANEL);
+        // Segunda regla y la fila del desbloqueo: a la izquierda qué se hace, a la derecha con qué se paga.
+        g.fill(leftPos + MARGIN, topPos + Y_UNLOCK - 4, leftPos + BG_W - MARGIN, topPos + Y_UNLOCK - 3,
+                ZenkaiPalette.BAR_BG);
+        boolean unlocked = att.techniques().isUnlocked(type);
+        PanelText.onPanel(g, this.font,
+                Component.translatable(unlocked ? "screen.zenkai.technique.unlocked_row" : "screen.zenkai.technique.unlock_row"),
+                leftPos + MARGIN, topPos + Y_UNLOCK + 6,
+                unlocked ? ZenkaiPalette.OK_ON_PANEL : ZenkaiPalette.LABEL_ON_PANEL);
+        Component tp = Component.translatable("screen.zenkai.technique.tp_available", ZenkaiNumbers.screen(att.getTP()));
+        PanelText.rightOnPanel(g, this.font, tp, leftPos + BG_W - MARGIN, topPos + Y_UNLOCK + 6,
+                ZenkaiPalette.TP_ON_PANEL);
         if (ZenkaiNumbers.isCompacted(att.getTP())) {
-            infoTips.add(new InfoTip(leftPos + BG_W - MARGIN - 80, topPos + Y_UNLOCK - 14, 80,
+            int w = this.font.width(tp);
+            infoTips.add(new InfoTip(leftPos + BG_W - MARGIN - w, topPos + Y_UNLOCK + 6, w,
                     ZenkaiNumbers.exact((long) att.getTP())));
         }
 
@@ -842,7 +900,7 @@ public class TechniqueEditScreen extends Screen {
         g.fill(sxInner, sy + 1, sxInner + SWATCH_W, sy + 13, ZenkaiPalette.BORDER_IN);
         g.fill(sxInner + 1, sy + 2, sxInner + SWATCH_W - 1, sy + 12,
                 rgb2 >= 0 ? 0xFF000000 | rgb2 : ZenkaiPalette.BEIGE_DEEP);
-        TechniqueIcons.draw(g, cx - 10, sy - 3, previewTech);
+        TechniqueIcons.drawContoured(g, cx - 10, sy - 3, previewTech);
 
         int top = topPos + Y_PREVIEW;
         g.fill(cx - 44, top, cx + 44, top + PREVIEW_H, ZenkaiPalette.BEIGE_DEEP);
@@ -855,20 +913,14 @@ public class TechniqueEditScreen extends Screen {
         }
     }
 
-    /** Etiqueta marrón + valor destacado: mismo par que drawField() en StatsScreen (Race, Style,
-     *  TP...), en vez de dos tonos de marrón casi indistinguibles entre sí. */
-    private void info(GuiGraphics g, int y, String key, Component value) {
-        info(g, y, key, value, null);
-    }
-
-    /** {@code exactTip}: valor exacto para el tooltip cuando la cifra se enseña compactada (ver ZenkaiNumbers). */
-    private void info(GuiGraphics g, int y, String key, Component value, @Nullable String exactTip) {
-        Component label = Component.translatable(key).append(": ");
-        PanelText.onPanel(g, this.font, label, leftPos + MARGIN, y, ZenkaiPalette.LABEL_ON_PANEL);
-        PanelText.onPanel(g, this.font, value,
-                leftPos + MARGIN + this.font.width(label), y, ZenkaiPalette.VALUE_ON_PANEL);
+    /** Etiqueta a la izquierda y valor en su columna, alineado a la derecha y con el color del dato.
+     *  {@code exactTip}: valor exacto para el tooltip cuando la cifra se enseña compactada (ver ZenkaiNumbers). */
+    private void info(GuiGraphics g, int y, String key, Component value, int color, @Nullable String exactTip) {
+        PanelText.onPanel(g, this.font, Component.translatable(key), leftPos + MARGIN, y, ZenkaiPalette.BODY_ON_PANEL);
+        PanelText.rightOnPanel(g, this.font, value.copy().withStyle(st -> st.withBold(true)),
+                leftPos + MARGIN + INFO_COL_W, y, color);
         if (exactTip != null) {
-            infoTips.add(new InfoTip(leftPos + MARGIN, y, this.font.width(label) + this.font.width(value), exactTip));
+            infoTips.add(new InfoTip(leftPos + MARGIN, y, INFO_COL_W, exactTip));
         }
     }
 
