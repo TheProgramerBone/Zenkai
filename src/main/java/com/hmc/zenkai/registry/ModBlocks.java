@@ -1059,6 +1059,24 @@ public class ModBlocks {
                 .mapColor(MapColor.PLANT);
     }
 
+    /**
+     * Macetas con las flores y los brotes propios. No tienen ítem: se llenan usando la planta sobre la maceta de
+     * vanilla, y el enlace se declara en {@code Zenkai.commonSetup}. Una planta nueva que quepa en maceta va aquí.
+     */
+    public static final java.util.List<DeferredBlock<Block>> POTTED_PLANTS = java.util.stream.Stream.of(
+                    AJISA_FLOWER, NAMEK_BELLFLOWER, NAMEK_STAR_FLOWER, AJISA_SAPLING, MIRE_SAPLING)
+            .map(ModBlocks::registerPotted)
+            .toList();
+
+    private static DeferredBlock<Block> registerPotted(DeferredBlock<Block> plant) {
+        return MOD_BLOCKS.register("potted_" + plant.getId().getPath(),
+                () -> new FlowerPotBlock(() -> (FlowerPotBlock) Blocks.FLOWER_POT, plant,
+                        BlockBehaviour.Properties.of()
+                                .instabreak()
+                                .noOcclusion()
+                                .pushReaction(PushReaction.DESTROY)));
+    }
+
     /** Punta del moho colgante (la que tiene ítem); el cuerpo no. */
     public static final DeferredBlock<Block> NAMEK_MOSS_VINES = registerBlock("namek_moss_vines",
             ()-> new com.hmc.zenkai.content.block.NamekMossVinesBlock(mossProps()));

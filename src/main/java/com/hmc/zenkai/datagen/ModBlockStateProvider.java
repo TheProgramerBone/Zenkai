@@ -217,6 +217,14 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 .parent(itemModels().getExistingFile(mcLoc("item/generated")))
                 .texture("layer0", tex("block/ajisa_flower"));
 
+        // Macetas llenas: la maceta de vanilla con la textura de la planta en cruz.
+        for (var pot : ModBlocks.POTTED_PLANTS) {
+            var plant = ((FlowerPotBlock) pot.get()).getPotted();
+            String plantName = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(plant).getPath();
+            simpleBlock(pot.get(), models().withExistingParent(pot.getId().getPath(), mcLoc("block/flower_pot_cross"))
+                    .texture("plant", tex("block/" + plantName)).renderType("cutout"));
+        }
+
         namekPlants();
 
         stairsBlock((StairBlock) ModBlocks.AJISA_STAIRS.get(), tex("block/ajisa_planks"));

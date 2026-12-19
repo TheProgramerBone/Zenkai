@@ -172,6 +172,8 @@ public final class SkillToggles {
         // guardados de antes del 2026-12-01, que solo tenían el interruptor (ver inWheel).
         if (usesWheelList(id)) att.skills().setToggle(WHEEL_PREFIX + id, true);
         writeState(att, t, now);
+        // Alternar el Paso rápido (tecla o árbol) es pedir un dash: se olvida el «sin paso».
+        if (SkillEffects.QUICK_STEP.equals(id)) att.skills().setToggle(DASH_OFF, false);
 
         // Al encender, apagar lo que no puede convivir con esto.
         if (now) {
@@ -186,6 +188,34 @@ public final class SkillToggles {
         sp.displayClientMessage(Component.translatable(
                 now ? "message.zenkai.toggle_on" : "message.zenkai.toggle_off",
                 Component.translatable("skill.zenkai." + id)), true);
+        return true;
+    }
+
+    // ── Modo del doble toque (rueda) ─────────────────────────────────────────
+
+    /** Marca «sin paso»: el doble toque no hace nada. Vive en el mismo conjunto que los interruptores. */
+    private static final String DASH_OFF = "dash/off";
+
+    public enum StepMode { QUICK, NORMAL, OFF }
+
+    public static StepMode stepMode(Player p) {
+        if (PlayerStatsAttachment.get(p).skills().isToggleOn(DASH_OFF)) return StepMode.OFF;
+        return isOn(p, SkillEffects.QUICK_STEP) ? StepMode.QUICK : StepMode.NORMAL;
+    }
+
+    /**
+     * Servidor: fija el modo del doble toque. QUICK exige tener la habilidad (un cliente modificado no la gana así).
+     * @return true si cambió.
+     */
+    public static boolean setStepMode(ServerPlayer sp, StepMode mode) {
+        if (mode == StepMode.QUICK && !available(sp, SkillEffects.QUICK_STEP)) return false;
+        if (stepMode(sp) == mode) return false;
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        att.skills().setToggle(DASH_OFF, mode == StepMode.OFF);
+        if (mode != StepMode.OFF) writeState(att, REGISTRY.get(SkillEffects.QUICK_STEP), mode == StepMode.QUICK);
+        PlayerLifeCycle.sync(sp);
+        sp.displayClientMessage(Component.translatable("message.zenkai.step_mode",
+                Component.translatable("wheel.zenkai.step." + mode.name().toLowerCase(java.util.Locale.ROOT))), true);
         return true;
     }
 

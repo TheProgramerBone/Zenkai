@@ -647,6 +647,11 @@ public final class ClientConfig {
                     "GLFW key code for lane 4 (rightmost) of the Meditation rhythm minigame",
                     GLFW.GLFW_KEY_RIGHT, 0, GLFW.GLFW_KEY_LAST);
 
+    private static final ModConfigSpec.EnumValue<com.hmc.zenkai.client.gui.wheel.WheelSize> WHEEL_SIZE =
+            defineEnum("wheel.size", "wheel_size",
+                    "Size of the Power Wheel (hold X). A size that does not fit the window falls back to a smaller one",
+                    com.hmc.zenkai.client.gui.wheel.WheelSize.SMALL, com.hmc.zenkai.client.gui.wheel.WheelSize.class);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     // ── Lectura ──────────────────────────────────────────────────────────────
@@ -656,6 +661,8 @@ public final class ClientConfig {
     public static boolean swordTechniqueFx() { return SWORD_TECH_FX.get(); }
     public static boolean kiSenseCameraShake() { return KI_SENSE_CAMERA_SHAKE.get(); }
     public static com.hmc.zenkai.client.aura.compose.LongTransformMode longTransformMode() { return LONG_TRANSFORM_MODE.get(); }
+
+    public static com.hmc.zenkai.client.gui.wheel.WheelSize wheelSize() { return WHEEL_SIZE.get(); }
 
     public static boolean alwaysLongTransform() { return ALWAYS_LONG_TRANSFORM.get(); }
 

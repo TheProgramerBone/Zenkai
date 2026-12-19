@@ -38,8 +38,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * toque SOBREESCRIBE el dash: cuesta ki, llega más lejos, el modelo desaparece mientras dura el
  * impulso, da i-frames y la animación es más brusca. No es un teletransporte: el movimiento es
  * físico y continuo. Si no hay ki suficiente cae al dash normal; en cooldown no hace nada (nunca
- * se encadenan un dash y un Paso rápido). Un interruptor de la rueda (encendido por defecto)
- * alterna entre Paso rápido y dash normal.
+ * se encadenan un dash y un Paso rápido). En la rueda se elige entre Paso rápido (por defecto),
+ * dash normal o ninguno de los dos.
  *
  * Es autoritativo del servidor: el cliente solo detecta el doble toque y manda la
  * dirección. Se rechaza en silencio (sin packet de rechazo: es un gesto de movimiento, no una
@@ -114,6 +114,9 @@ public final class DashServer {
 
         long now = sp.level().getGameTime();
         UUID id = sp.getUUID();
+
+        // «Sin paso» (rueda): el doble toque no hace nada, ni Paso rápido ni dash.
+        if (SkillToggles.stepMode(sp) == SkillToggles.StepMode.OFF) return false;
 
         boolean step = false;
         // El interruptor de la rueda (encendido por defecto) decide si el doble toque es Paso rápido

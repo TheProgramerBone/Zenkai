@@ -1,12 +1,14 @@
 package com.hmc.zenkai.client.gui.wheel;
 
-import com.hmc.zenkai.client.overlay.RadialGauge;
-import com.hmc.zenkai.feature.wheel.WheelSelectPacket;
-import com.hmc.zenkai.client.gui.PanelText;
+import com.hmc.zenkai.client.PoseClientState;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
-import com.mojang.math.Axis;
+import com.hmc.zenkai.client.overlay.RadialGauge;
+import com.hmc.zenkai.config.ClientConfig;
+import com.hmc.zenkai.feature.wheel.WheelSelectPacket;
+import com.hmc.zenkai.util.ZenkaiNumbers;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -17,86 +19,37 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Menú radial (mantener X). Screen y no overlay: se queda abierto al soltar la tecla y se
- * elige con clic, así que hacen falta cursor real, clics y Esc, que un Screen da gratis.
- * isPauseScreen() -> false: el mundo sigue corriendo, esto se usa en combate.
- * La rueda NO ejecuta transformaciones: SELECCIONA. Ver WheelMenu.
- * Los hijos de un nodo pueden ser categorías (se despliegan en el anillo siguiente, dentro de
- * su propio sector) u hojas sueltas (interruptores como el Kaioken, que actúan al clic).
- * Cada sector se pinta en tres pasadas: contorno negro, relleno con degradado radial
- * (oscuro dentro, claro fuera) y brillo superior al pasar el ratón. Sin eso se ve plano.
+ * Menú radial (mantener X). Screen y no overlay: se queda abierto al soltar la tecla y se elige con clic, así que
+ * hacen falta cursor real, clics y Esc. isPauseScreen() -> false: el mundo sigue corriendo, esto se usa en combate.
+ * La rueda NO ejecuta transformaciones: SELECCIONA. Ver {@link WheelMenu}.
  *
- * PROFUNDIDAD (0.3.0): antes esto solo soportaba EXACTAMENTE 2 anillos fijos (hoverRoot/
- * hoverChild como dos int sueltos) pese a que {@link WheelNode} se documenta como un árbol
- * recursivo — una categoría dentro de otra categoría se dibujaba pero no se podía pulsar
- * (bug real, confirmado en juego 2026-09-28: la sub-rama "Arcosian" dentro de "Forms" no
- * respondía al clic). {@code hoverPath} generaliza esto a profundidad ARBITRARIA (acotada solo
- * por {@link #MAX_DEPTH}, un tope defensivo contra un árbol cíclico de un datapack roto, no un
- * límite de diseño): cada anillo subdivide el sector del nodo elegido en el anillo anterior, y
- * tanto {@link #pick}, {@link #render} como {@link #mouseClicked} recorren el mismo camino de
- * índices en vez de tener un caso especial por nivel.
+ * <p>Un solo anillo cada vez: abrir una categoría SUSTITUYE el anillo (el centro o el clic derecho vuelven atrás).
+ * Los gajos se reparten el círculo entero, así que nunca se afinan por estar más hondos. Cuando un anillo lleva más
+ * de {@link #PAGE_SIZE} opciones se pagina (rueda del ratón o las flechas de debajo), sin partir grupos si caben.
+ *
+ * <p>Se apunta por ÁNGULO: cualquier distancia por fuera del centro cuenta, no hace falta acertar dentro del dibujo.
  */
 public class WheelScreen extends Screen {
 
-    // Rueda compacta y de bandas iguales: cuanto más parecidos son el hueco y el grosor de
-    // cada anillo, más "redonda" se lee y menos ocupa la pantalla. BAND_WIDTH/RING_GAP
-    // reproducen EXACTAMENTE los radios que antes eran R0_IN=36/R0_OUT=72/R1_IN=74/R1_OUT=110
-    // (ringIn(0)=36, ringOut(0)=72, ringIn(1)=74, ringOut(1)=110) — ver ringIn()/ringOut().
-    private static final float R_HOLE     = 34f;   // zona muerta central = cancelar
-    private static final float BAND_WIDTH = 36f;
-    private static final float RING_GAP   = 2f;
+    /** Tope fijo de gajos por anillo: por encima los iconos se tocan. Constante, no config. */
+    private static final int PAGE_SIZE = 18;
 
-    /** Tope defensivo de anillos a dibujar/gestionar — NO es un límite de diseño de cuántos
-     *  niveles puede tener el menú, solo evita un bucle sin fin si algún día un árbol de
-     *  WheelNode construido a mano tuviera un ciclo. La profundidad real de hoy (Forms ->
-     *  categoría de raza -> forma) usa 3; esto deja margen de sobra para crecer sin tocar
-     *  esta clase otra vez. */
-    private static final int MAX_DEPTH = 6;
+    private static final float GROUP_GAP_DEG = 7f;
+    private static final float HOVER_POP = 4f;
 
-    private static final float HOVER_POP = 3f;   // el sector apuntado sobresale
-    private static final float OUTLINE   = 1.5f; // grosor del contorno negro
-    private static final float GAP_DEG   = 2.2f; // aire entre sectores: el look segmentado
+    private static final int VEIL = 0x7008080E;
+    private static final int COL_OUTLINE = 0xF008080A;
+    private static final int COL_SECTOR = 0xE616161C;
+    private static final int COL_SECTOR_HOT = 0xF5343A54;
+    private static final int COL_SECTOR_OFF = 0x9616161C;
 
-    /** Contorno de sector: casi negro para que los sectores no se fundan entre sí sobre el
-     *  mundo. Es estructura de la rueda, no un color de estado, pero se nombra desde la paleta
-     *  para que no quede como un literal huérfano. */
-    private static final int COL_OUTLINE  = ZenkaiPalette.withAlpha(0xFF000000, 0xE6);
-    private static final int COL_DISABLED = 0x606068;
-    /** Base oscura sobre la que se tiñe cada sector. */
-    private static final int COL_BACKDROP = 0x101014;
-
-    // En reposo casi no hay color: el sector es gris oscuro y el nombre es lo que se lee.
-    // Al apuntarlo salta al color propio a tope, que es lo que da el golpe de brillo.
-    private static final float TINT_IDLE  = 0.18f;
-    private static final float TINT_HOVER = 0.85f;
-
-    private static final float LABEL_SCALE = 0.72f;  // letra más pequeña
-    private static final int   LABEL_WRAP  = 84;     // ancho de corte, en px ya escalados
-
-    // Solución de solapamiento (arfc29.mp4, referencia del usuario 2026-09-28): un gajo estrecho
-    // (< ROTATE_BELOW_DEG) gira su etiqueta para salir "como una aguja" desde el borde interior
-    // hacia fuera en vez de quedarse siempre horizontal (ver labelAt). El hueco angular que
-    // necesita pasa de ser su ANCHO (grande) a ser su GROSOR de línea (pequeño), así que caben
-    // muchos más hermanos antes de solaparse. Existió además una lista lateral con estilo de
-    // tooltip para el caso extremo; se eliminó (2026-09-30, pedido del usuario: salía bugeada).
-    private static final float ROTATE_BELOW_DEG = 30f;
-    // El texto radial ("aguja") solo se usa a partir del TERCER nivel (depth >= 2: las
-    // transformaciones). Los dos primeros anillos (categorías raíz y su nivel "Race/Super Forms/
-    // Divine...") van horizontales (pedido del usuario, 2026-09-29) salvo que el gajo no dé para ello.
-    private static final int ROTATE_FROM_DEPTH = 2;
-    private static final float ROTATE_SECOND_RING_DEG = 16f;
-    private static final float ROTATE_STAGGER   = 11f; // radio extra de los gajos impares al rotar
-    private final WheelNode root;
-
-    /** Camino de índices hasta el nodo más profundo bajo el ratón AHORA MISMO. Vacío = fuera
-     *  de la rueda (centro o más allá del último anillo con contenido). El índice en la
-     *  posición {@code d} es el hijo elegido dentro del sector del nodo de la posición
-     *  {@code d-1} (o de la raíz si d=0) — NUNCA un índice absoluto sobre el círculo completo. */
-    private List<Integer> hoverPath = new ArrayList<>();
+    /** Anillos abiertos: el primero es la raíz, el último el que se ve. */
+    private final List<WheelNode> stack = new ArrayList<>();
+    private int page;
 
     public WheelScreen(WheelNode root) {
         super(Component.translatable("wheel.zenkai.title"));
-        this.root = root;
+        stack.add(root);
     }
 
     @Override
@@ -107,83 +60,154 @@ public class WheelScreen extends Screen {
     private float cx() { return this.width / 2f; }
     private float cy() { return this.height / 2f; }
 
-    private List<WheelNode> roots() { return root.children(); }
+    /** El elegido en la configuración de cliente, o el mayor que quepa en la ventana. */
+    private WheelSize size() { return ClientConfig.wheelSize().fitting(Math.min(this.width, this.height)); }
+    private float rIn() { return size().inner; }
+    private float rOut() { return size().outer; }
 
-    private static float ringIn(int depth) { return R_HOLE + RING_GAP + depth * (BAND_WIDTH + RING_GAP); }
-    private static float ringOut(int depth) { return ringIn(depth) + BAND_WIDTH; }
-
-    /**
-     * Recorre el árbol por ÁNGULO desde la raíz, profundidad a profundidad, subdividiendo en
-     * cada nivel el sector del nodo ya elegido (nunca el círculo completo salvo en depth 0).
-     * Se PARA en la profundidad donde cae {@code r} (el ratón está dentro de ese anillo, {@code
-     * r < ringIn(depth+1)} — el hueco entre dos anillos cuenta como parte del de DENTRO, igual
-     * que antes) o donde el nodo elegido ya no tiene hijos que ofrecer un anillo más.
-     * false = centro o fuera de la rueda: el gesto de cancelar.
-     */
-    private boolean pick(double mouseX, double mouseY) {
-        float dx = (float) mouseX - cx();
-        float dy = (float) mouseY - cy();
-        float r = Mth.sqrt(dx * dx + dy * dy);
-        float ang = (float) Math.toDegrees(Math.atan2(dy, dx));
-
-        hoverPath = new ArrayList<>();
-        if (r < R_HOLE || roots().isEmpty()) return false;
-
-        List<WheelNode> level = roots();
-        float spanStart = -90f, spanSize = 360f;
-
-        for (int depth = 0; depth < MAX_DEPTH; depth++) {
-            int n = level.size();
-            if (n == 0) break;
-
-            float size = spanSize / n;
-            int idx = Mth.clamp((int) (norm(ang - spanStart) / size), 0, n - 1);
-            hoverPath.add(idx);
-
-            if (r < ringIn(depth + 1)) break; // el ratón cae DENTRO de este anillo: para aquí
-
-            WheelNode chosen = level.get(idx);
-            List<WheelNode> kids = chosen.children();
-            if (kids.isEmpty()) break; // nada más que ofrecer un anillo más adentro... afuera
-
-            spanStart += idx * size;
-            spanSize = size;
-            level = kids;
-        }
-        return true;
+    /** 32 px si el gajo tiene sitio; 16 en los anillos llenos de una ventana pequeña. */
+    private int iconSize(float sliceDeg) {
+        double chord = (rIn() + rOut()) * Math.sin(Math.toRadians(Math.min(sliceDeg, 120f) / 2f));
+        return chord >= 34 ? 32 : 16;
     }
 
-    private static float norm(float deg) {
-        float d = deg % 360f;
-        return d < 0 ? d + 360f : d;
+    private WheelNode current() { return stack.get(stack.size() - 1); }
+
+    /** Parte las opciones del anillo en páginas; un grupo solo se corta si él solo no cabe en una. */
+    private List<List<WheelNode>> pages() {
+        List<WheelNode> all = current().children();
+        List<List<WheelNode>> pages = new ArrayList<>();
+        List<WheelNode> cur = new ArrayList<>();
+        int i = 0;
+        while (i < all.size()) {
+            int j = i + 1;
+            String g = all.get(i).group();
+            while (g != null && j < all.size() && g.equals(all.get(j).group())) j++;
+            if (!cur.isEmpty() && cur.size() + (j - i) > PAGE_SIZE) {
+                pages.add(cur);
+                cur = new ArrayList<>();
+            }
+            for (int k = i; k < j; k++) {
+                if (cur.size() == PAGE_SIZE) {
+                    pages.add(cur);
+                    cur = new ArrayList<>();
+                }
+                cur.add(all.get(k));
+            }
+            i = j;
+        }
+        if (!cur.isEmpty()) pages.add(cur);
+        return pages;
+    }
+
+    private List<WheelNode> shown() {
+        List<List<WheelNode>> pages = pages();
+        if (pages.isEmpty()) return List.of();
+        page = Mth.clamp(page, 0, pages.size() - 1);
+        return pages.get(page);
+    }
+
+    /** Gajo: ángulo inicial y tamaño en grados (0 = derecha, sentido horario). */
+    private record Slice(WheelNode node, float start, float size) {
+        float mid() { return start + size / 2f; }
+    }
+
+    private List<Slice> slices() {
+        List<WheelNode> nodes = shown();
+        int n = nodes.size();
+        if (n == 0) return List.of();
+        int breaks = 0;
+        for (int i = 0; i < n; i++) {
+            if (groupEnds(nodes, i)) breaks++;
+        }
+        float step = (360f - breaks * GROUP_GAP_DEG) / n;
+        // Arriba queda centrado el primer gajo, o el primer grupo entero.
+        int first = 1;
+        String g0 = nodes.get(0).group();
+        while (g0 != null && first < n && g0.equals(nodes.get(first).group())) first++;
+        float a = -90f - first * step / 2f;
+        List<Slice> out = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            out.add(new Slice(nodes.get(i), a, step));
+            a += step;
+            if (groupEnds(nodes, i)) a += GROUP_GAP_DEG;
+        }
+        return out;
+    }
+
+    private static boolean groupEnds(List<WheelNode> nodes, int i) {
+        String a = nodes.get(i).group();
+        return a != null && !a.equals(nodes.get((i + 1) % nodes.size()).group());
+    }
+
+    private boolean inCenter(double mx, double my) {
+        float dx = (float) mx - cx(), dy = (float) my - cy();
+        return dx * dx + dy * dy < rIn() * rIn();
+    }
+
+    private Slice sliceAt(double mx, double my) {
+        if (inCenter(mx, my)) return null;
+        float ang = (float) Math.toDegrees(Math.atan2(my - cy(), mx - cx()));
+        for (Slice s : slices()) {
+            float d = (ang - s.start()) % 360f;
+            if (d < 0) d += 360f;
+            if (d < s.size()) return s;
+        }
+        return null;
+    }
+
+    // ── Paginación ───────────────────────────────────────────────────────────
+
+    private int pagerY() { return (int) Math.min(this.height - 12, cy() + rOut() + 8); }
+
+    /** -1 flecha izquierda, +1 derecha, 0 fuera de las flechas. */
+    private int pagerAt(double mx, double my) {
+        if (pages().size() < 2 || my < pagerY() - 4 || my > pagerY() + 12) return 0;
+        double dx = mx - cx();
+        if (dx > -40 && dx < -16) return -1;
+        if (dx > 16 && dx < 40) return 1;
+        return 0;
+    }
+
+    private void turnPage(int delta) {
+        int n = pages().size();
+        if (n > 1) page = Math.floorMod(page + delta, n);
     }
 
     // ── Input ────────────────────────────────────────────────────────────────
 
-    @Override
-    public void mouseMoved(double mouseX, double mouseY) { pick(mouseX, mouseY); }
+    private void back() {
+        page = 0;
+        if (stack.size() > 1) stack.remove(stack.size() - 1);
+        else onClose();
+    }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (!pick(mouseX, mouseY)) { onClose(); return true; }
+        int turn = pagerAt(mouseX, mouseY);
+        if (turn != 0) { turnPage(turn); return true; }
+        if (button == 1 || inCenter(mouseX, mouseY)) { back(); return true; }
 
-        WheelNode target = null;
-        List<WheelNode> level = roots();
-        for (int idx : hoverPath) {
-            if (idx < 0 || idx >= level.size()) { target = null; break; }
-            target = level.get(idx);
-            level = target.children();
+        Slice s = sliceAt(mouseX, mouseY);
+        if (s == null || !s.node().enabled()) return true;
+        WheelNode node = s.node();
+        if (node.isCategory()) {
+            stack.add(node);
+            page = 0;
+            return true;
         }
+        if (node.kind() == WheelNode.Kind.POSE) {
+            PoseClientState.toggle(Integer.parseInt(node.value()));
+        } else {
+            PacketDistributor.sendToServer(new WheelSelectPacket(node.kind().name(), node.value()));
+        }
+        onClose();
+        return true;
+    }
 
-        if (target != null && target.enabled() && target.isLeaf()) {
-            if (target.kind() == WheelNode.Kind.POSE) {
-                com.hmc.zenkai.client.PoseClientState.toggle(Integer.parseInt(target.value()));
-            } else {
-                PacketDistributor.sendToServer(
-                        new WheelSelectPacket(target.kind().name(), target.value()));
-            }
-            onClose();
-        }
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (scrollY != 0) turnPage(scrollY > 0 ? -1 : 1);
         return true;
     }
 
@@ -191,158 +215,186 @@ public class WheelScreen extends Screen {
 
     @Override
     public void render(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        pick(mouseX, mouseY);
-
-        List<WheelNode> level = roots();
-        if (level.isEmpty()) {
-            PanelText.centeredOnDark(g, this.font, Component.translatable("wheel.zenkai.empty"),
+        g.fill(0, 0, this.width, this.height, VEIL);
+        List<Slice> slices = slices();
+        if (slices.isEmpty()) {
+            g.drawCenteredString(this.font, Component.translatable("wheel.zenkai.empty"),
                     (int) cx(), (int) cy() - 4, ZenkaiPalette.TEXT_OFF);
             return;
         }
+        Slice over = sliceAt(mouseX, mouseY);
+        WheelNode hover = over == null || pagerAt(mouseX, mouseY) != 0 ? null : over.node();
 
-        float spanStart = -90f, spanSize = 360f;
+        // Disco del centro: fondo propio para el texto, de día y de noche, y tapa la mira.
+        arc(g, 0f, 360f, 0f, rIn() - 8f, COL_SECTOR);
+        for (Slice s : slices) sector(g, s, hover == s.node());
+        for (Slice s : slices) face(g, s);
+        groups(g, slices);
+        center(g, hover, inCenter(mouseX, mouseY));
+        pager(g, mouseX, mouseY);
+    }
 
-        for (int depth = 0; depth < MAX_DEPTH; depth++) {
-            int n = level.size();
-            if (n == 0) break;
-
-            float size = spanSize / n;
-            float rIn = ringIn(depth), rOut = ringOut(depth);
-            // Mismo par de constantes que antes tenían ring0/ring1 por separado: el anillo 0
-            // (círculo completo dividido entre sus hermanos) lleva un hueco más ancho a cada
-            // lado que cualquier anillo hijo (subdivisión DENTRO del sector del padre).
-            float gapStart = depth == 0 ? GAP_DEG : GAP_DEG * 0.5f;
-            float gapTotal = depth == 0 ? GAP_DEG * 2f : GAP_DEG;
-
-            Integer hoveredIdx = hoverPath.size() > depth ? hoverPath.get(depth) : null;
-            // "Caliente" (bulto + brillo) SOLO el anillo donde el ratón está de verdad ahora
-            // mismo — los niveles más superficiales del camino se dibujan como "seleccionados"
-            // (sus hijos se muestran) pero sin el golpe de brillo, igual que ya hacía el
-            // ring0 antes de esta generalización.
-            boolean deepest = hoverPath.size() == depth + 1;
-            // En el segundo anillo solo giran los gajos de verdad finos (las ocho posturas): en horizontal se pisaban.
-            boolean rotated = depth >= ROTATE_FROM_DEPTH ? size < ROTATE_BELOW_DEG
-                    : depth == 1 && size < ROTATE_SECOND_RING_DEG;
-
-            for (int k = 0; k < n; k++) {
-                WheelNode node = level.get(k);
-                float a0 = spanStart + k * size;
-                boolean hot = deepest && hoveredIdx != null && hoveredIdx == k;
-                float pop = hot ? HOVER_POP : 0f;
-                // Escalonado par/impar SOLO cuando la etiqueta va girada (ver labelAt): todas
-                // arrancan del mismo radio interior, así que con el gajo muy estrecho los
-                // ARRANQUES de agujas vecinas quedaban pegados entre sí incluso divergiendo
-                // hacia fuera (captura del usuario, 2026-09-28: "Golden Form"/"Black Form" aún
-                // se rozaban). Alternar el punto de partida separa justo esa zona de arranque.
-                float stagger = (rotated && k % 2 == 1) ? ROTATE_STAGGER : 0f;
-
-                sector(g, a0 + gapStart, size - gapTotal, rIn, rOut,
-                        node.color(), node.enabled(), hot, node.active());
-                labelAt(g, node.label(), a0 + size / 2f, rIn + pop + stagger, rOut + pop, rotated, labelColor(node));
-            }
-
-            if (hoveredIdx == null) break;
-            WheelNode chosen = level.get(hoveredIdx);
-            List<WheelNode> kids = chosen.children();
-            if (kids.isEmpty()) break;
-
-            spanStart += hoveredIdx * size;
-            spanSize = size;
-            level = kids;
+    private void sector(GuiGraphics g, Slice s, boolean hot) {
+        WheelNode n = s.node();
+        float in = rIn(), out = rOut() + (hot && n.enabled() ? HOVER_POP : 0f);
+        // Separación de ~2 px constantes en el borde exterior, sean muchos gajos o pocos.
+        float gap = (float) Math.toDegrees(1.5f / out);
+        arc(g, s.start() + gap * 0.3f, s.size() - gap * 0.6f, in - 1.5f, out + 1.5f, COL_OUTLINE);
+        int fill = !n.enabled() ? COL_SECTOR_OFF : hot ? COL_SECTOR_HOT : COL_SECTOR;
+        // Los grupos de formas tiñen el fondo con su color, para distinguir caminos de un vistazo.
+        if (n.group() != null) {
+            int tint = RadialGauge.mix(COL_SECTOR, groupColor(n.group()), hot ? 0.5f : 0.26f);
+            fill = RadialGauge.withAlpha(tint, fill >>> 24);
+        }
+        arc(g, s.start() + gap, s.size() - gap * 2f, in, out, fill);
+        // Dorado = lo que tienes puesto; blanco = lo que apuntas.
+        if (n.active() || (hot && n.enabled())) {
+            int rim = n.active() ? ZenkaiPalette.GOLD : ZenkaiPalette.TEXT;
+            arc(g, s.start() + gap, s.size() - gap * 2f, out - 4f, out, rim);
         }
     }
 
-    /**
-     * Un sector completo: contorno negro por detrás, relleno con degradado radial y un filo
-     * en el borde exterior — TENUE siempre que esté habilitado, a tope si está seleccionado.
-     * El filo permanente es la diferencia con la versión vieja: un sector sin ÉL en reposo se
-     * leía como un gajo de color plano pegado sobre el mundo; con él, hasta el que no tiene el
-     * ratón encima insinúa el mismo bisel que ahora comparten los anillos de carga del HUD
-     * (ver RadialGauge, de donde sale el primitivo de arco con degradado).
-     */
-    private void sector(GuiGraphics g, float start, float size, float rIn, float rOut,
-                        int color, boolean enabled, boolean hovered, boolean active) {
-        float pop = hovered ? HOVER_POP : 0f;
-        float in = rIn, out = rOut + pop;
-
-        // 1) Contorno: el mismo arco un poco más grande, en negro, por debajo.
-        arc(g, start - 0.6f, size + 1.2f, in - OUTLINE, out + OUTLINE, COL_OUTLINE, COL_OUTLINE);
-
-        // 2) Relleno: el color NO se pinta puro. Se mezcla sobre un fondo oscuro, poco por
-        //    dentro y más por fuera. Así se lee como un menú de Minecraft (translúcido y
-        //    apagado) en vez de como un tarta de colores planos, y el degradado le da bulto.
-        int tone = enabled ? color : COL_DISABLED;
-        int alpha = enabled ? (hovered ? 0xF2 : 0xB8) : 0x70;
-        float t = hovered ? TINT_HOVER : TINT_IDLE;
-        arc(g, start, size, in, out,
-                RadialGauge.withAlpha(RadialGauge.mix(COL_BACKDROP, tone, t * 0.55f), alpha),
-                RadialGauge.withAlpha(RadialGauge.mix(COL_BACKDROP, tone, t), alpha));
-
-        // 3) Filo exterior: siempre presente si el sector está habilitado (apagado y estrecho
-        //    en reposo, más ancho y claro al pasar el ratón, a tope de brillo si es el activo).
-        if (!enabled) return;
-        int rimAlpha = active ? 0xFF : (hovered ? 0xC0 : 0x70);
-        float rimWidth = active ? 2f : 1.2f;
-        int rimTone = active ? color : RadialGauge.mix(COL_BACKDROP, color, hovered ? 0.9f : 0.65f);
-        arc(g, start, size, out - rimWidth, out,
-                RadialGauge.withAlpha(rimTone, rimAlpha),
-                RadialGauge.withAlpha(active ? ZenkaiPalette.TEXT : 0xFFFFFF, rimAlpha));
+    private void arc(GuiGraphics g, float start, float size, float in, float out, int argb) {
+        RadialGauge.arc(g, cx(), cy(), in, out, start, size, argb, argb);
     }
 
-    /** El seleccionado escribe en su propio color; el resto en blanco. Deshabilitado, apagado. */
-    private static int labelColor(WheelNode n) {
-        if (!n.enabled()) return ZenkaiPalette.TEXT_OFF;
-        return n.active() ? RadialGauge.withAlpha(n.color(), 0xFF) : ZenkaiPalette.TEXT;
+    /** Icono y nombre de un gajo. Las formas van solo con icono: su nombre se lee en el centro. */
+    private void face(GuiGraphics g, Slice s) {
+        WheelNode n = s.node();
+        float r = (rIn() + rOut()) / 2f;
+        double rad = Math.toRadians(s.mid());
+        int x = Math.round(cx() + (float) Math.cos(rad) * r);
+        int y = Math.round(cy() + (float) Math.sin(rad) * r);
+        int size = iconSize(s.size());
+        boolean labeled = n.group() == null;
+        int color = !n.enabled() ? 0xFF808088 : n.active() ? ZenkaiPalette.GOLD : ZenkaiPalette.TEXT;
+
+        int chord = (int) Math.min(90, 2 * r * Math.sin(Math.toRadians(Math.min(s.size(), 120f) / 2f))) - 6;
+        List<FormattedCharSequence> lines = labeled ? this.font.split(n.label(), Math.max(36, chord)) : List.of();
+        int textH = lines.size() * this.font.lineHeight;
+
+        int iconY = labeled ? y - (textH + 2) / 2 : y;
+        if (n.icon() != null) n.icon().draw(g, x, iconY, size, n.enabled() ? 1f : 0.4f);
+        int ty = n.icon() != null ? iconY + size / 2 + 2 : y - textH / 2;
+        for (FormattedCharSequence line : lines) {
+            g.drawCenteredString(this.font, line, x, ty, color);
+            ty += this.font.lineHeight;
+        }
+        if (n.state() != null) badge(g, x + size / 2, iconY - size / 2, n.state());
     }
 
-    /**
-     * Gajo ancho ({@code rotated=false}): igual que siempre, horizontal y centrado a mitad de
-     * anillo. Gajo estrecho ({@code rotated=true}, ver {@link #ROTATE_BELOW_DEG}): la etiqueta
-     * se gira para salir "como una aguja" desde el borde interior del gajo hacia fuera —
-     * pasado el ecuador izquierdo del círculo se gira 180° más y se dibuja desde el otro
-     * extremo, para que el texto siga leyéndose de izquierda a derecha en vez de cabeza abajo
-     * (mismo truco que las etiquetas de cualquier gráfico circular con texto radial).
-     */
-    private void labelAt(GuiGraphics g, Component text, float angDeg, float rIn, float rOut,
-                         boolean rotated, int color) {
-        List<FormattedCharSequence> lines = this.font.split(text, LABEL_WRAP);
-        int lineH = this.font.lineHeight;
-        float totalH = lines.size() * lineH;
-        float rad = (float) Math.toRadians(angDeg);
-
+    /** Encendido = caja verde con palomita; apagado = caja hueca. Se distinguen por forma, no solo por color. */
+    private void badge(GuiGraphics g, int x, int y, boolean on) {
         g.pose().pushPose();
-        if (!rotated) {
-            float radius = (rIn + rOut) / 2f;
-            g.pose().translate(cx() + Mth.cos(rad) * radius, cy() + Mth.sin(rad) * radius, 0f);
-            g.pose().scale(LABEL_SCALE, LABEL_SCALE, 1f);
-            for (int i = 0; i < lines.size(); i++) {
-                FormattedCharSequence line = lines.get(i);
-                int w = this.font.width(line);
-                g.drawString(this.font, line, -w / 2, (int) (-totalH / 2f + i * lineH), color, true);
-            }
+        g.pose().translate(0, 0, 200);
+        g.fill(x - 4, y - 4, x + 5, y + 5, 0xFF08080A);
+        if (on) {
+            g.fill(x - 3, y - 3, x + 4, y + 4, ZenkaiPalette.OK);
+            int ink = 0xFF08080A;
+            g.fill(x - 2, y, x - 1, y + 2, ink);
+            g.fill(x - 1, y + 1, x, y + 3, ink);
+            g.fill(x, y, x + 1, y + 2, ink);
+            g.fill(x + 1, y - 1, x + 2, y + 1, ink);
+            g.fill(x + 2, y - 2, x + 3, y, ink);
         } else {
-            boolean leftHalf = Mth.cos(rad) < 0f;
-            float anchorR = rIn + 3f;
-            g.pose().translate(cx() + Mth.cos(rad) * anchorR, cy() + Mth.sin(rad) * anchorR, 0f);
-            g.pose().mulPose(Axis.ZP.rotationDegrees(leftHalf ? angDeg + 180f : angDeg));
-            g.pose().scale(LABEL_SCALE, LABEL_SCALE, 1f);
-            for (int i = 0; i < lines.size(); i++) {
-                FormattedCharSequence line = lines.get(i);
-                int w = this.font.width(line);
-                g.drawString(this.font, line, leftHalf ? -w : 0, (int) (i * lineH - totalH / 2f), color, true);
-            }
+            g.renderOutline(x - 3, y - 3, 7, 7, ZenkaiPalette.TEXT_DIM);
         }
         g.pose().popPose();
     }
 
-    /**
-     * Sector anular relleno, con color propio para el borde interior y el exterior (de ahí
-     * el degradado). Delega en RadialGauge.arc: mismo primitivo de Tesselator que usan los
-     * anillos de carga del HUD, para que el Wheel y esos anillos compartan exactamente el
-     * mismo trazo en vez de dos copias que puedan divergir.
-     */
-    private void arc(GuiGraphics g, float startDeg, float sizeDeg,
-                     float rIn, float rOut, int argbIn, int argbOut) {
-        RadialGauge.arc(g, cx(), cy(), rIn, rOut, startDeg, sizeDeg, argbIn, argbOut);
+    private static int groupColor(String key) {
+        if (key.endsWith(".divine")) return ZenkaiPalette.MAXED;
+        if (key.endsWith(".super")) return ZenkaiPalette.OK;
+        if (key.endsWith(".mystic")) return 0xFFFF6E6E;
+        if (key.endsWith(".ui")) return 0xFFDCE4F4;
+        if (key.endsWith(".ue")) return 0xFFC45CFF;
+        return ZenkaiPalette.GOLD;
+    }
+
+    /** Banda de color por dentro de cada grupo y su nombre por fuera (si cabe en la ventana). */
+    private void groups(GuiGraphics g, List<Slice> slices) {
+        int i = 0;
+        while (i < slices.size()) {
+            String key = slices.get(i).node().group();
+            if (key == null) { i++; continue; }
+            int j = i + 1;
+            while (j < slices.size() && key.equals(slices.get(j).node().group())) j++;
+            float from = slices.get(i).start() + 1f;
+            float to = slices.get(j - 1).start() + slices.get(j - 1).size() - 1f;
+            int color = groupColor(key);
+            arc(g, from, to - from, rIn() - 6f, rIn() - 3f, color);
+
+            Component name = Component.translatable(I18n.exists(key + ".short") ? key + ".short" : key);
+            double rad = Math.toRadians((from + to) / 2f);
+            float cos = (float) Math.cos(rad), sin = (float) Math.sin(rad);
+            float r = rOut() + 6f;
+            int w = this.font.width(name);
+            // El ancla se corre según el lado del círculo para que el texto quede fuera del anillo.
+            int x = Math.round(cx() + cos * r - w * (1f - cos) / 2f);
+            int y = Math.round(cy() + sin * r - 4f + sin * 4f);
+            // Con páginas, el pie del anillo es del paginador.
+            if (y >= 2 && y <= this.height - 10 && (pages().size() < 2 || sin < 0.9f)) {
+                g.drawString(this.font, name, x, y, color, true);
+            }
+            i = j;
+        }
+    }
+
+    /** El centro dice qué es lo apuntado y qué hará el clic. */
+    private void center(GuiGraphics g, WheelNode hover, boolean onCenter) {
+        int wrap = (int) (rIn() * 1.6f);
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        WheelIcon big = null;
+
+        if (hover != null) {
+            if (hover.group() != null && size() == WheelSize.LARGE) big = hover.icon();
+            add(lines, colors, hover.label(), ZenkaiPalette.GOLD, wrap);
+            add(lines, colors, hover.detail(), ZenkaiPalette.TEXT, wrap);
+            if (hover.enabled()) add(lines, colors, Component.translatable(hint(hover)), ZenkaiPalette.TEXT_DIM, wrap);
+        } else {
+            if (stack.size() > 1) add(lines, colors, current().label(), ZenkaiPalette.GOLD, wrap);
+            String key = stack.size() > 1 ? "wheel.zenkai.hint.back" : "wheel.zenkai.hint.close";
+            add(lines, colors, Component.translatable(key), onCenter ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_DIM, wrap);
+        }
+
+        int iconH = big == null ? 0 : 36;
+        int total = iconH + lines.size() * this.font.lineHeight;
+        int y = Math.round(cy()) - total / 2;
+        if (big != null) big.draw(g, Math.round(cx()), y + 16, 32, 1f);
+        y += iconH;
+        for (int i = 0; i < lines.size(); i++) {
+            g.drawCenteredString(this.font, lines.get(i), Math.round(cx()), y, colors.get(i));
+            y += this.font.lineHeight;
+        }
+    }
+
+    private void add(List<FormattedCharSequence> lines, List<Integer> colors, Component text, int color, int wrap) {
+        if (text.getString().isEmpty()) return;
+        for (FormattedCharSequence line : this.font.split(text, wrap)) {
+            lines.add(line);
+            colors.add(color);
+        }
+    }
+
+    private static String hint(WheelNode n) {
+        if (n.isCategory()) return "wheel.zenkai.hint.open";
+        if (n.state() != null) return n.state() ? "wheel.zenkai.hint.turn_off" : "wheel.zenkai.hint.turn_on";
+        return switch (n.kind()) {
+            case TAIL_MODE -> "wheel.zenkai.hint.change";
+            case DESCEND -> "wheel.zenkai.hint.descend";
+            default -> "wheel.zenkai.hint.select";
+        };
+    }
+
+    private void pager(GuiGraphics g, int mouseX, int mouseY) {
+        int n = pages().size();
+        if (n < 2) return;
+        int y = pagerY(), x = Math.round(cx()), over = pagerAt(mouseX, mouseY);
+        g.fill(x - 40, y - 3, x + 41, y + 11, COL_SECTOR);
+        String text = ZenkaiNumbers.screen(page + 1L) + "/" + ZenkaiNumbers.screen((long) n);
+        g.drawCenteredString(this.font, text, x, y, ZenkaiPalette.TEXT);
+        g.drawCenteredString(this.font, "<", x - 28, y, over < 0 ? ZenkaiPalette.GOLD : ZenkaiPalette.TEXT_DIM);
+        g.drawCenteredString(this.font, ">", x + 28, y, over > 0 ? ZenkaiPalette.GOLD : ZenkaiPalette.TEXT_DIM);
     }
 }

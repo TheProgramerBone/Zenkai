@@ -220,6 +220,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         tag(BlockTags.WOODEN_BUTTONS).add(ModBlocks.MIRE_BUTTON.get());
         tag(BlockTags.WOODEN_PRESSURE_PLATES).add(ModBlocks.MIRE_PRESSURE_PLATE.get());
         tag(BlockTags.SMALL_FLOWERS).add(ModBlocks.AJISA_FLOWER.get());
+        ModBlocks.POTTED_PLANTS.forEach(pot -> tag(BlockTags.FLOWER_POTS).add(pot.get()));
 
         // Plantas de Namek (1b): se pisan al construir/plantar árboles y se cortan rápido con espada, como la hierba.
         tag(BlockTags.REPLACEABLE_BY_TREES).add(ModBlocks.NAMEK_DEW_TUFT.get(), ModBlocks.NAMEK_SPIRAL_FERN.get(),

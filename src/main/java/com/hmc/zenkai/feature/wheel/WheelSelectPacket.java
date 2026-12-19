@@ -69,6 +69,13 @@ public record WheelSelectPacket(String kind, String value) implements CustomPack
                 // false para no disparar además el sync de FORMA, que aquí no cambió.
                 case "TOGGLE"  -> {
                     SkillToggles.flip(sp, pkt.value()); yield false;}
+                // Modo del doble toque (Paso rápido / dash normal / nada). Vive en los stats, como TOGGLE.
+                case "STEP" -> {
+                    for (SkillToggles.StepMode m : SkillToggles.StepMode.values()) {
+                        if (m.name().equals(pkt.value())) SkillToggles.setStepMode(sp, m);
+                    }
+                    yield false;
+                }
                 case "DESCEND" -> descend(sp, st, fm);
                 // Cambia PlayerVisualAttachment, no la forma: sincroniza aparte (mismo criterio
                 // que TOGGLE arriba) y devuelve false para no disparar además el sync de forma.

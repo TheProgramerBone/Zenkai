@@ -18,6 +18,16 @@ public final class FormIcons {
     /** Olvida qué formas tienen icono propio (al recargar recursos). */
     public static void clearCache() { SkillTreeArt.clearCustomIcons(); }
 
+    /** Icono de una habilidad ({@code skill_icons.png}) en un cuadrado de {@code size} px; nada si no tiene celda. */
+    public static void drawSkill(GuiGraphics g, String skillId, int x, int y, int size) {
+        int index = SkillTreeArt.skillIconIndex(skillId);
+        if (index < 0) return;
+        RenderSystem.enableBlend();
+        int u = (index % 8) * SkillTreeArt.ICON_TEX, v = (index / 8) * SkillTreeArt.ICON_TEX;
+        g.blit(SkillTreeArt.SKILL_ICONS, x, y, size, size, u, v, SkillTreeArt.ICON_TEX, SkillTreeArt.ICON_TEX,
+                SkillTreeArt.ICONS_SIZE, SkillTreeArt.ICONS_SIZE);
+    }
+
     /**
      * Dibuja el icono de {@code form} en un cuadrado de {@code size} px de GUI con la esquina en (x, y).
      * @param fallbackTint color RGB del icono genérico si la forma no tiene celda (se ignora si la tiene); -1 = blanco

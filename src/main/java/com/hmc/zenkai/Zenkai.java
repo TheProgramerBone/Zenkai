@@ -170,6 +170,12 @@ public class Zenkai {
                 fire.setFlammable(v.stairs().get(), 30, 60);
                 fire.setFlammable(v.slab().get(), 30, 60);
             }
+            // Macetas: la de vanilla aprende qué maceta llena pone con cada planta propia.
+            var emptyPot = (net.minecraft.world.level.block.FlowerPotBlock) Blocks.FLOWER_POT;
+            for (var pot : ModBlocks.POTTED_PLANTS) {
+                var plant = ((net.minecraft.world.level.block.FlowerPotBlock) pot.get()).getPotted();
+                emptyPot.addPlant(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(plant), pot);
+            }
         });
 
         // Worldgen (Biolith desde 2026-12-10; antes TerraBlender) — BUG real encontrado y arreglado el 2026-09-04: esto vivía

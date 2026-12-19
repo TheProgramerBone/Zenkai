@@ -419,6 +419,43 @@ public final class DevBridge {
                 mc.screen.mouseReleased(x, y, button);
                 yield CompletableFuture.completedFuture(ok(name));
             }
+            case "mouse" -> {
+                // {"op":"mouse","x":40,"y":-20}: deja el ratón a esa distancia del CENTRO de la ventana, en píxeles de GUI. Se
+                // escriben los campos de MouseHandler porque las pantallas (la rueda) leen el ratón en cada fotograma.
+                try {
+                    var w = mc.getWindow();
+                    double gx = w.getGuiScaledWidth() / 2.0 + op.get("x").getAsDouble();
+                    double gy = w.getGuiScaledHeight() / 2.0 + op.get("y").getAsDouble();
+                    var fx = net.minecraft.client.MouseHandler.class.getDeclaredField("xpos");
+                    var fy = net.minecraft.client.MouseHandler.class.getDeclaredField("ypos");
+                    fx.setAccessible(true);
+                    fy.setAccessible(true);
+                    fx.setDouble(mc.mouseHandler, gx * w.getScreenWidth() / w.getGuiScaledWidth());
+                    fy.setDouble(mc.mouseHandler, gy * w.getScreenHeight() / w.getGuiScaledHeight());
+                } catch (ReflectiveOperationException ex) {
+                    yield CompletableFuture.completedFuture(fail(name, ex.toString()));
+                }
+                yield CompletableFuture.completedFuture(ok(name));
+            }
+            case "wheel_weapons" -> {
+                // {"op":"wheel_weapons","ids":["ki_sword"]}: las mete en la rueda como el clic del árbol «Mis habilidades».
+                MinecraftServer server = mc.getSingleplayerServer();
+                if (server == null || mc.player == null) yield CompletableFuture.completedFuture(fail(name, "no hay mundo abierto"));
+                UUID uuid = mc.player.getUUID();
+                CompletableFuture<JsonObject> f = new CompletableFuture<>();
+                JsonArray ids = op.getAsJsonArray("ids");
+                server.execute(() -> {
+                    ServerPlayer sp = server.getPlayerList().getPlayer(uuid);
+                    JsonObject r = ok(name);
+                    JsonArray done = new JsonArray();
+                    for (JsonElement e : ids) {
+                        if (sp != null && com.hmc.zenkai.feature.skills.SkillToggles.flipWheel(sp, e.getAsString())) done.add(e.getAsString());
+                    }
+                    r.add("flipped", done);
+                    f.complete(r);
+                });
+                yield f;
+            }
             case "open_world" -> openWorld(mc, name, str(op, "world", ""));
             case "input" -> input(mc, name, op);
             case "telemetry" -> {

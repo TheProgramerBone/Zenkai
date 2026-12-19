@@ -201,6 +201,9 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.AJISA_PRESSURE_PLATE.get());
         dropSelf(ModBlocks.AJISA_FLOWER.get());
 
+        // Macetas llenas: sueltan la maceta y la planta.
+        ModBlocks.POTTED_PLANTS.forEach(pot -> dropPottedContents(pot.get()));
+
         // Plantas de Namek (1b): como sus equivalentes de vainilla (semillas de trigo o tijeras), salvo el junco, que se
         // suelta entero, y el hongo, que se suelta siempre.
         add(ModBlocks.NAMEK_DEW_TUFT.get(), this::createGrassDrops);
