@@ -1,8 +1,12 @@
 {
   "_comment": "SSJ: la llama de vela clásica, con más mechones verticales (aura_1/aura_3).",
   "family": "flame",
-  "body": {
-    "streak": 1.35,
-    "peaks": 1.1
+  "body_set": {
+    "ki_soft": 0.3,
+    "ki_len": 0.34,
+    "ki2_len": 0.24,
+    "ki_core": 0.4,
+    "ki_pulse": 0.1,
+    "ki_pulse_hz": 1.1
   }
 }

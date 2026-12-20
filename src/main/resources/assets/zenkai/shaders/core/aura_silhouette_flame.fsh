@@ -158,6 +158,13 @@ bool shade(int i, vec4 m, out vec4 color, out float depth) {
     depth = depthFor(bodyDist(nearS, liftedS));
     // Banda interior FINA (smoke.png: una línea amarilla pegada al cuerpo; el resto, lenguas verdes).
     color = density > 0.48 ? vec4(inner, alphaK) : vec4(outer, alphaK * 0.85);
+    // Cuatro bandas (estilo con "mid" y "far"; Ultra Instinto): de pegada al cuerpo a la más alejada.
+    vec4 cMid = texelFetch(Sampler4, ivec2(5, i), 0);
+    if (cMid.a > 0.5) {
+        vec3 far = texelFetch(Sampler4, ivec2(6, i), 0).rgb;
+        color = density > 0.82 ? vec4(inner, alphaK) : density > 0.46 ? vec4(cMid.rgb, alphaK)
+              : density > 0.25 ? vec4(outer, alphaK * 0.9) : vec4(far, alphaK * 0.75);
+    }
     return true;
 }
 

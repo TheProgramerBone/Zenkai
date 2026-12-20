@@ -135,6 +135,11 @@ public final class AuraShots {
     private static boolean ascendMode;
     /** Modo {@code golden}: aura sostenida y secuencia del estallido GOLDEN_BURST (F5, 2026-10-29), día y noche. */
     private static boolean goldenMode;
+    /** Modo {@code fuego} (2026-12-20): repaso CORTO del campo de fuego (God, Golden, Blue): primera persona, Kaioken y la
+     *  secuencia del pulso de God. */
+    private static boolean fireMode;
+    /** Modo {@code fuego_todas}: dos fotos por cada aura_type restante y la vista previa de la GUI. */
+    private static boolean fireAllMode;
     /** Simula CARGAR ki en el cliente cada tick (el efecto de suelo exige {@code isChargingKi}). */
     private static boolean forceCharging;
     private static final List<String> DIVINE_FORMS = new ArrayList<>();
@@ -188,9 +193,11 @@ public final class AuraShots {
                     groundMode = lines.size() > 1 && lines.get(1).trim().equals("divinas_suelo");
                     sweepMode = lines.size() > 1 && lines.get(1).trim().equals("divinas_giro");
                     goldenMode = lines.size() > 1 && lines.get(1).trim().equals("golden");
+                    fireMode = lines.size() > 1 && lines.get(1).trim().equals("fuego");
+                    fireAllMode = lines.size() > 1 && lines.get(1).trim().equals("fuego_todas");
                     ascendMode = lines.size() > 1 && lines.get(1).trim().equals("divinas_subida");
                     divineMode = lines.size() > 1 && (lines.get(1).trim().equals("divinas") || groundMode || sweepMode || ascendMode);
-                    if (divineMode && lines.size() > 2) {
+                    if ((divineMode || fireAllMode) && lines.size() > 2) {
                         for (String id : lines.get(2).trim().split("\\s+")) if (!id.isEmpty()) DIVINE_FORMS.add(id);
                     }
                     if (lines.size() > 1 && lines.get(1).trim().equals("tune")) {
@@ -318,6 +325,8 @@ public final class AuraShots {
         if (reviewMode) { reviewPlan(mc); return; }
         if (momentaryMode) { momentaryPlan(mc); return; }
         if (goldenMode) { goldenPlan(mc); return; }
+        if (fireMode) { firePlan(mc); return; }
+        if (fireAllMode) { fireAllPlan(mc); return; }
         if (groundMode) { groundPlan(mc); return; }
         if (divineMode) { divinePlan(mc); return; }
         if (smokeMode) { smokePlan(mc); return; }
@@ -607,6 +616,64 @@ public final class AuraShots {
             mc.options.hideGui = false;
             mc.options.setCameraType(CameraType.FIRST_PERSON);
         });
+    }
+
+    private static void fireAllPlan(Minecraft mc) {
+        setTime(mc, DAY);
+        PLAN.add(() -> { var sp = mc.level.getSharedSpawnPos();
+                command(mc, "spreadplayers " + sp.getX() + " " + sp.getZ() + " 0 1 false @s"); wait = 40; });
+        String[] ids = {"ssj1", "ssj2", "ssj3", "ssj4", "super_oozaru", "oozaru", "ssj_green", "ssj_blue_evolution", "ssj_rose",
+                "ssj_rose_evolution", "black_form", "black_fifth_form", "final_form", "namek_super", "namek_orange",
+                "human_super", "potential_unlock", "beast", "majin_super", "majin_harmony", "majin_pure_evil",
+                "ultra_ego", "ultra_instinct_sign", "ultra_instinct"};
+        // Tercera línea del disparador: solo esas formas.
+        for (String id : DIVINE_FORMS.isEmpty() ? ids : DIVINE_FORMS.toArray(String[]::new)) {
+            // "forma+k" = con Kaioken x10.
+            boolean kai = id.endsWith("+k");
+            Scene s = new Scene(id, ResourceLocation.parse("zenkai:" + (kai ? id.substring(0, id.length() - 2) : id)),
+                    kai ? KaiokenTier.X10 : KaiokenTier.OFF, false, false);
+            PLAN.add(() -> { active = s; pitchOverride = 8F; yawOverride = 0F;
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); wait = 60; });
+            PLAN.add(() -> capture(mc, s, "todas", id + "_a"));
+            PLAN.add(() -> { wait = 9; });
+            PLAN.add(() -> capture(mc, s, "todas", id + "_b"));
+        }
+        // La vista previa de la pantalla de estilo dibuja el aura en proyección ortográfica.
+        for (String id : new String[]{"ssj1", "ssj_blue", "black_form"}) {
+            Scene s = new Scene(id, ResourceLocation.parse("zenkai:" + id), KaiokenTier.OFF, false, true);
+            PLAN.add(() -> { active = s; mc.options.setCameraType(CameraType.FIRST_PERSON); wait = 40; });
+            PLAN.add(() -> { mc.setScreen(new com.hmc.zenkai.client.gui.screens.StyleSelectionScreen(null, null, null)); wait = 30; });
+            PLAN.add(() -> capture(mc, s, "todas", "gui_" + id));
+            PLAN.add(() -> { mc.setScreen(null); wait = 5; });
+        }
+        PLAN.add(() -> { active = null; pitchOverride = null; yawOverride = null; });
+    }
+
+    private static void firePlan(Minecraft mc) {
+        setTime(mc, DAY);
+        PLAN.add(() -> { var sp = mc.level.getSharedSpawnPos();
+                command(mc, "spreadplayers " + sp.getX() + " " + sp.getZ() + " 0 1 false @s"); wait = 40; });
+        for (String id : new String[]{"ssj_god", "golden_form", "ssj_blue"}) {
+            ResourceLocation form = ResourceLocation.parse("zenkai:" + id);
+            Scene third = new Scene(id, form, KaiokenTier.OFF, false, false);
+            Scene first = new Scene(id, form, KaiokenTier.OFF, false, true);
+            Scene kaio = new Scene(id, form, KaiokenTier.X10, false, false);
+            PLAN.add(() -> { active = third; pitchOverride = 8F; yawOverride = 0F;
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); wait = 60; });
+            // 18 fotogramas cada 4 ticks = un ciclo entero del pulso (3,6 s).
+            for (int fr = 0; fr < 18; fr++) {
+                final int frame = fr;
+                PLAN.add(() -> { wait = 4; });
+                PLAN.add(() -> capture(mc, third, "fuego/" + id, String.format("f%02d", frame)));
+            }
+            PLAN.add(() -> { active = kaio; wait = 40; });
+            PLAN.add(() -> capture(mc, kaio, "fuego/" + id, "kaioken"));
+            for (float pitch : new float[]{0F, 45F}) {
+                PLAN.add(() -> { active = first; pitchOverride = pitch; mc.options.setCameraType(CameraType.FIRST_PERSON); wait = 40; });
+                PLAN.add(() -> capture(mc, first, "fuego/" + id, "primera_" + (int) pitch));
+            }
+        }
+        PLAN.add(() -> { active = null; pitchOverride = null; yawOverride = null; });
     }
 
     private static Scene form(String id, boolean flying) {

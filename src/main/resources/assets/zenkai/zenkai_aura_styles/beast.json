@@ -17,25 +17,6 @@
   },
   "components": [
     {
-      "type": "shell",
-      "kind": "flame",
-      "scale": 1.08,
-      "amp": 0.5,
-      "alpha": 0.24,
-      "color": "outer",
-      "pulse": "sine",
-      "pulse_hz": 0.9,
-      "pulse_amp": 0.06,
-      "body_set": {
-        "side_up_dir": 0.65,
-        "up_dir": 0.85,
-        "taper": 0.25,
-        "peaks": 26,
-        "sharp": 0.0,
-        "streak": 1.6
-      }
-    },
-    {
       "type": "electricity",
       "rate": 13,
       "max": 14,
@@ -87,5 +68,25 @@
       "stretch": 5.0,
       "bloom": 0.8
     }
-  ]
+  ],
+  "body_set": {
+    "ki_rgb": "#7A22D8",
+    "ki2_rgb": "#E0A8FF",
+    "ki_profile": 1,
+    "ki_motion": 3,
+    "ki_asym": 0.45,
+    "ki_burst": 1.0,
+    "ki_rings": 0.55,
+    "ki_core": 0.4,
+    "ki2_core": 0.34,
+    "ki2_white": 0.4,
+    "ki_soft": 0.1,
+    "ki_pulse": 0.24,
+    "ki_pulse_hz": 2.2,
+    "ki_streak": 0.2,
+    "ki_blend": 0.7
+  },
+  "body": {
+    "radius": 1.06
+  }
 }

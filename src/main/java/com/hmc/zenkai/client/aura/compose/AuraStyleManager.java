@@ -139,7 +139,10 @@ public final class AuraStyleManager extends SimpleJsonResourceReloadListener {
                 Zenkai.LOGGER.warn("[Zenkai] Estilo de aura {}: clave de cuerpo desconocida \"{}\" en {}", type, e.getKey(), field);
                 continue;
             }
-            m.put(k, e.getValue().getAsFloat());
+            // Los colores (ki_rgb, ki2_rgb) se escriben "#RRGGBB"; un número de 24 bits cabe exacto en un float.
+            var v = e.getValue().getAsJsonPrimitive();
+            m.put(k, v.isString() && v.getAsString().startsWith("#")
+                    ? (float) Integer.parseInt(v.getAsString().substring(1), 16) : v.getAsFloat());
         }
         return Map.copyOf(m);
     }

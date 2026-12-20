@@ -111,20 +111,16 @@ public final class AuraChargeGroundFx {
                 case "none", "clean" -> { }
                 case "aggressive" -> {
                     spawnDust(level, rng, p, g, Math.min(1f, k * 1.5f));
-                    spawnRocks(level, rng, p, g, Math.min(1f, k * 1.6f), false);
+                    spawnRocks(level, rng, p, g, Math.min(1f, k * 0.6f), false);
                 }
                 // Blue (divine_radiance): sin polvo, solo unas pocas rocas que se quedan flotando.
-                case "levitate" -> spawnRocks(level, rng, p, g, k * 0.45f, true);
+                case "levitate" -> spawnRocks(level, rng, p, g, k * 0.20f, true);
                 case "pressure" -> {
                     spawnDust(level, rng, p, g, k);
-                    spawnRocks(level, rng, p, g, Math.min(1f, k * 1.4f), true);
+                    spawnRocks(level, rng, p, g, Math.min(1f, k * 0.5f), true);
                 }
-                default -> {
-                    spawnDust(level, rng, p, g, k);
-                    // Como en DMZ, parte de los trozos suben y se QUEDAN flotando alrededor en vez de
-                    // caer todos: la mitad levita.
-                    spawnRocks(level, rng, p, g, k, rng.nextBoolean());
-                }
+                // Lo de diario solo levanta polvo: las rocas son de las liberaciones físicas (2026-12-20).
+                default -> spawnDust(level, rng, p, g, k);
             }
         }
     }
@@ -188,7 +184,7 @@ public final class AuraChargeGroundFx {
         if (rng.nextFloat() > 0.45f * k) return;
         BlockParticleOption opts = new BlockParticleOption(
                 (levitate ? ModParticles.AURA_ROCK_FLOAT : ModParticles.AURA_ROCK).get(), g.state());
-        int n = 1 + rng.nextInt(2);
+        int n = 1;
         for (int i = 0; i < n; i++) {
             double ang = rng.nextDouble() * Math.PI * 2.0;
             double r = 0.4 + rng.nextDouble() * 1.3;

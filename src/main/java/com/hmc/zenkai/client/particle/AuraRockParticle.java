@@ -64,8 +64,8 @@ public class AuraRockParticle extends Particle {
         this.gravity = 0.12f;
         this.friction = 0.94f;
         this.hasPhysics = true;
-        // Trozos más grandes (antes 0.05-0.13): junto al polvo de DMZ los cubitos se perdían.
-        this.halfSize = 0.07f + level.random.nextFloat() * 0.11f;
+        // Pequeños (2026-12-20): a 0,07-0,18 se leían como bloques flotando por un error de dibujo.
+        this.halfSize = 0.035f + level.random.nextFloat() * 0.065f;
         if (levitate) {
             // Presión del aura (Beast, aura_9/aura_10): el trozo sube despacio y se queda
             // flotando alrededor en vez de caer — gravedad levemente negativa, mucho rozamiento,
@@ -116,7 +116,7 @@ public class AuraRockParticle extends Particle {
         float pz = (float) (Mth.lerp(partialTicks, zo, z) - cam.z);
 
         float left = lifetime - (age + partialTicks);
-        float s = halfSize * Mth.clamp(left / SHRINK_TICKS, 0f, 1f);
+        float s = halfSize * Mth.clamp(left / SHRINK_TICKS, 0f, 1f) * Mth.clamp((age + partialTicks) / 8f, 0f, 1f);
         if (s <= 0.001f) return;
 
         Quaternionf rot = new Quaternionf().rotationXYZ(

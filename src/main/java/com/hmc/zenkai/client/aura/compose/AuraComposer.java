@@ -483,7 +483,7 @@ public final class AuraComposer {
     private static String formAuraType(AbstractClientPlayer p) {
         // Con un cambio retrasado en curso (secuencia larga) el aura ya es la de la forma de DESTINO (auraDef).
         FormDef def = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).auraDef();
-        return def == null ? "default" : def.auraType();
+        return def == null || def.keepsPlayerAura() ? "default" : def.auraType();
     }
 
     /** Perfil de poder; con el aura_type forzado (debug, fantasma), con la firma de ESE tipo en vez
@@ -506,9 +506,18 @@ public final class AuraComposer {
         AuraDebug.BODY_OVERRIDES.forEach(outer::set);
         f.dynamics.applyToBody(outer, seconds, seed);
         towardCamera(f, outer);
+        float step = f.fireSeconds == 0f ? 0f : Mth.clamp(seconds - f.fireSeconds, 0f, 0.25f);
+        f.fireSeconds = seconds;
+        f.firePhase = (f.firePhase + step * outer.get(Key.SPEED)) % 3600f;
+        outer.put(Key.FIRE_TIME, f.firePhase);
+        // Con Kaioken las paletas fijas del campo de fuego ceden a los colores de la forma (el rojo).
+        if (f.dynamics.is(AuraDynamics.State.KAIOKEN)) outer.put(Key.FIRE_DERIVE, 2f);
         if (f.burstScale != 1f) {
             for (Key k : Key.values()) if (k.dimensional) outer.mul(k, f.burstScale);
         }
+        // De lejos las capas finas no se distinguen y cuestan lo mismo por píxel: fuera.
+        if (f.lod != AuraBodyMesh.LOD_NEAR) { outer.put(Key.KI_RIBBON, 0f); outer.put(Key.KI_BURST, 0f); }
+        if (f.lod == AuraBodyMesh.LOD_FAR) { outer.put(Key.KI2_W, 0f); outer.put(Key.KI_RINGS, 0f); }
         f.body = outer;
         f.bodyKind = style.family().body();
         f.cameraInside = !f.selfFirstPerson && cameraInside(f, outer);
@@ -560,7 +569,8 @@ public final class AuraComposer {
      * la llama: elipsoide abajo, lágrima o elipsoide arriba; con un margen del 10%.
      */
     private static boolean cameraInside(AuraFrame f, AuraBodyParams b) {
-        if (f.bodyKind == AuraBodyKind.FLOW) return false;
+        // FIRE no tiene volumen: sus láminas miran a la cámara y se funden de cerca en el shader.
+        if (f.bodyKind == AuraBodyKind.FLOW || isCard(f.bodyKind)) return false;
         // Las medidas del cuerpo ya llevan el estallido (burstScale); la escala del jugador va en la pose.
         double s = f.bodyScale;
         double dx = (f.camX - f.x) / s, dz = (f.camZ - f.z) / s, dy = (f.camY - f.y) / s - b.get(Key.CENTER_Y);
@@ -581,7 +591,15 @@ public final class AuraComposer {
         return d < r * w;
     }
 
+    /** Cuerpos de láminas (FIRE y KI): una sola capa que pinta los dos tonos, sin volumen. */
+    private static boolean isCard(AuraBodyKind k) { return k == AuraBodyKind.FIRE || k == AuraBodyKind.KI; }
+
     private static void submitBody(AuraFrame f, AuraStyle style, PoseStack pose) {
+        // El campo de fuego pinta los dos tonos él mismo: una sola capa, con los tintes sin calentar.
+        if (isCard(f.bodyKind)) {
+            submitBodyLayer(f, pose, f.bodyKind, f.body, f.inner.clone(), f.outer.clone(), f.idleBody, 1f);
+            return;
+        }
         submitBodyLayer(f, pose, f.bodyKind, f.body, f.outerCenter.clone(), f.outer.clone(), f.idleBody, 1f);
         AuraInnerSpec inner = style.effectiveInner();
         if (inner.draws(f.twoTone)) {
@@ -685,6 +703,8 @@ public final class AuraComposer {
                     AuraBodyUniforms.setDepthPass(sh, params, false);
                 }
                 AuraBodyMesh.drawCapsules(sh);
+            } else if (isCard(kind)) {
+                AuraBodyMesh.drawCard(sh);
             } else {
                 AuraBodyMesh.draw(lod, sh);
             }
@@ -712,6 +732,7 @@ public final class AuraComposer {
         float powerF = AuraFlameParams.powerFactor(profile, seconds);
         AuraBodyParams outer = AuraBodyParams.from(AuraFlameParams.from(profile, seconds), AuraFlameParams.sizeScale(powerF));
         style.shape(outer);
+        outer.put(Key.FIRE_TIME, seconds * outer.get(Key.SPEED));
         AuraBodyKind kind = style.family().body();
 
         float[] outerEdge = AuraFlameColors.saturated(twoTone ? outerRgb : innerRgb);
@@ -731,6 +752,14 @@ public final class AuraComposer {
                         AuraFlameColors.heatedCenter(edge, coreWhite), edge, segs);
             }
         }
+        if (isCard(kind)) {
+            // Las láminas son bastante más anchas que el recuadro de la vista previa: se encogen.
+            pose.pushPose();
+            pose.scale(0.66f, 0.82f, 0.66f);
+            drawNow(pose, kind, outer, innerTint, outerEdge, segs);
+            pose.popPose();
+            return;
+        }
         drawNow(pose, kind, outer, outerCenter, outerEdge, segs);
         AuraInnerSpec inner = style.effectiveInner();
         if (inner.draws(twoTone)) {
@@ -748,6 +777,7 @@ public final class AuraComposer {
                 kind == AuraBodyKind.FLOW ? segs : null, 0f, true);
         RenderSystem.setShaderColor(1f, 1f, 1f, Mth.clamp(params.get(Key.OPACITY), 0f, 1f));
         if (kind == AuraBodyKind.FLOW) AuraBodyMesh.drawCapsules(sh);
+        else if (isCard(kind)) AuraBodyMesh.drawCard(sh);
         else AuraBodyMesh.draw(AuraBodyMesh.LOD_NEAR, sh);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         type.clearRenderState();

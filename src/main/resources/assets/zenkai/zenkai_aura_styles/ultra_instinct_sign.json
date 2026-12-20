@@ -3,46 +3,17 @@
   "family": "flowing",
   "ground": "levitate",
   "silhouette": {
-    "inner": "#B8C4DC",
-    "outer": "#B8C4DC",
-    "thickness": 0.2,
-    "reach": 0.2,
-    "speed": 0.7,
-    "alpha": 0.7,
-    "while_charging": false
-  },
-  "body": {
-    "opacity": 0.0
+    "inner": "#E4ECFF",
+    "mid": "#A9C4E8",
+    "outer": "#6E86C0",
+    "far": "#4A4C90",
+    "thickness": 1.5,
+    "reach": 1.4,
+    "speed": 0.8,
+    "alpha": 0.65,
+    "idle": 0.22
   },
   "components": [
-    {
-      "type": "sheets",
-      "count": 12,
-      "radius": [
-        0.3,
-        0.55
-      ],
-      "width": [
-        0.4,
-        0.62
-      ],
-      "height": [
-        2.5,
-        3.1
-      ],
-      "base": -0.4,
-      "life": [
-        5.0,
-        8.0
-      ],
-      "front": 0.2,
-      "mode": "flame",
-      "color": "#8CA4E8",
-      "shadow_color": "#5A3CC0",
-      "alpha": 0.7,
-      "bloom": 0.3,
-      "white": 0.1
-    },
     {
       "type": "wisps",
       "behavior": "flow",
@@ -68,14 +39,14 @@
       "type": "motes",
       "behavior": "float",
       "sprite": "cube",
-      "rate": 4,
+      "rate": 2,
       "life": [
         1.4,
         2.4
       ],
       "size": [
-        0.05,
-        0.09
+        0.025,
+        0.045
       ],
       "speed": [
         0.25,
@@ -120,5 +91,15 @@
       "color": "white",
       "bloom": 1.0
     }
-  ]
+  ],
+  "body_set": {
+    "opacity": 0.7,
+    "ki_w": 0.01,
+    "ki_len": 0.0,
+    "ki_core": 0.0,
+    "ki_streak": 0.0,
+    "ki_plume": 0.75,
+    "ki_rgb": "#55608F",
+    "ki2_rgb": "#B9CBEA"
+  }
 }

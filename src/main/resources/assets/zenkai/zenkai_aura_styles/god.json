@@ -1,14 +1,18 @@
 {
-  "_comment": "SSG y formas *_god: pared de láminas verticales de llama (familia divine_flame, rework 2026-10-26, ver .claude/pendiente/aura-divinas-plan.md). Humo momentáneo sobre la silueta al cargar: UN solo color (el exterior, carmesí en SSG) y algo más fino, para que se lea como una sola capa (pedido del usuario, 2026-10-27).",
-  "family": "divine_flame",
+  "_comment": "SSG y formas *_god: campo de fuego (familia fire_god, 2026-12-20, video de referencia del aura God): llama turbulenta con jirones, núcleo crema y borde del color exterior de cada raza, más el pulso blanco. El contorno de la silueta va fino y claro.",
+  "family": "fire_god",
   "silhouette": {
-    "inner": "outer",
-    "outer": "outer",
-    "thickness": 0.5,
+    "inner": "#FFF8DC",
+    "outer": "#FFE9A8",
+    "thickness": 0.3,
     "reach": 0.85,
     "speed": 0.7,
-    "alpha": 0.95,
+    "alpha": 0.85,
     "while_charging": true,
     "heat": 0.4
+  },
+  "body": {
+    "radius": 0.9,
+    "speed": 0.9
   }
 }

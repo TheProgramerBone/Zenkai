@@ -1,6 +1,6 @@
 {
   "_comment": "Rosé (Goku Black), referencia GokuBlackRoseGemini.jpg: TRES capas (violeta púrpura fuera, rosa en medio, rosa claro pegado al cuerpo; maqueta anime 2026-11-28: antes violeta-negro, magenta neón y carmesí, y se leía magenta neón; en los fotogramas del anime el núcleo es rosa y el exterior violeta), cubitos magenta y oscuros, rocas que levitan. Rosé Evolución tiene su estilo aparte.",
-  "family": "divine_radiance",
+  "family": "royal",
   "silhouette": {
     "inner": "hot",
     "outer": "outer",
@@ -11,90 +11,6 @@
     "while_charging": true
   },
   "components": [
-    {
-      "type": "sheets",
-      "count": 12,
-      "radius": [
-        0.42,
-        0.7
-      ],
-      "width": [
-        0.7,
-        1.0
-      ],
-      "height": [
-        3.6,
-        4.5
-      ],
-      "base": -0.3,
-      "life": [
-        5.0,
-        8.0
-      ],
-      "front": 0.15,
-      "mode": "flame",
-      "color": "#8A3CD8",
-      "shadow_color": "#2C0A5C",
-      "alpha": 0.85,
-      "bloom": 0.15,
-      "white": 0.0
-    },
-    {
-      "type": "sheets",
-      "count": 16,
-      "radius": [
-        0.3,
-        0.55
-      ],
-      "width": [
-        0.65,
-        1.0
-      ],
-      "height": [
-        3.0,
-        3.8
-      ],
-      "base": -0.4,
-      "life": [
-        5.0,
-        8.0
-      ],
-      "front": 0.25,
-      "mode": "flame",
-      "color": "#F27AD0",
-      "shadow_color": "#9A2CC0",
-      "alpha": 0.8,
-      "bloom": 0.15,
-      "white": 0.0
-    },
-    {
-      "type": "sheets",
-      "count": 14,
-      "radius": [
-        0.14,
-        0.32
-      ],
-      "width": [
-        0.7,
-        1.05
-      ],
-      "height": [
-        2.5,
-        3.2
-      ],
-      "base": -0.4,
-      "life": [
-        4.0,
-        6.0
-      ],
-      "front": 0.2,
-      "mode": "flame",
-      "color": "#FF8ED0",
-      "shadow_color": "#D04A9E",
-      "alpha": 0.75,
-      "bloom": 0.15,
-      "white": 0.0
-    },
     {
       "type": "motes",
       "behavior": "float",
@@ -180,9 +96,6 @@
       "bloom": 1.0
     }
   ],
-  "body": {
-    "opacity": 0.45
-  },
   "inner": {
     "alpha": 1.1
   }

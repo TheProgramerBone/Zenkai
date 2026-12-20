@@ -42,7 +42,7 @@ import java.util.concurrent.CompletableFuture;
 public final class VfxBenchScene {
     private VfxBenchScene() {}
 
-    /** Una forma por familia de aura (flame, electric_flame, divine_flame, divine_radiance, wild, dark_dense). */
+    /** Una forma por familia de aura (flame, electric_flame, fire_god, divine_radiance, wild, dark_dense). */
     static final List<String> FORMS = List.of("ssj1", "ssj3", "ssj_god", "ssj_blue", "beast", "ultra_ego");
     /**
      * Escenario {@code p410} (P4.10): 6 muñecos CON contorno de silueta (p40 solo lleva dos: ssj3 y ssj_god), sin técnicas ni

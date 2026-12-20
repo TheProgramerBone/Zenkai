@@ -19,7 +19,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -42,6 +44,21 @@ public final class AuraClientState {
     private static long lastPressTick = Long.MIN_VALUE;
     private static long tick = 0;
 
+    /** Cuánto se sostiene a la VISTA la carga de ki tras soltar la tecla: sin este margen, pulsar la C seguido apagaba y
+     *  rearrancaba el aura, su sonido de arranque y la pose en cada toque. La carga real (ki, servidor) no cambia. */
+    private static final long CHARGE_HOLD_TICKS = 8;
+    private static final Map<Integer, Long> LAST_CHARGE = new HashMap<>();
+
+    /** ¿Se ve cargando ki? El flag sincronizado, sostenido {@link #CHARGE_HOLD_TICKS} ticks. Solo para lo visual y el sonido. */
+    public static boolean isChargingKiHeld(AbstractClientPlayer p) {
+        if (p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).isChargingKi()) {
+            LAST_CHARGE.put(p.getId(), tick);
+            return true;
+        }
+        Long last = LAST_CHARGE.get(p.getId());
+        return last != null && tick - last <= CHARGE_HOLD_TICKS;
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post e) {
         tick++;
@@ -49,6 +66,7 @@ public final class AuraClientState {
         if (mc.player == null) {
             localTurbo = false;
             REMOTE_TURBO.clear();
+            LAST_CHARGE.clear();
             prevDown = false;
             return;
         }
@@ -87,7 +105,7 @@ public final class AuraClientState {
         if (p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).isTransforming()) return true;
 
         // Cargando ki: idem (lo escribe KiChargePacket en el servidor).
-        if (p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).isChargingKi()) return true;
+        if (isChargingKiHeld(p)) return true;
 
         // Cargando una TÉCNICA de ki: el aura solo sale al pasar del 100 % (sobrecarga).
         if (isTechniqueOvercharging(p)) return true;
@@ -105,7 +123,7 @@ public final class AuraClientState {
      */
     public static boolean isChargingOrTransforming(AbstractClientPlayer p) {
         if (p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).isTransforming()) return true;
-        if (p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).isChargingKi()) return true;
+        if (isChargingKiHeld(p)) return true;
         return isTechniqueOvercharging(p);
     }
 

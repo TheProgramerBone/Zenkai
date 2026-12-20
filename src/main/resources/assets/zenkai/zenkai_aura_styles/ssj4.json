@@ -1,14 +1,33 @@
 {
   "_comment": "SSJ4 (canon GT): llama controlada, algo más ancha y tranquila que SSJ; sin rayos.",
-  "family": "flame",
+  "family": "blaze",
   "body": {
-    "radius": 1.06,
-    "speed": 0.85,
-    "detail": 0.85
+    "radius": 1.02,
+    "speed": 0.95
   },
   "silhouette": {
     "outline": false,
     "heat": 0.3,
-    "embers": { "color": "#FFB04A", "rate": 7, "ash": 0.3, "size": 0.09, "rise": 1.8, "life": 1.8, "spread": 0.45 }
+    "embers": {
+      "color": "#FFB04A",
+      "rate": 7,
+      "ash": 0.3,
+      "size": 0.09,
+      "rise": 1.8,
+      "life": 1.8,
+      "spread": 0.45
+    }
+  },
+  "body_set": {
+    "ki_motion": 3,
+    "ki_soft": 0.45,
+    "ki_asym": 0.55,
+    "ki_burst": 0.35,
+    "ki_core": 0.62,
+    "ki_white": -0.3,
+    "ki_pulse": 0.28,
+    "ki_pulse_hz": 1.7,
+    "ki_rgb": "#A30F22",
+    "ki2_rgb": "#FF3B22"
   }
 }

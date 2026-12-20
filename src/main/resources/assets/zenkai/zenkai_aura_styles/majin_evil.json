@@ -1,6 +1,6 @@
 {
   "_comment": "Majin malvado/caótico (canon: Kid Buu): masa oscura y pesada que suelta vapor.",
-  "family": "dark_dense",
+  "family": "dark_super",
   "components": [
     {
       "type": "wisps",
@@ -56,6 +56,26 @@
   "silhouette": {
     "outline": false,
     "heat": 0.35,
-    "embers": { "color": "#F2F2F2", "rate": 8, "ash": 1.0, "ash_color": "#E6E6E6", "size": 0.1, "rise": 1.0, "life": 1.6, "spread": 0.2 }
+    "embers": {
+      "color": "#FFC8EA",
+      "rate": 5,
+      "ash": 1.0,
+      "ash_color": "#F2C8E8",
+      "size": 0.06,
+      "rise": 1.0,
+      "life": 1.4,
+      "spread": 0.2
+    }
+  },
+  "body_set": {
+    "ki_motion": 3,
+    "ki_asym": 0.85,
+    "ki_burst": 0.45,
+    "ki_soft": 0.4,
+    "ki_pulse": 0.32,
+    "ki_pulse_hz": 2.3,
+    "ki_ribbon": 0.55,
+    "ki_rgb": "#7A12A8",
+    "ki2_rgb": "#FF2E8E"
   }
 }

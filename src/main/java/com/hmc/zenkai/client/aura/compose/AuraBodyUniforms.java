@@ -38,7 +38,7 @@ public final class AuraBodyUniforms {
         CEL_SHAPE("ZenkaiShellCelShape"), BASE_FADE("ZenkaiShellBaseFade"), CEL("ZenkaiShellCel"),
         ALPHA("ZenkaiShellAlpha"), FRESNEL("ZenkaiShellFresnel"), CORE("ZenkaiShellCoreColor"),
         OUTER("ZenkaiShellOuterColor"), SHAPE("ZenkaiBodyShape"), LOOK("ZenkaiBodyLook"),
-        FLOW_SHAPE("ZenkaiFlowShape"), PEAK_VAR("ZenkaiShellPeakVar"), ORTHO("ZenkaiOrtho"), FLOW_LOOK("ZenkaiFlowLook"), AURA_LOOK("ZenkaiAuraLook"), TEAR("ZenkaiShellTear"),
+        FLOW_SHAPE("ZenkaiFlowShape"), PEAK_VAR("ZenkaiShellPeakVar"), ORTHO("ZenkaiOrtho"), FLOW_LOOK("ZenkaiFlowLook"), FIRE("ZenkaiFire"), FIRE_SHAPE("ZenkaiFireShape"), FIRE_EDGE("ZenkaiFireEdge"), FIRE_TIME("ZenkaiFireTime"), KI_A("ZenkaiKiA"), KI_B("ZenkaiKiB"), KI_C("ZenkaiKiC"), KI_D("ZenkaiKiD"), KI_E("ZenkaiKiE"), KI_COLORS("ZenkaiKiColors"), KI_F("ZenkaiKiF"), KI_G("ZenkaiKiG"), KI_H("ZenkaiKiH"), AURA_LOOK("ZenkaiAuraLook"), TEAR("ZenkaiShellTear"),
         S0A("ZenkaiSeg0A"), S0B("ZenkaiSeg0B"), S1A("ZenkaiSeg1A"), S1B("ZenkaiSeg1B"),
         S2A("ZenkaiSeg2A"), S2B("ZenkaiSeg2B"), S3A("ZenkaiSeg3A"), S3B("ZenkaiSeg3B"),
         S4A("ZenkaiSeg4A"), S4B("ZenkaiSeg4B"), S5A("ZenkaiSeg5A"), S5B("ZenkaiSeg5B"),
@@ -105,6 +105,21 @@ public final class AuraBodyUniforms {
         // Siempre se escribe (también a 0): el uniform vive en el ShaderInstance y una vista
         // previa anterior lo dejaría encendido para el mundo.
         set(c, U.ORTHO, ortho ? 1f : 0f);
+        set(c, U.FIRE, p.get(Key.FIRE_MODE), p.get(Key.FIRE_DERIVE), p.get(Key.FIRE_CORE), p.get(Key.FIRE_PULSE));
+        set(c, U.FIRE_TIME, p.get(Key.FIRE_TIME));
+        set(c, U.KI_A, p.get(Key.KI_FREQ), p.get(Key.KI_LEN), p.get(Key.KI_SHARP), p.get(Key.KI_CURL));
+        set(c, U.KI_B, p.get(Key.KI_CORE), p.get(Key.KI_LINE), p.get(Key.KI_STREAK), p.get(Key.KI_WHITE));
+        set(c, U.KI_C, p.get(Key.KI_W), p.get(Key.KI_H), p.get(Key.KI2_W), p.get(Key.KI2_H));
+        set(c, U.KI_D, p.get(Key.KI2_FREQ), p.get(Key.KI2_LEN), p.get(Key.KI2_CORE), p.get(Key.KI2_LINE));
+        set(c, U.KI_E, p.get(Key.KI2_WHITE), p.get(Key.KI_RISE), p.get(Key.KI_PULSE), p.get(Key.KI_PULSE_HZ));
+        set(c, U.KI_F, p.get(Key.KI_PROFILE), p.get(Key.KI_MOTION), p.get(Key.KI_SOFT), p.get(Key.KI_GAP));
+        set(c, U.KI_G, p.get(Key.KI_RINGS), p.get(Key.KI_RIBBON), p.get(Key.KI_BURST), p.get(Key.KI_ASYM));
+        set(c, U.KI_H, p.get(Key.KI_BLEND), p.get(Key.KI_PLUME), 0f, 0f);
+        // Con Kaioken (FIRE_DERIVE) los colores fijos del estilo ceden a los de la forma.
+        boolean fixed = p.get(Key.FIRE_DERIVE) < 0.5f;
+        set(c, U.KI_COLORS, fixed ? p.get(Key.KI_RGB) : 0f, fixed ? p.get(Key.KI2_RGB) : 0f, 0f, 0f);
+        set(c, U.FIRE_SHAPE, p.get(Key.FIRE_WARP), p.get(Key.FIRE_AMP), p.get(Key.FIRE_SX), p.get(Key.FIRE_SY));
+        set(c, U.FIRE_EDGE, p.get(Key.FIRE_RISE), p.get(Key.FIRE_RIDGE), p.get(Key.FIRE_SHRED), p.get(Key.FIRE_SPIKE));
         // Prueba de dirección de arte (AuraDebug.look*): a 0 los shaders hacen lo de siempre.
         set(c, U.AURA_LOOK, AuraDebug.lookFps, AuraDebug.lookBands3 ? 1f : 0f, AuraDebug.lookWhiteCap, AuraDebug.lookTopFill);
         Uniform m = u(c, U.MODEL);

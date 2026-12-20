@@ -345,6 +345,10 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
      *  (PlayerVisualAttachment.eyeColorRgb), sin tocarlo. */
     public boolean tintsEyes() { return eyeRgb >= 0; }
 
+    /** {@code "aura_type": "player"}: la forma no tiene aura propia y se ve la del jugador (color y estilo). Su
+     *  {@code aura_rgb} sigue sirviendo para la rueda y el HUD. */
+    public boolean keepsPlayerAura() { return "player".equals(auraType); }
+
     /** ¿Esta forma tiñe la capa "brow" (cejas/párpado de los ojos, que por defecto sigue al pelo)?
      *  -1 = siguen al pelo como siempre. Ultra Ego las pone moradas sin teñir el pelo. */
     public boolean tintsBrows() { return browRgb >= 0; }

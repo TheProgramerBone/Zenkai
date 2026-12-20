@@ -5,16 +5,6 @@
     "radius": 0.95,
     "half_height": 1.25
   },
-  "body_set": {
-    "depth": 0.7,
-    "cloud": 0.9,
-    "breathe": 0.035,
-    "taper": 0.45,
-    "up_dir": 0.8,
-    "side_up_dir": 0.7,
-    "tip": 0.5,
-    "peaks": 6
-  },
   "extra_components": [
     {
       "type": "motes",

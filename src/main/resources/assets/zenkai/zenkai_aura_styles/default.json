@@ -1,0 +1,18 @@
+{
+  "_comment": "Ki base: pequeño, transparente, ondas sutiles y huecos.",
+  "family": "mortal",
+  "ground": "clean",
+  "body": {
+    "radius": 0.9,
+    "half_height": 0.85
+  },
+  "components": [],
+  "body_set": {
+    "ki_motion": 1,
+    "ki_soft": 0.3,
+    "ki_gap": 0.45,
+    "ki_core": 0.05,
+    "ki_len": 0.16,
+    "opacity": 0.75
+  }
+}

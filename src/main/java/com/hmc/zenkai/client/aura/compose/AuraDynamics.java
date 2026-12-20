@@ -115,6 +115,7 @@ public final class AuraDynamics {
      * @param seed desfase por jugador (parpadeos nunca sincronizados entre jugadores).
      */
     public void applyToBody(AuraBodyParams b, float seconds, int seed) {
+        applyToCards(b);
         if (charging) {
             // Cargar = la energía se agita: sube más rápido y tiembla más.
             b.mul(Key.SPEED, 1.25f);
@@ -169,6 +170,54 @@ public final class AuraDynamics {
             b.mul(Key.ALPHA_CENTER, 1f - 0.4f * depth);
             b.mul(Key.AMP, 1f - 0.3f * depth);
         }
+    }
+
+    /** Los mismos estados sobre los cuerpos de láminas (FIRE y KI), que no leen AMP ni DETAIL: se traducen a largo de
+     *  puntas, densidad del interior, huecos y ondas. El ritmo (SPEED) ya les llega por el tiempo integrado. */
+    private void applyToCards(AuraBodyParams b) {
+        float reach = 1f;
+        if (charging) { reach *= 1.10f; b.add(Key.KI_RINGS, 0.30f); }
+        if (highCharge) { reach *= 1.12f; b.add(Key.KI_PULSE, 0.10f); }
+        if (transforming) { reach *= 1.22f; b.add(Key.KI_RINGS, 0.40f); b.add(Key.KI_BURST, 0.40f); }
+        if (turbo) { b.mul(Key.KI_CORE, 1.25f); b.mul(Key.KI2_CORE, 1.25f); }
+        if (kaioken > 0f) {
+            reach *= 1f + 0.20f * kaioken;
+            // Kaioken = DOS capas que se distinguen: sin fundir, y el ki mortal (una capa) gana la de dentro.
+            b.put(Key.KI_BLEND, 0f);
+            if (b.get(Key.KI2_W) <= 0f && b.get(Key.KI_PLUME) <= 0f) {
+                // La capa de fuera se vuelve plena (filo entero, sin huecos) para que se lea sobre la de dentro.
+                b.put(Key.KI_SOFT, 0f);
+                b.put(Key.KI_GAP, 0f);
+                b.put(Key.KI_CORE, 0.62f);
+                // El ki en calma (ondas) pasa a llama de puntas: Kaioken no es un estado sereno.
+                b.put(Key.KI_MOTION, 0f);
+                b.put(Key.KI_LEN, Math.max(b.get(Key.KI_LEN), 0.40f));
+                b.mul(Key.RADIUS, 1.12f);
+                b.put(Key.KI_WHITE, -0.30f);
+                b.mul(Key.KI_LINE, 1.5f);
+                b.put(Key.KI2_W, b.get(Key.KI_W));
+                b.put(Key.KI2_H, b.get(Key.KI_H) * 0.92f);
+                b.put(Key.KI2_FREQ, b.get(Key.KI_FREQ) * 1.3f);
+                b.put(Key.KI2_LEN, b.get(Key.KI_LEN) * 0.8f);
+                b.put(Key.KI2_CORE, 0.55f);
+                b.put(Key.KI2_LINE, b.get(Key.KI_LINE) * 0.8f);
+                b.put(Key.KI2_WHITE, 0.82f);
+            }
+            b.mul(Key.KI2_W, 0.74f);
+        }
+        if (suppressed) { reach *= 0.70f; b.add(Key.KI_SOFT, 0.25f); }
+        if (perturbed) b.add(Key.KI_GAP, 0.35f);
+        if (lowKi) {
+            float depth = 1f - kiFrac / 0.25f;
+            reach *= 1f - 0.40f * depth;
+            b.add(Key.KI_GAP, 0.45f * depth);
+            b.mul(Key.KI_CORE, 1f - 0.5f * depth);
+            b.mul(Key.KI2_CORE, 1f - 0.5f * depth);
+        }
+        b.mul(Key.KI_LEN, reach);
+        b.mul(Key.KI2_LEN, reach);
+        b.mul(Key.FIRE_AMP, reach);
+        b.mul(Key.FIRE_SPIKE, reach);
     }
 
     /** Factor de emisión de partículas y wisps por estado. */

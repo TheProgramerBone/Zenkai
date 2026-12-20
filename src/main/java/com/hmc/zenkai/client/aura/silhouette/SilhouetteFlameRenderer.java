@@ -110,7 +110,7 @@ public final class SilhouetteFlameRenderer {
 
     private static final int MAX_SLOTS = 8;
     /** Texels por ranura en la textura de datos: rect, inner+alfa, outer+grosor, up+largo+velocidad, huella+calor+contorno+id. */
-    private static final int SLOT_TEXELS = 5;
+    private static final int SLOT_TEXELS = 7;
     /** Grosor del contorno respecto al alto del jugador EN PANTALLA (referencia smoke.png). */
     private static final float THICKNESS_PER_HEIGHT = 0.045f;
     private static final float THICKNESS_MIN_PX = 1f, THICKNESS_MAX_PX = 36f;
@@ -129,7 +129,8 @@ public final class SilhouetteFlameRenderer {
      * @param outline dibuja la llama (false = ranura solo de calor).
      */
     private record Slot(float id, float[] inner, float[] outer, float thickness, float reach, float speed,
-                        float alpha, float upX, float upY, float[] rect, float heat, boolean outline) {}
+                        float alpha, float upX, float upY, float[] rect, float heat, boolean outline,
+                        float @Nullable [] mid, float @Nullable [] far) {}
 
     private static final List<Slot> SLOTS = new ArrayList<>();
 
@@ -484,11 +485,17 @@ public final class SilhouetteFlameRenderer {
         float len = Mth.sqrt(dx * dx + dy * dy);
         float upX = len > 1f ? dx / len : 0f, upY = len > 1f ? dy / len : 1f;
         float specThick = spec != null && spec.outline() ? spec.thickness() : 1f;
+        // "idle": sin cargar queda un filo fino; al cargar crece hasta el tamaño del estilo.
+        float grown = 1f;
+        if (outline && spec.idle() < 1f && !spec.whileCharging()) {
+            grown = spec.idle() + (1f - spec.idle()) * ramp(p.getId(), AuraClientState.isAuraActive(p));
+        }
+        specThick *= grown;
         // Al aparecer, además de la opacidad, crecen el grosor y el largo de las lenguas: "sale" del cuerpo.
         float thickness = Mth.clamp(len * THICKNESS_PER_HEIGHT * specThick * (0.55f + 0.45f * (outline ? ramp : 1f)),
                 THICKNESS_MIN_PX, THICKNESS_MAX_PX);
         float id = (SLOTS.size() + 1) / (float) MAX_SLOTS;
-        float reach = outline ? spec.reach() * (0.3f + 0.7f * ramp) * (0.3f + 0.7f * farK) : 0f;
+        float reach = outline ? spec.reach() * grown * (0.3f + 0.7f * ramp) * (0.3f + 0.7f * farK) : 0f;
         float[] rect = screenRect(p, proj, mv, main, thickness, reach);
 
         // Lo pendiente se dibuja YA: el depth de antes no debe incluir al jugador ni quedarse sin
@@ -504,7 +511,9 @@ public final class SilhouetteFlameRenderer {
         float[][] colors = spec != null ? spec.colors(p) : new float[][]{{1f, 1f, 1f}, {1f, 1f, 1f}};
         float alpha = outline ? spec.alpha() * ramp * farK : 0f;
         pending = new Slot(id, colors[0], colors[1], thickness, reach, outline ? spec.speed() : 1f,
-                alpha, upX, upY, rect, Math.min(1f, heat), outline);
+                alpha, upX, upY, rect, Math.min(1f, heat), outline,
+                spec != null && spec.mid() != null ? SilhouetteFlameSpec.resolve(spec.mid(), p) : null,
+                spec != null && spec.far() != null ? SilhouetteFlameSpec.resolve(spec.far(), p) : null);
     }
 
     private static float smooth(float a, float b, float x) {
@@ -657,6 +666,11 @@ public final class SilhouetteFlameRenderer {
                 SLOT_DATA.put(s.outer()[0]).put(s.outer()[1]).put(s.outer()[2]).put(s.thickness());
                 SLOT_DATA.put(s.upX()).put(s.upY()).put(s.reach()).put(s.speed());
                 SLOT_DATA.put(s.thickness()).put(s.heat()).put(s.outline() ? 1f : 0f).put(s.id());
+                boolean bands = s.mid() != null && s.far() != null;
+                for (float[] c : new float[][]{s.mid(), s.far()}) {
+                    if (bands) SLOT_DATA.put(c[0]).put(c[1]).put(c[2]).put(1f);
+                    else SLOT_DATA.put(0f).put(0f).put(0f).put(0f);
+                }
             } else {
                 for (int k = 0; k < SLOT_TEXELS * 4; k++) SLOT_DATA.put(0f);
             }

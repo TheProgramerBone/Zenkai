@@ -22,5 +22,12 @@ public enum AuraBodyKind {
     /** aura_body_flow: NO usa la esfera, sino seis cápsulas colocadas sobre la pose real del cuerpo
      *  ({@link AuraAnchor}) — energía CEÑIDA al contorno que fluye hacia arriba, con motas de luz y
      *  borde plateado (Ultra Instinct, aura_6/aura_12/aura_14). */
-    FLOW
+    FLOW,
+    /** aura_body_fire: NO usa la esfera, sino dos láminas sobre el eje del cuerpo que giran hacia la
+     *  cámara; la llama entera (borde roto, jirones, lenguas) la calcula el fragment (God, Golden,
+     *  Blue; referencias del anime, 2026-12-20). */
+    FIRE,
+    /** aura_body_ki: las mismas láminas que FIRE con hasta dos capas de puntas definidas por completo con
+     *  claves ki_* (niveles mortal y súper, Místico, Beast; 2026-12-20). */
+    KI
 }

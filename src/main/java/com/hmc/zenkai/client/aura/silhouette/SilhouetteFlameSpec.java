@@ -39,15 +39,20 @@ import java.util.Set;
  *                  que esté en la forma (Legendarios, SSJ2/SSJ3, Beast forzando).
  * @param outline   {@code "outline": false} = SIN contorno de humo (P4.10): el bloque solo aporta calor o brasas. Así
  *                  Beast, SSJ4 y Oozaru ganan brasas sin cambiar su look aprobado.
+ * @param mid       con {@code "far"}: CUATRO bandas (inner pegada, mid, outer, far la más alejada) en vez de dos.
+ * @param far       ver {@code mid}.
+ * @param idle      fracción del grosor y del largo SIN cargar (1 = siempre igual): el Ultra Instinto es un filo fino
+ *                  parado y una llama entera al cargar.
  * @param heat      {@code "heat"} 0..1 (P4.10): temblor del aire pegado a la silueta mientras el aura está encendida
  *                  ({@code PostFx.distortAfterBloom}, campo del contorno). 0 = solo el de las auras fuertes por poder.
  * @param embers    sub-bloque {@code "embers"} (P4.10): brasas y ceniza que suben del cuerpo ({@code KiSmoke}); null = sin.
  */
 public record SilhouetteFlameSpec(TintSpec inner, TintSpec outer, float thickness, float reach, float speed, float alpha,
-                                  boolean whileCharging, boolean outline, float heat, @Nullable Embers embers) {
+                                  boolean whileCharging, boolean outline, float heat, @Nullable Embers embers,
+                                  @Nullable TintSpec mid, @Nullable TintSpec far, float idle) {
 
     private static final Set<String> KEYS = Set.of("inner", "outer", "thickness", "reach", "speed", "alpha", "while_charging",
-            "outline", "heat", "embers");
+            "outline", "heat", "embers", "mid", "far", "idle");
 
     /**
      * Brasas y ceniza ascendentes (P4.10). Nacen dentro de la caja del cuerpo, nunca por encima de la cabeza (así no tapan la
@@ -101,7 +106,10 @@ public record SilhouetteFlameSpec(TintSpec inner, TintSpec outer, float thicknes
                 o.has("while_charging") && o.get("while_charging").getAsBoolean(),
                 !o.has("outline") || o.get("outline").getAsBoolean(),
                 Mth.clamp(AuraComponentTypes.f(o, "heat", 0f), 0f, 1f),
-                o.has("embers") && o.get("embers").isJsonObject() ? Embers.parse(type, o.getAsJsonObject("embers")) : null);
+                o.has("embers") && o.get("embers").isJsonObject() ? Embers.parse(type, o.getAsJsonObject("embers")) : null,
+                o.has("mid") ? TintSpec.parse(o.get("mid").getAsString()) : null,
+                o.has("far") ? TintSpec.parse(o.get("far").getAsString()) : null,
+                Mth.clamp(AuraComponentTypes.f(o, "idle", 1f), 0f, 1f));
     }
 
     /** {inner, outer} ya resueltos para este jugador: mismas capas y saturación que el aura compuesta

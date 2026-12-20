@@ -243,7 +243,7 @@ public final class ClientZenkaiPalTick {
         // Cargar en movimiento SÍ está permitido; lo que no se reproduce es la pose, porque
         // una pose sostenida sobre un jugador andando da resultados raros.
         // Va ANTES de la postura y tiene prioridad: comparten COMBAT_LAYER.
-        boolean chargeKi = stats.isChargingKi() && still;
+        boolean chargeKi = com.hmc.zenkai.client.aura.AuraClientState.isChargingKiHeld(p) && still;
         boolean overdrive = chargeKi && stats.isOverdriveCharging() && stats.getPowerPercent() >= 100;
         tickChargeKi(p, st, chargeKi, overdrive);
 

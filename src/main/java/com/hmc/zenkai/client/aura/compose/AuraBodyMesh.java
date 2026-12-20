@@ -60,6 +60,37 @@ public final class AuraBodyMesh {
         VertexBuffer.unbind();
     }
 
+    // ── Láminas (cuerpo FIRE) ──
+
+    private static VertexBuffer card;
+
+    /** Dos quads (x -1..1, y 0..1, z = capa 0 detrás / 1 delante) que aura_body_fire coloca sobre el eje. */
+    public static void drawCard(ShaderInstance shader) {
+        if (card == null) card = buildCard();
+        card.bind();
+        card.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
+        VertexBuffer.unbind();
+    }
+
+    private static VertexBuffer buildCard() {
+        VertexFormat fmt = DefaultVertexFormat.POSITION_COLOR_NORMAL;
+        try (ByteBufferBuilder bytes = new ByteBufferBuilder(8 * fmt.getVertexSize())) {
+            BufferBuilder bb = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, fmt);
+            for (int layer = 0; layer < 2; layer++) {
+                float[][] corners = {{-1f, 0f}, {1f, 0f}, {1f, 1f}, {-1f, 1f}};
+                for (float[] c : corners) {
+                    bb.addVertex(c[0], c[1], layer).setColor(0xFFFFFFFF).setNormal(0f, 0f, 1f);
+                }
+            }
+            MeshData mesh = bb.buildOrThrow();
+            VertexBuffer vb = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            vb.bind();
+            vb.upload(mesh);
+            VertexBuffer.unbind();
+            return vb;
+        }
+    }
+
     // ── Cápsulas (cuerpo FLOW y contorno) ──
 
     /** Anillos de cada tapa, anillos del cilindro y segmentos alrededor de cada cápsula. */

@@ -1,16 +1,30 @@
 {
   "_comment": "Namek Naranja (canon: Piccolo Naranja): llama ancha y agresiva; levanta el suelo con fuerza.",
-  "family": "flame",
+  "family": "blaze",
   "body": {
-    "radius": 1.12,
-    "amp": 1.15,
-    "speed": 1.2,
-    "detail": 1.2
+    "radius": 1.05,
+    "speed": 0.8
   },
   "ground": "aggressive",
   "transform": "violent",
   "silhouette": {
     "outline": false,
     "heat": 0.25
+  },
+  "body_set": {
+    "ki_profile": 3,
+    "ki_motion": 2,
+    "ki_freq": 2.4,
+    "ki_len": 0.2,
+    "ki2_len": 0.14,
+    "ki_soft": 0.25,
+    "ki_rings": 0.9,
+    "ki_core": 0.58,
+    "ki2_core": 0.45,
+    "ki_pulse": 0.28,
+    "ki_pulse_hz": 1.1,
+    "ki_rgb": "#FF7A00",
+    "ki2_rgb": "#FFD23A",
+    "ki_streak": 0.08
   }
 }

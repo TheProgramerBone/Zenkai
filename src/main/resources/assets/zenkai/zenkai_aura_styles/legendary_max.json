@@ -1,6 +1,6 @@
 {
   "_comment": "SSJ Legendario al máximo (ssj_green_max, variante por forma, AuraVariants): el de legendary con el DOBLE de brasas y más calor: el Broly descontrolado.",
-  "family": "flame",
+  "family": "blaze",
   "silhouette": {
     "inner": "#F6FF5A",
     "outer": "#5CFF3A",
@@ -20,5 +20,17 @@
       "idle": 0.35,
       "burst": 70
     }
+  },
+  "body_set": {
+    "ki_len": 0.6,
+    "ki2_len": 0.44,
+    "ki_profile": 1,
+    "ki_motion": 3,
+    "ki_asym": 0.6,
+    "ki_burst": 0.8,
+    "ki_core": 0.6,
+    "ki_soft": 0.2,
+    "ki_pulse": 0.22,
+    "ki_pulse_hz": 1.8
   }
 }

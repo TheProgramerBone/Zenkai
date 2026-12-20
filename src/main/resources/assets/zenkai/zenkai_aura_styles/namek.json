@@ -1,10 +1,6 @@
 {
   "_comment": "Namekiano (canon: Piccolo): llama serena y firme; esporas de ki que flotan alrededor.",
-  "family": "flame",
-  "body": {
-    "speed": 0.9,
-    "detail": 0.85
-  },
+  "family": "mortal",
   "extra_components": [
     {
       "type": "motes",

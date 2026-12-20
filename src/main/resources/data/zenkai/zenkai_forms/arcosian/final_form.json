@@ -19,7 +19,7 @@
     "legs": "zenkai:arcosian_final_form_leggings",
     "feet": "zenkai:arcosian_final_form_boots"
   },
-  "aura_type": "arcosian",
+  "aura_type": "player",
   "aura_rgb": "0xE0E0FF",
   "scale": 1.0,
   "descendable": true,

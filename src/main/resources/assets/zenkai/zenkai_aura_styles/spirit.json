@@ -1,12 +1,6 @@
 {
-  "_comment": "Espíritu indomable: voluntad ardiendo; llama más abierta y viva, con ascuas que suben.",
-  "family": "flame",
-  "body": {
-    "radius": 1.05,
-    "speed": 1.2,
-    "top_boost": 1.2,
-    "amp": 1.1
-  },
+  "_comment": "Humano Espíritu indomable y Flujo: nivel MORTAL con ascuas.",
+  "family": "mortal",
   "extra_components": [
     {
       "type": "motes",

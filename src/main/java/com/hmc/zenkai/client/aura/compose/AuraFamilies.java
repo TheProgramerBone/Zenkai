@@ -3,9 +3,7 @@ package com.hmc.zenkai.client.aura.compose;
 import com.hmc.zenkai.client.aura.compose.AuraBodyParams.Key;
 import com.hmc.zenkai.client.aura.compose.component.AuraComponentConfig;
 import com.hmc.zenkai.client.aura.compose.component.ElectricityComponent;
-import com.hmc.zenkai.client.aura.compose.component.FlameSheetComponent;
 import com.hmc.zenkai.client.aura.compose.component.MoteComponent;
-import com.hmc.zenkai.client.aura.compose.component.ShellComponent;
 import com.hmc.zenkai.client.aura.compose.component.StrandComponent;
 import com.hmc.zenkai.client.aura.compose.component.TintSpec;
 import com.hmc.zenkai.client.aura.compose.component.WispComponent;
@@ -35,254 +33,214 @@ public final class AuraFamilies {
     /** Blanco azulado de la bioelectricidad canónica (SSJ2/SSJ3). */
     private static final TintSpec ELECTRIC_BLUE = TintSpec.parse("#BFEFFF");
 
-    /**
-     * FLAME — la llama de vela confirmada en juego el 2026-09-30 (SSJ, golden, arcosiano y cualquier forma
-     * que no tenga estilo). Sin moldeado: sus números son los de AuraFlameTuning tal cual. Capa
-     * interior solo con dos tonos, con los mismos factores que la llama sola (inner_scale,
-     * inner_amp, inner_alpha). Chispas que salen disparadas hacia arriba (aura_11).
-     */
-    public static final AuraFamily FLAME = register(new AuraFamily("flame", AuraBodyKind.FLAME,
+    // CAMPO DE FUEGO (2026-12-20): el conjunto de auras usa el cuerpo AuraBodyKind#FIRE. Lo que distingue a una
+    // familia son los números del campo (claves fire_*, que un estilo puede retocar en "body_set") y sus
+    // componentes. God, Golden y Blue salen calcadas del anime; las demás aplican la misma anatomía.
+
+    /** Forma del campo y tamaño. Semiancho y altura en bloques a poder base. */
+    private record Fire(int mode, float width, float height, float speed, float warp, float amp, float sx,
+                        float sy, float rise, float ridge, float shred, float spike, float core) {
+        Fire size(float w, float h) { return new Fire(mode, w, h, speed, warp, amp, sx, sy, rise, ridge, shred, spike, core); }
+
+        void apply(AuraBodyParams b) {
+            b.set(Key.FIRE_MODE, mode);
+            b.set(Key.RADIUS, width);
+            b.set(Key.HALF_HEIGHT, height);
+            b.set(Key.SPEED, speed);
+            b.set(Key.FIRE_WARP, warp);
+            b.set(Key.FIRE_AMP, amp);
+            b.set(Key.FIRE_SX, sx);
+            b.set(Key.FIRE_SY, sy);
+            b.set(Key.FIRE_RISE, rise);
+            b.set(Key.FIRE_RIDGE, ridge);
+            b.set(Key.FIRE_SHRED, shred);
+            b.set(Key.FIRE_SPIKE, spike);
+            b.set(Key.FIRE_CORE, core);
+        }
+    }
+
+    //                                    paleta ancho alto  ritmo  warp   amp    sx    sy   sube  crest jirón lengua interior
+    private static final Fire GOD =    new Fire(0, 1.13f, 2.30f, 1f,   0.17f, 0.82f, 3.4f, 2.4f, 2.4f, 0f,    0.55f, 1f,    1f);
+    private static final Fire GOLDEN = new Fire(1, 1.12f, 2.30f, 1f,   0.20f, 0.56f, 3.1f, 3.4f, 2.2f, 0.55f, 0.20f, 1f,    1f);
+    private static final Fire BLUE =   new Fire(2, 1.15f, 2.40f, 1f,   0f,    0f,    1f,   1f,   1f,   0f,    0f,    1f,    0.80f);
+    /** SSJ: lenguas en punta con el interior translúcido. */
+    private static final Fire SPIKES = new Fire(4, 1.08f, 2.30f, 1.15f, 0f,   0f,    1f,   1f,   1f,   0f,    0f,    1.15f, 0.50f);
+    /** Fuego turbulento con los colores de la forma. */
+    private static final Fire BLAZE =  new Fire(3, 1.15f, 2.30f, 1.1f, 0.22f, 0.80f, 3.2f, 2.6f, 2.4f, 0.30f, 0.45f, 1f,    0.70f);
+    /** Energía serena: contorno de nube redondeada que sube despacio. */
+    private static final Fire CALM =   new Fire(3, 1.10f, 2.20f, 0.7f, 0.12f, 0.38f, 2.3f, 1.8f, 1.6f, 0f,    0.10f, 1f,    0.50f);
+
+    private static AuraFamily fire(String id, Fire look, List<AuraComponentConfig> components, String ground,
+                                   String transform, AuraTrailSpec trail) {
+        return register(new AuraFamily(id, AuraBodyKind.FIRE, AuraInnerSpec.NONE, look::apply, components,
+                ground, transform, trail));
+    }
+
+    /** Estela estrecha y ondulante de las auras divinas. */
+    private static final AuraTrailSpec DIVINE_TRAIL = new AuraTrailSpec(0.55f, 0.3f, 0.55f, 0.4f, 0.5f, false, 18);
+
+    // NIVELES DE KI (decidido por el usuario, 2026-12-20): MORTAL (filo fino, interior casi vacío), SUPER
+    // (dos coronas densas en punta) y DIVINO (campo de fuego, arriba). Cada aspecto son solo números: un
+    // estilo puede retocar cualquiera en "body_set" (ki_*, ki2_*), incluidos los colores.
+
+    /** Una capa de puntas: ancho y alto relativos, puntas por altura, largo, afilado, interior, filo y blanco. */
+    private record Tongues(float w, float h, float freq, float len, float core, float line, float white) {}
+
+    private record Ki(float width, float height, float speed, float rise, float sharp, float curl, float streak,
+                      Tongues outer, @Nullable Tongues inner) {
+        void apply(AuraBodyParams b) {
+            b.set(Key.RADIUS, width);
+            b.set(Key.HALF_HEIGHT, height);
+            b.set(Key.SPEED, speed);
+            b.set(Key.KI_RISE, rise);
+            b.set(Key.KI_SHARP, sharp);
+            b.set(Key.KI_CURL, curl);
+            b.set(Key.KI_STREAK, streak);
+            b.set(Key.KI_W, outer.w);
+            b.set(Key.KI_H, outer.h);
+            b.set(Key.KI_FREQ, outer.freq);
+            b.set(Key.KI_LEN, outer.len);
+            b.set(Key.KI_CORE, outer.core);
+            b.set(Key.KI_LINE, outer.line);
+            b.set(Key.KI_WHITE, outer.white);
+            b.set(Key.KI2_W, inner == null ? 0f : inner.w);
+            if (inner == null) return;
+            // Las dos capas de color se funden; el Kaioken las separa (AuraDynamics).
+            b.set(Key.KI_BLEND, 0.9f);
+            b.set(Key.KI2_H, inner.h);
+            b.set(Key.KI2_FREQ, inner.freq);
+            b.set(Key.KI2_LEN, inner.len);
+            b.set(Key.KI2_CORE, inner.core);
+            b.set(Key.KI2_LINE, inner.line);
+            b.set(Key.KI2_WHITE, inner.white);
+        }
+    }
+
+    private static final Ki MORTAL_LOOK = new Ki(1.05f, 2.25f, 1f, 1.5f, 1.5f, 0.80f, 0.14f,
+            new Tongues(0.52f, 1.02f, 4.6f, 0.20f, 0.13f, 0.055f, 0.70f), null);
+    private static final Ki SUPER_LOOK = new Ki(1.10f, 2.40f, 1.1f, 2.3f, 1.7f, 0.95f, 0.35f,
+            new Tongues(0.66f, 1.04f, 3.6f, 0.42f, 0.40f, 0.085f, 0f),
+            new Tongues(0.44f, 0.90f, 4.9f, 0.30f, 0.14f, 0.050f, 0.30f));
+    /** SSJ2/SSJ3: puntas más largas y rápidas. */
+    private static final Ki CHARGED_LOOK = new Ki(1.10f, 2.50f, 1.5f, 2.5f, 1.9f, 1.0f, 0.40f,
+            new Tongues(0.64f, 1.04f, 3.8f, 0.52f, 0.36f, 0.075f, 0f),
+            new Tongues(0.43f, 0.90f, 5.2f, 0.36f, 0.14f, 0.045f, 0.35f));
+    /** SSJ4, Legendarios, naranja namek: ancha y pesada. */
+    private static final Ki BLAZE_LOOK = new Ki(1.20f, 2.40f, 1.15f, 2.2f, 1.5f, 0.80f, 0.30f,
+            new Tongues(0.72f, 1.04f, 3.0f, 0.46f, 0.48f, 0.095f, 0f),
+            new Tongues(0.48f, 0.90f, 4.2f, 0.34f, 0.20f, 0.060f, 0.25f));
+    /** Majin: puntas romas y onduladas. */
+    private static final Ki ROUND_LOOK = new Ki(1.10f, 2.30f, 0.85f, 1.7f, 1.0f, 0.45f, 0.15f,
+            new Tongues(0.70f, 1.02f, 2.7f, 0.30f, 0.45f, 0.100f, 0f),
+            new Tongues(0.46f, 0.88f, 3.4f, 0.22f, 0.20f, 0.070f, 0.30f));
+    /** Majin malvado: el interior se oscurece en vez de aclararse. */
+    private static final Ki WICKED_LOOK = new Ki(1.18f, 2.30f, 0.85f, 1.9f, 1.6f, 0.85f, 0.20f,
+            new Tongues(0.70f, 1.03f, 3.2f, 0.42f, 0.62f, 0.080f, -0.70f),
+            new Tongues(0.45f, 0.88f, 4.4f, 0.28f, 0.45f, 0.050f, -0.85f));
+    /** Místico: muchos trazos finos, sin cuerpo relleno. */
+    private static final Ki MYSTIC_LOOK = new Ki(1.05f, 2.45f, 1f, 2.0f, 2.6f, 1.05f, 0.30f,
+            new Tongues(0.54f, 1.04f, 8.5f, 0.34f, 0.07f, 0.022f, 0.80f),
+            new Tongues(0.40f, 0.86f, 11f, 0.22f, 0.03f, 0.015f, 1f));
+    /** Beast: corona exterior ancha y llama clara dentro (los rayos los pone el componente). */
+    private static final Ki BEAST_LOOK = new Ki(1.22f, 2.50f, 1.25f, 2.2f, 1.5f, 0.70f, 0.30f,
+            new Tongues(0.74f, 1.06f, 3.1f, 0.45f, 0.62f, 0.090f, 0f),
+            new Tongues(0.50f, 0.94f, 4.2f, 0.40f, 0.52f, 0.070f, 0.20f));
+
+    /** Energía controlada (Ultra Instinto): columna translúcida; las ondas y las cintas las pone el estilo. */
+    private static final Ki CALM_COLUMN = new Ki(1.10f, 2.40f, 0.9f, 1.6f, 1.2f, 0.60f, 0.20f,
+            new Tongues(0.66f, 1.05f, 2.6f, 0.22f, 0.07f, 0.060f, 0.55f), null);
+
+    private static AuraFamily ki(String id, Ki look, List<AuraComponentConfig> components, String ground,
+                                 String transform, AuraTrailSpec trail) {
+        return register(new AuraFamily(id, AuraBodyKind.KI, AuraInnerSpec.NONE, look::apply, components,
+                ground, transform, trail));
+    }
+
+    /** MORTAL: ki base, Humano (flujo y espíritu), Namek, Arcosiano, Oozaru. */
+    public static final AuraFamily MORTAL = ki("mortal", MORTAL_LOOK, List.of(sparks(5f)), "dust", "burst",
+            AuraTrailSpec.FLAME);
+
+    /** Majin malvado y caótico. */
+    public static final AuraFamily DARK_SUPER = ki("dark_super", WICKED_LOOK, List.of(drift()), "pressure", "heavy",
+            new AuraTrailSpec(0.95f, 0.15f, 0.2f, 0.65f, 0.5f, true, 16));
+
+    /** Místico (Potencial Desatado). */
+    public static final AuraFamily MYSTIC = ki("mystic", MYSTIC_LOOK, List.of(glints()), "clean", "calm_shift",
+            AuraTrailSpec.FLAME);
+
+    /** FLAME: SSJ y cualquier forma sin estilo. */
+    public static final AuraFamily FLAME = ki("flame", SUPER_LOOK, List.of(sparks()), "dust", "burst",
+            AuraTrailSpec.FLAME);
+
+    /** CANDLE: la llama de agujas anterior, solo para comparar con {@code /zenkaiaura family candle}. */
+    public static final AuraFamily CANDLE = register(new AuraFamily("candle", AuraBodyKind.FLAME,
             new AuraInnerSpec(AuraInnerSpec.Mode.TWO_TONE, null,
                     AuraFlameTuning.get(AuraFlameTuning.Param.INNER_SCALE),
                     AuraFlameTuning.get(AuraFlameTuning.Param.INNER_AMP),
                     AuraFlameTuning.get(AuraFlameTuning.Param.INNER_ALPHA), 0.5f, 0.4f),
-            AuraFamilies::tallTeardrop,
-            List.of(strands(48), sparks()),
-            "dust", "burst", AuraTrailSpec.FLAME));
+            AuraFamilies::needleCandle, List.of(strands(48), sparks()), "dust", "burst", AuraTrailSpec.FLAME));
 
-    /**
-     * CANDLE — la llama de VELA de agujas (2026-09-30 a 2026-10-26), la que fue FLAME hasta que el
-     * usuario aprobó la lágrima alta (2026-10-26: "ponla en todas las formas, también SSJ2 y Rosé").
-     * Se conserva para comparar ({@code /zenkaiaura family candle}); ningún estilo la usa.
-     */
-    public static final AuraFamily CANDLE = register(new AuraFamily("candle", AuraBodyKind.FLAME,
-            FLAME.inner(), AuraFamilies::needleCandle, List.of(strands(48), sparks()),
-            "dust", "burst", AuraTrailSpec.FLAME));
+    /** DIVINE: majin, namek, arcosiano y energías en calma; ascuas que suben despacio. */
+    public static final AuraFamily DIVINE = ki("divine", ROUND_LOOK, List.of(embers()), "clean", "radiant",
+            new AuraTrailSpec(0.75f, 0.1f, 0.5f, 0.5f, 0.7f, false, 16));
 
-    /**
-     * DIVINE — energía divina y CONTROLADA (SSG aura_7, SSB, formas *_god). Pocos lóbulos redondos
-     * que se mecen, abultamientos lentos que suben, lenguas romas arriba; interior de nube (aura_2)
-     * SIEMPRE, también con un solo tono. Ascuas que suben despacio. Nada de púas ni temblor rápido.
-     */
-    public static final AuraFamily DIVINE = register(new AuraFamily("divine", AuraBodyKind.SOFT,
-            new AuraInnerSpec(AuraInnerSpec.Mode.ALWAYS, AuraBodyKind.SOFT, 0.72f, 0.5f, 3.0f, 0.4f, 0.3f),
-            b -> {
-                b.set(Key.PEAKS, 7f);
-                b.set(Key.SHARP, 0f);
-                b.mul(Key.FREQ_Y, 0.55f);
-                b.mul(Key.SPEED, 0.6f);
-                b.set(Key.DETAIL, 0.5f);
-                b.mul(Key.RADIUS, 1.05f);
-                // Amplitud contenida y lóbulos de los flancos más hacia arriba: con 1.25 y
-                // side_up_dir 0.55 un lóbulo se abría de lado como una bandera de bloque y medio
-                // (vídeo del usuario, 2026-09-30). Divina = CONTROLADA.
-                b.mul(Key.AMP, 0.95f);
-                b.set(Key.TOP_BOOST, 0.4f);
-                b.set(Key.TIP, 0.55f);
-                b.mul(Key.TAPER, 0.55f);
-                b.set(Key.UP_DIR, 0.85f);
-                b.set(Key.SIDE_UP_DIR, 0.75f);
-                b.set(Key.SWAY, 0.1f);
-                b.set(Key.BREATHE, 0.025f);
-                b.set(Key.TONGUE_SHARP, 0.35f);
-                b.set(Key.CLOUD, 0.55f);
-                b.set(Key.BAND_SOFT, 0.045f);
-                b.set(Key.CEL_RIM, 0.78f);
-                b.set(Key.CEL_LIGHT, 0.5f);
-                b.mul(Key.ALPHA_CENTER, 1.3f);
-                b.mul(Key.EMIT_EDGE, 0.9f);
+    /** CALM: la misma llama serena que DIVINE para formas NO divinas (namek, arcosiano): suelo, estallido y sonido clásicos. */
+    public static final AuraFamily CALM_FIRE = ki("calm", MORTAL_LOOK, List.of(sparks(6f)), "dust", "burst",
+            AuraTrailSpec.FLAME);
+
+    public static final AuraFamily FIRE_GOD = register(new AuraFamily("fire_god", AuraBodyKind.FIRE,
+            AuraInnerSpec.NONE, b -> {
+                GOD.apply(b);
+                b.set(Key.FIRE_PULSE, 1f);
             },
-            // El contorno de cajas (componente rim) se cambió por el humo sobre la silueta real
-            // (bloque "silhouette" de cada estilo, SilhouetteFlameRenderer), 2026-10-26.
-            List.of(embers()),
-            "clean", "radiant",
-            new AuraTrailSpec(0.75f, 0.1f, 0.5f, 0.5f, 0.7f, false, 16)));
+            List.of(divineEmbers(MoteComponent.Tint.OUTER, 8f), divineEmbers(MoteComponent.Tint.INNER, 5f)),
+            "pressure", "radiant", DIVINE_TRAIL));
 
-    /**
-     * DIVINE_FLAME — el fuego divino de SSG y las formas *_god (rework 2026-10-26,
-     * .claude/archivo/2026-11-02-auras-cerradas/aura-divinas-plan.md). En los fotogramas (ReferenciaAuraGokuGod2,
-     * VideoSinRecortarGokuGOD2) no hay volumen con contorno: es una PARED de láminas verticales de llama
-     * con núcleos casi blancos y sombras rojas entre las lenguas, mucho más alta que la cabeza. Lo dan las
-     * láminas ({@code sheets}); la lágrima de FLAME sigue en la familia pero con opacidad 0 (se leía como
-     * planos rosas, v13). Sin agujas: competían con las láminas.
-     */
-    public static final AuraFamily DIVINE_FLAME = register(new AuraFamily("divine_flame", AuraBodyKind.FLAME,
-            FLAME.inner(),
-            b -> {
-                tallTeardrop(b);
-                b.mul(Key.RADIUS, 1.1f);
-                // APAGADA: incluso al 25 % su cáscara roja translúcida se leía ROSA sobre el cielo y,
-                // volando hacia la cámara, eran los planos rosas de borde recto que llenaban la pantalla
-                // (medido apagándola, v13, 2026-10-27); en la referencia no hay rosa. De lejos la silueta
-                // la dan unas pocas láminas (FlameSheetComponent, LOD lejano).
-                b.mul(Key.OPACITY, 0.0f);
-                // Más baja que la lágrima de SSJ: su punta asomaba como una aguja por encima de las
-                // láminas (v9); en la referencia lo más alto son las lenguas.
-                b.mul(Key.HALF_HEIGHT, 0.55f);
-                // Ritmo lento: fuego en calma, plasma (pedido del usuario, 2026-10-27).
-                b.mul(Key.SPEED, 0.45f);
-                b.mul(Key.EMIT_EDGE, 0.6f);
-            },
-            List.of(sheets(20), divineEmbers(MoteComponent.Tint.OUTER, 11f), divineEmbers(MoteComponent.Tint.INNER, 7f)),
-            "clean", "radiant",
-            // Estela más estrecha, ondulante y de núcleo suave: la de antes era un tubo amarillo recto y
-            // rígido en el dash (pedido del usuario, 2026-10-27); la cola de cometa la dan las láminas.
-            new AuraTrailSpec(0.55f, 0.3f, 0.55f, 0.4f, 0.5f, false, 18)));
+    public static final AuraFamily FIRE_GOLDEN = fire("fire_golden", GOLDEN, List.of(glints()), "pressure", "burst",
+            AuraTrailSpec.FLAME);
 
-    /**
-     * DIVINE_RADIANCE — el aura de Super Saiyan Blue (rework 2026-10-27, fase F3 de
-     * .claude/archivo/2026-11-02-auras-cerradas/aura-divinas-plan.md; referencia {@code aura vfx/ReferenciaGeminiAuraGokuSSJBlue.jpg}).
-     * Una lágrima COMPACTA y alta de lenguas finas que ondulan pegadas al cuerpo: cian casi blanco junto al
-     * personaje y azul marino en el borde y en los valles. Distinta de SSG a propósito: más estrecha, de
-     * vida más larga (llama fría y serena), con el cuerpo de DIVINE como brillo tenue de fondo, cubitos de
-     * píxel cian y blancos flotando alrededor y rocas que levitan sin polvo.
-     */
-    public static final AuraFamily DIVINE_RADIANCE = register(new AuraFamily("divine_radiance", AuraBodyKind.SOFT,
-            DIVINE.inner(),
-            b -> {
-                DIVINE.shape().accept(b);
-                // Brillo de fondo: las láminas son lo que se ve, el volumen solo rellena junto al cuerpo.
-                b.mul(Key.OPACITY, 0.55f);
-                b.mul(Key.RADIUS, 0.9f);
-                // Más bajo: su punta asomaba como dos cuernos translúcidos sobre la cabeza (como en SSG).
-                b.mul(Key.HALF_HEIGHT, 0.6f);
-            },
-            List.of(radianceSheets(16), cubes(11f, MoteComponent.Tint.HOT), cubes(6f, MoteComponent.Tint.WHITE),
-                    glints()),
-            "levitate", "radiant",
-            new AuraTrailSpec(0.55f, 0.3f, 0.55f, 0.4f, 0.5f, false, 18)));
+    public static final AuraFamily FIRE_BLUE = fire("fire_blue", BLUE, List.of(glints()), "levitate", "radiant",
+            DIVINE_TRAIL);
 
-    /**
-     * DARK_DENSE — energía oscura y PESADA (aura_5, Ultra Ego, majin malvado). Masa ancha y
-     * redondeada que se retuerce, casi sin estrecharse arriba, interior profundo con vetas y borde
-     * fino; respira despacio. Motas grandes que se alejan y caen, sin bloom.
-     */
-    public static final AuraFamily DARK_DENSE = register(new AuraFamily("dark_dense", AuraBodyKind.DENSE,
-            new AuraInnerSpec(AuraInnerSpec.Mode.TWO_TONE, AuraBodyKind.DENSE, 0.7f, 0.8f, 1.3f, 0.5f, 0.5f),
-            b -> {
-                b.set(Key.PEAKS, 4f);
-                b.mul(Key.RADIUS, 1.1f);
-                b.mul(Key.HALF_HEIGHT, 0.82f);
-                b.mul(Key.LOWER_HALF, 0.9f);
-                b.set(Key.AMP, 0.38f);
-                b.set(Key.TIP, 0.25f);
-                b.set(Key.TAPER, 0.12f);
-                b.set(Key.SPEED, 0.55f);
-                b.set(Key.DETAIL, 0.7f);
-                b.set(Key.UP_DIR, 0.25f);
-                b.set(Key.BREATHE, 0.03f);
-                b.set(Key.CLOUD, 0.8f);
-                b.set(Key.DEPTH, 0.6f);
-                b.set(Key.ALPHA_CENTER, 0.3f);
-                b.set(Key.ALPHA_EDGE, 0.9f);
-                b.set(Key.CEL_RIM, 0.82f);
-                b.set(Key.CEL_LIGHT, 0.62f);
-                b.set(Key.CEL_BODY, 0.3f);
-                b.set(Key.EMIT_BODY, 0f);
-                b.set(Key.EMIT_EDGE, 0.3f);
-                b.mul(Key.BLOOM, 0.7f);
-                b.set(Key.FRESNEL_POWER, 2.4f);
-            },
+    /** DIVINE_RADIANCE: Blue Evolution, lenguas densas de color profundo con destellos. */
+    public static final AuraFamily DIVINE_RADIANCE = fire("divine_radiance",
+            new Fire(4, 1.20f, 2.55f, 1f, 0f, 0f, 1f, 1f, 1f, 0f, 0f, 1.2f, 0.88f),
+            List.of(glints()), "levitate", "radiant", DIVINE_TRAIL);
+
+    /** ROYAL: Rosé, llamas redondas como las de Golden con los colores de la forma. */
+    public static final AuraFamily ROYAL = fire("royal",
+            new Fire(3, 1.12f, 2.35f, 0.95f, 0.20f, 0.60f, 3.0f, 3.0f, 2.1f, 0.50f, 0.25f, 1f, 0.82f),
+            List.of(glints()), "levitate", "radiant", DIVINE_TRAIL);
+
+    /** DARK_DENSE: Black, Ultra Ego y majin malvado; masa ancha, lenta y negra con el filo vivo. */
+    public static final AuraFamily DARK_DENSE = fire("dark_dense",
+            new Fire(5, 1.25f, 2.15f, 0.65f, 0.24f, 0.62f, 2.6f, 2.0f, 1.9f, 0.20f, 0.40f, 1f, 0.82f),
             List.of(drift(),
                     new WispComponent.Config(WispComponent.Behavior.SINK, 2.5f, new float[]{1.2f, 1.8f},
                             new float[]{0.12f, 0.18f}, new float[]{0.5f, 0.8f}, 1.2f, 0.09f, TintSpec.OUTER, 0.6f, 0f)),
-            "pressure", "heavy",
-            new AuraTrailSpec(0.95f, 0.15f, 0.2f, 0.65f, 0.5f, true, 16)));
+            "pressure", "heavy", new AuraTrailSpec(0.95f, 0.15f, 0.2f, 0.65f, 0.5f, true, 16));
 
-    /**
-     * ELECTRIC_FLAME — la llama agresiva con ELECTRICIDAD integrada (SSJ2 aura_11, Rosé). Misma vela
-     * que flame pero con más púas, más afiladas, corona más activa (menos compresión arriba) y
-     * ritmo más rápido. Rayos que salen del cuerpo hasta el borde de la cáscara y chispas más densas;
-     * el contorno es el humo sobre la silueta (bloque "silhouette" de ssj2/ssj3).
-     */
-    public static final AuraFamily ELECTRIC_FLAME = register(new AuraFamily("electric_flame", AuraBodyKind.FLAME,
-            FLAME.inner(),
-            b -> {
-                // Sobre la lágrima alta desde el 2026-10-26 (antes la vela). Sin el crown_soft 0.75 de
-                // la vela: volvía a comprimir la corona y aplastaba la punta.
-                tallTeardrop(b);
-                b.mul(Key.PEAKS, 1.15f);
-                b.set(Key.SHARP, 1f);
-                b.mul(Key.SPEED, 1.45f);
-                b.mul(Key.DETAIL, 1.4f);
-                b.mul(Key.STREAK, 1.3f);
-                b.mul(Key.AMP, 1.15f);
-                b.mul(Key.TIP, 1.2f);
-                b.mul(Key.TOP_BOOST, 1.2f);
-            },
-            List.of(strands(56), sparks(14f),
-                    // Rayos BLANCO AZULADOS en cualquier color de aura: la bioelectricidad de SSJ2 y
-                    // SSJ3 en el anime es así (con el tono caliente del amarillo salían rayos
-                    // amarillos que se perdían dentro de la llama).
+    /** ELECTRIC_FLAME: SSJ2 y SSJ3, lenguas más largas y rápidas con bioelectricidad blanco azulada. */
+    public static final AuraFamily ELECTRIC_FLAME = ki("electric_flame", CHARGED_LOOK,
+            List.of(sparks(14f),
                     new ElectricityComponent.Config(7f, 8, 1, new float[]{0.6f, 1.3f}, 0.035f, new float[]{0.08f, 0.2f},
                             ElectricityComponent.Attach.MIXED, ELECTRIC_BLUE, TintSpec.WHITE, 1f, 0.3f, 22f, 1f)),
-            "aggressive", "electric_burst",
-            new AuraTrailSpec(0.85f, 0.45f, 0.0f, 0.6f, 0.95f, false, 18)));
+            "aggressive", "electric_burst", new AuraTrailSpec(0.85f, 0.45f, 0.0f, 0.6f, 0.95f, false, 18));
 
-    /**
-     * WILD — energía salvaje y abierta (Beast aura_9/aura_10, legendario). La llama se abre en V:
-     * lenguas de los flancos casi horizontales, sin estrechamiento arriba, ancha y muy agitada; por
-     * fuera, una SEGUNDA cáscara de alas laterales enormes que late despacio a otra frecuencia. Rayos
-     * pegados al cuerpo (del color interior), rocas que levitan alrededor.
-     */
-    public static final AuraFamily WILD = register(new AuraFamily("wild", AuraBodyKind.FLAME,
-            FLAME.inner(),
-            b -> {
-                // Contenida dos veces tras probarla en juego (2026-09-30: "demasiado grande").
-                b.mul(Key.RADIUS, 1.0f);
-                b.mul(Key.AMP, 1.05f);
-                b.set(Key.SIDE_UP_DIR, 0.2f);
-                b.set(Key.UP_DIR, 0.5f);
-                b.set(Key.TAPER, 0f);
-                b.set(Key.CROWN_KNEE, 1.4f);
-                b.set(Key.CROWN_SOFT, 0.85f);
-                b.mul(Key.TOP_BOOST, 1.3f);
-                b.mul(Key.SPEED, 1.3f);
-                b.mul(Key.DETAIL, 1.5f);
-                b.set(Key.POLE_CALM, 0.9f);
-            },
-            // Alas algo romas (sharp 0.6): con la onda triangular pura y amplitud alta las lenguas
-            // grandes se leían como placas de cristal facetadas (capturas de noche, 2026-09-30).
-            List.of(new ShellComponent.Config(AuraBodyKind.FLAME, 1.05f, 0.8f, 0.35f, TintSpec.OUTER,
-                            ShellComponent.Pulse.SINE, 0.9f, 0.06f,
-                            Map.of(Key.SIDE_UP_DIR, 0.08f, Key.UP_DIR, 0.4f, Key.TAPER, 0f, Key.PEAKS, 12f, Key.SHARP, 0.6f),
-                            Map.of()),
-                    new ElectricityComponent.Config(9f, 10, 2, new float[]{0.4f, 0.9f}, 0.03f, new float[]{0.1f, 0.25f},
+    /** BLAZE: SSJ4, Oozaru, Legendario, naranja namek; llama turbulenta. */
+    public static final AuraFamily BLAZE_FIRE = ki("blaze", BLAZE_LOOK, List.of(sparks()), "dust", "burst",
+            AuraTrailSpec.FLAME);
+
+    /** WILD: Beast, la más agitada y ancha. */
+    public static final AuraFamily WILD = ki("wild", BEAST_LOOK,
+            List.of(new ElectricityComponent.Config(9f, 10, 2, new float[]{0.4f, 0.9f}, 0.03f, new float[]{0.1f, 0.25f},
                             ElectricityComponent.Attach.BODY, TintSpec.INNER, TintSpec.WHITE, 1f, 0.32f, 18f, 1f),
                     sparks(12f)),
-            "pressure", "violent",
-            new AuraTrailSpec(1.0f, 0.5f, 0.0f, 0.55f, 0.85f, false, 20)));
+            "pressure", "violent", new AuraTrailSpec(1.0f, 0.5f, 0.0f, 0.55f, 0.85f, false, 20));
 
-    /**
-     * FLOWING — energía fluida y controlada, CEÑIDA al cuerpo (Ultra Instinct aura_6/aura_12/aura_14).
-     * El cuerpo no es una llama: son las cápsulas de la pose real hinchadas, con el flujo subiendo
-     * por el contorno, borde plateado y motas de luz. Alrededor, una columna blanda y tenue; wisps
-     * finas que trepan enroscándose; destellos en estrella y gotas de luz que suben. Suelo limpio.
-     */
-    public static final AuraFamily FLOWING = register(new AuraFamily("flowing", AuraBodyKind.FLOW,
-            AuraInnerSpec.NONE,
-            b -> {
-                b.set(Key.INFLATE, 0.7f);
-                b.set(Key.AMP, 0.12f);
-                b.set(Key.LICKS, 1f);
-                b.set(Key.SPEED, 0.9f);
-                // Calibrado con capturas automáticas (2026-09-30): con borde 0.85 y bandas estrechas,
-                // de día el contorno ceñido casi no se veía y mandaba la columna de fuera.
-                b.set(Key.FLECKS, 0.8f);
-                b.set(Key.BAND_SOFT, 0.06f);
-                b.set(Key.ALPHA_CENTER, 0.12f);
-                b.set(Key.ALPHA_EDGE, 0.95f);
-                b.set(Key.CEL_RIM, 0.6f);
-                b.set(Key.CEL_LIGHT, 0.35f);
-                b.set(Key.EMIT_EDGE, 0.7f);
-                b.set(Key.FRESNEL_POWER, 1.6f);
-                b.set(Key.FRESNEL_DIVIS, 0.8f);
-            },
-            List.of(new ShellComponent.Config(AuraBodyKind.SOFT, 1.05f, 0.6f, 0.2f, TintSpec.OUTER,
-                            ShellComponent.Pulse.SINE, 0.5f, 0.03f,
-                            Map.of(Key.CLOUD, 0.9f, Key.SWAY, 0.05f, Key.PEAKS, 6f, Key.TONGUE_SHARP, 0.2f),
-                            Map.of(Key.SPEED, 0.6f)),
-                    new WispComponent.Config(WispComponent.Behavior.FLOW, 5f, new float[]{0.6f, 1.0f},
+    /** FLOWING: Ultra Instinct, hebras verticales casi transparentes pegadas al cuerpo. */
+    public static final AuraFamily FLOWING = ki("flowing", CALM_COLUMN,
+            List.of(new WispComponent.Config(WispComponent.Behavior.FLOW, 5f, new float[]{0.6f, 1.0f},
                             new float[]{0.03f, 0.05f}, new float[]{0.9f, 1.4f}, 3f, 0.06f, TintSpec.INNER, 0.7f, 0.8f),
                     new MoteComponent.Config(MoteComponent.Behavior.GLINT, MoteComponent.Sprite.GLINT, 6f,
                             new float[]{0.4f, 0.8f}, new float[]{0.08f, 0.13f}, new float[]{0.1f, 0.2f},
@@ -292,8 +250,7 @@ public final class AuraFamilies {
                             new float[]{0.8f, 1.4f}, new float[]{0.025f, 0.04f}, new float[]{0.6f, 1.1f},
                             new float[]{0.25f, 0.6f}, new float[]{0.0f, 1.6f}, MoteComponent.Tint.INNER,
                             new float[]{1f, 1f, 1f}, 0.9f, 1f, 0.8f)),
-            "clean", "calm_shift",
-            new AuraTrailSpec(0.4f, 0.05f, 0.6f, 0.5f, 1.0f, false, 22)));
+            "clean", "calm_shift", new AuraTrailSpec(0.4f, 0.05f, 0.6f, 0.5f, 1.0f, false, 22));
 
     /**
      * LLAMA DE AGUJAS (2026-09-30, vídeo del usuario comparado con DragonMine Z): sobre la vela
@@ -340,32 +297,6 @@ public final class AuraFamilies {
         b.mul(Key.BLOOM, 0.6f);
     }
 
-    /**
-     * LÁGRIMA ALTA (la llama de FLAME desde el 2026-10-26, guiada por aura_1/aura_3/aura_4/aura_11): la
-     * vela de agujas cerrada en punta muy por encima de la cabeza en vez de acabar en cúpula a su
-     * altura, casi transparente junto al cuerpo y densa y brillante arriba, sin corona comprimida y
-     * con la base abierta.
-     */
-    static void tallTeardrop(AuraBodyParams b) {
-        needleCandle(b);
-        b.set(Key.TEARDROP, 1f);
-        // Proporciones elegidas con capturas contra aura_4 (2026-10-26, variante "lagrima_a"): unas 2,3
-        // veces el jugador con poder base y más ancha que la vela. La altura ya la tenía la vela; lo
-        // que la escondía era la normal (ver aura_flame_shell.vsh). Con x1.4 salía un géiser.
-        b.mul(Key.RADIUS, 1.25f);
-        // La punta la da el perfil de lágrima: ni estrechamiento extra ni corona comprimida.
-        b.set(Key.TAPER, 0f);
-        b.set(Key.CROWN_KNEE, 3f);
-        b.set(Key.CROWN_SOFT, 1f);
-        b.set(Key.POLE_CALM, 0.3f);
-        // Base abierta: sin el anillo encendido bajo los pies.
-        b.set(Key.BASE_FADE_LO, -0.75f);
-        b.set(Key.BASE_FADE_HI, -0.3f);
-        // Transparente junto al cuerpo, densa arriba.
-        b.mul(Key.ALPHA_CENTER, 0.5f);
-        b.set(Key.TOP_FILL, 1f);
-    }
-
     private static AuraFamily register(AuraFamily f) {
         FAMILIES.put(f.id(), f);
         return f;
@@ -390,37 +321,6 @@ public final class AuraFamilies {
                 // SSJ la capa caliente ya es casi blanca, y decenas de agujas solapadas más el bloom
                 // lavaban SSJ2/SSJ3 a blanco (capturas del 2026-09-30).
                 14, new float[]{0.5f, 1.1f}, TintSpec.OUTER, TintSpec.OUTER, 0.8f, 0.45f);
-    }
-
-    private static AuraComponentConfig sheets(int count) {
-        // Alto 2,4-3,2 bloques a poder base: el shader corta cada lengua entre el 45 y el 95 % del quad,
-        // así que la punta queda a ~2,5 bloques, la de la referencia del usuario (GokuGod.jpg,
-        // 2026-10-27: ~1,4 veces el jugador). Con 1,7-2,6 la punta no pasaba de la cabeza (v18). Pegadas y anchas, con las de delante tenues (front 0.2) pero presentes: la llama
-        // ENVUELVE el cuerpo. El usuario eligió esta versión (v1) frente a otra con las láminas
-        // apartadas detrás del jugador, que se leían como columnas sueltas (2026-10-26).
-        // Radio algo mayor que en la v19 (la lágrima de la referencia es más ancha), pero el ancho de cada
-        // lámina igual: con los dos a la vez (v20-v21) la lágrima salió redonda, una bola (alto/ancho
-        // 1,1 frente a ~1,7 en GokuGod.jpg).
-        return new FlameSheetComponent.Config(count, new float[]{0.33f, 0.65f}, new float[]{0.8f, 1.2f},
-                // Base 0,6 bajo los pies y 0,6 más de alto: la lágrima EMPIEZA bajo el jugador y lo
-                // rodea entero en vez de nacer en los pies (pedido del usuario sobre la v22, 2026-10-27).
-                new float[]{3.0f, 3.8f}, -0.6f, new float[]{4.0f, 7.0f}, 0.12f, FlameSheetComponent.Mode.FLAME,
-                TintSpec.INNER, TintSpec.OUTER, 0.9f, 0.5f, 0.6f, 0.82f, false);
-    }
-
-    /** Láminas de Blue: más estrechas y cercanas al cuerpo que las de SSG, y de vida larga (llama serena). */
-    private static AuraComponentConfig radianceSheets(int count) {
-        return new FlameSheetComponent.Config(count, new float[]{0.28f, 0.5f}, new float[]{0.6f, 0.95f},
-                new float[]{2.6f, 3.3f}, -0.4f, new float[]{5.0f, 8.0f}, 0.25f, FlameSheetComponent.Mode.FLAME,
-                TintSpec.INNER, TintSpec.OUTER, 0.9f, 0.6f, 0.6f, 0.82f, false);
-    }
-
-    /** Cubitos de píxel que flotan alrededor del cuerpo (arte de referencia de Blue). */
-    private static AuraComponentConfig cubes(float rate, MoteComponent.Tint tint) {
-        return new MoteComponent.Config(MoteComponent.Behavior.FLOAT, MoteComponent.Sprite.CUBE, rate,
-                new float[]{1.4f, 2.4f}, new float[]{0.07f, 0.12f}, new float[]{0.25f, 0.55f},
-                new float[]{0.45f, 1.0f}, new float[]{0.2f, 2.8f}, tint, new float[]{1f, 1f, 1f},
-                1f, 1f, 0.9f);
     }
 
     private static AuraComponentConfig glints() {

@@ -50,6 +50,8 @@ public final class AuraColors {
         var visual = p.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
         var form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         FormDef def = form.auraDef();
+        // Formas con aura_type "player" (limitadores del Arcosiano): no tocan el aura, se ve la del jugador.
+        if (def != null && def.keepsPlayerAura()) def = null;
         boolean kaio = form.getKaioken().isOn();
         // Kaioken SOBRE una forma: rojo por FUERA envolviendo el color de la forma, siempre
         // ganando sobre la capa exterior propia de la forma (si tuviera una) — un jugador

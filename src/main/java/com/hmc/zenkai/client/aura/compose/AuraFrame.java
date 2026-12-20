@@ -24,6 +24,9 @@ public final class AuraFrame {
     public float seconds;
     /** Segundos reales desde el frame anterior (acotado). */
     public float dt;
+    /** FIRE: tiempo propio del dibujo, integrado frame a frame con el ritmo vigente. Con {@code tiempo * ritmo} absoluto el fuego
+     *  pegaba un salto cada vez que el ritmo cambiaba (empezar a cargar, transformarse). Persiste con el runtime. */
+    public float firePhase, fireSeconds;
 
     /** true = el servidor/cliente dicen que hay aura ahora (carga, transformación, turbo). */
     public boolean active;

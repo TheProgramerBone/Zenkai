@@ -1,27 +1,7 @@
 {
-  "_comment": "Golden: la forma es metálica y casi no lleva aura sostenida (GoldenFreezer 18-26 s); el protagonismo es el estallido de llama con rayos y escombros al transformarse (GOLDEN_BURST). El cuerpo sostenido va a ×0,4: tenue pero legible.",
-  "family": "flame",
+  "_comment": "Golden: campo de fuego sostenido (familia fire_golden, 2026-12-20, episodio 10 de Super): llamas redondas, amarillo pálido dentro y borde carmesí. Conserva el estallido golden_burst con sus rayos.",
+  "family": "fire_golden",
   "transform": "golden_burst",
-  "body": {
-    "opacity": 0.4
-  },
-  "inner": {
-    "alpha": 0.9
-  },
-  "components": [
-    {
-      "type": "strands",
-      "count": 14,
-      "length": [
-        0.4,
-        0.9
-      ],
-      "width": 0.05,
-      "ground_count": 4,
-      "alpha": 0.4,
-      "bloom": 0.4
-    }
-  ],
   "extra_components": [
     {
       "type": "electricity",
@@ -41,34 +21,16 @@
       "color": "hot",
       "core_color": "white",
       "bloom": 1.0
-    },
-    {
-      "type": "motes",
-      "behavior": "glint",
-      "sprite": "glint",
-      "rate": 4,
-      "life": [
-        0.4,
-        0.7
-      ],
-      "size": [
-        0.07,
-        0.1
-      ],
-      "speed": [
-        0.1,
-        0.2
-      ],
-      "radius": [
-        0.3,
-        0.8
-      ],
-      "height": [
-        0.2,
-        1.9
-      ],
-      "color": "hot",
-      "bloom": 1.0
     }
-  ]
+  ],
+  "silhouette": {
+    "inner": "#FFF8C8",
+    "outer": "#FFF08A",
+    "thickness": 0.3,
+    "reach": 0.85,
+    "speed": 0.7,
+    "alpha": 0.85,
+    "while_charging": true,
+    "heat": 0.3
+  }
 }

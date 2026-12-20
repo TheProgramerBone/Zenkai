@@ -9,5 +9,46 @@
     "speed": 1.4,
     "alpha": 0.95,
     "while_charging": true
-  }
+  },
+  "body": {
+    "radius": 0.86
+  },
+  "body_set": {
+    "ki_soft": 0.15,
+    "ki_core": 0.5,
+    "ki2_core": 0.3,
+    "ki_pulse": 0.2,
+    "ki_pulse_hz": 2.8,
+    "ki_motion": 3,
+    "ki_sharp": 2.2,
+    "ki_freq": 4.6,
+    "ki_len": 0.4,
+    "ki2_len": 0.28,
+    "ki_line": 0.095,
+    "ki_asym": 0.3
+  },
+  "extra_components": [
+    {
+      "type": "electricity",
+      "rate": 18,
+      "max": 14,
+      "branches": 2,
+      "length": [
+        0.4,
+        0.9
+      ],
+      "thickness": 0.06,
+      "life": [
+        0.06,
+        0.16
+      ],
+      "attach": "body",
+      "color": "#BFEFFF",
+      "core_color": "white",
+      "alpha": 1.0,
+      "roughness": 0.34,
+      "crackle_hz": 24,
+      "bloom": 1.0
+    }
+  ]
 }

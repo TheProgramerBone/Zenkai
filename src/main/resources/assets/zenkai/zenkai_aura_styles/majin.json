@@ -10,23 +10,6 @@
     "alpha": 0.95,
     "while_charging": true
   },
-  "body": {
-    "amp": 0.55,
-    "speed": 0.8,
-    "alpha_center": 2.4
-  },
-  "body_set": {
-    "peaks": 5,
-    "tongue_sharp": 0.0,
-    "sway": 0.2,
-    "cloud": 1.0,
-    "breathe": 0.04,
-    "band_soft": 0.09,
-    "tip": 0.15,
-    "cel_rim": 0.9,
-    "cel_light": 0.6,
-    "top_boost": 0.1
-  },
   "components": [
     {
       "type": "motes",
@@ -57,5 +40,17 @@
       "alpha": 0.8,
       "bloom": 0.5
     }
-  ]
+  ],
+  "body_set": {
+    "ki_profile": 3,
+    "ki_motion": 2,
+    "ki_soft": 0.35,
+    "ki_gap": 0.2,
+    "ki_pulse": 0.2,
+    "ki_pulse_hz": 1.4,
+    "ki_ribbon": 0.45,
+    "ki_rgb": "#C02FD0",
+    "ki2_rgb": "#FF86D2",
+    "ki_streak": 0.08
+  }
 }

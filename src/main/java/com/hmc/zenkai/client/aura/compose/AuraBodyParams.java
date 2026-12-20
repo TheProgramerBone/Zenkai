@@ -62,7 +62,30 @@ public final class AuraBodyParams {
         TEARDROP("teardrop"),
         /** FLAME: relleno de la parte alta (0..1). En las referencias la llama es densa y brilla
          *  ARRIBA y casi transparente junto al cuerpo; con solo fresnel pasaba al revés. */
-        TOP_FILL("top_fill");
+        TOP_FILL("top_fill"),
+        /** FIRE: variante del campo (0 God, 1 Golden, 2 Blue). */
+        FIRE_MODE("fire_mode"),
+        /** FIRE: 0 = paleta fija de la variante, 1 = colores de la forma (lo pone el Kaioken). */
+        FIRE_DERIVE("fire_derive"),
+        /** FIRE: deformación, amplitud del ruido y escala del ruido a lo ancho y a lo alto. */
+        FIRE_WARP("fire_warp"), FIRE_AMP("fire_amp"), FIRE_SX("fire_sx"), FIRE_SY("fire_sy"),
+        /** FIRE: velocidad de subida, cuánto se afilan las crestas, cuántos jirones y largo de las lenguas. */
+        FIRE_RISE("fire_rise"), FIRE_RIDGE("fire_ridge"), FIRE_SHRED("fire_shred"), FIRE_SPIKE("fire_spike"),
+        /** FIRE: opacidad del interior (1 = macizo, 0 = solo el borde) y si late el pulso blanco (0/1). */
+        FIRE_CORE("fire_core"), FIRE_PULSE("fire_pulse"),
+        /** FIRE: segundos ya multiplicados por el ritmo (lo integra el compositor). */
+        FIRE_TIME("fire_time"),
+        /** KI: forma de las dos capas de puntas (ver aura_body_ki.fsh). ki_rgb / ki2_rgb: 0 = colores de la forma. */
+        /** KI: perfil (0 llama, 1 ancha, 2 columna, 3 cúpula), movimiento (0 puntas, 1 ondas, 2 bocanadas, 3 quebradas),
+         *  contorno atenuado, huecos, ondas de presión, cintas, ráfagas, asimetría y pulso. Con 0 no hacen nada. */
+        KI_PROFILE("ki_profile"), KI_MOTION("ki_motion"), KI_SOFT("ki_soft"), KI_GAP("ki_gap"), KI_RINGS("ki_rings"),
+        KI_RIBBON("ki_ribbon"), KI_BURST("ki_burst"), KI_ASYM("ki_asym"), KI_PULSE("ki_pulse"), KI_PULSE_HZ("ki_pulse_hz"),
+        /** KI: capas fundidas (0 = dos coronas, 1 = un degradado) y lenguas sueltas sin contorno (Ultra Instinto). */
+        KI_BLEND("ki_blend"), KI_PLUME("ki_plume"),
+        KI_W("ki_w"), KI_H("ki_h"), KI_FREQ("ki_freq"), KI_LEN("ki_len"), KI_SHARP("ki_sharp"),
+        KI_CURL("ki_curl"), KI_CORE("ki_core"), KI_LINE("ki_line"), KI_STREAK("ki_streak"), KI_WHITE("ki_white"),
+        KI_RISE("ki_rise"), KI_RGB("ki_rgb"), KI2_W("ki2_w"), KI2_H("ki2_h"), KI2_FREQ("ki2_freq"),
+        KI2_LEN("ki2_len"), KI2_CORE("ki2_core"), KI2_LINE("ki2_line"), KI2_WHITE("ki2_white"), KI2_RGB("ki2_rgb");
 
         public final String key;
         /** true = está en bloques y lleva dentro la escala por poder. */

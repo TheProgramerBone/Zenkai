@@ -37,6 +37,10 @@ public final class AuraComposeShaders extends RenderType {
     private static @Nullable ShaderInstance softShader;
     private static @Nullable ShaderInstance denseShader;
     private static @Nullable ShaderInstance flowShader;
+    private static final ResourceLocation FIRE_ID = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "aura_body_fire");
+    private static @Nullable ShaderInstance fireShader;
+    private static final ResourceLocation KI_ID = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "aura_body_ki");
+    private static @Nullable ShaderInstance kiShader;
     private static final ResourceLocation SHEET_ID = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "aura_flame_sheet");
     private static @Nullable ShaderInstance sheetShader;
 
@@ -64,6 +68,20 @@ public final class AuraComposeShaders extends RenderType {
             logFailure(FLOW_ID, ex);
         }
         try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), FIRE_ID,
+                    DefaultVertexFormat.POSITION_COLOR_NORMAL), s -> fireShader = s);
+        } catch (Exception ex) {
+            fireShader = null;
+            logFailure(FIRE_ID, ex);
+        }
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), KI_ID,
+                    DefaultVertexFormat.POSITION_COLOR_NORMAL), s -> kiShader = s);
+        } catch (Exception ex) {
+            kiShader = null;
+            logFailure(KI_ID, ex);
+        }
+        try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), SHEET_ID,
                     DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL), s -> sheetShader = s);
         } catch (Exception ex) {
@@ -79,7 +97,7 @@ public final class AuraComposeShaders extends RenderType {
     }
 
     /** ¿Compilaron los programas propios del compuesto? (El de la llama lo pregunta el despacho aparte.) */
-    public static boolean available() { return softShader != null && denseShader != null && flowShader != null; }
+    public static boolean available() { return softShader != null && denseShader != null && flowShader != null && fireShader != null && kiShader != null; }
 
     public static @Nullable ShaderInstance shader(AuraBodyKind kind) {
         return switch (kind) {
@@ -87,6 +105,8 @@ public final class AuraComposeShaders extends RenderType {
             case SOFT -> softShader;
             case DENSE -> denseShader;
             case FLOW -> flowShader;
+            case FIRE -> fireShader;
+            case KI -> kiShader;
         };
     }
 
@@ -122,6 +142,10 @@ public final class AuraComposeShaders extends RenderType {
     private static final RenderType DENSE = body("zenkai_aura_body_dense", () -> denseShader);
     private static final RenderType FLOW = body("zenkai_aura_body_flow", () -> flowShader);
 
+    private static final RenderType FIRE = body("zenkai_aura_body_fire", () -> fireShader);
+
+    private static final RenderType KI = body("zenkai_aura_body_ki", () -> kiShader);
+
     /** Estado de render del cuerpo de cada familia (la llama usa el RenderType de siempre). */
     public static RenderType bodyType(AuraBodyKind kind) {
         return switch (kind) {
@@ -129,6 +153,8 @@ public final class AuraComposeShaders extends RenderType {
             case SOFT -> SOFT;
             case DENSE -> DENSE;
             case FLOW -> FLOW;
+            case FIRE -> FIRE;
+            case KI -> KI;
         };
     }
 

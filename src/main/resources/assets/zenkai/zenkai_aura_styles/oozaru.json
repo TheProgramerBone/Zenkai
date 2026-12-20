@@ -1,15 +1,40 @@
 {
   "_comment": "Oozaru (2026-11-01): la llama de vela de siempre, igual que SSJ1/Super Oozaru (aura_1/aura_3), a la escala del cuerpo (x3, la pone la pose). Antes era dark_dense con radio 0,85 y media altura 0,75 en bloques de cuerpo: a x3 no pasaba de la cintura. Se conserva el suelo que tiembla y la transformación pesada.",
-  "family": "flame",
-  "body": {
-    "streak": 1.35,
-    "peaks": 1.1
-  },
+  "family": "blaze",
   "ground": "pressure",
   "transform": "heavy",
   "silhouette": {
     "outline": false,
     "heat": 0.4,
-    "embers": { "color": "outer", "rate": 8, "ash": 0.5, "size": 0.08, "rise": 1.4, "life": 1.8, "spread": 0.3, "burst": 50 }
+    "embers": {
+      "color": "outer",
+      "rate": 8,
+      "ash": 0.5,
+      "size": 0.08,
+      "rise": 1.4,
+      "life": 1.8,
+      "spread": 0.3,
+      "burst": 50
+    }
+  },
+  "body": {
+    "radius": 1.75,
+    "half_height": 1.1,
+    "speed": 0.8
+  },
+  "body_set": {
+    "ki_profile": 1,
+    "ki_motion": 3,
+    "ki_asym": 0.85,
+    "ki_burst": 0.55,
+    "ki_soft": 0.35,
+    "ki_core": 0.3,
+    "ki_pulse": 0.3,
+    "ki_pulse_hz": 1.3,
+    "ki_rings": 0.5,
+    "ki_rgb": "#C8261A",
+    "ki2_rgb": "#FF7A2A",
+    "ki2_core": 0.12,
+    "ki_gap": 0.3
   }
 }

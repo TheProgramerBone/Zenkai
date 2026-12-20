@@ -76,7 +76,7 @@ public final class ZenkaiPlayerSounds {
     private static final float KI_CHARGE_PITCH_MIN = 0.8f, KI_CHARGE_PITCH_MAX = 2.4f;
 
     public static boolean isChargingKi(AbstractClientPlayer p) {
-        return p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).isChargingKi();
+        return AuraClientState.isChargingKiHeld(p);
     }
 
     private static boolean isTransformHold(AbstractClientPlayer p) {

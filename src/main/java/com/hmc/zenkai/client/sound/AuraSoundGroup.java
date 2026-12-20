@@ -38,8 +38,8 @@ public enum AuraSoundGroup {
     public static AuraSoundGroup ofFamily(String familyId) {
         return switch (familyId) {
             case "electric_flame" -> ELECTRIC;
-            case "divine", "divine_flame", "divine_radiance", "flowing" -> DIVINE;
-            case "dark_dense", "wild" -> DARK;
+            case "divine", "fire_god", "fire_blue", "divine_radiance", "royal", "flowing" -> DIVINE;
+            case "dark_dense", "dark_super", "wild" -> DARK;
             default -> CLASSIC;
         };
     }

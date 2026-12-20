@@ -1,4 +1,13 @@
 {
-  "_comment": "SSB y SSB Evolution: familia divine_radiance (rework F3, 2026-10-27, referencia ReferenciaGeminiAuraGokuSSJBlue.jpg): lenguas finas cian->azul marino, cubitos de píxel, rocas que levitan. Humo de silueta quitado: el borde oscuro de las láminas cumple esa función.",
-  "family": "divine_radiance"
+  "_comment": "SSB: campo de fuego (familia fire_blue, 2026-12-20, episodios 10-11 de Super): óvalo violeta azulado liso, lenguas en gancho con la punta cian y contorno blanco-magenta pegado al cuerpo. Blue Evolution sigue con sus láminas (divine_radiance).",
+  "family": "fire_blue",
+  "silhouette": {
+    "inner": "#EAFDFF",
+    "outer": "#E070FF",
+    "thickness": 0.3,
+    "reach": 0.85,
+    "speed": 0.9,
+    "alpha": 0.95,
+    "while_charging": true
+  }
 }

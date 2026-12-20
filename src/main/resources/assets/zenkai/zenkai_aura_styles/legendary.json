@@ -1,6 +1,6 @@
 {
   "_comment": "Ikari y Legendarios (Saiyan y demás razas): la llama de siempre más el contorno de llama sobre la silueta (\"humo\", referencia smoke.png del usuario, 2026-10-26). Colores fijos: amarillo dentro, verde fuera.",
-  "family": "flame",
+  "family": "blaze",
   "silhouette": {
     "inner": "#F6FF5A",
     "outer": "#5CFF3A",
@@ -9,6 +9,26 @@
     "speed": 1.0,
     "alpha": 0.95,
     "heat": 0.5,
-    "embers": { "color": "#EEFF7A", "rate": 16, "ash": 0.25, "size": 0.09, "rise": 1.8, "life": 1.8, "spread": 0.45, "idle": 0.35, "burst": 40 }
+    "embers": {
+      "color": "#EEFF7A",
+      "rate": 16,
+      "ash": 0.25,
+      "size": 0.09,
+      "rise": 1.8,
+      "life": 1.8,
+      "spread": 0.45,
+      "idle": 0.35,
+      "burst": 40
+    }
+  },
+  "body_set": {
+    "ki_profile": 1,
+    "ki_motion": 3,
+    "ki_asym": 0.6,
+    "ki_burst": 0.8,
+    "ki_core": 0.6,
+    "ki_soft": 0.2,
+    "ki_pulse": 0.22,
+    "ki_pulse_hz": 1.8
   }
 }

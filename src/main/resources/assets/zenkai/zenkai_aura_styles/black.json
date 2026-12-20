@@ -1,9 +1,8 @@
 {
-  "_comment": "Black (Frieza): llama arcosiana densa y oscura con destellos.",
-  "family": "flame",
-  "body": {
-    "alpha_center": 1.5,
-    "radius": 0.95
+  "_comment": "Black (Frieza): recoloreo del Golden (mismas llamas redondas) con los colores de la forma.",
+  "family": "fire_golden",
+  "body_set": {
+    "fire_derive": 1
   },
   "extra_components": [
     {

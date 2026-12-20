@@ -1,0 +1,23 @@
+{
+  "_comment": "Súper Namekiano: nivel SUPER.",
+  "family": "flame",
+  "ground": "clean",
+  "body_set": {
+    "ki_motion": 0,
+    "ki_soft": 0.2,
+    "ki_ribbon": 0.9,
+    "ki_core": 0.2,
+    "ki2_core": 0.1,
+    "ki_pulse": 0.1,
+    "ki_pulse_hz": 0.9,
+    "ki_rgb": "#2FBF4E",
+    "ki2_rgb": "#C9FFC0",
+    "ki_sharp": 2.8,
+    "ki_curl": 1.9,
+    "ki_freq": 2.3,
+    "ki_len": 0.55,
+    "ki2_freq": 3.0,
+    "ki2_len": 0.4,
+    "ki_streak": 0.1
+  }
+}
