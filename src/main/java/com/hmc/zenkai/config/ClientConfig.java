@@ -375,7 +375,7 @@ public final class ClientConfig {
     // ── Cara y cuerpo (2026-11-01) ──
     private static final ModConfigSpec.BooleanValue FACE_EXPRESSIONS =
             defineBool("face.expressions", "face_expressions",
-                    "Facial expressions: blinking, pain, tiredness, being stunned, Kaioken, shouting when transforming or "
+                    "Facial expressions: blinking, pain, tiredness, being stunned, shouting when transforming or "
                             + "firing a beam, sleeping and dying", true);
     private static final ModConfigSpec.IntValue FACE_PAIN_THRESHOLD =
             defineInt("face.pain_threshold_percent", "face_pain_threshold",

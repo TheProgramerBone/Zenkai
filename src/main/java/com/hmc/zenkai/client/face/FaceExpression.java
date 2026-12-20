@@ -15,14 +15,14 @@ import java.util.List;
 
 /**
  * Expresiones de la cara, calculadas en el CLIENTE desde la entidad, sin red propia (parpadeo, daño, cansancio, sueño,
- * muerte, transformación, aturdimiento, Kaioken y disparo de haz). Cómo funciona: {@code .claude/docs/jugador/customizacion-cara.md},
+ * muerte, transformación, aturdimiento y disparo de haz). Cómo funciona: {@code .claude/docs/jugador/customizacion-cara.md},
  * «Expresiones y variants». El único punto que las consume es {@code FaceOverlayGeoLayer}, que pide {@link #current} y luego
  * {@link #layersFor} por categoría.
  *
  * OJOS y BOCA tienen su propia expresión (así el parpadeo no apaga la boca de dolor ni al revés):
  * <ul>
  *   <li>OJOS (la de arriba manda): DEAD &gt; SLEEP &gt; HURT &gt; STUNNED &gt; BLINK &gt; TIRED &gt; NEUTRAL.</li>
- *   <li>BOCA: DEAD &gt; HURT &gt; CHARGING &gt; SHOUT &gt; STUNNED &gt; STRAIN &gt; TIRED &gt; NEUTRAL (dormir no toca la boca).</li>
+ *   <li>BOCA: DEAD &gt; HURT &gt; CHARGING &gt; SHOUT &gt; STUNNED &gt; TIRED &gt; NEUTRAL (dormir no toca la boca).</li>
  * </ul>
  * QUÉ SE PINTA. Cada rasgo puede traer su propia variante ({@code "variants": {"blink": [...]}} en su JSON, ver
  * {@link FacePartDef#variant}); sin ella se usa la capa GENÉRICA de {@code textures/customization/face/expression/}
@@ -35,7 +35,7 @@ import java.util.List;
  *       {@code eyes/sleepy}: el jugador perdía su ojo y en Namek salía un ojo que esa raza tiene vetado.</li>
  *   <li>Ojos DEAD → el ojo elegido SIN iris (en blanco), para que no se confunda con dormir.</li>
  *   <li>Ojos STUNNED → en blanco con las pupilas perdidas ({@code stun_eyes}) más las cejas del elegido.</li>
- *   <li>Boca HURT y STRAIN (Kaioken) → dientes apretados ({@code grit}); CHARGING (transformándose) → {@code mouth/yell};
+ *   <li>Boca HURT → dientes apretados ({@code grit}); CHARGING (transformándose) → {@code mouth/yell};
  *       SHOUT (soltando un haz, choque de haces) → {@code mouth/shout}, distinto del grito de transformarse;
  *       STUNNED → {@code mouth/wavy}; TIRED → jadeo ({@code pant}); DEAD → boca entreabierta ({@code dead_mouth}).</li>
  * </ul>
@@ -49,7 +49,7 @@ import java.util.List;
 public final class FaceExpression {
     private FaceExpression() {}
 
-    public enum Expression { NEUTRAL, TIRED, CHARGING, BLINK, HURT, SLEEP, DEAD, STUNNED, STRAIN, SHOUT }
+    public enum Expression { NEUTRAL, TIRED, CHARGING, BLINK, HURT, SLEEP, DEAD, STUNNED, SHOUT }
 
     /** Expresión de los ojos y de la boca en este fotograma. */
     public record State(Expression eyes, Expression mouth) {
@@ -97,7 +97,6 @@ public final class FaceExpression {
                 : charging(p) && !calm ? Expression.CHARGING
                 : shouting(p) ? Expression.SHOUT
                 : stunned ? Expression.STUNNED
-                : kaioken(p) ? Expression.STRAIN
                 : tired ? Expression.TIRED : Expression.NEUTRAL;
         return new State(eyes, mouth);
     }
@@ -175,11 +174,6 @@ public final class FaceExpression {
         return com.hmc.zenkai.client.combat.StunClientState.showsStun(p.getId());
     }
 
-    /** Kaioken encendido (estado de la forma, sincronizado a los demás como el aura roja): dientes apretados. */
-    private static boolean kaioken(Player p) {
-        return p.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getKaioken().isOn();
-    }
-
     /**
      * Soltando un haz o en choque de haces (ActionStateClient, que llega a los demás): grito corto con {@code mouth/shout}.
      * Cargar la técnica no grita: como con cargar ki, el usuario no quiso cara de carga (2026-11-01).
@@ -225,7 +219,6 @@ public final class FaceExpression {
         if (category == FaceCategory.MOUTH) {
             return switch (state.mouth()) {
                 case HURT -> mouth(part, "hurt", GRIT, normal);
-                case STRAIN -> mouth(part, "strain", GRIT, normal);
                 case TIRED -> mouth(part, "tired", PANT, normal);
                 case DEAD -> mouth(part, "dead", DEAD_MOUTH, normal);
                 case CHARGING -> mouth(part, race, "charge", MOUTH_YELL, normal);

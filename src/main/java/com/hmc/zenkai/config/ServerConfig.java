@@ -1203,8 +1203,8 @@ public class ServerConfig {
 
 
     private static final ModConfigSpec.BooleanValue MAJIN_ABSORB_PVP_RAW =
-            BUILDER.comment("Majin Absorption: whether other PLAYERS can be absorbed (they die). Off by default; mobs are always valid.")
-                    .define("majin.absorb_pvp", false);
+            BUILDER.comment("Majin Absorption: whether other PLAYERS can be absorbed (they die). On by default; mobs are always valid.")
+                    .define("majin.absorb_pvp", true);
 
     private static final ModConfigSpec.DoubleValue MAJIN_REFORM_BODY_RAW =
             BUILDER.comment("Reform (Primeval Majin): fraction of max body restored per mass stack spent (up to 4) when a hit would knock you down.")
@@ -1727,7 +1727,7 @@ public class ServerConfig {
     private static final double MAJIN_ABSORB_MAX_HEALTH_PCT = 30.0D;
     private static final double MAJIN_ABSORB_MAX_PL_RATIO = 1.5D;
     private static final double MAJIN_ABSORB_KI_COST_PCT = 15.0D;
-    private static volatile boolean MAJIN_ABSORB_PVP = false;
+    private static volatile boolean MAJIN_ABSORB_PVP = true;
     private static volatile double MAJIN_REFORM_BODY = 0.15D;
     private static volatile int MAJIN_REFORM_COOLDOWN = 300;
     private static final int MAJIN_MASS_CAP = 5;

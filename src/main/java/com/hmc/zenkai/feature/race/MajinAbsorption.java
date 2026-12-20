@@ -57,8 +57,8 @@ import org.joml.Vector3f;
  * (physical/absorb.json); además cuesta un % del ki máximo ({@code majin.absorb_ki_cost_percent}).
  *
  * REGLA de absorber (en ServerConfig, {@code majin.*}), con el PL del Majin frente al del objetivo:
- *  - DOMINADO: el Majin tiene {@code absorb_dominant_pl_ratio} veces el PL del objetivo o más -> se absorbe aunque esté
- *    sano.
+ *  - DOMINADO (solo criaturas): el Majin tiene {@code absorb_dominant_pl_ratio} veces el PL del objetivo o más -> se
+ *    absorbe aunque esté sano. A un jugador, derribado o bajo el umbral de vida de la regla siguiente.
  *  - Si no, el objetivo debe estar por debajo de {@code absorb_max_health_percent} de su vida Y su PL no puede pasar de
  *    {@code absorb_max_pl_ratio} veces el del Majin.
  * Mobs siempre; jugadores solo con {@code majin.absorb_pvp}.
@@ -340,8 +340,12 @@ public final class MajinAbsorption {
         long myPl = Math.max(1L, PlayerStatsAttachment.get(owner).getPowerLevel());
         long theirPl = powerLevelOf(target);
         boolean boss = MajinCatalog.isBoss(target.getType());
-        // DOMINADO: el Majin le saca suficiente ventaja y se lo traga aunque esté sano (a un jefe nunca).
-        if (!boss && myPl >= theirPl * ServerConfig.majinAbsorbDominantPlRatio()) return null;
+        // A un jugador derribado se le traga sea cual sea su PL: ya está vencido.
+        boolean player = target instanceof ServerPlayer;
+        if (target instanceof ServerPlayer v && PlayerStatsAttachment.get(v).flags().isDowned()) return null;
+        // DOMINADO: el Majin le saca suficiente ventaja y se lo traga aunque esté sano. Solo criaturas: a un jefe nunca, y
+        // a un jugador tampoco, porque tragarlo es muerte directa y con el PvP encendido de fábrica mataba a un sano sin aviso.
+        if (!boss && !player && myPl >= theirPl * ServerConfig.majinAbsorbDominantPlRatio()) return null;
         if (theirPl > myPl * ServerConfig.majinAbsorbMaxPlRatio()) return "messages.zenkai.absorb.too_strong";
         double maxHealth = boss ? BOSS_MAX_HEALTH : ServerConfig.majinAbsorbMaxHealthPct() / 100.0;
         return healthRatio(target) > maxHealth ? "messages.zenkai.absorb.too_healthy" : null;

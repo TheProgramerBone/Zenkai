@@ -142,14 +142,14 @@ public final class AuraFormula {
 
     private static float getSize(AuraState st) {
         float size = AuraTuning.SIZE_BASE
-                * (1f + AuraTuning.SIZE_PER_PRESENCE * st.presence())
                 * (AuraTuning.SIZE_RELEASE_BASE + AuraTuning.SIZE_PER_RELEASE * st.release())
                 * (AuraTuning.SIZE_ENERGY_BASE + AuraTuning.SIZE_PER_ENERGY * st.energy())
                 * (1f + AuraTuning.SIZE_PER_TURBO * st.turbo())
                 * (1f + AuraTuning.SIZE_PER_KAIOKEN * st.kaiokenIntensity());
         // Nadie baja del aura de un recién creado liberando al 100%.
         size = Math.max(AuraTuning.SIZE_MIN, size);
-        return size;
+        // El PL va FUERA del suelo: dentro, a menos del 100 % liberado, el suelo tapaba el crecimiento hasta media progresión.
+        return size * (1f + AuraTuning.SIZE_PER_PRESENCE * st.presence());
     }
 
 }

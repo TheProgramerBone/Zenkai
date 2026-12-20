@@ -195,15 +195,18 @@ public final class AuraDynamics {
                 b.mul(Key.RADIUS, 1.12f);
                 b.put(Key.KI_WHITE, -0.30f);
                 b.mul(Key.KI_LINE, 1.5f);
-                b.put(Key.KI2_W, b.get(Key.KI_W));
-                b.put(Key.KI2_H, b.get(Key.KI_H) * 0.92f);
                 b.put(Key.KI2_FREQ, b.get(Key.KI_FREQ) * 1.3f);
                 b.put(Key.KI2_LEN, b.get(Key.KI_LEN) * 0.8f);
                 b.put(Key.KI2_CORE, 0.55f);
                 b.put(Key.KI2_LINE, b.get(Key.KI_LINE) * 0.8f);
                 b.put(Key.KI2_WHITE, 0.82f);
             }
-            b.mul(Key.KI2_W, 0.74f);
+            // La capa de la forma se mide contra la roja, no contra su propio ancho de reposo: con ×0,74 el dorado del SSJ
+            // quedaba a la mitad que el rojo (2026-12-20).
+            if (b.get(Key.KI2_W) > 0f || b.get(Key.KI_PLUME) <= 0f) {
+                b.put(Key.KI2_W, b.get(Key.KI_W) * 0.84f);
+                b.put(Key.KI2_H, b.get(Key.KI_H) * 0.94f);
+            }
         }
         if (suppressed) { reach *= 0.70f; b.add(Key.KI_SOFT, 0.25f); }
         if (perturbed) b.add(Key.KI_GAP, 0.35f);

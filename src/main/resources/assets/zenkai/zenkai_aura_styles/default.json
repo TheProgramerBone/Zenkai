@@ -1,18 +1,14 @@
 {
-  "_comment": "Ki base: pequeño, transparente, ondas sutiles y huecos.",
+  "_comment": "Ki base: transparente y de ondas sutiles. Su tamaño es el MÍNIMO de cualquier aura mortal: debe envolver al jugador entero; no encogerlo con body.",
   "family": "mortal",
   "ground": "clean",
-  "body": {
-    "radius": 0.9,
-    "half_height": 0.85
-  },
   "components": [],
   "body_set": {
     "ki_motion": 1,
-    "ki_soft": 0.3,
-    "ki_gap": 0.45,
-    "ki_core": 0.05,
+    "ki_soft": 0.15,
+    "ki_gap": 0.2,
+    "ki_core": 0.08,
     "ki_len": 0.16,
-    "opacity": 0.75
+    "opacity": 0.85
   }
 }

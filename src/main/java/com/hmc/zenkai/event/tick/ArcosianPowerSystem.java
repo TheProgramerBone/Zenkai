@@ -20,7 +20,8 @@ import java.util.Set;
  * - GASTO en PP ABSOLUTOS por segundo ({@code arcosian.pp_cost_per_second}) con el poder en 100 % O MÁS (el overdrive
  *   también cuenta) y desde la Forma Final: Final x1, Golden/Black x1,5, 5th x2, Golden/Black 5th x2,75. Como el gasto es
  *   absoluto, un tanque grande DURA MÁS (antes era un % del tanque y subir de nivel solo alargaba la carga).
- * - BONO de stats proporcional a la fracción llena del tanque ({@link #statBonus}), con un multiplicador por forma
+ * - BONO de stats ENTERO mientras quede algún PP, se pierde de golpe al llegar a 0 ({@link #statBonus}; decisión del usuario
+ *   2026-12-20: antes bajaba con el tanque), con un multiplicador por forma
  *   (Golden/Black x1,25, 5th x1,5, 5th Golden/Black x1,75, Arcosian God x{@code arcosian.god.pp_stat_mult}).
  * Mecánicas propias de las formas (lo que la propuesta B de la auditoría dejó en manos de cada forma):
  *  - Segunda y Tercera forma (contención): GANAN PP también peleando, por golpe dado y por golpe recibido, mientras el poder
@@ -107,7 +108,7 @@ public final class ArcosianPowerSystem {
         if (max <= 0.0 || att.getArcosianPp() <= 0.0) return 0.0;
         ResourceLocation form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
         if (!applying(att, form)) return 0.0;
-        return ServerConfig.arcPpStat() * bonusMult(form) * Math.min(1.0, att.getArcosianPp() / max);
+        return ServerConfig.arcPpStat() * bonusMult(form);
     }
 
     public static void tick(TickCtx c) {
