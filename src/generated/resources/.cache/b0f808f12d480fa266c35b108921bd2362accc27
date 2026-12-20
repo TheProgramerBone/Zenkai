@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-20T09:29:20.8372529	Block States: zenkai
+// 1.21.1	2026-12-20T10:35:05.1854309	Block States: zenkai
 a94084a882e8e97f815eec1bcc0de31216c39653 assets/zenkai/blockstates/ajisa_button.json
 1941064c3fa3ef874b3f58b16d1e5260b932f041 assets/zenkai/blockstates/ajisa_door.json
 7b6b9fc8b8aecaa2d034bb21ffc7f4b12a529146 assets/zenkai/blockstates/ajisa_fence.json
@@ -264,6 +264,9 @@ be82d2609cfcde309a484fba731df040e5bacc7b assets/zenkai/blockstates/potted_ajisa_
 16813db077cf8e58f3282a908e0f42b967b91321 assets/zenkai/blockstates/potted_ajisa_sapling.json
 41aff8f0198bb7cbf1b3e24c177112e719c91ad4 assets/zenkai/blockstates/potted_mire_sapling.json
 ed4d62889df015859d7469b082c83be564f174ec assets/zenkai/blockstates/potted_namek_bellflower.json
+10b951fcc42d67dbb1e2534e9b1db5772e3e7ea0 assets/zenkai/blockstates/potted_namek_cyan_stalk.json
+eff9bff66893f69c489c9bcc6766c7c47dc32cc8 assets/zenkai/blockstates/potted_namek_lamp_mushroom.json
+95becfc293d3a6f471aa0fb375c4f14d3fe6f350 assets/zenkai/blockstates/potted_namek_spiral_fern.json
 9027fc60384c05022b6a8ebb9b7f73284bf3a9b6 assets/zenkai/blockstates/potted_namek_star_flower.json
 e45a8006efe0c5a8137c6ef6b053abb540d7abed assets/zenkai/blockstates/purple_concrete_slab.json
 a8d1004ccd0d1bf6d311d4dc924b6aaf937cef79 assets/zenkai/blockstates/purple_concrete_stairs.json
@@ -888,6 +891,10 @@ a1652660acc57b7fbb951fba6a207073815c47bc assets/zenkai/models/block/polished_sac
 426ba418e9258dbbc92aff027f5a86832597ca28 assets/zenkai/models/block/potted_ajisa_sapling.json
 f00b31fa4e555a159a0a31474adb3ea957a43a3f assets/zenkai/models/block/potted_mire_sapling.json
 faacab6e0f95829d1c59bc609bb2fb7474f10112 assets/zenkai/models/block/potted_namek_bellflower.json
+cae210b878cc66cbf9f93689fec43334112026fe assets/zenkai/models/block/potted_namek_cyan_stalk.json
+d9300194debbb18aff3a00bdc8fcd11f041adece assets/zenkai/models/block/potted_namek_cyan_stalk_overlay.json
+b59f5984533cfd747ba338c208ec5306167f5ab6 assets/zenkai/models/block/potted_namek_lamp_mushroom.json
+8af77bd978519787ceab09b701619b487ad0913e assets/zenkai/models/block/potted_namek_spiral_fern.json
 c66d03566a15f7173c8696532797950ceee8822d assets/zenkai/models/block/potted_namek_star_flower.json
 1b95c570b02e9712a68ba5199e87d330f76c0cf0 assets/zenkai/models/block/purple_concrete_slab.json
 410960b182cddaad642f3aaa803d4b9524f7f7a6 assets/zenkai/models/block/purple_concrete_slab_top.json

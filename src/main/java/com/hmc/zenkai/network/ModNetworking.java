@@ -984,6 +984,11 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.spacepod.OpenGalacticMenuPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(ClientPayloadHandlers::openGalacticMenu));
 
+        registrar.playToClient(
+                com.hmc.zenkai.feature.spacepod.SpacePodTransitPayload.TYPE,
+                com.hmc.zenkai.feature.spacepod.SpacePodTransitPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(ClientPayloadHandlers::startSpacePodTransit));
+
         registrar.playToServer(
                 com.hmc.zenkai.feature.spacepod.SpacePodLaunchPacket.TYPE,
                 com.hmc.zenkai.feature.spacepod.SpacePodLaunchPacket.STREAM_CODEC,

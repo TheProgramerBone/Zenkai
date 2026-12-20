@@ -85,6 +85,8 @@ public class ModSounds {
     public static final Supplier<SoundEvent> SCOUTER_BENCH_FAIL    = registerSoundEvent("scouter_bench_fail");
     /** Estampido sónico del vuelo (FlightFx). Evento propio para tener subtítulo propio; el audio
      *  de relleno es el de vanilla hasta que haya uno del mod. */
+    /** Silbido en bucle de la nube Kinton (client/sound/KintounWindSound). */
+    public static final Supplier<SoundEvent> KINTOUN_WIND = registerSoundEvent("kintoun_wind");
     public static final Supplier<SoundEvent> FLIGHT_SONIC_BOOM = registerSoundEvent("flight_sonic_boom");
     /** Golpe del aterrizaje a gran velocidad (FlightFx). Mismo criterio que FLIGHT_SONIC_BOOM. */
     public static final Supplier<SoundEvent> FLIGHT_LANDING = registerSoundEvent("flight_landing");

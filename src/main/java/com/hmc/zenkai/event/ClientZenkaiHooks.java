@@ -137,6 +137,7 @@ public final class ClientZenkaiHooks {
     // campo isMajin aparte que no representaba nada real; se eliminó para no confundir los dos.
     private static final IconUV ICON_STRAIN = IconUV.grid(10, 1);
     private static final IconUV ICON_MOON = IconUV.grid(6, 0);
+    private static final IconUV ICON_MAJIN = IconUV.grid(4, 0);
     /** Rasgos permanentes: siempre a la vista, además de la sección «Estado» de la pantalla de estadísticas. */
     private static final IconUV ICON_DIVINE = IconUV.grid(5, 0);
     private static final IconUV ICON_IMMORTAL = IconUV.grid(11, 0);
@@ -352,7 +353,11 @@ public final class ClientZenkaiHooks {
 
         // --- Estados "especiales" (antes de acciones, misma altura) ---
         if (form.isTransforming()) out.add(Badge.of("transforming", ICON_TRANSFORMING));
-        // Rasgos permanentes: se enseñan siempre (decisión del usuario 2026-12-17). La marca Majin no, ya tiene su icono de efecto.
+        // Rasgos permanentes y marca Majin: se enseñan siempre. El efecto Majin se aplica sin icono propio, así que esta
+        // insignia es lo único que lo avisa en el HUD.
+        if (mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).hasMajinMark()) {
+            out.add(Badge.of("majin", ICON_MAJIN));
+        }
         if (stats.isDivine()) out.add(Badge.of("divine", ICON_DIVINE));
         if (stats.isImmortal()) out.add(Badge.of("immortal", ICON_IMMORTAL));
         if (stats.isLegendary()) out.add(Badge.of("legendary", ICON_LEGENDARY));

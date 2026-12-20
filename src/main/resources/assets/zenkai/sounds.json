@@ -154,6 +154,10 @@
     "subtitle": "sounds.zenkai.heavy_charge_level",
     "sounds": ["minecraft:note/pling"]
   },
+  "kintoun_wind": {
+    "subtitle": "sounds.zenkai.kintoun_wind",
+    "sounds": ["zenkai:misc/kintoun_wind"]
+  },
   "flight_sonic_boom": {
     "subtitle": "sounds.zenkai.flight_sonic_boom",
     "sounds": ["minecraft:mob/warden/sonic_boom1", "minecraft:mob/warden/sonic_boom2", "minecraft:mob/warden/sonic_boom3", "minecraft:mob/warden/sonic_boom4"]

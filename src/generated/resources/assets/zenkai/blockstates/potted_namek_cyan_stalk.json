@@ -1,0 +1,14 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "zenkai:block/potted_namek_cyan_stalk"
+      }
+    },
+    {
+      "apply": {
+        "model": "zenkai:block/potted_namek_cyan_stalk_overlay"
+      }
+    }
+  ]
+}

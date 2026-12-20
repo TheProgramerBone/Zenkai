@@ -171,6 +171,12 @@ public final class DebugCommands {
         // MajinEffect.setMark hace TRES cosas juntas y SÍNCRONAS: flag, MobEffectInstance
         // y sync visual. No basta con tocar solo el flag (ver el javadoc de esa función para la
         // condición de carrera exacta que eso produce con el propio tick del efecto).
+        if (value && MajinEffect.blockedByLegendary(sp)) {
+            // setMark la descartaría en silencio y la respuesta diría que quedó puesta.
+            ctx.getSource().sendFailure(Component.translatable("command.zenkai.debug.majin.legendary",
+                    sp.getGameProfile().getName()));
+            return 0;
+        }
         MajinEffect.setMark(sp, value);
         ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.flag_set", "hasMajinMark", String.valueOf(value), sp.getGameProfile().getName()), true);
         return 1;

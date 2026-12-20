@@ -3,6 +3,8 @@ package com.hmc.zenkai.content.entity.misc;
 import com.hmc.zenkai.feature.advancement.ZenkaiTriggers;
 import com.hmc.zenkai.feature.spacepod.OpenGalacticMenuPayload;
 import com.hmc.zenkai.feature.spacepod.SpacePodDestination;
+import com.hmc.zenkai.feature.spacepod.SpacePodFx;
+import com.hmc.zenkai.feature.spacepod.SpacePodTransitPayload;
 import com.hmc.zenkai.feature.teleport.DimensionEntryTracker;
 import com.hmc.zenkai.registry.ModEntities;
 import com.hmc.zenkai.registry.ModItems;
@@ -18,11 +20,11 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -56,6 +58,9 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     private static final float  HORIZONTAL_SPEED = 1f;
     private static final double VERTICAL_SPEED   = 1.5f;   // subir/bajar (input)
     private static final double INPUT_DEADZONE   = 1.0E-3;
+    /** Descenso de la nave vacía: arranca suave y no pasa de esta velocidad (bloques por tick). */
+    private static final double UNMANNED_FALL_ACCEL = 0.02;
+    private static final double UNMANNED_MAX_FALL = 0.4;
 
     /** Lo que gira la animación {@code launch} (space_pod.animation.json): 90° en 5 s, lineal, sobre el hueso raíz. */
     private static final float LAUNCH_ANIM_DEGREES = 90f;
@@ -63,10 +68,34 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     /** Altura del pivote de ese hueso en space_pod.geo.json (píxeles / 16). */
     public static final double LAUNCH_PIVOT_Y = 1.33333 / 16.0;
 
-    private static final EntityDataAccessor<Boolean> LAUNCHING =
-            SynchedEntityData.defineId(SpacePodEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Fases del viaje, sincronizadas: cada cliente decide con ellas partículas e inclinación. */
+    private static final int PHASE_IDLE = 0;
+    private static final int PHASE_COUNTDOWN = 1;
+    private static final int PHASE_ASCENT = 2;
+    /** Ya en el destino, arriba del todo, esperando a que el piloto esté montado y haya cargado. */
+    private static final int PHASE_ARRIVING = 3;
+    private static final int PHASE_DESCENT = 4;
+
+    private static final EntityDataAccessor<Integer> PHASE =
+            SynchedEntityData.defineId(SpacePodEntity.class, EntityDataSerializers.INT);
     /** Solo cliente: ticks desde que se vio empezar el despegue, al ritmo de la animación. */
     private int launchAnimTicks;
+
+    private static final int ASCENT_TICKS = 60;
+    /** Ticks antes del salto en que se avisa al piloto para que las estrellas ya tapen al cruzar. */
+    private static final int TRANSIT_LEAD_TICKS = 12;
+    /** Altura desde la que cae al llegar. */
+    private static final int ARRIVAL_HEIGHT = 64;
+    /** Con el piloto ya montado, margen para que su cliente cargue antes de caer. */
+    private static final int ARRIVAL_SETTLE_TICKS = 30;
+    /** Si el piloto no vuelve a montarse en este plazo, la nave aterriza sola. */
+    private static final int ARRIVAL_TIMEOUT_TICKS = 200;
+    private static final byte LANDED_EVENT = 100;
+
+    private int phaseTicks;
+    private int settledTicks;
+    private double landingY;
+    @Nullable private java.util.UUID arrivingPilot;
 
     // Input vertical (lo setea tu packet en servidor)
     private boolean inputUp;
@@ -80,8 +109,8 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
      *  .claude/trabajo/pendientes/nave-espacial-menu-galactico.md. */
     private static final int LAUNCH_COUNTDOWN_TICKS = 60;
 
-    /** -1 = sin cuenta atrás en curso. Server-authoritative por completo: el cliente solo ve
-     *  los mensajes de action bar, nunca decide por su cuenta cuándo teletransportar. */
+    /** Server-authoritative por completo: el cliente solo ve los mensajes de action bar y la fase,
+     *  nunca decide por su cuenta cuándo teletransportar. */
     private int launchTicksLeft = -1;
     @Nullable private SpacePodDestination launchDestination;
 
@@ -108,14 +137,25 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     @Override
     protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(LAUNCHING, false);
+        builder.define(PHASE, PHASE_IDLE);
     }
 
     /** Grados que lleva inclinada la nave por el despegue (0 si no está despegando). Para girar al piloto con ella. */
     public float launchTilt(float partialTick) {
-        if (!this.entityData.get(LAUNCHING)) return 0f;
+        int phase = phase();
+        if (phase != PHASE_COUNTDOWN && phase != PHASE_ASCENT) return 0f;
         return LAUNCH_ANIM_DEGREES * Math.min(1f, (launchAnimTicks + partialTick) / LAUNCH_ANIM_TICKS);
     }
+
+    private int phase() { return this.entityData.get(PHASE); }
+
+    private void setPhase(int phase) {
+        this.entityData.set(PHASE, phase);
+        this.phaseTicks = 0;
+    }
+
+    /** La nave sube o cae sola: nadie la pilota ni puede bajarse. */
+    public boolean isFlying() { return phase() >= PHASE_ASCENT; }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
@@ -152,6 +192,12 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
             }
             return InteractionResult.sidedSuccess(this.level().isClientSide());
         }
+        // Agachado y clic sobre la nave vacía y en reposo: vuelve al inventario, como las nubes. En reposo, porque
+        // al llegar de un viaje la nave está un momento vacía esperando a su piloto.
+        if (player.isShiftKeyDown() && !player.isPassenger() && !this.isVehicle() && phase() == PHASE_IDLE) {
+            if (!this.level().isClientSide()) pickUp(player);
+            return InteractionResult.sidedSuccess(this.level().isClientSide());
+        }
         if (!player.isPassenger() && this.getPassengers().isEmpty()) {
             player.startRiding(this, true);
             if (!this.level().isClientSide()) triggerCloseAnimation();
@@ -160,9 +206,21 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
         return InteractionResult.PASS;
     }
 
+    private void pickUp(Player player) {
+        ItemStack stack = new ItemStack(ModItems.SPACE_POD_ITEM.get());
+        // En creativo colocarla puede dejar el ítem en la mano: sin esto cada recogida sumaría una copia.
+        if (!(player.getAbilities().instabuild && player.getInventory().contains(stack))
+                && !player.getInventory().add(stack)) {
+            player.drop(stack, false);
+        }
+        playAt(net.minecraft.sounds.SoundEvents.ITEM_PICKUP, 0.6f, 1.0f);
+        this.discard();   // discard, no die: no suelta otro ítem
+    }
+
     @Override
     public void travel(@NotNull Vec3 travelVector) {
-        if (!this.isAlive()) return;
+        // En vuelo guiado la mueve solo el servidor, en tickFlight.
+        if (!this.isAlive() || isFlying()) return;
 
         LivingEntity rider = this.getControllingPassenger();
 
@@ -225,21 +283,41 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
             return;
         }
 
-        // Sin pasajero: baja suave si no está en el piso
-        if (!this.isVehicle() || this.getControllingPassenger() == null) {
-            double y = this.onGround() ? 0.0 : -0.05;
+        // Sin piloto no se mueve desde aquí: el descenso de la nave vacía va en tickUnmanned.
+    }
 
-            this.setDeltaMovement(0.0, y, 0.0);
-            this.fallDistance = 0;
-
-            // Mantén colisiones/ajustes vanilla
-            super.travel(Vec3.ZERO);
+    /**
+     * Nave vacía: baja sola hasta posarse, o hasta tocar un líquido (flota en vez de hundirse al fondo del mar de
+     * Namek). Se mueve con {@code move} y no por {@code travel}: {@code LivingEntity#travel} solo desplaza a quien
+     * {@link #isControlledByLocalInstance} reconoce, y aquí eso es falso sin piloto, así que se quedaba colgada.
+     */
+    private void tickUnmanned() {
+        if (this.onGround() || !this.level().getFluidState(this.blockPosition()).isEmpty()) {
+            this.setDeltaMovement(Vec3.ZERO);
             return;
         }
+        double speed = Math.min(UNMANNED_MAX_FALL, -this.getDeltaMovement().y + UNMANNED_FALL_ACCEL);
+        speed = Math.max(speed, UNMANNED_FALL_ACCEL);
+        this.setDeltaMovement(0.0, -speed, 0.0);
+        this.move(MoverType.SELF, this.getDeltaMovement());
+        if (this.onGround()) playAt(net.minecraft.sounds.SoundEvents.NETHERITE_BLOCK_PLACE, 1.4f, 0.6f);
+    }
 
-        // Fallback
-        this.setDeltaMovement(Vec3.ZERO);
-        this.move(MoverType.SELF, Vec3.ZERO);
+    // La escotilla suena al subir y al bajar. Solo en reposo: el viaje también desmonta y vuelve a montar al piloto.
+    @Override
+    protected void addPassenger(@NotNull Entity passenger) {
+        super.addPassenger(passenger);
+        if (!this.level().isClientSide() && phase() == PHASE_IDLE) {
+            playAt(net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE, 1.0f, 0.6f);
+        }
+    }
+
+    @Override
+    protected void removePassenger(@NotNull Entity passenger) {
+        super.removePassenger(passenger);
+        if (!this.level().isClientSide() && phase() == PHASE_IDLE && this.isAlive()) {
+            playAt(net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN, 1.0f, 0.6f);
+        }
     }
 
     private @NotNull Vec3 computeTargetMotion(float strafe, float forward, double upDown) {
@@ -265,6 +343,8 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     @Override
     @Nullable
     public LivingEntity getControllingPassenger() {
+        // Sin conductor en vuelo: así manda el servidor y los clientes interpolan, piloto incluido.
+        if (isFlying()) return null;
         Entity p = this.getFirstPassenger();
         return p instanceof LivingEntity le ? le : null;
     }
@@ -280,56 +360,90 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     public void tick() {
         super.tick();
 
-        boolean hasRider = this.isVehicle() && this.getControllingPassenger() != null;
+        boolean hasRider = this.isVehicle();
 
-        // Con rider: sin gravedad (vuelo). Sin rider: con gravedad (cae) + tu travel también baja suave.
-        this.setNoGravity(hasRider);
+        // Con rider o en vuelo guiado: sin gravedad. Sin rider: con gravedad (cae) + travel también baja suave.
+        this.setNoGravity(hasRider || isFlying());
 
         if (this.level().isClientSide()) {
-            launchAnimTicks = this.entityData.get(LAUNCHING) ? launchAnimTicks + 1 : 0;
+            tickTravelFx();
+            return;
         }
 
-        if (!this.level().isClientSide()) {
-            if (launchTicksLeft >= 0) {
-                tickLaunchCountdown();
-            } else if (!hasRider) {
-                triggerOpenAnimation();
+        if (hasRider) {
+            for (Entity passenger : this.getPassengers()) passenger.resetFallDistance();
+        }
+        switch (phase()) {
+            case PHASE_COUNTDOWN -> tickLaunchCountdown();
+            case PHASE_ASCENT -> tickAscent();
+            case PHASE_ARRIVING -> tickArriving();
+            case PHASE_DESCENT -> tickDescent();
+            default -> {
+                if (!hasRider) {
+                    triggerOpenAnimation();
+                    tickUnmanned();
+                }
             }
         }
     }
 
+    /** Solo cliente: inclinación y partículas según la fase. */
+    private void tickTravelFx() {
+        int phase = phase();
+        launchAnimTicks = phase == PHASE_COUNTDOWN || phase == PHASE_ASCENT ? launchAnimTicks + 1 : 0;
+        switch (phase) {
+            case PHASE_COUNTDOWN -> SpacePodFx.ignition(this, Math.min(1f, launchAnimTicks / (float) LAUNCH_COUNTDOWN_TICKS));
+            case PHASE_ASCENT -> SpacePodFx.ascentTrail(this);
+            case PHASE_DESCENT -> SpacePodFx.meteor(this);
+            default -> { }
+        }
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == LANDED_EVENT) SpacePodFx.landing(this);
+        else super.handleEntityEvent(id);
+    }
+
     // -------------------------
-    // Menú galáctico: cuenta atrás + salto real
+    // Menú galáctico: cuenta atrás + ascenso + salto + caída
     // -------------------------
 
     /** Arranca la cuenta atrás de despegue hacia `dest`. Llamado SOLO desde
      *  SpacePodLaunchPacket.handle, ya validado (jugador realmente montado en ESTA nave,
-     *  destino distinto de la dimensión actual). No hace nada si ya hay una en curso — evita
-     *  que un doble clic la reinicie o la solape. */
+     *  destino distinto de la dimensión actual). No hace nada si ya hay un viaje en curso — evita
+     *  que un doble clic lo reinicie o lo solape. */
     public void beginLaunch(ServerPlayer pilot, SpacePodDestination dest) {
-        if (launchTicksLeft >= 0) return;
+        if (phase() != PHASE_IDLE) return;
         this.launchDestination = dest;
         this.launchTicksLeft = LAUNCH_COUNTDOWN_TICKS;
         triggerLaunchAnimation();
-        this.entityData.set(LAUNCHING, true);
+        setPhase(PHASE_COUNTDOWN);
         pilot.displayClientMessage(Component.literal("3"), true);
-        // Dura exactamente los 3s de la cuenta atrás (ver tools/gen_space_pod_launch_sfx.py) —
+        // Dura exactamente los 3s de la cuenta atrás (grabación de 3 s) —
         // pedido explícito del usuario tras probar el menú sin ningún sonido de despegue.
-        this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                ModSounds.SPACE_POD_LAUNCH.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        playAt(ModSounds.SPACE_POD_LAUNCH.get(), 1.0f, 1.0f);
+    }
+
+    private void playAt(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        this.level().playSound(null, this.getX(), this.getY(), this.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 
     private void cancelLaunch() {
         this.launchTicksLeft = -1;
         this.launchDestination = null;
-        this.entityData.set(LAUNCHING, false);
+        setPhase(PHASE_IDLE);
     }
 
-    /** Un tick de la cuenta atrás YA en curso. Se cancela sola (sin viajar) si el piloto se
-     *  bajó o murió mientras contaba — nunca teletransporta a nadie que ya no esté montado. */
+    /** El piloto que sigue montado y vivo, o null: nunca se teletransporta a quien ya no está. */
+    @Nullable
+    private ServerPlayer mountedPilot() {
+        return this.getFirstPassenger() instanceof ServerPlayer p && p.isAlive() ? p : null;
+    }
+
     private void tickLaunchCountdown() {
-        LivingEntity rider = getControllingPassenger();
-        if (!(rider instanceof ServerPlayer pilot) || !pilot.isAlive()) {
+        ServerPlayer pilot = mountedPilot();
+        if (pilot == null) {
             cancelLaunch();
             return;
         }
@@ -340,15 +454,68 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
         } else if (launchTicksLeft == 20) {
             pilot.displayClientMessage(Component.literal("1"), true);
         } else if (launchTicksLeft <= 0) {
-            executeLaunch(pilot);
+            setPhase(PHASE_ASCENT);
+            playAt(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH, 2.0f, 0.6f);
+            playAt(net.minecraft.sounds.SoundEvents.BLAZE_SHOOT, 1.5f, 0.5f);
         }
     }
 
-    /** El salto real, al llegar la cuenta atrás a cero: mismas X/Z que el punto de despegue,
+    /** Sube acelerando. Bajo techo se queda contra él (no rompe nada) y salta igual al acabar el tiempo. */
+    private void tickAscent() {
+        ServerPlayer pilot = mountedPilot();
+        if (pilot == null) {
+            cancelLaunch();
+            return;
+        }
+        phaseTicks++;
+        this.move(MoverType.SELF, new Vec3(0, Math.min(1.2, 0.04 + phaseTicks * 0.028), 0));
+        if (phaseTicks % 12 == 0) playAt(net.minecraft.sounds.SoundEvents.FIRECHARGE_USE, 1.2f, 0.5f);
+        if (phaseTicks == ASCENT_TICKS - TRANSIT_LEAD_TICKS) {
+            PacketDistributor.sendToPlayer(pilot, new SpacePodTransitPayload());
+        }
+        if (phaseTicks >= ASCENT_TICKS) executeLaunch(pilot);
+    }
+
+    /** En lo alto del destino: vuelve a montar al piloto y le da tiempo a cargar antes de caer. */
+    private void tickArriving() {
+        phaseTicks++;
+        ServerPlayer pilot = arrivingPilot == null ? null : this.getServer().getPlayerList().getPlayer(arrivingPilot);
+        if (pilot != null && pilot.isAlive() && pilot.level() == this.level()) {
+            if (pilot.getVehicle() == this) {
+                settledTicks++;
+            } else if (phaseTicks >= 2) {
+                pilot.startRiding(this, true);
+                triggerCloseAnimation();
+            }
+        }
+        if (settledTicks >= ARRIVAL_SETTLE_TICKS || phaseTicks >= ARRIVAL_TIMEOUT_TICKS) {
+            setPhase(PHASE_DESCENT);
+            playAt(net.minecraft.sounds.SoundEvents.FIRECHARGE_USE, 3.0f, 0.5f);
+        }
+    }
+
+    /** Cae como un meteorito, frenando solo al final. */
+    private void tickDescent() {
+        phaseTicks++;
+        double left = this.getY() - landingY;
+        double step = Math.min(left, Math.max(0.6, Math.min(1.8, left * 0.25)));
+        this.move(MoverType.SELF, new Vec3(0, -step, 0));
+        // Rugido de la reentrada mientras cae.
+        if (phaseTicks % 6 == 1) playAt(net.minecraft.sounds.SoundEvents.FIRE_AMBIENT, 3.0f, 0.6f);
+        // verticalCollisionBelow: si algo más alto que el destino la para antes, ahí aterriza.
+        if (this.getY() - landingY <= 0.01 || this.verticalCollisionBelow || phaseTicks > 200) {
+            setPhase(PHASE_IDLE);
+            arrivingPilot = null;
+            this.level().broadcastEntityEvent(this, LANDED_EVENT);
+            playAt(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), 1.6f, 0.6f);
+            playAt(ModSounds.FLIGHT_LANDING.get(), 1.0f, 0.7f);
+        }
+    }
+
+    /** El salto real, al acabar el ascenso: mismas X/Z que el punto de despegue,
      *  altura reajustada al terreno del destino — como un portal, sin puerto espacial fijo que
      *  definir a mano en Tierra/Namek todavía (pedido explícito del usuario, ver el pendiente).
-     *  La nave viaja CON el jugador de verdad (ver más abajo) y aparece de pie ENCIMA de ella,
-     *  no dentro de la cabina — pedido explícito del usuario. */
+     *  La nave viaja CON el jugador de verdad (ver más abajo) y los dos llegan juntos desde el cielo. */
     private void executeLaunch(ServerPlayer pilot) {
         SpacePodDestination dest = this.launchDestination;
         cancelLaunch();
@@ -392,13 +559,17 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
 
         SpacePodEntity travelledPod = new SpacePodEntity(ModEntities.SPACE_POD.get(), destLevel);
         travelledPod.load(podData);
-        travelledPod.moveTo(landingBase.x, landingBase.y, landingBase.z, pilot.getYRot(), 0.0F);
+        // Aparece en lo alto y cae con el piloto dentro (tickArriving / tickDescent).
+        double startY = Math.max(landingBase.y,
+                Math.min(landingBase.y + ARRIVAL_HEIGHT, destLevel.getMaxBuildHeight() - 3));
+        travelledPod.moveTo(landingBase.x, startY, landingBase.z, pilot.getYRot(), 0.0F);
+        travelledPod.landingY = landingBase.y;
+        travelledPod.arrivingPilot = pilot.getUUID();
+        travelledPod.setNoGravity(true);
+        travelledPod.setPhase(PHASE_ARRIVING);
         destLevel.addFreshEntity(travelledPod);
 
-        // Encima del casco, no dentro de la cabina — "aparezca encima de la spacepod" tal cual
-        // lo pidió el usuario, no ya montado (canBeCollidedWith la hace sólida, así que el
-        // jugador se queda de pie ahí en cuanto la física del siguiente tick lo asiente).
-        Vec3 dest3 = new Vec3(landingBase.x, landingBase.y + travelledPod.getBbHeight(), landingBase.z);
+        Vec3 dest3 = new Vec3(landingBase.x, startY + 0.1, landingBase.z);
 
         // Mismo motivo que TeleportExecution.execute: teleportTo(ServerLevel, ...) SÍ dispara
         // PlayerChangedDimensionEvent en cuanto cruza de dimensión, y DimensionEntryTracker está
@@ -448,23 +619,42 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     }
 
     // -------------------------
-    // Inmunidades (igual que KintounEntity): no se ahoga ni muere por pociones
+    // Inmunidades: la misma regla que las nubes
     // -------------------------
 
-
-    /** Inmune a ahogo, asfixia en bloque y daño mágico/pociones (harming/veneno/wither) — mismo
-     *  criterio que KintounEntity, pedido explícito del usuario ("ajustar la IA y protecciones
-     *  para el spacepod"). */
+    /**
+     * Solo /kill y el vacío. Con 1 de vida, un golpe suelto la destruía, también en pleno viaje y dejando caer al
+     * piloto. Para quitarla, agacharse y clic.
+     */
     @Override
     public boolean isInvulnerableTo(@NotNull DamageSource source) {
-        if (source.is(DamageTypes.DROWN)
-                || source.is(DamageTypes.IN_WALL)
-                || source.is(DamageTypes.MAGIC)
-                || source.is(DamageTypes.INDIRECT_MAGIC)
-                || source.is(DamageTypes.WITHER)) {
-            return true;
-        }
-        return super.isInvulnerableTo(source);
+        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+    }
+
+    /** Doble cierre: algunas rutas llaman a hurt sin pasar antes por isInvulnerableTo. */
+    @Override
+    public boolean hurt(@NotNull DamageSource source, float amount) {
+        return !isInvulnerableTo(source) && super.hurt(source, amount);
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return true;
+    }
+
+    @Override
+    public boolean canFreeze() {
+        return false;
+    }
+
+    @Override
+    public boolean isAttackable() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return false;
     }
 
     // -------------------------

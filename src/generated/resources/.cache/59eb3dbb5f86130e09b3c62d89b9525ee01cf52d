@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-20T09:26:16.3194936	Loot Tables
+// 1.21.1	2026-12-20T10:35:05.2091003	Loot Tables
 ce23c9d992d0b026612247c98fab09e9a4c77d13 data/zenkai/loot_table/blocks/ajisa_button.json
 1c902309ab65853161114f52ae7b2f3a4f2a0bde data/zenkai/loot_table/blocks/ajisa_door.json
 71d1a278b29aa52b81445b0040480b6679e0148b data/zenkai/loot_table/blocks/ajisa_fence.json
@@ -280,6 +280,9 @@ b81584d2bdc3f2bc4fdb42c2a7b0564d14e94cc0 data/zenkai/loot_table/blocks/polished_
 9308cd2c93ae95c906395f92ca07ee0065505127 data/zenkai/loot_table/blocks/potted_ajisa_sapling.json
 4fc6320449e7ecd5d1a9266f20d43998c2e2c69a data/zenkai/loot_table/blocks/potted_mire_sapling.json
 1c03ef13aaddb190a2a41f77132bb7260712581a data/zenkai/loot_table/blocks/potted_namek_bellflower.json
+ed0065213f089d4499eeb7cc3ddb8e45c6c1c737 data/zenkai/loot_table/blocks/potted_namek_cyan_stalk.json
+ba860d1ea6bb0c394dff411ba5c160bffe4534a4 data/zenkai/loot_table/blocks/potted_namek_lamp_mushroom.json
+ea13514a762aaa931c9a3f0e2d765ca57e532fef data/zenkai/loot_table/blocks/potted_namek_spiral_fern.json
 6916afa8b810254bcf6417102197399c60cfcb10 data/zenkai/loot_table/blocks/potted_namek_star_flower.json
 08fd0a07a200d6b6b974d8901351ec468d916054 data/zenkai/loot_table/blocks/purple_concrete_slab.json
 a4e364995cc7f6143d02a1f7a84eb6a6a9d9bca1 data/zenkai/loot_table/blocks/purple_concrete_stairs.json

@@ -1,0 +1,101 @@
+{
+    "format_version": "1.8.0",
+    "animations": {
+        "zenkai.nimbus_waist": {
+            "loop": true,
+            "animation_length": 2.0,
+            "bones": {
+                "right_arm": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -78,
+                                14,
+                                0
+                            ]
+                        },
+                        "1": {
+                            "vector": [
+                                -80,
+                                14,
+                                1
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "2": {
+                            "vector": [
+                                -78,
+                                14,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "left_arm": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -78,
+                                -14,
+                                0
+                            ]
+                        },
+                        "1": {
+                            "vector": [
+                                -80,
+                                -14,
+                                -1
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "2": {
+                            "vector": [
+                                -78,
+                                -14,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "right_leg": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -84,
+                                26,
+                                0
+                            ]
+                        },
+                        "2": {
+                            "vector": [
+                                -84,
+                                26,
+                                0
+                            ]
+                        }
+                    }
+                },
+                "left_leg": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -84,
+                                -26,
+                                0
+                            ]
+                        },
+                        "2": {
+                            "vector": [
+                                -84,
+                                -26,
+                                0
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -387,14 +387,12 @@ public class Zenkai {
                     com.hmc.zenkai.client.render_and_model_entities.entity.TrainingDroneRenderer::new);
 
             EntityRenderers.register(ModEntities.KINTOUN.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx,
-                            new GenericGeoModel<>("kintoun"),
-                            1f));
+                    ctx -> new com.hmc.zenkai.client.render_and_model_entities.entity.KintounRenderer<>(ctx,
+                            new com.hmc.zenkai.client.render_and_model_entities.entity.KintounGeoModel<>("kintoun")));
 
             EntityRenderers.register(ModEntities.SHADOW_KINTOUN.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx,
-                            new GenericGeoModel<>("kintoun",
-                                    "kintoun_shadow", "kintoun", false, false), 1f));
+                    ctx -> new com.hmc.zenkai.client.render_and_model_entities.entity.KintounRenderer<>(ctx,
+                            new com.hmc.zenkai.client.render_and_model_entities.entity.KintounGeoModel<>("kintoun_shadow")));
 
             EntityRenderers.register(ModEntities.NAMEKIAN.get(),
                     ctx -> new GenericGeoRenderer<>(ctx,
@@ -569,6 +567,10 @@ public class Zenkai {
                 PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
                         ZenkaiPalLayers.FLY_LAYER, 800,
                         ZenkaiPalAnimations::newFlightController);
+
+                PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
+                        ZenkaiPalLayers.RIDE_LAYER, 850,
+                        ZenkaiPalAnimations::newPreviewController);
 
                 PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
                         ZenkaiPalLayers.BLOCK_LAYER, 1200,

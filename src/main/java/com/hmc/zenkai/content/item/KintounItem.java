@@ -29,7 +29,10 @@ public class KintounItem extends Item {
             Vec3 spawnPos = Vec3.atCenterOf(clickedPos).add(0, 1, 0);
             KintounEntity nimbus = new KintounEntity(ModEntities.KINTOUN.get(), level);
             assert player != null;
-            nimbus.moveTo(spawnPos, player.getYRot(), 0.0F);
+            // Llega volando desde detrás y arriba del jugador.
+            Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-14);
+            nimbus.moveTo(player.position().add(back).add(0, 8, 0), player.getYRot(), 0.0F);
+            nimbus.flyTo(spawnPos);
             level.addFreshEntity(nimbus);
             stack.shrink(1);
         }

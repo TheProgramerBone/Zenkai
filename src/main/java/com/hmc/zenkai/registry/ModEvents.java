@@ -44,7 +44,7 @@ public class ModEvents {
         event.put(ModEntities.NAMEK_FROG.get(), com.hmc.zenkai.content.entity.namek.NamekFrogEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_TADPOLE.get(), net.minecraft.world.entity.animal.AbstractFish.createAttributes().build());
         event.put(ModEntities.NAMEK_FISH.get(), com.hmc.zenkai.content.entity.namek.NamekFishEntity.createAttributes().build());
-        event.put(ModEntities.SHADOW_KINTOUN.get(),ShadowKintounEntity.createAttributes().build());
+        event.put(ModEntities.SHADOW_KINTOUN.get(),KintounEntity.createAttributes().build());
         event.put(ModEntities.ISAAC.get(), IsaacEntity.createAttributes().build());
         event.put(ModEntities.YEMMA.get(), YemmaEntity.createAttributes().build());
         event.put(ModEntities.URANAI_BABA.get(),

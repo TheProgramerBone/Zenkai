@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client;
 
+import com.hmc.zenkai.content.entity.misc.AbstractKintounEntity;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.action.ActionStateClient;
 import com.hmc.zenkai.event.ZenkaiPalAnimations;
@@ -43,6 +44,7 @@ public final class ClientZenkaiPalTick {
         boolean itPlaying = false;
         int pose = -1;             // ordinal de CombatPose puesta, -1 = ninguna
         int poseStartTicks = 0;    // cuenta atrás del start antes del loop
+        AbstractKintounEntity.RidePose ride = AbstractKintounEntity.RidePose.NONE; // postura sobre la nube
         // Ki: se reacciona a CAMBIOS DE INSTANCIA (fase + set + startTick), no cada tick.
         ActionPhase kiPhase = null;
         int kiSet = -1;
@@ -122,6 +124,13 @@ public final class ClientZenkaiPalTick {
         PlayerStatsAttachment stats = p.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
 
         AnimState st = STATES.computeIfAbsent(p.getUUID(), k -> new AnimState());
+
+        AbstractKintounEntity.RidePose ride = p.getVehicle() instanceof AbstractKintounEntity cloud
+                ? cloud.ridePoseOf(p) : AbstractKintounEntity.RidePose.NONE;
+        if (ride != st.ride) {
+            st.ride = ride;
+            ZenkaiPalAnimations.playRide(p, ride);
+        }
 
         // Derribado: forzamos la pose acostada del jugador local (los demás la reciben por DATA_POSE).
         if (stats.flags().isDowned()) {

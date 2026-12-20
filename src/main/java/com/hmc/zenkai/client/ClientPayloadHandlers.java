@@ -99,6 +99,10 @@ public final class ClientPayloadHandlers {
     }
 
     /** Click derecho estando ya montado en la SpacePod (ver SpacePodEntity.mobInteract). */
+    public static void startSpacePodTransit() {
+        com.hmc.zenkai.client.fx.SpacePodTransitOverlay.start();
+    }
+
     public static void openGalacticMenu() {
         Minecraft.getInstance().setScreen(new GalacticMenuScreen());
     }

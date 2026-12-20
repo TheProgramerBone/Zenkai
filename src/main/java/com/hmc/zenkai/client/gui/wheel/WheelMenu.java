@@ -65,7 +65,8 @@ public final class WheelMenu {
             roots.add(formsSlot(p));
             roots.add(kaiokenSlot(p));
             roots.add(weaponsSlot(p));
-            roots.add(posesSlot());
+            // Sobre la nube la postura la pone ella.
+            if (!(p.getVehicle() instanceof com.hmc.zenkai.content.entity.misc.AbstractKintounEntity)) roots.add(posesSlot());
             roots.add(raceSlot(p));
             roots.add(abilitiesSlot(p));
         }

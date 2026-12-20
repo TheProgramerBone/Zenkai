@@ -15,6 +15,11 @@ public final class ZenkaiPalLayers {
     public static final ResourceLocation BLOCK_LAYER =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "block");
 
+    /** Postura sobre la nube. Prioridad 850: sobre el vuelo, bajo el combate, la técnica física y el ki.
+     *  No se ve en primera persona (controlador en modo NONE), por eso queda FUERA de ALL, como PREVIEW_LAYER. */
+    public static final ResourceLocation RIDE_LAYER =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "ride");
+
     public static final ResourceLocation COMBAT_LAYER =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "combat");
 

@@ -253,6 +253,18 @@ public final class ZenkaiPalAnimations {
         ZenkaiTransitions.stop(blockController(player), ZenkaiTransitions.BLOCK_OUT);
     }
 
+    // ── Posturas sobre la nube ───────────────────────────────────────────────
+    public static void playRide(AbstractClientPlayer player,
+                                com.hmc.zenkai.content.entity.misc.AbstractKintounEntity.RidePose pose) {
+        var c = (PlayerAnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(player, ZenkaiPalLayers.RIDE_LAYER);
+        if (pose == com.hmc.zenkai.content.entity.misc.AbstractKintounEntity.RidePose.NONE) {
+            ZenkaiTransitions.stop(c, ZenkaiTransitions.COMBAT);
+        } else {
+            ZenkaiTransitions.play(c, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
+                    "zenkai.nimbus_" + pose.name().toLowerCase(java.util.Locale.ROOT)), ZenkaiTransitions.COMBAT);
+        }
+    }
+
     // ── Posturas de la rueda (feature/pose/CombatPose) ───────────────────────
     public static PlayerAnimationController combatController(AbstractClientPlayer player) {
         return (PlayerAnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(player, ZenkaiPalLayers.COMBAT_LAYER);

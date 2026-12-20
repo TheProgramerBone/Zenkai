@@ -48,17 +48,25 @@ public final class NamekTintColors {
                         ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.grass())
                         : 0xFF000000 | level.getBlockTint(pos, NamekPalette.GRASS),
                 ModBlocks.NAMEK_DEW_TUFT.get(),
-                ModBlocks.NAMEK_CYAN_STALK.get(), ModBlocks.NAMEK_BLUE_RUSH.get(), ModBlocks.NAMEK_BERRY_BUSH.get());
+                ModBlocks.NAMEK_CYAN_STALK.get(), ModBlocks.NAMEK_BLUE_RUSH.get(), ModBlocks.NAMEK_BERRY_BUSH.get(),
+                pot(ModBlocks.NAMEK_CYAN_STALK.get()));
         // Helecho espiral: como la hierba, menos en el pantano (NamekPalette.FERN).
         event.register((state, level, pos, index) -> level == null || pos == null
                         ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.grass())
                         : 0xFF000000 | level.getBlockTint(pos, NamekPalette.FERN),
-                ModBlocks.NAMEK_SPIRAL_FERN.get());
+                ModBlocks.NAMEK_SPIRAL_FERN.get(), pot(ModBlocks.NAMEK_SPIRAL_FERN.get()));
         // Moho colgante: el follaje del bioma (las hojas de mire no se tiñen, pero la hebra sí: así sigue al pantano).
         event.register((state, level, pos, index) -> level == null || pos == null
                         ? 0xFF000000 | NamekPalette.tint(NamekPalette.PLAINS.foliage())
                         : 0xFF000000 | level.getBlockTint(pos, NamekPalette.FOLIAGE),
                 ModBlocks.NAMEK_MOSS_VINES.get(), ModBlocks.NAMEK_MOSS_VINES_PLANT.get());
+    }
+
+    /** La maceta llena de {@code plant}: se tiñe igual que la planta. */
+    private static net.minecraft.world.level.block.Block pot(net.minecraft.world.level.block.Block plant) {
+        return ModBlocks.POTTED_PLANTS.stream().map(p -> p.get())
+                .filter(p -> ((net.minecraft.world.level.block.FlowerPotBlock) p).getPotted() == plant)
+                .findFirst().orElseThrow();
     }
 
     @SubscribeEvent

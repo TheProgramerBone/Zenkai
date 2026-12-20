@@ -27,7 +27,7 @@ public final class PoseClientState {
     /** Clic en la rueda: ponerse la postura, o dejarla si ya era la puesta. */
     public static void toggle(int pose) {
         LocalPlayer p = Minecraft.getInstance().player;
-        if (p == null) return;
+        if (p == null || p.isPassenger()) return;
         if (local != pose) anchor = p.position();
         set(local == pose ? -1 : pose);
     }

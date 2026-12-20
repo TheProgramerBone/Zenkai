@@ -1064,7 +1064,8 @@ public class ModBlocks {
      * vanilla, y el enlace se declara en {@code Zenkai.commonSetup}. Una planta nueva que quepa en maceta va aquí.
      */
     public static final java.util.List<DeferredBlock<Block>> POTTED_PLANTS = java.util.stream.Stream.of(
-                    AJISA_FLOWER, NAMEK_BELLFLOWER, NAMEK_STAR_FLOWER, AJISA_SAPLING, MIRE_SAPLING)
+                    AJISA_FLOWER, NAMEK_BELLFLOWER, NAMEK_STAR_FLOWER, AJISA_SAPLING, MIRE_SAPLING,
+                    NAMEK_SPIRAL_FERN, NAMEK_LAMP_MUSHROOM, NAMEK_CYAN_STALK)
             .map(ModBlocks::registerPotted)
             .toList();
 
@@ -1074,6 +1075,8 @@ public class ModBlocks {
                         BlockBehaviour.Properties.of()
                                 .instabreak()
                                 .noOcclusion()
+                                // El hongo lámpara sigue alumbrando en la maceta, con la misma luz que plantado.
+                                .lightLevel(state -> plant == NAMEK_LAMP_MUSHROOM ? 7 : 0)
                                 .pushReaction(PushReaction.DESTROY)));
     }
 

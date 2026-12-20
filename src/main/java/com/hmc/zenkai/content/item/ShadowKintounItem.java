@@ -29,7 +29,10 @@ public class ShadowKintounItem extends Item {
             Vec3 spawnPos = Vec3.atCenterOf(clickedPos).add(0, 1, 0);
             ShadowKintounEntity kintoun = new ShadowKintounEntity(ModEntities.SHADOW_KINTOUN.get(), level);
             assert player != null;
-            kintoun.moveTo(spawnPos, player.getYRot(), 0.0F);
+            // Llega volando desde detrás y arriba del jugador.
+            Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-14);
+            kintoun.moveTo(player.position().add(back).add(0, 8, 0), player.getYRot(), 0.0F);
+            kintoun.flyTo(spawnPos);
             level.addFreshEntity(kintoun);
             stack.shrink(1);
         }

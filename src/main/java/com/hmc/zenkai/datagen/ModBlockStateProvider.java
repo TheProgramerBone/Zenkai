@@ -226,8 +226,21 @@ public class ModBlockStateProvider extends BlockStateProvider {
         for (var pot : ModBlocks.POTTED_PLANTS) {
             var plant = ((FlowerPotBlock) pot.get()).getPotted();
             String plantName = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(plant).getPath();
-            simpleBlock(pot.get(), models().withExistingParent(pot.getId().getPath(), mcLoc("block/flower_pot_cross"))
-                    .texture("plant", tex("block/" + plantName)).renderType("cutout"));
+            // Helecho, hongo y tallo cian llevan textura propia recogida (tools/gen_potted_namek.py): la de la planta
+            // asoma por los lados de la maceta. Helecho y tallo van en gris y se tiñen con el bioma.
+            boolean tinted = plant == ModBlocks.NAMEK_SPIRAL_FERN.get() || plant == ModBlocks.NAMEK_CYAN_STALK.get();
+            boolean own = tinted || plant == ModBlocks.NAMEK_LAMP_MUSHROOM.get();
+            var model = models().withExistingParent(pot.getId().getPath(),
+                            mcLoc(tinted ? "block/tinted_flower_pot_cross" : "block/flower_pot_cross"))
+                    .texture("plant", tex("block/" + (own ? "potted_" : "") + plantName)).renderType("cutout");
+            if (plant == ModBlocks.NAMEK_CYAN_STALK.get()) {
+                // Las puntas cian no se tiñen: van en un segundo modelo encima (multipart).
+                getMultipartBuilder(pot.get()).part().modelFile(model).addModel().end()
+                        .part().modelFile(pottedOverlay(pot.getId().getPath() + "_overlay",
+                                "block/potted_" + plantName + "_overlay")).addModel().end();
+            } else {
+                simpleBlock(pot.get(), model);
+            }
         }
 
         namekPlants();
@@ -749,5 +762,20 @@ public class ModBlockStateProvider extends BlockStateProvider {
                     .condition(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(f.dir()), true).end();
         }
         generatedItem("namek_rock_lichen", "namek_rock_lichen", null);
+    }
+
+    /** Los dos planos en cruz de la maceta de vanilla, sin tinte y un pelo por delante, para una capa de color fijo. */
+    private net.neoforged.neoforge.client.model.generators.BlockModelBuilder pottedOverlay(String name, String texture) {
+        var model = models().withExistingParent(name, mcLoc("block/block"))
+                .texture("overlay", tex(texture)).texture("particle", tex(texture)).renderType("cutout").ao(false);
+        model.element().from(2.6F, 4, 8.03F).to(13.4F, 16, 8.03F)
+                .rotation().origin(8, 8, 8).axis(net.minecraft.core.Direction.Axis.Y).angle(45).rescale(true).end()
+                .face(net.minecraft.core.Direction.NORTH).uvs(0, 0, 16, 16).texture("#overlay").end()
+                .face(net.minecraft.core.Direction.SOUTH).uvs(0, 0, 16, 16).texture("#overlay").end();
+        model.element().from(8.03F, 4, 2.6F).to(8.03F, 16, 13.4F)
+                .rotation().origin(8, 8, 8).axis(net.minecraft.core.Direction.Axis.Y).angle(45).rescale(true).end()
+                .face(net.minecraft.core.Direction.WEST).uvs(0, 0, 16, 16).texture("#overlay").end()
+                .face(net.minecraft.core.Direction.EAST).uvs(0, 0, 16, 16).texture("#overlay").end();
+        return model;
     }
 }
