@@ -65,6 +65,35 @@ public final class ConnectedTextureModels {
             frameWall(event, fam.name(), fam.wall().get());
         }
         connectVanillaGlass(event);
+        connectLamp(event);
+    }
+
+    private static final String[] LAMP_MODELS = {"namekian_lamp_bricks", "namekian_lamp_bricks_off",
+            "namekian_lamp_polished", "namekian_lamp_polished_off"};
+
+    private static ModelResourceLocation extra(String name) {
+        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "block/" + name));
+    }
+
+    /** Los modelos de la lámpara con piedra vecina no salen de ningún blockstate: hay que pedir que se horneen. */
+    @SubscribeEvent
+    public static void onRegisterAdditional(ModelEvent.RegisterAdditional event) {
+        for (String name : LAMP_MODELS) event.register(extra(name));
+    }
+
+    private static void connectLamp(ModelEvent.ModifyBakingResult event) {
+        for (BlockState state : ModBlocks.NAMEKIAN_LAMP.get().getStateDefinition().getPossibleStates()) {
+            String off = state.getValue(com.hmc.zenkai.content.block.NamekianLampBlock.LIT) ? "" : "_off";
+            ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
+            BakedModel plain = event.getModels().get(key);
+            BakedModel bricks = event.getModels().get(extra("namekian_lamp_bricks" + off));
+            BakedModel polished = event.getModels().get(extra("namekian_lamp_polished" + off));
+            if (plain == null || bricks == null || polished == null) continue;
+            ResourceLocation base = baseTexture("namekian_lamp_polished" + off);
+            // La unión la decide NamekianLampStyle.bridges, que necesita el mundo: aquí ningún grupo por estado.
+            event.getModels().put(key, new NamekianLampModel(plain, bricks, new ConnectedTextureModel(polished, base,
+                    pieces(base, false), (self, other) -> false, (s, d) -> true, false)));
+        }
     }
 
     /** Tipo de fuente de atlas que genera las piezas de los cristales vanilla ({@link ConnectedPieceSource}). */

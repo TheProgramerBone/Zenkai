@@ -70,7 +70,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.NAMEK_CRAB_MEAT.get());
         basicItem(ModItems.COOKED_NAMEK_CRAB_MEAT.get());
         basicItem(ModItems.NAMEK_CRAB_SHELL.get());
-        basicItem(ModItems.NAMEK_GIANT_CLAW.get());
+        basicItem(ModItems.ARMED_ARMOR_STAND.get()); // la pinza gigante lleva modelo a mano (3D en la mano)
         basicItem(ModItems.DINOSAUR_MEAT.get());
         basicItem(ModItems.COOKED_DINOSAUR_MEAT.get());
         basicItem(ModItems.NAMEK_HIDE.get());

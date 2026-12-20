@@ -33,6 +33,11 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
     @Override
     protected void buildRecipes(@NotNull RecipeOutput recipeOutput) {
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, com.hmc.zenkai.registry.ModItems.ARMED_ARMOR_STAND.get())
+                .pattern("SAS")
+                .define('S', net.minecraft.world.item.Items.STICK)
+                .define('A', net.minecraft.world.item.Items.ARMOR_STAND)
+                .unlockedBy("has_armor_stand", has(net.minecraft.world.item.Items.ARMOR_STAND)).save(recipeOutput);
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModBlocks.DRAGON_BALL_1.get(), 1)
                 .requires(ModBlocks.DRAGON_BALL_7)
                 .unlockedBy("has_dragon_ball_7", has(ModBlocks.DRAGON_BALL_7)).save(recipeOutput);

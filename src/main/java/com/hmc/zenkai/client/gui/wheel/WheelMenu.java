@@ -59,9 +59,6 @@ public final class WheelMenu {
     /** Ancho (px) a partir del cual un nombre de forma se cambia por sus siglas: lo que cabe en el centro pequeño. */
     private static final int LONG_NAME = 70;
 
-    /** Celda de la cruz roja en icons.png ("Sin paso"). */
-    private static final int X_U = 20, X_V = 60;
-
     public static WheelNode build(Player p) {
         List<WheelNode> roots = new ArrayList<>();
         if (p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).isRaceChosen()) {
@@ -308,7 +305,7 @@ public final class WheelMenu {
         boolean knows = SkillToggles.available(p, SkillEffects.QUICK_STEP);
         WheelIcon quick = WheelIcon.skill(SkillEffects.QUICK_STEP);
         WheelIcon normal = WheelIcon.skill("run");
-        WheelIcon off = WheelIcon.atlas(X_U, X_V);
+        WheelIcon off = WheelIcon.texture("step_none");
         List<WheelNode> kids = new ArrayList<>();
         kids.add(stepLeaf(SkillToggles.StepMode.QUICK, mode, quick, knows));
         kids.add(stepLeaf(SkillToggles.StepMode.NORMAL, mode, normal, true));

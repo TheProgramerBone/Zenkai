@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-17T12:44:23.8602419	Item Models: zenkai
+// 1.21.1	2026-12-20T09:26:16.2999815	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -47,6 +47,7 @@ b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/arcosian_seco
 821731c838e8b756c9b7c458c7ea49a231afdee5 assets/zenkai/models/item/arcosian_third_form_chestplate.json
 301f44c615773732a6f248679171ba5b9ea6ee24 assets/zenkai/models/item/arcosian_third_form_helmet.json
 b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/arcosian_third_form_leggings.json
+92da391ccd936cdc7097dfed451ca9cc5b6f5c1f assets/zenkai/models/item/armed_armor_stand.json
 7c516e4034c0110fca2619b02f04e327421b9b0a assets/zenkai/models/item/augment_template.json
 e7b61425fcacb64f719ac05b462a5a6c22a8f8aa assets/zenkai/models/item/basic_circuit.json
 54caaa1cf9b626c83dc156aa2494fdaf2436ef16 assets/zenkai/models/item/black_concrete_slab.json
@@ -259,7 +260,6 @@ d7f090c157e5d7b59bac14b5716f5bc62b3f5aa1 assets/zenkai/models/item/namek_fish_li
 6509608bae5c4b9fe80db1aaa2995c1d775c4f9b assets/zenkai/models/item/namek_frogspawn.json
 251dfac0b5b6cd48ee889f52e592a567360a36c4 assets/zenkai/models/item/namek_frog_legs.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namek_frog_spawn_egg.json
-162f167db6ac9ec71980894c3fd73f5e6f7f4f44 assets/zenkai/models/item/namek_giant_claw.json
 b5ec72203bd5c7f3d8417a1a2492461157e17b4a assets/zenkai/models/item/namek_hide.json
 fb83a054527a0ef860d4a94a9a173510d90b6a19 assets/zenkai/models/item/namek_lens_base.json
 c610f795b20ac687d6d1a28813444fe062c82d84 assets/zenkai/models/item/namek_lens_blank.json

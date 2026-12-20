@@ -119,7 +119,7 @@ public class TRexEntity extends ZenkaiDefaultMob {
     private static final double WALK_PACE = 2.1, RUN_PACE = 5.6;
 
     /** Tras MATAR un saurópodo descansa de 5 a 10 minutos, para que no vacíe la llanura. La primera caza llega en los 2 primeros. */
-    private static final int HUNT_COOLDOWN = 6000, FIRST_HUNT = 2400;
+    private static final int HUNT_COOLDOWN = 2400, FIRST_HUNT = 900;
     /** Si la presa se le escapa o algo lo distrae, vuelve a intentarlo a los 30 segundos: antes gastaba el descanso entero. */
     public static final int HUNT_RETRY = 600;
     /** Hasta dónde ve una presa. Más que al jugador: el saurópodo huye de él desde los 16 bloques y a 28 casi nunca la tenía. */

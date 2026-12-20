@@ -393,7 +393,7 @@ public class NamekFishEntity extends Animal implements GeoEntity {
     /** Cada tanto, con aire por encima, salta fuera del agua en la dirección en la que iba. */
     private class LeapGoal extends Goal {
         private int ticks;
-        private int cooldown = 300;
+        private int cooldown = 100;
 
         @Override
         public boolean canUse() {
@@ -402,8 +402,8 @@ public class NamekFishEntity extends Animal implements GeoEntity {
                 return false;
             }
             if (!isInWater() || isBaby() || isInLove() || getLastHurtByMob() != null) return false;
-            cooldown = reducedTickDelay(100);
-            if (random.nextInt(3) != 0) return false;
+            cooldown = reducedTickDelay(50);
+            if (random.nextInt(2) != 0) return false;
             BlockPos.MutableBlockPos up = blockPosition().mutable();
             int depth = 0;
             while (depth < 4 && level().getFluidState(up).is(FluidTags.WATER)) {

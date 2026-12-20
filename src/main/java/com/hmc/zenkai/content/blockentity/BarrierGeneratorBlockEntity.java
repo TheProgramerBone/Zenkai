@@ -4,6 +4,7 @@ import com.hmc.zenkai.client.gui.menu.BarrierGeneratorMenu;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.content.item.NamekLensItem;
 import com.hmc.zenkai.feature.barrier.BarrierFields;
+import com.hmc.zenkai.feature.barrier.Protection;
 import com.hmc.zenkai.feature.kichamber.KiEnergyType;
 import com.hmc.zenkai.feature.machine.HostileTargets;
 import com.hmc.zenkai.feature.notice.NoticePacket;
@@ -92,6 +93,10 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
     private boolean active;
     /** Cerrada a jugadores ajenos (apagado de serie). */
     private boolean closed;
+    /** Bits de {@link Protection} activados. */
+    private int protections = Protection.ALL;
+    /** gameTime del primer tick: con cúpulas solapadas manda la más antigua (BarrierGuard). */
+    private long placedAt;
     /** Tipos de mob que no se expulsan, en el orden en que se añadieron. */
     private final java.util.LinkedHashSet<ResourceLocation> allowed = new java.util.LinkedHashSet<>();
     private int integrity = -1;
@@ -220,6 +225,7 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
 
     private void tickBarrier(ServerLevel sl) {
         long now = sl.getGameTime();
+        if (placedAt == 0) { placedAt = Math.max(1, now); setChanged(); }
         int max = maxIntegrity();
         if (integrity < 0 || integrity > max) integrity = max;   // primera vez, o lente cambiada a menos
 
@@ -305,6 +311,15 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
     }
 
     public boolean closed() { return closed; }
+
+    public long placedAt() { return placedAt; }
+    public boolean protects(Protection what) { return (protections & what.bit()) != 0; }
+
+    public void toggleProtection(Protection what) {
+        protections ^= what.bit();
+        setChanged();
+        forceSync();
+    }
 
     public java.util.List<ResourceLocation> allowed() { return java.util.List.copyOf(allowed); }
 
@@ -431,6 +446,7 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         tag.putInt("SyncTier", tier());
         tag.putInt("SyncMode", mode);
         tag.putBoolean("SyncClosed", closed);
+        tag.putInt("SyncProtect", protections);
         tag.put("SyncAllowed", allowedTag());
         tag.putLong("SyncShowUntil", showUntil);
         tag.putLong("SyncLastHit", lastHit);
@@ -463,6 +479,7 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         clientTier = tag.getInt("SyncTier");
         mode = tag.getInt("SyncMode");
         closed = tag.getBoolean("SyncClosed");
+        protections = tag.getInt("SyncProtect");
         readAllowed(tag, "SyncAllowed");
         showUntil = tag.getLong("SyncShowUntil");
         lastHit = tag.getLong("SyncLastHit");
@@ -488,6 +505,8 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         downTicks = tag.getInt("DownTicks");
         mode = tag.getInt("Mode");
         closed = tag.getBoolean("Closed");
+        protections = tag.contains("Protections") ? tag.getInt("Protections") : Protection.ALL;
+        placedAt = tag.getLong("PlacedAt");
         readAllowed(tag, "Allowed");
         radiusCut = Math.max(0, Math.min(MAX_CUT, tag.getInt("RadiusCut")));
     }
@@ -499,6 +518,8 @@ public class BarrierGeneratorBlockEntity extends KiMachineBlockEntity {
         tag.putInt("DownTicks", downTicks);
         tag.putInt("Mode", mode);
         tag.putBoolean("Closed", closed);
+        tag.putInt("Protections", protections);
+        tag.putLong("PlacedAt", placedAt);
         tag.put("Allowed", allowedTag());
         tag.putInt("RadiusCut", radiusCut);
     }

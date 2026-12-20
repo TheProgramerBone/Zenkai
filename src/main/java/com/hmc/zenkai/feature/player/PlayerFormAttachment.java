@@ -380,6 +380,9 @@ public class PlayerFormAttachment {
         return true;
     }
 
+    /** Ticks de carga antes de avisar la secuencia larga: uno más que el toque de destransformar (KeyBindings, 6). */
+    private static final int ANNOUNCE_AFTER_TICKS = 7;
+
     /**
      * Escalera de formas: se va DIRECTO a la forma seleccionada en la rueda. Sin selección se
      * mantiene el comportamiento viejo de subir un escalón. El hold que se exige es el de la
@@ -398,9 +401,11 @@ public class PlayerFormAttachment {
         // Al pulsar la tecla, si la transformación va a ser larga, la escena arranca YA y la carga dura EXACTAMENTE lo que ella hasta el estallido (el cambio cae en
         // el estallido). Sin esto la secuencia larga solo empezaba al completarse la carga, tras la pose normal.
         if (p instanceof net.minecraft.server.level.ServerPlayer sp) {
-            if (!was) com.hmc.zenkai.feature.longtransform.FirstTransformations.announceAtHoldStart(sp, target, required);
+            // No en el primer tick: hasta pasar ANNOUNCE_AFTER_TICKS la pulsación puede ser un TOQUE (destransformar),
+            // y con «siempre la larga» la escena arrancaba y se cortaba al soltar.
+            if (holdTicks == ANNOUNCE_AFTER_TICKS) com.hmc.zenkai.feature.longtransform.FirstTransformations.announceAtHoldStart(sp, target, required);
             if (com.hmc.zenkai.feature.longtransform.FirstTransformations.longAnnounced(sp, target)) {
-                required = com.hmc.zenkai.feature.longtransform.FirstTransformations.LONG_SCENE_TICKS;   // exacto: el cambio cae en el estallido
+                required = ANNOUNCE_AFTER_TICKS + com.hmc.zenkai.feature.longtransform.FirstTransformations.LONG_SCENE_TICKS;   // exacto: el cambio cae en el estallido
             }
         }
         holdTargetForm = target;

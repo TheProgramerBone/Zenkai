@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-17T12:34:13.9124857	Recipes
+// 1.21.1	2026-12-20T09:26:16.3234941	Recipes
 2c28b7630937de9cb1eb9e8be7946e92624dc599 data/minecraft/advancement/recipes/misc/gunpowder.json
 e4f948f390365f84ebbb5f48ea8492234d9d147b data/minecraft/recipe/gunpowder.json
 35fcf343d1718408855c2a7524fbde94ce69ec14 data/zenkai/advancement/recipes/building_blocks/ajisa_planks.json
@@ -508,6 +508,7 @@ b66882fb502d03c9028bd74d89bda1673cf5866d data/zenkai/advancement/recipes/buildin
 11daa98f95944d95d924a600fdc812b28de3f40d data/zenkai/advancement/recipes/building_blocks/yellow_wool_stairs.json
 33e96673df8cae8dc449a69327a8adda222ca528 data/zenkai/advancement/recipes/building_blocks/yellow_wool_stairs_from_yellow_wool_stonecutting.json
 f2106d49bf0131976839e0ec4fe7631dd7f1b174 data/zenkai/advancement/recipes/decorations/ajisa_fence.json
+726e4926d9f6c7eb7edf101ccfb0ef3730bd3471 data/zenkai/advancement/recipes/decorations/armed_armor_stand.json
 a80a2760b90f051ee4e59d7041886fd2846b9929 data/zenkai/advancement/recipes/decorations/cut_hfil_cinder_sandstone_wall.json
 00ff8dd74be4e5fc1a4bbea399ab21a56f34f3c4 data/zenkai/advancement/recipes/decorations/cut_katchin_wall.json
 0daf9774ef8517cacca9e1a114f0eec16caf2bd4 data/zenkai/advancement/recipes/decorations/hfil_corrupted_flesh_brick_wall.json
@@ -757,6 +758,7 @@ d8ab62a8f6cac8db9fef20facd94e98f14a48465 data/zenkai/recipe/ajisa_door.json
 8f24bd7513c08bfdb004aac465fa66a76db9027a data/zenkai/recipe/ajisa_stairs.json
 996c41bfa05083115db62ba4aae1c95bb1e89a27 data/zenkai/recipe/ajisa_trapdoor.json
 018b8790b337eafd163c38161866efe1f09de0d5 data/zenkai/recipe/ajisa_wood.json
+f314c5088968c38ff5c88583c9828d4390bc15ad data/zenkai/recipe/armed_armor_stand.json
 ba4f764b6d128c68f84c741dd49885b5e84dc045 data/zenkai/recipe/armor_fabricator.json
 6d9bee7eb4fbbdfa8b2925326297caf4e06f7dbc data/zenkai/recipe/augment_template_duplication.json
 ab0a99643097ec2e1a8ae6070bfb5714e2512b4a data/zenkai/recipe/barrier_generator.json

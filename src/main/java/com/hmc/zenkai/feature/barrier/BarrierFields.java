@@ -21,8 +21,8 @@ import java.util.WeakHashMap;
  * generador desde su tick (alta mientras está en pie y con FE, baja al caer, quitarse o descargarse su chunk): no se
  * guarda en disco porque al cargar el mundo cada generador se vuelve a registrar en su primer tick.
  *
- * NO va en ProtectedZones a propósito: aquello protege también bloques y explosiones de las estructuras; la barrera solo
- * frena spawns hostiles, empuja hostiles y para proyectiles de ki que entran desde fuera.
+ * NO va en ProtectedZones a propósito: aquello es de las estructuras. Aquí se frenan spawns hostiles, se empuja a los
+ * hostiles y se paran los proyectiles de ki de fuera; el antigrifeo de bloques, con dueño y ajustes, va en BarrierGuard.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID)
 public final class BarrierFields {
@@ -54,6 +54,15 @@ public final class BarrierFields {
     public static boolean isActive(Level level, BlockPos pos) {
         Map<BlockPos, Field> m = BY_LEVEL.get(level);
         return m != null && m.containsKey(pos);
+    }
+
+    /** Generadores cuya cúpula activa contiene {@code p}. */
+    public static java.util.List<BlockPos> domesAt(Level level, Vec3 p) {
+        Map<BlockPos, Field> m = BY_LEVEL.get(level);
+        if (m == null || m.isEmpty()) return java.util.List.of();
+        java.util.List<BlockPos> out = new java.util.ArrayList<>(1);
+        for (Field f : m.values()) if (f.contains(p)) out.add(f.pos());
+        return out;
     }
 
     /** ¿Está {@code p} dentro de alguna cúpula activa de este nivel? */

@@ -174,6 +174,11 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         .modelFile(s.getValue(NamekianLampBlock.LIT) ? lampOn : lampOff)
                         .build());
         simpleBlockItem(ModBlocks.NAMEKIAN_LAMP.get(), lampOn);
+        // Variantes que imitan la piedra vecina (client/model/NamekianLampModel).
+        for (String lamp : new String[]{"namekian_lamp_bricks", "namekian_lamp_bricks_off",
+                "namekian_lamp_polished", "namekian_lamp_polished_off"}) {
+            models().cubeAll(lamp, tex("block/" + lamp));
+        }
         blockWithItem(ModBlocks.NPC_MARKER);
         // Lámina imitadora: la plantilla es una alfombra girada hacia FACING (la cara vista). Con un bloque copiado
         // el modelo lo arma client/model/CopycatSheetModel; el fluido, la oclusión y la lana no cambian el modelo.

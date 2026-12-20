@@ -84,6 +84,8 @@ public enum CreativeSection {
         boolean block = item instanceof BlockItem;
 
         if (item instanceof SpawnEggItem) return CREATURES;
+        // La comida va junta en Aventura, venga de donde venga (petición del usuario, 2026-12-20).
+        if (item.components().has(net.minecraft.core.component.DataComponents.FOOD)) return ADVENTURE;
         if (SAIBAMAN.contains(path)) return ADVENTURE;
         // El alma la sueltan los ogros del HFIL y se gasta para volver de la muerte.
         if (path.contains("hfil") || path.equals("soul") || path.equals("otherworld_cloud")

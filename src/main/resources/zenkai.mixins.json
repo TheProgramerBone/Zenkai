@@ -24,6 +24,7 @@
     "client.CreativeItemPickerMenuMixin"
   ],
   "mixins": [
+    "ArmorStandArmsDropMixin",
     "EndGatewayBlockMixin",
     "VibrationOcclusionMixin",
     "MobStunnedAiMixin",

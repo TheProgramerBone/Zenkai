@@ -273,7 +273,8 @@ public final class HumanMeteor {
             return sp.mayInteract(level, pos)
                     && !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), sp)).isCanceled();
         }
-        return EventHooks.canEntityGrief(level, attacker);
+        return EventHooks.canEntityGrief(level, attacker)
+                && !com.hmc.zenkai.feature.barrier.BarrierGuard.blocksMobGrief(level, pos);
     }
 
     /** Quita el bloque sin soltar nada (deja su fluido si lo tenía). */

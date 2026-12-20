@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  * Icono de un gajo de la rueda. {@code size} es 32 (rueda grande) o 16 (compacta): el doble o la mitad exacta del
  * arte, que no se suaviza. {@code bright} 1 = normal; menos = apagado (gajo sin uso).
  * Se reutiliza el arte que ya existe (árbol de transformaciones, habilidades, {@code icons.png}); lo único propio de la
- * rueda es la cola ({@code tools/gen_wheel_icons.py}).
+ * rueda son la cola y la señal de «sin paso» ({@code tools/gen_wheel_icons.py}).
  */
 @FunctionalInterface
 public interface WheelIcon {

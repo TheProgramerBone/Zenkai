@@ -6,8 +6,10 @@ import com.hmc.zenkai.feature.rage.RageSystem;
 import com.hmc.zenkai.feature.rage.RageTrigger;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.api.event.FormChangedEvent;
+import com.hmc.zenkai.feature.forms.FormDef;
 import com.hmc.zenkai.feature.forms.FormIds;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.registry.ZenkaiDataAttachments;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import java.util.Map;
@@ -44,7 +46,7 @@ public final class FirstTransformations {
      * forma o «siempre larga»), se avisa YA: la escena arranca al pulsar, en vez de la pose normal de carga, y no tras completarse.
      */
     public static void announceAtHoldStart(ServerPlayer sp, ResourceLocation target, int normalHoldTicks) {
-        if (FormIds.BASE.equals(target)) return;
+        if (FormIds.BASE.equals(target) || isReversion(sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId(), target)) return;
         boolean first = !PlayerStatsAttachment.get(sp).flags().hasSeenLongCinematic(target.toString());
         // «Siempre la larga» es solo presentación: anunciarla al pulsar fija la carga en LONG_SCENE_TICKS, y si la carga normal de esa
         // forma es MÁS larga (Potencial Desatado: 100 sin maestría) la opción la acortaría, una ventaja de combate. En ese caso no se
@@ -58,6 +60,19 @@ public final class FirstTransformations {
         } catch (RuntimeException ignored) {
             ANNOUNCED.remove(sp.getUUID());   // sin aviso se verá la corta
         }
+    }
+
+    /**
+     * ¿Ir de {@code from} a {@code to} es BAJAR de forma ({@code to} es antepasado de {@code from})? Perder Golden y volver a la
+     * forma final con un toque, o «Descender», no son transformarse: con «siempre la larga» reproducían la escena al revés.
+     */
+    public static boolean isReversion(ResourceLocation from, ResourceLocation to) {
+        FormDef d = FormDef.get(from);
+        for (int i = 0; d != null && d.parent() != null && i < 32; i++) {
+            if (d.parent().equals(to)) return true;
+            d = FormDef.get(d.parent());
+        }
+        return false;
     }
 
     /** ¿Esta carga ya anunció su secuencia larga? Entonces dura como mucho lo que la escena, para que el cambio caiga en el estallido. */
@@ -108,6 +123,7 @@ public final class FirstTransformations {
         if (!(e.player() instanceof ServerPlayer sp) || FormIds.BASE.equals(e.to())) return;
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         boolean alreadyAnnounced = longAnnounced(sp, e.to());
+        if (!alreadyAnnounced && isReversion(e.from(), e.to())) return;
         ANNOUNCED.remove(sp.getUUID());
         boolean interrupted = consumeInterrupted(sp);
         boolean first = att.flags().markLongCinematicSeen(e.to().toString());

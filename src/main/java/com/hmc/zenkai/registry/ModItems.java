@@ -153,6 +153,21 @@ public class ModItems {
     public static final DeferredItem<Item> TRAINING_DUMMY = ITEMS.registerItem("training_dummy",
             com.hmc.zenkai.content.item.TrainingDummyItem::new, new Item.Properties());
 
+    /**
+     * Soporte para armaduras con brazos (receta: soporte + 2 palos). Es el ítem de vainilla con {@code ShowArms} puesto en
+     * sus datos de entidad; al romper el soporte lo devuelve {@code ArmorStandArmsDropMixin}.
+     */
+    public static final DeferredItem<Item> ARMED_ARMOR_STAND = ITEMS.registerItem("armed_armor_stand",
+            p -> new net.minecraft.world.item.ArmorStandItem(p), armedStandProperties());
+
+    private static Item.Properties armedStandProperties() {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("id", "minecraft:armor_stand");
+        tag.putBoolean("ShowArms", true);
+        return new Item.Properties().stacksTo(16).component(net.minecraft.core.component.DataComponents.ENTITY_DATA,
+                net.minecraft.world.item.component.CustomData.of(tag));
+    }
+
     /** Dron de entrenamiento (Fase 4): va en la consola de la cámara de gravedad; 10 usos. */
     public static final DeferredItem<Item> TRAINING_DRONE = ITEMS.registerItem("training_drone",
             com.hmc.zenkai.content.item.TrainingDroneItem::new, new Item.Properties().rarity(Rarity.UNCOMMON));

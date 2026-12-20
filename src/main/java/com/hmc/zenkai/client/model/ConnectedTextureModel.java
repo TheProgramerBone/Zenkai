@@ -137,7 +137,7 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
         if (!allowsDirection.test(self, a) || (b != null && !allowsDirection.test(self, b))) return false;
         BlockPos npos = b == null ? pos.relative(a) : pos.relative(a).relative(b);
         BlockState other = level.getBlockState(npos);
-        return connects.test(self, other)
+        return (connects.test(self, other) || com.hmc.zenkai.content.block.NamekianLampStyle.bridges(level, self, other, npos))
                 && Block.shouldRenderFace(other, level, npos, face, npos.relative(face));
     }
 

@@ -33,6 +33,8 @@ public class BarrierGeneratorMenu extends KiMachineMenu {
     public static final int DATA_SLOTS = D_FLAGS + 10;
     public static final int F_ACTIVE = 1, F_DOWN = 2;
     public static final int BTN_MODE = 0, BTN_SMALLER = 1, BTN_BIGGER = 2, BTN_CLOSED = 3, BTN_PAGE_MAIN = 4, BTN_PAGE_SETTINGS = 5;
+    /** BTN_PROTECT + ordinal de {@code Protection}. */
+    public static final int BTN_PROTECT = 6;
     public static final int TAB_MAIN = 0, TAB_SETTINGS = 1;
     public static final int LENS_X = 42, LENS_Y = 52;
     public static final int MACHINE_SLOTS = BarrierGeneratorBlockEntity.UPGRADES.length + 1;
@@ -78,6 +80,11 @@ public class BarrierGeneratorMenu extends KiMachineMenu {
             return true;
         }
         if (be == null) return false;
+        var protect = com.hmc.zenkai.feature.barrier.Protection.values();
+        if (id >= BTN_PROTECT && id < BTN_PROTECT + protect.length) {
+            be.toggleProtection(protect[id - BTN_PROTECT]);
+            return true;
+        }
         switch (id) {
             case BTN_MODE -> be.cycleMode();
             case BTN_SMALLER, BTN_BIGGER -> be.stepRadius(id == BTN_BIGGER);
