@@ -17,12 +17,8 @@ import java.util.List;
  * (la dan la prueba del maestro, el ritual o ser una divinidad con cargo) y cada forma divina es
  * un nodo PROPIO del árbol que se compra con su tp_cost (antes: nivel N de god_ki = peldaño N).
  *
- * MAESTRO: hoy concede la audiencia Tori-Bot (GodKiServices), pero SOLO como placeholder — no hay ningún NPC "Whis"/"Bills"
- * (Beerus) en el mod todavía, y Tori-Bot es el catch-all de "cosas sin maestro adecuado" (junto a
- * instant_transmission y potential_unlock). Canónicamente debería ser uno de esos dos (los guías
- * angelicales/el Dios de la Destrucción son quienes enseñan el ki divino en la serie); en cuanto
- * exista esa entidad, cambiar el campo "masters" de zenkai_skills/god_ki.json — no hace falta
- * tocar nada de esta clase, el maestro es puro dato de datapack.
+ * MAESTRO: la audiencia la conceden Tori-Bot, Bills y Whis (campo "masters" de zenkai_skills/god_ki.json, puro dato de
+ * datapack: esta clase no lo toca). Tori-Bot sigue en la lista mientras los otros dos no tengan lugar en el mundo.
  *
  * SSJ BLUE vs SSJ ROSE: no es una elección del jugador. Son la MISMA forma narrativa vista
  * desde dos orígenes distintos de ki divino, y por eso son técnicamente dos FormDef separados

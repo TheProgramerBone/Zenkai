@@ -2851,7 +2851,7 @@ public final class ScreenShots {
         shot(mc, "53_instant_transmission", InstantTransmissionMenuScreen::new);
         shot(mc, "54_galactic_menu", GalacticMenuScreen::new);
         // Maestros y NPC.
-        for (String m : new String[]{"kami", "korin", "kaio", "toribot"}) {
+        for (String m : new String[]{"kami", "korin", "kaio", "toribot", "bills", "whis"}) {
             shot(mc, "60_master_" + m, () -> new MasterScreen(m, -1, List.of(
                     new OpenMasterPayload.ServiceEntry("train", "Entrenar", true, "Tooltip de ejemplo"),
                     new OpenMasterPayload.ServiceEntry("other", "Bloqueado", false, "No disponible"))));

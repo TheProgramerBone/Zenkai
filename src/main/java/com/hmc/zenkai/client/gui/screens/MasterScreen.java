@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client.gui.screens;
 
+import com.hmc.zenkai.feature.dialogue.DialogueSpeaker;
 import com.hmc.zenkai.util.ZenkaiNumbers;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.PhysicalIcons;
@@ -647,11 +648,18 @@ public class MasterScreen extends Screen {
         int cyTop = top + PADDING;
         int cyBot = top + BG_H - PADDING;
 
+        // Un modelo más alto que su caja (DialogueSpeaker.portraitHeight) se reduce y se baja para que quepa entero.
+        float extra = 0f;
+        int scale = 50;
+        if (le instanceof DialogueSpeaker sp && sp.portraitHeight() > le.getBbHeight()) {
+            extra = sp.portraitHeight() - le.getBbHeight();
+            scale = Math.min(scale, (int) ((cyBot - cyTop - 24) / sp.portraitHeight()));
+        }
         InventoryScreen.renderEntityInInventoryFollowsMouse(
                 g,
                 left + PADDING / 2, cyTop, left + PORTRAIT_W, cyBot,
-                50,                    // escala; ajústala al alto real del geo
-                0.0625F,
+                scale,
+                0.0625F + extra / 2f,
                 mouseX, mouseY,
                 le);
 

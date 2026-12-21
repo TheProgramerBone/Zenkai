@@ -92,7 +92,7 @@ public final class FaceExpression {
         boolean eyesShut = target != null && target.closesEyesWhileTransforming() || concentrating(p);
         Expression eyes = dead ? Expression.DEAD : sleep ? Expression.SLEEP : hurt ? Expression.HURT
                 : stunned ? Expression.STUNNED
-                : eyesShut || blinking(p, partialTick) ? Expression.BLINK : tired ? Expression.TIRED : Expression.NEUTRAL;
+                : eyesShut || blinking(p.getId(), partialTick) ? Expression.BLINK : tired ? Expression.TIRED : Expression.NEUTRAL;
         Expression mouth = dead ? Expression.DEAD : sleep ? Expression.NEUTRAL : hurt ? Expression.HURT
                 : charging(p) && !calm ? Expression.CHARGING
                 : shouting(p) ? Expression.SHOUT
@@ -184,12 +184,13 @@ public final class FaceExpression {
                 && st.phase() == com.hmc.zenkai.feature.action.ActionPhase.RELEASING);
     }
 
-    private static boolean blinking(Player p, float partialTick) {
-        // Desfase por jugador para que no coincidan los ciclos de dos jugadores con ids cercanos.
-        long t = AuraClock.ticks() + (p.getId() * 37L & 0x7F);
+    /** ¿Toca tener los ojos cerrados? Sirve para cualquier entidad (también los NPC con cara del catálogo). */
+    public static boolean blinking(int entityId, float partialTick) {
+        // Desfase por entidad para que no coincidan los ciclos de dos con ids cercanos.
+        long t = AuraClock.ticks() + (entityId * 37L & 0x7F);
         long cycle = Math.floorDiv(t, (long) CYCLE);
         float within = (int) Math.floorMod(t, (long) CYCLE) + partialTick;
-        int start = MIN_START + Math.floorMod(hash(p.getId(), cycle), SPREAD);
+        int start = MIN_START + Math.floorMod(hash(entityId, cycle), SPREAD);
         return within >= start && within < start + BLINK_TICKS;
     }
 

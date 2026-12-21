@@ -535,6 +535,10 @@ public class ModItems {
             () -> new DeferredSpawnEggItem(ModEntities.URANAI_BABA, 0x1E1E24, 0x82F7CB, new Item.Properties()));
     public static final DeferredItem<Item> TORIBOT_SPAWN_EGG = ITEMS.register("toribot_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.TORIBOT, 0xC0C5E2, 0xCC2C2A, new Item.Properties()));
+    public static final DeferredItem<Item> BILLS_SPAWN_EGG = ITEMS.register("bills_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.BILLS, 0x86648F, 0x146CCC, new Item.Properties()));
+    public static final DeferredItem<Item> WHIS_SPAWN_EGG = ITEMS.register("whis_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.WHIS, 0x9CC4DA, 0x68182F, new Item.Properties()));
 
     // ── Pesas de entrenamiento ───────────────────────────────────────────────
     // Los rangos son los que definen la escalera: el máximo de las de Goku es el mínimo de

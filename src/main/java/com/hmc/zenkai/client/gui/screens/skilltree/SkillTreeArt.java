@@ -32,7 +32,7 @@ final class SkillTreeArt {
     static final ResourceLocation HUD = tex("hud.png");
     /** Retratos de los maestros (tools/gen_master_portraits.py): celdas de 32 en el orden de SkillsTreeScreen.MASTERS. */
     static final ResourceLocation MASTER_PORTRAITS = tex("master_portraits.png");
-    static final int MASTER_PORTRAITS_W = 128, MASTER_PORTRAITS_H = 32;
+    static final int MASTER_PORTRAITS_W = 192, MASTER_PORTRAITS_H = 32;
     /** Iconos de las skills del árbol por maestro (tools/gen_skill_icons_atlas.py): 256x256, celdas de 32. */
     static final ResourceLocation SKILL_ICONS = tex("skill_icons.png");
 

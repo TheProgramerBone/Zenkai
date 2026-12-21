@@ -3,5 +3,5 @@
   "tp_cost": 0,
   "mind_req": [50],
   "purchasable": false,
-  "masters": ["toribot"]
+  "masters": ["toribot", "bills", "whis"]
 }

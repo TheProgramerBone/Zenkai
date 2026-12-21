@@ -5,6 +5,8 @@ import com.hmc.zenkai.content.entity.master.KaioEntity;
 import com.hmc.zenkai.content.entity.master.KamiEntity;
 import com.hmc.zenkai.content.entity.master.KorinEntity;
 import com.hmc.zenkai.content.entity.master.ToriBotEntity;
+import com.hmc.zenkai.content.entity.master.BillsEntity;
+import com.hmc.zenkai.content.entity.master.WhisEntity;
 import com.hmc.zenkai.content.entity.misc.IsaacEntity;
 import com.hmc.zenkai.content.entity.misc.ShadowCloneEntity;
 import com.hmc.zenkai.content.entity.misc.ShadowKintounEntity;
@@ -228,6 +230,15 @@ public class ModEntities {
             ENTITY_TYPES.register("toribot", () -> EntityType.Builder.of(ToriBotEntity::new, MobCategory.MISC)
                     // Alto hasta la gorra con la flotación del idle (tools/gen_toribot.py); el halo queda fuera.
                     .sized(0.8f, 2.1f).build("toribot"));
+
+    public static final Supplier<EntityType<BillsEntity>> BILLS =
+            ENTITY_TYPES.register("bills", () -> EntityType.Builder.of(BillsEntity::new, MobCategory.MISC)
+                    // Las orejas sobresalen de la caja a propósito.
+                    .sized(0.6f, 2.0f).build("bills"));
+
+    public static final Supplier<EntityType<WhisEntity>> WHIS =
+            ENTITY_TYPES.register("whis", () -> EntityType.Builder.of(WhisEntity::new, MobCategory.MISC)
+                    .sized(0.7f, 2.2f).build("whis"));
 
     /** "Train with your shadow" (ShadowTrainingManager): MISC = nunca spawnea sola de forma
      *  natural, solo la coloca el manager al empezar una sesión — mismo criterio que

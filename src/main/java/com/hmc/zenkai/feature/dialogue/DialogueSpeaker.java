@@ -10,4 +10,10 @@ import net.minecraft.server.level.ServerPlayer;
 public interface DialogueSpeaker {
     /** Opción pulsada. {@code "leave"} es el cierre estándar y no llega aquí: lo resuelve el servicio. */
     void onDialogueChoice(ServerPlayer player, String choiceId);
+
+    /**
+     * Alto REAL del modelo en bloques para encuadrar su retrato, si sobresale de la caja de colisión (orejas de Bills,
+     * pelo de Whis: sin esto el retrato los corta). 0 = usar la caja.
+     */
+    default float portraitHeight() { return 0f; }
 }

@@ -53,6 +53,8 @@ public class ModEvents {
         event.put(ModEntities.KAIO.get(), ZenkaiMasterEntity.createAttributes().build());
         event.put(ModEntities.KORIN.get(), ZenkaiMasterEntity.createAttributes().build());
         event.put(ModEntities.TORIBOT.get(), com.hmc.zenkai.content.entity.master.ToriBotEntity.createAttributes().build());
+        event.put(ModEntities.BILLS.get(), com.hmc.zenkai.content.entity.ZenkaiMasterEntity.createAttributes().build());
+        event.put(ModEntities.WHIS.get(), com.hmc.zenkai.content.entity.ZenkaiMasterEntity.createAttributes().build());
         event.put(ModEntities.SHADOW_CLONE.get(), ShadowCloneEntity.createAttributes().build());
         event.put(ModEntities.RED_OGRE.get(), OgreEntity.createAttributes().build());
         event.put(ModEntities.BLUE_OGRE.get(), OgreEntity.createAttributes().build());

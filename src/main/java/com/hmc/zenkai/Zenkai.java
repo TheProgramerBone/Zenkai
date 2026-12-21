@@ -548,6 +548,13 @@ public class Zenkai {
             EntityRenderers.register(ModEntities.TORIBOT.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("toribot", true), 0.5f));
 
+            EntityRenderers.register(ModEntities.BILLS.get(),
+                    ctx -> NpcFaceLayer.renderer(ctx, "bills",
+                            new NpcFaceLayer.Face("feline", null, 0xF0C420, 0x26162E, 0x85618D)));
+            EntityRenderers.register(ModEntities.WHIS.get(),
+                    ctx -> NpcFaceLayer.renderer(ctx, "whis",
+                            new NpcFaceLayer.Face("serene", "smile", 0x8A2C6A, 0xE4E6EA, 0x7698C8)));
+
             // Ya NO PlayerModel vainilla — ver el javadoc de PosedHumanoidGeoModel/
             // ShadowCloneEntity: rig humanoide GeckoLib idéntico a geo/entity/saibaman.geo.json (sin el
             // 0.75 de escala), reusa attack.strike/move.walk de zenkai_animations.animation.json

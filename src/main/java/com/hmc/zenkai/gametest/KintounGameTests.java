@@ -11,6 +11,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -20,8 +21,19 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class KintounGameTests {
     private KintounGameTests() {}
 
+    /**
+     * Suelo bajo la nube. La plantilla «empty» no tiene nada, y una nube sin piloto «baja sola hasta posarse»
+     * (AbstractKintounEntity.tickUnpiloted): la recién convertida caía fuera de la zona de la prueba durante los
+     * ticks de espera y assertEntityPresent no la encontraba, aunque en el juego la conversión funciona.
+     */
+    private static void floor(GameTestHelper h) {
+        for (int x = 1; x <= 3; x++)
+            for (int z = 1; z <= 3; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+    }
+
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void evilRiderDarkensTheCloud(GameTestHelper h) {
+        floor(h);
         KintounEntity cloud = h.spawn(ModEntities.KINTOUN.get(), new BlockPos(2, 1, 2));
         ServerPlayer sp = ZenkaiGameTestHelpers.raceChosenPlayer(h);
         PlayerStatsAttachment.get(sp).setAlignment(-100);
@@ -40,6 +52,7 @@ public final class KintounGameTests {
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void goodRiderPurifiesTheShadowCloud(GameTestHelper h) {
+        floor(h);
         ShadowKintounEntity cloud = h.spawn(ModEntities.SHADOW_KINTOUN.get(), new BlockPos(2, 1, 2));
         ServerPlayer sp = ZenkaiGameTestHelpers.raceChosenPlayer(h);
         PlayerStatsAttachment.get(sp).setAlignment(100);

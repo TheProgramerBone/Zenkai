@@ -15,6 +15,6 @@
   ],
   "purchasable": true,
   "masters": [
-    "toribot"
+    "toribot", "bills"
   ]
 }

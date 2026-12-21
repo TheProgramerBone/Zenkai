@@ -1,0 +1,34 @@
+{
+  "sort": 240,
+  "layers": [
+    {
+      "texture": "zenkai:textures/customization/face/eyes/serene/shadow.png",
+      "color": "#7A70C0",
+      "eyebrow": true
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/serene/base.png",
+      "color": "none"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/serene/lash.png",
+      "color": "#2C2446"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/serene/iris_l.png",
+      "color": "eye_left"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/serene/iris_r.png",
+      "color": "eye_right"
+    }
+  ],
+  "variants": {
+    "blink": [
+      {
+        "texture": "zenkai:textures/customization/face/eyes/serene/blink.png",
+        "color": "#2C2446"
+      }
+    ]
+  }
+}

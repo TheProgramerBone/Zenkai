@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client.gui.screens;
 
+import com.hmc.zenkai.feature.dialogue.DialogueSpeaker;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
 import com.hmc.zenkai.feature.dialogue.DialogueChoicePayload;
 import com.hmc.zenkai.feature.dialogue.OpenDialoguePayload;
@@ -264,11 +265,12 @@ public class DialogueScreen extends Screen {
         // Encuadre por entidad: el alto de la caja (sin su SCALE) decide la escala, para que Yemma (enorme) y
         // Tori-Bot (pequeño) llenen el retrato igual que un Korin. Tope arriba para que lo pequeño no se infle.
         float baseH = Math.max(0.3f, le.getBbHeight() / Math.max(0.1f, le.getScale()));
+        float realH = le instanceof DialogueSpeaker sp ? Math.max(baseH, sp.portraitHeight()) : baseH;
         int boxH = panelH - 14;
-        int scale = Mth.clamp((int) (boxH * 0.92f / baseH), 14, 56);
+        int scale = Mth.clamp((int) (boxH * 0.92f / realH), 14, 56);
         InventoryScreen.renderEntityInInventoryFollowsMouse(g,
                 left + 4, top + 4, left + PORTRAIT_W + PADDING - 1, top + panelH - 4,
-                scale, 0.0625F, mouseX, mouseY, le);
+                scale, 0.0625F + (realH - baseH) / 2f, mouseX, mouseY, le);
     }
 
     /** Botón de opción con el marco del diálogo (anillos ciruela, relleno oscuro, dorado al pasar el ratón). */

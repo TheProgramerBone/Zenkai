@@ -46,6 +46,7 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.Map;
 
@@ -56,7 +57,7 @@ import java.util.Map;
  * aprobó su aspecto, así que aquí solo se copia lo genérico (pan/zoom en escalones, tooltip,
  * placas de TP/MND, tutorial, compra con dos clics).
  *
- *  - Cuatro ramas (Kami arriba, Korin a la izquierda, Kaio a la derecha, Tori-Bot abajo). En el
+ *  - Seis ramas (Kami arriba, Korin a la izquierda, Kaio a la derecha, Tori-Bot abajo, Bills y Whis en las diagonales de arriba). En el
  *    centro de cada una, el retrato del maestro; de él salen, y solo de él, las skills que enseña.
  *    SIN orden entre skills ni tronco común: las que enseñan varios maestros se REPITEN bajo cada
  *    uno con el mismo nivel y estado (el dato vive en el attachment, no en el nodo).
@@ -69,7 +70,7 @@ import java.util.Map;
  *  - Anillo de niveles alrededor del marco: un segmento por nivel.
  *  - Fondo «cielo de entrenamiento» (tools/gen_skills_sky.py): cielo FIJO al visor con fundido por
  *    rama, nubes lejanas y medias con paralaje y mar de nubes pegado abajo. Sin movimiento propio.
- *  - Puerta «Transformaciones» en la rama de Tori-Bot: UI/UE/God Ki viven en el otro árbol.
+ *  - Puerta «Transformaciones» en las ramas de Tori-Bot, Bills y Whis: UI/UE/God Ki viven en el otro árbol.
  *
  * Hasta la fase E (arte) los iconos son placeholders: el icono de reserva del atlas de nodos,
  * tintado con el color de la rama.
@@ -118,22 +119,25 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
 
     // ── Ramas ──
 
-    private static final String[] MASTERS = {"kami", "korin", "kaio", "toribot"};
+    private static final String[] MASTERS = {"kami", "korin", "kaio", "toribot", "bills", "whis"};
+    /** Maestros de los caminos divinos: lo que enseñan vive en el árbol de transformaciones, así que su rama lleva la puerta. */
+    private static final Set<String> GATED = Set.of("toribot", "bills", "whis");
     /**
      * Fondo del retrato de cada maestro (mismo orden que MASTERS): tono medio-oscuro del matiz del cielo de su
      * rama (medido en las capturas) y aro interior más oscuro. Fijados a mano, no derivados de Sky.accent: el
      * acento no casa con el cielo (Korin salía marrón sobre cielo verde) y Kaio/Tori-Bot compartían casi el mismo.
      */
-    private static final int[] PORTRAIT_BG = {0xFF4A74A8, 0xFF2F7D66, 0xFFB4642E, 0xFF2F6CB4};
-    private static final int[] PORTRAIT_RIM = {0xFF2E4C78, 0xFF1E5545, 0xFF7A3E1C, 0xFF1A3F70};
+    private static final int[] PORTRAIT_BG = {0xFF4A74A8, 0xFF2F7D66, 0xFFB4642E, 0xFF2F6CB4, 0xFF8A3A6C, 0xFF5A4E9C};
+    private static final int[] PORTRAIT_RIM = {0xFF2E4C78, 0xFF1E5545, 0xFF7A3E1C, 0xFF1A3F70, 0xFF5A2246, 0xFF38306C};
     /** Centro de cada rama en el mundo y hacia dónde abre su abanico (grados; 0 = derecha, 90 = abajo). */
-    private static final float[][] CENTERS = {{0, -170}, {-190, 0}, {190, 0}, {0, 170}};
-    private static final float[] OUTWARD = {-90f, 180f, 0f, 90f};
+    private static final float[][] CENTERS = {{0, -170}, {-190, 0}, {190, 0}, {0, 170}, {-190, -190}, {190, -190}};
+    private static final float[] OUTWARD = {-90f, 180f, 0f, 90f, -135f, -45f};
 
     /** Cielo por rama (textura sky_*.png) y colores: núcleo claro de las aristas encendidas y anillos. */
     private enum Sky {
         NEUTRAL("neutral", 0xFFDCE8EE), KAMI("kami", 0xFFA8E0BC), KORIN("korin", 0xFFF8C284),
-        KAIO("kaio", 0xFF98D2DC), TORIBOT("toribot", 0xFFA4E2EE);
+        KAIO("kaio", 0xFF98D2DC), TORIBOT("toribot", 0xFFA4E2EE),
+        BILLS("bills", 0xFFF2B0C4), WHIS("whis", 0xFFD8D4F8);
 
         final ResourceLocation tex;
         final int accent;
@@ -378,7 +382,7 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
                 if (listed(d) && d.masters().contains(MASTERS[b])) mine.add(d);
             }
             mine.sort(Comparator.comparingInt(d -> d.masters().size()));
-            boolean hasGate = "toribot".equals(MASTERS[b]);
+            boolean hasGate = GATED.contains(MASTERS[b]);
             int n = mine.size() + (hasGate ? 1 : 0);
             // La puerta va en el centro del abanico (justo debajo del maestro), no en una punta.
             int gateAt = hasGate ? mine.size() / 2 : -1;
@@ -388,7 +392,7 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
                 float x = cx + (float) Math.cos(Math.toRadians(ang)) * RING_R;
                 float y = cy + (float) Math.sin(Math.toRadians(ang)) * RING_R;
                 if (i == gateAt) {
-                    nodes.add(new Node("gate", Kind.GATE, b, null, x, y));
+                    nodes.add(new Node("toribot".equals(MASTERS[b]) ? "gate" : "gate@" + MASTERS[b], Kind.GATE, b, null, x, y));
                 } else {
                     String id = mine.get(k++).id();
                     nodes.add(new Node(id + "@" + MASTERS[b], Kind.SKILL, b, id, x, y));
@@ -1177,6 +1181,14 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
                 if (!listed(d) || !d.masters().contains(master)) continue;
                 if (!names.getSiblings().isEmpty()) names.append(", ");
                 names.append(Component.translatable(d.nameKey()));
+            }
+            // Bills y Whis solo enseñan doctrinas divinas, que viven en el otro árbol: sin esto la lista saldría vacía.
+            if (names.getSiblings().isEmpty()) {
+                for (SkillDef d : SkillDef.all()) {
+                    if (!d.masters().contains(master)) continue;
+                    if (!names.getSiblings().isEmpty()) names.append(", ");
+                    names.append(Component.translatable(d.nameKey()));
+                }
             }
             wrap(lines, Component.translatable("screen.zenkai.skills_tree.teaches", names), TIP_BODY, false);
         }

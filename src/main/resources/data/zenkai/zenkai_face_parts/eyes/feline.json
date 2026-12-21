@@ -1,0 +1,26 @@
+{
+  "sort": 240,
+  "layers": [
+    {
+      "texture": "zenkai:textures/customization/face/eyes/feline/brow.png",
+      "color": "hair",
+      "eyebrow": true
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/feline/iris_l.png",
+      "color": "eye_left"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/feline/iris_r.png",
+      "color": "eye_right"
+    }
+  ],
+  "variants": {
+    "blink": [
+      {
+        "texture": "zenkai:textures/customization/face/eyes/feline/blink.png",
+        "color": "hair"
+      }
+    ]
+  }
+}
