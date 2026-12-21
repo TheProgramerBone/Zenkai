@@ -78,12 +78,22 @@ public final class ArmorSets {
     public static final Def VEGETA_SUPER = new Def(id("vegeta_super"), Clase.BATALLA, SIN_CASCO);
 
     /**
+     * Túnica de Whis con el halo como casco. Sale de la ENTIDAD whis, no de una hoja (usuario 2026-12-21: «no debe haber
+     * discrepancia alguna en el diseño»; {@code tools/gen_ropa_dioses.py}): por eso lleva botas, las negras de caña blanca
+     * de la entidad.
+     */
+    public static final Def WHIS_ROBE = new Def(id("whis_robe"), Clase.ROPA,
+            List.of(ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS));
+    /** Ropa de Bills: pechera curva, brazaletes, bombachos azules y tabardo. Sale de la ENTIDAD bills, como la de Whis. */
+    public static final Def BILLS_ROBE = new Def(id("bills_robe"), Clase.ROPA, SIN_CASCO);
+
+    /**
      * Todos los sets, en el orden del creativo. Los de Vegeta van al FINAL y en el orden en que estaban en
      * {@link #PATTERN_ONLY}: así {@link #patternIconOrder()} no cambia y los números de {@code zenkai:pattern_set} de
      * {@code models/item/armor_pattern.json} siguen valiendo.
      */
     public static final List<Def> ALL = List.of(SAIYAN_ARMOR, PICCOLO_GI, GOKU_GI, GOKU_SUPER_GI, GOKU_YARDRAT_GI, GOKU_EOZ_GI, GOKU_GT_GI,
-            VEGETA_SAIYAN_SAGA, VEGETA_NAMEK_SAGA, VEGETA_MAJIN_SAGA, VEGETA_SUPER);
+            VEGETA_SAIYAN_SAGA, VEGETA_NAMEK_SAGA, VEGETA_MAJIN_SAGA, VEGETA_SUPER, WHIS_ROBE, BILLS_ROBE);
 
     /**
      * Los que salen por receta (papel + tintes); el resto, de loot (decisión del usuario 2026-11-25: Saiyan, Piccolo 2 y

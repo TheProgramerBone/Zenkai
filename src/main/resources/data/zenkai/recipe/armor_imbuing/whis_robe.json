@@ -1,0 +1,18 @@
+{
+  "type": "zenkai:armor_imbuing",
+  "piece": [
+    {
+      "item": "zenkai:whis_robe_helmet"
+    },
+    {
+      "item": "zenkai:whis_robe_chestplate"
+    },
+    {
+      "item": "zenkai:whis_robe_leggings"
+    },
+    {
+      "item": "zenkai:whis_robe_boots"
+    }
+  ],
+  "ki": "base"
+}

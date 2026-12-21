@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-17T13:49:32.4535582	Registries
+// 1.21.1	2026-12-21T17:01:40.164638	Registries
 bd6f2330be43a5be1fb54ce493e83bbd2148fe7e data/zenkai/neoforge/biome_modifier/add_katchin_ore.json
 017292215ebf76ee49087a29e74d2a2ed4ff7b48 data/zenkai/neoforge/biome_modifier/add_katchin_ore_rocky.json
 355bf9df15d84d1e5236f7bbe3ce85cbf9e7529b data/zenkai/worldgen/biome/hfil_blood_shore.json
@@ -12,7 +12,7 @@ eff14e9d1b645c38a27cfc0ba3a3b8b8b9324f9a data/zenkai/worldgen/biome/namek_giant_
 bebfaf0b5baf5e87b16180b4f7812d3bbe0d1afb data/zenkai/worldgen/biome/namek_hills.json
 56fa2db810296f8ffb325657c978d47a6b21776f data/zenkai/worldgen/biome/namek_nest_cave.json
 080e325a5f5892b4670b0e8b574619990e8c5bab data/zenkai/worldgen/biome/namek_ocean.json
-9ee4a7ba0985937ea2c21a6c15b068c5eaf80472 data/zenkai/worldgen/biome/namek_plains.json
+b89cee0fb465bdff30902bb0fc03c99b578153a3 data/zenkai/worldgen/biome/namek_plains.json
 3ce648bc4658cabbbc6d20b2f56ecc9e07eaa152 data/zenkai/worldgen/biome/namek_shore.json
 8eb6401770d9f918959317b8c82b54f6cc3b7b26 data/zenkai/worldgen/biome/namek_spires.json
 f62bdb48ff3909d3b60a9b7e397442f6973ef5e6 data/zenkai/worldgen/biome/namek_swamp.json

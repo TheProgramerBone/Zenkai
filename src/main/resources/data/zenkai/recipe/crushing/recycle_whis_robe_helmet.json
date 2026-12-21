@@ -1,0 +1,15 @@
+{
+  "type": "zenkai:crushing",
+  "ingredient": {
+    "item": "zenkai:whis_robe_helmet"
+  },
+  "time": 125,
+  "energy": 6000,
+  "results": [
+    {
+      "id": "zenkai:katchin_thread",
+      "count": 8
+    }
+  ],
+  "infusion_aware": true
+}

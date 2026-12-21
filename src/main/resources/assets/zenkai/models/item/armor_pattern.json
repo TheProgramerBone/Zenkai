@@ -69,6 +69,18 @@
         "zenkai:pattern_set": 11
       },
       "model": "zenkai:item/armor_pattern_vegeta_super"
+    },
+    {
+      "predicate": {
+        "zenkai:pattern_set": 12
+      },
+      "model": "zenkai:item/armor_pattern_whis_robe"
+    },
+    {
+      "predicate": {
+        "zenkai:pattern_set": 13
+      },
+      "model": "zenkai:item/armor_pattern_bills_robe"
     }
   ]
 }

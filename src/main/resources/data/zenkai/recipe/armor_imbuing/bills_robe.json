@@ -1,0 +1,15 @@
+{
+  "type": "zenkai:armor_imbuing",
+  "piece": [
+    {
+      "item": "zenkai:bills_robe_chestplate"
+    },
+    {
+      "item": "zenkai:bills_robe_leggings"
+    },
+    {
+      "item": "zenkai:bills_robe_boots"
+    }
+  ],
+  "ki": "base"
+}

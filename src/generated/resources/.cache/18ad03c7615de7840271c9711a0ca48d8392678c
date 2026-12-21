@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-20T09:26:16.2999815	Item Models: zenkai
+// 1.21.1	2026-12-21T17:01:40.1480855	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -50,6 +50,10 @@ b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/arcosian_thir
 92da391ccd936cdc7097dfed451ca9cc5b6f5c1f assets/zenkai/models/item/armed_armor_stand.json
 7c516e4034c0110fca2619b02f04e327421b9b0a assets/zenkai/models/item/augment_template.json
 e7b61425fcacb64f719ac05b462a5a6c22a8f8aa assets/zenkai/models/item/basic_circuit.json
+ae4a33e8e87c938b2a898ca619cf7a3d7597bcd2 assets/zenkai/models/item/bills_robe_boots.json
+40a56cd0031383f5642e7f495de02a723cae6ed0 assets/zenkai/models/item/bills_robe_chestplate.json
+f21a0a4472320630f8c2ef276d0ec42dd9db0935 assets/zenkai/models/item/bills_robe_leggings.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/bills_spawn_egg.json
 54caaa1cf9b626c83dc156aa2494fdaf2436ef16 assets/zenkai/models/item/black_concrete_slab.json
 7976c03ff00dd220b5c7cc87c801ce8d8a4bd5dd assets/zenkai/models/item/black_concrete_stairs.json
 03d873692cc79cb6f4371a782774bc9a43d4dc5d assets/zenkai/models/item/black_terracotta_slab.json
@@ -434,6 +438,10 @@ dff73614b5fd06834f6f04fe467d1fb94c045de8 assets/zenkai/models/item/vegeta_saiyan
 ac103a4bb45e997ed4271cb69e3497a3849fbaac assets/zenkai/models/item/vegeta_super_boots.json
 25992bc5f899234e72d4164b55cc5ebd07004775 assets/zenkai/models/item/vegeta_super_chestplate.json
 05d75509a281fb48b2b2c099653ef610bfe21266 assets/zenkai/models/item/vegeta_super_leggings.json
+00f5d54cf1fcb9fd2308a28e292a2d34a53eba0e assets/zenkai/models/item/whis_robe_chestplate.json
+70e2bea7148dc2c189bc0b25b1bdd6a51ff98660 assets/zenkai/models/item/whis_robe_helmet.json
+a945c78de95b2e7ea8c9230f4edb79abbe1bf6f3 assets/zenkai/models/item/whis_robe_leggings.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/whis_spawn_egg.json
 01c0eb62583cdb772e869b91869b3b935a522615 assets/zenkai/models/item/white_concrete_slab.json
 cd175609041c276e2b25952ffd7d248c02239fec assets/zenkai/models/item/white_concrete_stairs.json
 f3446dfb98b1ae6ff3820e6f2b463a8809f68573 assets/zenkai/models/item/white_terracotta_slab.json
