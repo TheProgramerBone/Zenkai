@@ -1,6 +1,8 @@
 package com.hmc.zenkai.client.render_and_model_entities.entity;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.client.face.FaceExpression;
+import com.hmc.zenkai.config.ClientConfig;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -52,6 +54,22 @@ public class GenericGeoModel<T extends Entity & GeoAnimatable> extends Defaulted
         this.translucent  = translucent;
     }
 
+    /** Ojos pintados en la textura: al parpadear se cambia por {@code <nombre>_blink.png} ({@code tools/gen_parpadeo.py}). */
+    private boolean blinks;
+
+    /** Modelo por convención, con giro de cabeza y parpadeo. */
+    public static <T extends Entity & GeoAnimatable> GenericGeoModel<T> blinking(String name) {
+        GenericGeoModel<T> model = new GenericGeoModel<>(name, true);
+        model.blinks = true;
+        return model;
+    }
+
+    /** La textura que toca: la de ojos cerrados durante el parpadeo, o la misma. */
+    protected static ResourceLocation withBlink(Entity entity, ResourceLocation texture) {
+        if (!ClientConfig.faceExpressions() || !FaceExpression.blinking(entity.getId(), 0f)) return texture;
+        return texture.withPath(path -> path.replace(".png", "_blink.png"));
+    }
+
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, path);
     }
@@ -63,7 +81,7 @@ public class GenericGeoModel<T extends Entity & GeoAnimatable> extends Defaulted
 
     @Override
     public ResourceLocation getTextureResource(T animatable) {
-        return textureRes;
+        return blinks ? withBlink(animatable, textureRes) : textureRes;
     }
 
     @Override

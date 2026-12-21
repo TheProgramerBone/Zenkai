@@ -1,0 +1,34 @@
+{
+  "sort": 250,
+  "layers": [
+    {
+      "texture": "zenkai:textures/customization/face/eyes/sage/base.png",
+      "color": "none"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/sage/brow.png",
+      "color": "hair",
+      "eyebrow": true
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/sage/crease.png",
+      "color": "skin"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/sage/iris_l.png",
+      "color": "eye_left"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/sage/iris_r.png",
+      "color": "eye_right"
+    }
+  ],
+  "variants": {
+    "blink": [
+      {
+        "texture": "zenkai:textures/customization/face/eyes/sage/blink.png",
+        "color": "hair"
+      }
+    ]
+  }
+}

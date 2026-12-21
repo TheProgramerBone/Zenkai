@@ -1,0 +1,29 @@
+{
+  "sort": 270,
+  "layers": [
+    {
+      "texture": "zenkai:textures/customization/face/eyes/cunning/base.png",
+      "color": "none"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/cunning/lash.png",
+      "color": "#18171A"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/cunning/iris_l.png",
+      "color": "eye_left"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/cunning/iris_r.png",
+      "color": "eye_right"
+    }
+  ],
+  "variants": {
+    "blink": [
+      {
+        "texture": "zenkai:textures/customization/face/eyes/cunning/blink.png",
+        "color": "#18171A"
+      }
+    ]
+  }
+}

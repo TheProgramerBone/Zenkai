@@ -18,6 +18,7 @@ public class NamekianGeoModel extends GenericGeoModel<NamekianEntity> {
     public ResourceLocation getTextureResource(NamekianEntity animatable) {
         NamekianJob job = animatable.getSyncedJob();
         String name = job == NamekianJob.NONE ? "namekian" : "namekian_" + job.id();
-        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/" + name + ".png");
+        return withBlink(animatable,
+                ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/entity/" + name + ".png"));
     }
 }

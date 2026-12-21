@@ -401,8 +401,13 @@ public class Zenkai {
 
             EntityRenderers.register(ModEntities.NAMEKIAN_WARRIOR.get(),
                     ctx -> new GenericGeoRenderer<>(ctx,
-                            new GenericGeoModel<>("namekian_warrior",
-                                    "namekian_warrior", "zenkai_animations", true, false), 0.5f));
+                            new GenericGeoModel<com.hmc.zenkai.content.entity.namek.NamekianWarriorEntity>("namekian_warrior",
+                                    "namekian_warrior", "zenkai_animations", true, false) {
+                                @Override
+                                public ResourceLocation getTextureResource(com.hmc.zenkai.content.entity.namek.NamekianWarriorEntity e) {
+                                    return withBlink(e, super.getTextureResource(e));
+                                }
+                            }, 0.5f));
 
             EntityRenderers.register(ModEntities.SAIBAMAN.get(),
                     ctx -> new GenericGeoRenderer<>(ctx,
@@ -531,19 +536,19 @@ public class Zenkai {
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("isaac", true), 0.5f));
 
             EntityRenderers.register(ModEntities.YEMMA.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("yemma", true), 4f));
+                    ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("yemma"), 4f));
 
             EntityRenderers.register(ModEntities.URANAI_BABA.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("uranai_baba", true), 0.5f));
+                    ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("uranai_baba"), 0.5f));
 
             EntityRenderers.register(ModEntities.KAMI.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("kami", true), 0.5f));
+                    ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("kami"), 0.5f));
 
             EntityRenderers.register(ModEntities.KAIO.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("kaio", true), 0.5f));
 
             EntityRenderers.register(ModEntities.KORIN.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("korin", true), 0.5f));
+                    ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("korin"), 0.5f));
 
             EntityRenderers.register(ModEntities.TORIBOT.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("toribot", true), 0.5f));
