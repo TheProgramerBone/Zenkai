@@ -188,9 +188,12 @@ final class SkillTreeArt {
             "majin_pure_chaos", "majin_god", "potential_unlock", "beast", "ultra_instinct_sign",
             "ultra_instinct", "ultra_ego", "node_god_ki",
             "node_arcosian_power", "node_ultra_instinct", "node_ultra_ego", "unknown", "arcosian_god",
-            "ssj_blue_evolution", "ssj_rose_evolution", "human_flow",
-            "ikari", "ssj_green", "ssj_green_max", "human_legendary", "namek_legendary", "arcosian_legendary",
-            "majin_legendary", "namek_super");
+            "ssj_blue_evolution", "ssj_rose_evolution",
+            "ikari", "ssj_green", "ssj_green_max",
+            // Celdas de las legendarias borradas (humano, namek, arcosiano, majin): el atlas se lee por POSICIÓN, así que
+            // quitarlas de aquí desplaza «namek_super» y todo lo que venga detrás (salía el puño de la legendaria humana).
+            "human_legendary", "namek_legendary", "arcosian_legendary", "majin_legendary",
+            "namek_super");
     // Sin cabezas *_base (borradas 2026-11-12): el nodo raíz dibuja la cara de la skin del jugador.
 
     static final int UNKNOWN_ICON = ICON_ORDER.indexOf("unknown");
@@ -204,6 +207,8 @@ final class SkillTreeArt {
             key = n.form().getPath();
         } else if (SkillTreeMigration.NODE_NAMEK_GIANT.equals(n.id())) {
             key = "namek_giant"; // el icono de la antigua forma
+        } else if (SkillTreeMigration.NODE_SATIETY.equals(n.id())) {
+            key = "majin_super"; // el icono de la antigua forma
         } else if (SkillTreeMigration.NODE_POTENTIAL_UNLOCK.equals(n.id())) {
             key = FormIds.POTENTIAL_UNLOCK.getPath();
         } else if (n.id().getPath().startsWith("node/")) {

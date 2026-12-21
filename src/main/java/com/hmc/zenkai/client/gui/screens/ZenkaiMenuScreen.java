@@ -76,7 +76,7 @@ public abstract class ZenkaiMenuScreen extends Screen {
 
     /** Fila de pestañas con ícono (icons.png), centrada BAJO el panel. Nombre = tooltip. */
     private void addTabButtons() {
-        ZenkaiTab[] tabs = ZenkaiTab.values();
+        ZenkaiTab[] tabs = java.util.Arrays.stream(ZenkaiTab.values()).filter(this::tabVisible).toArray(ZenkaiTab[]::new);
         int rowW = tabs.length * TAB_ICON + (tabs.length - 1) * TAB_GAP;
         // TAB_RESERVE ya le hizo sitio a init(), así que esto normalmente no dispara — se deja
         // como red de seguridad última por si algún día una pantalla hija pisa la reserva.
@@ -91,6 +91,11 @@ public abstract class ZenkaiMenuScreen extends Screen {
             this.addRenderableWidget(b);
             x += TAB_ICON + TAB_GAP;
         }
+    }
+
+    /** Todas las pestañas se ven siempre (la de presas del Majin se quitó). */
+    private boolean tabVisible(ZenkaiTab t) {
+        return true;
     }
 
     /** Pestañas "hub": tienen subscreens propias (TrainingHubScreen abre las tres pantallas de

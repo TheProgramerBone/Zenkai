@@ -145,8 +145,10 @@ public final class KaiokenSystem {
         // El escalón sigue marcando la magnitud del castigo; la maestría que lo recorta ya
         // es general.
         double mastery = form.getKaiokenMastery() / 100.0;
+        // Disciplina (Humano): cuanto más alto el grado puesto, menos dura la fatiga (10 / 20 / 30 %).
+        double discipline = 1.0 - 0.10 * com.hmc.zenkai.feature.forms.FormIds.disciplineGrade(form.getFormId());
         return Math.round(STRAIN_BASE_TICKS * (tier.drainPctPerSecond() / 2.5)
-                * (1.0 - STRAIN_MASTERY_REDUCTION * mastery));
+                * (1.0 - STRAIN_MASTERY_REDUCTION * mastery) * discipline);
     }
 
     /**

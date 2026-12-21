@@ -42,7 +42,11 @@ public final class MindBudget {
         for (var e : att.skillTree().ownedNodes().entrySet()) {
             if (att.skillTree().isMindWaived(e.getKey())) continue;   // regalado sin cobrar MIND (despertar, deseo...)
             var d = com.hmc.zenkai.feature.skilltree.SkillTreeData.get(e.getKey());
-            if (d != null) total += sane(d.mindReqFor(e.getValue()));
+            if (d != null) {
+                // Forma descubierta (FormGlimpse): se compró con MIND rebajada, y se sigue contando rebajada.
+                total += com.hmc.zenkai.feature.skilltree.FormGlimpse.discounted(sane(d.mindReqFor(e.getValue())),
+                        com.hmc.zenkai.feature.skilltree.FormGlimpse.discount(att, e.getKey()));
+            }
         }
         return total;
     }

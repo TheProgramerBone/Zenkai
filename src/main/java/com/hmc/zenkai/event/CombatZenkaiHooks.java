@@ -530,12 +530,6 @@ public class CombatZenkaiHooks {
                 finalDamage = com.hmc.zenkai.feature.race.RacePassives.mitigateEnvironment(majin, e.getSource(), (float) finalDamage);
             }
 
-            // «Temerario» (forma Legendaria del humano): su poder se paga con defensa, recibe más daño.
-            if (e.getEntity() instanceof ServerPlayer reckless
-                    && com.hmc.zenkai.feature.race.RacePassives.wearingHumanLegendary(reckless)) {
-                finalDamage *= 1.0 + com.hmc.zenkai.config.ServerConfig.humanLegendDamageTakenExtra();
-            }
-
             int bodyBefore = defStats.getBody();
             defStats.addBody(-(int) Math.ceil(finalDamage));
             bodySpent = bodyBefore - defStats.getBody();
@@ -547,20 +541,6 @@ public class CombatZenkaiHooks {
                 }
                 if (e.getEntity() instanceof ServerPlayer struck) {
                     com.hmc.zenkai.event.tick.ArcosianPowerSystem.onCombatHit(struck, false);
-                }
-            }
-
-            // «Ancestros» (forma Legendaria del namekiano): una parte del daño que hace le cura el cuerpo.
-            if (bodySpent > 0 && e.getSource().getEntity() instanceof ServerPlayer ancestor
-                    && ancestor != e.getEntity()
-                    && com.hmc.zenkai.feature.race.RacePassives.wearingNamekLegendary(ancestor)) {
-                // Contra un NPC se dobla: su propia vida va ×2 y el daño que le hace a un NPC no cambió.
-                double lifesteal = com.hmc.zenkai.config.ServerConfig.namekLegendLifesteal()
-                        * (e.getEntity() instanceof Player ? 1.0 : PlayerRaceStats.PLAYER_BODY_FACTOR);
-                int heal = (int) Math.round(bodySpent * lifesteal);
-                if (heal > 0) {
-                    PlayerStatsAttachment.get(ancestor).addBody(heal);
-                    PlayerLifeCycle.syncIfServer(ancestor);
                 }
             }
 

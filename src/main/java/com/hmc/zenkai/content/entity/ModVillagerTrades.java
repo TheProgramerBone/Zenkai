@@ -1,5 +1,6 @@
 package com.hmc.zenkai.content.entity;
 
+import com.hmc.zenkai.content.entity.namek.NamekianJob;
 import com.hmc.zenkai.registry.ModBlocks;
 import com.hmc.zenkai.registry.ModItems;
 import net.minecraft.util.RandomSource;
@@ -121,6 +122,58 @@ public final class ModVillagerTrades {
             buy(24, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 30, 0.0f),
             buy(48, ModItems.SCOUTER_RADAR_UPGRADE.get(), 1, 2, 30, 0.0f),
     };
+
+    // ── Oficios (2026-12-20): cinco niveles por oficio, como los aldeanos de vanilla ──────────────────────────────
+    // Reglas: el namekiano nunca vende lo que se mina barato; lo que compra es sobrante de minar; un solo objeto «firma»
+    // por oficio en el nivel 5, a precio fijo. Sin oficio (sin bloque de trabajo cerca) solo ofrece LEVEL_1.
+
+    private static final VillagerTrades.ItemListing[][] FARMER = {
+            { sellFor(ModItems.NAMEKIAN_HERB.get(), 16, 1, 16, 2, 0.05f), buy(1, ModItems.NAMEK_BERRY.get(), 4, 16, 2, 0.05f) },
+            { buy(3, ModItems.NAMEKIAN_HERB_SEEDS.get(), 2, 12, 5, 0.05f), buy(2, ModBlocks.NAMEK_LAMP_MUSHROOM.get(), 4, 12, 5, 0.05f) },
+            { buy(4, ModItems.HEALING_WATER_BUCKET.get(), 1, 8, 10, 0.05f), sellFor(ModItems.NAMEKIAN_HERB.get(), 24, 3, 12, 10, 0.05f) },
+            { buy(3, ModBlocks.NAMEK_SPIRAL_FERN.get(), 2, 12, 15, 0.05f), buy(3, ModBlocks.NAMEK_BELLFLOWER.get(), 2, 12, 15, 0.05f),
+              buy(3, ModBlocks.NAMEK_BLUE_RUSH.get(), 2, 12, 15, 0.05f) },
+            { buy(20, ModBlocks.AJISA_SAPLING.get(), 1, 2, 30, 0.0f) },
+    };
+
+    private static final VillagerTrades.ItemListing[][] BUILDER = {
+            { sellFor(ModBlocks.NAMEKIAN_GRAVEL.get(), 16, 1, 16, 2, 0.05f), buy(2, ModBlocks.NAMEKIAN_SAND.get(), 8, 16, 2, 0.05f) },
+            { buy(4, ModBlocks.SACRED_STONE_BLOCK.get(), 8, 12, 5, 0.05f), sellFor(ModBlocks.NAMEKIAN_COBBLESTONE.get(), 32, 2, 12, 5, 0.05f) },
+            { buy(5, ModBlocks.POLISHED_SACRED_STONE.get(), 8, 8, 10, 0.05f), buy(4, ModBlocks.AJISA_DOOR.get(), 1, 8, 10, 0.05f),
+              buy(4, ModBlocks.MIRE_DOOR.get(), 1, 8, 10, 0.05f) },
+            { buy(6, ModBlocks.SACRED_STONE_BRICKS.get(), 8, 8, 15, 0.05f), buy(10, ModBlocks.NAMEKIAN_LAMP.get(), 1, 8, 15, 0.05f) },
+            { buy(48, ModItems.CAPSULE_IRON.get(), 1, 2, 30, 0.0f) },
+    };
+
+    private static final VillagerTrades.ItemListing[][] MINER = {
+            { sellFor(Items.RAW_COPPER, 16, 2, 16, 2, 0.05f), sellFor(Items.RAW_IRON, 12, 3, 16, 2, 0.05f) },
+            { sellFor(Items.LAPIS_LAZULI, 12, 2, 12, 5, 0.05f), sellFor(Items.REDSTONE, 16, 2, 12, 5, 0.05f) },
+            { buy(10, ModItems.KATCHIN_INGOT.get(), 1, 4, 10, 0.05f), sellFor(Items.RAW_GOLD, 8, 4, 12, 10, 0.05f) },
+            { sellFor(Items.DIAMOND, 2, 10, 8, 15, 0.05f), buy(24, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 15, 0.05f),
+              barter(ModBlocks.NAMEK_PEARL_EGGS.get(), 8, ModItems.ENERGY_CRYSTAL.get(), 4, 15, 0.0f) },
+            { buy(36, ModBlocks.ENERGY_CRYSTAL_BLOCK.get(), 1, 2, 30, 0.0f) },
+    };
+
+    private static final VillagerTrades.ItemListing[][] SAGE = {
+            { buy(2, ModItems.HEALING_WATER_BOTTLE.get(), 2, 16, 2, 0.05f), sellFor(ModBlocks.NAMEK_PEARL_EGGS.get(), 4, 1, 16, 2, 0.05f) },
+            { buy(4, ModItems.HEALING_WATER_BUCKET.get(), 1, 8, 5, 0.05f), sellFor(Items.DIAMOND, 1, 5, 8, 5, 0.05f) },
+            { buy(30, ModItems.DRAGON_BALL_RADAR.get(), 1, 2, 10, 0.05f) },
+            { buy(24, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 15, 0.05f), buy(10, ModItems.KATCHIN_INGOT.get(), 1, 4, 15, 0.05f) },
+            { buy(48, ModItems.SCOUTER_RADAR_UPGRADE.get(), 1, 2, 30, 0.0f), buy(36, ModBlocks.ENERGY_CRYSTAL_BLOCK.get(), 1, 2, 30, 0.0f) },
+    };
+
+    /** Ofertas que se AÑADEN al subir a {@code level} (1 a 5) con el oficio {@code job}. */
+    public static VillagerTrades.ItemListing[] forJob(NamekianJob job, int level) {
+        if (job == NamekianJob.NONE) return level == 1 ? LEVEL_1 : new VillagerTrades.ItemListing[0];
+        VillagerTrades.ItemListing[][] table = switch (job) {
+            case FARMER -> FARMER;
+            case BUILDER -> BUILDER;
+            case MINER -> MINER;
+            case SAGE -> SAGE;
+            default -> null;
+        };
+        return table == null || level < 1 || level > table.length ? new VillagerTrades.ItemListing[0] : table[level - 1];
+    }
 
     // ── Utilidades de consumo ─────────────────────────────────────────────────
 

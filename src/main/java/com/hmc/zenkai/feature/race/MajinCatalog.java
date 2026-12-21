@@ -86,6 +86,14 @@ public final class MajinCatalog {
         return out;
     }
 
+    /** Total de puntos de atributo que paga un tipo (para llenar la barra de Saciedad). */
+    public static int pointsOf(EntityType<?> type) {
+        int sum = 0;
+        Map<ZenkaiAttributes, Integer> given = yieldFor(type);
+        for (ZenkaiAttributes a : ImbuedAttributes.IMBUABLE) sum += Math.max(0, given.getOrDefault(a, 0));
+        return sum;
+    }
+
     /** Bono del catálogo: los puntos ganados. Vacío si no es Majin. */
     public static Map<ZenkaiAttributes, Integer> compute(PlayerStatsAttachment att) {
         Map<ZenkaiAttributes, Integer> out = new EnumMap<>(ZenkaiAttributes.class);
@@ -143,8 +151,7 @@ public final class MajinCatalog {
         var flags = PlayerStatsAttachment.get(sp).flags();
         forgetCreatures(sp);
         flags.clearAbsorbedPoints();
-        flags.setAbsorbMass(0);
-        flags.setAbsorbStolen(0.0);
+        flags.setSatiety(0.0);
         refresh(sp);
     }
 

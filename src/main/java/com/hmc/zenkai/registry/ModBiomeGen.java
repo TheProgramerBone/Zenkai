@@ -782,6 +782,10 @@ public final class ModBiomeGen {
         if (veg == NamekVeg.PLAINS) {
             spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
                     new MobSpawnSettings.SpawnerData(ModEntities.TREX.get(), 4, 1, 1));
+            // Namekianos sueltos: grupos de 1 a 3, raros (peso 3 frente a 10 y 4 de las manadas y el T-Rex). Solo al generar el
+            // chunk (ver la regla de ModEvents): en una llanura sin aldea sale, de vez en cuando, un grupo pequeño.
+            spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
+                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEKIAN.get(), 3, 1, 3));
         }
         if (veg == NamekVeg.HILLS) {
             spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,

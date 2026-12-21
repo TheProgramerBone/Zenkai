@@ -21,8 +21,14 @@ import java.util.stream.Collectors;
  */
 public final class PieceCatalog {
 
-    /** Una pieza del catálogo con su peso de selección aleatoria (más alto = más probable). */
-    public record Entry(PieceTemplate piece, int weight) {}
+    /**
+     * Una pieza del catálogo con su peso de selección aleatoria (más alto = más probable) y sus cupos: {@code min} es lo
+     * que debe haber como mínimo en una generación válida (lo comprueba quien llama, ver {@link PieceGraphPlacer#count})
+     * y {@code max} lo máximo que el motor puede colocar de ella.
+     */
+    public record Entry(PieceTemplate piece, int weight, int min, int max) {
+        public Entry(PieceTemplate piece, int weight) { this(piece, weight, 0, Integer.MAX_VALUE); }
+    }
 
     private final List<Entry> entries = new ArrayList<>();
     /** Índice socket → piezas que lo ofrecen, para no recorrer el catálogo entero por cada hueco. */
@@ -40,12 +46,23 @@ public final class PieceCatalog {
     public static PieceCatalog scanWeighted(StructureTemplateManager mgr, Map<ResourceLocation, Integer> weightedNbts) {
         PieceCatalog catalog = new PieceCatalog();
         weightedNbts.forEach((nbt, weight) ->
-                PieceTemplate.scan(mgr, nbt).ifPresent(tpl -> catalog.add(tpl, weight)));
+                PieceTemplate.scan(mgr, nbt).ifPresent(tpl -> catalog.add(tpl, weight, 0, Integer.MAX_VALUE)));
         return catalog;
     }
 
-    private void add(PieceTemplate piece, int weight) {
-        Entry entry = new Entry(piece, weight);
+    /** Con cupos: una pieza por entrada, {@code spec} = (nbt, peso, mínimo, máximo). */
+    public static PieceCatalog scanSpecs(StructureTemplateManager mgr, List<Spec> specs) {
+        PieceCatalog catalog = new PieceCatalog();
+        for (Spec spec : specs) {
+            PieceTemplate.scan(mgr, spec.nbt()).ifPresent(tpl -> catalog.add(tpl, spec.weight(), spec.min(), spec.max()));
+        }
+        return catalog;
+    }
+
+    public record Spec(ResourceLocation nbt, int weight, int min, int max) {}
+
+    private void add(PieceTemplate piece, int weight, int min, int max) {
+        Entry entry = new Entry(piece, weight, min, max);
         entries.add(entry);
         // Un socket por pieza (deduplicado): si la pieza tiene dos conectores del mismo tipo
         // no queremos que su peso cuente doble solo por aparecer dos veces en la lista.

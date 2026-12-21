@@ -35,7 +35,6 @@ public final class FormSystem {
         if (form.refreshPotentialCeiling(p) && p instanceof net.minecraft.server.level.ServerPlayer lsp) {
             PlayerLifeCycle.syncFormToTrackersAndSelf(lsp);   // el estado Legendario cambió: que lo vean los demás (aura, AuraVariants)
         }
-        com.hmc.zenkai.feature.forms.ArcosianContainment.tick(p, att, form);
         // Bono de Voluntad colectiva para la HUD: se re-sincroniza solo cuando cambia el porcentaje mostrado.
         double will = com.hmc.zenkai.feature.forms.HumanWill.bonus(p);
         if (Math.round(will * 100.0) != Math.round(form.getWillBonus() * 100.0)) {
@@ -66,6 +65,9 @@ public final class FormSystem {
         if (form.serverTick(p, att, c.visual())) {
             PlayerLifeCycle.syncFormIfServer(p);
         }
+
+        // Vistazo temporal vencido o ya comprado: se cierra ANTES de mirar si la forma sigue usable (así la echa a Base).
+        if (p instanceof net.minecraft.server.level.ServerPlayer gsp) com.hmc.zenkai.feature.skilltree.FormGlimpse.tick(gsp);
 
         // Drena ki si la forma actual tiene coste por tick; sin ki, vuelve a BASE.
         ResourceLocation currentFormId = form.getFormId();

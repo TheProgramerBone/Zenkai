@@ -151,6 +151,17 @@ public class ModSounds {
     public static final Supplier<SoundEvent> RECOVERY_TANK_HEAL_PULSE = registerSoundEvent("recovery_tank_heal_pulse");
     public static final Supplier<SoundEvent> RECOVERY_TANK_HEAL_STOP = registerSoundEvent("recovery_tank_heal_stop");
 
+    // Voces de los Namekianos. Cada evento apunta en sounds.json a un sonido de vainilla con el tono bajado (voz grave,
+    // ajena a la del aldeano); para poner una grabación propia basta con cambiar su entrada por un .ogg de sounds/namekian/.
+    public static final Supplier<SoundEvent> NAMEKIAN_AMBIENT = registerSoundEvent("namekian_ambient");
+    public static final Supplier<SoundEvent> NAMEKIAN_HURT = registerSoundEvent("namekian_hurt");
+    public static final Supplier<SoundEvent> NAMEKIAN_DEATH = registerSoundEvent("namekian_death");
+    public static final Supplier<SoundEvent> NAMEKIAN_YES = registerSoundEvent("namekian_yes");
+    public static final Supplier<SoundEvent> NAMEKIAN_NO = registerSoundEvent("namekian_no");
+    public static final Supplier<SoundEvent> NAMEKIAN_WARRIOR_AMBIENT = registerSoundEvent("namekian_warrior_ambient");
+    public static final Supplier<SoundEvent> NAMEKIAN_WARRIOR_HURT = registerSoundEvent("namekian_warrior_hurt");
+    public static final Supplier<SoundEvent> NAMEKIAN_WARRIOR_DEATH = registerSoundEvent("namekian_warrior_death");
+
     private static Supplier<SoundEvent> registerSoundEvent(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, name);
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));

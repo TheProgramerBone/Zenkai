@@ -3,7 +3,7 @@
     "human"
   ],
   "kind": "super",
-  "tp_cost": 4000,
+  "tp_cost": 5000,
   "hold_ticks": 60,
   "mastery_gain": 1.0,
   "stat_percent_untrained": 1.33,
@@ -14,6 +14,5 @@
   "body_items": {},
   "aura_type": "human",
   "aura_rgb": "0x66CCFF",
-  "scale": 1.0,
-  "hair_rgb": "0x66CCFF"
+  "scale": 1.0
 }

@@ -51,8 +51,7 @@ public final class AuraDummies {
 
     /** Presets por nombre; cualquier otro texto se toma como id de forma ({@code ssj2}, {@code zenkai:ssj_god}...). */
     public static final Map<String, List<String>> PRESETS = Map.of(
-            "legendary", List.of("ikari", "ssj_green", "ssj_green_max", "human_legendary", "namek_legendary",
-                    "arcosian_legendary", "majin_legendary"),
+            "legendary", List.of("ikari", "ssj_green", "ssj_green_max"),
             "divine", List.of("ssj_god", "ssj_blue", "ssj_rose", "ssj_blue_evolution", "ssj_rose_evolution",
                     "human_god", "namek_god", "arcosian_god", "majin_god", "ultra_instinct_sign", "ultra_instinct",
                     "ultra_ego", "beast"),

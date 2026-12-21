@@ -40,6 +40,7 @@ public final class SkillTreeMigration {
     public static final ResourceLocation NODE_POTENTIAL_UNLOCK = node("potential_unlock");
     /** Gigante Namekiano: interruptor comprable (skill namek_giant), colgado de la Base. */
     public static final ResourceLocation NODE_NAMEK_GIANT = node("namek_giant");
+    public static final ResourceLocation NODE_SATIETY = node("satiety");
 
     /** Nodo que enseña la Luna Falsa (zenkai_skill_tree/tech_false_moon.json). */
     public static final ResourceLocation NODE_FALSE_MOON = node("tech_false_moon");
@@ -91,6 +92,7 @@ public final class SkillTreeMigration {
         putLevel(out, NODE_ULTRA_EGO, sk.level(SkillEffects.ULTRA_EGO));
         putLevel(out, NODE_POTENTIAL_UNLOCK, sk.level(SkillEffects.POTENTIAL_UNLOCK));
         putLevel(out, NODE_NAMEK_GIANT, sk.level(SkillEffects.NAMEK_GIANT));
+        putLevel(out, NODE_SATIETY, sk.level(com.hmc.zenkai.feature.race.MajinSatiety.SKILL));
         return out;
     }
 
@@ -101,6 +103,51 @@ public final class SkillTreeMigration {
     /** Recalcula los nodos DERIVADOS (los propios no se tocan). Único escritor de esa mitad. */
     public static void refresh(PlayerStatsAttachment att) {
         att.skillTree().replaceWith(derive(att));
+    }
+
+    /** TP que costaba Voluntad Inquebrantable antes de convertirse en el grado III de Disciplina. */
+    static final int OLD_INDOMITABLE_COST = 110_000;
+
+    /** Nodos de formas Legendarias retiradas. Se compraban por el deseo, sin TP: no hay nada que devolver. */
+    public static void dropRetiredLegendaries(PlayerStatsAttachment att) {
+        for (String id : new String[]{"human_legendary", "namek_legendary", "arcosian_legendary", "majin_legendary"}) {
+            att.skillTree().setOwned(ResourceLocation.fromNamespaceAndPath("zenkai", id), 0);
+        }
+    }
+
+    /** Lo que costaban las formas mortales del Majin, que desaparecen con la Saciedad (se devuelve al TP). */
+    private static final java.util.Map<String, Integer> OLD_MAJIN_COST = java.util.Map.of(
+            "majin_pure_evil", 4_500, "majin_super", 11_500, "majin_harmony", 110_000, "majin_pure_chaos", 110_000);
+
+    /** v8 del Majin: quita sus formas mortales y devuelve el TP que costaron (salvo las regaladas). Devuelve el TP reembolsado. */
+    public static int migrateMajin(PlayerStatsAttachment att) {
+        int refund = 0;
+        for (var e : OLD_MAJIN_COST.entrySet()) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("zenkai", e.getKey());
+            if (att.skillTree().owns(id) && !att.skillTree().isMindWaived(id)) refund += e.getValue();
+            att.skillTree().setOwned(id, 0);
+        }
+        if (refund > 0) att.addTP(refund);
+        return refund;
+    }
+
+    /** v7: ver {@link #migrate}. Devuelve los TP reembolsados (para las pruebas). */
+    public static int migrateDiscipline(PlayerStatsAttachment att) {
+        int refund = 0;
+        ResourceLocation flow = ResourceLocation.fromNamespaceAndPath("zenkai", "human_flow");
+        att.skillTree().setOwned(flow, 0);   // Flujo se abría por maestría, sin coste: nada que devolver
+        var three = FormIds.HUMAN_INDOMITABLE;
+        FormDef def = FormDef.get(three);
+        if (att.skillTree().owns(three) && !att.skillTree().isMindWaived(three) && def != null) {
+            refund = Math.max(0, OLD_INDOMITABLE_COST - def.tpCost());
+            if (refund > 0) att.addTP(refund);
+        }
+        if (att.skillTree().owns(FormIds.HUMAN_GOD) && !att.skillTree().owns(three)) {
+            // Se regaló sin cobrar: no recibe reembolso ni paga MIND por algo que ya tenía a cambio de su divina.
+            att.skillTree().setOwned(three, 1);
+            att.skillTree().setMindWaived(three, true);
+        }
+        return refund;
     }
 
     /**
@@ -175,6 +222,15 @@ public final class SkillTreeMigration {
         if (version < 6 && att.isRaceChosen() && att.getRace() == Race.SAIYAN
                 && att.techniques().isUnlocked(com.hmc.zenkai.feature.technique.PhysicalTechnique.FALSE_MOON)) {
             att.skillTree().setOwned(NODE_FALSE_MOON, 1);
+        }
+        // v6 → v7 (0.8.0): el Humano pasa a Disciplina I-III (×3, ×6, ×12). Flujo desaparece. Voluntad Inquebrantable (grado III) baja de
+        // 110.000 a 65.000 TP y de ×20 a ×12: quien la pagó recupera la diferencia. La forma divina cuelga ahora del grado III, así que
+        // quien ya tenía a Humano Trascendente recibe el III (sin cobrar MIND) para no perderla.
+        if (version < 7 && att.isRaceChosen() && att.getRace() == Race.HUMAN) migrateDiscipline(att);
+        // v8 (fase 4 de razas): desaparecen las formas Legendarias del Humano, el Namekiano y el Arcosiano (la del Saiyan y la del Majin siguen).
+        if (version < 8) {
+            dropRetiredLegendaries(att);
+            if (att.isRaceChosen() && att.getRace() == Race.MAJIN) migrateMajin(att);
         }
         refresh(att);
         att.skillTree().setVersion(com.hmc.zenkai.feature.player.PlayerSkillTree.VERSION);

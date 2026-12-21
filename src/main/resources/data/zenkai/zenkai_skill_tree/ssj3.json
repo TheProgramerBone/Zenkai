@@ -2,5 +2,8 @@
   "node": "zenkai:ssj3",
   "mind_req": [
     16
+  ],
+  "glimpse": [
+    "hold"
   ]
 }

@@ -327,10 +327,6 @@ public final class ClientZenkaiHooks {
         }
     }
 
-    /** Cabeza que encabeza la insignia de masa del Majin (la de Masa Voraz, la forma de la masa). */
-    private static final ResourceLocation MASS_BADGE =
-            ResourceLocation.fromNamespaceAndPath("zenkai", "majin_super");
-
     /** Dibuja una insignia: el icono del atlas de la HUD o, si es de una forma, el del atlas del árbol. */
     public static void drawBadge(GuiGraphics g, int x, int y, Badge b) {
         com.hmc.zenkai.client.overlay.hud.BadgeTooltips.track(g, x, y, ICON_DRAW, b.id());
@@ -375,6 +371,15 @@ public final class ClientZenkaiHooks {
             out.add(new Badge("earth_visit", ICON_EARTH_VISIT, com.hmc.zenkai.feature.player.EarthVisit.remainingLabel(visitLeft), color));
         }
 
+        // Forma prestada (vistazo, FormGlimpse): su icono con el tiempo que queda; en los últimos 10 s parpadea en rojo.
+        ResourceLocation loaned = com.hmc.zenkai.feature.skilltree.FormGlimpse.activeForm(mc.player);
+        if (loaned != null) {
+            long left = com.hmc.zenkai.feature.skilltree.FormGlimpse.ticksLeft(mc.player);
+            boolean warn = left <= 200L && System.currentTimeMillis() / 350 % 2 == 0;
+            out.add(Badge.ofForm("glimpse", loaned, com.hmc.zenkai.feature.skilltree.FormGlimpse.timeLabel(left),
+                    warn ? 0xFFFF4040 : 0xFFFFD060));
+        }
+
         // Excluyentes por construcción: el strain nace en el instante en que el kaioken se
         // apaga por agotamiento, así que nunca coinciden y comparten hueco en la fila.
         if (tier.isOn()) {
@@ -387,25 +392,9 @@ public final class ClientZenkaiHooks {
 
         // Formas Legendarias: su icono del atlas del árbol y debajo el número que importa de cada una.
         ResourceLocation fid = form.getFormId();
-        if (com.hmc.zenkai.feature.forms.FormIds.ARCOSIAN_LEGENDARY.equals(fid)) {
-            // Contención Rota: tensión que queda antes del colapso, en segundos.
-            out.add(Badge.ofForm("rupture", fid, Math.round(form.tensionSecondsLeft(now)) + "s", 0xFFFF5544));
-        } else if (com.hmc.zenkai.feature.forms.FormIds.HUMAN_GOD.equals(fid)) {
+        if (com.hmc.zenkai.feature.forms.FormIds.HUMAN_GOD.equals(fid)) {
             // Voluntad colectiva (human_god): bono de stats de aliados / impulso (sincronizado desde el servidor).
             out.add(Badge.ofForm("will", fid, "+" + Math.round(form.getWillBonus() * 100.0) + "%", 0xFFFFE680));
-        } else if (com.hmc.zenkai.feature.forms.FormIds.MAJIN_LEGENDARY.equals(fid)) {
-            // Majin Devorador: poder robado vivo (caduca con la masa).
-            double stolen = com.hmc.zenkai.feature.race.MajinAbsorption.liveStacks(mc.player) > 0
-                    ? stats.flags().getAbsorbStolen() : 0.0;
-            out.add(Badge.ofForm("stolen", fid, "+" + Math.round(stolen * 100.0) + "%", 0xFFFF8FC8));
-        } else if (stats.getRace() == com.hmc.zenkai.feature.Race.MAJIN) {
-            int mass = com.hmc.zenkai.feature.race.MajinAbsorption.liveStacks(mc.player);
-            if (mass > 0) {
-                // Pilas y lo que les queda; en los últimos 10 s parpadea en rojo. Majin Primigenio no la pierde.
-                int left = com.hmc.zenkai.feature.race.MajinAbsorption.massSecondsLeft(mc.player);
-                int color = left < 0 || left > 10 || System.currentTimeMillis() / 350 % 2 != 0 ? 0xFFFF8FC8 : 0xFFFF4040;
-                out.add(Badge.ofForm("mass", MASS_BADGE, left < 0 ? "x" + mass : "x" + mass + " " + left + "s", color));
-            }
         }
         // Oozaru/Super Oozaru: se dispara solo por la luna (OozaruSystem), no por la rueda, así
         // que el jugador necesita un aviso propio — también mientras el gui de transformación

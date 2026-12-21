@@ -1095,18 +1095,6 @@ public class ServerConfig {
 
 
 
-    private static final ModConfigSpec.DoubleValue HUMAN_LEGEND_DEFENSE_RAW =
-            BUILDER.comment("Human Legendary form (Reckless): extra damage taken while it is worn, as a fraction (0.25 = takes +25% damage). The price of its power: whoever hits first wins.")
-                    .defineInRange("human_legendary.damage_taken_extra", 0.25D, 0.0D, 10.0D);
-
-    private static final ModConfigSpec.DoubleValue NAMEK_LEGEND_LIFESTEAL_RAW =
-            BUILDER.comment("Namekian Legendary form (Ancestors): fraction of the body damage you deal that heals your own body (0.15 = 15%).")
-                    .defineInRange("namek_legendary.lifesteal_percent", 0.15D, 0.0D, 10.0D);
-
-    private static final ModConfigSpec.BooleanValue NAMEK_LEGEND_NO_REGEN_RAW =
-            BUILDER.comment("Namekian Legendary form (Ancestors): if true, natural body regeneration (including the Namekian passive) is off while it is worn; healing only comes from fighting.")
-                    .define("namek_legendary.block_natural_regen", true);
-
 
 
 
@@ -1206,13 +1194,16 @@ public class ServerConfig {
             BUILDER.comment("Majin Absorption: whether other PLAYERS can be absorbed (they die). On by default; mobs are always valid.")
                     .define("majin.absorb_pvp", true);
 
-    private static final ModConfigSpec.DoubleValue MAJIN_REFORM_BODY_RAW =
-            BUILDER.comment("Reform (Primeval Majin): fraction of max body restored per mass stack spent (up to 4) when a hit would knock you down.")
-                    .defineInRange("majin.reform_body_per_stack", 0.15D, 0.0D, 1.0D);
-
     private static final ModConfigSpec.IntValue MAJIN_REFORM_COOLDOWN_RAW =
             BUILDER.comment("Reform: cooldown in seconds.")
                     .defineInRange("majin.reform_cooldown_seconds", 300, 0, 86400);
+
+    private static final ModConfigSpec.BooleanValue MAJIN_COPY_TECHNIQUES_RAW =
+            BUILDER.comment("Majin preys: a prey that was a player or a combat NPC teaches you one of its physical techniques for good when you swallow it.",
+                            "Off = no technique is ever copied.")
+                    .define("majin.copy_techniques", true);
+
+
 
 
 
@@ -1271,18 +1262,6 @@ public class ServerConfig {
     private static final ModConfigSpec.DoubleValue LEGENDARY_OD_STAT_RAW =
             BUILDER.comment("Extra stat multiplier bonus (added, 0.3 = +30%) while wearing Legendary Full Power (ssj_green_max) with power above 100% (overdrive). Lower than beast.overdrive_stat_bonus on purpose: the Legendary overdrive is cheaper but reaches a lower ceiling.")
                     .defineInRange("legendary.overdrive_stat_bonus", 0.3D, 0.0D, 10.0D);
-
-    private static final ModConfigSpec.DoubleValue LEGENDARY_GROWTH_RAW =
-            BUILDER.comment("Race Legendary forms (non-Saiyan): stat percent (0-100 mastery scale, 1.5 = +150%) at 5,000 TP spent on attributes. It grows with the square root of the TP spent until legendary.ceiling_percent.")
-                    .defineInRange("legendary.growth_percent_at_5000_tp", 1.5D, 0.0D, 100.0D);
-
-    private static final ModConfigSpec.DoubleValue LEGENDARY_CEILING_RAW =
-            BUILDER.comment("Race Legendary forms (non-Saiyan): ceiling of the stat percent without God Ki (fraction, 12.5 = +1250%). Meant to sit a bit under the race's divine form (16).")
-                    .defineInRange("legendary.ceiling_percent", 12.5D, 0.0D, 1000.0D);
-
-    private static final ModConfigSpec.DoubleValue LEGENDARY_RESONANCE_RAW =
-            BUILDER.comment("Race Legendary forms (non-Saiyan): multiplier on the whole stat percent (growth AND ceiling) when the player has God Ki (divine resonance). 1.45 puts the ceiling above the divine form.")
-                    .defineInRange("legendary.divine_resonance_mult", 1.45D, 1.0D, 10.0D);
 
     private static final ModConfigSpec.DoubleValue BEAST_MASTERY_REQ_RAW =
             BUILDER.comment("Beast unlock, requirement 1: minimum Mystic mastery (0-100, in percent) the player must have when the fury trigger happens. Requirement 2 is the trigger itself: a tamed pet or a party member dying near the player (within permadeath.witness_radius; handled by Rage Forms).")
@@ -1358,6 +1337,14 @@ public class ServerConfig {
     public static final ModConfigSpec.IntValue RAGE_MINOR_EVENT_COOLDOWN =
             BUILDER.comment("Rage Forms: server ticks between two rewards from a MINOR event (your pet dies, an ally goes down near you), per player. 6000 = 5 minutes. Stops farming low-intensity mastery by killing your own pets or by two party members downing each other in turns. 0 = no cooldown.")
                     .defineInRange("rage.minor_event_cooldown", 6000, 0, 24 * 60 * 60 * 20);
+
+    public static final ModConfigSpec.IntValue FORM_GLIMPSE_SECONDS =
+            BUILDER.comment("Form discovery: seconds a player keeps a form on loan (a 'glimpse') after discovering it, either by holding transform in the previous form at 50% mastery or through rage. When it ends he falls back to base unless he bought the form; buying it afterwards is 50% cheaper in TP and MND (70% if rage woke it).")
+                    .defineInRange("forms.glimpse_seconds", 180, 10, 3600);
+
+    public static final ModConfigSpec.IntValue FORM_GLIMPSE_COOLDOWN_MINUTES =
+            BUILDER.comment("Form discovery: minutes between two glimpses of an unbought form, per player (counted from the start of the previous one, in server game time).")
+                    .defineInRange("forms.glimpse_cooldown_minutes", 30, 0, 24 * 60);
 
     // Reencarnación (renunciar a la vida muerta): lo que el alma recuerda. El TP, las skills, las formas, el God Ki, el Legendario,
     // el inventario, la cama y la XP se pierden siempre; el aspecto se elige de nuevo.
@@ -1651,19 +1638,6 @@ public class ServerConfig {
     private static final double ARC_GOD_PP_CAP = 1.5D;
     private static final double ARC_GOD_PP_DRAIN = 0.5D;
     private static final double ARC_GOD_PP_STAT = 1.5D;
-    private static volatile double HUMAN_LEGEND_DAMAGE_TAKEN = 0.25D;
-    private static volatile double NAMEK_LEGEND_LIFESTEAL = 0.15D;
-    private static volatile boolean NAMEK_LEGEND_NO_REGEN = true;
-    private static final double ARC_LEGEND_PERCENT = 14.0D;
-    private static final double ARC_LEGEND_TENSION = 45.0D;
-    private static final double ARC_LEGEND_TENSION_MASTERY = 1.0D;
-    private static final double ARC_LEGEND_COOLDOWN = 600.0D;
-    private static final int MAJIN_LEGEND_EXTRA_CAP = 6;
-    private static final double MAJIN_LEGEND_DURATION = 3.0D;
-    private static final double MAJIN_LEGEND_STEAL = 0.25D;
-    private static final double MAJIN_LEGEND_STEAL_MAX = 0.10D;
-    private static final double MAJIN_LEGEND_STEAL_CAP = 0.50D;
-    private static final double MAJIN_LEGEND_KI_REFUND = 10.0D;
     private static volatile double HUMAN_WILL_ALLY = 0.08D;
     private static volatile double HUMAN_WILL_HIT = 0.04D;
     private static volatile double HUMAN_WILL_MAX = 0.40D;
@@ -1712,9 +1686,6 @@ public class ServerConfig {
     private static final int GODKI_RITUAL_SECONDS = 10;
     private static volatile double BEAST_OD_STAT = 0.5D;
     private static volatile double LEGENDARY_OD_STAT = 0.3D;
-    private static volatile double LEGENDARY_GROWTH = 1.5D;
-    private static volatile double LEGENDARY_CEILING = 12.5D;
-    private static volatile double LEGENDARY_RESONANCE = 1.45D;
     private static volatile double BEAST_MASTERY_REQ = 50.0D;
     private static final double ARC_PP_GAIN = 4.0D;
     private static final double ARC_PP_DRAIN = 4.0D;
@@ -1728,15 +1699,9 @@ public class ServerConfig {
     private static final double MAJIN_ABSORB_MAX_PL_RATIO = 1.5D;
     private static final double MAJIN_ABSORB_KI_COST_PCT = 15.0D;
     private static volatile boolean MAJIN_ABSORB_PVP = true;
-    private static volatile double MAJIN_REFORM_BODY = 0.15D;
     private static volatile int MAJIN_REFORM_COOLDOWN = 300;
-    private static final int MAJIN_MASS_CAP = 5;
-    private static final double MAJIN_MASS_SECONDS = 300.0D;
+    private static volatile boolean MAJIN_COPY_TECHNIQUES = true;
     private static final double MAJIN_MASS_STAT_PER_STACK = 0.04D;
-    private static final int MAJIN_VORAZ_EXTRA_CAP = 2;
-    private static final double MAJIN_SACIADO_DURATION_MULT = 2.0D;
-    private static final double MAJIN_PRIMITIVO_BONUS_MULT = 1.5D;
-    private static final double MAJIN_PRIMITIVO_DURATION_MULT = 0.5D;
     private static volatile double FORM_DRAIN_SCALE = 4.0D;
     private static volatile double FORM_DRAIN_SPI_MIN = 1.0D;
     private static volatile double FORM_DRAIN_SPI_MAX = 1.5D;
@@ -1857,9 +1822,6 @@ public class ServerConfig {
         M_TECH_CAST      = MASTERY_TECH_CAST_RAW.get();
         LEGENDARY_STATE_BONUS = LEGENDARY_STATE_BONUS_RAW.get();
         LEGENDARY_BIRTH_CHANCE = LEGENDARY_BIRTH_CHANCE_RAW.get();
-        HUMAN_LEGEND_DAMAGE_TAKEN = HUMAN_LEGEND_DEFENSE_RAW.get();
-        NAMEK_LEGEND_LIFESTEAL = NAMEK_LEGEND_LIFESTEAL_RAW.get();
-        NAMEK_LEGEND_NO_REGEN = NAMEK_LEGEND_NO_REGEN_RAW.get();
         HUMAN_WILL_ALLY = HUMAN_WILL_ALLY_BONUS_RAW.get();
         HUMAN_WILL_HIT = HUMAN_WILL_HIT_BONUS_RAW.get();
         HUMAN_WILL_MAX = HUMAN_WILL_MAX_RAW.get();
@@ -1883,14 +1845,11 @@ public class ServerConfig {
         GODKI_RITUAL_RADIUS = GODKI_RITUAL_RADIUS_RAW.get();
         BEAST_OD_STAT = BEAST_OD_STAT_RAW.get();
         LEGENDARY_OD_STAT = LEGENDARY_OD_STAT_RAW.get();
-        LEGENDARY_GROWTH = LEGENDARY_GROWTH_RAW.get();
-        LEGENDARY_CEILING = LEGENDARY_CEILING_RAW.get();
-        LEGENDARY_RESONANCE = LEGENDARY_RESONANCE_RAW.get();
         BEAST_MASTERY_REQ = BEAST_MASTERY_REQ_RAW.get();
         MAJIN_ABSORB_ENABLED = MAJIN_ABSORB_ENABLED_RAW.get();
         MAJIN_ABSORB_PVP = MAJIN_ABSORB_PVP_RAW.get();
-        MAJIN_REFORM_BODY = MAJIN_REFORM_BODY_RAW.get();
         MAJIN_REFORM_COOLDOWN = MAJIN_REFORM_COOLDOWN_RAW.get();
+        MAJIN_COPY_TECHNIQUES = MAJIN_COPY_TECHNIQUES_RAW.get();
         FORM_DRAIN_SCALE = FORM_DRAIN_SCALE_RAW.get();
         FORM_DRAIN_SPI_MIN = FORM_DRAIN_SPI_MIN_RAW.get();
         FORM_DRAIN_SPI_MAX = FORM_DRAIN_SPI_MAX_RAW.get();
@@ -2319,19 +2278,6 @@ public class ServerConfig {
     public static double arcosianGodPpCapacityMult() { return ARC_GOD_PP_CAP; }
     public static double arcosianGodPpDrainMult()    { return ARC_GOD_PP_DRAIN; }
     public static double arcosianGodPpStatMult()     { return ARC_GOD_PP_STAT; }
-    public static double humanLegendDamageTakenExtra() { return HUMAN_LEGEND_DAMAGE_TAKEN; }
-    public static double namekLegendLifesteal()      { return NAMEK_LEGEND_LIFESTEAL; }
-    public static boolean namekLegendBlockRegen()    { return NAMEK_LEGEND_NO_REGEN; }
-    public static double arcosianLegendPercent()     { return ARC_LEGEND_PERCENT; }
-    public static double arcosianLegendTensionSeconds() { return ARC_LEGEND_TENSION; }
-    public static double arcosianLegendTensionMasteryBonus() { return ARC_LEGEND_TENSION_MASTERY; }
-    public static double arcosianLegendCooldownSeconds() { return ARC_LEGEND_COOLDOWN; }
-    public static int majinLegendExtraCap()          { return MAJIN_LEGEND_EXTRA_CAP; }
-    public static double majinLegendDurationMult()   { return MAJIN_LEGEND_DURATION; }
-    public static double majinLegendStealRatio()     { return MAJIN_LEGEND_STEAL; }
-    public static double majinLegendStealPerAbsorbMax() { return MAJIN_LEGEND_STEAL_MAX; }
-    public static double majinLegendStealCap()       { return MAJIN_LEGEND_STEAL_CAP; }
-    public static double majinLegendKiRefundPct()    { return MAJIN_LEGEND_KI_REFUND; }
     public static double humanWillBonusPerAlly()     { return HUMAN_WILL_ALLY; }
     public static double humanWillBonusPerHit()      { return HUMAN_WILL_HIT; }
     public static double humanWillMaxBonus()         { return HUMAN_WILL_MAX; }
@@ -2352,9 +2298,6 @@ public class ServerConfig {
     public static int godKiRitualSeconds() { return GODKI_RITUAL_SECONDS; }
     public static double beastOverdriveStatBonus() { return BEAST_OD_STAT; }
     public static double legendaryOverdriveStatBonus() { return LEGENDARY_OD_STAT; }
-    public static double legendaryGrowthPercent() { return LEGENDARY_GROWTH; }
-    public static double legendaryCeilingPercent() { return LEGENDARY_CEILING; }
-    public static double legendaryResonanceMult() { return LEGENDARY_RESONANCE; }
     public static double beastUnlockMysticMastery() { return BEAST_MASTERY_REQ; }
     public static double arcPpGain() { return ARC_PP_GAIN; }
     public static double arcPpDrain() { return ARC_PP_DRAIN; }
@@ -2368,15 +2311,9 @@ public class ServerConfig {
     public static double majinAbsorbMaxPlRatio() { return MAJIN_ABSORB_MAX_PL_RATIO; }
     public static double majinAbsorbKiCostPct() { return MAJIN_ABSORB_KI_COST_PCT; }
     public static boolean majinAbsorbPvp() { return MAJIN_ABSORB_PVP; }
-    public static double majinReformBodyPerStack() { return MAJIN_REFORM_BODY; }
     public static int majinReformCooldownSeconds() { return MAJIN_REFORM_COOLDOWN; }
-    public static int majinMassCap() { return MAJIN_MASS_CAP; }
-    public static double majinMassSeconds() { return MAJIN_MASS_SECONDS; }
+    public static boolean majinCopyTechniques() { return MAJIN_COPY_TECHNIQUES; }
     public static double majinMassStatPerStack() { return MAJIN_MASS_STAT_PER_STACK; }
-    public static int majinVorazExtraCap() { return MAJIN_VORAZ_EXTRA_CAP; }
-    public static double majinSaciadoDurationMult() { return MAJIN_SACIADO_DURATION_MULT; }
-    public static double majinPrimitivoBonusMult() { return MAJIN_PRIMITIVO_BONUS_MULT; }
-    public static double majinPrimitivoDurationMult() { return MAJIN_PRIMITIVO_DURATION_MULT; }
     public static double formDrainScale() { return FORM_DRAIN_SCALE; }
     public static double formDrainSpiMin() { return FORM_DRAIN_SPI_MIN; }
     public static double formDrainSpiMax() { return FORM_DRAIN_SPI_MAX; }

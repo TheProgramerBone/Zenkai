@@ -37,6 +37,8 @@ public final class DivineFormAccessGameTests {
         att.setAlignment(50);
         att.setAttribute(com.hmc.zenkai.feature.ZenkaiAttributes.MIND, 1000);   // MIND suficiente para lo que ocupa la cadena
         FormAccess.grantChain(att, Integer.MAX_VALUE, false);
+        // La divina del Majin cuelga de la Saciedad III (no tiene cadena mortal de formas).
+        if (race == Race.MAJIN) att.skills().setLevel(com.hmc.zenkai.feature.race.MajinSatiety.SKILL, 3);
         return sp;
     }
 

@@ -29,6 +29,9 @@ public class TabIconButton extends AbstractButton {
     private final int iconSize;           // celda cuadrada (px en el atlas y en pantalla)
     private final Supplier<Boolean> selected;
     private final Runnable onClick;
+    /** Icono de otra textura (null = celda de icons.png): se pinta 1:1 centrado en la celda de la pestaña. */
+    private ResourceLocation ownTex;
+    private int ownU, ownV, ownW, ownH, ownTexW, ownTexH;
 
     public TabIconButton(int x, int y, int iconSize, int u, int v,
                          Component name, Supplier<Boolean> selected, Runnable onClick) {
@@ -40,6 +43,12 @@ public class TabIconButton extends AbstractButton {
         this.onClick = Objects.requireNonNull(onClick);
     }
 
+    /** Usa un icono de otra textura (p. ej. la gota de las presas) en vez de la celda del atlas. */
+    public TabIconButton ownIcon(ResourceLocation tex, int u, int v, int w, int h, int texW, int texH) {
+        this.ownTex = tex; this.ownU = u; this.ownV = v; this.ownW = w; this.ownH = h; this.ownTexW = texW; this.ownTexH = texH;
+        return this;
+    }
+
     @Override
     public void onPress() {
         onClick.run();
@@ -47,7 +56,11 @@ public class TabIconButton extends AbstractButton {
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.blit(ATLAS, getX(), getY(), u, v, iconSize, iconSize, ATLAS_W, ATLAS_H);
+        if (ownTex != null) {
+            g.blit(ownTex, getX() + (iconSize - ownW) / 2, getY() + (iconSize - ownH) / 2, ownU, ownV, ownW, ownH, ownTexW, ownTexH);
+        } else {
+            g.blit(ATLAS, getX(), getY(), u, v, iconSize, iconSize, ATLAS_W, ATLAS_H);
+        }
 
         if (!selected.get() && isHoveredOrFocused()) {
             // Hover: velo claro.

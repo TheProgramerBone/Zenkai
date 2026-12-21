@@ -62,7 +62,8 @@ public record SkillTreeData(ResourceLocation node,
                             List<Integer> mindReq,
                             Map<String, List<Double>> values,
                             @Nullable String technique,
-                            @Nullable ResourceLocation parent) {
+                            @Nullable ResourceLocation parent,
+                            Set<String> glimpseVias) {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-SkillTree");
 
@@ -70,6 +71,10 @@ public record SkillTreeData(ResourceLocation node,
     public static final String VIA_TP = "tp";
     public static final String VIA_RITUAL = "ritual";
     public static final String VIA_MASTER = "master";
+    public static final String GLIMPSE_HOLD = "hold";
+    public static final String GLIMPSE_RAGE = "rage";
+    /** Descubrimiento por FUSIÓN con otro namekiano (NamekFusion). */
+    public static final String GLIMPSE_FUSION = "fusion";
 
     private static volatile Map<ResourceLocation, SkillTreeData> ALL = Map.of();
     /** JSON crudo por nodo, tal cual se sincroniza al cliente. */
@@ -193,8 +198,23 @@ public record SkillTreeData(ResourceLocation node,
                 tp, ints(o, "mind_req"),
                 Collections.unmodifiableMap(values),
                 o.has("technique") ? GsonHelper.getAsString(o, "technique") : null,
-                o.has("parent") ? ResourceLocation.parse(GsonHelper.getAsString(o, "parent")) : null);
+                o.has("parent") ? ResourceLocation.parse(GsonHelper.getAsString(o, "parent")) : null,
+                glimpseVias(o));
     }
+
+    /** {@code "glimpse": ["hold", "rage"]}: por qué vías se descubre la forma. Un {@code true} suelto vale las dos. */
+    private static Set<String> glimpseVias(JsonObject o) {
+        if (!o.has("glimpse")) return Set.of();
+        JsonElement el = o.get("glimpse");
+        Set<String> out = new LinkedHashSet<>();
+        if (el.isJsonArray()) for (JsonElement v : el.getAsJsonArray()) out.add(v.getAsString().toLowerCase(Locale.ROOT));
+        else if (el.getAsBoolean()) { out.add(GLIMPSE_HOLD); out.add(GLIMPSE_RAGE); }
+        return Collections.unmodifiableSet(out);
+    }
+
+    /** ¿Se descubre la forma por esta vía? («hold» = mantener transformar con el 50 % del padre; «rage» = la furia) */
+    public boolean glimpseVia(String via) { return glimpseVias.contains(via); }
+    public boolean glimpse() { return !glimpseVias.isEmpty(); }
 
     private static List<Integer> ints(JsonObject o, String key) {
         if (!o.has(key)) return List.of();

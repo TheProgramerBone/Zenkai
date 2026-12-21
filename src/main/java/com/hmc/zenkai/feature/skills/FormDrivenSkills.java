@@ -21,15 +21,16 @@ public final class FormDrivenSkills {
         // El Gigante es exclusivo del Namekiano pero su JSON no lleva raza: sin esto /zenkai skill give
         // (y give all) se lo daban a cualquiera, y SkillBuyPacket también lo habría vendido. Techo 0 = "N/A para su raza".
         if (SkillEffects.NAMEK_GIANT.equals(def.id()) && race != Race.NAMEKIAN) return 0;
+        if (com.hmc.zenkai.feature.race.MajinSatiety.SKILL.equals(def.id()) && race != Race.MAJIN) return 0;
         return def.maxLevel();
     }
 
     public static int tpCostForLevel(SkillDef def, Player p, int level) {
-        return def.tpCost();
+        return (int) def.value("tp_by_level", level, def.tpCost());
     }
 
     public static int tpCostForLevel(SkillDef def, Race race, int level) {
-        return def.tpCost();
+        return (int) def.value("tp_by_level", level, def.tpCost());
     }
 
     /** ¿Tiene sentido esta skill para esa raza? Techo 0 = no existe para ella. */

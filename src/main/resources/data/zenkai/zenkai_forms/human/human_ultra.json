@@ -1,10 +1,12 @@
 {
-  "long_scene": { "pose": "kata" },
+  "long_scene": {
+    "pose": "kata"
+  },
   "races": [
     "human"
   ],
   "kind": "extension",
-  "tp_cost": 10000,
+  "tp_cost": 20000,
   "hold_ticks": 60,
   "mastery_gain": 0.75,
   "stat_percent_untrained": 3.69,
@@ -16,6 +18,5 @@
   "body_items": {},
   "aura_type": "human",
   "aura_rgb": "0x3399FF",
-  "scale": 1.0,
-  "hair_rgb": "0x3399FF"
+  "scale": 1.0
 }

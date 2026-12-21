@@ -35,12 +35,7 @@ public record WishLegendaryPayload() implements CustomPacketPayload {
                     return;
                 }
                 PlayerStatsAttachment att = PlayerStatsAttachment.get(player);
-                // Cualquier raza con una forma Legendaria puede pedirlo (el Saiyan tiene la cadena de la película).
-                if (att.getRace() != Race.SAIYAN
-                        && com.hmc.zenkai.feature.forms.LegendaryForms.formOf(att.getRace()) == null) {
-                    player.displayClientMessage(Component.translatable("messages.zenkai.wish.legendary_saiyan_only"), false);
-                    return;
-                }
+                // Cualquier raza puede pedirlo: da el ESTADO Legendario (bono de stats) y, en Saiyan y Majin, además su forma.
                 if (att.isLegendary()) return; // ya lo es: no se gasta el deseo
                 // Exclusión mutua con la marca Majin (config): no se concede mientras la lleve.
                 if (ServerConfig.majinLegendaryExclusive()

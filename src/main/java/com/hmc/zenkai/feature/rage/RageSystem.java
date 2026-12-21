@@ -8,6 +8,7 @@ import com.hmc.zenkai.feature.player.PlayerFormAttachment;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.skilltree.FormAccess;
+import com.hmc.zenkai.feature.skilltree.FormGlimpse;
 import com.hmc.zenkai.feature.skilltree.SkillTree;
 import com.hmc.zenkai.feature.skilltree.SkillTreeNodes;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
@@ -150,7 +151,10 @@ public final class RageSystem {
                 continue;
             }
             ResourceLocation parent = parentOf(a.form());
-            if (parent != null && !FormIds.BASE.equals(parent) && !FormAccess.unlocked(sp, parent)) continue;   // sin saltos
+            // Sin saltos. Una forma por descubrir exige el padre POSEÍDO: un vistazo prestado no encadena otro.
+            boolean parentOk = parent == null || FormIds.BASE.equals(parent)
+                    || (FormGlimpse.viaOf(a.form(), com.hmc.zenkai.feature.skilltree.SkillTreeData.GLIMPSE_RAGE) ? FormAccess.ownsStep(sp, parent) : FormAccess.unlocked(sp, parent));
+            if (!parentOk) continue;
 
             // Candidata: siguiente forma válida. Una entrada solo de progreso no desbloquea nada.
             if (!a.awakens()) continue;
@@ -223,6 +227,9 @@ public final class RageSystem {
         int depth = FormAccess.depthOf(race, form);
         if (FormIds.BEAST.equals(form)) {
             att.setBeastFury(true);                                  // Beast no es un nivel ni un nodo: es un flag
+        } else if (depth > 0 && FormGlimpse.viaOf(form, com.hmc.zenkai.feature.skilltree.SkillTreeData.GLIMPSE_RAGE)) {
+            // Forma por DESCUBRIR (SSJ1, SSJ2): la furia ya no la regala; la presta un rato y deja la compra con el descuento mayor.
+            if (!FormGlimpse.grant(sp, form, true)) return false;
         } else if (depth > 0) {
             // Cadena mortal: nodo propio sin cobrar MIND. «Sin saltos» ya está garantizado arriba (el padre es suyo); se concede solo
             // ESTE peldaño (con el nivel de la skill se regalaba también todo lo anterior, que ya poseía).

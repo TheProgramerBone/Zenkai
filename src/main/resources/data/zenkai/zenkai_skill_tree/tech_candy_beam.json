@@ -9,5 +9,12 @@
   ],
   "mind_req": [
     14
+  ],
+  "requirements": [
+    {
+      "type": "skill",
+      "skill": "satiety",
+      "level": 1
+    }
   ]
 }

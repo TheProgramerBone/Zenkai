@@ -70,11 +70,11 @@ public final class MajinAbsorptionGameTests {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         MajinAbsorption.Prey spider = new MajinAbsorption.Prey(EntityType.SPIDER, Component.literal("a"), 1L);
         MajinAbsorption.reward(sp, spider);
+        helper.assertTrue(att.getAbsorbBonus(ZenkaiAttributes.DEXTERITY) == 2, "el catálogo paga AL INSTANTE, sin digerir");
         MajinAbsorption.reward(sp, spider);
         helper.assertTrue(att.getAbsorbBonus(ZenkaiAttributes.DEXTERITY) == 2,
                 "una araña da +2 DEX una sola vez: " + att.getAbsorbBonus(ZenkaiAttributes.DEXTERITY));
         helper.assertTrue(att.getAttributeWithArmor(ZenkaiAttributes.DEXTERITY) == 502, "entra en la capa de atributos");
-        helper.assertTrue(att.flags().getAbsorbMass() > 0, "hasta una presa diminuta da masa");
 
         att.setRace(Race.HUMAN);
         helper.assertTrue(MajinCatalog.compute(att).isEmpty(), "solo cuenta siendo Majin");
@@ -144,11 +144,18 @@ public final class MajinAbsorptionGameTests {
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void anyPreyGivesMass(GameTestHelper helper) {
+    public static void barFillsOnlyWithNewTypes(GameTestHelper helper) {
         ServerPlayer sp = strongMajin(helper);
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        MajinAbsorption.reward(sp, new MajinAbsorption.Prey(EntityType.ZOMBIE, Component.literal("a"), 1L));
-        helper.assertTrue(att.flags().getAbsorbMass() == 1, "cualquier presa da una pila");
+        att.flags().setSatiety(0);
+        var zombie = new MajinAbsorption.Prey(EntityType.ZOMBIE, Component.literal("a"), 1L);
+        MajinAbsorption.reward(sp, zombie);
+        double first = att.flags().getSatiety();
+        helper.assertTrue(first > 0, "un tipo nuevo llena la barra: " + first);
+        MajinAbsorption.reward(sp, zombie);
+        helper.assertTrue(att.flags().getSatiety() == first, "repetir el tipo no la llena");
+        att.flags().setSatiety(0);
+        sp.discard();
         helper.succeed();
     }
 
@@ -297,8 +304,7 @@ public final class MajinAbsorptionGameTests {
             helper.assertTrue(sweet.has(ModDataComponents.PREY_SWEET.get()), "especie sin cobrar: el dulce la guarda");
             ServerPlayer other = strongMajin(helper);
             sweet.copy().getItem().finishUsingItem(sweet.copy(), helper.getLevel(), other);
-            helper.assertTrue(PlayerStatsAttachment.get(other).flags().getAbsorbedTypes().isEmpty()
-                    && PlayerStatsAttachment.get(other).flags().getAbsorbMass() == 1, "a otro solo masa");
+            helper.assertTrue(PlayerStatsAttachment.get(other).flags().getAbsorbedTypes().isEmpty(), "a otro Majin no le da la presa");
             ItemStack given = sweet.copy();
             given.getItem().inventoryTick(given, helper.getLevel(), other, 0, false);
             helper.assertTrue(ItemStack.isSameItemSameComponents(given, new ItemStack(ModItems.MAJIN_CANDY.get())),
@@ -333,18 +339,17 @@ public final class MajinAbsorptionGameTests {
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void candyFeedsMassOnlyToMajin(GameTestHelper helper) {
+    public static void candyPaysPreyOnlyToItsMaker(GameTestHelper helper) {
         ServerPlayer sp = strongMajin(helper);
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         var candy = ModItems.MAJIN_CANDY.get();
+        att.flags().clearAbsorbedTypes();
         candy.finishUsingItem(new ItemStack(candy), helper.getLevel(), sp);
-        helper.assertTrue(att.flags().getAbsorbMass() == 1, "a un Majin le da una pila");
+        helper.assertTrue(att.flags().getAbsorbedTypes().isEmpty(), "un dulce corriente no da presa");
         att.setRace(Race.HUMAN);
-        att.flags().setAbsorbMass(0);
         sp.getFoodData().setFoodLevel(10);
         var stack = new ItemStack(candy, 2);
         candy.finishUsingItem(stack, helper.getLevel(), sp);
-        helper.assertTrue(att.flags().getAbsorbMass() == 0, "a otra raza no le da masa");
         helper.assertTrue(sp.getFoodData().getFoodLevel() == 14 && stack.getCount() == 1, "pero la alimenta");
         sp.discard();
         helper.succeed();
@@ -366,7 +371,10 @@ public final class MajinAbsorptionGameTests {
         helper.assertTrue(SkillTreeNodes.evaluate(sp, beamNode).state() == SkillTreeNodes.State.LOCKED, "el rayo pide la Absorción");
         helper.assertTrue(SkillTreeNodes.evaluate(sp, absorbNode).purchasable(), "la Absorción se puede comprar");
         att.skillTree().setOwned(absorbNode.id(), 1);
+        helper.assertTrue(SkillTreeNodes.evaluate(sp, beamNode).state() == SkillTreeNodes.State.NEED_REQS, "el rayo pide además la Saciedad I");
+        att.skills().setLevel(com.hmc.zenkai.feature.race.MajinSatiety.SKILL, 1);
         helper.assertTrue(SkillTreeNodes.evaluate(sp, beamNode).purchasable(), "y entonces el rayo");
+        att.skills().setLevel(com.hmc.zenkai.feature.race.MajinSatiety.SKILL, 0);
         att.skillTree().setOwned(beamNode.id(), 1);
         InnateTechniques.ensure(sp, att);
         helper.assertTrue(att.techniques().isUnlocked(absorb) && att.techniques().isUnlocked(beam), "comprados, se tienen");

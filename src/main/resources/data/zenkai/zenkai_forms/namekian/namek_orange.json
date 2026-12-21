@@ -1,18 +1,20 @@
 {
-  "long_scene": { "pose": "flex" },
+  "long_scene": {
+    "pose": "flex"
+  },
   "races": [
     "namekian"
   ],
   "kind": "extension",
   "parent": "zenkai:namek_super",
-  "tp_cost": 11000,
+  "tp_cost": 70000,
   "hold_ticks": 60,
   "mastery_gain": 0.8,
-  "stat_percent_untrained": 3.75,
-  "stat_percent_mastered": 5.0,
-  "ki_drain_untrained": 1.13,
-  "ki_drain_mastered": 0.38,
-  "spi_req": 50,
+  "stat_percent_untrained": 8.25,
+  "stat_percent_mastered": 11.0,
+  "ki_drain_untrained": 1.5,
+  "ki_drain_mastered": 0.5,
+  "spi_req": 80,
   "body_items": {
     "head": "zenkai:namek_orange_helmet",
     "chest": "zenkai:namek_orange_chestplate",

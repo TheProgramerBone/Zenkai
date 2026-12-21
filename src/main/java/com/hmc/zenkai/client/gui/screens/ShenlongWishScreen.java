@@ -109,8 +109,7 @@ public class ShenlongWishScreen extends ShenronPanelScreen {
         // Legendario: para cualquier raza con forma legendaria que aún no lo sea (el servidor lo vuelve a validar).
         if (ClientWishToggles.isEnabled(WishType.LEGENDARY) && mc.player != null) {
             var stats = mc.player.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_STATS.get());
-            boolean canAsk = stats.getRace() == com.hmc.zenkai.feature.Race.SAIYAN
-                    || com.hmc.zenkai.feature.forms.LegendaryForms.formOf(stats.getRace()) != null;
+            boolean canAsk = stats.isRaceChosen();
             boolean majinBlocks = com.hmc.zenkai.config.ServerConfig.majinLegendaryExclusive()
                     && mc.player.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_VISUAL.get()).hasMajinMark();
             if (canAsk && !stats.isLegendary() && !majinBlocks) {

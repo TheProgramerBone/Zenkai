@@ -53,8 +53,6 @@ public final class RegenSystem {
                     * CombatRegen.bodyMult(p);
             // Forma divina del namekiano (namek_god): regeneración extra casi gratis en ki.
             double legendRegen = bodyMax * RacePassives.namekLegendRegenFraction(p);
-            // «Ancestros» (forma Legendaria del namekiano): sin regeneración natural; solo cura peleando (CombatZenkaiHooks).
-            if (ServerConfig.namekLegendBlockRegen() && RacePassives.wearingNamekLegendary(p)) baseRegen = 0.0;
             double regenPerSecond = baseRegen + legendRegen;
             bodyNetFraction = kaiokenNetFraction(c, regenPerSecond);
             int gain = accrue(carry, 0, regenPerSecond);

@@ -132,6 +132,7 @@ public final class RageSystemGameTests {
         try {
             helper.assertTrue(fire(sp, RageTrigger.ALLY_DEATH, "a") == RageResult.AWAKENING, "SSJ1 por la primera muerte");
             setMastery(sp, SSJ1, 60);
+            com.hmc.zenkai.feature.skilltree.SkillTree.grantNode(PlayerStatsAttachment.get(sp), SSJ1, true);   // comprado tras el vistazo
             helper.assertTrue(fire(sp, RageTrigger.ALLY_DEATH, "b") == RageResult.AWAKENING, "SSJ2 con SSJ1 al 60 %");
             setMastery(sp, SSJ1, 100);
             setMastery(sp, SSJ2, 100);
@@ -159,6 +160,8 @@ public final class RageSystemGameTests {
             helper.assertTrue(forms(sp).getFormMastery(SSJ1) > before, "La maestría del padre subió");
             // 30 min equivalentes de SSJ1 (gain 1,0) = 15 %: se rellena hasta el 50 % y entonces sí.
             setMastery(sp, SSJ1, 50 - forms(sp).getFormMastery(SSJ1) + 0.01);
+            // La furia solo PRESTA SSJ1 (descubrimiento): para que SSJ2 despierte hay que haberlo comprado.
+            com.hmc.zenkai.feature.skilltree.SkillTree.grantNode(PlayerStatsAttachment.get(sp), SSJ1, true);
             RageResult r2 = fire(sp, RageTrigger.ALLY_DEATH, "tres");
             helper.assertTrue(r2 == RageResult.AWAKENING && FormAccess.unlocked(sp, SSJ2),
                     "Con SSJ1 >= 50 % despierta SSJ2; r=" + r2);
@@ -331,27 +334,19 @@ public final class RageSystemGameTests {
         helper.succeed();
     }
 
-    /**
-     * Voluntad Inquebrantable es el peldaño de la cadena del Humano y Flujo una rama lateral por maestría (decisión del usuario,
-     * 2026-11-15). Antes Flujo ocupaba el peldaño y Voluntad figuraba desbloqueada para cualquier Humano con nivel 3.
-     */
+    /** Disciplina III (Voluntad) es el 3er peldaño de la cadena del Humano; no figura desbloqueada con solo los dos primeros. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void humanVoluntadIsTheStepAndFlujoIsASideBranch(GameTestHelper helper) {
+    public static void humanDisciplineIIIIsTheThirdStep(GameTestHelper helper) {
         ResourceLocation ultra = ResourceLocation.parse("zenkai:human_ultra");
         ResourceLocation voluntad = ResourceLocation.parse("zenkai:human_indomitable_spirit");
-        ResourceLocation flujo = ResourceLocation.parse("zenkai:human_flow");
         ServerPlayer sp = player(helper, Race.HUMAN);
         FormAccess.grantChain(PlayerStatsAttachment.get(sp), 2, false);
-        helper.assertTrue(FormAccess.depthOf(Race.HUMAN, voluntad) == 3, "Voluntad es el 3er peldaño; depth=" + FormAccess.depthOf(Race.HUMAN, voluntad));
-        helper.assertTrue(FormAccess.depthOf(Race.HUMAN, flujo) == 0, "Flujo queda fuera de la cadena");
-        helper.assertTrue(FormAccess.unlocked(sp, ultra), "Nivel 3 desbloquea Mente de Cristal");
-        helper.assertTrue(!FormAccess.unlocked(sp, voluntad), "Con nivel 3 Voluntad NO figura desbloqueada");
-        helper.assertTrue(!FormAccess.unlocked(sp, flujo), "Flujo exige maestría de Mente de Cristal");
-        setMastery(sp, ultra, 100);
-        helper.assertTrue(FormAccess.unlocked(sp, flujo), "Con Mente de Cristal al 100 % se abre Flujo");
-        helper.assertTrue(!FormAccess.unlocked(sp, voluntad), "...pero Voluntad sigue pidiendo su nivel");
+        helper.assertTrue(FormAccess.depthOf(Race.HUMAN, voluntad) == 3, "Disciplina III es el 3er peldaño; depth=" + FormAccess.depthOf(Race.HUMAN, voluntad));
+        helper.assertTrue(FormAccess.depthOf(Race.HUMAN, ResourceLocation.parse("zenkai:human_flow")) == 0, "Flujo ya no existe");
+        helper.assertTrue(FormAccess.unlocked(sp, ultra), "Con dos peldaños, Disciplina II");
+        helper.assertTrue(!FormAccess.unlocked(sp, voluntad), "Con dos peldaños Disciplina III NO figura desbloqueada");
         FormAccess.grantChain(PlayerStatsAttachment.get(sp), 3, false);
-        helper.assertTrue(FormAccess.unlocked(sp, voluntad), "Con nivel 4 Voluntad se desbloquea");
+        helper.assertTrue(FormAccess.unlocked(sp, voluntad), "Con tres peldaños, Disciplina III");
         helper.succeed();
     }
 
@@ -360,7 +355,6 @@ public final class RageSystemGameTests {
     public static void criticalSurvivalAwakensVoluntadInquebrantable(GameTestHelper helper) {
         ResourceLocation ultra = ResourceLocation.parse("zenkai:human_ultra");
         ResourceLocation voluntad = ResourceLocation.parse("zenkai:human_indomitable_spirit");
-        ResourceLocation flujo = ResourceLocation.parse("zenkai:human_flow");
         ServerPlayer sp = player(helper, Race.HUMAN);
         PlayerStatsAttachment.get(sp).setAttribute(com.hmc.zenkai.feature.ZenkaiAttributes.MIND, 1000);
         FormAccess.grantChain(PlayerStatsAttachment.get(sp), 2, false);   // Mente de Cristal
@@ -375,7 +369,6 @@ public final class RageSystemGameTests {
             helper.assertTrue(r[0] == RageResult.AWAKENING, "Con Mente de Cristal >= 50 % despierta Voluntad; r=" + r[0]);
             helper.assertTrue(FormAccess.unlocked(sp, voluntad), "Voluntad desbloqueada");
             helper.assertTrue(forms(sp).getFormId().equals(voluntad), "Se transforma en el acto; forma=" + forms(sp).getFormId());
-            helper.assertTrue(!FormAccess.unlocked(sp, flujo), "Flujo no se abre por furia (mastery_reqs: Mente de Cristal al 100 %)");
         } finally {
             ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.set(prev);
         }
@@ -629,17 +622,11 @@ public final class RageSystemGameTests {
         helper.succeed();
     }
 
-    /** Los Legendarios de las cuatro razas que no son Saiyan tienen su entrada de progreso (solo suman, nunca despiertan). */
+    /** Solo el Saiyan conserva formas Legendarias: las de las demás razas no existen ni tienen entrada de furia. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void legendariesOfEveryRaceHaveProgressEntries(GameTestHelper helper) {
-        Object[][] expected = {{Race.HUMAN, "human_legendary"}, {Race.NAMEKIAN, "namek_legendary"},
-                {Race.ARCOSIAN, "arcosian_legendary"}, {Race.MAJIN, "majin_legendary"}};
-        for (Object[] e : expected) {
-            ResourceLocation form = ResourceLocation.parse("zenkai:" + e[1]);
-            var entry = com.hmc.zenkai.feature.rage.RageAwakeningManager.forRace((Race) e[0]).stream()
-                    .filter(a -> a.form().equals(form)).findFirst().orElse(null);
-            helper.assertTrue(entry != null, "Hay entrada de furia para " + e[1]);
-            helper.assertTrue(!entry.awakens(), e[1] + " solo suma maestría (se posee por el deseo)");
+    public static void onlySaiyanKeepsLegendaryForms(GameTestHelper helper) {
+        for (String gone : new String[]{"human_legendary", "namek_legendary", "arcosian_legendary", "majin_legendary"}) {
+            helper.assertTrue(com.hmc.zenkai.feature.forms.FormDef.get(ResourceLocation.parse("zenkai:" + gone)) == null, gone + " ya no existe");
         }
         helper.succeed();
     }

@@ -711,8 +711,7 @@ public final class AuraShots {
                 PLAN.add(() -> capture(mc, s, "revision/lagrima/" + id, String.format("f%03d", frame)));
             }
         }
-        for (String id : new String[]{"ssj_green", "ssj_green_max", "human_legendary", "namek_legendary",
-                "arcosian_legendary", "majin_legendary"}) reviewPair(mc, form(id, false), "revision/legendarios", id, 0);
+        for (String id : new String[]{"ssj_green", "ssj_green_max"}) reviewPair(mc, form(id, false), "revision/legendarios", id, 0);
         Scene ego = form("ultra_ego", false);
         PLAN.add(() -> { active = ego; auraOff = false; pitchOverride = 10F; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); wait = 40; });
         for (int f = 0; f < 8; f++) {

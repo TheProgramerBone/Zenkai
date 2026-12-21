@@ -5,6 +5,8 @@ import com.hmc.zenkai.worldgen.structure.BloodPondPiece;
 import com.hmc.zenkai.worldgen.structure.BloodPondStructure;
 import com.hmc.zenkai.worldgen.structure.FriezaCocoonPiece;
 import com.hmc.zenkai.worldgen.structure.FriezaCocoonStructure;
+import com.hmc.zenkai.worldgen.structure.PieceVillagePiece;
+import com.hmc.zenkai.worldgen.structure.PieceVillageStructure;
 import com.hmc.zenkai.worldgen.structure.SegmentPiece;
 import com.hmc.zenkai.worldgen.structure.SingleTemplateStructure;
 import com.hmc.zenkai.worldgen.structure.TemplateTilePiece;
@@ -40,6 +42,13 @@ public final class ModStructures {
     /** Un trozo en memoria de una plantilla grande (ver TemplateTiles): lo que emite zenkai:single_template. */
     public static final DeferredHolder<StructurePieceType, StructurePieceType> TEMPLATE_TILE =
             PIECES.register("template_tile", () -> (StructurePieceType.StructureTemplateType) TemplateTilePiece::new);
+
+    /** Aldea hecha con el motor de piezas (worldgen.piecegraph), definida por JSON. Ver {@link PieceVillageStructure}. */
+    public static final DeferredHolder<StructureType<?>, StructureType<PieceVillageStructure>> PIECE_VILLAGE =
+            TYPES.register("piece_village", () -> () -> PieceVillageStructure.CODEC);
+
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> PIECE_VILLAGE_PIECE =
+            PIECES.register("piece_village", () -> (StructurePieceType.StructureTemplateType) PieceVillagePiece::new);
 
     // Landmark del Blood Pond, Fase 6 del rework del HFIL (ver
     // .claude/docs/mundo/worldgen.md). BloodPondPiece NO es un

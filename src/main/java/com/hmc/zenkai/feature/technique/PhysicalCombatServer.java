@@ -470,6 +470,8 @@ public final class PhysicalCombatServer {
                 t.name().toLowerCase(java.util.Locale.ROOT), true, -1);
         NeoForge.EVENT_BUS.post(firedEvent);
         if (firedEvent.isCanceled()) return;
+        // Un Majin que se trague a este jugador podrá copiar la última técnica que lanzó.
+        com.hmc.zenkai.feature.race.PreyPowers.noteCast(sp, t);
         // El esquive de Ultra Instinto del rival se coordina con la técnica que llega.
         com.hmc.zenkai.feature.skills.UiDodgeChoice.notePhysical(sp, t);
 

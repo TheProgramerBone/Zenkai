@@ -77,6 +77,13 @@ public class ModEvents {
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.hmc.zenkai.content.entity.namek.NamekSauropodEntity::checkSpawnRules,
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // Namekiano suelto: solo al generar el chunk. Sin esto, el spawn periódico de criaturas iría llenando la llanura de
+        // aldeanos persistentes.
+        event.register(ModEntities.NAMEKIAN.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION
+                        && net.minecraft.world.entity.Mob.checkMobSpawnRules(type, level, reason, pos, random),
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(ModEntities.TREX.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.hmc.zenkai.content.entity.TRexEntity::checkSpawnRules,

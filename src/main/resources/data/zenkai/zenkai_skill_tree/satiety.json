@@ -1,0 +1,6 @@
+{
+  "node": "zenkai:node/satiety",
+  "requirements": [
+    { "type": "flag", "flag": "satiety_next" }
+  ]
+}

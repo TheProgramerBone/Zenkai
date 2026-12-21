@@ -249,6 +249,19 @@ public class ModCommands {
                                                         })))))
                         .then(Commands.literal("place")
                                 .then(Commands.argument("which", StringArgumentType.word())
+                                        // Autocompleta las estructuras fijas y cualquier plantilla zenkai:<nombre> (piezas de aldea
+                                        // incluidas), para pegarlas y volver a guardarlas sin teclear el nombre entero.
+                                        .suggests((ctx, builder) -> {
+                                            java.util.List<String> names = new java.util.ArrayList<>(
+                                                    java.util.List.of("kami", "otherworld", "kaiosama", "htc", "piecegraph"));
+                                            ctx.getSource().getServer().getResourceManager().listResources("structure",
+                                                    id -> id.getNamespace().equals(com.hmc.zenkai.Zenkai.MOD_ID) && id.getPath().endsWith(".nbt"))
+                                                    .keySet().forEach(id -> {
+                                                        String path = id.getPath();
+                                                        names.add(path.substring("structure/".length(), path.length() - ".nbt".length()));
+                                                    });
+                                            return net.minecraft.commands.SharedSuggestionProvider.suggest(names, builder);
+                                        })
                                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                                 .executes(ctx -> {
                                                     var lvl = ctx.getSource().getLevel();
@@ -269,7 +282,12 @@ public class ModCommands {
                                                                                 Component.translatable("command.zenkai.struct.place.resave_hover"))))), false);
                                                     }
                                                     return ok ? 1 : 0;
-                                                })))))
+                                                }))))
+                        // Taller de piezas: pega todas las namek_village_* en una fila para editarlas una a una.
+                        .then(Commands.literal("pieces")
+                                .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.hmc.zenkai.worldgen.ZenkaiStructurePlacement.placeShowroom(
+                                                ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"))))))
 
                 .then(Commands.literal("locate")
                         .executes(ctx -> {

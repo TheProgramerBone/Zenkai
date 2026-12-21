@@ -1,0 +1,9 @@
+{
+  "structures": [ { "structure": "zenkai:namek_guru_house", "weight": 1 } ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 36,
+    "separation": 14,
+    "salt": 81216061
+  }
+}

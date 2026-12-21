@@ -273,6 +273,39 @@ public final class ZenkaiStructurePlacement {
         return 0;
     }
 
+    /**
+     * {@code /zenkai struct pieces <pos>}: taller de edición de las piezas de la aldea namek. Pega cada plantilla
+     * {@code zenkai:namek_village_*} en una fila hacia el este (4 bloques de separación), con la esquina mínima de cada
+     * una a la altura de {@code base}, y escribe por chat el {@code /zenkai struct save} clicable de cada pieza. El suelo
+     * de la plantilla es su fila y=0: {@code base} debe ser el bloque de suelo, no el aire de encima.
+     */
+    public static int placeShowroom(net.minecraft.commands.CommandSourceStack src, BlockPos base) {
+        ServerLevel level = src.getLevel();
+        java.util.TreeSet<String> names = new java.util.TreeSet<>();
+        src.getServer().getResourceManager().listResources("structure", id -> id.getNamespace().equals(com.hmc.zenkai.Zenkai.MOD_ID)
+                && id.getPath().startsWith("structure/namek_village_") && id.getPath().endsWith(".nbt"))
+                .keySet().forEach(id -> names.add(id.getPath().substring("structure/".length(), id.getPath().length() - ".nbt".length())));
+        int x = base.getX();
+        int placed = 0;
+        for (String name : names) {
+            BlockPos at = new BlockPos(x, base.getY(), base.getZ());
+            if (!forcePlace(level, name, at)) continue;
+            placed++;
+            var box = placedBox(level, name, at);
+            if (box == null) continue;
+            String cmd = com.hmc.zenkai.registry.commands.StructureSaveCommands.saveCommandFor(box.getKey(), box.getValue());
+            src.sendSuccess(() -> Component.translatable("command.zenkai.struct.pieces.line", name,
+                    Component.literal(cmd).withStyle(s -> s.withColor(net.minecraft.ChatFormatting.AQUA).withUnderlined(true)
+                            .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, cmd))
+                            .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                                    Component.translatable("command.zenkai.struct.place.resave_hover"))))), false);
+            x = box.getValue().maxX() + 4;
+        }
+        int total = placed;
+        src.sendSuccess(() -> Component.translatable("command.zenkai.struct.pieces.ok", total), true);
+        return placed;
+    }
+
     /** Colocación forzada (para pruebas de offsets): ignora el flag de "ya colocada" e ilumina el aire. */
     public static boolean forcePlace(ServerLevel level, String which, BlockPos base) {
         return switch (which) {

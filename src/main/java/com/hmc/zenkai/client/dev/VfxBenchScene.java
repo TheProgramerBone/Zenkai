@@ -48,8 +48,7 @@ public final class VfxBenchScene {
      * Escenario {@code p410} (P4.10): 6 muñecos CON contorno de silueta (p40 solo lleva dos: ssj3 y ssj_god), sin técnicas ni
      * carga, a la distancia que se pida (5, 20, 40). Mide el coste del contorno con N jugadores, que es lo que se optimiza.
      */
-    static final List<String> OUTLINE_FORMS = List.of("ikari", "ssj_green", "human_legendary", "namek_legendary",
-            "arcosian_legendary", "majin_legendary");
+    static final List<String> OUTLINE_FORMS = List.of("ikari", "ssj_green");
     static final KiTechniqueType[] TECHNIQUES = {
             KiTechniqueType.SPIRIT_BOMB, KiTechniqueType.DEATH_BALL, KiTechniqueType.FINAL_FLASH, KiTechniqueType.KAMEHAMEHA};
     static final KiTechniqueType CHARGE = KiTechniqueType.SUPERNOVA;

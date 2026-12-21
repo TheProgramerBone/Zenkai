@@ -126,6 +126,7 @@ public class Zenkai {
         IEventBus forgeBus = NeoForge.EVENT_BUS;
         forgeBus.register(PlayerLifeCycle.class);
         forgeBus.register(CombatZenkaiHooks.class);
+        forgeBus.register(com.hmc.zenkai.feature.race.NamekFusion.class);
         forgeBus.register(ZenkaiTickHandlers.class);
         forgeBus.register(ModCommands.class);
 
@@ -396,8 +397,7 @@ public class Zenkai {
 
             EntityRenderers.register(ModEntities.NAMEKIAN.get(),
                     ctx -> new GenericGeoRenderer<>(ctx,
-                            new GenericGeoModel<>("namekian",
-                                    "namekian", "zenkai_animations", true, false), 0.5f));
+                            new com.hmc.zenkai.client.render_and_model_entities.entity.NamekianGeoModel(), 0.5f));
 
             EntityRenderers.register(ModEntities.NAMEKIAN_WARRIOR.get(),
                     ctx -> new GenericGeoRenderer<>(ctx,

@@ -84,6 +84,18 @@ public class PlayerStateFlags {
     public static final int RAGE_EVENT_IDS_CAP = 64;
     /** Formas cuya secuencia larga (primera transformación) ya se vio. Del PERSONAJE: la reencarnación lo reinicia. */
     private final java.util.LinkedHashSet<String> longCinematicSeen = new java.util.LinkedHashSet<>();
+    /**
+     * Descubrimiento de formas (vistazo temporal): forma que el jugador lleva PRESTADA ahora ("" = ninguna) y el gameTime en
+     * que se acaba. Mientras dura, FormAccess la da por desbloqueada sin poseer su nodo. Ver FormGlimpse.
+     */
+    private String glimpseForm = "";
+    private long glimpseUntil = 0L;
+    /** gameTime a partir del cual puede volver a recibir un vistazo (el enfriamiento corre desde que empieza el anterior). */
+    private long glimpseNextAt = 0L;
+    /** Fusión namekiana: ids (UUID) de los donantes con los que ya se fundió; una fusión por donante y sin tope total (como la absorción del Majin). */
+    private final java.util.LinkedHashSet<String> fusionDonors = new java.util.LinkedHashSet<>();
+    /** Formas descubiertas (id -> true si la despertó la furia): la compra del nodo sale con descuento. Persistente. */
+    private final java.util.LinkedHashMap<String, Boolean> discoveredForms = new java.util.LinkedHashMap<>();
     /** false SOLO en partidas anteriores a Rage Forms (la clave no existe): RageMigration las pone al día al entrar. */
     private boolean rageMigrated = true;
 
@@ -119,21 +131,15 @@ public class PlayerStateFlags {
      *  save()/load() porque ese round-trip de NBT es también el transporte de red (ver
      *  overdriveCharging). */
     private double arcosianPp = 0.0;
-    /** Absorción del Majin (ver MajinAbsorption): pilas de masa vivas, gameTime en que caducan y absorciones
-     *  totales (parte permanente). El enfriamiento es el de la técnica física. Van en save()/load(), que es también
-     *  el transporte de red: el cliente calcula el mismo bono de stats que el servidor. */
-    private int absorbMass = 0;
-    private long absorbMassUntil = 0L;
+    /** Técnicas físicas copiadas de una presa al tragarla: se quedan para siempre. */
+    private final java.util.LinkedHashSet<String> copiedTechs = new java.util.LinkedHashSet<>();
+    public java.util.Set<String> copiedTechs() { return copiedTechs; }
+    /** Barra de Saciedad del Majin, 0-100 (ver MajinSatiety). */
+    private double satiety = 0.0;
+    public double getSatiety() { return satiety; }
+    public void setSatiety(double v) { this.satiety = Math.max(0.0, Math.min(100.0, v)); }
     /** Tipos de criatura absorbidos alguna vez, en orden (ver MajinCatalog). */
     private final java.util.LinkedHashSet<String> absorbedTypes = new java.util.LinkedHashSet<>();
-    /** Poder robado a lo absorbido con «Majin Devorador» (fracción aditiva de stats); caduca con la masa. */
-    private double absorbStolen = 0.0;
-    public double getAbsorbStolen() { return absorbStolen; }
-    public void setAbsorbStolen(double v) { this.absorbStolen = Math.max(0.0, v); }
-    public int getAbsorbMass() { return absorbMass; }
-    public void setAbsorbMass(int v) { this.absorbMass = Math.max(0, v); }
-    public long getAbsorbMassUntil() { return absorbMassUntil; }
-    public void setAbsorbMassUntil(long v) { this.absorbMassUntil = v; }
     public java.util.Set<String> getAbsorbedTypes() { return java.util.Collections.unmodifiableSet(absorbedTypes); }
     /** @return true si era un tipo nuevo. */
     public boolean addAbsorbedType(String id) { return absorbedTypes.add(id); }
@@ -253,6 +259,20 @@ public class PlayerStateFlags {
     public boolean isRageMigrated() { return rageMigrated; }
     public void setRageMigrated(boolean v) { this.rageMigrated = v; }
 
+    public java.util.Set<String> fusionDonors() { return java.util.Collections.unmodifiableSet(fusionDonors); }
+    public boolean hasFusedWith(String donor) { return fusionDonors.contains(donor); }
+    public int fusionCount() { return fusionDonors.size(); }
+    public void addFusionDonor(String donor) { fusionDonors.add(donor); }
+    public String getGlimpseForm() { return glimpseForm; }
+    public long getGlimpseUntil() { return glimpseUntil; }
+    public void setGlimpse(String form, long until) { this.glimpseForm = form == null ? "" : form; this.glimpseUntil = until; }
+    public long getGlimpseNextAt() { return glimpseNextAt; }
+    public void setGlimpseNextAt(long t) { this.glimpseNextAt = t; }
+    public boolean isDiscovered(String form) { return discoveredForms.containsKey(form); }
+    public boolean isDiscoveredByRage(String form) { return Boolean.TRUE.equals(discoveredForms.get(form)); }
+    /** Anota el descubrimiento; la furia mejora uno previo (nunca lo empeora). */
+    public void discover(String form, boolean byRage) { discoveredForms.merge(form, byRage, (a, b) -> a || b); }
+
     public long getRageAllyEventTick() { return rageAllyEventTick; }
     public void setRageAllyEventTick(long t) { this.rageAllyEventTick = t; }
     public long getRageMinorEventTick() { return rageMinorEventTick; }
@@ -320,6 +340,15 @@ public class PlayerStateFlags {
         tag.putLong("rageAllyEventTick", rageAllyEventTick);
         tag.putLong("rageMinorEventTick", rageMinorEventTick);
         tag.putBoolean("rageMigrated", rageMigrated);
+        net.minecraft.nbt.ListTag fused = new net.minecraft.nbt.ListTag();
+        for (String d : fusionDonors) fused.add(net.minecraft.nbt.StringTag.valueOf(d));
+        tag.put("fusionDonors", fused);
+        tag.putString("glimpseForm", glimpseForm);
+        tag.putLong("glimpseUntil", glimpseUntil);
+        tag.putLong("glimpseNextAt", glimpseNextAt);
+        CompoundTag disc = new CompoundTag();
+        discoveredForms.forEach(disc::putBoolean);
+        tag.put("discoveredForms", disc);
         net.minecraft.nbt.ListTag seen = new net.minecraft.nbt.ListTag();
         for (String f : longCinematicSeen) seen.add(net.minecraft.nbt.StringTag.valueOf(f));
         tag.put("longCinematicSeen", seen);
@@ -330,15 +359,16 @@ public class PlayerStateFlags {
         tag.putBoolean("legendaryRolled", legendaryRolled);
         tag.putBoolean("namekOrangeHinted", namekOrangeHinted);
         tag.putDouble("arcosianPp", arcosianPp);
-        tag.putInt("absorbMass", absorbMass);
-        tag.putLong("absorbMassUntil", absorbMassUntil);
+        net.minecraft.nbt.ListTag copied = new net.minecraft.nbt.ListTag();
+        for (String id : copiedTechs) copied.add(net.minecraft.nbt.StringTag.valueOf(id));
+        tag.put("copiedTechs", copied);
+        tag.putDouble("satiety", satiety);
         net.minecraft.nbt.ListTag absorbed = new net.minecraft.nbt.ListTag();
         for (String id : absorbedTypes) absorbed.add(net.minecraft.nbt.StringTag.valueOf(id));
         tag.put("absorbedTypes", absorbed);
         CompoundTag points = new CompoundTag();
         absorbedPoints.forEach((a, v) -> points.putInt(a.name(), v));
         tag.put("absorbedPoints", points);
-        tag.putDouble("absorbStolen", absorbStolen);
         tag.putLong("zenkaiReadyAt", zenkaiReadyAt);
         tag.putDouble("uiHeat", uiHeat);
         tag.putDouble("ueCharge", ueCharge);
@@ -358,6 +388,14 @@ public class PlayerStateFlags {
         this.rageMinorEventTick = tag.contains("rageMinorEventTick") ? tag.getLong("rageMinorEventTick") : -1L;
         // Sin la clave = partida anterior a Rage Forms: pendiente de migrar (ver RageMigration).
         this.rageMigrated = tag.getBoolean("rageMigrated");
+        fusionDonors.clear();
+        for (net.minecraft.nbt.Tag d : tag.getList("fusionDonors", net.minecraft.nbt.Tag.TAG_STRING)) fusionDonors.add(d.getAsString());
+        this.glimpseForm = tag.getString("glimpseForm");
+        this.glimpseUntil = tag.getLong("glimpseUntil");
+        this.glimpseNextAt = tag.getLong("glimpseNextAt");
+        discoveredForms.clear();
+        CompoundTag disc = tag.getCompound("discoveredForms");
+        for (String k : disc.getAllKeys()) discoveredForms.put(k, disc.getBoolean(k));
         longCinematicSeen.clear();
         net.minecraft.nbt.ListTag seen = tag.getList("longCinematicSeen", net.minecraft.nbt.Tag.TAG_STRING);
         for (int i = 0; i < seen.size(); i++) longCinematicSeen.add(seen.getString(i));
@@ -369,8 +407,9 @@ public class PlayerStateFlags {
         this.legendaryRolled = tag.getBoolean("legendaryRolled");
         this.namekOrangeHinted = tag.getBoolean("namekOrangeHinted");
         this.arcosianPp = tag.getDouble("arcosianPp");
-        this.absorbMass = tag.getInt("absorbMass");
-        this.absorbMassUntil = tag.getLong("absorbMassUntil");
+        copiedTechs.clear();
+        for (net.minecraft.nbt.Tag id : tag.getList("copiedTechs", net.minecraft.nbt.Tag.TAG_STRING)) copiedTechs.add(id.getAsString());
+        this.satiety = tag.getDouble("satiety");
         this.absorbedTypes.clear();
         for (net.minecraft.nbt.Tag id : tag.getList("absorbedTypes", net.minecraft.nbt.Tag.TAG_STRING)) {
             this.absorbedTypes.add(id.getAsString());
@@ -380,7 +419,6 @@ public class PlayerStateFlags {
         for (com.hmc.zenkai.feature.ZenkaiAttributes a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) {
             if (points.getInt(a.name()) > 0) this.absorbedPoints.put(a, points.getInt(a.name()));
         }
-        this.absorbStolen = tag.getDouble("absorbStolen");
         this.zenkaiReadyAt = tag.getLong("zenkaiReadyAt");
         this.uiHeat = tag.getDouble("uiHeat");
         this.ueCharge = tag.getDouble("ueCharge");

@@ -34,11 +34,18 @@ public final class FormIds {
     /** Legendario de las DEMÁS razas (una forma por raza, mismo deseo y flag que el del Saiyan). Ver LegendaryForms. */
     /** Formas divinas con mecánica propia (pasan a ellas la regeneración del namekiano y la voluntad colectiva del humano). */
     public static final ResourceLocation HUMAN_GOD = id("human_god");
+    /** Disciplina: grado I (×3), II (×6) y III (×12). Los ids vienen de antes del rediseño; solo cambió la traducción. */
+    public static final ResourceLocation HUMAN_DISCIPLINE_1 = id("human_super");
+    public static final ResourceLocation HUMAN_DISCIPLINE_2 = id("human_ultra");
+    public static final ResourceLocation HUMAN_INDOMITABLE = id("human_indomitable_spirit");
+
+    /** Grado de Disciplina de esta forma (1-3), o 0 si no es una. */
+    public static int disciplineGrade(ResourceLocation form) {
+        if (HUMAN_DISCIPLINE_1.equals(form)) return 1;
+        if (HUMAN_DISCIPLINE_2.equals(form)) return 2;
+        return HUMAN_INDOMITABLE.equals(form) ? 3 : 0;
+    }
     public static final ResourceLocation NAMEK_GOD = id("namek_god");
-    public static final ResourceLocation HUMAN_LEGENDARY = id("human_legendary");
-    public static final ResourceLocation NAMEK_LEGENDARY = id("namek_legendary");
-    public static final ResourceLocation ARCOSIAN_LEGENDARY = id("arcosian_legendary");
-    public static final ResourceLocation MAJIN_LEGENDARY = id("majin_legendary");
 
     public static final ResourceLocation SECOND_FORM = id("second_form");
     public static final ResourceLocation THIRD_FORM  = id("third_form");

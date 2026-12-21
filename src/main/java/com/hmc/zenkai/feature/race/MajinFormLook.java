@@ -30,29 +30,33 @@ public final class MajinFormLook {
 
     private static final Look NONE = new Look(0, 0f, 1f);
     private static final Look SUPER = new Look(0, 0f, 1f);
-    private static final Look HARMONY = new Look(0xFFFFFF, 0.24f, 0.8f);
-    private static final Look CHAOS = new Look(0x3C001E, 0.28f, 1.25f);
+        private static final Look CHAOS = new Look(0x3C001E, 0.28f, 1.25f);
     private static final Look GOD = new Look(0xFFECF8, 0.18f, 1f);
     /** Cuánto se aclara el tono para el núcleo que brilla del Primigenio. */
     private static final float GLOW_WHITEN = 0.65f;
 
+    /** El aspecto lo da el grado de Saciedad: I venas, II más oscuro y agrietado, III claro con el núcleo brillando (o la forma divina). */
     private static Look look(Player p) {
         String form = formPath(p);
         if (form == null) return NONE;
-        return switch (form) {
-            case "majin_super" -> SUPER;
-            case "majin_harmony" -> HARMONY;
-            case "majin_pure_chaos" -> CHAOS;
-            case "majin_god" -> GOD;
+        if (form.equals("majin_god")) return GOD;
+        return switch (grade(p)) {
+            case 1 -> SUPER;
+            case 2 -> CHAOS;
+            case 3 -> GOD;
             default -> NONE;
         };
+    }
+
+    private static int grade(Player p) {
+        return p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getSatietyGrade();
     }
 
     /** Ruta de la forma puesta si es un Majin con una forma del mod; si no, null. */
     private static String formPath(Player p) {
         if (PlayerStatsAttachment.get(p).getRace() != Race.MAJIN) return null;
         ResourceLocation id = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
-        return id != null && Zenkai.MOD_ID.equals(id.getNamespace()) ? id.getPath() : null;
+        return id != null && Zenkai.MOD_ID.equals(id.getNamespace()) ? id.getPath() : "";
     }
 
     /** El tono de piel elegido, con lo que la forma lo aclara u oscurece. */
@@ -78,10 +82,13 @@ public final class MajinFormLook {
         if (form == null || !path.contains("/races/majin/")) return List.of();
         String body = path.contains("female") ? "majin_player_female" : "majin_player";
         List<Pass> out = new ArrayList<>(1);
-        if (form.equals("majin_super") || form.equals("majin_pure_chaos")) {
-            out.add(new Pass(texture(body + "_" + form), 0xFF000000 | skin, false));
-        } else if (form.equals("majin_god")) {
-            out.add(new Pass(texture(body + "_" + form + "_glow"), 0xFF000000 | mix(skin, 0xFFFFFF, GLOW_WHITEN), true));
+        int grade = grade(p);
+        if (!form.equals("majin_god") && (grade == 1 || grade == 2)) {
+            out.add(new Pass(texture(body + (grade == 1 ? "_majin_super" : "_majin_pure_chaos")), 0xFF000000 | skin, false));
+        } else if (form.equals("majin_god") || grade == 3) {
+            // El núcleo brillante es UNA textura (majin_god_glow) para el grado III y para la forma divina: antes se
+            // componía el nombre con la forma puesta, y en grado III sin forma (o con otra) pedía un archivo que no existe.
+            out.add(new Pass(texture(body + "_majin_god_glow"), 0xFF000000 | mix(skin, 0xFFFFFF, GLOW_WHITEN), true));
         }
         return out;
     }

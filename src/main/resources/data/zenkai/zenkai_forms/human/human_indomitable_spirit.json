@@ -1,22 +1,22 @@
 {
-  "long_scene": { "pose": "roar" },
+  "long_scene": {
+    "pose": "roar"
+  },
   "races": [
     "human"
   ],
   "kind": "extension",
-  "tier": "evolution",
-  "tp_cost": 110000,
+  "tp_cost": 65000,
   "hold_ticks": 60,
-  "mastery_gain": 0.18,
-  "stat_percent_untrained": 11.1,
-  "stat_percent_mastered": 19.0,
-  "ki_drain_untrained": 1.77,
-  "ki_drain_mastered": 0.7,
-  "spi_req": 160,
+  "mastery_gain": 0.4,
+  "stat_percent_untrained": 8.1,
+  "stat_percent_mastered": 11.0,
+  "ki_drain_untrained": 1.1,
+  "ki_drain_mastered": 0.42,
+  "spi_req": 120,
   "parent": "zenkai:human_ultra",
   "body_items": {},
   "aura_type": "spirit",
   "aura_rgb": "0xFFB04C",
-  "scale": 1.0,
-  "hair_rgb": "0xFFB04C"
+  "scale": 1.0
 }

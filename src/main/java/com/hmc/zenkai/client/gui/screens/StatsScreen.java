@@ -951,6 +951,18 @@ public class StatsScreen extends ZenkaiMenuScreen {
                     Component.empty(), ZenkaiPalette.SECTION_RACE, passiveTip()));
         }
 
+        // Majin: la Saciedad es su progresión (grado comprado y barra hacia el siguiente).
+        if (att.getRace() == com.hmc.zenkai.feature.Race.MAJIN) {
+            int grade = com.hmc.zenkai.feature.race.MajinSatiety.grade(mc.player);
+            double gauge = com.hmc.zenkai.feature.race.MajinSatiety.gauge(mc.player);
+            out.add(Row.header(K + "section.satiety", ZenkaiPalette.SECTION_RACE));
+            MutableComponent tip = StatsTips.title(Component.translatable(K + "satiety.label"), ZenkaiPalette.SECTION_RACE);
+            StatsTips.body(tip, Component.translatable(K + "satiety.desc"));
+            out.add(new Row(Kind.TEXT, Component.translatable("screen.zenkai.prey.grade." + grade),
+                    Component.literal(ZenkaiNumbers.fmt2(gauge) + "/" + ZenkaiNumbers.fmt2(100.0)),
+                    ZenkaiPalette.SECTION_RACE, (float) (gauge / 100.0), ZenkaiPalette.SECTION_RACE, 0, tip));
+        }
+
         // Alineamiento: el nombre lleva el color del estado y debajo va la escala.
         out.add(Row.header(K + "alignment", ZenkaiPalette.SECTION_ALIGNMENT));
         int al = att.getAlignment();

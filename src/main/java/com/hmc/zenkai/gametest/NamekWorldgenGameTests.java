@@ -249,7 +249,54 @@ public final class NamekWorldgenGameTests {
                         key.location() + " no está en la etiqueta del radar");
             }
         }
+        // Las aldeas con esfera en su pedestal también las ve el radar.
+        for (int i = 1; i <= 7; i++) {
+            var key = ResourceKey.create(Registries.STRUCTURE,
+                    ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek_village_ball_" + i));
+            helper.assertTrue(structures.getHolderOrThrow(key).is(ModTags.Structures.DRAGON_BALLS),
+                    key.location() + " no está en la etiqueta del radar");
+        }
         helper.succeed();
+    }
+
+    /**
+     * La aldea sale con las piezas del catálogo: sobre un suelo plano ficticio el motor las encadena y cumple los cupos
+     * (casas y huertos de hierba medicinal como mínimo; el pedestal, uno solo). Es la parte del motor; el terreno y los
+     * cimientos se ven en juego.
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekVillageGeneratesWithQuotas(GameTestHelper helper) {
+        var mgr = helper.getLevel().getStructureManager();
+        String p = "namek_village_";
+        var catalog = com.hmc.zenkai.worldgen.piecegraph.PieceCatalog.scanSpecs(mgr, List.of(
+                spec(p + "path", 8, 0, 14), spec(p + "path_t", 3, 0, 5), spec(p + "house_small", 6, 2, 8),
+                spec(p + "house_large", 3, 0, 4), spec(p + "garden", 4, 2, 5), spec(p + "pedestal_3", 3, 1, 1)));
+        var start = com.hmc.zenkai.worldgen.piecegraph.PieceTemplate.scan(mgr, rl(p + "plaza")).orElse(null);
+        helper.assertTrue(start != null && start.sockets().size() == 4, "La plaza no tiene sus 4 conectores");
+        helper.assertTrue(catalog.all().size() == 6, "Faltan piezas del catálogo (¿NBT sin generar?)");
+        RandomSource random = RandomSource.create(77);
+        boolean good = false;
+        for (int i = 0; i < 20 && !good; i++) {
+            var result = com.hmc.zenkai.worldgen.piecegraph.PieceGraphPlacer.generate(mgr, random, start,
+                    BlockPos.ZERO, net.minecraft.world.level.block.Rotation.NONE, catalog,
+                    new com.hmc.zenkai.worldgen.piecegraph.PieceGraphPlacer.Config(28, 7, 0.1f, 6));
+            good = result.size() >= 8;
+            for (var e : catalog.all()) {
+                int n = com.hmc.zenkai.worldgen.piecegraph.PieceGraphPlacer.count(result, e.piece().nbt());
+                helper.assertTrue(n <= e.max(), e.piece().nbt() + " pasó de su cupo: " + n);
+                good &= n >= e.min();
+            }
+        }
+        helper.assertTrue(good, "En 20 intentos ninguna aldea cumplió mínimos y cupos");
+        helper.succeed();
+    }
+
+    private static ResourceLocation rl(String path) {
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, path);
+    }
+
+    private static com.hmc.zenkai.worldgen.piecegraph.PieceCatalog.Spec spec(String path, int w, int min, int max) {
+        return new com.hmc.zenkai.worldgen.piecegraph.PieceCatalog.Spec(rl(path), w, min, max);
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
@@ -407,7 +454,7 @@ public final class NamekWorldgenGameTests {
     public static void namekLooseStructuresLoad(GameTestHelper helper) {
         var structures = helper.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
         var sets = helper.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
-        for (String name : List.of("namek_ancient_ajisa", "namek_healing_spring")) {
+        for (String name : List.of("namek_ancient_ajisa", "namek_healing_spring", "namek_guru_house")) {
             var id = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, name);
             helper.assertTrue(structures.containsKey(id), "Falta la estructura " + name);
             helper.assertTrue(sets.containsKey(id), "Falta el structure_set " + name);

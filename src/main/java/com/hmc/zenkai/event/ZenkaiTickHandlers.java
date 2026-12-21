@@ -77,7 +77,6 @@ public class ZenkaiTickHandlers {
 
         c.att().pools().setKiLocked(com.hmc.zenkai.feature.kichamber.KiChamberSessions.isInside(p));
         ArcosianPowerSystem.tick(c);
-        com.hmc.zenkai.feature.race.MajinAbsorption.tick(c);
         if (p instanceof net.minecraft.server.level.ServerPlayer isp && p.tickCount % 20 == 0) {
             com.hmc.zenkai.feature.technique.InnateTechniques.ensure(isp, c.att());
         }

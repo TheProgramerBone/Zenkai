@@ -1,0 +1,12 @@
+{
+  "type": "zenkai:single_template",
+  "template": "zenkai:namek_guru_house",
+  "offset": [-4, -6, -4],
+  "foot_size": 9,
+  "max_slope": 8,
+  "min_base_y": 58,
+  "biomes": "#zenkai:has_structure/namek_guru_house",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

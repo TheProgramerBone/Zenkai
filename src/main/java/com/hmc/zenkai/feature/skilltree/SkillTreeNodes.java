@@ -166,6 +166,12 @@ public final class SkillTreeNodes {
                     SkillEffects.NAMEK_GIANT));
         }
 
+        // Saciedad del Majin: tres grados comprables (no son formas), colgados de la Base.
+        if (race == Race.MAJIN && SkillDef.get(com.hmc.zenkai.feature.race.MajinSatiety.SKILL) != null) {
+            put(out, new Node(SkillTreeMigration.NODE_SATIETY, Kind.LEVELED, ROOT, null,
+                    com.hmc.zenkai.feature.race.MajinSatiety.SKILL));
+        }
+
         // Formas de la raza: BFS por el árbol real (FormRegistry.childrenOf), igual que la rueda.
         Deque<ResourceLocation> queue = new ArrayDeque<>();
         for (FormDef d : FormDef.all()) {
@@ -196,9 +202,7 @@ public final class SkillTreeNodes {
                 }
                 drawParent = SkillTreeMigration.NODE_GOD_KI;
             }
-            if (!com.hmc.zenkai.feature.forms.LegendaryForms.hiddenNode(id)) {
-                put(out, new Node(id, Kind.FORM, drawParent, id, null));
-            }
+            put(out, new Node(id, Kind.FORM, drawParent, id, null));
             for (ResourceLocation child : FormRegistry.childrenOf(id)) queue.add(child);
         }
 
@@ -408,7 +412,7 @@ public final class SkillTreeNodes {
             if (att.skills().level(DivineForms.SKILL) <= 0) return info(State.LOCKED, 0, 1);
             if (data != null && !data.purchasableWithTp()) return info(State.CONDITION, 0, 1);
             if (!requirementsMet(p, data)) return info(State.NEED_REQS, 0, 1);
-            return purchaseForm(att, d.tpCost(), data);
+            return purchaseForm(att, d.id(), d.tpCost(), data);
         }
 
         // Rama de addon: nodo propio e independiente (tp_cost, padre poseído, requisitos del JSON). Ver FormRegistry.isAddonBranch.
@@ -416,7 +420,7 @@ public final class SkillTreeNodes {
             if (d.parent() != null && !ownedParent(p, race, d.parent())) return info(State.LOCKED, 0, 1);
             if (data != null && !data.purchasableWithTp()) return info(State.CONDITION, 0, 1);
             if (!requirementsMet(p, data)) return info(State.NEED_REQS, 0, 1);
-            return purchaseForm(att, d.tpCost(), data);
+            return purchaseForm(att, d.id(), d.tpCost(), data);
         }
 
         // Peldaño de la cadena mortal: nodo PROPIO que se compra con el tp_cost de su forma y el MIND de su JSON. La cadena
@@ -426,7 +430,7 @@ public final class SkillTreeNodes {
             // Solo por una vía especial (SSJ4: el ritual se la regala; Naranja: la maestría).
             if (data != null && !data.purchasableWithTp()) return info(State.CONDITION, 0, 1);
             if (!requirementsMet(p, data)) return info(State.NEED_REQS, 0, 1);
-            return purchaseForm(att, d.tpCost(), data);
+            return purchaseForm(att, d.id(), d.tpCost(), data);
         }
 
         // Por condición, o una forma de doctrina que llega con el nivel de su skill.
@@ -459,8 +463,12 @@ public final class SkillTreeNodes {
     }
 
     /** Compra de una forma como nodo propio: su tp_cost y el MIND del {@code mind_req} de su nodo (0 si no lo declara). */
-    private static Eval purchaseForm(PlayerStatsAttachment att, int cost, @Nullable SkillTreeData data) {
+    private static Eval purchaseForm(PlayerStatsAttachment att, ResourceLocation form, int cost, @Nullable SkillTreeData data) {
         int mind = data == null ? 0 : data.mindReqFor(1);
+        // Forma descubierta (FormGlimpse): TP y MIND con descuento. MindBudget aplica el mismo al contar lo ocupado.
+        double disc = FormGlimpse.discount(att, form);
+        cost = FormGlimpse.discounted(cost, disc);
+        mind = FormGlimpse.discounted(mind, disc);
         State s = att.mindFree() < mind ? State.NEED_MIND : att.getTP() < cost ? State.NEED_TP : State.AVAILABLE;
         return new Eval(s, null, 1, cost, mind, 0, 1);
     }

@@ -19,6 +19,7 @@ import com.hmc.zenkai.feature.player.PlayerFormAttachment;
 import com.hmc.zenkai.feature.skills.SkillDef;
 import com.hmc.zenkai.config.ClientConfig;
 import com.hmc.zenkai.feature.skilltree.FormAccess;
+import com.hmc.zenkai.feature.skilltree.FormGlimpse;
 import com.hmc.zenkai.feature.race.RacePassives;
 import com.hmc.zenkai.feature.skilltree.SkillTreeBuyPacket;
 import com.hmc.zenkai.feature.skilltree.SkillTreeData;
@@ -1073,6 +1074,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             ig *= ((tint >> 8) & 0xFF) / 255f;
             ibl *= (tint & 0xFF) / 255f;
         }
+        if (undiscovered(n)) { ir = 0.06f; ig = 0.06f; ibl = 0.09f; }   // silueta: la forma existe, aún no se conoce
         int inset = (size - ICON) / 2;
         if (n.kind() == Kind.ROOT && mc.player != null) {
             // La Base es la cara de la SKIN del jugador (no la del modelo de su raza), pedido del usuario.
@@ -1134,6 +1136,16 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             g.fill(x + 2, labelY, x + 2 + w, labelY + 2, 0xFF000000);
             int filled = Math.round(w * Math.min(1f, e.level() / (float) e.maxLevel()));
             if (filled > 0) g.fill(x + 2, labelY, x + 2 + filled, labelY + 2, accent);
+            labelY += 3;
+        }
+
+        // Forma prestada (vistazo): barrita dorada bajo el marco que se vacía con el tiempo.
+        int left = glimpseSecondsLeft(n);
+        if (left > 0) {
+            int w = size - 4;
+            int total = Math.max(1, com.hmc.zenkai.config.ServerConfig.FORM_GLIMPSE_SECONDS.get());
+            g.fill(x + 2, labelY, x + 2 + w, labelY + 2, 0xFF000000);
+            g.fill(x + 2, labelY, x + 2 + Math.round(w * Math.min(1f, left / (float) total)), labelY + 2, 0xFFFFD060);
             labelY += 3;
         }
 
@@ -1425,6 +1437,31 @@ public class SkillTreeScreen extends TreeCanvasScreen {
                 .withStyle(net.minecraft.ChatFormatting.BOLD), TIP_NAME));
         lines.add(new TipLine(e.state() == State.OWNED
                 ? Component.literal("\u2714 ").append(stateLine(n, e)) : stateLine(n, e), stateColor(e.state())));
+        // Descubrimiento de formas: desconocida, prestada (con su cuenta atrás) o descubierta (con su descuento).
+        if (n.form() != null && n.kind() == Kind.FORM && e.state() != State.OWNED && FormGlimpse.isGlimpseForm(n.form())) {
+            int left = glimpseSecondsLeft(n);
+            if (left > 0) {
+                lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.glimpse_on",
+                        String.format("%d:%02d", left / 60, left % 60)), 0xFFFFD060));
+            }
+            double disc = FormGlimpse.discount(att, n.form());
+            if (disc > 0) {
+                lines.add(new TipLine(Component.translatable(disc >= FormGlimpse.DISCOUNT_RAGE
+                        ? "screen.zenkai.skill_tree.discovered_rage" : "screen.zenkai.skill_tree.discovered",
+                        Math.round(disc * 100)), ZenkaiPalette.OK));
+            } else {
+                // Solo las vías que la forma declara de verdad: SSJ1 solo por furia; SSJ3, Golden y Black solo entrenando la anterior.
+                boolean byHold = FormGlimpse.viaOf(n.form(), SkillTreeData.GLIMPSE_HOLD);
+                FormDef fd = FormDef.get(n.form());
+                Component parentName = fd == null || fd.parent() == null ? Component.empty()
+                        : Component.translatable(FormDef.nameKey(fd.parent()));
+                String key = byHold && FormGlimpse.viaOf(n.form(), SkillTreeData.GLIMPSE_RAGE) ? "both" : byHold ? "hold"
+                        : FormGlimpse.viaOf(n.form(), SkillTreeData.GLIMPSE_FUSION) ? "fusion" : "rage";
+                for (var seq : this.font.split(Component.translatable("screen.zenkai.skill_tree.undiscovered_tip." + key, parentName), TIP_WRAP)) {
+                    lines.add(new TipLine(seqToComponent(seq), TIP_MUTED));
+                }
+            }
+        }
         // Forma de un datapack de addon: de qué pack viene (dos autores pueden colgar ramas del mismo padre).
         if (n.form() != null && !com.hmc.zenkai.Zenkai.MOD_ID.equals(n.form().getNamespace())) {
             lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.source", n.form().getNamespace()), TIP_HINT));
@@ -1605,7 +1642,26 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         return "x" + ZenkaiNumbers.fmt2(1.0 + percent);
     }
 
+    /**
+     * Descubrimiento de formas (FormGlimpse): una forma por descubrir que el jugador ni posee ni ha visto aún se dibuja como
+     * SILUETA y sin nombre (queda la pista). Con el vistazo o la furia pasa a «descubierta»: nombre, icono y precio rebajado.
+     */
+    private boolean undiscovered(Node n) {
+        if (n.form() == null || n.kind() != Kind.FORM || att == null || !FormGlimpse.isGlimpseForm(n.form())) return false;
+        if (SkillTreeNodes.owned(mc.player, n)) return false;
+        return !att.flags().isDiscovered(n.form().toString());
+    }
+
+    /** Segundos que le quedan al préstamo de esta forma (0 si no la lleva prestada). */
+    private int glimpseSecondsLeft(Node n) {
+        if (n.form() == null || att == null || mc.level == null) return 0;
+        var f = att.flags();
+        if (!f.getGlimpseForm().equals(n.form().toString())) return 0;
+        return (int) Math.max(0L, (f.getGlimpseUntil() - mc.level.getGameTime() + 19L) / 20L);
+    }
+
     private Component nameOf(Node n) {
+        if (undiscovered(n)) return Component.translatable("screen.zenkai.skill_tree.undiscovered");
         if (n.kind() == Kind.ROOT) {
             Race r = att.getRace();
             return Component.translatable("screen.zenkai.skill_tree.root",
@@ -1622,7 +1678,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
     private Component shortName(Node n) {
         if (n.kind() == Kind.ROOT) return Component.translatable("form.zenkai.base");
         // En el lienzo manda el nombre corto ({@code form.<ns>.<id>.short}): «SSJ2» en vez de «Súper…».
-        if (n.form() != null) {
+        if (n.form() != null && !undiscovered(n)) {
             String key = FormDef.nameKey(n.form()) + ".short";
             if (net.minecraft.client.resources.language.I18n.exists(key)) return Component.translatable(key);
         }
@@ -1637,7 +1693,8 @@ public class SkillTreeScreen extends TreeCanvasScreen {
                     ZenkaiNumbers.format(e.cost()), e.mindDelta());
             case NEED_TP -> Component.translatable("screen.zenkai.skill_tree.state.need_tp",
                     ZenkaiNumbers.format(e.cost()));
-            case NEED_MIND -> Component.translatable("screen.zenkai.skill_tree.state.need_mind", e.mindDelta());
+            case NEED_MIND -> Component.translatable("screen.zenkai.skill_tree.state.need_mind", e.mindDelta(),
+                    ZenkaiNumbers.format(e.cost()));
             case NEED_MASTER -> Component.translatable("screen.zenkai.skill_tree.state.need_master", mastersOf(e));
             case NEED_REQS -> Component.translatable("screen.zenkai.skill_tree.state.need_reqs");
             case LOCKED -> Component.translatable("screen.zenkai.skill_tree.state.locked");

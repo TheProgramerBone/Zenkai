@@ -300,7 +300,7 @@ public final class SkillTreeShots {
         PLAN.add(() -> { forgetTutorial(); mc.setScreen(new SkillTreeScreen()); wait = 30; });
         PLAN.add(() -> { if (mc.screen != null) mc.screen.keyPressed(256, 0, 0); mc.setScreen(new SkillTreeScreen()); wait = 10; });
         PLAN.add(() -> capture(mc, "majin_0_open"));
-        for (String f : new String[]{"majin_pure_evil", "majin_super", "majin_harmony", "majin_pure_chaos", "majin_god", "majin_legendary"}) {
+        for (String f : new String[]{"majin_pure_evil", "majin_super", "majin_harmony", "majin_pure_chaos", "majin_god"}) {
             PLAN.add(() -> {
                 if (mc.screen instanceof SkillTreeScreen s) {
                     int[] p = s.devFocus(ResourceLocation.parse("zenkai:" + f));
@@ -568,7 +568,7 @@ public final class SkillTreeShots {
                 null, new String[]{"zenkai:ssj_blue", "zenkai:ssj_blue_evolution"});
         // Humano sellado: Indomitable Spirit no puede quedar tapado por la cadena.
         scene(mc, Race.HUMAN, 3, false, false, false, sp -> {}, "zenkai:human_indomitable_spirit", "human_sealed",
-                null, new String[]{"zenkai:human_indomitable_spirit", "zenkai:human_flow", "zenkai:node/race_human"});
+                null, new String[]{"zenkai:human_indomitable_spirit", "zenkai:node/race_human"});
     }
 
     /**
@@ -866,7 +866,6 @@ public final class SkillTreeShots {
                 // El mundo de pruebas es una copia reutilizada: fuera zombis de ejecuciones anteriores y masa vieja.
                 for (var old : level.getEntities(net.minecraft.world.entity.EntityType.ZOMBIE, e -> true)) old.discard();
                 for (var old : level.getEntities(net.minecraft.world.entity.EntityType.IRON_GOLEM, e -> true)) old.discard();
-                att.flags().setAbsorbMass(0);
                 att.flags().clearAbsorbedTypes();
                 absZ1 = absZombie(sp, 20, 20);   // sano pero muy débil frente al Majin: dominado
                 var r = com.hmc.zenkai.feature.action.ActionResolver.firePhysical(sp,
@@ -883,7 +882,7 @@ public final class SkillTreeShots {
                 var sp = server.getPlayerList().getPlayers().get(0);
                 var att = PlayerStatsAttachment.get(sp);
                 Zenkai.LOGGER.info("[TREESHOTS] absorb 1 resultado: dominado vivo={} (debe ser false) pilas={}",
-                        absZ1.isAlive(), att.flags().getAbsorbMass());
+                        absZ1.isAlive(), att.flags().getAbsorbedTypes().size());
                 // Para probar la regla SIN dominio hay que ser débil: se bajan los atributos del Majin hasta
                 // acercar su PL al de un zombi (176). Ver el log «PL mio».
                 for (var at : new com.hmc.zenkai.feature.ZenkaiAttributes[]{com.hmc.zenkai.feature.ZenkaiAttributes.STRENGTH,
@@ -907,7 +906,7 @@ public final class SkillTreeShots {
                 var sp = server.getPlayerList().getPlayers().get(0);
                 var att = PlayerStatsAttachment.get(sp);
                 Zenkai.LOGGER.info("[TREESHOTS] absorb 2 resultado: fuerte sano vivo={} (debe ser true) pilas={} (debe seguir igual)",
-                        absZ2.isAlive(), att.flags().getAbsorbMass());
+                        absZ2.isAlive(), att.flags().getAbsorbedTypes().size());
                 absZ2.discard();
                 absZ3 = absMob(sp, net.minecraft.world.entity.EntityType.IRON_GOLEM, 100, 20);  // el mismo, al 20 %
                 Zenkai.LOGGER.info("[TREESHOTS] absorb 3 fuerte al 20%: motivo={} (debe ser null)",
@@ -923,8 +922,8 @@ public final class SkillTreeShots {
                 var sp = server.getPlayerList().getPlayers().get(0);
                 var att = PlayerStatsAttachment.get(sp);
                 Zenkai.LOGGER.info("[TREESHOTS] absorb 3 resultado: vivo={} (debe ser false) pilas={} bono={} total={}",
-                        absZ3.isAlive(), att.flags().getAbsorbMass(),
-                        com.hmc.zenkai.feature.race.MajinAbsorption.statBonus(sp), att.flags().getAbsorbedTypes().size());
+                        absZ3.isAlive(), att.flags().getAbsorbedTypes().size(),
+                        com.hmc.zenkai.feature.race.MajinSatiety.bonus(sp), att.flags().getAbsorbedTypes().size());
             });
             wait = 5;
         });

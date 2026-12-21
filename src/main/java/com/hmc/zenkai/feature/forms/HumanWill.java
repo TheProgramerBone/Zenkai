@@ -32,10 +32,10 @@ public final class HumanWill {
     private static final Map<UUID, Allies> CACHE = new HashMap<>();
     private static final int REFRESH_TICKS = 20;
 
-    /** ¿Lleva puesta la forma divina del humano (human_god)? */
+    /** ¿Lleva puesto el grado III de Disciplina (human_indomitable_spirit) o la forma divina que cuelga de él (human_god)? */
     public static boolean wearing(Player p) {
-        return FormIds.HUMAN_GOD.equals(
-                p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
+        var id = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
+        return FormIds.HUMAN_INDOMITABLE.equals(id) || FormIds.HUMAN_GOD.equals(id);
     }
 
     /** Bono aditivo de stats (0.25 = +25 %) de este jugador ahora mismo; 0 si no lleva la forma o no es el servidor. */

@@ -22,7 +22,10 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * El "jigsaw" de Zenkai: recorre el catálogo a partir de una pieza inicial, encajando piezas
@@ -61,6 +64,42 @@ public final class PieceGraphPlacer {
     public static List<PlacedPiece> generate(StructureTemplateManager mgr, RandomSource random,
                                               PieceTemplate start, BlockPos startPos, Rotation startRotation,
                                               PieceCatalog catalog, Config cfg) {
+        return generate(mgr, random, start, startPos, startRotation, catalog, cfg, box -> true);
+    }
+
+    /**
+     * Igual que la anterior, con dos añadidos que necesita una estructura de worldgen: {@code accept} decide si una caja
+     * candidata cabe (terreno, radio máximo; una rechazada se cuenta como cualquier otro choque y se prueba otra pieza) y
+     * los cupos {@code max} del catálogo (una pieza agotada deja de salir). Los {@code min} no se fuerzan aquí: los
+     * comprueba quien llama con {@link #count} y repite la generación si faltan.
+     */
+    public static List<PlacedPiece> generate(StructureTemplateManager mgr, RandomSource random,
+                                              PieceTemplate start, BlockPos startPos, Rotation startRotation,
+                                              PieceCatalog catalog, Config cfg, Predicate<BoundingBox> accept) {
+        Terrain flat = box -> accept.test(box) ? 0 : null;
+        return generateTerrain(mgr, random, start, startPos, startRotation, catalog, cfg, flat);
+    }
+
+    /**
+     * Decide si una caja candidata cabe y, además, cuánto se sube o baja la pieza respecto al hueco al que se engancha.
+     * Devuelve el desplazamiento vertical (normalmente -1, 0 o 1: así cada unión es, como mucho, un escalón que se sube
+     * andando) o {@code null} si no cabe. La caja que recibe está en la altura del hueco, sin desplazar.
+     */
+    @FunctionalInterface
+    public interface Terrain {
+        Integer adjust(BoundingBox box);
+    }
+
+    /**
+     * Como la anterior, pero {@code terrain} puede mover cada pieza en vertical para que siga el relieve: las piezas que
+     * cuelgan de ella heredan esa altura, así una aldea sube y baja una cadena de pequeños escalones en vez de exigir una
+     * sola altura de suelo.
+     */
+    public static List<PlacedPiece> generateTerrain(StructureTemplateManager mgr, RandomSource random,
+                                              PieceTemplate start, BlockPos startPos, Rotation startRotation,
+                                              PieceCatalog catalog, Config cfg, Terrain terrain) {
+        Map<ResourceLocation, Integer> counts = new HashMap<>();
+        counts.put(start.nbt(), 1);
         List<PlacedPiece> result = new ArrayList<>();
         List<BoundingBox> placedBoxes = new ArrayList<>();
         Deque<OpenSocket> queue = new ArrayDeque<>();
@@ -88,7 +127,9 @@ public final class PieceGraphPlacer {
                 continue;
             }
 
-            List<PieceCatalog.Entry> candidates = catalog.candidatesFor(open.socket());
+            List<PieceCatalog.Entry> candidates = catalog.candidatesFor(open.socket()).stream()
+                    .filter(e -> counts.getOrDefault(e.piece().nbt(), 0) < e.max())
+                    .toList();
             if (candidates.isEmpty()) {
                 LOGGER.debug("[PieceGraph] Hueco en {} ({}) cerrado: ninguna pieza del catálogo ofrece ese socket",
                         open.worldPos(), open.socket());
@@ -111,6 +152,15 @@ public final class PieceGraphPlacer {
                 if (tpl == null) continue; // ya se avisó en PieceTemplate.scan
 
                 BoundingBox box = tpl.getBoundingBox(settingsFor(rotation), templatePos);
+                Integer dy = terrain.adjust(box);
+                if (dy == null) {
+                    LOGGER.debug("[PieceGraph] {} rechazada en {}: no cabe (terreno o radio)", candidate.piece().nbt(), templatePos);
+                    continue;
+                }
+                if (dy != 0) {
+                    templatePos = templatePos.above(dy);
+                    box = box.moved(0, dy, 0);
+                }
                 if (collides(box, placedBoxes)) {
                     LOGGER.debug("[PieceGraph] {} rechazada en {} (rotación {}): choca con una pieza ya colocada",
                             candidate.piece().nbt(), templatePos, rotation);
@@ -118,6 +168,7 @@ public final class PieceGraphPlacer {
                 }
 
                 result.add(new PlacedPiece(candidate.piece().nbt(), templatePos, rotation));
+                counts.merge(candidate.piece().nbt(), 1, Integer::sum);
                 placedBoxes.add(box);
                 enqueueOpenSockets(queue, candidate.piece(), templatePos, rotation, open.depthLeft() - 1, entry);
                 placedCount++;
@@ -129,6 +180,13 @@ public final class PieceGraphPlacer {
             }
         }
         return result;
+    }
+
+    /** Cuántas veces sale una pieza en un resultado de {@link #generate}. */
+    public static int count(List<PlacedPiece> pieces, ResourceLocation nbt) {
+        int n = 0;
+        for (PlacedPiece p : pieces) if (p.nbt().equals(nbt)) n++;
+        return n;
     }
 
     /** Materializa el resultado de {@link #generate} en el mundo. Los piece_connector nunca

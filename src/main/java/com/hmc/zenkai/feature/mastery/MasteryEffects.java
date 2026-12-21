@@ -81,7 +81,7 @@ public final class MasteryEffects {
 
     /** Qué es cada aporte al multiplicador de stats; el nombre en minúsculas es su clave de lang. */
     public enum Source {
-        FORM, KAIOKEN, ARCOSIAN_PP, OVERDRIVE, ULTRA_EGO, NAMEK_GIANT, MASS, STOLEN, WILL,
+        FORM, KAIOKEN, ARCOSIAN_PP, OVERDRIVE, ULTRA_EGO, NAMEK_GIANT, SATIETY, WILL,
         MAJIN, LEGENDARY, STRAIN
     }
 
@@ -106,10 +106,7 @@ public final class MasteryEffects {
         add(out, Source.OVERDRIVE, beastOverdriveBonus(p, form));
         add(out, Source.ULTRA_EGO, OverlayMetersSystem.ueStatBonus(p));
         add(out, Source.NAMEK_GIANT, namekGiantBonus(p));
-        double mass = com.hmc.zenkai.feature.race.MajinAbsorption.statBonus(p);
-        double stolen = com.hmc.zenkai.feature.race.MajinAbsorption.stolenBonus(p);
-        add(out, Source.MASS, mass - stolen);
-        add(out, Source.STOLEN, stolen);
+        add(out, Source.SATIETY, com.hmc.zenkai.feature.race.MajinSatiety.bonus(p));
         add(out, Source.WILL, com.hmc.zenkai.feature.forms.HumanWill.bonus(p));
         if (MajinEffect.isActive(p)) {
             out.add(new StatBonus(Source.MAJIN, 1.0 + ServerConfig.majinStatBonus(), true));

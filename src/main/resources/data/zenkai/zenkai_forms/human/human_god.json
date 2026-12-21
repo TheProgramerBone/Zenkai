@@ -1,5 +1,7 @@
 {
-  "long_scene": { "pose": "serene" },
+  "long_scene": {
+    "pose": "serene"
+  },
   "races": [
     "human"
   ],
@@ -12,7 +14,7 @@
   "ki_drain_untrained": 1.66,
   "ki_drain_mastered": 0.6,
   "spi_req": 150,
-  "parent": "zenkai:human_ultra",
+  "parent": "zenkai:human_indomitable_spirit",
   "body_items": {},
   "aura_type": "god",
   "aura_rgb": "0xFFFFFF",

@@ -231,7 +231,8 @@ public final class FormAccess {
         }
         if (def != null && !form.equals(resolveSibling(p, form))) return false;
         if (FormIds.SSJ4.equals(form) && !PlayerStatsAttachment.get(p).hasSsj4Ritual()) return false;
-        return ownsStep(p, form);
+        // Vistazo temporal (FormGlimpse): forma PRESTADA que aún no se posee. El árbol sigue viéndola como no comprada.
+        return ownsStep(p, form) || FormGlimpse.active(p, form);
     }
 
     /**

@@ -8,6 +8,7 @@ import com.hmc.zenkai.feature.longtransform.LongTransformProtection;
 import com.hmc.zenkai.feature.party.PartyService;
 import com.hmc.zenkai.feature.technique.PhysicalCombatServer;
 import com.hmc.zenkai.registry.ModGameRules;
+import com.hmc.zenkai.util.ZenkaiNumbers;
 import com.hmc.zenkai.registry.ModTags;
 import net.minecraft.world.damagesource.DamageSource;
 import com.hmc.zenkai.content.entity.ZenkaiDefaultNPC;
@@ -66,19 +67,10 @@ import org.joml.Vector3f;
  * El golpe no es instantáneo (2026-12-14): la masa envuelve a la presa, que se puede soltar, y el premio llega cuando
  * vuelve al Majin ({@link AbsorbMassEntity}).
  *
- * MASA: pilas TEMPORALES (cada una suma {@code mass_stat_per_stack} al multiplicador de stats, aditivo en
- * MasteryEffects.formStatFactor), con tope, que caducan juntas al pasar {@code mass_seconds} desde la
- * ÚLTIMA absorción. Cualquier presa da su pila.
- * LO PERMANENTE es el catálogo: puntos de atributo la primera vez que se absorbe cada tipo ({@link MajinCatalog}).
- *
- * LA CADENA DE FORMAS decide cómo se comporta la masa (el eje de §4 del diseño archivado, .claude/archivo/2026-10-25-skill-tree-cerrado/skill-tree.md):
- *  - Masa Voraz ({@code majin_super}): tope + {@code voraz_extra_cap}.
- *  - Majin Saciado ({@code majin_harmony}) RETIENE: la masa dura {@code saciado_duration_mult} veces más.
- *  - Majin Primitivo ({@code majin_pure_chaos}) SUELTA: cada pila rinde {@code primitivo_bonus_mult} veces
- *    más, pero caduca en {@code primitivo_duration_mult} veces el tiempo.
- *  - Majin Primigenio ({@code majin_god}) la USA SIN PERDERLA: mientras lleva esa forma la masa no caduca.
- * El estado vive en PlayerStateFlags (save()/load() es también el transporte de red, así que el cliente ve lo mismo y
- * {@link #statBonus} se puede llamar en ambos lados).
+ * SIMPLIFICADO (2026-12-20): tragar es INSTANTÁNEO. Sin huecos, sin digestión, sin pilas de masa ni rasgos permanentes. La presa
+ * paga al momento: (1) puntos de atributo del catálogo la PRIMERA vez por tipo ({@link MajinCatalog}), (2) la barra de
+ * Saciedad, también solo por tipos nuevos ({@link MajinSatiety#fillForPoints}), y (3) la técnica física que supiera, copiada
+ * para siempre ({@link PreyPowers#keepNow}). Repetir un tipo es solo una muerte más: ni barra ni puntos.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID)
 public final class MajinAbsorption {
@@ -105,12 +97,6 @@ public final class MajinAbsorption {
         if (e.getParent().getPersistentData().getBoolean(SWALLOWED)) e.setCanceled(true);
     }
 
-    private static final ResourceLocation VORAZ = id("majin_super");
-    private static final ResourceLocation SACIADO = id("majin_harmony");
-    private static final ResourceLocation PRIMITIVO = id("majin_pure_chaos");
-    private static final ResourceLocation PRIMIGENIO = id("majin_god");
-    /** «Majin Devorador»: la forma Legendaria del Majin (LegendaryForms). */
-    private static final ResourceLocation DEVORADOR = id("majin_legendary");
 
     /** Velocidad de la masa en bloques por tick. */
     private static final double MASS_SPEED = 0.9;
@@ -123,122 +109,32 @@ public final class MajinAbsorption {
         return p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
     }
 
-    // ── Reglas de masa por forma ─────────────────────────────────────────────
+    // ── Reforma (Saciedad III) ───────────────────────────────────────────────
 
-    public static int massCap(ResourceLocation form) {
-        int cap = ServerConfig.majinMassCap();
-        if (VORAZ.equals(form)) cap += ServerConfig.majinVorazExtraCap();
-        if (DEVORADOR.equals(form)) cap += ServerConfig.majinLegendExtraCap();
-        return cap;
-    }
-
-    private static double durationTicks(ResourceLocation form) {
-        double s = ServerConfig.majinMassSeconds();
-        if (SACIADO.equals(form)) s *= ServerConfig.majinSaciadoDurationMult();
-        if (PRIMITIVO.equals(form)) s *= ServerConfig.majinPrimitivoDurationMult();
-        if (DEVORADOR.equals(form)) s *= ServerConfig.majinLegendDurationMult();
-        return s * 20.0;
-    }
-
-    private static double perStack(ResourceLocation form) {
-        double v = ServerConfig.majinMassStatPerStack();
-        if (PRIMITIVO.equals(form)) v *= ServerConfig.majinPrimitivoBonusMult();
-        return v;
-    }
-
-    /** ¿La masa vive indefinidamente con esta forma puesta? (Majin Primigenio). */
-    private static boolean keepsMass(ResourceLocation form) {
-        return PRIMIGENIO.equals(form);
-    }
-
-    // ── Bono de stats (cliente y servidor) ───────────────────────────────────
-
-    /** Pilas de masa VIVAS ahora mismo (0 si caducaron aunque el tick del servidor aún no las limpiara). */
-    public static int liveStacks(Player p) {
-        PlayerStateFlags f = PlayerStatsAttachment.get(p).flags();
-        int stacks = f.getAbsorbMass();
-        if (stacks <= 0) return 0;
-        if (keepsMass(formOf(p))) return stacks;
-        return p.level().getGameTime() <= f.getAbsorbMassUntil() ? stacks : 0;
-    }
-
-    /** Segundos que le quedan a la masa, o -1 si con esta forma no caduca. */
-    public static int massSecondsLeft(Player p) {
-        if (keepsMass(formOf(p))) return -1;
-        long left = PlayerStatsAttachment.get(p).flags().getAbsorbMassUntil() - p.level().getGameTime();
-        return (int) Math.max(0, (left + 19) / 20);
-    }
-
-    /** Bono ADITIVO de stats de la masa temporal, sumado en MasteryEffects.formStatFactor. Lo permanente es MajinCatalog. */
-    public static double statBonus(Player p) {
-        PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
-        if (att.getRace() != Race.MAJIN) return 0.0;
-        double bonus = 0.0;
-        int stacks = Math.min(liveStacks(p), massCap(formOf(p)));
-        if (stacks > 0) bonus += stacks * perStack(formOf(p));
-        return bonus + stolenBonus(p);
-    }
-
-    /** Poder robado con «Majin Devorador»: solo cuenta mientras lleva la forma y la masa sigue viva. */
-    public static double stolenBonus(Player p) {
-        if (!DEVORADOR.equals(formOf(p)) || liveStacks(p) <= 0) return 0.0;
-        return PlayerStatsAttachment.get(p).flags().getAbsorbStolen();
-    }
-
-    // ── Reforma (Majin Primigenio) ───────────────────────────────────────────
-
-    /** Pilas que como mucho gasta una Reforma. */
-    public static final int REFORM_MAX_STACKS = 4;
+    /** Fracción del body máximo que devuelve una Reforma (antes 3 fichas × 15 %). */
+    public static final double REFORM_BODY_FRACTION = 0.45;
 
     /**
-     * «Reforma»: un golpe que iba a derribar a un Majin Primigenio gasta su masa y lo recompone con una parte del
-     * cuerpo por pila. Lo llama CombatZenkaiHooks en la rama de derribo normal; el golpe único que mata a un inmortal
+     * «Reforma»: un golpe que iba a derribar a un Majin de Saciedad III lo recompone con el 45 % del cuerpo (enfriamiento
+     * {@code majin.reform_cooldown_seconds}). Lo llama CombatZenkaiHooks en la rama de derribo normal; el golpe único que mata a un inmortal
      * NO pasa por aquí (regla del usuario: Majin + inmortalidad no puede ser irrompible).
      *
      * @return true si se recompuso y no debe caer.
      */
     public static boolean tryReform(ServerPlayer sp) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        if (att.getRace() != Race.MAJIN || !PRIMIGENIO.equals(formOf(sp))) return false;
+        if (att.getRace() != Race.MAJIN || MajinSatiety.grade(sp) < 3) return false;
         PlayerStateFlags f = att.flags();
         long now = sp.level().getGameTime();
-        int stacks = Math.min(liveStacks(sp), REFORM_MAX_STACKS);
-        if (stacks <= 0 || f.isDowned() || now < f.getMajinReformReadyAt()) return false;
+        if (f.isDowned() || now < f.getMajinReformReadyAt()) return false;
 
-        double fraction = Math.min(1.0, stacks * ServerConfig.majinReformBodyPerStack());
-        att.setBody(Math.max(1, (int) Math.round(att.getBodyMax() * fraction)));
-        f.setAbsorbMass(f.getAbsorbMass() - stacks);
-        if (f.getAbsorbMass() <= 0) f.setAbsorbStolen(0.0);
+        att.setBody(Math.max(1, (int) Math.round(att.getBodyMax() * REFORM_BODY_FRACTION)));
         f.setMajinReformReadyAt(now + ServerConfig.majinReformCooldownSeconds() * 20L);
 
         impactFx(sp.serverLevel(), sp, massColor(sp), true);
-        sp.displayClientMessage(Component.translatable("messages.zenkai.absorb.reform", stacks), true);
+        sp.displayClientMessage(Component.translatable("messages.zenkai.absorb.reform"), true);
         PlayerLifeCycle.sync(sp);
         return true;
-    }
-
-    // ── Tick: caducar la masa ────────────────────────────────────────────────
-
-    public static void tick(TickCtx c) {
-        PlayerStatsAttachment att = c.att();
-        if (att.getRace() != Race.MAJIN) return;
-        PlayerStateFlags f = att.flags();
-        if (f.getAbsorbMass() <= 0) return;
-        ResourceLocation form = c.form().getFormId();
-        if (keepsMass(form)) {
-            // Congelada: el reloj no corre. Al salir de la forma vuelve a contar el tiempo que ya tenía.
-            f.setAbsorbMassUntil(f.getAbsorbMassUntil() + 1);
-            // Al salir de la forma el cliente tiene que saber cuánto le queda de verdad.
-            if (c.p() instanceof ServerPlayer sp && sp.tickCount % 20 == 0) PlayerLifeCycle.sync(sp);
-            return;
-        }
-        if (c.p().level().getGameTime() > f.getAbsorbMassUntil()) {
-            f.setAbsorbMass(0);
-            f.setAbsorbStolen(0.0);
-            if (c.p() instanceof ServerPlayer sp) {
-                sp.displayClientMessage(Component.translatable("messages.zenkai.absorb.mass_gone"), true);
-            }
-        }
     }
 
     // ── Lanzar la masa ───────────────────────────────────────────────────────
@@ -305,7 +201,8 @@ public final class MajinAbsorption {
     public static final double BOSS_MAX_HEALTH = 0.10;
 
     /** Lo que queda de una presa ya muerta, para pagar el premio cuando la masa vuelve. */
-    public record Prey(EntityType<?> type, Component name, long powerLevel, Race race) {
+    public record Prey(EntityType<?> type, Component name, long powerLevel, Race race, String victim, String techs) {
+        public Prey(EntityType<?> type, Component name, long powerLevel, Race race) { this(type, name, powerLevel, race, "", ""); }
         public Prey(EntityType<?> type, Component name, long powerLevel) { this(type, name, powerLevel, null); }
     }
 
@@ -385,7 +282,10 @@ public final class MajinAbsorption {
             return null;
         }
         Race race = MajinCatalog.raceOf(target);
-        Prey prey = new Prey(target.getType(), MajinCatalog.preyName(target.getType(), race), powerLevelOf(target), race);
+        // Qué sabía la presa se mira ANTES de matarla: después ya no hay mob que preguntar.
+        Prey prey = new Prey(target.getType(), MajinCatalog.preyName(target.getType(), race), powerLevelOf(target), race,
+                target instanceof ServerPlayer v ? v.getUUID().toString() : "",
+                PreyPowers.encode(PreyPowers.candidates(target)));
         impactFx(owner.serverLevel(), target, massColor(owner), true);
         DamageSource cause = owner.damageSources().playerAttack(owner);
         // A un jugador se le mata directo, sin derribado. Con hurt() no vale: la tubería de combate cambia la cifra por la de
@@ -404,34 +304,20 @@ public final class MajinAbsorption {
         return null;
     }
 
-    /** Una pila más (hasta el tope de la forma) y el reloj de todas vuelve a empezar. No sincroniza. */
-    public static void addMass(ServerPlayer owner) {
-        ResourceLocation form = formOf(owner);
-        PlayerStateFlags f = PlayerStatsAttachment.get(owner).flags();
-        f.setAbsorbMass(Math.min(massCap(form), liveStacks(owner) + 1));
-        f.setAbsorbMassUntil(owner.level().getGameTime() + Math.round(durationTicks(form)));
-    }
-
-    /** La masa volvió al Majin: catálogo (puntos permanentes) y una pila de masa. */
+    /** La masa volvió al Majin: la presa paga AL INSTANTE (catálogo, barra y técnica). */
     public static void reward(ServerPlayer owner, Prey prey) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(owner);
         if (att.getRace() != Race.MAJIN) return;
-        PlayerStateFlags f = att.flags();
-        ResourceLocation form = formOf(owner);
-        addMass(owner);
-        if (DEVORADOR.equals(form)) {
-            // Roba un % del poder del objetivo como stats temporales y recupera ki (alarga la forma).
-            double plRatio = (double) prey.powerLevel() / Math.max(1L, att.getPowerLevel());
-            double steal = Math.min(ServerConfig.majinLegendStealPerAbsorbMax(), plRatio * ServerConfig.majinLegendStealRatio());
-            f.setAbsorbStolen(Math.min(ServerConfig.majinLegendStealCap(), f.getAbsorbStolen() + steal));
-            att.addEnergy((int) Math.round(att.getEnergyMax() * ServerConfig.majinLegendKiRefundPct() / 100.0));
-        }
-        if (MajinCatalog.record(owner, prey.type(), prey.race())) {
+        boolean isNew = !att.flags().getAbsorbedTypes().contains(MajinCatalog.key(prey.type(), prey.race()));
+        if (isNew) {
+            int points = MajinCatalog.pointsOf(prey.type());
+            MajinSatiety.add(att, MajinSatiety.fillForPoints(points));
+            MajinCatalog.record(owner, prey.type(), prey.race());
             owner.displayClientMessage(newTypeMessage(prey), true);
         } else {
-            owner.displayClientMessage(Component.translatable("messages.zenkai.absorb.done",
-                    f.getAbsorbMass(), massCap(form)), true);
+            owner.displayClientMessage(Component.translatable("messages.zenkai.absorb.repeat", prey.name()), true);
         }
+        PreyPowers.keepNow(owner, prey.techs());
         owner.serverLevel().playSound(null, owner.blockPosition(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 1.0f, 0.5f);
         PlayerLifeCycle.sync(owner);
     }
@@ -449,7 +335,7 @@ public final class MajinAbsorption {
         return Component.translatable("messages.zenkai.absorb.new_type", prey.name(), gains);
     }
 
-    private static String attributeKey(ZenkaiAttributes a) {
+    public static String attributeKey(ZenkaiAttributes a) {
         return switch (a) {
             case STRENGTH -> "attribute.zenkai.str";
             case DEXTERITY -> "attribute.zenkai.dex";
@@ -461,7 +347,7 @@ public final class MajinAbsorption {
     }
 
     /** PL del objetivo: el de su EntityStats si lo tiene, el de un jugador, o su vida máxima por el factor vainilla. */
-    static long powerLevelOf(LivingEntity e) {
+    public static long powerLevelOf(LivingEntity e) {
         if (e instanceof ServerPlayer other) return Math.max(1L, PlayerStatsAttachment.get(other).getPowerLevel());
         if (e.hasData(ZenkaiDataAttachments.ENTITY_STATS.get())) {
             EntityStats st = e.getData(ZenkaiDataAttachments.ENTITY_STATS.get());

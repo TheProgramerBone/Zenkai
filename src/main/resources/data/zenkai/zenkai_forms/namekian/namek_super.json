@@ -1,17 +1,19 @@
 {
-  "long_scene": { "pose": "flex" },
+  "long_scene": {
+    "pose": "flex"
+  },
   "races": [
     "namekian"
   ],
   "kind": "super",
-  "tp_cost": 4000,
+  "tp_cost": 20000,
   "hold_ticks": 60,
   "mastery_gain": 1.0,
-  "stat_percent_untrained": 1.5,
-  "stat_percent_mastered": 2.0,
-  "ki_drain_untrained": 0.9,
-  "ki_drain_mastered": 0.25,
-  "spi_req": 35,
+  "stat_percent_untrained": 3.75,
+  "stat_percent_mastered": 5.0,
+  "ki_drain_untrained": 1.13,
+  "ki_drain_mastered": 0.38,
+  "spi_req": 50,
   "body_items": {},
   "aura_type": "namek_super",
   "aura_rgb": "0xC8E650",

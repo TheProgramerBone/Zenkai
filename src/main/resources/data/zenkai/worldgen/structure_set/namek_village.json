@@ -1,5 +1,38 @@
 {
-  "structures": [ { "structure": "zenkai:namek_village", "weight": 1 } ],
+  "structures": [
+    {
+      "structure": "zenkai:namek_village",
+      "weight": 20
+    },
+    {
+      "structure": "zenkai:namek_village_ball_1",
+      "weight": 1
+    },
+    {
+      "structure": "zenkai:namek_village_ball_2",
+      "weight": 1
+    },
+    {
+      "structure": "zenkai:namek_village_ball_3",
+      "weight": 1
+    },
+    {
+      "structure": "zenkai:namek_village_ball_4",
+      "weight": 1
+    },
+    {
+      "structure": "zenkai:namek_village_ball_5",
+      "weight": 1
+    },
+    {
+      "structure": "zenkai:namek_village_ball_6",
+      "weight": 1
+    },
+    {
+      "structure": "zenkai:namek_village_ball_7",
+      "weight": 1
+    }
+  ],
   "placement": {
     "type": "minecraft:random_spread",
     "salt": 913274655,

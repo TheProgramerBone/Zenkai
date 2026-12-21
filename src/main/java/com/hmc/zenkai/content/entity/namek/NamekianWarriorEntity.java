@@ -126,20 +126,16 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
 
     // ========================== Sonidos ==========================
 
-//    @Override
-//    protected SoundEvent getAmbientSound() {
-//        return SoundEvents.VILLAGER_AMBIENT;
-//    }
-//
-//    @Override
-//    protected SoundEvent getHurtSound(DamageSource damageSource) {
-//        return SoundEvents.VILLAGER_HURT;
-//    }
-//
-//    @Override
-//    protected SoundEvent getDeathSound() {
-//        return SoundEvents.VILLAGER_DEATH;
-//    }
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() { return com.hmc.zenkai.registry.ModSounds.NAMEKIAN_WARRIOR_AMBIENT.get(); }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource damageSource) {
+        return com.hmc.zenkai.registry.ModSounds.NAMEKIAN_WARRIOR_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() { return com.hmc.zenkai.registry.ModSounds.NAMEKIAN_WARRIOR_DEATH.get(); }
 
     // ========================== Extras ==========================
 

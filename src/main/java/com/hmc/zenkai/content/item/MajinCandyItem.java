@@ -26,8 +26,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
- * El caramelo y el chocolate del Rayo de caramelo: comida para cualquiera; a un Majin le da además una pila de masa, y a
- * quien lo hizo, el premio entero de la presa (PreySweet), como si la absorbiera en ese momento.
+ * El caramelo y el chocolate del Rayo de caramelo: comida para cualquiera; a quien lo hizo (si es Majin) le da además el premio entero de la presa (PreySweet), como si la absorbiera en ese momento.
  *
  * APILADO: los datos de la presa se quitan en cuanto no sirven (otro jugador, o la especie ya cobrada y sin ser
  * Legendario), así el dulce vuelve a ser uno cualquiera y se junta de 16 en 16.
@@ -75,11 +74,6 @@ public class MajinCandyItem extends Item {
             if (sweet != null && sweet.maker().equals(sp.getUUID())) {
                 MajinAbsorption.reward(sp, new MajinAbsorption.Prey(sweet.type(),
                         MajinCatalog.preyName(sweet.type(), sweet.race()), sweet.powerLevel(), sweet.race()));
-            } else {
-                MajinAbsorption.addMass(sp);
-                sp.displayClientMessage(Component.translatable("messages.zenkai.candy.mass",
-                        MajinAbsorption.liveStacks(sp)), true);
-                PlayerLifeCycle.sync(sp);
             }
         }
         return super.finishUsingItem(stack, level, user);

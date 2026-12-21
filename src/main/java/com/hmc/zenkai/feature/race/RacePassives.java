@@ -146,20 +146,6 @@ public final class RacePassives {
         return (int) Math.ceil(cost);
     }
 
-    /** ¿Lleva puesta la forma Legendaria del humano («Temerario»)? */
-    public static boolean wearingHumanLegendary(Player p) {
-        return p != null && is(p, Race.HUMAN)
-                && com.hmc.zenkai.feature.forms.FormIds.HUMAN_LEGENDARY.equals(
-                        p.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
-    }
-
-    /** ¿Lleva puesta la forma Legendaria del namekiano («Ancestros»)? */
-    public static boolean wearingNamekLegendary(Player p) {
-        return p != null && is(p, Race.NAMEKIAN)
-                && com.hmc.zenkai.feature.forms.FormIds.NAMEK_LEGENDARY.equals(
-                        p.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
-    }
-
     /** ¿Lleva puesta la forma divina del namekiano (namek_god)? */
     public static boolean wearingNamekGod(Player p) {
         return p != null && is(p, Race.NAMEKIAN)

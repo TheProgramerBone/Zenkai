@@ -2,5 +2,9 @@
   "node": "zenkai:ssj2",
   "mind_req": [
     10
+  ],
+  "glimpse": [
+    "hold",
+    "rage"
   ]
 }

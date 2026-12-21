@@ -81,6 +81,12 @@
         "maxCount": 1,
         "minCount": 1,
         "weight": 4
+      },
+      {
+        "type": "zenkai:namekian",
+        "maxCount": 3,
+        "minCount": 1,
+        "weight": 3
       }
     ],
     "misc": [],

@@ -68,8 +68,8 @@ public final class BadgeTooltips {
 
     private static int color(String id) {
         return switch (id) {
-            case "will" -> 0xFFE680;
-            case "strain", "parry_failed", "rupture", "overload" -> 0xFF6666;
+            case "will", "glimpse" -> 0xFFE680;
+            case "strain", "parry_failed", "overload" -> 0xFF6666;
             case "kaioken", "combat" -> 0xFF8866;
             case "mass", "stolen" -> 0xFF8FC8;
             case "stunned" -> 0xFFE066;
@@ -87,11 +87,13 @@ public final class BadgeTooltips {
         PlayerFormAttachment form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         return switch (id) {
             case "kaioken" -> new Object[]{ZenkaiNumbers.fmt2(form.getKaioken().statPercent())};
-            case "mass" -> new Object[]{ZenkaiNumbers.screen(MajinAbsorption.liveStacks(p)),
-                    ZenkaiNumbers.fmt2(MajinAbsorption.statBonus(p)), expiry(p)};
-            case "stolen" -> new Object[]{ZenkaiNumbers.fmt2(MajinAbsorption.stolenBonus(p))};
             case "will" -> new Object[]{ZenkaiNumbers.fmt2(form.getWillBonus())};
             case "combat" -> new Object[]{mult(ServerConfig.inCombatBodyRegenMult())};
+            case "glimpse" -> {
+                var f = com.hmc.zenkai.feature.skilltree.FormGlimpse.activeForm(p);
+                yield new Object[]{f == null ? "" : Component.translatable(com.hmc.zenkai.feature.forms.FormDef.nameKey(f)),
+                        com.hmc.zenkai.feature.skilltree.FormGlimpse.timeLabel(com.hmc.zenkai.feature.skilltree.FormGlimpse.ticksLeft(p))};
+            }
             case "earth_visit" -> new Object[]{com.hmc.zenkai.feature.player.EarthVisit
                     .remainingLabel(att.flags().getEarthVisitTicksLeft())};
             case "legendary" -> new Object[]{mult(1.0 + ServerConfig.legendaryStateStatBonus())};
@@ -105,12 +107,6 @@ public final class BadgeTooltips {
 
     private static String percent(double frac) {
         return Math.round(Math.max(0.0, Math.min(1.0, frac)) * 100.0) + "%";
-    }
-
-    private static Component expiry(LocalPlayer p) {
-        int left = MajinAbsorption.massSecondsLeft(p);
-        return left < 0 ? Component.translatable("hud.zenkai.badge.mass.kept")
-                : Component.translatable("hud.zenkai.badge.mass.expires", ZenkaiNumbers.screen(left));
     }
 
     private static String mult(double v) { return "x" + ZenkaiNumbers.fmt2(v); }

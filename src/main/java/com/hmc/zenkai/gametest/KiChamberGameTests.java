@@ -79,7 +79,6 @@ public final class KiChamberGameTests {
         check(helper, FormIds.ULTRA_EGO, KiEnergyType.DIVINE);
         check(helper, FormIds.IKARI, KiEnergyType.LEGENDARY);
         check(helper, FormIds.SSJ_GREEN_MAX, KiEnergyType.LEGENDARY);
-        check(helper, FormIds.NAMEK_LEGENDARY, KiEnergyType.LEGENDARY);
         check(helper, FormIds.OOZARU, null);
         check(helper, FormIds.SUPER_OOZARU, null);
         helper.succeed();

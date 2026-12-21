@@ -4,7 +4,7 @@
     "saiyan"
   ],
   "kind": "extension",
-  "tp_cost": 0,
+  "tp_cost": 30000,
   "hold_ticks": 60,
   "mastery_gain": 0.3,
   "stat_percent_untrained": 7.6,
