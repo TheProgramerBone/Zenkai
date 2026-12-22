@@ -1,5 +1,6 @@
 package com.hmc.zenkai.feature.teleport;
 
+import com.hmc.zenkai.feature.action.ActionStateServer;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.skills.SkillEffects;
 import com.hmc.zenkai.registry.ModSounds;
@@ -40,6 +41,9 @@ public final class TeleportExecution {
     public static boolean execute(ServerPlayer sp, InstantTransmissionAttachment att,
                                    ServerLevel destLevel, BlockPos rawTarget, double costFactor) {
         if (att.getCooldownTicks() > 0) return false;
+        // Aquí y no en cada llamador: el menú de planetas no lo miraba y servía para escapar de un choque de haces.
+        if (!sp.isAlive() || ActionStateServer.get(sp).inClash()
+                || PlayerStatsAttachment.get(sp).flags().isDowned()) return false;
 
         int level = SkillEffects.instantTransmissionLevel(sp);
         if (level <= 0) return false;
@@ -77,6 +81,12 @@ public final class TeleportExecution {
 
         if (crossingDimension) DimensionEntryTracker.suppressNextEntry(sp);
         sp.teleportTo(destLevel, dest.x, dest.y, dest.z, sp.getYRot(), sp.getXRot());
+        if (sp.level() != destLevel) {   // otro mod canceló el cambio de dimensión: ni se cobra ni se enfría
+            DimensionEntryTracker.clearSuppression(sp);
+            return false;
+        }
+        // La caída acumulada se queda atrás, como con una perla de ender: saltar en plena caída mataba al tocar suelo.
+        sp.resetFallDistance();
 
         // Red de seguridad ADEMÁS de TeleportUtil.isSafe evitando portales de verdad: el
         // DimensionTransition que arma sp.teleportTo usa DO_NOTHING como post-transición, que no

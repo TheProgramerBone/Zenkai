@@ -65,16 +65,25 @@ public final class DimensionEntryTracker {
         SUPPRESSED.add(sp.getUUID());
     }
 
+    /** Retira la marca si el salto al final no ocurrió (otro mod canceló el viaje): si no, taparía la próxima llegada real. */
+    public static void clearSuppression(ServerPlayer sp) {
+        SUPPRESSED.remove(sp.getUUID());
+    }
+
     @SubscribeEvent
     public static void onDimChange(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer sp)) return;
-        if (SUPPRESSED.remove(sp.getUUID())) return; // salto de Instant Transmission, no una llegada real
+        boolean ours = SUPPRESSED.remove(sp.getUUID()); // salto de Instant Transmission, no una llegada real
 
         // Overworld/Otherworld tienen su propia ancla fija compartida (TeleportAnchors) — no
         // hace falta ni tiene sentido trackear "última llegada" por jugador para ellas.
         if (Level.OVERWORLD.equals(e.getTo()) || ModDimensions.OTHERWORLD_LEVEL.equals(e.getTo())) return;
 
-        InstantTransmissionAttachment.get(sp).setLastEntryPos(e.getTo(), sp.blockPosition());
+        InstantTransmissionAttachment att = InstantTransmissionAttachment.get(sp);
+        // Un salto nuestro no pisa la llegada real, pero sí vale si no hay ninguna: quien conoce el Nether saltando hasta un
+        // compañero de party lo tendría visitado y sin punto al que volver.
+        if (ours && att.getLastEntryPos(e.getTo()) != null) return;
+        att.setLastEntryPos(e.getTo(), sp.blockPosition());
         // La posición nunca se sincroniza al cliente (se resuelve enteramente en servidor, ver
         // GenericDimensionTeleportPacket.handle) — solo el booleano "¿ha visitado esta
         // dimensión?" importa ahí, y eso ya lo marca TeleportDiscoverySystem por su cuenta cada

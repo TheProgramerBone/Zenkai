@@ -1,5 +1,7 @@
 package com.hmc.zenkai.feature.teleport;
 
+import net.minecraft.network.chat.Component;
+import com.hmc.zenkai.feature.notice.NoticePacket;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.event.tick.InstantTransmissionSystem;
 import com.hmc.zenkai.feature.party.PartyManager;
@@ -45,7 +47,7 @@ public record PartyTeleportRequestPacket(UUID targetId) implements CustomPacketP
     public static void handle(PartyTeleportRequestPacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
-            if (!SkillEffects.instantTransmissionPartyUnlocked(sp)) return;
+            if (!SkillEffects.instantTransmissionMenuUnlocked(sp) || !SkillEffects.instantTransmissionPartyUnlocked(sp)) return;
             if (pkt.targetId().equals(sp.getUUID())) return; // no tiene sentido TP a uno mismo
 
             PartyManager.Party party = PartyManager.get(sp.server).partyOf(sp.getUUID());
@@ -53,6 +55,11 @@ public record PartyTeleportRequestPacket(UUID targetId) implements CustomPacketP
 
             ServerPlayer target = sp.server.getPlayerList().getPlayer(pkt.targetId());
             if (target == null) return; // desconectado ahora mismo
+            // El bloqueo por datapack (la Sala del Tiempo, por ejemplo) vale también para llegar siguiendo a un compañero.
+            if (target.level() != sp.level() && InstantTransmissionBlocklist.isBlocked(target.level().dimension())) {
+                NoticePacket.send(sp, Component.translatable("messages.zenkai.instant_transmission.blocked_dimension"));
+                return;
+            }
 
             InstantTransmissionAttachment att = InstantTransmissionAttachment.get(sp);
             ServerLevel destLevel = target.serverLevel();

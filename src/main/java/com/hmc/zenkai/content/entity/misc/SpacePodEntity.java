@@ -6,6 +6,7 @@ import com.hmc.zenkai.feature.spacepod.SpacePodDestination;
 import com.hmc.zenkai.feature.spacepod.SpacePodFx;
 import com.hmc.zenkai.feature.spacepod.SpacePodTransitPayload;
 import com.hmc.zenkai.feature.teleport.DimensionEntryTracker;
+import com.hmc.zenkai.feature.teleport.InstantTransmissionAttachment;
 import com.hmc.zenkai.registry.ModEntities;
 import com.hmc.zenkai.registry.ModItems;
 import com.hmc.zenkai.registry.ModSounds;
@@ -156,6 +157,9 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
 
     /** La nave sube o cae sola: nadie la pilota ni puede bajarse. */
     public boolean isFlying() { return phase() >= PHASE_ASCENT; }
+
+    /** De la cuenta atrás a la toma de tierra. La cámara del piloto pasa a 3.ª persona mientras dura. */
+    public boolean isTravelling() { return phase() != PHASE_IDLE; }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
@@ -479,11 +483,11 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     /** En lo alto del destino: vuelve a montar al piloto y le da tiempo a cargar antes de caer. */
     private void tickArriving() {
         phaseTicks++;
-        ServerPlayer pilot = arrivingPilot == null ? null : this.getServer().getPlayerList().getPlayer(arrivingPilot);
-        if (pilot != null && pilot.isAlive() && pilot.level() == this.level()) {
+        Player pilot = arrivingPilot == null ? null : this.level().getPlayerByUUID(arrivingPilot);
+        if (pilot != null && pilot.isAlive()) {
             if (pilot.getVehicle() == this) {
                 settledTicks++;
-            } else if (phaseTicks >= 2) {
+            } else if (phaseTicks >= 2 && settledTicks == 0) {   // una sola vez: si ya se fue (otro teletransporte), no se le trae de vuelta
                 pilot.startRiding(this, true);
                 triggerCloseAnimation();
             }
@@ -579,15 +583,20 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
         }
         pilot.teleportTo(destLevel, dest3.x, dest3.y, dest3.z, pilot.getYRot(), pilot.getXRot());
         pilot.setPortalCooldown();
+        // Donde se posa la nave ES la llegada a ese planeta. Se graba a mano porque el evento de arriba va silenciado (daría
+        // el punto en lo alto): sin esto, Namek salía en el menú de Transmisión Instantánea pero nunca se podía ir.
+        if (pilot.level() == destLevel && !destLevel.dimension().equals(Level.OVERWORLD)) {
+            InstantTransmissionAttachment.get(pilot).setLastEntryPos(destLevel.dimension(), safe);
+        }
 
         ZenkaiTriggers.MILESTONE.get().trigger(pilot, ZenkaiTriggers.Kinds.SPACE_POD_LAUNCH_USED);
     }
 
     /**
      * La columna con suelo sobre el nivel del mar más cercana a (x, z), preguntando al ruido (sin generar chunks) en
-     * anillos de 32 bloques. Si no aparece ninguna en 2 km, la propia (x, z).
+     * anillos de 32 bloques. Si no aparece ninguna en 2 km, la propia (x, z). Público para el gametest.
      */
-    private static BlockPos nearestLand(ServerLevel level, int x, int z) {
+    public static BlockPos nearestLand(ServerLevel level, int x, int z) {
         var source = level.getChunkSource();
         var generator = source.getGenerator();
         for (int radius = 0; radius <= 2048; radius += 32) {

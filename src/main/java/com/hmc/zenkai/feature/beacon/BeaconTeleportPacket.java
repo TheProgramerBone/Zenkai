@@ -1,5 +1,6 @@
 package com.hmc.zenkai.feature.beacon;
 
+import com.hmc.zenkai.feature.teleport.InstantTransmissionBlocklist;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.content.blockentity.TransmissionBeaconBlockEntity;
 import com.hmc.zenkai.event.tick.InstantTransmissionSystem;
@@ -52,7 +53,7 @@ public record BeaconTeleportPacket(UUID beaconId) implements CustomPacketPayload
 
     /** El salto entero, sin red. Público para los gametests. */
     public static Result jump(ServerPlayer sp, UUID id) {
-        if (!SkillEffects.instantTransmissionMenuUnlocked(sp)) return Result.LOCKED;
+        if (!SkillEffects.instantTransmissionMenuUnlocked(sp) || InstantTransmissionBlocklist.isBlocked(Level.OVERWORLD)) return Result.LOCKED;
         TransmissionBeacons reg = TransmissionBeacons.get(sp.server);
         TransmissionBeacons.Entry e = reg.get(id);
         if (e == null) return Result.UNKNOWN;

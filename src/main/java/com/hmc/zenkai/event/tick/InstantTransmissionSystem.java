@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -188,13 +189,16 @@ public final class InstantTransmissionSystem {
         Vec3 look = sp.getLookAngle().normalize();
         Vec3 far = eye.add(look.scale(range));
 
-        LivingEntity hitEntity = rayPickEntity(sp, eye, far);
+        // El bloque manda sobre lo que haya detrás: sin acortar el rayo, un mob al otro lado de la pared te llevaba a través.
+        BlockHitResult blockHit = sp.level().clip(new ClipContext(eye, far,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp));
+        boolean wall = blockHit.getType() != HitResult.Type.MISS;
+        LivingEntity hitEntity = rayPickEntity(sp, eye, wall ? blockHit.getLocation() : far);
         if (hitEntity != null) return hitEntity.blockPosition();
 
-        HitResult blockHit = sp.level().clip(new ClipContext(eye, far,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp));
-        Vec3 point = blockHit.getType() == HitResult.Type.MISS ? far : blockHit.getLocation();
-        return BlockPos.containing(point.x, point.y, point.z);
+        // La casilla de DELANTE de la cara golpeada: el punto exacto cae en el borde, y en las caras norte y oeste eso ya es el
+        // bloque de dentro (la búsqueda de sitio seguro acababa encima o detrás de la pared).
+        return wall ? blockHit.getBlockPos().relative(blockHit.getDirection()) : BlockPos.containing(far);
     }
 
     /** La entidad viva más cercana al ojo cuya caja cruza el segmento eye->far. */
@@ -203,7 +207,7 @@ public final class InstantTransmissionSystem {
         LivingEntity best = null;
         double bestDistSq = Double.MAX_VALUE;
         for (Entity e : sp.level().getEntities(sp, box,
-                x -> x instanceof LivingEntity le && le.isAlive() && !le.isSpectator())) {
+                x -> x instanceof LivingEntity le && le.isAlive() && !le.isSpectator() && !x.isPassengerOfSameVehicle(sp))) {
             var hit = e.getBoundingBox().inflate(0.3).clip(eye, far);
             if (hit.isEmpty()) continue;
             double d = hit.get().distanceToSqr(eye);
