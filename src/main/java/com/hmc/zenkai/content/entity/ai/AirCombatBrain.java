@@ -119,6 +119,13 @@ public final class AirCombatBrain {
             return;
         }
 
+        // Cargando o sosteniendo un haz: frena y aguanta el sitio. Antes seguía orbitando a medio bloque por tick, el haz se quedaba
+        // atrás sin dueño y no podía chocar con el del jugador.
+        if (mob.isPlanted()) {
+            mob.setDeltaMovement(mob.getDeltaMovement().scale(0.6));
+            return;
+        }
+
         Vec3 me = center(mob);
         Vec3 to = center(target).subtract(me);
         double dist = to.length();

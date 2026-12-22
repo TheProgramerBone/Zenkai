@@ -94,7 +94,12 @@ public final class KiCombatServer {
      *  Un único config escala el ki de jugadores y el de mobs/NPC: antes el factor vivía solo en
      *  {@link #computePlayerDamage} y los mobs quedaban fuera, así que había dos balances de ki que mantener. */
     public static double computeDamage(double kiPower, KiTechniqueType type, int size) {
-        return kiPower * type.damageMult() * sizeFactor(size) * ServerConfig.kiDamageScale();
+        return baseDamage(kiPower, size) * type.damageMult();
+    }
+
+    /** Daño de una técnica de multiplicador 1. Lo usa lo que no debe moverse al rebalancear una técnica (la torreta). */
+    public static double baseDamage(double kiPower, int size) {
+        return kiPower * sizeFactor(size) * ServerConfig.kiDamageScale();
     }
 
     /** Daño de una técnica de ki de un JUGADOR. Alias de {@link #computeDamage}: se conserva porque lo llaman el
@@ -156,7 +161,18 @@ public final class KiCombatServer {
     /** Daño de la SALVA entera a carga normal (100 %): por proyectil × {@code type.count()}. Es el número
      *  que enseñan las pantallas de técnicas, que no tienen ratio. */
     public static double volleyDamage(double kiPower, KiTechniqueType type, int size) {
-        return shotDamage(kiPower, type, size, 1.0) * Math.max(1, type.count());
+        return shotDamage(kiPower, type, size, 1.0) * previewShots(type);
+    }
+
+    /** Proyectiles que cuentan las pantallas: los de un disparo, o los de un segundo en una técnica de chorro. */
+    public static double previewShots(KiTechniqueType type) {
+        return type.fireMode() == KiFireMode.STREAM ? 20.0 / KiFireMode.STREAM_TICKS : Math.max(1, type.count());
+    }
+
+    /** Ki que enseñan las pantallas, con el mismo criterio que {@link #volleyDamage}. */
+    public static int previewCost(ZenkaiCombatStats stats, KiTechniqueType type, int size, TechniqueEffect effect) {
+        int one = computeCost(stats, type, size, effect);
+        return type.fireMode() == KiFireMode.STREAM ? (int) Math.round(one * previewShots(type)) : one;
     }
 
     /** Cuerpo que cuesta autodetonar una EXPLOSION con la carga {@code rawRatio}. Compartido: el servidor lo
@@ -274,45 +290,73 @@ public final class KiCombatServer {
     private static final int GLOBAL_COOLDOWN_TICKS = 5;
 
     private static final Map<UUID, Long> LAST_FIRE = new ConcurrentHashMap<>();
-    private static final Map<UUID, Map<Integer, Long>> SLOT_READY_AT = new ConcurrentHashMap<>();
+    /**
+     * Recarga de un slot. {@code fullAt}: cuándo tendrá de nuevo TODAS sus cargas; con ese único instante basta: cada tiro lo
+     * retrasa un periodo y hay una carga lista si faltan como mucho {@code charges - 1} periodos. Con una carga es el enfriamiento
+     * de siempre. Lo usan igual el servidor y la predicción del cliente.
+     */
+    public record Recharge(long fullAt, int charges, int period) {
+        public long readyAt() { return fullAt - (long) (charges - 1) * period; }
 
-    /** true si puede disparar ese slot ya (y registra el disparo + su cooldown). */
-    /** Deja todas las técnicas de ki de este jugador listas al instante (premio de ganar un choque de haces). */
+        public int left(long now) {
+            long missing = Math.max(0L, fullAt - now);
+            return (int) Math.max(0L, charges - (missing + period - 1) / period);
+        }
+
+        /** Tras gastar una. {@code before} puede ser null, o de otra técnica que ocupaba el slot. */
+        public static Recharge spend(@org.jetbrains.annotations.Nullable Recharge before, long now, int charges, int period) {
+            return new Recharge(Math.max(now, before == null ? now : before.fullAt) + period, charges, period);
+        }
+
+        /** Devuelve la carga gastada. */
+        public Recharge refund() { return new Recharge(fullAt - period, charges, period); }
+    }
+
+    private static final Map<UUID, Map<Integer, Recharge>> SLOT_READY_AT = new ConcurrentHashMap<>();
+
+    /** Deja cada técnica de ki de este jugador lista al instante. */
     public static void resetCooldowns(UUID player) {
         SLOT_READY_AT.remove(player);
         LAST_FIRE.remove(player);
     }
 
-    public static boolean tryFire(ServerPlayer sp, int slot, int cooldownTicks) {
+    /** Devuelve la carga de UN slot (premio de ganar un choque: solo la técnica con la que se ganó). */
+    public static void refund(UUID player, int slot) {
+        Map<Integer, Recharge> slots = SLOT_READY_AT.get(player);
+        if (slots != null) slots.computeIfPresent(slot, (k, r) -> r.refund());
+    }
+
+    /** true si puede disparar ese slot ya (y registra el disparo + su recarga). */
+    public static boolean tryFire(ServerPlayer sp, int slot, KiTechniqueType type, int size) {
+        if (!isReady(sp, slot, gapOf(type))) return false;
         long now = sp.level().getGameTime();
-        Long last = LAST_FIRE.get(sp.getUUID());
-        if (last != null && now - last < GLOBAL_COOLDOWN_TICKS) return false;
-
-        Map<Integer, Long> slots = SLOT_READY_AT.computeIfAbsent(sp.getUUID(), k -> new ConcurrentHashMap<>());
-        Long readyAt = slots.get(slot);
-        if (readyAt != null && now < readyAt) return false;
-
         LAST_FIRE.put(sp.getUUID(), now);
-        slots.put(slot, now + cooldownTicks);
+        SLOT_READY_AT.computeIfAbsent(sp.getUUID(), k -> new ConcurrentHashMap<>())
+                .compute(slot, (k, r) -> Recharge.spend(r, now, type.charges(), cooldownTicksFor(type, size)));
         return true;
     }
-    /**
-     * ¿Puede disparar ese slot AHORA? Consulta pura: no registra nada ni arranca cooldowns.
-     * Espeja exactamente las dos comprobaciones de tryFire (global anti-spam + por slot);
-     * si una cambia, la otra tiene que cambiar con ella — por eso están pegadas.
-     * La usan ActionRules (para dar el motivo correcto del rechazo) y KiChargeServer.start
-     * (para no dejar cargar una técnica que al soltar iba a rebotar por cooldown).
-     */
-    public static boolean isReady(ServerPlayer sp, int slot) {
+
+    /** Empieza la recarga de un slot sin disparar: el chorro la cuenta desde que se suelta. */
+    public static void startCooldown(ServerPlayer sp, int slot, KiTechniqueType type, int size) {
         long now = sp.level().getGameTime();
+        SLOT_READY_AT.computeIfAbsent(sp.getUUID(), k -> new ConcurrentHashMap<>())
+                .compute(slot, (k, r) -> Recharge.spend(r, now, type.charges(), cooldownTicksFor(type, size)));
+    }
 
+    public static int gapOf(KiTechniqueType type) {
+        return type.fireMode() == KiFireMode.TAP ? KiFireMode.TAP_MIN_TICKS : GLOBAL_COOLDOWN_TICKS;
+    }
+
+    public static boolean isReady(ServerPlayer sp, int slot) { return isReady(sp, slot, GLOBAL_COOLDOWN_TICKS); }
+
+    /** @param gap ticks mínimos desde el último disparo de cualquier slot */
+    public static boolean isReady(ServerPlayer sp, int slot, int gap) {
+        long now = sp.level().getGameTime();
         Long last = LAST_FIRE.get(sp.getUUID());
-        if (last != null && now - last < GLOBAL_COOLDOWN_TICKS) return false;
-
-        Map<Integer, Long> slots = SLOT_READY_AT.get(sp.getUUID());
-        if (slots == null) return true;
-        Long readyAt = slots.get(slot);
-        return readyAt == null || now >= readyAt;
+        if (last != null && now - last < gap) return false;
+        Map<Integer, Recharge> slots = SLOT_READY_AT.get(sp.getUUID());
+        Recharge r = slots == null ? null : slots.get(slot);
+        return r == null || now >= r.readyAt();
     }
     // ── Barrera ──────────────────────────────────────────────────────────────
 

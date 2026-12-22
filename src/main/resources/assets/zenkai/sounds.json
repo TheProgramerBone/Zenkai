@@ -100,6 +100,132 @@
       "zenkai:transform/detransform"
     ]
   },
+  "ki_attack_release_6": {
+    "subtitle": "sounds.zenkai.ki_attack_release",
+    "sounds": [
+      "zenkai:ki/ki_attack_release_6"
+    ]
+  },
+  "ki_attack_release_7": {
+    "subtitle": "sounds.zenkai.ki_attack_release",
+    "sounds": [
+      "zenkai:ki/ki_attack_release_7"
+    ]
+  },
+  "ki_attack_release_8": {
+    "subtitle": "sounds.zenkai.ki_attack_release",
+    "sounds": [
+      "zenkai:ki/ki_attack_release_8"
+    ]
+  },
+  "ki_hold_loop": {
+    "subtitle": "sounds.zenkai.ki_attack_charge",
+    "sounds": [
+      "zenkai:ki/ki_hold_loop"
+    ]
+  },
+  "ki_hold_full": {
+    "subtitle": "sounds.zenkai.ki_hold_full",
+    "sounds": [
+      "zenkai:ki/ki_hold_full"
+    ]
+  },
+  "ki_beam_loop": {
+    "subtitle": "sounds.zenkai.ki_beam",
+    "sounds": [
+      { "name": "zenkai:ki/ki_hold_loop", "pitch": 1.3 }
+    ]
+  },
+  "ki_impact_small": {
+    "subtitle": "sounds.zenkai.ki_impact",
+    "sounds": [
+      "zenkai:ki/ki_impact_small"
+    ]
+  },
+  "ki_impact_medium": {
+    "subtitle": "sounds.zenkai.ki_impact",
+    "sounds": [
+      "zenkai:ki/ki_impact_medium"
+    ]
+  },
+  "ki_impact_large": {
+    "subtitle": "sounds.zenkai.ki_impact",
+    "sounds": [
+      "zenkai:ki/ki_impact_large"
+    ]
+  },
+  "ki_cancel": {
+    "subtitle": "sounds.zenkai.ki_cancel",
+    "sounds": [
+      "zenkai:ki/ki_cancel"
+    ]
+  },
+  "clash_loop": {
+    "subtitle": "sounds.zenkai.clash",
+    "sounds": [
+      "zenkai:combat/clash_loop"
+    ]
+  },
+  "clash_final": {
+    "subtitle": "sounds.zenkai.clash",
+    "sounds": [
+      "zenkai:combat/clash_final"
+    ]
+  },
+  "clash_win": {
+    "subtitle": "sounds.zenkai.clash",
+    "sounds": [
+      "zenkai:combat/clash_win"
+    ]
+  },
+  "clash_lose": {
+    "subtitle": "sounds.zenkai.clash",
+    "sounds": [
+      "zenkai:combat/clash_lose"
+    ]
+  },
+  "clash_tie": {
+    "subtitle": "sounds.zenkai.clash",
+    "sounds": [
+      "zenkai:combat/clash_tie"
+    ]
+  },
+  "clash_perfect": {
+    "subtitle": "sounds.zenkai.clash",
+    "sounds": [
+      "zenkai:combat/clash_perfect"
+    ]
+  },
+  "grab_loop": {
+    "subtitle": "sounds.zenkai.grab",
+    "sounds": [
+      "zenkai:combat/grab_loop"
+    ]
+  },
+  "grab_end": {
+    "subtitle": "sounds.zenkai.grab",
+    "sounds": [
+      "zenkai:combat/grab_end"
+    ]
+  },
+  "grab_link_break": {
+    "subtitle": "sounds.zenkai.grab",
+    "sounds": [
+      {
+        "name": "block.chain.break",
+        "type": "event"
+      }
+    ]
+  },
+  "grab_link_hold": {
+    "subtitle": "sounds.zenkai.grab",
+    "sounds": [
+      {
+        "name": "block.chain.place",
+        "type": "event"
+      }
+    ]
+  },
   "ki_attack_charge_1": {
     "subtitle": "sounds.zenkai.ki_attack_charge",
     "sounds": [
@@ -128,6 +254,12 @@
     "subtitle": "sounds.zenkai.ki_attack_charge",
     "sounds": [
       "zenkai:ki/ki_attack_charge_5"
+    ]
+  },
+  "ki_attack_charge_6": {
+    "subtitle": "sounds.zenkai.ki_attack_charge",
+    "sounds": [
+      "zenkai:ki/ki_attack_charge_6"
     ]
   },
   "ki_attack_release_1": {

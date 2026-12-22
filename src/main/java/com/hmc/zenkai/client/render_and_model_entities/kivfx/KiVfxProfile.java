@@ -250,7 +250,7 @@ public record KiVfxProfile(
                 .rays(6, 2.2f, 0.12f).sparks(1.00f));
 
         put(KiTechniqueType.KAMEHAMEHA, b(KiVfxShape.BEAM)
-                .mesh(4.2f, 0.26f, 0.34f).anchored().column().shell(0.66f).envelope(1.60f, 0.20f).core(0.62f, 0.88f)
+                .mesh(4.2f, 0.26f, 0.28f).anchored().column().shell(0.66f).envelope(1.60f, 0.20f).core(0.62f, 0.88f)
                 .bands(0.70f, 0.30f, 0.05f).tone(0.92f, 0.42f).edge(0.34f).wobble(1.30f)
                 .halo(0f, 0f).sparks(0.70f));
 
@@ -260,7 +260,7 @@ public record KiVfxProfile(
                 .halo(0f, 0f).chargeSparks(0.50f).sparks(0.65f));
 
         put(KiTechniqueType.GALICK_GUN, b(KiVfxShape.BEAM)
-                .mesh(4.2f, 0.27f, 0.34f).anchored().column().shell(0.70f).envelope(1.55f, 0.19f).core(0.60f, 0.87f)
+                .mesh(4.2f, 0.27f, 0.29f).anchored().column().shell(0.70f).envelope(1.55f, 0.19f).core(0.60f, 0.87f)
                 .bands(0.70f, 0.30f, 0.05f).tone(0.90f, 0.45f).edge(0.30f).wobble(0.85f)
                 .halo(0f, 0f).sparks(0.60f));
 

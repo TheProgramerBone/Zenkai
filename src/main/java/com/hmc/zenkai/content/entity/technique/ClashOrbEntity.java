@@ -20,9 +20,9 @@ import org.joml.Vector3f;
  * Lleva dos «lóbulos», uno por haz, cada uno con su color (rgb + segundo color) y el tamaño
  * de la cabeza de ese haz — mientras dura el choque las cabezas no se pintan
  * (KiVfxProjectileRenderer, isClashHeld) y los lóbulos ocupan su sitio —, y el eje que
- * va del punto de contacto hacia el haz A. Lo que el cliente necesita para animarla viaja aquí;
- * el resultado SOLO se escribe al resolver ({@link #resolve}): antes, la esfera no se inclina
- * hacia nadie, porque ni los participantes saben todavía quién va a ganar.
+ * va del punto de contacto hacia el haz A. Lo que el cliente necesita para animarla viaja aquí.
+ * El servidor la MUEVE hacia quien pierde terreno al cerrar cada ronda (ClashManager.slide); el resultado solo se escribe al
+ * resolver ({@link #resolve}).
  *
  * La anima {@code ClashOrbRenderer} (cliente) a partir de {@code tickCount} y {@link #resolvedAt()}.
  */
@@ -48,6 +48,9 @@ public class ClashOrbEntity extends Entity {
             SynchedEntityData.defineId(ClashOrbEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Byte> DATA_OUTCOME =
             SynchedEntityData.defineId(ClashOrbEntity.class, EntityDataSerializers.BYTE);
+    /** Terreno, de -1 (gana B) a 1 (gana A): lo lee el sonido del choque de cualquiera que esté cerca. */
+    private static final EntityDataAccessor<Float> DATA_GROUND =
+            SynchedEntityData.defineId(ClashOrbEntity.class, EntityDataSerializers.FLOAT);
     /** {@code tickCount} en que se resolvió (-1 mientras no). Relativo a la entidad y no al
      *  reloj del mundo: el cliente cuenta su propio tickCount desde que la vio aparecer. */
     private static final EntityDataAccessor<Integer> DATA_RESOLVED_AT =
@@ -56,6 +59,18 @@ public class ClashOrbEntity extends Entity {
     /** Solo cliente: último tickCount en que el renderer soltó partículas (una vez por tick,
      *  no por frame). */
     public int lastFxTick = -1;
+
+    /** Solo cliente: lado que acaba de remontar y en qué {@code tickCount} (ClashSurgeFx). */
+    public int surgeSide = -1, surgeAt;
+    public float surgeForce = 1f;
+    public void surge(int side) { surge(side, 1f); }
+    /** Alguien empuja de golpe en ese lado (remontada o refuerzo que entra): su mitad se hincha. */
+    public void surge(int side, float force) { surgeSide = side; surgeAt = tickCount; surgeForce = force; }
+
+    /** Solo cliente: el tamaño dibujado persigue al sincronizado (entra un ayudante y crece, no salta). */
+    private float shownA = -1f, shownAO, shownB, shownBO;
+    public float shownA(float pt) { return shownA < 0f ? sizeA() : shownAO + (shownA - shownAO) * pt; }
+    public float shownB(float pt) { return shownA < 0f ? sizeB() : shownBO + (shownB - shownBO) * pt; }
 
     /**
      * Quién está en cada lado y si se admite gente nueva, para el aviso «Clic derecho para ayudar»
@@ -89,6 +104,7 @@ public class ClashOrbEntity extends Entity {
         builder.define(DATA_SIZE_B, 1.5f);
         builder.define(DATA_OUTCOME, OUTCOME_NONE);
         builder.define(DATA_RESOLVED_AT, -1);
+        builder.define(DATA_GROUND, 0f);
         builder.define(DATA_ROSTER, new CompoundTag());
     }
 
@@ -109,6 +125,9 @@ public class ClashOrbEntity extends Entity {
         entityData.set(DATA_SIZE_A, sizeA);
         entityData.set(DATA_SIZE_B, sizeB);
     }
+
+    public void setGround(float ground) { entityData.set(DATA_GROUND, ground); }
+    public float ground() { return entityData.get(DATA_GROUND); }
 
     /** Actualiza quién está en cada lado (solo servidor). */
     public void setRoster(int[] sideA, int[] sideB, boolean open, int max, float range) {
@@ -160,7 +179,14 @@ public class ClashOrbEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) return;
+        if (level().isClientSide) {
+            if (shownA < 0f) { shownA = shownAO = sizeA(); shownB = shownBO = sizeB(); }
+            shownAO = shownA;
+            shownBO = shownB;
+            shownA += (sizeA() - shownA) * 0.25f;
+            shownB += (sizeB() - shownB) * 0.25f;
+            return;
+        }
         // Solo vive mientras su choque la reconozca: si el choque se abortó por una ruta que no
         // la retiró, o el servidor la cargó de algún modo, desaparece sola en vez de quedarse
         // flotando para siempre.

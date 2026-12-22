@@ -59,7 +59,7 @@ public final class HumanMeteorGameTests {
     public static void meteorForgetsAVictimThatLeaves(GameTestHelper helper) {
         Pig attacker = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(0.5, 2.0, 0.5));
         Pig victim = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(2.5, 2.0, 2.5));
-        HumanMeteor.launch(victim, attacker, new Vec3(0, 1, 0), 8, (v, o) -> {});
+        HumanMeteor.launch(victim, attacker, new Vec3(0, 1, 0), 8, (v, o, f) -> {});
         var id = victim.getUUID();
         victim.discard();   // descargada o llevada a otra dimensión: ya no está en este nivel
         helper.runAfterDelay(3, () -> {
@@ -153,7 +153,7 @@ public final class HumanMeteorGameTests {
         Vec3 v = helper.absoluteVec(new Vec3(1, 0, 0)).subtract(helper.absoluteVec(Vec3.ZERO)).scale(1.4).add(0, 0.2, 0);
         double wallX = helper.absolutePos(new BlockPos(3, 2, 2)).getX();
         double[] gap = {Double.NaN};
-        HumanMeteor.launch(victim, attacker, v, 8, (hit, other) -> gap[0] = wallX - hit.getBoundingBox().maxX);
+        HumanMeteor.launch(victim, attacker, v, 8, (hit, other, force) -> gap[0] = wallX - hit.getBoundingBox().maxX);
         helper.runAfterDelay(30, () -> {
             int left = 0;
             for (int y = 2; y <= 4; y++) {

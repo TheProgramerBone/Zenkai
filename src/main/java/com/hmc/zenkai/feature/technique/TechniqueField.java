@@ -104,7 +104,13 @@ public enum TechniqueField {
     /** Raza (en minúsculas) que tiene esta técnica de nacimiento; "" = la desbloquea quien pague. Ver TechniqueDef. */
     INNATE_RACE   ("innate_race",    ValueType.STRING, "",                              Kind.PHYSICAL),
     /** Raza (en minúsculas) que puede aprenderla (se compra normal); "" = cualquiera. Ver TechniqueDef. */
-    REQUIRED_RACE ("required_race",  ValueType.STRING, "",                              Kind.PHYSICAL);
+    REQUIRED_RACE ("required_race",  ValueType.STRING, "",                              Kind.PHYSICAL),
+    /** Tiros seguidos antes de esperar; cada uno vuelve por su cuenta en cooldown_ticks. 1 = una técnica normal. */
+    CHARGES       ("charges",        ValueType.INT,    1,        1, 5,                  Kind.KI),
+    /** "beam", "cancel" o "none": qué hace al cruzarse con otra técnica. Ver ClashMode. */
+    CLASH_MODE    ("clash_mode",     ValueType.STRING, "beam",                          Kind.KI),
+    /** "charge", "tap" o "stream": cómo se dispara. Ver KiFireMode. */
+    FIRE_MODE     ("fire_mode",      ValueType.STRING, "charge",                        Kind.KI);
 
     /** Tipo de dato del campo. Decide parseo, clamp, formato y cómo viaja a JSON/NBT. */
     public enum ValueType { INT, DOUBLE, BOOL, RGB, STRING }
@@ -315,6 +321,9 @@ public enum TechniqueField {
             case BREAKS_BLOCKS -> d.breaksBlocks();
             case INNATE_RACE -> d.innateRace();
             case REQUIRED_RACE -> d.requiredRace();
+            case CHARGES -> d.charges();
+            case CLASH_MODE -> d.clashMode();
+            case FIRE_MODE -> d.fireMode();
         };
     }
 
@@ -355,7 +364,7 @@ public enum TechniqueField {
                 d(v, EXPLOSION_RADIUS_MULT), d(v, AOE_FACTOR), d(v, AOE_EDGE_FALLOFF),
                 b(v, CHARGE_SHOWS_REAL_SIZE), s(v, ANIM_OVERRIDE), s(v, ALLOWED_EFFECTS),
                 s(v, ICON), s(v, WEAPON_REQUIREMENT), b(v, BREAKS_BLOCKS), s(v, INNATE_RACE),
-                s(v, REQUIRED_RACE));
+                s(v, REQUIRED_RACE), i(v, CHARGES), s(v, CLASH_MODE), s(v, FIRE_MODE));
     }
 
     private static int i(Map<TechniqueField, Object> v, TechniqueField f) {

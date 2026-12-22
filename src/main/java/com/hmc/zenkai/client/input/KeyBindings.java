@@ -72,6 +72,7 @@ public final class KeyBindings {
      */
     public static boolean slotHeld(int i) {
         if (i < 0 || i >= COMBAT_SLOTS.length || COMBAT_SLOTS[i] == null) return false;
+        if (com.hmc.zenkai.client.dev.DevBridge.holds(COMBAT_SLOTS[i])) return true;
         var key = COMBAT_SLOTS[i].getKey();
         if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE) {
             return org.lwjgl.glfw.GLFW.glfwGetMouseButton(

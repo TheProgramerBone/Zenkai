@@ -14,10 +14,11 @@ import org.jetbrains.annotations.NotNull;
  * un proyectil desapareció). Los valores van de 0 a unos 1100 (cursor + bonus), ya del lado de
  * quien recibe el packet: `mine` es SIEMPRE el suyo.
  * `mineBonus`/`rivalBonus`: la parte del total que viene de la potencia, para que el HUD la enseñe aparte.
+ * `ground`: dónde acabó el punto de choque, desde su lado. `readySlot`: slot cuya recarga se devuelve por ganar, o -1.
  * Con ABORT los valores no significan nada y el cliente solo limpia su estado.
  */
 public record ClashResultPacket(int clashId, int result, int mine, int rival, int mineBonus,
-                                int rivalBonus)
+                                int rivalBonus, float ground, int readySlot)
         implements CustomPacketPayload {
 
     public static final int WIN = 0, LOSE = 1, TIE = 2, ABORT = 3;
@@ -34,9 +35,16 @@ public record ClashResultPacket(int clashId, int result, int mine, int rival, in
                         buf.writeVarInt(p.rival());
                         buf.writeShort(p.mineBonus());
                         buf.writeShort(p.rivalBonus());
+                        buf.writeFloat(p.ground());
+                        buf.writeByte(p.readySlot());
                     },
                     buf -> new ClashResultPacket(buf.readVarInt(), buf.readByte(),
-                            buf.readVarInt(), buf.readVarInt(), buf.readShort(), buf.readShort()));
+                            buf.readVarInt(), buf.readVarInt(), buf.readShort(), buf.readShort(),
+                            buf.readFloat(), buf.readByte()));
+
+    public static ClashResultPacket aborted(int clashId) {
+        return new ClashResultPacket(clashId, ABORT, 0, 0, 0, 0, 0f, -1);
+    }
 
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type() { return TYPE; }

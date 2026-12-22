@@ -51,6 +51,8 @@ public final class StunState {
         if (target.level().isClientSide() || ticks <= 0) return 0;
         if (target instanceof ServerPlayer && !ServerConfig.stunAffectsPlayers()) return 0;
         UUID id = target.getUUID();
+        // En un choque de haces ya está inmóvil, y el aturdimiento lo dejaría a medias.
+        if (com.hmc.zenkai.feature.technique.clash.ClashManager.isLocked(id)) return 0;
         long now = target.level().getGameTime();
         if (isStunned(target)) return 0;
         Long immune = IMMUNE_UNTIL.get(id);

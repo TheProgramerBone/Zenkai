@@ -36,11 +36,40 @@ public class ModSounds {
     public static final Supplier<SoundEvent> KI_ATTACK_CHARGE_3 = registerSoundEvent("ki_attack_charge_3");
     public static final Supplier<SoundEvent> KI_ATTACK_CHARGE_4 = registerSoundEvent("ki_attack_charge_4");
     public static final Supplier<SoundEvent> KI_ATTACK_CHARGE_5 = registerSoundEvent("ki_attack_charge_5");
+    public static final Supplier<SoundEvent> KI_ATTACK_CHARGE_6 = registerSoundEvent("ki_attack_charge_6");
     public static final Supplier<SoundEvent> KI_ATTACK_RELEASE_1 = registerSoundEvent("ki_attack_release_1");
     public static final Supplier<SoundEvent> KI_ATTACK_RELEASE_2 = registerSoundEvent("ki_attack_release_2");
     public static final Supplier<SoundEvent> KI_ATTACK_RELEASE_3 = registerSoundEvent("ki_attack_release_3");
     public static final Supplier<SoundEvent> KI_ATTACK_RELEASE_4 = registerSoundEvent("ki_attack_release_4");
     public static final Supplier<SoundEvent> KI_ATTACK_RELEASE_5 = registerSoundEvent("ki_attack_release_5");
+    public static final Supplier<SoundEvent> KI_ATTACK_RELEASE_6 = registerSoundEvent("ki_attack_release_6");
+    public static final Supplier<SoundEvent> KI_ATTACK_RELEASE_7 = registerSoundEvent("ki_attack_release_7");
+    public static final Supplier<SoundEvent> KI_ATTACK_RELEASE_8 = registerSoundEvent("ki_attack_release_8");
+    /** Bucle de cargar una técnica, tras su arranque (client/sound/KiSounds). */
+    public static final Supplier<SoundEvent> KI_HOLD_LOOP = registerSoundEvent("ki_hold_loop");
+    /** Aviso de carga al 100 %. */
+    public static final Supplier<SoundEvent> KI_HOLD_FULL = registerSoundEvent("ki_hold_full");
+    /** El chorro de un haz: sigue a su cabeza. */
+    public static final Supplier<SoundEvent> KI_BEAM_LOOP = registerSoundEvent("ki_beam_loop");
+    /** Impactos por tamaño del estallido (KiProjectileEntity.impactSound). */
+    public static final Supplier<SoundEvent> KI_IMPACT_SMALL = registerSoundEvent("ki_impact_small");
+    public static final Supplier<SoundEvent> KI_IMPACT_MEDIUM = registerSoundEvent("ki_impact_medium");
+    public static final Supplier<SoundEvent> KI_IMPACT_LARGE = registerSoundEvent("ki_impact_large");
+    /** Dos ataques que se anulan. */
+    public static final Supplier<SoundEvent> KI_CANCEL = registerSoundEvent("ki_cancel");
+    /** Choque de haces: tensión en bucle, remate del forcejeo y los avisos privados del jugador. */
+    public static final Supplier<SoundEvent> CLASH_LOOP = registerSoundEvent("clash_loop");
+    public static final Supplier<SoundEvent> CLASH_FINAL = registerSoundEvent("clash_final");
+    public static final Supplier<SoundEvent> CLASH_WIN = registerSoundEvent("clash_win");
+    public static final Supplier<SoundEvent> CLASH_LOSE = registerSoundEvent("clash_lose");
+    public static final Supplier<SoundEvent> CLASH_TIE = registerSoundEvent("clash_tie");
+    public static final Supplier<SoundEvent> CLASH_PERFECT = registerSoundEvent("clash_perfect");
+    /** Agarre: forcejeo en bucle y suelta. */
+    public static final Supplier<SoundEvent> GRAB_LOOP = registerSoundEvent("grab_loop");
+    public static final Supplier<SoundEvent> GRAB_END = registerSoundEvent("grab_end");
+    // Eslabones del agarre: suenan a cadena de vanilla, pero con el subtítulo «Forcejeo» y no «Bloque colocado».
+    public static final Supplier<SoundEvent> GRAB_LINK_BREAK = registerSoundEvent("grab_link_break");
+    public static final Supplier<SoundEvent> GRAB_LINK_HOLD = registerSoundEvent("grab_link_hold");
     /** Golpe físico normal que CONECTA. UN evento con cuatro variantes en sounds.json: el
      *  motor alterna solo. Cuatro eventos separados podrían desincronizarse en volumen o
      *  subtítulo. Ver CombatFeedback.onAttack. */

@@ -121,6 +121,20 @@ public final class PhysicalCombatServer {
         int heldId = -1;
         /** GRAB: uuid de la entidad sujeta (para soltarla aunque ya no esté en el nivel del agarrador). */
         UUID heldUuid;
+        /** GRAB: quién agarra, y PL del agarrado ÷ el suyo (GrabRules). */
+        UUID grabber;
+        double ratio = 1.0;
+        /** Zona del intento en curso, fallos seguidos, lo que el agarrador le hizo a la SIGUIENTE zona y si ya gastó su apretón. */
+        double zone;
+        int misses;
+        double squeeze = 1.0;
+        boolean squeezed;
+        /** Tick del último puñetazo que el agarrador lanzó con la aguja en la zona; cuenta cuando el golpe llega al servidor. */
+        long squeezeAt = Long.MIN_VALUE / 2;
+        /** Arranque del último intento y cuándo se cerró: un apretón que venía de camino todavía cuenta. */
+        double lastStart = -1, closedAt = -1;
+        /** Una sombra agarrada juega sola: cuándo pulsa en este intento (-1 = nunca). */
+        double botPress = -1;
         /** GRAB, skill check del agarrado (solo si es un jugador): aciertos, check en curso, su inicio (-1 = pausa),
          *  cuándo toca el siguiente y la semilla de las zonas. */
         int checksDone;
@@ -131,6 +145,8 @@ public final class PhysicalCombatServer {
         long seed;
         /** GRAB de un agarrador que no es jugador: a cuántos bloques de sus ojos queda el agarrado. */
         double holdReach = 1.6;
+        /** Movimiento del cuerpo sujeto: muelle con colisiones, nunca dentro de un bloque. */
+        final com.hmc.zenkai.feature.combat.HeldBody body = new com.hmc.zenkai.feature.combat.HeldBody();
         /** Golpe instantáneo EN ESPERA de su contacto: se ejecuta cuando ticksLeft llega a 0 (null = movimiento normal). */
         Runnable strike;
         /** Ticks de armado antes de que el movimiento empiece a contar (BARRAGE: hasta su primer contacto). */
@@ -206,17 +222,21 @@ public final class PhysicalCombatServer {
      * desaparición de cualquiera de los dos, o {@link #endMobGrab}.
      */
     public static void startMobGrab(LivingEntity grabber, ServerPlayer victim, double reach) {
+        // Quien está en un choque de haces no se agarra: el agarre borraría su estado y dejaría el choque a medias.
+        if (com.hmc.zenkai.feature.technique.clash.ClashManager.isLocked(victim.getUUID())) return;
         releaseHeld(victim);
         endMobGrab(grabber);
         Active a = new Active(PhysicalTechnique.GRAB, 0.0, grabber.getLookAngle(), HOLD_FOREVER);
         a.heldId = victim.getId();
         a.heldUuid = victim.getUUID();
+        a.grabber = grabber.getUUID();
+        a.ratio = powerRatio(victim, grabber);
         a.seed = victim.getRandom().nextLong();
         a.nextCheckAt = victim.level().getGameTime() + ServerConfig.grabCheckGapTicks();
         a.holdReach = reach;
         DEBUG_HOLDS.put(grabber.getUUID(), a);
         StunState.hold(victim, HOLD_FOREVER);
-        sendGrabState(victim, a, 0);
+        sendGrabState(victim, a, 0, 0);
     }
 
     /** ¿Sigue este NPC sujetando a alguien? */
@@ -245,7 +265,7 @@ public final class PhysicalCombatServer {
             a.age++;
             Vec3 pos = grabber.getEyePosition().add(grabber.getLookAngle().scale(a.holdReach))
                     .subtract(0, victim.getBbHeight() * 0.5, 0);
-            holdInPlace(victim, pos);
+            holdInPlace(victim, a.body.follow(victim, grabber, pos));
             victim.setDeltaMovement(Vec3.ZERO);
             victim.hurtMarked = true;
             victim.fallDistance = 0.0f;
@@ -362,6 +382,9 @@ public final class PhysicalCombatServer {
      */
     private static void dropHold(net.minecraft.server.MinecraftServer server, Active a, boolean keepImmunity) {
         if (a.heldUuid == null || server == null) return;   // solo el agarre y su combo con el picado sujetan
+        ServerPlayer grabber = a.grabber == null ? null : server.getPlayerList().getPlayer(a.grabber);
+        if (grabber != null) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(grabber,
+                com.hmc.zenkai.feature.combat.GrabStatePacket.released());
         for (var lvl : server.getAllLevels()) {
             if (lvl.getEntity(a.heldUuid) instanceof LivingEntity victim) {
                 StunState.release(victim, keepImmunity);
@@ -379,7 +402,7 @@ public final class PhysicalCombatServer {
      * agarre de su agarrador sin lanzamiento y le impide volver a agarrarlo al instante.
      * @return si había un agarre que soltar
      */
-    public static boolean releaseHeld(ServerPlayer victim) {
+    public static boolean releaseHeld(LivingEntity victim) {
         var en = holdOf(victim);
         if (en == null) return false;
         Active a = en.getValue();
@@ -413,6 +436,27 @@ public final class PhysicalCombatServer {
         a.heldUuid = null;
     }
 
+    private static double powerRatio(LivingEntity victim, LivingEntity grabber) {
+        return Math.max(1L, com.hmc.zenkai.feature.combat.ImpactFx.powerOf(victim))
+                / (double) Math.max(1L, com.hmc.zenkai.feature.combat.ImpactFx.powerOf(grabber));
+    }
+
+    /** ¿Juega la barra? Los jugadores y las sombras (que así sirven para practicar el agarre sin otro jugador). */
+    private static boolean playsChecks(LivingEntity held) {
+        return held instanceof ServerPlayer || held instanceof com.hmc.zenkai.content.entity.misc.ShadowCloneEntity;
+    }
+
+    private static int checksNeeded(Active a) {
+        return com.hmc.zenkai.feature.combat.GrabRules.checksNeeded(a.ratio, ServerConfig.grabChecksToEscape());
+    }
+
+    /** ¿Estaba la aguja en la zona a los {@code elapsed} de este intento? */
+    private static boolean inZone(Active a, double elapsed) {
+        return com.hmc.zenkai.feature.combat.GrabSkillCheck.inZone(
+                com.hmc.zenkai.feature.combat.GrabSkillCheck.needlePos(elapsed, ServerConfig.grabNeedleTicks()),
+                com.hmc.zenkai.feature.combat.GrabSkillCheck.zoneStart(a.seed, a.checkIndex, a.zone), a.zone);
+    }
+
     /** Pulsación del skill check del agarrado (GrabEscapePressPacket). El servidor juzga con su reloj. */
     public static void onEscapePress(ServerPlayer victim, int checkIndex, float clientElapsed) {
         var en = holdOf(victim);
@@ -420,47 +464,100 @@ public final class PhysicalCombatServer {
         Active a = en.getValue();
         if (a.checkStart < 0 || checkIndex != a.checkIndex) return;   // pausa o check viejo: se ignora
         double serverElapsed = com.hmc.zenkai.util.MinigameClock.now() - a.checkStart;
+        if (serverElapsed < 0) return;   // la zona ya se ve, pero la aguja no ha salido
         // El cliente ve la aguja con el retraso de la red: se le deja ir algo por detrás del reloj del servidor, pero
         // no por delante ni por mucho detrás.
-        double e = com.hmc.zenkai.util.MinigameClock.accept(clientElapsed, serverElapsed, grabGrace(victim));
-        double pos = com.hmc.zenkai.feature.combat.GrabSkillCheck.needlePos(
-                e, ServerConfig.grabNeedleTicks());
-        double zs = com.hmc.zenkai.feature.combat.GrabSkillCheck.zoneStart(
-                a.seed, a.checkIndex, ServerConfig.grabZoneSize());
-        boolean ok = com.hmc.zenkai.feature.combat.GrabSkillCheck.inZone(pos, zs, ServerConfig.grabZoneSize());
-        resolveCheck(victim, a, ok);
-    }
-
-    /** Cierra el check en curso (acierto, fallo o caducidad) y, si ya hay suficientes aciertos, suelta al agarrado. */
-    private static void resolveCheck(ServerPlayer victim, Active a, boolean success) {
-        long now = victim.level().getGameTime();
-        a.checkStart = -1;
-        a.nextCheckAt = now + ServerConfig.grabCheckGapTicks();
-        if (success) {
-            a.checksDone++;
-            if (a.checksDone >= ServerConfig.grabChecksToEscape()) {
-                victim.serverLevel().playSound(null, victim.getX(), victim.getY(), victim.getZ(),
-                        net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.0f, 1.3f);
-                releaseHeld(victim);
-                return;
-            }
-        } else {
-            // Fallar (o dejar caducar) castiga con una pausa más larga hasta el siguiente check.
-            a.nextCheckAt = now + ServerConfig.grabCheckGapTicks() + ServerConfig.grabFailPenaltyTicks();
-        }
-        sendGrabState(victim, a, success ? 1 : 2);
-    }
-
-    /** Estado del agarre y del check para el agarrado. */
-    private static void sendGrabState(ServerPlayer victim, Active a, int lastResult) {
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(victim,
-                new com.hmc.zenkai.feature.combat.GrabStatePacket(true,
-                        a.checkStart >= 0 ? a.checkIndex : -1, a.seed, (float) ServerConfig.grabZoneSize(),
-                        ServerConfig.grabNeedleTicks(), a.checksDone, ServerConfig.grabChecksToEscape(),
-                        a.ticksLeft, lastResult));
+        resolveCheck(victim, a, inZone(a, com.hmc.zenkai.util.MinigameClock.accept(clientElapsed, serverElapsed, grabGrace(victim))));
     }
 
     /**
+     * El agarrador pega con la mano libre (2026-12-22, decisión del usuario: apretar con una tecla aparte competía con los combos). Con la aguja en
+     * la zona del rival ese golpe le encogerá la siguiente; fuera, solo hace daño. Esto apenas apunta el momento: el apretón se aplica en
+     * {@link #onHeldHit}, cuando el golpe llega, para que un aviso suelto del cliente no valga nada.
+     */
+    public static void onSqueeze(ServerPlayer sp, int checkIndex, float clientElapsed) {
+        Active a = ACTIVE.get(sp.getUUID());
+        if (a == null || a.tech != PhysicalTechnique.GRAB || a.squeezed || a.lastStart < 0 || checkIndex != a.checkIndex) return;
+        double now = com.hmc.zenkai.util.MinigameClock.now(), serverElapsed = now - a.lastStart;
+        // Los dos pulsan a la vez a menudo: si el rival cerró el intento hace un instante, el apretón ya venía de camino.
+        if (serverElapsed < 0 || a.checkStart < 0 && now - a.closedAt > grabGrace(sp)) return;
+        boolean ok = inZone(a, com.hmc.zenkai.util.MinigameClock.accept(clientElapsed, serverElapsed, grabGrace(sp)));
+        if (ok) a.squeezeAt = sp.level().getGameTime();
+    }
+
+    /** Para los gametests: intento en curso × 2, más 1 si ya apretó en él; -1 sin agarre. */
+    public static int squeezeStateForTest(ServerPlayer sp) {
+        Active a = ACTIVE.get(sp.getUUID());
+        return a == null ? -1 : a.checkIndex * 2 + (a.squeezed ? 1 : 0);
+    }
+
+    /** Un puñetazo del agarrador acaba de alcanzar a quien sujeta. Una vez por intento. */
+    public static void onHeldHit(ServerPlayer sp, LivingEntity victim) {
+        Active a = ACTIVE.get(sp.getUUID());
+        if (a == null || a.tech != PhysicalTechnique.GRAB || a.heldId != victim.getId() || a.squeezed
+                || sp.level().getGameTime() - a.squeezeAt > 3) return;
+        a.squeezed = true;
+        a.squeeze = com.hmc.zenkai.feature.combat.GrabRules.SQUEEZE_HIT;
+        grabSound(victim, net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.6f);
+        sendGrabState(victim, a, 0, 1);
+    }
+
+    /** Lo oyen los dos (y quien esté cerca). */
+    private static void grabSound(LivingEntity at, net.minecraft.sounds.SoundEvent sound, float pitch) {
+        at.level().playSound(null, at.getX(), at.getY() + 1.0, at.getZ(), sound, SoundSource.PLAYERS, 0.9f, pitch);
+    }
+
+    /** Cierra el check en curso (acierto, fallo o caducidad) y, si ya hay suficientes aciertos, suelta al agarrado. */
+    private static void resolveCheck(LivingEntity victim, Active a, boolean success) {
+        long now = victim.level().getGameTime();
+        a.checkStart = -1;
+        a.closedAt = com.hmc.zenkai.util.MinigameClock.now();
+        a.nextCheckAt = now + ServerConfig.grabCheckGapTicks();
+        Entity grabber = a.grabber == null ? null : ((net.minecraft.server.level.ServerLevel) victim.level()).getEntity(a.grabber);
+        com.hmc.zenkai.feature.combat.GrabPulsePacket.send(victim, grabber == null ? -1 : grabber.getId(), success
+                ? com.hmc.zenkai.feature.combat.GrabPulsePacket.HIT : com.hmc.zenkai.feature.combat.GrabPulsePacket.FAIL);
+        if (success) {
+            a.checksDone++;
+            a.misses = 0;
+            if (a.checksDone >= checksNeeded(a)) {
+                grabSound(victim, com.hmc.zenkai.registry.ModSounds.GRAB_END.get(), 1.0f);
+                releaseHeld(victim);
+                return;
+            }
+            grabSound(victim, com.hmc.zenkai.registry.ModSounds.GRAB_LINK_BREAK.get(), 1.2f);
+        } else {
+            a.misses++;
+            // Fallar (o dejar caducar) castiga con una pausa más larga hasta el siguiente check.
+            a.nextCheckAt = now + ServerConfig.grabCheckGapTicks() + ServerConfig.grabFailPenaltyTicks();
+            grabSound(victim, com.hmc.zenkai.registry.ModSounds.GRAB_LINK_HOLD.get(), 0.6f);
+        }
+        sendGrabState(victim, a, success ? 1 : 2, 0);
+    }
+
+    /** Estado del agarre y del check, para el agarrado y para quien lo agarra. */
+    private static void sendGrabState(LivingEntity victim, Active a, int lastResult, int squeeze) {
+        if (victim instanceof ServerPlayer vp) sendGrabState(vp, a, lastResult, squeeze, false);
+        ServerPlayer grabber = a.grabber == null || victim.getServer() == null ? null : victim.getServer().getPlayerList().getPlayer(a.grabber);
+        if (grabber != null) sendGrabState(grabber, a, lastResult, squeeze, true);
+    }
+
+    private static boolean canBlink(ServerPlayer sp) {
+        return com.hmc.zenkai.feature.skills.SkillEffects.instantTransmissionLevel(sp) > 0
+                && com.hmc.zenkai.feature.teleport.InstantTransmissionAttachment.get(sp).getCooldownTicks() <= 0
+                && PlayerStatsAttachment.get(sp).getKiCurrent() >= com.hmc.zenkai.feature.skills.SkillEffects.instantTransmissionKiCost(sp);
+    }
+
+    private static void sendGrabState(ServerPlayer to, Active a, int lastResult, int squeeze, boolean grabber) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(to,
+                new com.hmc.zenkai.feature.combat.GrabStatePacket(true,
+                        a.checkStart >= 0 ? a.checkIndex : -1, a.seed, (float) a.zone,
+                        ServerConfig.grabNeedleTicks(), a.checksDone, checksNeeded(a),
+                        a.ticksLeft, lastResult, grabber,
+                        (float) (a.checkStart - com.hmc.zenkai.util.MinigameClock.now()), squeeze, !grabber && canBlink(to)));
+    }
+
+    /**
+     * Ejecuta el movimiento. NO VALIDA    /**
      * Ejecuta el movimiento. NO VALIDA: las guardas, la Matriz A y las cancelaciones ya las
      * resolvió ActionResolver. Llamar desde otro sitio se salta eso.
      */
@@ -931,9 +1028,9 @@ public final class PhysicalCombatServer {
         PhysicalTechnique slam = PhysicalTechnique.GRAB;
         double dmg = str * slam.dmgMult() * 0.5;
         HumanMeteor.launch(target, sp, look, HumanMeteor.launchDistance(sp, target, charge),
-                (victim, other) -> withBridge(slam.dmgMult() * 0.5, () -> {
-                    hit(sp, victim, dmg, slam, ModDamageTypes.SLAM);
-                    if (other != null) hit(sp, other, dmg * 0.5, slam, ModDamageTypes.SLAM);
+                (victim, other, force) -> withBridge(slam.dmgMult() * 0.5, () -> {
+                    if (victim != null) hit(sp, victim, dmg * force, slam, ModDamageTypes.SLAM);
+                    if (other != null) hit(sp, other, dmg * 0.5 * force, slam, ModDamageTypes.SLAM);
                 }));
     }
 
@@ -1165,11 +1262,13 @@ public final class PhysicalCombatServer {
             a.heldId = grab.heldId;
             a.heldUuid = grab.heldUuid;
             a.windup = ServerConfig.diveCarryWindupTicks();
+            a.grabber = grab.grabber;
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, com.hmc.zenkai.feature.combat.GrabStatePacket.released());
             // La barra de escape se corta (0 aciertos necesarios = el cliente no la pinta); sigue sin poder moverse.
             if (sp.serverLevel().getEntity(a.heldId) instanceof ServerPlayer victim) {
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(victim,
                         new com.hmc.zenkai.feature.combat.GrabStatePacket(true, -1, 0L, 0f, 1, 0, 0,
-                                a.windup + a.ticksLeft, 0));
+                                a.windup + a.ticksLeft, 0, false, 0f, 0, false));
             }
         }
         // Desde el suelo o a poca altura (con o sin rival sujeto) sube primero hasta la altura del salto y luego cae.
@@ -1363,6 +1462,8 @@ public final class PhysicalCombatServer {
         if (floor.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
             pos = new Vec3(pos.x, floor.getLocation().y, pos.z);
         }
+        // Rígido (sin muelle: baja muy rápido), pero sin atravesar paredes.
+        pos = com.hmc.zenkai.feature.combat.HeldBody.sweep(held, pos);
         if (held instanceof ServerPlayer hp) holdInPlace(hp, pos);
         else held.moveTo(pos.x, pos.y, pos.z);
         held.setDeltaMovement(Vec3.ZERO);
@@ -1421,6 +1522,8 @@ public final class PhysicalCombatServer {
             Long blocked = REGRAB_BLOCK.get(e.getUUID());
             if (blocked != null && blocked > sp.level().getGameTime()) continue;   // acaba de zafarse
             if (isHeld(e)) continue;
+            if (com.hmc.zenkai.feature.technique.clash.ClashManager.isLocked(e.getUUID())
+                    || com.hmc.zenkai.feature.technique.clash.ClashManager.isPlanted(e.getUUID())) continue;
             if (e instanceof ServerPlayer other && other.isSpectator()) continue;
             double d = e.distanceTo(sp);
             if (d < bestDist) { bestDist = d; best = e; }
@@ -1565,13 +1668,15 @@ public final class PhysicalCombatServer {
                 ServerConfig.grabHoldTicks() > 0 ? ServerConfig.grabHoldTicks() : HOLD_FOREVER);
         a.heldId = target.getId();
         a.heldUuid = target.getUUID();
+        a.grabber = sp.getUUID();
+        a.ratio = powerRatio(target, sp);
         a.seed = sp.getRandom().nextLong();
         a.nextCheckAt = sp.level().getGameTime() + ServerConfig.grabCheckGapTicks();
         ACTIVE.put(sp.getUUID(), a);
         // Inmóvil mientras lo sostienen. hold ignora tope, rendimientos e inmunidad: el agarre manda y lo
         // termina SIEMPRE una suelta explícita (dropHold), así que dura de sobra aunque los fallos lo alarguen.
         StunState.hold(target, HOLD_FOREVER);
-        if (target instanceof ServerPlayer vp) sendGrabState(vp, a, 0);
+        if (playsChecks(target)) sendGrabState(target, a, 0, 0);
         withBridge(t.dmgMult(), () -> hit(sp, target, 0.0, t));
     }
 
@@ -1592,17 +1697,22 @@ public final class PhysicalCombatServer {
             return;
         }
         a.age++;
-        // Los mobs no juegan el skill check: se zafan solos pasado grab.mob_max_hold_ticks (sin lanzamiento).
-        if (!(held instanceof ServerPlayer) && a.age >= ServerConfig.grabMobHoldTicks()) {
-            dropHold(sp.getServer(), a, true);
-            REGRAB_BLOCK.put(held.getUUID(), sp.level().getGameTime() + REGRAB_BLOCK_TICKS);
-            sp.serverLevel().playSound(null, held.getX(), held.getY(), held.getZ(),
-                    net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.0f, 1.3f);
-            a.ticksLeft = 0;
+        // Los mobs no juegan el skill check: se zafan solos, antes cuanto más poder tengan frente a quien los sujeta.
+        boolean plays = playsChecks(held);
+        int mobLeft = plays ? Integer.MAX_VALUE : com.hmc.zenkai.feature.combat.GrabRules.mobHoldTicks(a.ratio) - a.age;
+        if (mobLeft <= 0) {
+            loseHold(sp, a, held);
             return;
         }
+        if (!payHold(sp, a)) {
+            com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable("hud.zenkai.grab_exhausted"));
+            loseHold(sp, a, held);
+            return;
+        }
+        if (!(held instanceof ServerPlayer)) thrash(held, sp, a, mobLeft);
         Vec3 pos = sp.getEyePosition().add(sp.getLookAngle().scale(1.6))
                 .subtract(0, held.getBbHeight() * 0.5, 0);
+        pos = a.body.follow(held, sp, pos);
         if (held instanceof ServerPlayer hp) {
             holdInPlace(hp, pos);
         } else {
@@ -1612,7 +1722,10 @@ public final class PhysicalCombatServer {
         held.hurtMarked = true;
         held.fallDistance = 0.0f;
 
-        if (held instanceof ServerPlayer hp) tickEscapeCheck(hp, a);
+        if (plays) {
+            tickEscapeCheck(held, a);
+            if (ACTIVE.get(sp.getUUID()) != a) return;   // se acaba de zafar
+        }
 
         // Sin tope de tiempo: solo se lanza al llegar (si se configuró) a 0 o por throwNow.
         if (a.ticksLeft <= 1) {
@@ -1638,23 +1751,72 @@ public final class PhysicalCombatServer {
     }
 
     /** Margen de ping del agarrado: el real, con tope (antes eran 8 ticks fijos para cualquiera). */
-    private static double grabGrace(ServerPlayer victim) {
+    private static double grabGrace(LivingEntity who) {
+        if (!(who instanceof ServerPlayer victim)) return 0.0;
         return com.hmc.zenkai.util.MinigameClock.grace(victim, com.hmc.zenkai.feature.combat.GrabSkillCheck.LATENCY_TICKS);
     }
 
-    /** Arranca el siguiente check cuando toca y da por fallido el que caducó sin pulsar. */
-    private static void tickEscapeCheck(ServerPlayer victim, Active a) {
+    /** Se le escapa: sin lanzamiento, y un rato sin poder volver a agarrarlo. */
+    private static void loseHold(ServerPlayer sp, Active a, LivingEntity held) {
+        dropHold(sp.getServer(), a, true);
+        REGRAB_BLOCK.put(held.getUUID(), sp.level().getGameTime() + REGRAB_BLOCK_TICKS);
+        grabSound(held, com.hmc.zenkai.registry.ModSounds.GRAB_END.get(), 1.0f);
+        a.ticksLeft = 0;
+    }
+
+    /** Sujetar cansa, y cada segundo más. Se cobra cada medio segundo. {@code false} = ya no le quedan fuerzas. */
+    private static boolean payHold(ServerPlayer sp, Active a) {
+        if (a.age % 10 != 0) return true;
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        int cost = (int) Math.max(1, Math.ceil(att.getStaminaMax() * com.hmc.zenkai.feature.combat.GrabRules.holdCostPerSecond(a.age) * 0.5));
+        if (att.getStamina() < cost) return false;
+        att.addStamina(-cost);
+        com.hmc.zenkai.feature.player.PlayerLifeCycle.syncIfServer(sp);
+        return true;
+    }
+
+    /** Vaivén de un mob sujeto; justo antes de soltarse se sacude con fuerza y se le oye. */
+    private static void thrash(LivingEntity held, Entity grabber, Active a, int left) {
+        boolean soon = left <= com.hmc.zenkai.feature.combat.GrabRules.MOB_WARNING_TICKS;
+        double speed = soon ? 1.5 : 0.5, size = soon ? 26.0 : 7.0;
+        // De cara a quien lo sujeta: de espaldas, forcejear con la mano del cuello no se entendía.
+        float face = (float) (net.minecraft.util.Mth.atan2(grabber.getZ() - held.getZ(), grabber.getX() - held.getX()) * 180.0 / Math.PI) - 90f;
+        float turn = (float) (size * Math.sin(a.age * speed));
+        held.setYRot(face + turn);
+        held.setYBodyRot(face + turn);
+        held.setYHeadRot(face + turn * 0.4f);
+        held.setXRot(0f);
+        if (soon && left % 10 == 0) grabSound(held, net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.2f);
+    }
+
+    /** Arranca el siguiente check cuando toca (la zona se ve un poco antes que la aguja) y da por fallido el que caducó. */
+    private static void tickEscapeCheck(LivingEntity victim, Active a) {
         long now = victim.level().getGameTime();
         int needle = ServerConfig.grabNeedleTicks();
         if (a.checkStart < 0) {
-            if (now >= a.nextCheckAt) {
+            if (now >= a.nextCheckAt - com.hmc.zenkai.feature.combat.GrabRules.PREVIEW_TICKS) {
                 a.checkIndex++;
-                a.checkStart = com.hmc.zenkai.util.MinigameClock.now();
-                sendGrabState(victim, a, 0);
+                a.checkStart = a.lastStart = com.hmc.zenkai.util.MinigameClock.now() + com.hmc.zenkai.feature.combat.GrabRules.PREVIEW_TICKS;
+                a.zone = com.hmc.zenkai.feature.combat.GrabRules.zone(a.ratio, a.squeeze, a.misses);
+                a.squeeze = 1.0;
+                a.squeezed = false;
+                a.squeezeAt = Long.MIN_VALUE / 2;
+                if (!(victim instanceof ServerPlayer)) a.botPress = botPress(victim.getRandom(), a);
+                sendGrabState(victim, a, 0, 0);
             }
+        } else if (a.botPress >= 0 && com.hmc.zenkai.util.MinigameClock.now() - a.checkStart >= a.botPress) {
+            double at = a.botPress;
+            a.botPress = -1;
+            resolveCheck(victim, a, inZone(a, at));
         } else if (com.hmc.zenkai.util.MinigameClock.now() - a.checkStart > 2.0 * needle + 2 + grabGrace(victim)) {
             resolveCheck(victim, a, false);   // caducó sin pulsar
         }
+    }
+
+    /** Una sombra apunta al centro de la zona y se equivoca como una persona: con la zona normal acierta algo más de la mitad. */
+    private static double botPress(net.minecraft.util.RandomSource rng, Active a) {
+        double center = com.hmc.zenkai.feature.combat.GrabSkillCheck.zoneStart(a.seed, a.checkIndex, a.zone) + a.zone * 0.5;
+        return Math.max(0.5, center * ServerConfig.grabNeedleTicks() + rng.nextGaussian() * 2.6);
     }
 
     /** Re-activar Agarre mientras se sostiene = lanzar ya. Lo llama ActionResolver.firePhysical. */
@@ -1671,17 +1833,17 @@ public final class PhysicalCombatServer {
         dropHold(sp.getServer(), a, false);
         // El lanzado se vigila en HumanMeteor: al chocar cobra el impacto (DamageType SLAM) y queda aturdido un momento.
         double str = a.str;
-        HumanMeteor.launch(held, sp, look, HumanMeteor.launchDistance(sp, held, 1.0), (victim, other) -> {
+        HumanMeteor.launch(held, sp, look, HumanMeteor.launchDistance(sp, held, 1.0), (victim, other, force) -> {
             PhysicalTechnique t = PhysicalTechnique.GRAB;
-            double dmg = str * t.dmgMult();
+            double dmg = str * t.dmgMult() * force;
             withBridge(t.dmgMult(), () -> {
-                hit(sp, victim, dmg, t, ModDamageTypes.SLAM);
+                if (victim != null) hit(sp, victim, dmg, t, ModDamageTypes.SLAM);
                 if (other != null) hit(sp, other, dmg * 0.5, t, ModDamageTypes.SLAM);
             });
-            StunState.apply(victim, ServerConfig.grabLandingStunTicks());
+            if (victim != null) StunState.apply(victim, ServerConfig.grabLandingStunTicks());
         });
         sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.0f, 0.7f);
+                com.hmc.zenkai.registry.ModSounds.GRAB_END.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

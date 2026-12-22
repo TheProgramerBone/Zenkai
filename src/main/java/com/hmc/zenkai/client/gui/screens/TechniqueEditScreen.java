@@ -451,7 +451,8 @@ public class TechniqueEditScreen extends Screen {
         // de la técnica y su origen como texto plano. Ocultarla dejaría al jugador sin
         // saber por qué esa técnica no tiene la opción que sí tienen las demás.
         TechniqueAnimOverride ov = type.animOverride();
-        Component animLabel = ov != null
+        boolean stream = type.fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM;
+        Component animLabel = ov != null || stream
                 ? Component.translatable("screen.zenkai.technique.anim",
                         Component.translatable(type.nameKey()))
                 .append(" · ")
@@ -467,7 +468,7 @@ public class TechniqueEditScreen extends Screen {
         // sale de la fila, así que se recorta con el mismo criterio que el resto del mod.
         Component fitted = PanelText.fit(this.font, animLabel, cyclerW - (ARROW_W + 2) * 2 - 6);
 
-        if (ov != null) {
+        if (ov != null || stream) {
             // Sin flechas y sin acción: la fila queda como etiqueta.
             addRenderableWidget(new TextOnlyButton(x + ARROW_W + 2, y,
                     cyclerW - (ARROW_W + 2) * 2, 14, fitted, () -> {}).onPanel());
@@ -836,8 +837,9 @@ public class TechniqueEditScreen extends Screen {
         // arriba (computeDamage sin multiplicar por ratio): el editor enseña el número base,
         // no una sobrecarga que el jugador aún no ha elegido.
         double life = isBarrier ? KiCombatServer.barrierPool(kiPower, size, 1.0) : 0;
-        int cost = KiCombatServer.computeCost(att, type, size,
-                effect);
+        int cost = KiCombatServer.previewCost(att, type, size, effect);
+        // Un chorro no tiene «un disparo»: sus cifras son por segundo.
+        String per = type.fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM ? "/s" : "";
 
         String[] rowKeys = {"screen.zenkai.technique.type", "screen.zenkai.technique.effect",
                 "screen.zenkai.technique.size_label"};
@@ -852,18 +854,23 @@ public class TechniqueEditScreen extends Screen {
         double shown = isBarrier ? life : dmg;
         info(g, iy,
                 isBarrier ? "screen.zenkai.technique.life" : "screen.zenkai.technique.damage",
-                Component.literal(ZenkaiNumbers.screen(shown)),
+                Component.literal(ZenkaiNumbers.screen(shown) + per),
                 isBarrier ? ZenkaiPalette.OK_ON_PANEL : ZenkaiPalette.DENIED_ON_PANEL,
                 ZenkaiNumbers.isCompacted(shown) ? ZenkaiNumbers.exact(Math.round(shown)) : null);
-        info(g, iy += INFO_ROW, "screen.zenkai.technique.cost", Component.literal(ZenkaiNumbers.screen(cost)),
+        info(g, iy += INFO_ROW, "screen.zenkai.technique.cost", Component.literal(ZenkaiNumbers.screen(cost) + per),
                 ZenkaiPalette.ACCENT_ON_PANEL,
                 ZenkaiNumbers.isCompacted(cost) ? ZenkaiNumbers.exact((long) cost) : null);
         info(g, iy += INFO_ROW, "screen.zenkai.technique.speed", speedLabel(), ZenkaiPalette.VALUE_ON_PANEL, null);
         info(g, iy += INFO_ROW, "screen.zenkai.technique.casttime",
-                Component.literal(fmt(KiCombatServer.chargeTicksFor(type, size) / 20.0) + " s"),
+                switch (type.fireMode()) {
+                    case TAP -> Component.translatable("screen.zenkai.technique.cast_tap");
+                    case STREAM -> Component.translatable("screen.zenkai.technique.cast_stream");
+                    case CHARGE -> Component.literal(fmt(KiCombatServer.chargeTicksFor(type, size) / 20.0) + " s");
+                },
                 ZenkaiPalette.SPECIAL_ON_PANEL, null);
         info(g, iy += INFO_ROW, "screen.zenkai.technique.cooldown",
-                Component.literal(fmt(KiCombatServer.cooldownTicksFor(type, size) / 20.0) + " s"),
+                Component.literal(fmt(KiCombatServer.cooldownTicksFor(type, size) / 20.0) + " s"
+                        + (type.charges() > 1 ? " \u00D7" + ZenkaiNumbers.screen(type.charges()) : "")),
                 ZenkaiPalette.SPECIAL_ON_PANEL, null);
 
         // Segunda regla y la fila del desbloqueo: a la izquierda qué se hace, a la derecha con qué se paga.
@@ -1013,7 +1020,7 @@ public class TechniqueEditScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        animPreview.tick(animSet, type.animOverride());
+        animPreview.tick(animSet, type.animOverride(), type.fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM);
     }
 
     @Override

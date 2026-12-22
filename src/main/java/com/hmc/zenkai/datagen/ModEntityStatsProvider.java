@@ -86,6 +86,7 @@ public class ModEntityStatsProvider implements DataProvider {
                 // empuja con las dos palmas, que es el gesto del Kamehameha.
                 // Tiers (P3.3): onda WEAK (~315 ticks), bola MEDIUM (~240, ×1,25). Antes 400 y 200 (×1,3).
                 .kiTier("wave",  3, "0x33CCFF", "weak", 20).animSet(1)
+                .clashSkill(0.2)
                 .kiTier("blast", 5, "0xFFAA00", "medium", 24));
 
         // Ogros del HFIL (Goz y Mez): trabajadores de Yemma, no malvados (alineamiento +30).
@@ -155,10 +156,10 @@ public class ModEntityStatsProvider implements DataProvider {
                 .canFly(true)
                 .canBlock(true)
                 .ki("wave",   3, "0x552266", 90,  20, null)
-                .ki("blast",  4, "0x552266", 70,  18, null)
+                .ki("blast",  4, "0x552266", 90,  18, null)   // suelta sus tres cargas seguidas
                 .ki("lazer",  2, "0x552266", 50,  22, 0.8)
                 .ki("spiral", 3, "0x552266", 100, 18, 1.1)
-                .ki("burst",  2, "0x552266", 80,  16, 0.7)
+                .ki("burst",  2, "0x552266", 110, 16, 0.7)
                 .ki("disk",   3, "0x552266", 110, 18, 1.2)
                 // Físicas: dash a media distancia, heavy_blow/barrage de golpe directo cerca —
                 // ver PhysicalAttackGoal.pickByRange. kiai YA NO queda fuera: pedido explícito
@@ -363,6 +364,12 @@ public class ModEntityStatsProvider implements DataProvider {
         /** Rasgo: para golpes cuerpo a cuerpo aunque su kit no traiga Kiai. */
         Def canParry() {
             if (moveset != null) moveset.addProperty("can_parry", true);
+            return this;
+        }
+
+        /** Rasgo: puntería en el choque de haces (0..1; sin declarar, 0,35). Un jefe con ki: 0,7. */
+        Def clashSkill(double skill) {
+            if (moveset != null) moveset.addProperty("clash_skill", skill);
             return this;
         }
 

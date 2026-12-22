@@ -14,6 +14,7 @@ import com.hmc.zenkai.feature.technique.WeaponRequirement;
  *   PHYSICAL/ACTIVE        corta    ✗        ✗        ✗
  *   PHYSICAL/INSTANT       ✓        ✓        ✓        ✓
  *   KI_TECHNIQUE/CHARGING  cancela  cancela  cancela+nueva desde 0   ✗
+ *   KI_TECHNIQUE/HOLDING (chorro)   como CHARGING
  *   KI_TECHNIQUE/RELEASING ✗        ✗        ✗        ✗
  *   TRANSFORM              ✗        ✗        ✗        —
  *   CLASH                  ✗        ✗        ✗        ✗
@@ -58,7 +59,7 @@ public final class ActionRules {
             // BLOCK sustituye el ActionState y el cliente funde la animación de release a la
             // de bloqueo. PHYS, otra técnica y TRANSFORM siguen esperando a que expire.
             case KI_TECHNIQUE -> switch (phase) {
-                case CHARGING, OVERCHARGING -> incoming != ActionType.TRANSFORM;
+                case CHARGING, OVERCHARGING, HOLDING -> incoming != ActionType.TRANSFORM;
                 case RELEASING              -> incoming == ActionType.BLOCK;
                 default                     -> false;
             };
@@ -97,12 +98,6 @@ public final class ActionRules {
         return ActionReject.OK;
     }
 
-    /** Las técnicas de ki piden las manos sin ítems (un arma o escudo de ki valen); las físicas, lo que diga su
-     *  requisito. */
-    private static ActionReject emptyHands(ActionContext ctx) {
-        return ctx.kiHandsFree() ? ActionReject.OK : ActionReject.HANDS_BUSY;
-    }
-
     // ── Técnicas físicas ──────────────────────────────────────────────────────
 
     public static ActionReject canFirePhysical(ActionContext ctx, WeaponRequirement requirement,
@@ -137,12 +132,13 @@ public final class ActionRules {
      * Consecuencia asumida: carga y enfriamiento se SUMAN. Se ajusta desde cooldown_ticks en
      * el datapack, no desde aquí.
      * No cuesta energía: el coste se cobra al release aceptado.
+     * {@code handsOk}: lo que lleva en las manos permite ESTA técnica (GuardHands.kiHands, según de dónde sale).
      */
-    public static ActionReject canStartKiCharge(ActionContext ctx, boolean enabled, boolean unlocked,
+    public static ActionReject canStartKiCharge(ActionContext ctx, boolean handsOk, boolean enabled, boolean unlocked,
                                                 boolean cooldownReady) {
         ActionReject c = common(ctx);
         if (!c.ok()) return c;
-        if (!ctx.kiHandsFree()) return ActionReject.HANDS_BUSY;
+        if (!handsOk)         return ActionReject.HANDS_BUSY;
         if (ctx.blocking())   return ActionReject.BLOCKING;
         if (ctx.physBusy())   return ActionReject.BUSY;
         if (!enabled)         return ActionReject.DISABLED;
@@ -156,13 +152,13 @@ public final class ActionRules {
      * está cargando. `ratio` lo calcula el llamante A PARTIR de authoritativeChargeTicks(),
      * nunca del valor que mandó el cliente.
      */
-    public static ActionReject canReleaseKi(ActionContext ctx, int slot, boolean enabled,
+    public static ActionReject canReleaseKi(ActionContext ctx, int slot, boolean handsOk, boolean enabled,
                                             boolean unlocked, boolean cooldownReady,
                                             double ratio, double minRatio,
                                             double energy, int cost) {
         ActionReject c = common(ctx);
         if (!c.ok()) return c;
-        if (!ctx.kiHandsFree())           return ActionReject.HANDS_BUSY;
+        if (!handsOk)                     return ActionReject.HANDS_BUSY;
         if (ctx.blocking())               return ActionReject.BLOCKING;
         if (!ctx.chargingTechnique())     return ActionReject.NO_CHARGE;
         if (ctx.chargingSlot() != slot)   return ActionReject.WRONG_SLOT;

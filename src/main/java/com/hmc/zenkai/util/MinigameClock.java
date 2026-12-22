@@ -40,6 +40,9 @@ public final class MinigameClock {
     /** Instante actual. Solo sirve para restar dos lecturas del servidor. */
     public static double now() { return elapsed + gap(System.nanoTime()); }
 
+    /** SOLO GAMETESTS: adelanta el reloj (allí los ticks corren mucho más deprisa que el tiempo real). */
+    public static void skip(double units) { elapsed += units; }
+
     private static double gap(long n) {
         double d = Math.max(0.0, (n - last) / NANOS);
         return canPause ? Math.min(PAUSE_GAP, d) : d;

@@ -31,11 +31,12 @@ import static com.hmc.zenkai.client.overlay.SkillBar.*;
  * al otro el contrario, y pegada a él la zona perfecta (950 o más). Diseño A de la maqueta del 2026-12-22
  * ({@code .claude/banco/activo/maqueta-hud-choque}); las piezas comunes con el agarre están en SkillBar.
  *
- * Nada de lo que se pinta antes del resultado depende del valor del rival: solo se ve SI pulsó (la marca de su ficha),
- * nunca dónde. La posición del cursor sale de ClashRules.cursor, la MISMA función con la que el servidor juzga.
+ * Durante una ronda nada depende del valor del rival: solo se ve SI pulsó (la marca de su ficha), nunca dónde. La posición del
+ * cursor sale de ClashRules.cursor, la MISMA función con la que el servidor juzga.
  *
- * Fases: contacto (barra vacía y «¡CHOQUE DE HACES!»), minijuego, pulsado (el valor propio y «esperando») y resultado (los
- * dos haces, con el punto de choque yéndose hacia quien pierde, y los totales con el bonus de potencia aparte).
+ * Fases: contacto (barra vacía y «¡CHOQUE DE HACES!»), minijuego (con una franja fina encima que dice cómo va el terreno), pulsado
+ * (el valor propio y «esperando»), cierre de ronda y resultado (los dos haces, con el punto de choque yéndose hacia quien pierde, y
+ * los puntos con el bonus de potencia aparte).
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)
 public final class ClashBarOverlay {
@@ -49,9 +50,11 @@ public final class ClashBarOverlay {
     private static final int COLD = 0xFFE6F0FF;
     /** Color de quien aún no ha llegado en el roster (un tick). */
     private static final int NO_COLOR = 0x40A0FF;
-    /** Hasta dónde llega el haz ganador en el resultado. */
-    private static final float PUSH = 0.36f;
-    private static final float PUSH_TICKS = 10f, SPARK_TICKS = 8f, NUMBERS_TICKS = 8f;
+    /** Recorrido del punto de choque desde el centro, en fracción de la barra, y lo mínimo que se aparta al ganar o perder. */
+    private static final float SPAN = 0.46f, PUSH = 0.3f;
+    /** Franja del terreno: alto, y distancia por encima de la barra. */
+    private static final int GROUND_H = 4, GROUND_UP = 19;
+    private static final float PUSH_TICKS = 10f, SPARK_TICKS = 8f, NUMBERS_TICKS = 8f, SURGE_TICKS = 24f, FLASH_TICKS = 8f;
 
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post e) {
@@ -79,7 +82,7 @@ public final class ClashBarOverlay {
     // ── Disposición ─────────────────────────────────────────────────────────────────────────
 
     private static void drawHorizontal(GuiGraphics g, Minecraft mc, int w, int h, float k, double t) {
-        int cx = w / 2, x = cx - LEN / 2, y = barY(h, k, 96, 34);
+        int cx = w / 2, x = cx - LEN / 2, y = barY(h, k, 102, 48);
         g.pose().pushPose();
         g.pose().translate(x, y, 0f);
         drawBar(g, LEN, t);
@@ -93,9 +96,18 @@ public final class ClashBarOverlay {
         Component below = belowText();
         if (below != null) label(g, font, below, cx, y + THICK + 13, belowColor());
         Component above = aboveText();
-        if (above != null) label(g, font, above, cx, y - 21, pressedPerfect() ? GOLD : WHITE);
-        if (ClashClientState.beforeStart()) drawTitle(g, font, cx, y - 30, t);
-        if (ClashClientState.result() >= 0) {
+        if (above != null) label(g, font, above, cx, y - 36, pressedPerfect() ? GOLD : WHITE);
+        if (opening()) drawTitle(g, font, cx, y - 30, t);
+        else if (!showsPush()) {
+            g.pose().pushPose();
+            g.pose().translate(x, y, 0f);
+            drawGround(g, 0, LEN, -GROUND_UP);
+            g.pose().popPose();
+        }
+        Component hint = comebackText();
+        if (hint != null) label(g, font, hint, cx, y + THICK + 26, comebackColor(t));
+        drawSurge(g, font, cx, y - 54);
+        if (showsPush()) {
             label(g, font, total(true, t), x + 34, y - 15, sideColor(true));
             label(g, font, total(false, t), x + LEN - 34, y - 15, sideColor(false));
         }
@@ -109,6 +121,7 @@ public final class ClashBarOverlay {
         g.pose().translate(cx - THICK / 2f, top + len, 0f);
         g.pose().mulPose(Axis.ZP.rotationDegrees(-90f));
         drawBar(g, len, t);
+        if (!opening() && !showsPush()) drawGround(g, 0, len, -GROUND_UP);
         g.pose().popPose();
 
         drawTeam(g, mc, true, cx - CARD / 2, top + len + CARD_GAP, 1);
@@ -119,8 +132,11 @@ public final class ClashBarOverlay {
         Component above = aboveText(), below = belowText();
         if (above != null) side(g, font, above, tx, h / 2 - 22, pressedPerfect() ? GOLD : WHITE);
         if (below != null) side(g, font, below, tx, h / 2 - 8, belowColor());
-        if (ClashClientState.beforeStart()) drawTitle(g, font, w / 2, h / 2 + 40, t);
-        if (ClashClientState.result() >= 0) {
+        Component hint = comebackText();
+        if (hint != null) side(g, font, hint, tx, h / 2 + 6, comebackColor(t));
+        drawSurge(g, font, w / 2, h / 2 + 40);
+        if (opening()) drawTitle(g, font, w / 2, h / 2 + 40, t);
+        if (showsPush()) {
             side(g, font, total(false, t), tx, top + 6, sideColor(false));
             side(g, font, total(true, t), tx, top + len - 14, sideColor(true));
         }
@@ -150,7 +166,12 @@ public final class ClashBarOverlay {
             case ClashResultPacket.LOSE -> "zenkai.clash.lose";
             default -> "zenkai.clash.tie";
         });
-        if (ClashClientState.beforeStart()) return null;
+        if (opening()) return null;
+        // La ronda que viene: tras cerrar una, o mientras espero porque entré con otra en marcha.
+        if (ClashClientState.beforeStart()) {
+            return Component.translatable("zenkai.clash.round", ZenkaiNumbers.screen(ClashClientState.round() + 1),
+                    ZenkaiNumbers.screen(ClashRules.ROUNDS));
+        }
         // Esperando también si MI barra acabó sin pulsar: el choque sigue hasta que termine la del último en llegar.
         return Component.translatable(ClashClientState.pressed() || ClashClientState.myBarOver()
                 ? "zenkai.clash.waiting" : "zenkai.clash.press");
@@ -169,7 +190,7 @@ public final class ClashBarOverlay {
     private static Component total(boolean mine, double t) {
         int all = mine ? ClashClientState.mineValue() : ClashClientState.rivalValue();
         int bonus = mine ? ClashClientState.mineBonus() : ClashClientState.rivalBonus();
-        float k = clamp01((t - ClashClientState.resultAt()) / NUMBERS_TICKS);
+        float k = ClashClientState.result() < 0 ? 1f : clamp01((t - ClashClientState.resultAt()) / NUMBERS_TICKS);
         String s = ZenkaiNumbers.screen(Math.round(Math.max(0, all - bonus) * k));
         if (bonus != 0 && k >= 1f) s += (bonus > 0 ? " +" : " -") + ZenkaiNumbers.screen(Math.abs(bonus));
         return Component.literal(s);
@@ -178,6 +199,48 @@ public final class ClashBarOverlay {
     private static int sideColor(boolean mine) {
         int s = state(mine);
         return s == 1 ? GOLD : s == 2 ? COLD : OFFWHITE;
+    }
+
+    /** «¡CHOQUE DE HACES!»: solo al empezar, no entre rondas. */
+    private static boolean opening() {
+        return ClashClientState.beforeStart() && ClashClientState.round() == 0;
+    }
+
+    /** ¿Se enseñan los dos haces empujándose, en vez de mi aguja? */
+    private static boolean showsPush() {
+        return ClashClientState.result() >= 0 || ClashClientState.revealing();
+    }
+
+    /** La remontada se enseña siempre, para que se sepa que existe: apagada hasta que sirve, dorada cuando se puede usar. */
+    private static Component comebackText() {
+        var key = com.hmc.zenkai.client.input.KeyBindings.CHARGE_KI;
+        if (key == null || ClashClientState.result() >= 0 || opening()) return null;
+        if (!ClashClientState.comebackLeft()) return Component.translatable("zenkai.clash.comeback.used");
+        if (!ClashClientState.canPayComeback()) return Component.translatable("zenkai.clash.comeback.no_ki");
+        if (!ClashClientState.losing()) return Component.translatable("zenkai.clash.comeback.later", key.getTranslatedKeyMessage());
+        return Component.translatable("zenkai.clash.comeback", key.getTranslatedKeyMessage(),
+                ZenkaiNumbers.screen(Math.round(100 * ClashRules.COMEBACK_KI)));
+    }
+
+    private static int comebackColor(double t) {
+        if (ClashClientState.sinceDenied() < 6) return WHITE;   // contesta a la tecla
+        if (!ClashClientState.comebackLeft()) return MUTED;
+        if (!ClashClientState.canPayComeback()) return ClashClientState.losing() ? RED : MUTED;
+        if (!ClashClientState.losing()) return MUTED;
+        return Math.floorMod((long) (t / 8.0), 2L) == 0 ? GOLD : WHITE;
+    }
+
+    /** «¡REMONTADA!» sobre la barra, dorado si es mía y rojo si es del rival. */
+    private static void drawSurge(GuiGraphics g, Font font, int cx, int y) {
+        double since = ClashClientState.sinceSurge();
+        if (since < 0 || since >= SURGE_TICKS) return;
+        boolean mine = ClashClientState.surgeMine();
+        float s = mine ? (since < 3 ? 2.25f : 2f) : 1f;
+        g.pose().pushPose();
+        g.pose().translate(cx, y, 0f);
+        g.pose().scale(s, s, 1f);
+        label(g, font, Component.translatable(mine ? "zenkai.clash.comeback.mine" : "zenkai.clash.comeback.rival"), 0, -4, mine ? GOLD : RED);
+        g.pose().popPose();
     }
 
     private static void drawTitle(GuiGraphics g, Font font, int cx, int y, double t) {
@@ -194,7 +257,7 @@ public final class ClashBarOverlay {
 
     private static void drawBar(GuiGraphics g, int len, double t) {
         frame(g, 0, 0, len, THICK);
-        if (ClashClientState.result() >= 0) { drawPush(g, len, t); return; }
+        if (showsPush()) { drawPush(g, len, t); return; }
 
         int goal = Math.max(6, GOAL * len / LEN);
         zone(g, len - goal, 0, goal, THICK);
@@ -221,14 +284,37 @@ public final class ClashBarOverlay {
     /** Resultado: los dos haces enteros y el punto de choque yéndose hacia el que pierde. */
     private static void drawPush(GuiGraphics g, int len, double t) {
         int res = ClashClientState.result();
-        float k = clamp01((t - ClashClientState.resultAt()) / PUSH_TICKS);
-        float dir = res == ClashResultPacket.WIN ? 1f : res == ClashResultPacket.LOSE ? -1f : 0f;
-        int x = Math.round(len * (0.5f + dir * PUSH * easeOut(k)));
+        float at = ClashClientState.groundNow() * SPAN, k = 0f;
+        if (res >= 0) {
+            // Ganar por poco también se tiene que ver ganado.
+            k = clamp01((t - ClashClientState.resultAt()) / PUSH_TICKS);
+            float end = res == ClashResultPacket.WIN ? Math.max(at, PUSH) : res == ClashResultPacket.LOSE ? Math.min(at, -PUSH) : 0f;
+            at += (end - at) * easeOut(k);
+        }
+        int x = Math.round(len * (0.5f + at));
         drawBeam(g, 0, x, colorOf(ClashClientState.rosterMine()), 1, res == ClashResultPacket.LOSE, t);
         drawBeam(g, x, len, colorOf(ClashClientState.rosterRival()), -1, res == ClashResultPacket.WIN, t);
         box(g, x - 5, -3, 10, THICK + 6, VOID);
         box(g, x - 4, -2, 8, THICK + 4, WHITE);
-        spark(g, x, THICK / 2, k);
+        if (res >= 0) spark(g, x, THICK / 2, k);
+    }
+
+    /** El terreno durante la ronda, en una franja fina: mi color hasta el punto de choque y el del rival desde ahí. */
+    private static void drawGround(GuiGraphics g, int x0, int len, int y) {
+        int x = x0 + Math.round(len * (0.5f + ClashClientState.groundNow() * SPAN));
+        box(g, x0 - 1, y - 1, len + 2, GROUND_H + 2, VOID);
+        box(g, x0, y, x - x0, GROUND_H, KiRamp.of(colorOf(ClashClientState.rosterMine())).color());
+        box(g, x, y, x0 + len - x, GROUND_H, KiRamp.of(colorOf(ClashClientState.rosterRival())).color());
+        // Remontada: el tramo de quien la usó se enciende en blanco y se apaga.
+        double since = ClashClientState.sinceSurge();
+        if (since >= 0 && since < FLASH_TICKS) {
+            int glow = (int) (255 * (1.0 - since / FLASH_TICKS)) << 24 | 0xFFFFFF;
+            if (ClashClientState.surgeMine()) box(g, x0, y, x - x0, GROUND_H, glow);
+            else box(g, x, y, x0 + len - x, GROUND_H, glow);
+        }
+        box(g, x0 + len / 2 - 1, y - 2, 2, GROUND_H + 4, LINE);   // el centro, que es de donde se remonta
+        box(g, x - 3, y - 3, 6, GROUND_H + 6, VOID);
+        box(g, x - 2, y - 2, 4, GROUND_H + 4, WHITE);
     }
 
     private static int colorOf(List<ClashRosterPacket.Member> side) {
@@ -277,7 +363,7 @@ public final class ClashBarOverlay {
                 String name = me ? Component.translatable("zenkai.clash.you").getString() : m.name();
                 label(g, mc.font, Component.literal(fitName(mc.font, name, MAX_NAME_W)), cardX + size / 2, y + 31,
                         state == 1 ? GOLD : state == -1 ? MUTED : WHITE);
-            } else if (state != 0) {
+            } else if (showsPush()) {
                 // Lo que aportó cada ayudante; un guion si no contó (se deja fuera a quien habría restado).
                 label(g, mc.font, Component.literal(m.value() < 0 ? "-" : ZenkaiNumbers.screen(m.value())),
                         cardX + size / 2, cardY + size + 5, m.value() < 0 ? MUTED : OFFWHITE);
@@ -350,8 +436,8 @@ public final class ClashBarOverlay {
     private static final java.util.Map<ResourceLocation, int[]> TEX_SIZES = new java.util.HashMap<>();
 
     /**
-     * Cara del rival si es un mob con el formato de skin humanoide: los NPC GeckoLib del mod con
-     * PosedHumanoidGeoModel (Sombra, y cualquier futuro NPC de combate humanoide) y los mobs
+     * Cara del rival si es un mob con el formato de skin humanoide: la Sombra
+     * (lleva la skin de su dueño) y los mobs
      * vanilla que se renderizan con HumanoidModel (zombi, esqueleto, piglin…). Cualquier otro
      * modelo tiene la textura en otro formato y daría un recorte sin sentido: «?». También «?»
      * si la entidad no está cargada en el cliente.
@@ -365,10 +451,9 @@ public final class ClashBarOverlay {
         // Entity). getTextureLocation sigue yendo por `typed`, que sí acepta la entidad.
         net.minecraft.client.renderer.entity.EntityRenderer<?> renderer = typed;
         boolean humanoid, geckolib = false;
-        if (renderer instanceof software.bernie.geckolib.renderer.GeoEntityRenderer<?> geo) {
+        if (renderer instanceof software.bernie.geckolib.renderer.GeoEntityRenderer<?>) {
             geckolib = true;
-            humanoid = geo.getGeoModel() instanceof
-                    com.hmc.zenkai.client.render_and_model_entities.entity.PosedHumanoidGeoModel<?>;
+            humanoid = entity instanceof com.hmc.zenkai.content.entity.misc.ShadowCloneEntity;
         } else {
             humanoid = renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> lr
                     && lr.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>;

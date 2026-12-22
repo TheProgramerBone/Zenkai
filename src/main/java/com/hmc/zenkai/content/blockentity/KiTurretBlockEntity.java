@@ -120,7 +120,7 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
     /** Distancia a la que la torreta relee el poder de su dueño (bloques). */
     public static final double OWNER_READ_RANGE = 64;
 
-    /** Daño de un disparo: el suelo de la lente o su parte del Blast de tamaño 1 del dueño, lo que sea mayor. */
+    /** Daño de un disparo: el suelo de la lente o su parte del ki de tamaño 1 del dueño (sin el recorte por cargas del Blast), lo que sea mayor. */
     public static double shotDamage(int tier, double ownerPower) {
         return Math.max(ServerConfig.turretDamage(tier), ownerDamage(tier, ownerPower));
     }
@@ -128,7 +128,7 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
     /** La parte que pone el dueño, sin contar el mínimo de la lente (la pantalla la enseña aparte). */
     public static double ownerDamage(int tier, double ownerPower) {
         return ownerPower <= 0 ? 0 : ServerConfig.turretPowerShare(tier)
-                * KiCombatServer.shotDamage(ownerPower, KiTechniqueType.BLAST, 1, 1.0);
+                * KiCombatServer.baseDamage(ownerPower, 1);
     }
 
     /** Poder de Ki a partir del cual el dueño supera el mínimo de la lente (0 si nunca). */

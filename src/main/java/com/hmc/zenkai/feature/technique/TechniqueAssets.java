@@ -77,6 +77,20 @@ public final class TechniqueAssets {
         return id != null && releaseSounds().contains(id);
     }
 
+    /** Un NPC no elige sonidos: el de la técnica de maestro o el de su familia (haz, bola pequeña, bola grande). */
+    public static ResourceLocation npcCharge(KiTechniqueType type) {
+        ResourceLocation sig = type.signatureChargeSound();
+        return sig != null ? sig : of(CHARGE_PREFIX + (com.hmc.zenkai.feature.technique.clash.ClashDetection.isBeam(type) ? "_2" : "_1"));
+    }
+
+    public static ResourceLocation npcRelease(KiTechniqueType type, int size) {
+        ResourceLocation sig = type.signatureReleaseSound();
+        return sig != null ? sig : of(RELEASE_PREFIX + (com.hmc.zenkai.feature.technique.clash.ClashDetection.isBeam(type) ? "_2"
+                : type.chargeShowsRealSize() || size >= 4 ? "_7" : "_1"));
+    }
+
+    private static ResourceLocation of(String path) { return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, path); }
+
     public static SoundEvent soundOf(ResourceLocation id) {
         return id == null ? null : BuiltInRegistries.SOUND_EVENT.get(id);
     }

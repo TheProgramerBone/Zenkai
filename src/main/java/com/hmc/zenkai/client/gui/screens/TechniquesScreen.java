@@ -1405,13 +1405,14 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
     /** {@code exact}: cifras completas con separador de miles, para el tooltip de una fila compactada. */
     private Component kiRowStats(KiTechnique t, boolean exact) {
         double kiPower = att.computeKiPowerFinal();
-        int cost = KiCombatServer.computeCost(att, t.type(), t.size(), t.effect());
+        int cost = KiCombatServer.previewCost(att, t.type(), t.size(), t.effect());
         if (t.type().defensive()) {
             return Component.translatable("screen.zenkai.technique.row_ki_barrier",
                     num(KiCombatServer.barrierPool(kiPower, t.size(), 1.0), exact), num(cost, exact));
         }
         double dmg = KiCombatServer.volleyDamage(kiPower, t.type(), t.size());
-        return Component.translatable("screen.zenkai.technique.row_ki", num(dmg, exact), num(cost, exact));
+        return Component.translatable(t.type().fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM
+                ? "screen.zenkai.technique.row_ki_stream" : "screen.zenkai.technique.row_ki", num(dmg, exact), num(cost, exact));
     }
 
     /** Cifra de una fila: convención del mod (ZenkaiNumbers.screen) o, para el tooltip, el valor exacto. */
@@ -1491,16 +1492,25 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
             lines.add(Component.translatable(t.effect().langKey()).withStyle(
                     st -> st.withColor(TextColor.fromRgb(t.effect().panelRgb() & 0xFFFFFF))));
         }
-        lines.add(Component.translatable("screen.zenkai.technique.tip_charge",
-                        fmt(KiCombatServer.chargeTicksFor(t.type(), t.size()) / 20.0),
-                        fmt(KiCombatServer.cooldownTicksFor(t.type(), t.size()) / 20.0))
+        String cooldown = fmt(KiCombatServer.cooldownTicksFor(t.type(), t.size()) / 20.0);
+        lines.add(switch (t.type().fireMode()) {
+            case TAP -> Component.translatable("screen.zenkai.technique.tip_tap", cooldown);
+            case STREAM -> Component.translatable("screen.zenkai.technique.tip_stream", cooldown);
+            case CHARGE -> Component.translatable("screen.zenkai.technique.tip_charge",
+                    fmt(KiCombatServer.chargeTicksFor(t.type(), t.size()) / 20.0), cooldown);
+        });
+        lines.set(lines.size() - 1, lines.getLast().copy()
                 .withStyle(ChatFormatting.GRAY));
+        if (t.type().charges() > 1) {
+            lines.add(Component.translatable("screen.zenkai.technique.tip_charges", ZenkaiNumbers.screen(t.type().charges()))
+                    .withStyle(ChatFormatting.GRAY));
+        }
         double kiPower = att.computeKiPowerFinal();
         double shown = t.type().defensive()
                 ? KiCombatServer.barrierPool(kiPower, t.size(), 1.0)
                 : KiCombatServer.volleyDamage(kiPower, t.type(), t.size());
         addExactLine(lines, ZenkaiNumbers.isCompacted(shown)
-                        || ZenkaiNumbers.isCompacted(KiCombatServer.computeCost(att, t.type(), t.size(), t.effect())),
+                        || ZenkaiNumbers.isCompacted(KiCombatServer.previewCost(att, t.type(), t.size(), t.effect())),
                 kiRowStats(t, true));
         return lines;
     }

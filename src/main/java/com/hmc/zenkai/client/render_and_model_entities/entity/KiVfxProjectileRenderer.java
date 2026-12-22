@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client.render_and_model_entities.entity;
 
+import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiMouthShape;
 import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiAxis;
 import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiRibbon;
 import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxFrameQueue;
@@ -111,7 +112,14 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
                 KiBeamAfterglow.track(entity, v, columnPts);
                 // Polvo donde el haz roza el suelo (P4.9); KiSmoke lo limita a 12 veces por segundo por haz.
                 com.hmc.zenkai.client.fx.KiSmoke.beamGraze(entity.getId(), columnPts,
-                        (float) entity.techniqueType().visualDiameter(entity.size()) * entity.visualScale());
+                        (float) entity.techniqueType().visualDiameter(entity.size()) * entity.drawScale(partialTick), rgb, entity.isClashHeld());
+            }
+            if (columnPts != null && !entity.isFrozen()) {
+                float age = entity.tickCount + partialTick;
+                Vec3 out = head.subtract(columnPts.get(0));
+                float wide = (float) entity.techniqueType().visualDiameter(entity.size()) * entity.drawScale(partialTick);
+                com.hmc.zenkai.client.fx.KiImpactFx.muzzle(entity.getId(), entity.getOwner(), columnPts.get(0), out, wide, age, rgb,
+                        this.entityRenderDispatcher.camera.getPosition());
             }
             emitLight(entity, columnPts != null ? columnPts.get(0) : head, head);
             Vec3 fromCamera = center.subtract(this.entityRenderDispatcher.camera.getPosition());
@@ -121,6 +129,10 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
 
         if (dbg.showsParticles()) {
             boolean fxTick = entity.consumeFxTick();
+            if (fxTick && v.column() && entity.tickCount <= 2 && !entity.isFrozen()) {
+                com.hmc.zenkai.client.fx.KiImpactFx.recoilDust(entity.getOwner(), entity.getDeltaMovement(),
+                        (float) entity.techniqueType().visualDiameter(entity.size()));
+            }
             spawnSparks(entity, v, rgb, fxTick);
             spawnArcs(entity, v, rgb, fxTick);
         } else {
@@ -136,7 +148,7 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
      * Dama ilumina un claro entero). Se declara cada frame: al desaparecer la entidad, su luz se va con ella.
      */
     private static void emitLight(KiProjectileEntity e, Vec3 from, Vec3 to) {
-        float d = (float) e.techniqueType().visualDiameter(e.size()) * e.visualScale();
+        float d = (float) e.techniqueType().visualDiameter(e.size()) * e.drawScale(1f);
         float radius = Math.min(24f, 3f + d * 2.5f);
         float intensity = Math.min(1.6f, 0.6f + d * 0.15f);
         com.hmc.zenkai.client.fx.KiLights.add(from, to, e.rgb(), radius, intensity);
@@ -183,7 +195,7 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
         float popT = Mth.clamp((entity.tickCount + partialTick) / POP_TICKS, 0f, 1f);
         float popScale = popT * popT * (3f - 2f * popT);
         // Escala visual por PL del tirador (×1,0-×1,5): solo pinta, el hitbox y el choque no la leen.
-        float size = (float) entity.techniqueType().visualDiameter(entity.size()) * entity.visualScale() * breathe * popScale;
+        float size = (float) entity.techniqueType().visualDiameter(entity.size()) * entity.drawScale(partialTick) * breathe * popScale;
         // La mecha de la EXPLOSION sigue donde acabó la esfera de carga (mismo radio, sin el «pop» de nacimiento): antes
         // encogía de golpe al soltar, justo antes de la detonación.
         if (entity.techniqueType() == com.hmc.zenkai.feature.technique.KiTechniqueType.EXPLOSION) {
@@ -233,11 +245,17 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
                     this.entityRenderDispatcher.camera.getPosition().distanceTo(
                             visualFeet(entity, partialTick).add(0, entity.getBbHeight() * 0.5, 0)),
                     v.worldRadius(size));
+            float headSize = size;
+            // Recién disparado, la cabeza pasa pegada a los ojos de quien dispara y llenaba la pantalla de color.
+            if (v.column() && entity.getOwner() == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+                double at = this.entityRenderDispatcher.camera.getPosition().distanceTo(visualFeet(entity, partialTick).add(0, entity.getBbHeight() * 0.5, 0));
+                headSize = Math.min(size, KiMouthShape.ownBallCap(at) / v.shell().headScale());
+            }
             KiVfxMesh coreMesh = v.column() ? KiVfxGeometry.headCore(v) : KiVfxGeometry.core(v, true);
             // Cabeza de un haz: envolvente más ceñida (ki.head_envelope). En el Final Flash, 1,75 × una cabeza ya ×1,3 dibujaba
             // un disco translúcido del doble del haz alrededor de la cabeza (el «arco» de las capturas de noche, 2026-11-30).
             KiVfxCompositeRenderer.render(buffer, v, mesh, coreMesh, pose,
-                    v.column() ? size * beamPulse(v, animT) * KiVfxTuning.get(KiVfxTuning.Param.KI_HEAD_SCALE, v) : size, r, g, b,
+                    v.column() ? headSize * beamPulse(v, animT) * KiVfxTuning.get(KiVfxTuning.Param.KI_HEAD_SCALE, v) : size, r, g, b,
                     1f, entity.isFrozen(), proximity, 1f,
                     v.column() ? KiVfxTuning.get(KiVfxTuning.Param.KI_HEAD_ENVELOPE, v) : 1f);
         }
@@ -255,6 +273,8 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
      *  referencias muestran un chorro de grosor casi constante), con un leve estrechamiento que
      *  dice de dónde SALE la energía. */
     private static final float COLUMN_ROOT_MUL = 0.80f;
+    /** Hasta esta distancia de la boca, en primera persona, el haz es «el mío». */
+    private static final double OWN_VIEW_DISTANCE = 2.5;
     /** Tamaño de la bola del extremo del disparo respecto a la cabeza (kamehameha_2: la energía
      *  se acumula en las manos mientras el haz sale). */
     private static final float ORIGIN_BULB = 0.85f;
@@ -265,6 +285,8 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
     private static final float HEAD_CUT = 0.5f;
     /** Largo del tubo de una copia congelada por "/zenkai debug kivfx" (no tiene disparo real). */
     private static final float FROZEN_COLUMN_LENGTH = 12f;
+    /** Pulsos del cuerpo del haz: bloques entre uno y otro, bloques por tick y cuánto engordan. */
+    private static final float PULSE_GAP = 6f, PULSE_SPEED = 0.9f, PULSE_SWELL = 0.16f;
 
     /** Ticks tras el disparo en los que la boca del haz sigue a las manos del dueño: lo que dura el clip de disparo más largo
      *  (ki_attack_5_release, 0,75 s). */
@@ -277,6 +299,11 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
             Vec3 dir = e.getDeltaMovement();
             if (dir.lengthSqr() < 1.0e-6) dir = new Vec3(0, 0, 1);
             return e.beamOrigin(center.subtract(dir.normalize().scale(FROZEN_COLUMN_LENGTH)));
+        }
+        if (e.beamSpawn() == null && e.isClashHeld() && e.getOwner() instanceof net.minecraft.world.entity.LivingEntity le) {
+            // Llega a un choque ya empezado: no vio salir el haz y, con la cabeza como boca, quedaba sin cuerpo.
+            Vec3 chest = com.hmc.zenkai.feature.technique.KiAim.chest(le), out = center.subtract(chest);
+            if (out.lengthSqr() > 1.0) center = chest.add(out.normalize().scale(le.getBbWidth()));
         }
         Vec3 origin = e.beamOrigin(center);
         // La boca SIGUE A LAS MANOS mientras dura el clip de disparo (2026-11-28, reporte del usuario): en el Kamehameha y el
@@ -337,8 +364,38 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
         // Trayectoria RELATIVA A LA CABEZA (la pose se traslada a ella), de la raíz a la punta.
         List<Vec3> rel = new ArrayList<>(pathWorld.size());
         for (Vec3 p : pathWorld) rel.add(p.subtract(headWorld));
+        float pulse = beamPulse(v, animT);
+        float radius = size * v.shell().meshRadius() * pulse;
+        KiMouthShape shapeOf = KiVfxTuning.get(KiVfxTuning.Param.KI_MOUTH, v) > 0f ? KiMouthShape.of(KiVfxProfile.typeOf(v)) : null;
+        float dome = 0f, far = shapeOf == null ? 0f : shapeOf.far(radius, cam.distanceTo(originWorld));
+        // Con la cámara en la boca del haz (primera persona), la bola de siempre: la silueta no se ve y sus anillos salían como dientes.
+        KiMouthShape mouth = far > 0.02f ? shapeOf : null;
+        double camAt = cam.distanceTo(originWorld);
+        // Primera persona de quien dispara: se mira a lo largo del haz desde su boca y las capas llenaban la pantalla de blanco.
+        boolean own = !frozen && camAt < OWN_VIEW_DISTANCE && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        if (mouth != null) {
+            dome = mouth.radius(radius, originWorld.distanceTo(headWorld), far);
+            rel = KiMouthShape.densify(rel, mouth.reach(radius, dome), Math.max(0.05f, dome * 0.15f));
+        }
+        if (own) rel = KiMouthShape.densify(rel, KiMouthShape.ownViewReach(radius), 0.3f);
         KiVfxGeometry.TubePath path = KiVfxGeometry.tubePath(rel, cut);
         if (path == null) return;
+        final float domeR = dome;
+        java.util.function.Function<Float, Float> shape = s -> {
+            float k = mouth == null ? 1f : mouth.swell(s, radius, domeR);
+            return own ? Math.min(k, KiMouthShape.ownViewCap(s, camAt) / radius) : k;
+        };
+        if (frozen) {
+            if (mouth != null) path.withSwell(shape);
+        } else {
+            // Pulsos que corren de las manos a la cabeza: la energía se ve avanzar aunque el haz esté quieto en un choque.
+            float gap = PULSE_GAP + size * 2f, at = (animT * PULSE_SPEED) % gap, w = 0.6f + size * 0.5f;
+            path.withSwell(s -> {
+                float d = Math.abs(((s - at) % gap + gap) % gap);
+                d = Math.min(d, gap - d) / w;
+                return shape.apply(s) * (1f + PULSE_SWELL * (float) Math.exp(-d * d));
+            });
+        }
         // Eje del haz en la PUNTA, en ejes de mundo, para el fresnel axial (ver "EJE DE VUELO" en
         // ki_energy.vsh). En un haz curvado el eje varía a lo largo del tubo y el uniform es uno
         // solo por técnica: el error es del orden de lo que se curva el haz, y la cabeza (lo que
@@ -346,19 +403,28 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
         Vec3 tip = path.tipTangent();
         KiVfxRenderTypes.setAxis(tip.x, tip.y, tip.z);
 
-        float pulse = beamPulse(v, animT);
-        float radius = size * v.shell().meshRadius() * pulse;
         float proximity = KiVfxRenderTypes.proximity(distanceToSegment(cam, originWorld, headWorld), radius);
 
         pose.pushPose();
         pose.translate(0, headLift, 0);
 
         pose.pushPose();
-        pose.translate(originWorld.x - headWorld.x, originWorld.y - headWorld.y, originWorld.z - headWorld.z);
+        Vec3 bulb = originWorld;
+        float bulbSize = size * ORIGIN_BULB * pulse;
+        if (mouth != null) {
+            Vec3 dir = path.rootTangent();
+            bulb = originWorld.add(dir.scale(mouth.centerAt(dome, far)));
+            bulbSize = dome / v.shell().headScale();
+        }
+        if (own) bulbSize = Math.min(bulbSize, KiMouthShape.ownViewCap(0f, camAt) / v.shell().headScale());
+        pose.translate(bulb.x - headWorld.x, bulb.y - headWorld.y, bulb.z - headWorld.z);
         KiVfxCompositeRenderer.render(buffer, v, KiVfxGeometry.head(v), KiVfxGeometry.headCore(v), pose,
-                size * ORIGIN_BULB * pulse, r, g, b, alphaMul, frozen,
-                KiVfxRenderTypes.proximity(cam.distanceTo(originWorld), headR),
+                bulbSize, r, g, b, alphaMul, frozen,
+                KiVfxRenderTypes.proximity(cam.distanceTo(bulb), mouth != null ? dome : headR),
                 KiVfxTuning.get(KiVfxTuning.Param.KI_ORIGIN_ENVELOPE, v));
+        if (mouth != null && !own) {
+            mouth.flames(buffer, v, pose, path.rootTangent(), cam.subtract(bulb), dome, animT, frozen, r, g, b, alphaMul * far);
+        }
         pose.popPose();
 
         // Sin rotar: los vértices del tubo ya van en las coordenadas de la trayectoria.
@@ -375,7 +441,8 @@ public class KiVfxProjectileRenderer extends EntityRenderer<KiProjectileEntity> 
             float soft = KiVfxTuning.get(KiVfxTuning.Param.KI_HELIX_SOFT, v);
             if (soft > 0f) KiVfxGeometry.softEdgeOn(cam.x - headWorld.x, cam.y - headWorld.y, cam.z - headWorld.z, soft);
             try {
-                renderBeamHelix(v, pose, buffer, path, radius, animT, r, g, b, alphaMul);
+                // En los ojos de quien dispara la hélice se cierra: a su ancho entero era un muro delante de la mira.
+                renderBeamHelix(v, pose, buffer, path, own ? radius * 0.45f : radius, animT, r, g, b, alphaMul);
             } finally {
                 KiVfxGeometry.softEdgeOff();
             }

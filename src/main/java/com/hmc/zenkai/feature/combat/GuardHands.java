@@ -9,6 +9,8 @@ import com.hmc.zenkai.feature.skills.SkillEffects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
+import com.hmc.zenkai.feature.technique.TechniquePosition;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
@@ -69,10 +71,41 @@ public final class GuardHands {
                 && !hasKiWeapon(e) && !hasKiShield(e);
     }
 
-    /** Manos libres para una técnica de KI: ningún ítem en ninguna mano. A diferencia de {@link #handsFree}, un arma o un
-     *  escudo de ki NO estorban: al cargar la técnica se ocultan un momento (decisión del usuario 2026-10-15). */
-    public static boolean kiHandsFree(LivingEntity e) {
-        return e.getMainHandItem().isEmpty() && e.getOffhandItem().isEmpty();
+    /**
+     * Cómo sale una técnica de KI con lo que se lleva en las manos (regla V4, 2026-12-22). Un arma o un escudo de ki no cuentan
+     * como ítem: se ocultan al cargar (decisión del usuario 2026-10-15).
+     *  - FREE: por donde dice su animación.
+     *  - OTHER: es de una mano y esa está ocupada; sale por la otra, con el clip reflejado.
+     *  - STOW: es de dos manos y se lleva algo; se guarda (solo a la vista, el inventario no cambia) y cuesta {@link #STOW_TICKS}.
+     *  - BUSY: es de una mano y las dos están ocupadas.
+     */
+    public enum KiHands { FREE, OTHER, STOW, BUSY }
+
+    /** Lo que tarda en «guardarse» lo que se lleva: sin este coste, espada + Kamehameha sería gratis. */
+    public static final int STOW_TICKS = 6;
+
+    public static KiHands kiHands(LivingEntity e, TechniquePosition pos) {
+        boolean right = itemIn(e, HumanoidArm.RIGHT).isEmpty(), left = itemIn(e, HumanoidArm.LEFT).isEmpty();
+        return switch (pos) {
+            case MOUTH, FOREHEAD, EYES -> KiHands.FREE;
+            case BOTH_HANDS -> right && left ? KiHands.FREE : KiHands.STOW;
+            case RIGHT_HAND -> right ? KiHands.FREE : left ? KiHands.OTHER : KiHands.BUSY;
+            case LEFT_HAND -> left ? KiHands.FREE : right ? KiHands.OTHER : KiHands.BUSY;
+        };
+    }
+
+    /** ¿Sigue valiendo a mitad de carga lo que se decidió al empezar? No vale coger algo con la mano que está cargando. */
+    public static boolean kiHandsHold(KiHands started, LivingEntity e, TechniquePosition pos) {
+        return switch (started) {
+            case STOW -> true;
+            case OTHER -> itemIn(e, pos == TechniquePosition.RIGHT_HAND ? HumanoidArm.LEFT : HumanoidArm.RIGHT).isEmpty();
+            case FREE -> kiHands(e, pos) == KiHands.FREE;
+            case BUSY -> false;
+        };
+    }
+
+    private static ItemStack itemIn(LivingEntity e, HumanoidArm arm) {
+        return e.getMainArm() == arm ? e.getMainHandItem() : e.getOffhandItem();
     }
 
     /** Espada de verdad (o arma de ki) en la mano principal, sin nada raro en la secundaria. Es lo

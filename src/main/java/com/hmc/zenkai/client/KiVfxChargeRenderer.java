@@ -237,7 +237,7 @@ public final class KiVfxChargeRenderer {
             if (fpOpacity > 0f) {
                 Vec3 look = (v.shape() == KiVfxShape.DISK) ? p.getViewVector(pt) : null;
                 final Vec3 o = origin;
-                final float rad = radius;
+                final float rad = ownViewRadius(c.type(), selfFirstPerson, radius, camPos, origin);
                 KiVfxFrameQueue.submit(pose, o.subtract(camPos), (ps, buf) -> drawBall(ps, buf, c.rgb2(), cam, camPos, o, v, rad,
                         fpOpacity, r, g, b, now, pt, look, selfFirstPerson));
             }
@@ -258,7 +258,7 @@ public final class KiVfxChargeRenderer {
             float r = ((f.rgb() >> 16) & 0xFF) / 255f;
             float g = ((f.rgb() >> 8) & 0xFF) / 255f;
             float b = (f.rgb() & 0xFF) / 255f;
-            float radius = f.radius() * (0.6f + 0.4f * a);
+            float radius = ownViewRadius(f.type(), selfFirstPerson, f.radius() * (0.6f + 0.4f * a), camPos, f.origin());
 
             com.hmc.zenkai.client.fx.KiLights.add(f.origin(), f.rgb(), Math.min(20f, 2.5f + radius * 5f),
                     Math.min(1.5f, 0.5f + radius * 0.6f) * a);
@@ -302,6 +302,14 @@ public final class KiVfxChargeRenderer {
                     origin.z + nz * radius,
                     nx, z, nz);
         }
+    }
+
+    /** Radio de la bola de carga en los ojos de quien carga, por bloque de distancia: la del Final Flash, con las manos delante de la
+     *  cara, tapaba la pantalla entera. Las que se cargan a su tamaño real van encima de la cabeza y no pasan por aquí. */
+    private static final float OWN_VIEW = 0.38f;
+
+    private static float ownViewRadius(KiTechniqueType type, boolean own, float radius, Vec3 camPos, Vec3 origin) {
+        return !own || type.chargeShowsRealSize() ? radius : Math.min(radius, OWN_VIEW * (float) origin.distanceTo(camPos));
     }
 
     private static Vec3 pushOutOfCamera(Vec3 camPos, Vec3 origin, float radius) {

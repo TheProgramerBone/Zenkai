@@ -115,8 +115,10 @@ public final class KiChargeClientState {
                 ? TechniqueAnimSet.OVERRIDE_CLEARANCE
                 : TechniqueAnimSet.byNumber(Math.max(1, pkt.animSet())).chargeClearance();
 
-        ACTIVE.put(pkt.playerId(), new Charge(pkt.rgb(), pkt.size(), type, pos, now, pkt.rgb2(),
-                clearance, Math.max(100, pkt.plPct()) / 100f));
+        Charge charge = new Charge(pkt.rgb(), pkt.size(), type, pos, now + pkt.delay(), pkt.rgb2(),
+                clearance, Math.max(100, pkt.plPct()) / 100f);
+        ACTIVE.put(pkt.playerId(), charge);
+        com.hmc.zenkai.client.sound.KiSounds.chargeStarted(pkt.playerId(), pkt.sound(), charge);
     }
 
     public static Charge of(Player p) { return ACTIVE.get(p.getId()); }
@@ -135,7 +137,7 @@ public final class KiChargeClientState {
     /** 0..1. Se queda en 1 cuando ya está a tope: la bola deja de crecer, no desaparece. */
     public static float progress(Charge c, long now) {
         int max = Math.max(1, KiCombatServer.chargeTicksFor(c.type(), c.size()));
-        return Math.min(1.0f, (now - c.startTick()) / (float) max);
+        return Math.max(0.0f, Math.min(1.0f, (now - c.startTick()) / (float) max));
     }
 
     /** Olvida por completo a UN jugador (carga, desvanecido, última posición) — ver

@@ -43,7 +43,9 @@ public enum NpcTier {
     }
 
     public int kiCooldown(KiTechniqueType type, int size) {
-        int cycle = KiCombatServer.chargeTicksFor(type, size) + KiCombatServer.cooldownTicksFor(type, size);
+        // Con cargas (Blast) el NPC las suelta seguidas: espera lo que un jugador tardaría en recuperarlas.
+        int charge = KiCombatServer.chargeTicksFor(type, size), cooldown = KiCombatServer.cooldownTicksFor(type, size);
+        int cycle = charge + cooldown * type.charges();
         return Math.max(20, (int) Math.round(cycle * cooldownFactor * KI_PACE));
     }
 

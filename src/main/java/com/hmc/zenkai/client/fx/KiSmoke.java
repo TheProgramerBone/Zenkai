@@ -271,17 +271,18 @@ public final class KiSmoke {
      * Haz que pasa a ras de suelo: polvo levantado bajo los puntos del cuerpo que estén a menos de medio diámetro + 1,5 bloques
      * del suelo. Lo llama {@code KiVfxProjectileRenderer} cada frame; aquí se limita a 12 veces por segundo por haz.
      */
-    public static void beamGraze(int entityId, List<Vec3> path, float diameter) {
+    public static void beamGraze(int entityId, List<Vec3> path, float diameter, int rgb, boolean held) {
         if (!enabled() || path == null || path.size() < 2) return;
         double now = PostFx.clock();
         Double last = GRAZE_AT.get(entityId);
-        if (last != null && now - last < 1.0 / 12.0 && now >= last) return;
+        if (last != null && now - last < 1.0 / (held ? 3.0 : 12.0) && now >= last) return;
         GRAZE_AT.put(entityId, now);
         if (GRAZE_AT.size() > 64) GRAZE_AT.clear();
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        double reach = diameter * 0.5 + 1.5;
+        // Quieto en un choque, solo levanta polvo si toca el suelo: si no, se junta una nube que tapa a los dos.
+        double reach = diameter * 0.5 + (held ? 0.2 : 1.5);
         // Puntos repartidos por el cuerpo (como mucho 8 muestras), solo hasta 64 bloques de la cámara.
         Vec3 a = path.get(0), b = path.get(path.size() - 1);
         double len = a.distanceTo(b);
@@ -292,6 +293,7 @@ public final class KiSmoke {
             Ground g = groundBelow(level, p, reach);
             if (g == null) continue;
             float near = (float) (1.0 - (p.y - g.surfaceY) / reach);
+            if (p.y - g.surfaceY < diameter * 0.5 + 0.4) ScorchFx.graze(new Vec3(p.x, g.surfaceY, p.z), diameter, rgb);
             int n = 1 + Math.round(near * 2f);
             Vec3 axis = b.subtract(a).normalize();
             Vec3 side = new Vec3(-axis.z, 0, axis.x);
@@ -455,6 +457,8 @@ public final class KiSmoke {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         BlockPos p = BlockPos.containing(X[i], Y[i], Z[i]);
+        // La nube que nace bajo tierra (impacto en el suelo) toma la luz de la superficie: con la del bloque macizo salía negra.
+        for (int up = 0; up < 6 && level.getBlockState(p).isSolidRender(level, p); up++) p = p.above();
         BLOCK_L[i] = level.getBrightness(LightLayer.BLOCK, p);
         SKY_L[i] = level.getBrightness(LightLayer.SKY, p);
     }

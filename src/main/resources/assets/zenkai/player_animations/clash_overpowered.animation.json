@@ -1,0 +1,188 @@
+{
+    "format_version": "1.8.0",
+    "model": {
+        "waist": {
+            "pivot": [
+                0,
+                12,
+                0
+            ]
+        }
+    },
+    "parents": {
+        "torso": "waist",
+        "head": "waist",
+        "right_arm": "waist",
+        "left_arm": "waist"
+    },
+    "animations": {
+        "zenkai.clash_overpowered": {
+            "loop": true,
+            "animation_length": 0.3,
+            "bones": {
+                "waist": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -24,
+                                0,
+                                0
+                            ]
+                        },
+                        "0.15": {
+                            "vector": [
+                                -27,
+                                2,
+                                1
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.3": {
+                            "vector": [
+                                -24,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "head": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -20,
+                                0,
+                                0
+                            ]
+                        },
+                        "0.15": {
+                            "vector": [
+                                -24,
+                                4,
+                                -2
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.3": {
+                            "vector": [
+                                -20,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "right_arm": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -138,
+                                0,
+                                44
+                            ]
+                        },
+                        "0.15": {
+                            "vector": [
+                                -144,
+                                0,
+                                48
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.3": {
+                            "vector": [
+                                -138,
+                                0,
+                                44
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "left_arm": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -146,
+                                0,
+                                -48
+                            ]
+                        },
+                        "0.15": {
+                            "vector": [
+                                -140,
+                                0,
+                                -44
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.3": {
+                            "vector": [
+                                -146,
+                                0,
+                                -48
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "right_leg": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                26,
+                                0,
+                                6
+                            ]
+                        },
+                        "0.15": {
+                            "vector": [
+                                28,
+                                0,
+                                6
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.3": {
+                            "vector": [
+                                26,
+                                0,
+                                6
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "left_leg": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                -24,
+                                0,
+                                -5
+                            ]
+                        },
+                        "0.15": {
+                            "vector": [
+                                -22,
+                                0,
+                                -5
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.3": {
+                            "vector": [
+                                -24,
+                                0,
+                                -5
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

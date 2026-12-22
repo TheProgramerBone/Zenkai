@@ -13,7 +13,7 @@
   "default_rgb2": "0xFFFFFF",
   "anim_ticks": 30,
   "charge_sound": "zenkai:ki_attack_charge_2",
-  "release_sound": "zenkai:ki_attack_release_1",
+  "release_sound": "zenkai:ki_attack_release_8",
   "projectile_size_base": 3.20,
   "projectile_size_step": 0.40,
   "explosion_radius_mult": 3.20,

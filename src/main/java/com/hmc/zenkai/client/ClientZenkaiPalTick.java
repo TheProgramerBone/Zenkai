@@ -540,6 +540,13 @@ public final class ClientZenkaiPalTick {
             return;
         }
 
+        // Chorro sostenido: un bucle propio según qué manos disparan, no los clips del set.
+        if (phase == ActionPhase.HOLDING) {
+            st.kiSet = 1;
+            ZenkaiPalAnimations.playKiStream(p, visual);
+            return;
+        }
+
         // visual == 0 → técnica defensiva: animación ÚNICA, sin par charge/release. Se lanza
         // al entrar a la INSTANCIA, no al cambiar de fase, o el paso CHARGING → RELEASING la
         // reiniciaría a media reproducción.

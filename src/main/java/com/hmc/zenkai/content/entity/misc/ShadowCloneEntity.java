@@ -1,13 +1,9 @@
 package com.hmc.zenkai.content.entity.misc;
 
 import com.hmc.zenkai.content.entity.ZenkaiDefaultMob;
-import com.hmc.zenkai.content.entity.ai.PosedAttacker;
 import com.hmc.zenkai.feature.technique.KiTechniqueType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -74,7 +70,7 @@ import java.util.UUID;
  *
  * MODELO: GeckoLib de verdad — geo/entity/shadow_clone.geo.json (rig humanoide, copia EXACTA de
  * geo/entity/saibaman.geo.json sin el 0.75 de escala: mismos huesos/proporciones que un jugador
- * vainilla) + {@link com.hmc.zenkai.client.render_and_model_entities.entity.PosedHumanoidGeoModel}
+ * vainilla) + los clips del jugador copiados con {@code tools/sync_npc_clips.py}
  * + textura FIJA totalmente negra (no el skin real del dueño). ANTES usaba {@code PlayerModel}
  * vainilla con un sampler propio a mano para reproducir clips — se abandonó tras confirmar
  * jugando que 1) el swing 100% vainilla no se veía y 2) el clip de swing reusado de
@@ -85,25 +81,13 @@ import java.util.UUID;
  * ningún sampler manual con negación de ejes para el melee. Pedido explícito del usuario: "todos
  * los NPCs que se deriven de este sistema serán GeckoLib humanoides" — este es el primero.
  *
- * IMPLEMENTA PosedAttacker: swing/ki_charge/ki_shoot/las 4 técnicas físicas/bloqueo YA usan
- * triggerAnim (o un controlador predicado, para el bloqueo) de verdad — clips REALES de
- * zenkai_animations.animation.json (zenkai.phys_*, copiados tal cual de
- * player_animations/phys_*.animation.json; zenkai.block, que ya vivía ahí sin usarse), motor
- * nativo de GeckoLib, sin sampler propio ni convención de ejes que adivinar. Solo queda la pose
- * de ki (un brazo fijo, no una animación, pedido explícito "es como mejor así") en este canal —
- * ver {@link com.hmc.zenkai.client.render_and_model_entities.entity.PosedHumanoidGeoModel
- * #setCustomAnimations}.
- *
  * BLOQUEO (de hábito + REACTIVO, BlockHabitGoal): desde 2026-10-02 lo implementa
  * ZenkaiDefaultMob para cualquier NPC con "can_block" en su ficha; la Sombra fue la primera en
  * tenerlo y de aquí salió el diseño.
  */
-public class ShadowCloneEntity extends ZenkaiDefaultMob implements PosedAttacker {
+public class ShadowCloneEntity extends ZenkaiDefaultMob {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-ShadowAI");
-
-    private static final EntityDataAccessor<Integer> DATA_ATTACK_POSE =
-            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.INT);
 
     // Bloqueo y reparto ki/físicas por distancia: ya NO viven aquí — se subieron a
     // ZenkaiDefaultMob (2026-10-02, IA de combate universal). La Sombra los activa por su ficha
@@ -305,18 +289,6 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob implements PosedAttacker
         super.setTarget(target);
         LOGGER.info("[Zenkai] Sombra {} target -> {}", this.getId(), target);
     }
-
-    @Override
-    protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_ATTACK_POSE, POSE_NONE);
-    }
-
-    @Override
-    public void setAttackPose(int pose) { this.entityData.set(DATA_ATTACK_POSE, pose); }
-
-    @Override
-    public int getAttackPose() { return this.entityData.get(DATA_ATTACK_POSE); }
 
     @Override
     protected void registerGoals() {

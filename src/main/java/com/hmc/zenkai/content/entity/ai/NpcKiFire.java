@@ -1,7 +1,10 @@
 package com.hmc.zenkai.content.entity.ai;
 
 import com.hmc.zenkai.content.entity.technique.KiProjectileEntity;
+import com.hmc.zenkai.content.entity.ZenkaiDefaultMob;
+import com.hmc.zenkai.feature.technique.KiFireMode;
 import com.hmc.zenkai.feature.technique.KiTechniqueType;
+import com.hmc.zenkai.feature.technique.TechniqueAnimSet;
 import com.hmc.zenkai.feature.technique.TechniqueEffect;
 import com.hmc.zenkai.feature.technique.TechniquePosition;
 import com.hmc.zenkai.registry.ModEntities;
@@ -21,6 +24,31 @@ public final class NpcKiFire {
 
     /** Empujón hacia delante desde el punto de salida, en bloques de jugador: que no nazca dentro del propio modelo. */
     private static final double FORWARD_PUSH = 0.45;
+
+    /**
+     * Gesto del disparo {@code index} de una salva, el mismo clip que el jugador. Los de toque y el chorro van en "Phys", con
+     * transición de 1 tick: en "KiAttack" (5) no se veía mover el brazo entre bola y bola.
+     * @return el set de la mano de la que sale esa bola
+     */
+    public static int gesture(ZenkaiDefaultMob mob, KiTechniqueType type, int set, int index) {
+        if (type.fireMode() == KiFireMode.CHARGE) {
+            mob.triggerAnim("KiAttack", ZenkaiDefaultMob.kiShootAnim(set));
+            return set;
+        }
+        if (index == 0) mob.stopTriggeredAnim("KiAttack", null);
+        if (type.fireMode() == KiFireMode.STREAM) {
+            if (index == 0) mob.triggerAnim(ZenkaiDefaultMob.PHYS_CONTROLLER, ZenkaiDefaultMob.KI_STREAM);
+            return 1 + index % 2;   // el clip empieza con la derecha
+        }
+        int other = TechniqueAnimSet.mirror(set), hand = index % 2 == 1 && other <= ZenkaiDefaultMob.KI_ANIM_SETS ? other : set;
+        mob.triggerAnim(ZenkaiDefaultMob.PHYS_CONTROLLER, ZenkaiDefaultMob.kiShootAnim(hand));
+        return hand;
+    }
+
+    /** Baja los brazos al acabar (o cortarse) un chorro: su clip es un bucle. */
+    public static void endGesture(ZenkaiDefaultMob mob, KiTechniqueType type) {
+        if (type.fireMode() == KiFireMode.STREAM) mob.stopTriggeredAnim(ZenkaiDefaultMob.PHYS_CONTROLLER, ZenkaiDefaultMob.KI_STREAM);
+    }
 
     /** Dispara hacia {@code aim} (punto del mundo). Solo servidor. Devuelve el proyectil ya añadido al mundo. */
     public static KiProjectileEntity fire(Mob mob, KiTechniqueType type, int size, int rgb, int rgb2, double damage, int life,
@@ -43,6 +71,9 @@ public final class NpcKiFire {
         proj.setPos(center.x, center.y - proj.getBbHeight() * 0.5, center.z);
         proj.setDeltaMovement(dir.scale(type.speed()));
         mob.level().addFreshEntity(proj);
+        var snd = com.hmc.zenkai.feature.technique.TechniqueAssets.soundOf(
+                com.hmc.zenkai.feature.technique.TechniqueAssets.npcRelease(type, size));
+        if (snd != null) mob.level().playSound(null, mob, snd, net.minecraft.sounds.SoundSource.HOSTILE, 1.0f, 1.0f);
         return proj;
     }
 }

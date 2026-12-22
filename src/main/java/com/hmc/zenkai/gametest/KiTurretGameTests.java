@@ -165,7 +165,7 @@ public final class KiTurretGameTests {
         helper.assertTrue(KiTurretBlockEntity.shotDamage(t, 0) == floor, "Sin poder, el suelo de la lente");
         helper.assertTrue(KiTurretBlockEntity.shotDamage(t, 1) == floor, "Dueño débil, el suelo");
         double strong = com.hmc.zenkai.config.ServerConfig.turretPowerShare(t) * com.hmc.zenkai.feature.technique.KiCombatServer
-                .shotDamage(100_000, com.hmc.zenkai.feature.technique.KiTechniqueType.BLAST, 1, 1.0);
+                .baseDamage(100_000, 1);
         helper.assertTrue(strong > floor && KiTurretBlockEntity.shotDamage(t, 100_000) == strong, "Dueño fuerte, su fracción");
 
         KiTurretBlockEntity be = turret(helper, true, 1000);

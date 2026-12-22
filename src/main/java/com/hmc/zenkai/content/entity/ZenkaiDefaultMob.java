@@ -211,7 +211,7 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
 
     /** AttackTelegraph: ¿en pleno wind-up de un ataque real ahora mismo? Puesto por
      *  KiAttackGoal/PhysicalAttackGoal.start()/stop() — no sincronizado, solo se lee server-side
-     *  (BlockHabitGoal del objetivo). No confundir con PosedAttacker (eso es render). */
+     *  (BlockHabitGoal del objetivo). */
     private boolean windingUp = false;
 
     @Override
@@ -232,6 +232,13 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         nextActionAt = level().getGameTime() + breathingRoomTicks;
         if (airBrain != null) airBrain.onAttack();
     }
+
+    private long plantedUntil = Long.MIN_VALUE;
+
+    /** Se queda quieto en el aire estos ticks (carga o sostiene un haz): el cerebro de vuelo frena en vez de orbitar. */
+    public void plant(int ticks) { plantedUntil = Math.max(plantedUntil, level().getGameTime() + ticks); }
+
+    public boolean isPlanted() { return level().getGameTime() < plantedUntil; }
 
     /** Cerebro del vuelo de combate (P3.1, content/entity/ai/AirCombatBrain): solo para fichas con can_fly; null si no. */
     private com.hmc.zenkai.content.entity.ai.AirCombatBrain airBrain;
@@ -485,6 +492,12 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         registerZenkaiControllers(controllers);
     }
 
+    /** Clip de reacción que toca ahora, o null. Lo pone el cliente al arrancar: solo él sabe quién está sujeto, volando o vencido. */
+    public static java.util.function.Function<ZenkaiDefaultMob, RawAnimation> clientReaction = m -> null;
+
+    /** Trigger del chorro de ki (Ráfaga) en {@link #PHYS_CONTROLLER}. */
+    public static final String KI_STREAM = "ki_stream";
+
     /** Sets de animación de ki del jugador que tienen clip en zenkai_animations (ki_attack_1..9). */
     public static final int KI_ANIM_SETS = 9;
 
@@ -523,7 +536,10 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
                 .triggerableAnim("phys_heavy_blow_charge", ZenkaiCommonAnimations.PHYS_HEAVY_BLOW_CHARGE)
                 .triggerableAnim("phys_heavy_blow", ZenkaiCommonAnimations.PHYS_HEAVY_BLOW)
                 .triggerableAnim("phys_barrage",    ZenkaiCommonAnimations.PHYS_BARRAGE)
-                .triggerableAnim("phys_kiai",       ZenkaiCommonAnimations.PHYS_KIAI));
+                .triggerableAnim("phys_kiai",       ZenkaiCommonAnimations.PHYS_KIAI)
+                .triggerableAnim(KI_STREAM, RawAnimation.begin().thenLoop("zenkai.ki_stream"))
+                .triggerableAnim(kiShootAnim(1), RawAnimation.begin().thenPlay("zenkai.ki_attack_1_release"))
+                .triggerableAnim(kiShootAnim(2), RawAnimation.begin().thenPlay("zenkai.ki_attack_2_release")));
         // Golpe básico = el del jugador (puño, puño de la otra mano, puño, patada de remate): ver startMeleeSwing. Controlador
         // PROPIO con transición de 1 tick (2026-11-28, reporte del usuario: «primero se recibe el golpe y luego hace la
         // animación»): en "KiAttack", con 5 ticks de transición, GeckoLib mezclaba 5 ticks hacia el primer fotograma ANTES de
@@ -549,6 +565,12 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
                 state -> isBlockingNow()
                         ? state.setAndContinue(ZenkaiCommonAnimations.ZENKAI_BLOCK)
                         : PlayState.STOP));
+
+        // Lo que le hacen al cuerpo (sujeto, tirón, lanzado, vencido en un choque): el último, para que mande sobre los demás.
+        controllers.add(new AnimationController<>(this, "Reaction", 2, state -> {
+            RawAnimation clip = clientReaction.apply(this);
+            return clip == null ? PlayState.STOP : state.setAndContinue(clip);
+        }));
     }
 
     /** Un mob que puede volar AHORA MISMO no debería morir de caída al perder el vuelo un
@@ -603,9 +625,8 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
     }
 
     /** Melee: dispara el strike triggereado en el conjunto de clientes que ven al mob. Ya NO
-     *  hace falta ningún canal alternativo (PosedAttacker) para esto: cada zenkaimob de combate
-     *  es GeckoLib de verdad (incluida la Sombra desde que se convirtió a
-     *  {@link com.hmc.zenkai.client.render_and_model_entities.entity.PosedHumanoidGeoModel}),
+     *  hace falta ningún canal alternativo para esto: cada zenkaimob de combate
+     *  es GeckoLib de verdad (incluida la Sombra),
      *  así que triggerAnim SIEMPRE llega al modelo. */
     @Override
     public boolean doHurtTarget(@NotNull Entity target) {

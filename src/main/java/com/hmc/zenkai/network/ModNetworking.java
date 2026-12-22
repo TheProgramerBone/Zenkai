@@ -505,6 +505,16 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.combat.GrabEscapePressPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.combat.GrabEscapePressPacket::handle);
 
+        registrar.playToServer(
+                com.hmc.zenkai.feature.combat.GrabSqueezePacket.TYPE,
+                com.hmc.zenkai.feature.combat.GrabSqueezePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.combat.GrabSqueezePacket::handle);
+
+        registrar.playToClient(
+                com.hmc.zenkai.feature.combat.GrabPulsePacket.TYPE,
+                com.hmc.zenkai.feature.combat.GrabPulsePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.combat.GrabPulsePacket::handle);
+
         registrar.playToClient(
                 com.hmc.zenkai.feature.combat.StunSyncPacket.TYPE,
                 com.hmc.zenkai.feature.combat.StunSyncPacket.STREAM_CODEC,
@@ -893,6 +903,20 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.technique.clash.ClashStartPacket::handle);
 
         registrar.playToClient(
+                com.hmc.zenkai.feature.technique.clash.ClashRoundPacket.TYPE,
+                com.hmc.zenkai.feature.technique.clash.ClashRoundPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.technique.clash.ClashRoundPacket::handle);
+        registrar.playToClient(
+                com.hmc.zenkai.feature.technique.clash.ClashSurgePacket.TYPE,
+                com.hmc.zenkai.feature.technique.clash.ClashSurgePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.technique.clash.ClashSurgePacket::handle);
+
+        registrar.playToServer(
+                com.hmc.zenkai.feature.technique.clash.ClashComebackPacket.TYPE,
+                com.hmc.zenkai.feature.technique.clash.ClashComebackPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.technique.clash.ClashComebackPacket::handle);
+
+        registrar.playToClient(
                 com.hmc.zenkai.feature.technique.clash.ClashResultPacket.TYPE,
                 com.hmc.zenkai.feature.technique.clash.ClashResultPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.technique.clash.ClashResultPacket::handle);
@@ -921,6 +945,11 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.technique.KiExplosionFxPacket.TYPE,
                 com.hmc.zenkai.feature.technique.KiExplosionFxPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.technique.KiExplosionFxPacket::handle);
+
+        registrar.playToClient(
+                com.hmc.zenkai.feature.technique.KiImpactPacket.TYPE,
+                com.hmc.zenkai.feature.technique.KiImpactPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.technique.KiImpactPacket::handle);
 
         // Rayo de caramelo: la presa se tiñe y se encoge mientras se vuelve dulce.
         registrar.playToClient(

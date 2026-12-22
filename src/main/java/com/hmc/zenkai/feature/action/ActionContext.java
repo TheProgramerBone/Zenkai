@@ -17,9 +17,6 @@ public record ActionContext(
         boolean blocking,
         boolean downed,
         boolean handsFree,
-        // Manos libres para una técnica de KI: sin ítems reales en ninguna mano. Un arma o un escudo de ki NO
-        // estorban (decisión del usuario 2026-10-15): al cargar se ocultan un momento, ver KiWeaponState.
-        boolean kiHandsFree,
         // Espada (o arma de ki) en la mano principal: lo que piden las técnicas de espada.
         boolean swordHeld,
         // Hay un movimiento físico CON DURACIÓN en curso (dash, barrage).
@@ -40,12 +37,12 @@ public record ActionContext(
     /** Copia con el aturdimiento sustituido. Lo usa la evasiva de un jugador AGARRADO: está aturdido por el agarre,
      *  pero zafarse con una evasiva es la excepción que el diseño le deja. */
     public ActionContext withPhysBusy(boolean physBusy) {
-        return new ActionContext(raceChosen, combatMode, blocking, downed, handsFree, kiHandsFree, swordHeld,
+        return new ActionContext(raceChosen, combatMode, blocking, downed, handsFree, swordHeld,
                 physBusy, chargingSlot, chargeElapsedTicks, clash, stunned, carryingBody);
     }
 
     public ActionContext withStunned(boolean stunned) {
-        return new ActionContext(raceChosen, combatMode, blocking, downed, handsFree, kiHandsFree, swordHeld,
+        return new ActionContext(raceChosen, combatMode, blocking, downed, handsFree, swordHeld,
                 physBusy, chargingSlot, chargeElapsedTicks, clash, stunned, carryingBody);
     }
 }

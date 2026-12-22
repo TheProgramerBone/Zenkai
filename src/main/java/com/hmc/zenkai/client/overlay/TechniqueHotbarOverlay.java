@@ -117,6 +117,16 @@ public final class TechniqueHotbarOverlay {
                         x + TechniqueHudLayout.CELL - 1, y + TechniqueHudLayout.CELL - 1,
                         0xB0101010);
             }
+            // Cargas (Blast): un punto por tiro, encendido si está listo.
+            int charges = t == null ? 1 : t.type().charges();
+            if (charges > 1) {
+                int left = CombatModeClientState.chargesLeft(mc, slotIdx, t);
+                int px = x + (TechniqueHudLayout.CELL - (charges * 4 - 1) - 1) / 2, py = y + TechniqueHudLayout.CELL - 5;
+                g.fill(px - 1, py - 1, px + charges * 4, py + 4, 0xFF101010);
+                for (int i = 0; i < charges; i++) {
+                    g.fill(px + i * 4, py, px + i * 4 + 3, py + 3, i < left ? 0xFFFFD24A : 0xFF5A5A62);
+                }
+            }
 
             // Etiqueta = la TECLA asignada al slot (por defecto 1-9, reasignable en Controles). Las
             // teclas especiales (flechas, Shift, ratón...) tienen representación propia, ver KeyLabel.
@@ -189,16 +199,16 @@ public final class TechniqueHotbarOverlay {
 
     /**
      * Motivo por el que lo que llevas en las manos impide esta técnica, o null si puede ejecutarse.
-     * Las de ki piden las dos manos libres; las físicas, lo que diga su {@code weapon_requirement}
+     * Las de ki, solo si son de una mano y las dos están ocupadas (GuardHands.kiHands); las físicas, lo que diga su {@code weapon_requirement}
      * (mismas reglas que ActionRules.canFirePhysical, que es quien decide de verdad).
      */
     private static Component handsNeed(Minecraft mc, KiTechnique ki, PhysicalTechnique ph) {
         if (mc.player == null) return null;
         boolean free = com.hmc.zenkai.feature.combat.GuardHands.handsFree(mc.player);
         if (ki != null) {
-            // Un arma o escudo de ki no impiden las técnicas de ki (se ocultan al cargar).
-            return com.hmc.zenkai.feature.combat.GuardHands.kiHandsFree(mc.player)
-                    ? null : Component.translatable("hud.zenkai.requires_free_hands");
+            return com.hmc.zenkai.feature.combat.GuardHands.kiHands(mc.player, ki.position())
+                    != com.hmc.zenkai.feature.combat.GuardHands.KiHands.BUSY
+                    ? null : Component.translatable("hud.zenkai.requires_free_hand");
         }
         if (ph == null) return null;
         return switch (ph.weaponRequirement()) {

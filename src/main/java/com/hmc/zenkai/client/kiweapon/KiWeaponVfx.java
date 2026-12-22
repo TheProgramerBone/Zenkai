@@ -597,7 +597,8 @@ public final class KiWeaponVfx {
     public static float kiChargeVisibility(Player p, float partialTick) {
         float now = p.level().getGameTime() + partialTick;
         boolean charging = com.hmc.zenkai.client.KiChargeClientState.of(p) != null
-                || (p == Minecraft.getInstance().player && com.hmc.zenkai.client.CombatModeClientState.isCharging());
+                || (p == Minecraft.getInstance().player && (com.hmc.zenkai.client.CombatModeClientState.isCharging()
+                || com.hmc.zenkai.client.CombatModeClientState.isStreaming()));
         if (charging) {
             KI_CHARGE_SEEN.put(p.getId(), now);
             return 0.0F;

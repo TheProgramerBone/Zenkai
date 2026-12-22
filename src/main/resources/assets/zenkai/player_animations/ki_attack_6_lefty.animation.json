@@ -1,0 +1,376 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "zenkai.ki_attack_6_lefty_charge": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.8,
+      "bones": {
+        "left_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                0,
+                0,
+                0
+              ]
+            },
+            "0.4": {
+              "vector": [
+                -110,
+                0,
+                -10
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.8": {
+              "vector": [
+                -172,
+                0,
+                -7
+              ],
+              "easing": "easeOutCubic"
+            }
+          }
+        },
+        "right_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                0,
+                0,
+                0
+              ]
+            },
+            "0.8": {
+              "vector": [
+                8,
+                0,
+                14
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                0,
+                0,
+                0
+              ]
+            },
+            "0.8": {
+              "vector": [
+                -4,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                0,
+                0,
+                0
+              ]
+            },
+            "0.5": {
+              "vector": [
+                -22,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.8": {
+              "vector": [
+                -18,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        }
+      }
+    },
+    "zenkai.ki_attack_6_lefty_overcharge": {
+      "loop": true,
+      "animation_length": 0.6,
+      "bones": {
+        "left_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -172,
+                0,
+                -7
+              ]
+            },
+            "0.15": {
+              "vector": [
+                -170.99,
+                0,
+                -5.99
+              ]
+            },
+            "0.3": {
+              "vector": [
+                -173.49,
+                0,
+                -8.49
+              ]
+            },
+            "0.45": {
+              "vector": [
+                -170.81,
+                0,
+                -5.81
+              ]
+            },
+            "0.6": {
+              "vector": [
+                -172,
+                0,
+                -7
+              ]
+            }
+          }
+        },
+        "right_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                8,
+                0,
+                14
+              ]
+            },
+            "0.15": {
+              "vector": [
+                7.56,
+                0,
+                13.56
+              ]
+            },
+            "0.3": {
+              "vector": [
+                7.72,
+                0,
+                13.72
+              ]
+            },
+            "0.45": {
+              "vector": [
+                8.85,
+                0,
+                14.85
+              ]
+            },
+            "0.6": {
+              "vector": [
+                8,
+                0,
+                14
+              ]
+            }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -4,
+                0,
+                0
+              ]
+            },
+            "0.6": {
+              "vector": [
+                -4,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -18,
+                0,
+                0
+              ]
+            },
+            "0.6": {
+              "vector": [
+                -18,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "zenkai.ki_attack_6_lefty_release": {
+      "animation_length": 0.5,
+      "bones": {
+        "left_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -172,
+                0,
+                -7
+              ]
+            },
+            "0.06": {
+              "vector": [
+                -179,
+                0,
+                -7
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.16": {
+              "vector": [
+                -96,
+                0,
+                -4
+              ],
+              "easing": "easeOutCubic"
+            },
+            "0.32": {
+              "vector": [
+                -70,
+                0,
+                -3
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.5": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        },
+        "right_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                8,
+                0,
+                14
+              ]
+            },
+            "0.16": {
+              "vector": [
+                14,
+                0,
+                16
+              ],
+              "easing": "easeOutCubic"
+            },
+            "0.5": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -4,
+                0,
+                0
+              ]
+            },
+            "0.06": {
+              "vector": [
+                -5,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.16": {
+              "vector": [
+                5,
+                0,
+                0
+              ],
+              "easing": "easeOutCubic"
+            },
+            "0.32": {
+              "vector": [
+                3,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.5": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -18,
+                0,
+                0
+              ]
+            },
+            "0.16": {
+              "vector": [
+                5,
+                0,
+                0
+              ],
+              "easing": "easeOutCubic"
+            },
+            "0.32": {
+              "vector": [
+                3,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.5": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        }
+      }
+    }
+  }
+}

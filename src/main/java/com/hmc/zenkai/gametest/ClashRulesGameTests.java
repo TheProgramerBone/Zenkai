@@ -23,7 +23,7 @@ import java.util.Random;
 public final class ClashRulesGameTests {
     private ClashRulesGameTests() {}
 
-    /** Los valores por defecto de ServerConfig: duración 100 ticks y velocidad media (periodo 18). */
+    /** Una barra larga, para recorrer la onda de sobra. */
     private static final Params P = new Params(100, 18, ClashRules.SPEED_MEDIUM);
     /** Las tres velocidades con sus periodos por defecto (30 / 18 / 10 ticks por barrido). */
     private static final Params[] SPEEDS = {
@@ -154,8 +154,8 @@ public final class ClashRulesGameTests {
         near(helper, 850.0, s.b(), 1e-9, "el rival no cobra el multiplicador");
         helper.assertTrue(s.countA() == 1, "el ayudante no cuenta");
         var good = ClashRules.teamScores(new double[]{900.0, 900.0}, new double[]{850.0}, 1.6);
-        near(helper, 1800.0, good.a(), 1e-9, "un ayudante bueno suma entero");
-        near(helper, 1360.0, good.b(), 1e-9, "y entonces el solo sí cobra x1,6");
+        near(helper, 900.0, good.a(), 1e-9, "un ayudante bueno cuenta (puntos por cabeza)");
+        near(helper, 680.0, good.b(), 1e-9, "y entonces el solo sí cobra x1,6");
         helper.succeed();
     }
 
@@ -191,16 +191,9 @@ public final class ClashRulesGameTests {
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void helpersAddHalfDamageAndClashIsCapped(GameTestHelper helper) {
+    public static void helpersAddHalfDamage(GameTestHelper helper) {
         near(helper, 10.0, ClashRules.teamDamage(new double[]{10.0}), 1e-9, "uno solo: su daño entero");
         near(helper, 20.0, ClashRules.teamDamage(new double[]{10.0, 10.0, 10.0}), 1e-9, "tres iguales: 1 + 0,5 + 0,5");
-        double firstEnd = 110.0, limit = ClashRules.MAX_TOTAL_TICKS - 22.0;
-        helper.assertTrue(ClashRules.canJoin(10.0, limit, firstEnd, P), "durante el contacto se puede entrar");
-        helper.assertTrue(ClashRules.canJoin(78.0, limit, firstEnd, P), "la barra acaba justo en el tope");
-        helper.assertTrue(!ClashRules.canJoin(79.0, limit, firstEnd, P), "ya no cabe otra barra");
-        Params longBar = new Params(400, 18, ClashRules.SPEED_MEDIUM);
-        helper.assertTrue(ClashRules.canJoin(10.0, limit, 410.0, longBar), "con una barra larga, solo durante el contacto");
-        helper.assertTrue(!ClashRules.canJoin(11.0, limit, 410.0, longBar), "y no después");
         helper.succeed();
     }
 
@@ -215,26 +208,84 @@ public final class ClashRulesGameTests {
         helper.succeed();
     }
 
+    /** Empujones: tope por ronda (nadie gana en una), final en los extremos o en la última ronda, y empate solo en el centro. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void compareUsesTieMargin(GameTestHelper helper) {
-        helper.assertTrue(ClashRules.compare(500, 505, 10) == Outcome.TIE, "5 puntos de diferencia es empate");
-        helper.assertTrue(ClashRules.compare(500, 490.1, 10) == Outcome.TIE, "9.9 puntos sigue siendo empate");
-        helper.assertTrue(ClashRules.compare(500, 490, 10) == Outcome.A_WINS, "10 puntos ya no es empate");
-        helper.assertTrue(ClashRules.compare(400, 800, 10) == Outcome.B_WINS, "gana B");
-        helper.assertTrue(ClashRules.compare(800, 400, 10) == Outcome.A_WINS, "gana A");
+    public static void groundMovesByRounds(GameTestHelper helper) {
+        near(helper, 0.25, ClashRules.push(900, 700), 1e-9, "200 puntos de ventaja");
+        near(helper, -0.25, ClashRules.push(700, 900), 1e-9, "igual para el otro lado");
+        double one = ClashRules.advance(0.0, ClashRules.push(1000, 0));
+        helper.assertTrue(!ClashRules.decided(one, 0), "una sola ronda no gana un choque: " + one);
+        helper.assertTrue(ClashRules.decided(ClashRules.advance(one, ClashRules.push(1000, 0)), 1), "dos perfectas contra nada, sí");
+        helper.assertTrue(!ClashRules.decided(0.5, 1) && ClashRules.decided(0.1, ClashRules.ROUNDS - 1), "si no, hasta la última");
+        helper.assertTrue(ClashRules.outcome(0.01) == Outcome.TIE, "en el centro es empate");
+        helper.assertTrue(ClashRules.outcome(0.1) == Outcome.A_WINS && ClashRules.outcome(-0.1) == Outcome.B_WINS, "lados");
+        helper.succeed();
+    }
+
+    /** La potencia y el margen pesan igual en un 3 contra 3: los puntos son por cabeza. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void teamPointsArePerHead(GameTestHelper helper) {
+        var one = ClashRules.teamScores(new double[]{900}, new double[]{800}, 1.6);
+        var three = ClashRules.teamScores(new double[]{900, 900, 900}, new double[]{800, 800, 800}, 1.6);
+        near(helper, one.a() - one.b(), three.a() - three.b(), 1e-9, "misma ventaja por cabeza");
+        near(helper, 900.0, three.a(), 1e-9, "y la misma escala");
+        helper.succeed();
+    }
+
+    /** Remontar no adelanta a nadie, y los golpes de fuera tienen tope. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void comebackAndHitsAreBounded(GameTestHelper helper) {
+        near(helper, -0.5, ClashRules.comeback(-0.8), 1e-9, "recupera 0,3");
+        near(helper, 0.0, ClashRules.comeback(-0.1), 1e-9, "no pasa del centro");
+        near(helper, 0.4, ClashRules.comeback(0.4), 1e-9, "quien va ganando no saca nada");
+        double lost = 0.0;
+        for (int i = 0; i < 50; i++) lost += ClashRules.hitLoss(lost);
+        near(helper, ClashRules.HIT_CAP, lost, 1e-9, "tope de terreno por golpes");
+        helper.succeed();
+    }
+
+    /** En velocidad lenta hay un solo pico por ronda: tiene que caer donde se pueda ver venir. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void everyRoundHasAReachablePeak(GameTestHelper helper) {
+        Random rng = new Random(3L);
+        for (int period : new int[]{30, 18, 10}) {
+            Params p = new Params(ClashRules.ROUND_TICKS, period, 0);
+            for (int i = 0; i < 500; i++) {
+                float seed = ClashRules.roundSeed(rng, p);
+                double best = 0;
+                for (double t = 8; t <= ClashRules.ROUND_TICKS - 4; t += 0.05) best = Math.max(best, ClashRules.cursor(t, seed, p));
+                helper.assertTrue(best > 985, "sin pico alcanzable: " + best + " (periodo " + period + ", fase " + seed + ")");
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Cargas del Blast: tres seguidas, y cada una vuelve sola a su ritmo. Con una sola es el enfriamiento de siempre. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void chargesRefillOneByOne(GameTestHelper helper) {
+        com.hmc.zenkai.feature.technique.KiCombatServer.Recharge r = null;
+        for (int i = 0; i < 3; i++) {
+            helper.assertTrue(r == null || 100 >= r.readyAt(), "el tiro " + (i + 1) + " debería salir");
+            r = com.hmc.zenkai.feature.technique.KiCombatServer.Recharge.spend(r, 100, 3, 40);
+        }
+        helper.assertTrue(r.left(100) == 0 && r.readyAt() == 140, "vacío; listo a los 40: " + r.readyAt());
+        helper.assertTrue(r.left(140) == 1 && r.left(180) == 2 && r.left(219) == 2 && r.left(220) == 3, "una cada 40");
+        helper.assertTrue(r.refund().left(100) == 1, "devolver una");
+        var single = com.hmc.zenkai.feature.technique.KiCombatServer.Recharge.spend(null, 100, 1, 60);
+        helper.assertTrue(single.readyAt() == 160 && single.left(159) == 0 && single.left(160) == 1, "una carga: enfriamiento normal");
         helper.succeed();
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void mobPressTickRespectsBoundsAndSkill(GameTestHelper helper) {
-        int lo = (int) (P.duration() * 0.2);
+        double lo = P.duration() * 0.1;
         double seed = 0.37;
         Random rng = new Random(12345L);
         double sumLow = 0, sumHigh = 0;
         int n = 400;
         for (int i = 0; i < n; i++) {
-            int tLow = ClashRules.mobPressTick(rng, seed, 0.0, P);
-            int tHigh = ClashRules.mobPressTick(rng, seed, 1.0, P);
+            double tLow = ClashRules.mobPressTick(rng, seed, 0.0, P);
+            double tHigh = ClashRules.mobPressTick(rng, seed, 1.0, P);
             helper.assertTrue(tLow >= lo && tLow <= P.duration(),
                     "pulsación de skill 0 fuera de [" + lo + ", " + P.duration() + "]: " + tLow);
             helper.assertTrue(tHigh >= lo && tHigh <= P.duration(),
@@ -247,7 +298,7 @@ public final class ClashRulesGameTests {
                 "un mob hábil (skill 1) debería puntuar bastante más que uno torpe: media "
                         + avgHigh + " contra " + avgLow);
         helper.assertTrue(avgHigh > 800.0,
-                "con nueve muestras la media del cursor debería rondar el pico, salió " + avgHigh);
+                "con un tick de error la media debería rondar el pico, salió " + avgHigh);
         helper.succeed();
     }
 }

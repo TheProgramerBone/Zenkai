@@ -17,15 +17,18 @@ import java.util.UUID;
  * primero). Se reenvía a cada jugador participante cuando cambia algo: al empezar, cuando alguien
  * se une o sale, cuando alguien pulsa y al resolver. Sustituye al antiguo ClashPressedPacket.
  *
- * REGLA DEL CHOQUE: antes del resultado nadie ve el valor de nadie — ni del rival ni de sus
- * compañeros —, solo QUE pulsó: {@code value} viaja a -1 hasta la resolución, y entonces lleva la
+ * {@code ground}: terreno desde su lado (-1..1). {@code comeback}: su lado aún no ha gastado la remontada.
+ *
+ * REGLA DEL CHOQUE: durante una ronda nadie ve el valor de nadie — ni del rival ni de sus
+ * compañeros —, solo QUE pulsó: {@code value} viaja a -1 hasta que se cierra, y entonces lleva la
  * aportación de cada uno (su barra × el multiplicador de su equipo); sigue a -1 en un ayudante que no contó para no restar.
  * {@code rgb}: color de su ki.
  * {@code multMine}/{@code multRival}: multiplicador del equipo pequeño (ClashRules), para la
  * insignia «×1,6» del HUD.
  */
 public record ClashRosterPacket(int clashId, List<Member> mine, List<Member> rival,
-                                float multMine, float multRival) implements CustomPacketPayload {
+                                float multMine, float multRival,
+                                float ground, boolean comeback) implements CustomPacketPayload {
 
     /** Nombre recortado a esto ANTES de escribirlo (ver la nota de writeUtf de la skill de
      *  paquetes): un nombre personalizado de mob puede ser largo. */
@@ -45,9 +48,11 @@ public record ClashRosterPacket(int clashId, List<Member> mine, List<Member> riv
                         writeList(buf, p.rival());
                         buf.writeFloat(p.multMine());
                         buf.writeFloat(p.multRival());
+                        buf.writeFloat(p.ground());
+                        buf.writeBoolean(p.comeback());
                     },
                     buf -> new ClashRosterPacket(buf.readVarInt(), readList(buf), readList(buf),
-                            buf.readFloat(), buf.readFloat()));
+                            buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean()));
 
     private static void writeList(FriendlyByteBuf buf, List<Member> list) {
         buf.writeVarInt(list.size());

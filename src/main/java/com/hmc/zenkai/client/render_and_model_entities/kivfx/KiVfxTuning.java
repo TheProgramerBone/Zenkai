@@ -137,6 +137,7 @@ public final class KiVfxTuning {
         NAMEK_RAIN("namek.rain", 1f, false, "lluvia verdosa de Namek (0 = lluvia de vanilla)"),
         NAMEK_FOG("namek.fog", 1f, false, "distancia de niebla por bioma y en la gran tormenta (0 = la de vanilla)"),
         NAMEK_WIND("namek.wind", 1f, false, "ráfagas de la gran tormenta al volar (0 = sin viento)"),
+        KI_MOUTH("ki.mouth", 1f, true, "silueta de los haces en las manos (0 = la bola pequeña de antes)"),
         KI_ENVELOPE_TIP_FADE("ki.envelope_tip_fade", 0.6f, true, "fundido de la punta del cono de la envolvente, en radios del haz");
 
         public final String key;

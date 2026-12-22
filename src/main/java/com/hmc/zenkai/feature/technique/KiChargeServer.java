@@ -1,13 +1,13 @@
 package com.hmc.zenkai.feature.technique;
 
+import com.hmc.zenkai.feature.combat.GuardHands;
+import net.minecraft.resources.ResourceLocation;
+import java.util.Map;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -22,33 +22,36 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class KiChargeServer {
     private KiChargeServer() {}
 
-    private static final Set<UUID> ACTIVE = ConcurrentHashMap.newKeySet();
+    /** Quién carga y con qué manos empezó (GuardHands.KiHands). */
+    private static final Map<UUID, GuardHands.KiHands> ACTIVE = new ConcurrentHashMap<>();
+
+    /** Manos con las que empezó la carga en curso; FREE si no hay ninguna. */
+    public static GuardHands.KiHands handsOf(ServerPlayer sp) {
+        return ACTIVE.getOrDefault(sp.getUUID(), GuardHands.KiHands.FREE);
+    }
+
+    /** Ticks que la carga espera a que se guarde lo que se lleva. */
+    public static int delayOf(GuardHands.KiHands hands) {
+        return hands == GuardHands.KiHands.STOW ? GuardHands.STOW_TICKS : 0;
+    }
 
     /** Arranca la bola. NO VALIDA: lo hizo ActionResolver. */
-    public static void begin(ServerPlayer sp, KiTechnique tech) {
-        if (!ACTIVE.add(sp.getUUID())) return;
-        broadcast(sp, tech, true);
-
-        // Una vez al empezar, no en bucle: un sonido sostenido necesitaría instancia
-        // persistente en cliente, y aquí lo que importa es que cualquiera lo oiga arrancar.
-        // Atado a la ENTIDAD y no a una coordenada: sigue al jugador si se mueve.
-        SoundEvent snd = TechniqueAssets.soundOf(tech.chargeSound());
-        if (snd != null) {
-            sp.level().playSound(null, sp, snd, SoundSource.PLAYERS, 1.0f, 1.0f);
-        }
+    public static void begin(ServerPlayer sp, KiTechnique tech, GuardHands.KiHands hands) {
+        if (ACTIVE.putIfAbsent(sp.getUUID(), hands) != null) return;
+        // El sonido viaja en el paquete y lo lleva el cliente (KiSounds): tiene arranque, bucle y aviso de lleno, y se corta al soltar.
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(sp, new KiChargeStatePacket(
+                sp.getId(), true, EvilSpiritBomb.rgb(sp, tech), tech.size(),
+                tech.type().ordinal(), tech.visual(hands), EvilSpiritBomb.rgb2(sp, tech),
+                KiCombatServer.powerVisualPct(PlayerStatsAttachment.get(sp).computeKiPowerFinal()),
+                idOf(tech.chargeSound()), delayOf(hands)));
     }
+
+    private static String idOf(ResourceLocation id) { return id == null ? "" : id.toString(); }
 
     /** Apaga la bola. Idempotente: lo llaman el resolver, la muerte y la desconexión. */
     public static void end(ServerPlayer sp) {
-        if (!ACTIVE.remove(sp.getUUID())) return;
+        if (ACTIVE.remove(sp.getUUID()) == null) return;
         broadcastStop(sp);
-    }
-
-    private static void broadcast(ServerPlayer sp, KiTechnique tech, boolean charging) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(sp, new KiChargeStatePacket(
-                sp.getId(), charging, EvilSpiritBomb.rgb(sp, tech), tech.size(),
-                tech.type().ordinal(), tech.visual(), EvilSpiritBomb.rgb2(sp, tech),
-                KiCombatServer.powerVisualPct(PlayerStatsAttachment.get(sp).computeKiPowerFinal())));
     }
 
     private static void broadcastStop(ServerPlayer sp) {
@@ -66,7 +69,7 @@ public final class KiChargeServer {
                                 double kiPower) {
         PacketDistributor.sendToPlayersTrackingEntity(mob, new KiChargeStatePacket(
                 mob.getId(), true, rgb, size, type.ordinal(), animSet, rgb2,
-                KiCombatServer.powerVisualPct(kiPower)));
+                KiCombatServer.powerVisualPct(kiPower), idOf(TechniqueAssets.npcCharge(type)), 0));
     }
 
     public static void endNpc(LivingEntity mob) {

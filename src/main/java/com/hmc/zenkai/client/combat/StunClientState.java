@@ -74,6 +74,11 @@ public final class StunClientState {
         return (int) Math.max(0L, until - level.getGameTime());
     }
 
+    /** Entidades a las que les queda más de {@code min}: las sujetas por un agarre. */
+    public static java.util.List<Integer> heldIds(int min) {
+        return UNTIL.keySet().stream().filter(id -> remainingTicks(id) > min).toList();
+    }
+
     /** ¿Está aturdido de forma VISIBLE (con estrellas e icono)? La inmovilidad de la escena de transformación no lo es. */
     public static boolean showsStun(int entityId) { return !HIDDEN.contains(entityId) && isStunned(entityId); }
 

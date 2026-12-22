@@ -3,6 +3,8 @@ package com.hmc.zenkai.client.clash;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.MinigameClientClock;
 import com.hmc.zenkai.client.action.ActionStateClient;
+import com.hmc.zenkai.feature.technique.clash.ClashComebackPacket;
+import com.hmc.zenkai.feature.technique.clash.ClashRoundPacket;
 import com.hmc.zenkai.feature.technique.clash.ClashPressPacket;
 import com.hmc.zenkai.feature.technique.clash.ClashRosterPacket;
 import com.hmc.zenkai.feature.technique.clash.ClashResultPacket;
@@ -60,6 +62,74 @@ public final class ClashClientState {
     private static int mine, rival, mineBonus, rivalBonus;
     private static double resultAt;
 
+    /** Ronda en curso (0 = la primera) y si se acaba de cerrar otra: hasta que arranque la barra se enseña el empujón. */
+    private static int round;
+    private static boolean revealed;
+    /** Terreno desde mi lado (-1..1), el de antes del último cambio y cuándo cambió. */
+    private static float ground, groundFrom;
+    private static double groundAt;
+    /** Mi lado aún no gastó la remontada. */
+    private static boolean comeback;
+    private static boolean chargeWasDown;
+    private static final double GROUND_TICKS = 8.0;
+    /** Última remontada: de quién y cuándo. Y cuándo pulsé la tecla sin poder usarla. */
+    private static boolean surgeMine;
+    private static double surgeAt = -1e9, deniedAt = -1e9;
+
+    public static boolean comebackLeft() { return comeback; }
+    public static boolean losing() { return ClashRules.canComeback(ground); }
+    /** Ticks desde la última remontada del choque. */
+    public static double sinceSurge() { return now() - surgeAt; }
+    public static boolean surgeMine() { return surgeMine; }
+    public static double sinceDenied() { return now() - deniedAt; }
+
+    /** Alguien de mi choque remontó. */
+    public static void surge(boolean mine) {
+        surgeMine = mine;
+        surgeAt = now();
+    }
+
+    /** ¿Me llega el ki para remontar? */
+    public static boolean canPayComeback() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return false;
+        var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(p);
+        return att.getKiCurrent() >= att.getKiPool() * ClashRules.COMEBACK_KI;
+    }
+
+    public static int round() { return round; }
+    public static boolean revealing() { return active && revealed && result < 0 && elapsed() < 0; }
+    public static boolean canComeback() { return comeback && result < 0 && ClashRules.canComeback(ground); }
+
+    /** Terreno tal como se dibuja ahora: persigue al último valor. */
+    public static float groundNow() {
+        float k = (float) Math.max(0.0, Math.min(1.0, (now() - groundAt) / GROUND_TICKS));
+        return groundFrom + (ground - groundFrom) * (1f - (1f - k) * (1f - k));
+    }
+
+    private static void moveGround(float to) {
+        if (Math.abs(to - ground) < 1.0e-4f) return;
+        groundFrom = groundNow();
+        ground = to;
+        groundAt = now();
+    }
+
+    /** Se cerró una ronda: se enseña y se prepara la barra siguiente. */
+    public static void round(ClashRoundPacket p) {
+        if (!active || p.clashId() != clashId) return;
+        round = p.round();
+        seed = p.seed();
+        startAt = now() + p.startsIn();
+        pressed = false;
+        pressedValue = 0.0;
+        revealed = true;
+        mine = p.mine();
+        rival = p.rival();
+        mineBonus = p.mineBonus();
+        rivalBonus = p.rivalBonus();
+        moveGround(p.ground());
+    }
+
     public static boolean active() { return active; }
     public static boolean pressed() { return pressed; }
     public static double pressedValue() { return pressedValue; }
@@ -93,25 +163,30 @@ public final class ClashClientState {
         rosterRival = java.util.List.copyOf(p.rival());
         multMine = p.multMine();
         multRival = p.multRival();
+        comeback = p.comeback();
+        moveGround(p.ground());
     }
 
     private static double now() { return MinigameClientClock.now(); }
 
     public static void start(ClashStartPacket p) {
-        boolean sameClash = active && clashId == p.clashId();
         active = true;
         clashId = p.clashId();
         rivalName = p.rivalName();
         rivalEntityId = p.rivalEntityId();
         rivalIsPlayer = p.rivalIsPlayer();
         rivalUuid = p.rivalUuid();
-        // Un ClashStartPacket nuevo para el MISMO choque es el reinicio del minijuego al unirse
-        // alguien (clash.join_resets_minigame): se conserva el roster, se borran las pulsaciones.
-        if (!sameClash) {
-            rosterMine = java.util.List.of();
-            rosterRival = java.util.List.of();
-            multMine = multRival = 1f;
-        }
+        rosterMine = java.util.List.of();
+        rosterRival = java.util.List.of();
+        multMine = multRival = 1f;
+        round = p.round();
+        revealed = false;
+        comeback = false;
+        surgeAt = deniedAt = -1e9;
+        ground = groundFrom = p.ground();
+        groundAt = 0.0;
+        // Venir cargando ki no cuenta: hay que volver a apretar la tecla.
+        chargeWasDown = true;
         params = p.params();
         seed = p.seed();
         startAt = now() + p.startsIn();
@@ -129,7 +204,14 @@ public final class ClashClientState {
         rival = p.rival();
         mineBonus = p.mineBonus();
         rivalBonus = p.rivalBonus();
+        moveGround(p.ground());
+        if (p.readySlot() >= 0) com.hmc.zenkai.client.CombatModeClientState.refund(p.readySlot());
         resultAt = now();
+        var me = Minecraft.getInstance().player;
+        plantedAt = result == ClashResultPacket.LOSE && me != null ? me.position() : null;
+        ui(result == ClashResultPacket.WIN ? com.hmc.zenkai.registry.ModSounds.CLASH_WIN.get()
+                : result == ClashResultPacket.LOSE ? com.hmc.zenkai.registry.ModSounds.CLASH_LOSE.get()
+                : com.hmc.zenkai.registry.ModSounds.CLASH_TIE.get());
         // Sin fotograma de impacto al acabar el choque (decisión del usuario, 2026-11-27: solo el HEAVY_BLOW cargado lo lanza);
         // la onda de choque del orbe resuelto se queda.
     }
@@ -188,17 +270,45 @@ public final class ClashClientState {
             while (mc.options.keyAttack.consumeClick()) click = true;
             while (mc.options.keyUse.consumeClick()) click = true;
         }
+        var chargeKey = com.hmc.zenkai.client.input.KeyBindings.CHARGE_KI;
+        boolean charge = chargeKey != null && chargeKey.isDown() && mc.screen == null;
+        if (charge && !chargeWasDown && result < 0) {
+            if (canComeback() && canPayComeback()) PacketDistributor.sendToServer(new ClashComebackPacket(clashId));
+            else deniedAt = now;   // que la tecla conteste aunque ahora no sirva
+        }
+        chargeWasDown = charge;
+
         if (click && !pressed && running() && mc.screen == null) {
             // El instante en que se apretó el botón, no el de este tick: es la posición que se estaba viendo.
             double t = Math.max(0.0, MinigameClientClock.pressInstant() - startAt);
             pressedValue = cursorAt(t);
             pressed = true;
             pressedAt = now;
-            PacketDistributor.sendToServer(new ClashPressPacket(clashId, (float) t));
+            PacketDistributor.sendToServer(new ClashPressPacket(clashId, round, (float) t));
             // «Clac» seco y local: tiene que sonar a fijar una posición, no a botón de menú.
             mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance
                     .forUI(net.minecraft.sounds.SoundEvents.STONE_BUTTON_CLICK_ON, 0.6f, 0.9f));
+            if (pressedValue >= ClashRules.PERFECT_FROM) ui(com.hmc.zenkai.registry.ModSounds.CLASH_PERFECT.get());
         }
+    }
+
+    /** Privado del que juega el choque: sin posición. */
+    private static void ui(net.minecraft.sounds.SoundEvent s) {
+        Minecraft.getInstance().getSoundManager().play(
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(s, 1.0f, 0.8f));
+    }
+
+    /** Dónde me pilló el «YOU LOSE»; null = no estoy clavado. */
+    private static net.minecraft.world.phys.Vec3 plantedAt;
+
+    /** El perdedor no anda hasta que le llega el haz, aunque ya pueda cubrirse (ClashManager.PLANTED). Un salto de más de tres bloques
+     *  es un teletransporte: ahí ya se fue. */
+    private static boolean planted() {
+        var me = Minecraft.getInstance().player;
+        if (plantedAt == null || me == null) return false;
+        if (now() - resultAt < com.hmc.zenkai.feature.technique.clash.ClashManager.loserHoldTicks() && me.position().subtract(plantedAt).horizontalDistance() < 3.0) return true;
+        plantedAt = null;
+        return false;
     }
 
     /** Mientras el servidor nos tiene en CLASH no hay movimiento: ni andar, ni saltar, ni
@@ -206,7 +316,7 @@ public final class ClashClientState {
      *  mantiene a cero y esto evita que el cliente la vuelva a predecir. */
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent e) {
-        if (!ActionStateClient.local().inClash()) return;
+        if (!ActionStateClient.local().inClash() && !planted()) return;
         Input in = e.getInput();
         in.forwardImpulse = 0f;
         in.leftImpulse = 0f;

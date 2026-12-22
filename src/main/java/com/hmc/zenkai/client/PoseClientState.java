@@ -59,7 +59,7 @@ public final class PoseClientState {
                 || p.swinging || p.isUsingItem() || p.hurtTime > 0 || !p.isAlive()
                 || stats.flags().isDowned() || stats.isChargingKi()
                 || p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).isTransformHeld()
-                || CombatModeClientState.isBlockingLocal() || CombatModeClientState.isCharging()
+                || CombatModeClientState.isBlockingLocal() || CombatModeClientState.isCharging() || CombatModeClientState.isStreaming()
                 || ActionStateClient.local().type() != ActionType.NONE;
     }
 

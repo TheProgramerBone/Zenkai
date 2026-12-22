@@ -9,6 +9,7 @@ import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxProfile;
 import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxRenderTypes;
 import com.hmc.zenkai.compat.IrisCompat;
 import com.hmc.zenkai.content.entity.technique.ClashOrbEntity;
+import com.hmc.zenkai.feature.technique.clash.ClashRules;
 import com.hmc.zenkai.feature.technique.KiTechniqueType;
 import com.hmc.zenkai.registry.ModParticles;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -30,8 +31,7 @@ import org.joml.Vector3f;
  *
  * Animación, sacada solo de datos sincronizados (tickCount y {@link ClashOrbEntity#resolvedAt()}):
  * - Contacto: crece de 0 a su tamaño en {@link #GROW_TICKS}.
- * - Minijuego: late y tiembla EN EL SITIO, igual para los dos lóbulos. No se inclina hacia nadie
- *   — ni los participantes saben aún quién gana (regla del choque, ver combate-y-muerte.md).
+ * - Minijuego: late y tiembla donde la tenga el servidor, que la empuja al cerrar cada ronda (ClashManager.slide).
  * - Resolución: el lóbulo ganador crece y empuja la esfera hacia el perdedor, cuyo lóbulo se
  *   encoge; en el empate los dos se comprimen y estallan (la detonación real la pone el servidor).
  *   Al soltarse el golpe, el servidor retira la esfera: el haz ganador la «absorbe».
@@ -39,6 +39,7 @@ import org.joml.Vector3f;
 public class ClashOrbRenderer extends EntityRenderer<ClashOrbEntity> {
 
     private static final float GROW_TICKS = 8f;
+    private static final float SURGE_TICKS = 20f;
     private static final float RESOLVE_TICKS = 14f;
     /** Centro de cada lóbulo desde el punto de contacto, en RADIOS de ese lóbulo: por debajo de
      *  1 se solapan en el centro, donde se empujan. Antes los dos lóbulos se solapaban casi
@@ -67,7 +68,7 @@ public class ClashOrbRenderer extends EntityRenderer<ClashOrbEntity> {
         if (IrisCompat.renderingShadowPass()) return;
 
         float t = orb.tickCount + partialTick;
-        float sizeA = orb.sizeA() * LOBE_BULGE, sizeB = orb.sizeB() * LOBE_BULGE;
+        float sizeA = orb.shownA(partialTick) * LOBE_BULGE, sizeB = orb.shownB(partialTick) * LOBE_BULGE;
         float size = 0.5f * (sizeA + sizeB);
         Vector3f ax = orb.axis();
         Vec3 axis = new Vec3(ax.x(), ax.y(), ax.z());
@@ -82,16 +83,30 @@ public class ClashOrbRenderer extends EntityRenderer<ClashOrbEntity> {
         float scaleA = 1f, scaleB = 1f, coreScale = 1f, alpha = 1f;
         double shift = 0.0;
 
+        if (orb.surgeSide >= 0) {
+            // Remontada: su mitad se hincha de golpe y se desinfla; la otra cede un poco.
+            float s = Mth.clamp((t - orb.surgeAt) / SURGE_TICKS, 0f, 1f);
+            float puff = s < 0.15f ? s / 0.15f : 1f - smooth((s - 0.15f) / 0.85f);
+            if (orb.surgeSide == 0) { scaleA += 0.8f * puff * orb.surgeForce; scaleB -= 0.25f * puff; }
+            else { scaleB += 0.8f * puff * orb.surgeForce; scaleA -= 0.25f * puff; }
+            coreScale += 1.2f * puff;
+        }
+
         int resolvedAt = orb.resolvedAt();
         byte outcome = orb.outcome();
         if (resolvedAt >= 0 && outcome != ClashOrbEntity.OUTCOME_NONE) {
             // Onda de choque en pantalla (P4.6) UNA vez por orbe, para cualquiera que lo vea resolverse.
             // Solo en los primeros ticks: si el orbe entra en pantalla ya resuelto, la onda llega tarde y sobra.
-            if (t - resolvedAt < 3f && SHOCKED.add(orb.getId())) {
+            float since = t - resolvedAt - ClashRules.HUSH_TICKS;
+            if (since >= 0f && since < 3f && SHOCKED.add(orb.getId())) {
                 if (SHOCKED.size() > 64) { SHOCKED.clear(); SHOCKED.add(orb.getId()); }
                 com.hmc.zenkai.client.fx.PostFx.shockwave(orb.position(), Math.max(3f, size * 2f));
+                com.hmc.zenkai.client.fx.KiBolts.burst(orb.position(), axis, size * 1.6f, 7, orb.rgbA(), orb.rgbB());
             }
-            float k = Mth.clamp((t - resolvedAt) / RESOLVE_TICKS, 0f, 1f);
+            // Antes de romperse, un instante encogida y quieta: con el sonido cortado, es lo que da peso al estallido.
+            float hush = Mth.clamp((t - resolvedAt) / ClashRules.HUSH_TICKS, 0f, 1f);
+            float squeeze = since < 0f ? 1f - 0.4f * smooth(hush) : 0.6f + 0.4f * smooth(Mth.clamp(since / 2f, 0f, 1f));
+            float k = Mth.clamp(since / (RESOLVE_TICKS - ClashRules.HUSH_TICKS), 0f, 1f);
             if (outcome == ClashOrbEntity.OUTCOME_TIE) {
                 // Se comprime y luego revienta hacia fuera desvaneciéndose.
                 float s = k < 0.7f ? 1f - 0.4f * (k / 0.7f) : 0.6f + 1.4f * ((k - 0.7f) / 0.3f);
@@ -100,16 +115,24 @@ public class ClashOrbRenderer extends EntityRenderer<ClashOrbEntity> {
                 alpha = k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f;
             } else {
                 boolean aWins = outcome == ClashOrbEntity.OUTCOME_A;
-                float win = 1f + 0.35f * smooth(k), lose = 1f - 0.75f * smooth(k);
+                int won = aWins ? 0 : 1;
+                float mine = aWins ? sizeA : sizeB, other = aWins ? sizeB : sizeA;
+                boolean minority = orb.sideSize(won) < orb.sideSize(1 - won);
+                float swell = ClashRules.winnerLobe(mine, other, minority) / Math.max(0.01f, mine);
+                // Ganando en minoría la mitad rival desaparece DENTRO de la suya.
+                float win = 1f + (swell - 1f) * smooth(k), lose = 1f - (minority ? 0.95f : 0.75f) * smooth(k);
                 scaleA = aWins ? win : lose;
                 scaleB = aWins ? lose : win;
                 // Hacia el perdedor: si gana A, hacia −eje (lado de B).
                 shift = (aWins ? -1.0 : 1.0) * 0.6 * (aWins ? sizeB : sizeA) * k * k;
             }
+            scaleA *= squeeze;
+            scaleB *= squeeze;
+            coreScale *= squeeze;
         }
 
         // Temblor: dos senos por perpendicular, de frecuencias no múltiplos; se apaga al resolver.
-        float shakeAmp = SHAKE * size * (resolvedAt >= 0 ? 0.3f : 1f) * grow;
+        float shakeAmp = SHAKE * size * (resolvedAt >= 0 ? (t - resolvedAt < ClashRules.HUSH_TICKS ? 0f : 0.3f) : 1f) * grow;
         Vec3 jitter = side.scale(shakeAmp * (Mth.sin(t * 2.9f) + 0.5f * Mth.sin(t * 7.3f)))
                 .add(up.scale(shakeAmp * (Mth.sin(t * 3.7f + 1.1f) + 0.5f * Mth.sin(t * 6.1f))));
         Vec3 center = axis.scale(shift).add(jitter);
@@ -165,7 +188,11 @@ public class ClashOrbRenderer extends EntityRenderer<ClashOrbEntity> {
     /** Arcos y chispas en el plano de contacto, alternando el color de cada haz. Una vez por tick. */
     private static void spawnFx(ClashOrbEntity orb, Vec3 at, Vec3 axis, float radius, boolean resolved) {
         var level = Minecraft.getInstance().level;
-        if (level == null) return;
+        if (level == null || resolved && orb.tickCount - orb.resolvedAt() < ClashRules.HUSH_TICKS) return;
+        // Rayos con ramas en el plano de contacto: más seguidos cuanto más cerca de romperse.
+        if (!resolved && orb.tickCount % Math.max(5, Math.round(14 - 9 * Math.abs(orb.ground()))) == 0) {
+            com.hmc.zenkai.client.fx.KiBolts.burst(at, axis, radius * 2f, 1, orb.rgbA(), orb.rgbB());
+        }
         var rnd = level.random;
         int arcs = resolved ? 1 : (orb.tickCount % 2 == 0 ? 2 : 1);
         for (int i = 0; i < arcs; i++) {

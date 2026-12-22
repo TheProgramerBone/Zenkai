@@ -96,7 +96,7 @@ public final class NpcBrainGameTests {
         // Onda ~609 y bola ~518 desde el cierre 105 (2026-11-29): las recargas de wave (80) y blast (40) subieron en JSON al
         // correr enteras tras soltar.
         helper.assertTrue(wave.cooldownTicks() > 500 && wave.cooldownTicks() < 700, "onda ~609: " + wave.cooldownTicks());
-        helper.assertTrue(blast.cooldownTicks() > 400 && blast.cooldownTicks() < 650, "bola ~518: " + blast.cooldownTicks());
+        helper.assertTrue(blast.cooldownTicks() > 560 && blast.cooldownTicks() < 740, "bola ~648 (suelta sus tres cargas seguidas): " + blast.cooldownTicks());
         helper.succeed();
     }
 }

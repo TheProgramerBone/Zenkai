@@ -39,6 +39,7 @@ public final class TechniqueAnimPreview {
     private int t = -1;
     private int lastSet = Integer.MIN_VALUE;
     @Nullable private TechniqueAnimOverride lastOverride;
+    private boolean lastStream;
 
     /**
      * Un tick del bucle. Llamar desde Screen.tick().
@@ -47,18 +48,24 @@ public final class TechniqueAnimPreview {
      * resto usa el set que eligió el jugador. Con el booleano, la explosión —que no es
      * defensiva— caía por la rama normal y el recuadro enseñaba el set 1.
      */
-    public void tick(int animSet, @Nullable TechniqueAnimOverride override) {
+    public void tick(int animSet, @Nullable TechniqueAnimOverride override, boolean stream) {
         var p = Minecraft.getInstance().player;
         if (p == null) return;
 
         // Cambiar de set o de tipo reinicia el ciclo: al pulsar la flecha de animación se ve
         // la nueva en el acto en vez de esperar a que termine la anterior.
-        if (animSet != lastSet || override != lastOverride) {
+        if (animSet != lastSet || override != lastOverride || stream != lastStream) {
+            lastStream = stream;
             lastSet = animSet;
             lastOverride = override;
             t = -1;
         }
         t++;
+
+        if (stream) {
+            if (t == 0) ZenkaiPalAnimations.playPreviewStream(p);
+            return;
+        }
 
         // La barrera tiene animación única, sin par carga/disparo: se lanza al comenzar la
         // instancia y se deja.

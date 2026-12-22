@@ -187,6 +187,8 @@ public class CombatZenkaiHooks {
         if (dmg > 0f && e.getSource().getEntity() != e.getEntity()) {
             dmg *= ParryServer.consumeCounterMult(e.getSource().getEntity());
         }
+        // Retenido en un choque de haces: entra una parte del golpe y, si es de alguien de fuera, su lado pierde terreno.
+        if (dmg > 0f) dmg *= com.hmc.zenkai.feature.technique.clash.ClashManager.outsideHit(e.getEntity(), e.getSource().getEntity());
 
         // Se consume AQUÍ, inmediatamente después de computeAttackDamage (el único sitio que
         // puede haberlo marcado, vía BlackFlash.apply dentro de playerMeleeDamage) y ANTES de
@@ -601,6 +603,8 @@ public class CombatZenkaiHooks {
         e.setNewDamage(Math.min(equivalent, ceiling));
     }
 
+    private static final double STREAM_GUARD_MULT = 1.75;
+
     /** Aplica DEF (salvo ambiental), armadura vanilla, bloqueo, barrera de ki y absorción.
      *  @return daño que llega al body. */
     private static double mitigate(LivingDamageEvent.Pre e, ZenkaiCombatStats atkStats,
@@ -658,7 +662,10 @@ public class CombatZenkaiHooks {
             finalDamage *= blockMult;
             // Aguante de guardia: lo que pasó la guardia lo gasta. Va DESPUÉS de consumeBlockMultiplier
             // (que ya cobró durabilidad y ki del escudo) y solo si la guardia sigue en pie (no Black Flash).
-            GuardStamina.onBlockedHit(e.getEntity(), finalDamage, defStats.getBodyMax());
+            // Un chorro de ki pega poco por bola, pero agota la guardia más deprisa que el mismo daño de un golpe.
+            boolean stream = e.getSource().getDirectEntity() instanceof com.hmc.zenkai.content.entity.technique.KiProjectileEntity k
+                    && k.techniqueType().fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM;
+            GuardStamina.onBlockedHit(e.getEntity(), finalDamage * (stream ? STREAM_GUARD_MULT : 1.0), defStats.getBodyMax());
         }
 
         // Jugador sin raza: no tiene barrera de ki y su absorción ya la cobró vanilla sobre su
@@ -985,7 +992,8 @@ public class CombatZenkaiHooks {
         // Cargando una técnica de ki: las manos están ocupadas con la bola, no se puede pegar.
         // Guard del lado servidor del que ya hace el cliente en CombatModeClientState.
         if (e.getEntity() instanceof ServerPlayer sp
-                && com.hmc.zenkai.feature.action.ActionStateServer.get(sp).chargingSlot() >= 0) {
+                && (com.hmc.zenkai.feature.action.ActionStateServer.get(sp).chargingSlot() >= 0
+                || com.hmc.zenkai.feature.technique.KiStreamServer.isStream(com.hmc.zenkai.feature.action.ActionStateServer.get(sp)))) {
             e.setCanceled(true);
         }
     }

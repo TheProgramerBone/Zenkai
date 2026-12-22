@@ -1,5 +1,10 @@
 package com.hmc.zenkai.feature.action;
 
+import com.hmc.zenkai.feature.technique.TechniqueAnimSet;
+import com.hmc.zenkai.feature.technique.KiStreamServer;
+import com.hmc.zenkai.feature.technique.KiFireMode;
+import com.hmc.zenkai.feature.combat.GuardHands;
+import com.hmc.zenkai.feature.combat.GuardHands.KiHands;
 import com.hmc.zenkai.feature.aura.TurboServerState;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.technique.*;
@@ -107,10 +112,14 @@ public final class ActionResolver {
 
         KiTechnique tech = att.techniques().slot(slot);
         if (tech == null) return ActionResult.fail(ActionReject.DISABLED);
+        // Lo que sale de un toque no se carga: sin esto un cliente modificado lo sobrecargaría.
+        if (tech.type().fireMode() == KiFireMode.TAP) return reject(sp, ActionType.KI_TECHNIQUE, ActionReject.NO_CHARGE, slot);
+        boolean stream = tech.type().fireMode() == KiFireMode.STREAM;
 
         ActionContext ctx = ServerActionContext.of(sp);
+        KiHands hands = GuardHands.kiHands(sp, tech.position());
         ActionReject verdict = ActionRules.canStartKiCharge(
-                ctx, tech.type().enabled(), att.techniques().isUnlocked(tech.type()),
+                ctx, hands != KiHands.BUSY, tech.type().enabled(), att.techniques().isUnlocked(tech.type()),
                 KiCombatServer.isReady(sp, slot));
         if (!verdict.ok()) return reject(sp, ActionType.KI_TECHNIQUE, verdict, slot);
 
@@ -128,10 +137,17 @@ public final class ActionResolver {
         long now = sp.level().getGameTime();
         // El cliente no recibe el KiTechniqueType, así que la animación viaja resuelta:
         // positivo = set elegido, negativo = animación impuesta por el tipo.
-        int visual = tech.visual();
+        int visual = tech.visual(hands);
+        sp.stopUsingItem();   // comer o tensar un arco a la vez que se carga, no
+        if (stream) {
+            ActionState st = new ActionState(ActionType.KI_TECHNIQUE, ActionPhase.HOLDING, now, slot, KiStreamServer.handsOf(sp));
+            ActionStateServer.set(sp, st);
+            KiStreamServer.begun(sp);
+            return ActionResult.ok(st);
+        }
         ActionState st = new ActionState(ActionType.KI_TECHNIQUE, ActionPhase.CHARGING, now, slot, visual);
         ActionStateServer.set(sp, st);
-        KiChargeServer.begin(sp, tech);   // sonido + difusión de la bola
+        KiChargeServer.begin(sp, tech, hands);   // difusión de la bola y su sonido
         return ActionResult.ok(st);
     }
 
@@ -143,6 +159,7 @@ public final class ActionResolver {
      *  CombatModeClientState.cancelCharge(). */
     public static void cancelKiCharge(ServerPlayer sp) {
         ActionState cur = ActionStateServer.get(sp);
+        if (KiStreamServer.isStream(cur)) { KiStreamServer.stop(sp, cur); return; }
         if (cur.chargingSlot() < 0) return;   // NONE, RELEASING u otra acción: no es una carga
         KiChargeServer.end(sp);
         ActionStateServer.clear(sp);
@@ -153,11 +170,14 @@ public final class ActionResolver {
 
         ActionState cur = ActionStateServer.get(sp);
         long now = sp.level().getGameTime();
+        KiTechnique tapped = att.techniques().slot(slot);
+        if (tapped != null && tapped.type().fireMode() == KiFireMode.TAP) return tapKi(sp, att, tapped, slot, cur, now);
 
         // La bola se apaga pase lo que pase, incluso si el disparo se rechaza.
         // El ActionState NO se limpia aquí: si el disparo sale, lo sustituye RELEASING sin
         // pasar por NONE. Un NONE intermedio hace que el cliente ejecute stopKi() y, si los
         // dos paquetes caen en frames distintos, se ve el corte a mitad del disparo.
+        KiHands hands = KiChargeServer.handsOf(sp);
         KiChargeServer.end(sp);
 
         KiTechnique tech = att.techniques().slot(slot);
@@ -173,7 +193,8 @@ public final class ActionResolver {
         // CARGA AUTORITATIVA: del ActionState, no del cliente. cur.elapsed() ya está escrito
         // en el instante exacto en que arrancó la carga, sin el retraso de un tick que tenía
         // la versión derivada del paso 1.
-        int realTicks = ActionRules.authoritativeChargeTicks(cur.elapsed(now), maxTicks);
+        int realTicks = ActionRules.authoritativeChargeTicks(
+                cur.elapsed(now) - KiChargeServer.delayOf(hands), maxTicks);
         double rawRatio = KiCombatServer.chargeRatio(realTicks, reqCharge);
 
         TechniqueEffect effect = tech.effect();
@@ -191,7 +212,8 @@ public final class ActionResolver {
             rawRatio = Math.min(rawRatio,
                     KiCombatServer.maxAffordableRatio(baseCostWithFraction, att.getEnergy()));
         }
-        double ratio = type.defensive() ? 1.0 : rawRatio;
+        // Lo defensivo sale siempre entero, pero no antes de haber guardado lo que se llevaba.
+        double ratio = !type.defensive() ? rawRatio : hands == KiHands.STOW && realTicks <= 0 ? 0.0 : 1.0;
 
         int cost = (int) Math.max(1, Math.ceil(
                 KiCombatServer.computeCost(att, type, tech.size(), effect)
@@ -203,7 +225,7 @@ public final class ActionResolver {
         // sería -1 y release daría NO_CHARGE.
         ActionContext ctx = ServerActionContext.snapshot(sp, cur, now);
         ActionReject verdict = ActionRules.canReleaseKi(
-                ctx, slot, type.enabled(), att.techniques().isUnlocked(type),
+                ctx, slot, GuardHands.kiHandsHold(hands, sp, tech.position()), type.enabled(), att.techniques().isUnlocked(type),
                 KiCombatServer.isReady(sp, slot), ratio, KiTechniqueType.MIN_CHARGE,
                 att.getEnergy(), cost);
         if (!verdict.ok()) {
@@ -217,8 +239,41 @@ public final class ActionResolver {
         // observadores. Se limpia solo en ActionStateServer tras RELEASE_TICKS.
         ActionState fired = new ActionState(ActionType.KI_TECHNIQUE, ActionPhase.RELEASING,
                 sp.level().getGameTime(), slot,
-                tech.visual());
+                tech.visual(hands));
         ActionStateServer.set(sp, fired);
+        return ActionResult.ok(fired);
+    }
+
+    /**
+     * Un tiro sin carga. Vale lo mismo que cargarlo al 100 %. A diferencia de las demás técnicas puede salir encima de su propio
+     * disparo anterior: encadenar sus cargas es la gracia. Con las dos manos libres las alterna.
+     */
+    private static ActionResult tapKi(ServerPlayer sp, PlayerStatsAttachment att, KiTechnique tech, int slot, ActionState cur, long now) {
+        KiTechniqueType type = tech.type();
+        boolean chained = cur.type() == ActionType.KI_TECHNIQUE && cur.phase() == ActionPhase.RELEASING && cur.payload() == slot;
+        if (!chained && !ActionRules.canInterrupt(cur.type(), cur.phase(), ActionType.KI_TECHNIQUE)) {
+            return reject(sp, ActionType.KI_TECHNIQUE, ActionReject.BUSY, slot);
+        }
+        KiHands hands = GuardHands.kiHands(sp, tech.position());
+        ActionReject verdict = ActionRules.canStartKiCharge(ServerActionContext.of(sp), hands != KiHands.BUSY, type.enabled(),
+                att.techniques().isUnlocked(type), KiCombatServer.isReady(sp, slot, KiCombatServer.gapOf(type)));
+        int cost = (int) Math.max(1, Math.ceil(KiCombatServer.computeCost(att, type, tech.size(), tech.effect())
+                * att.powerFraction() * KiCombatServer.ueImbueCostMult(sp)));
+        if (verdict.ok() && att.getEnergy() < cost) verdict = ActionReject.NO_RESOURCE;
+        if (!verdict.ok()) return reject(sp, ActionType.KI_TECHNIQUE, verdict, slot);
+
+        cancelCurrent(sp, cur);
+        cancelSustained(sp, att, ActionType.KI_TECHNIQUE);
+        sp.stopUsingItem();
+        int visual = tech.visual(hands);
+        if (chained && visual > 0 && cur.visual() == visual) {
+            int other = TechniqueAnimSet.mirror(visual);
+            if (GuardHands.kiHands(sp, TechniqueAnimSet.positionOf(other)) == KiHands.FREE) visual = other;
+        }
+        // El estado va antes que el proyectil: de él sale la mano desde la que nace.
+        ActionState fired = new ActionState(ActionType.KI_TECHNIQUE, ActionPhase.RELEASING, now, slot, visual);
+        ActionStateServer.set(sp, fired);
+        KiFirePacket.execute(sp, att, tech, slot, 1.0, 1.0, cost, tech.effect());
         return ActionResult.ok(fired);
     }
 
@@ -351,6 +406,8 @@ public final class ActionResolver {
     public static void interruptByStun(ServerPlayer sp) {
         ActionState cur = ActionStateServer.get(sp);
         if (cur.type() == ActionType.NONE || cur.type() == ActionType.BLOCK) return;
+        // El choque lo termina solo ClashManager: borrarlo aquí dejaba al cliente libre y al servidor reteniéndolo.
+        if (cur.type() == ActionType.CLASH) return;
         cancelCurrent(sp, cur);
         if (cur.type() == ActionType.TRANSFORM) {
             sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).setTransformHeld(false);

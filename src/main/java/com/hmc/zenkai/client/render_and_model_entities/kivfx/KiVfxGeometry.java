@@ -146,6 +146,11 @@ public final class KiVfxGeometry {
             return new net.minecraft.world.phys.Vec3(tx[n - 1], ty[n - 1], tz[n - 1]);
         }
 
+        /** Dirección del haz en la raíz. */
+        public net.minecraft.world.phys.Vec3 rootTangent() {
+            return new net.minecraft.world.phys.Vec3(tx[0], ty[0], tz[0]);
+        }
+
         public float length() { return length; }
 
         /** Punto de la raíz ({@code tipEnd} = false) o de la punta. */
@@ -160,6 +165,15 @@ public final class KiVfxGeometry {
             float dx = px[n - 1] - px[0], dy = py[n - 1] - py[0], dz = pz[n - 1] - pz[0];
             if (dx * dx + dy * dy + dz * dz < 1.0e-6f) return tipTangent();
             return new net.minecraft.world.phys.Vec3(dx, dy, dz);
+        }
+
+        /** Engorde por punto, encima de cualquier perfil o cono (los pulsos que corren por el haz); null = ninguno. */
+        float[] swell;
+
+        public TubePath withSwell(java.util.function.Function<Float, Float> f) {
+            swell = new float[n];
+            for (int i = 0; i < n; i++) swell[i] = f.apply(s[i]);
+            return this;
         }
 
         /** Perfil de radio opcional: multiplicador del radio por punto (null = el ahusado lineal de siempre). */
@@ -578,6 +592,7 @@ public final class KiVfxGeometry {
         float fromTip = tp.length - tp.s[k];
         float f = fromTip / tp.length; // 0 = punta, 1 = raíz
         float rr = tp.radiusMul != null ? radius * tp.radiusMul[k] : radius * (1f + (rootMul - 1f) * f);
+        if (tp.swell != null) rr *= tp.swell[k];
         if (softEdge) {
             float vx = softCx - (tp.px[k] + dx * rr), vy = softCy - (tp.py[k] + dy * rr), vz = softCz - (tp.pz[k] + dz * rr);
             float vl = (float) Math.sqrt(vx * vx + vy * vy + vz * vz);

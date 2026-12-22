@@ -51,6 +51,12 @@ public final class CombatFeedback {
         Player p = e.getEntity();
         if (p.level().isClientSide()) return;
 
+        // Puñetazo a quien sujeta. En el golpe y no en el daño: pegando seguido, la invulnerabilidad de vanilla se come uno de cada dos y el
+        // apretón a tiempo no contaba (visto en capturas, 2026-12-22).
+        if (!e.isCanceled() && p instanceof ServerPlayer sp && e.getTarget() instanceof LivingEntity victim) {
+            com.hmc.zenkai.feature.technique.PhysicalCombatServer.onHeldHit(sp, victim);
+        }
+
         // Solo suena en modo combate (tecla X): fuera de él es un golpe cualquiera de un mob
         // o de PvP casual, no el puñetazo estilizado que este sonido representa.
         if (!(p instanceof ServerPlayer attackerSp) || !CombatModeServerState.isActive(attackerSp.getUUID())) {

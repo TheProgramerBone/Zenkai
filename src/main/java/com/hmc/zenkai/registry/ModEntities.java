@@ -129,7 +129,7 @@ public class ModEntities {
                     .<ClashOrbEntity>of(ClashOrbEntity::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(8)
-                    .updateInterval(20)
+                    .updateInterval(1)   // se desliza con cada empujón
                     .noSave()
                     .build("clash_orb"));
 

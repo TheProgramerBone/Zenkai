@@ -84,6 +84,11 @@ public class ZenkaiCommonAnimations {
     public static final RawAnimation PHYS_HEAVY_BLOW_CHARGE = RawAnimation.begin().thenPlayAndHold("zenkai.phys_heavy_blow_charge");
     public static final RawAnimation PHYS_BARRAGE = RawAnimation.begin().thenPlay("zenkai.phys_barrage");
     public static final RawAnimation PHYS_KIAI = RawAnimation.begin().thenPlay("zenkai.phys_kiai");
+    /** Reacciones del cuerpo, clips del jugador copiados con tools/sync_npc_clips.py (ver GrabBodyFx y ClashBodyFx). */
+    public static final RawAnimation PHYS_GRABBED = RawAnimation.begin().thenLoop("zenkai.phys_grabbed");
+    public static final RawAnimation PHYS_GRABBED_TUG = RawAnimation.begin().thenPlayAndHold("zenkai.phys_grabbed_tug");
+    public static final RawAnimation PHYS_THROWN = RawAnimation.begin().thenLoop("zenkai.phys_thrown");
+    public static final RawAnimation CLASH_OVERPOWERED = RawAnimation.begin().thenLoop("zenkai.clash_overpowered");
     /** Golpes básicos del JUGADOR (player_animations/phys_punch_r|l, phys_kick), copiados TAL CUAL en zenkai_animations (sin
      *  zenkai_timeline). Los rigs de NPC humanoides tienen un hueso {@code waist} vacío como el del jugador (pivote en la
      *  cadera, padre de tronco, cabeza y brazos), así que el giro de cintura arrastra brazos y cabeza igual que en el jugador.

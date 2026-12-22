@@ -31,7 +31,15 @@ public final class TechniqueAnimSets {
         return cache;
     }
 
-    public static int clamp(int set) { return TechniqueAnimSet.clamp(set); }
+    public static int clamp(int set) {
+        return TechniqueAnimSet.isMirrored(set) ? set : TechniqueAnimSet.clamp(set);
+    }
+
+    /** {@code 4} o, con la mano contraria, {@code 4_lefty} (clips de tools/gen_ki_lefty_clips.py). */
+    private static String clip(int set, String phase) {
+        return "zenkai.ki_attack_" + TechniqueAnimSet.clamp(TechniqueAnimSet.base(set))
+                + (TechniqueAnimSet.isMirrored(set) ? "_lefty_" : "_") + phase;
+    }
 
     // El prefijo "zenkai." va DENTRO del path: así se llaman las animaciones en
     // player_animation.animation.json, igual que zenkai.block o zenkai.phys_barrage.
@@ -39,9 +47,9 @@ public final class TechniqueAnimSets {
         return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, path);
     }
 
-    public static ResourceLocation charge(int set)     { return rl("zenkai.ki_attack_" + clamp(set) + "_charge"); }
-    public static ResourceLocation overcharge(int set) { return rl("zenkai.ki_attack_" + clamp(set) + "_overcharge"); }
-    public static ResourceLocation release(int set)    { return rl("zenkai.ki_attack_" + clamp(set) + "_release"); }
+    public static ResourceLocation charge(int set)     { return rl(clip(set, "charge")); }
+    public static ResourceLocation overcharge(int set) { return rl(clip(set, "overcharge")); }
+    public static ResourceLocation release(int set)    { return rl(clip(set, "release")); }
     /**
      * Clips de los tipos que imponen animación. La barrera solo tiene UNO (no se carga ni se
      * dispara: se pone), así que las tres funciones le devuelven el mismo; el resto tiene su
@@ -68,6 +76,11 @@ public final class TechniqueAnimSets {
     public static ResourceLocation overrideRelease(TechniqueAnimOverride o) {
         String prefix = overridePrefix(o);
         return prefix == null ? BARRIER : rl(prefix + "_release");
+    }
+
+    /** Bucle del chorro (tools/gen_ki_stream_animations.py). {@code hands} = KiStreamServer.BOTH/RIGHT/LEFT. */
+    public static ResourceLocation stream(int hands) {
+        return rl("zenkai.ki_stream" + (hands == 1 ? "_right" : hands == 2 ? "_left" : ""));
     }
 
     /** BARRIER ignora la carga y tiene una animación única, sin par charge/release. */

@@ -36,7 +36,9 @@ import java.util.Map;
 public final class KiBeamAfterglow {
     private KiBeamAfterglow() {}
 
-    private static final float FADE_TICKS = 8f;
+    private static final float FADE_TICKS = 9f;
+    /** Parte del camino que se ha soltado al acabar el desvanecido. */
+    private static final float CUT = 0.85f;
     /** Un haz que deja de dibujarse (fuera de pantalla) sin haber desaparecido se olvida pasado
      *  este tiempo — si desapareciera después, no hay forma reciente que desvanecer. */
     private static final long STALE_TICKS = 40;
@@ -47,9 +49,10 @@ public final class KiBeamAfterglow {
         List<Vec3> points; // camino raíz → cabeza, curvado si hubo HOMING
         float size;
         long lastSeen;
+        boolean held;
     }
 
-    private record Ghost(KiVfxProfile profile, List<Vec3> points, float size, int rgb, int rgb2, long start) {}
+    private record Ghost(KiVfxProfile profile, List<Vec3> points, float size, int rgb, int rgb2, long start, boolean eaten) {}
 
     private static final Map<Integer, Live> LIVE = new HashMap<>();
     private static final List<Ghost> GHOSTS = new ArrayList<>();
@@ -62,8 +65,9 @@ public final class KiBeamAfterglow {
         l.entity = e;
         l.profile = v;
         l.points = points;
-        l.size = (float) e.techniqueType().visualDiameter(e.size()) * e.visualScale();
+        l.size = (float) e.techniqueType().visualDiameter(e.size()) * e.drawScale(1f);
         l.lastSeen = mc.level.getGameTime();
+        l.held = e.isClashHeld();
     }
 
     @SubscribeEvent
@@ -73,12 +77,16 @@ public final class KiBeamAfterglow {
             clear();
             return;
         }
-        long now = mc.level.getGameTime();
+        sweep(mc.level.getGameTime());
+    }
+
+    /** Los haces que ya no existen pasan a desvanecerse. También antes de dibujar: esperando al tick quedaba un fotograma sin haz. */
+    private static void sweep(long now) {
         Iterator<Live> it = LIVE.values().iterator();
         while (it.hasNext()) {
             Live l = it.next();
             if (l.entity.isRemoved()) {
-                GHOSTS.add(new Ghost(l.profile, l.points, l.size, l.entity.rgb(), l.entity.rgb2(), now));
+                GHOSTS.add(new Ghost(l.profile, l.points, l.size, l.entity.rgb(), l.entity.rgb2(), now, l.held));
                 it.remove();
             } else if (now - l.lastSeen > STALE_TICKS) {
                 it.remove();
@@ -92,9 +100,10 @@ public final class KiBeamAfterglow {
      *  igual que la de los renderers de entidad. */
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || GHOSTS.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || LIVE.isEmpty() && GHOSTS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        sweep(mc.level.getGameTime());
         Vec3 cam = event.getCamera().getPosition();
         double t = mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
 
@@ -109,17 +118,40 @@ public final class KiBeamAfterglow {
             float r = ((rgb >> 16) & 0xFF) / 255f, g = ((rgb >> 8) & 0xFF) / 255f, b = (rgb & 0xFF) / 255f;
             float animT = (float) t;
 
+            // Se suelta de las manos y la cola corre hacia la cabeza. El que pierde un choque, al revés: se lo comen desde la esfera.
+            float gone = CUT * (1f - f) * (1f - f);
+            List<Vec3> pts = gh.eaten() ? trim(gh.points(), 0f, 1f - gone) : trim(gh.points(), gone, 1f);
             PoseStack pose = new PoseStack();
-            Vec3 head = gh.points().get(gh.points().size() - 1);
+            Vec3 head = pts.get(pts.size() - 1);
             Vec3 rel = head.subtract(cam);
             pose.translate(rel.x, rel.y, rel.z);
-            Vec3 mid = head.add(gh.points().get(0)).scale(0.5).subtract(cam);
+            Vec3 mid = head.add(pts.get(0)).scale(0.5).subtract(cam);
             KiVfxFrameQueue.submit(pose, mid, (p, buf) -> {
                 com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxColors.begin(gh.rgb2());
-                KiVfxProjectileRenderer.renderColumn(gh.profile(), p, buf, gh.points(), 0f,
+                KiVfxProjectileRenderer.renderColumn(gh.profile(), p, buf, pts, 0f,
                         size, animT, r, g, b, fade, false, cam);
             });
         }
+    }
+
+    /** Tramo de una polilínea entre dos fracciones de su longitud. */
+    static List<Vec3> trim(List<Vec3> pts, float from, float to) {
+        double total = 0;
+        for (int i = 1; i < pts.size(); i++) total += pts.get(i - 1).distanceTo(pts.get(i));
+        double a = total * from, b = total * to, s = 0;
+        List<Vec3> out = new ArrayList<>();
+        for (int i = 1; i < pts.size(); i++) {
+            Vec3 p = pts.get(i - 1), q = pts.get(i);
+            double len = p.distanceTo(q);
+            if (len < 1.0e-6) continue;
+            if (out.isEmpty() && s + len >= a) out.add(p.lerp(q, (a - s) / len));
+            if (!out.isEmpty()) {
+                if (s + len >= b) { out.add(p.lerp(q, (b - s) / len)); return out; }
+                out.add(q);
+            }
+            s += len;
+        }
+        return out.size() < 2 ? pts : out;
     }
 
     @SubscribeEvent

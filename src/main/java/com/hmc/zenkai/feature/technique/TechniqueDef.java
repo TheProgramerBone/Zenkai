@@ -22,7 +22,8 @@ import java.util.Map;
  * Campos según kind (los que no aplican quedan a 0):
  *  - KI:       damage_mult, ki_cost_mult, charge_ticks, cooldown_ticks, speed, count,
  *              defensive, default_rgb, breaks_blocks (rompe bloques al detonar, con la gamerule
- *              zenkai_enableKiGriefing; lo llevan las técnicas firma de maestro)
+ *              zenkai_enableKiGriefing; lo llevan las técnicas firma de maestro), charges (tiros seguidos, cada uno
+ *              vuelve en cooldown_ticks), clash_mode (ver ClashMode)
  *  - PHYSICAL: damage_mult, stamina_pct, cooldown_ticks, range, weapon_requirement
  *              ("" = manos vacías, "none", "sword"; ver WeaponRequirement)
  * Comunes: tp_cost (coste de desbloqueo), mind_req (MND mínimo para desbloquear), master
@@ -82,7 +83,7 @@ public record TechniqueDef(String id, Kind kind, int tpCost, int mindReq, String
                            double explosionRadiusMult, double aoeFactor, double aoeEdgeFalloff,
                            boolean chargeShowsRealSize, String animOverride, String allowedEffects,
                            String icon, String weaponRequirement, boolean breaksBlocks, String innateRace,
-                           String requiredRace) {
+                           String requiredRace, int charges, String clashMode, String fireMode) {
 
     public enum Kind {
         KI, PHYSICAL;
@@ -149,6 +150,9 @@ public record TechniqueDef(String id, Kind kind, int tpCost, int mindReq, String
                 buf.writeBoolean(d.breaksBlocks());
                 buf.writeUtf(d.innateRace(), 64);
                 buf.writeUtf(d.requiredRace(), 64);
+                buf.writeVarInt(d.charges());
+                buf.writeUtf(d.clashMode(), 64);
+                buf.writeUtf(d.fireMode(), 64);
             },
             buf -> {
                 String id = buf.readUtf();
@@ -164,6 +168,7 @@ public record TechniqueDef(String id, Kind kind, int tpCost, int mindReq, String
                         buf.readBoolean(), buf.readDouble(), buf.readDouble(),
                         buf.readDouble(), buf.readDouble(), buf.readDouble(),
                         buf.readBoolean(), buf.readUtf(64), buf.readUtf(256), buf.readUtf(256),
-                        buf.readUtf(64), buf.readBoolean(), buf.readUtf(64), buf.readUtf(64));
+                        buf.readUtf(64), buf.readBoolean(), buf.readUtf(64), buf.readUtf(64),
+                        buf.readVarInt(), buf.readUtf(64), buf.readUtf(64));
             });
 }

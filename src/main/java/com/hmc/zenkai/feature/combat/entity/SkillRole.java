@@ -43,7 +43,7 @@ public enum SkillRole {
     public static SkillRole of(KiTechniqueType t) {
         if (t.defensive()) return DEFENSIVE;
         if (t == KiTechniqueType.EXPLOSION || t.aoeFactor() >= 0.85) return AOE_BURST;
-        if (t.count() > 1) return GUARD_BREAK;
+        if (t.count() > 1 || t.fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM) return GUARD_BREAK;
         if (t.speed() >= 2.5) return HITSCAN;
         if (t == KiTechniqueType.DISK) return ZONING;
         if (t.chargeTicks() <= 30 && t.speed() >= 1.0) return PROJECTILE_FAST;

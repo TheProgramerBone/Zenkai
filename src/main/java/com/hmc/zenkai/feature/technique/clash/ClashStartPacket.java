@@ -19,6 +19,7 @@ import java.util.UUID;
  * También identifica al rival para la ficha de la pantalla: nombre y, si es un jugador, su UUID
  * (el cliente saca la cara de su skin de la lista de jugadores, sin depender de que la entidad
  * esté cargada). Un mob viaja con UUID cero y `rivalIsPlayer` a false.
+ * `round`: la primera que juega (quien entra a mitad espera). `ground`: terreno desde SU lado, -1..1 (positivo = va ganando).
  * El componente se llama `clashId` y no `id`; y no hay ninguno llamado `type` (chocaría con
  * CustomPacketPayload.type(), mismo criterio que ActionStateSyncPacket).
  */
@@ -26,7 +27,7 @@ public record ClashStartPacket(int clashId, int rivalEntityId, String rivalName,
                                boolean rivalIsPlayer, UUID rivalUuid,
                                float seed, float startsIn,
                                int duration, int period, int speed,
-                               double x, double y, double z)
+                               int round, float ground)
         implements CustomPacketPayload {
 
     public static final Type<ClashStartPacket> TYPE =
@@ -45,16 +46,15 @@ public record ClashStartPacket(int clashId, int rivalEntityId, String rivalName,
                         buf.writeVarInt(p.duration());
                         buf.writeVarInt(p.period());
                         buf.writeVarInt(p.speed());
-                        buf.writeDouble(p.x());
-                        buf.writeDouble(p.y());
-                        buf.writeDouble(p.z());
+                        buf.writeByte(p.round());
+                        buf.writeFloat(p.ground());
                     },
                     buf -> new ClashStartPacket(
                             buf.readVarInt(), buf.readVarInt(), buf.readUtf(64),
                             buf.readBoolean(), buf.readUUID(),
                             buf.readFloat(), buf.readFloat(),
                             buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                            buf.readDouble(), buf.readDouble(), buf.readDouble()));
+                            buf.readByte(), buf.readFloat()));
 
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type() { return TYPE; }

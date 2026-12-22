@@ -397,6 +397,7 @@ public final class DevBridge {
             case "reload" -> reload(mc, name, str(op, "what", "data"));
             case "camera" -> camera(mc, name, op);
             case "screenshot" -> screenshot(mc, name, op);
+            case "film" -> film(mc, name, op);
             case "window" -> window(mc, name, op);
             case "close_screen" -> {
                 mc.setScreen(null);
@@ -1100,6 +1101,45 @@ public final class DevBridge {
         return f;
     }
 
+    /** Un fotograma por tick, para efectos que duran menos que lo que tarda una captura. {@code when: "clash_end"} espera a que se
+     *  resuelva un choque. Se escriben a disco al final, para no frenar lo que se filma. */
+    private static CompletableFuture<JsonObject> film(Minecraft mc, String name, JsonObject op) {
+        String file = str(op, "name", "film").replaceAll("[^A-Za-z0-9_-]", "_");
+        int frames = Math.min(80, op.has("frames") ? op.get("frames").getAsInt() : 30);
+        boolean before = mc.options.hideGui, hide = !op.has("hide_gui") || op.get("hide_gui").getAsBoolean();
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        java.util.List<NativeImage> shots = new java.util.ArrayList<>();
+        java.util.function.BooleanSupplier go = !"clash_end".equals(str(op, "when", "")) ? () -> true : () -> {
+            if (mc.level == null) return false;
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e instanceof com.hmc.zenkai.content.entity.technique.ClashOrbEntity o && o.resolvedAt() >= 0) return true;
+            }
+            return false;
+        };
+        mc.options.hideGui = hide;
+        until(go, 900, new Runnable() {
+            @Override
+            public void run() {
+                shots.add(Screenshot.takeScreenshot(mc.getMainRenderTarget()));
+                if (shots.size() < frames) { later(1, this); return; }
+                mc.options.hideGui = before;
+                JsonObject r = ok(name);
+                for (int i = 0; i < shots.size(); i++) {
+                    try (NativeImage shot = shots.get(i)) {
+                        shot.writeToFile(dir(mc, "screenshots").resolve(file + String.format(java.util.Locale.ROOT, "_%03d.png", i)));
+                    } catch (Exception ex) {
+                        r = fail(name, ex.toString());
+                    }
+                }
+                f.complete(r);
+            }
+        }, () -> {
+            mc.options.hideGui = before;
+            f.complete(fail(name, "no empezó"));
+        });
+        return f;
+    }
+
     /** Tamaño de la ventana (los arneses usan 1600x900); unos ticks para que se reajusten los búferes. */
     private static CompletableFuture<JsonObject> window(Minecraft mc, String name, JsonObject op) {
         int w = op.has("width") ? op.get("width").getAsInt() : 1600;
@@ -1132,6 +1172,9 @@ public final class DevBridge {
     /** Teclas mantenidas por la operación input: tecla → ticks que faltan. Se aplican en ClientTickEvent.Pre, ANTES de que
      *  vanilla lea el teclado del tick (Input.tick, handleKeybinds), igual que una pulsación real. */
     private static final java.util.Map<net.minecraft.client.KeyMapping, Integer> HELD = new java.util.LinkedHashMap<>();
+
+    /** Tecla que el puente mantiene pulsada: quien lee la tecla física (KeyBindings.slotHeld) no la ve de otro modo. */
+    public static boolean holds(net.minecraft.client.KeyMapping k) { return HELD.containsKey(k); }
     /** Muestras por tick de la operación input en curso (null = sin muestreo). */
     private static JsonArray samples;
 

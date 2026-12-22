@@ -447,20 +447,6 @@ public class ServerConfig {
                             "timing minigame. The winner's beam absorbs the loser's and is fired back at them.")
                     .define("clash.enabled", true);
 
-    private static final ModConfigSpec.IntValue CLASH_DURATION_RAW =
-            BUILDER.comment("Beam clash: length of the timing minigame in ticks (100 = 5 seconds)")
-                    .defineInRange("clash.duration_ticks", 100, 20, 1200);
-
-
-
-
-
-
-
-
-
-
-
     private static final ModConfigSpec.IntValue CLASH_TEAM_MAX_RAW =
             BUILDER.comment("Beam clash in teams: maximum fighters per side (the two who fired count). Other players join by",
                             "right-clicking a fighter while aiming at them. 1 disables joining")
@@ -1515,9 +1501,7 @@ public class ServerConfig {
     private static final int EVADE_CHARGE_TICKS = 12;
     private static final double GRAB_RANGE = 3.5D;
     private static final int GRAB_HOLD = 0;
-    private static final int GRAB_MOB_HOLD = 300;
     private static final int GRAB_CHECKS = 2;
-    private static final double GRAB_ZONE = 0.2D;
     private static final int GRAB_NEEDLE = 18;
     private static final int GRAB_FAIL = 20;
     private static final int GRAB_GAP = 12;
@@ -1546,26 +1530,23 @@ public class ServerConfig {
     private static final int CLASH_CONTACT = 10;
     private static final int CLASH_RESOLVE = 14;
     private static volatile boolean CLASH_ENABLED = true;
-    private static volatile int CLASH_DURATION = 100;
     private static final int CLASH_PERIOD_SLOW = 30;
     private static final int CLASH_PERIOD_MEDIUM = 18;
     private static final int CLASH_PERIOD_FAST = 10;
     private static final int CLASH_FIXED_SPEED = -1;
     private static final int CLASH_PING_GRACE = 6;
     private static final double CLASH_NO_PRESS = 0.5D;
-    private static final double CLASH_STAT_BONUS_CAP = 100.0D;
-    private static final double CLASH_TIE_MARGIN = 10.0D;
+    /** Por ronda. Con 100 (el de la barra única) y tres rondas, pegar el doble ganaba el 91 % de los choques entre iguales. */
+    private static final double CLASH_STAT_BONUS_CAP = 50.0D;
     private static final double CLASH_OUTNUMBERED_BONUS = 1.6D;
     private static volatile int CLASH_TEAM_MAX = 3;
     private static final double CLASH_JOIN_RANGE = 6.0D;
-    private static final boolean CLASH_JOIN_RESETS = false;
     private static volatile double CLASH_TIE_DAMAGE = 0.5D;
     private static volatile double CLASH_SUM = 1.0D;
     private static final double CLASH_RETURN_SPEED = 0.9D;
     private static final double CLASH_HOMING = 0.0D;
     private static final double CLASH_HOMING_RANGE = 24.0D;
     private static volatile double CLASH_MIN_DAMAGE = 1.0D;
-    private static final double CLASH_MOB_SKILL = 0.35D;
     private static volatile double SB_RADIUS = 32.0D;
     private static volatile int KI_LIFE = 200;
     private static volatile double SB_GAIN = 0.03D;
@@ -1764,7 +1745,6 @@ public class ServerConfig {
         PARRY_ENABLED     = PARRY_ENABLED_RAW.get();
         PARRY_WINDOW      = PARRY_WINDOW_RAW.get();
         CLASH_ENABLED     = CLASH_ENABLED_RAW.get();
-        CLASH_DURATION    = CLASH_DURATION_RAW.get();
         CLASH_TEAM_MAX    = CLASH_TEAM_MAX_RAW.get();
         CLASH_TIE_DAMAGE  = CLASH_TIE_DAMAGE_RAW.get();
         CLASH_SUM         = CLASH_SUM_RAW.get();
@@ -2158,9 +2138,7 @@ public class ServerConfig {
     public static double grabRange()                { return GRAB_RANGE; }
     public static int grabHoldTicks()               { return GRAB_HOLD; }
     public static int grabLandingStunTicks()        { return GRAB_STUN; }
-    public static int grabMobHoldTicks()            { return GRAB_MOB_HOLD; }
     public static int grabChecksToEscape()          { return GRAB_CHECKS; }
-    public static double grabZoneSize()             { return GRAB_ZONE; }
     public static int grabNeedleTicks()             { return GRAB_NEEDLE; }
     public static int grabFailPenaltyTicks()        { return GRAB_FAIL; }
     public static int grabCheckGapTicks()           { return GRAB_GAP; }
@@ -2188,7 +2166,6 @@ public class ServerConfig {
     public static int clashContactTicks()           { return CLASH_CONTACT; }
     public static int clashResolveTicks()           { return CLASH_RESOLVE; }
     public static boolean clashEnabled()            { return CLASH_ENABLED; }
-    public static int clashDurationTicks()          { return CLASH_DURATION; }
     public static int clashPeriodSlow()             { return CLASH_PERIOD_SLOW; }
     public static int clashPeriodMedium()           { return CLASH_PERIOD_MEDIUM; }
     public static int clashPeriodFast()             { return CLASH_PERIOD_FAST; }
@@ -2196,18 +2173,15 @@ public class ServerConfig {
     public static int clashPingGraceTicks()         { return CLASH_PING_GRACE; }
     public static double clashNoPressMultiplier()   { return CLASH_NO_PRESS; }
     public static double clashStatBonusCap()        { return CLASH_STAT_BONUS_CAP; }
-    public static double clashTieMargin()           { return CLASH_TIE_MARGIN; }
     public static double clashOutnumberedBonus()    { return CLASH_OUTNUMBERED_BONUS; }
     public static int clashTeamMaxSize()            { return CLASH_TEAM_MAX; }
     public static double clashJoinRange()           { return CLASH_JOIN_RANGE; }
-    public static boolean clashJoinResetsMinigame() { return CLASH_JOIN_RESETS; }
     public static double clashTieDamageFraction()   { return CLASH_TIE_DAMAGE; }
     public static double clashDamageSumFraction()   { return CLASH_SUM; }
     public static double clashReturnSpeedMultiplier() { return CLASH_RETURN_SPEED; }
     public static double clashReturnHoming()        { return CLASH_HOMING; }
     public static double clashReturnHomingRange()   { return CLASH_HOMING_RANGE; }
     public static double clashMinDamage()           { return CLASH_MIN_DAMAGE; }
-    public static double clashMobSkill()            { return CLASH_MOB_SKILL; }
     public static double spiritBombGatherRadius()   { return SB_RADIUS; }
     public static int kiProjectileLifeTicks()       { return KI_LIFE; }
     public static double spiritBombGainPerPulse()   { return SB_GAIN; }

@@ -21,6 +21,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandGlowMixin {
 
+    /** Lo que se «guarda» para una técnica de dos manos no se dibuja (1ª y 3ª persona pasan las dos por aquí). */
+    @Inject(method = "renderItem", at = @At("HEAD"), cancellable = true)
+    private void zenkai$stowForKi(LivingEntity entity, ItemStack stack, ItemDisplayContext ctx, boolean left,
+                                  PoseStack pose, MultiBufferSource buffer, int light, CallbackInfo ci) {
+        if (com.hmc.zenkai.client.KiStowedItems.hidden(entity)) ci.cancel();
+    }
+
     @Inject(method = "renderItem", at = @At("TAIL"))
     private void zenkai$infuseGlow(LivingEntity entity, ItemStack stack, ItemDisplayContext ctx, boolean left,
                                    PoseStack pose, MultiBufferSource buffer, int light, CallbackInfo ci) {

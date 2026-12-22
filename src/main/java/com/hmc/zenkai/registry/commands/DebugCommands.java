@@ -331,7 +331,8 @@ public final class DebugCommands {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();
         if (!(sp.level() instanceof ServerLevel sl)) return 0;
         KiTechniqueType type = KiTechniqueType.byName(typeId);
-        if (type == null || !type.travels() || type.defensive() || type == KiTechniqueType.DISK) {
+        if (type == null || !type.travels() || type.defensive()
+                || type.clashMode() != com.hmc.zenkai.feature.technique.clash.ClashMode.BEAM) {
             ctx.getSource().sendFailure(Component.translatable("command.zenkai.debug.clash.bad_type", typeId));
             return 0;
         }
@@ -372,7 +373,8 @@ public final class DebugCommands {
                 ModEntities.KI_PROJECTILE.get(), sl);
         proj.configure(from, type, rgb, DUMMY_DEFAULT_SIZE, damage, 100, TechniqueEffect.NONE);
         Vec3 spawn = eye.add(dir.scale(0.9));
-        proj.setPos(spawn.x, spawn.y, spawn.z);
+        // setPos coloca los pies: sin restar la mitad, el haz pasaba por encima de las cabezas.
+        proj.setPos(spawn.x, spawn.y - proj.getBbHeight() * 0.5, spawn.z);
         proj.setDeltaMovement(dir.scale(type.speed()));
         sl.addFreshEntity(proj);
     }

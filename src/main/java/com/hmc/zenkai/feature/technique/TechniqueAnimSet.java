@@ -124,10 +124,28 @@ public enum TechniqueAnimSet {
     }
 
     public static TechniqueAnimSet byNumber(int set) {
-        return values()[clamp(set) - 1];
+        return values()[clamp(base(set)) - 1];
     }
 
     public static TechniquePosition positionOf(int set) {
-        return byNumber(set).position();
+        TechniquePosition p = byNumber(set).position();
+        return isMirrored(set) ? TechniquePosition.LEFT_HAND : p;
+    }
+
+    /** Un set de la mano derecha hecho con la izquierda viaja como {@code MIRROR + set}. Solo en ActionState.visual y en el
+     *  paquete de carga: nunca se guarda en la técnica ni se ofrece en el editor. Sus clips son {@code ki_attack_N_lefty_*}. */
+    private static final int MIRROR = 100;
+
+    public static boolean isMirrored(int set) { return set > MIRROR; }
+
+    public static int base(int set) { return isMirrored(set) ? set - MIRROR : set; }
+
+    /** El mismo gesto con la mano contraria (solo sets de una mano). El 1 y el 2 ya son reflejo uno del otro. */
+    public static int mirror(int set) {
+        return switch (byNumber(set)) {
+            case SET_1 -> SET_2.number();
+            case SET_2 -> SET_1.number();
+            default -> byNumber(set).position == TechniquePosition.RIGHT_HAND ? MIRROR + set : set;
+        };
     }
 }

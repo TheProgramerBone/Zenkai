@@ -335,10 +335,10 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         float dmg = (float) PhysicalCombatServer.computeDamage(str, PhysicalTechnique.GRAB, chosen.damageMult() * 0.5);
         Mob attacker = mob;
         com.hmc.zenkai.feature.combat.HumanMeteor.launch(tgt, attacker, tgt.position().subtract(mob.position()),
-                com.hmc.zenkai.feature.combat.HumanMeteor.launchDistance(attacker, tgt, 1.0), (victim, other) -> {
+                com.hmc.zenkai.feature.combat.HumanMeteor.launchDistance(attacker, tgt, 1.0), (victim, other, force) -> {
             var source = attacker.damageSources().source(com.hmc.zenkai.registry.ModDamageTypes.SLAM, attacker);
-            victim.hurt(source, dmg);
-            if (other != null) other.hurt(source, dmg * 0.5f);
+            if (victim != null) victim.hurt(source, (float) (dmg * force));
+            if (other != null) other.hurt(source, (float) (dmg * 0.5 * force));
         });
     }
 

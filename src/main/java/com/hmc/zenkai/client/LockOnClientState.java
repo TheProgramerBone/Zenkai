@@ -406,6 +406,13 @@ public final class LockOnClientState {
         if (targetId < 0 || mc.level == null) return false;
         LivingEntity t = target(mc);
         if (t == null || !t.isAlive()) return false;
+        // Al que llevo agarrado lo coloca mi propia mirada: seguirlo es perseguirse la cola, y la vista subía sin parar.
+        // Por la acción y el aturdimiento, no por GrabStatePacket: ese no llega hasta el primer intento de zafarse.
+        if (com.hmc.zenkai.event.ZenkaiPalAnimations.isGrabbing(p)
+                && com.hmc.zenkai.client.combat.GrabBodyFx.poseOf(t) == com.hmc.zenkai.client.combat.GrabBodyFx.Pose.HELD) {
+            offYaw = 0; offPitch = 0;
+            return false;
+        }
         // Sin línea de vista durante demasiado rato el ratón manda (y el desvío se descarta).
         if (aimReleased()) { offYaw = 0; offPitch = 0; return false; }
 

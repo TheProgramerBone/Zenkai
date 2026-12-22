@@ -61,6 +61,7 @@ public final class BasicStrikeAnim {
         counter = every > 0 ? (counter + 1) % every : counter + 1;
 
         ZenkaiPalAnimations.playBasicStrike(mc.player, variant);
+        if (grabbing) GrabClientState.squeeze();   // antes del golpe: el servidor lo empareja con él
         if (mc.getConnection() != null) PacketDistributor.sendToServer(new BasicStrikePacket(variant));
     }
 

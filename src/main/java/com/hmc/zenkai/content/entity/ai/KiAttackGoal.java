@@ -59,6 +59,8 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
     private EntityKiAttack chosen;
     private int windup;          // ticks restantes de wind-up antes de soltar
     private LivingEntity target;
+    /** Lo que sale tras la carga: un tiro, las cargas seguidas de una técnica de toque o un tramo de chorro. */
+    private int shotsLeft, shotsFired, shotWait;
 
     /** Throttle del log de diagnóstico en canUse() — sin esto spamearía cada tick que el goal
      *  no esté corriendo (GoalSelector llama canUse() de cada goal parado en cada tick). */
@@ -121,7 +123,7 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
      *  distancia). */
     @Override
     public boolean isInterruptable() {
-        return windup <= 0;
+        return windup <= 0 && shotsLeft <= 0;
     }
 
     public KiAttackGoal(T mob, List<EntityKiAttack> attacks, double moveSpeed, double minRange) {
@@ -181,7 +183,7 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return windup > 0 && target != null && target.isAlive()
+        return (windup > 0 || shotsLeft > 0) && target != null && target.isAlive()
                 && !com.hmc.zenkai.feature.combat.StunState.isStunned(mob)
                 && mob.getSensing().hasLineOfSight(target);
     }
@@ -189,6 +191,13 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
     @Override
     public void start() {
         windup = windupFor(chosen);
+        shotsFired = 0;
+        shotWait = 0;
+        shotsLeft = switch (chosen.type().fireMode()) {
+            case CHARGE -> 1;
+            case TAP -> chosen.type().charges();
+            case STREAM -> com.hmc.zenkai.feature.technique.KiFireMode.NPC_STREAM_SHOTS;
+        };
         mob.getNavigation().stop();
         mob.setWindingUp(true); // AttackTelegraph — BlockHabitGoal del objetivo lo lee para bloquear en reacción
         // Ver el mismo fix/comentario en PhysicalAttackGoal.start(): encara el CUERPO de golpe,
@@ -197,7 +206,7 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         LOGGER.info("[Zenkai] {} (ki) empieza a cargar {} contra {}", mob, chosen.type(), target);
         // Animación de carga = el clip de ki del JUGADOR de su set (carga y sobrecarga en bucle; 2026-11-28, pedido del
         // usuario con los rigs nuevos, que llevan los huesos del jugador). triggerAnim reinicia aunque sea la misma. Antes era un
-        // trigger sin clip y la Sombra estiraba un brazo fijo (PosedAttacker.POSE_KI_*): esa pose fija se pintaba ENCIMA del
+        // trigger sin clip y la Sombra estiraba un brazo fijo: esa pose fija se pintaba ENCIMA del
         // clip, así que ya no se pone aquí.
         triggerSafe(ZenkaiDefaultMob.kiChargeAnim(chosen.resolvedAnimSet()));
         // Bola de carga a la vista de los jugadores cercanos, con el mismo cuerpo que la del jugador (2026-12-01). El origen lo
@@ -216,9 +225,13 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         }
         // Completa o interrumpida, la bola se apaga (en el cliente se desvanece en su último sitio, como la del jugador).
         if (chosen != null) com.hmc.zenkai.feature.technique.KiChargeServer.endNpc(mob);
+        if (chosen != null && shotsFired > 0) NpcKiFire.endGesture(mob, chosen.type());
+        // Una salva cortada a medias también gasta el ataque.
+        if (chosen != null && shotsFired > 0) startCooldown();
         chosen = null;
         target = null;
         windup = 0;
+        shotsLeft = 0;
         mob.setWindingUp(false);
     }
 
@@ -228,6 +241,10 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
     @Override
     public void tick() {
         if (target == null || chosen == null) return;
+        // Ya disparó: el selector solo retira la meta en su pasada completa (un tick sí y otro no), así que tras fire() llegaba
+        // aquí otra vez y CADA ataque salía dos veces, un tick aparte: doble daño, y un segundo haz suelto si el primero chocaba.
+        if (windup <= 0 && shotsLeft <= 0) return;
+        if (com.hmc.zenkai.feature.technique.clash.ClashDetection.isBeam(chosen.type())) mob.plant(2);
 
         mob.getLookControl().setLookAt(target, 30f, 30f);
 
@@ -239,9 +256,18 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
             mob.getNavigation().stop();
         }
 
-        if (--windup > 0) return;
+        if (windup > 0 && --windup > 0) return;
+        if (shotWait > 0) { shotWait--; return; }
 
         fire();
+        shotsFired++;
+        if (--shotsLeft > 0) {
+            shotWait = (chosen.type().fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM
+                    ? com.hmc.zenkai.feature.technique.KiFireMode.STREAM_TICKS : com.hmc.zenkai.feature.technique.KiFireMode.TAP_TICKS) - 1;
+        }
+    }
+
+    private void startCooldown() {
         // Marca el cooldown de ESTE ataque y termina; canUse volverá a elegir cuando toque.
         int idx = attacks.indexOf(chosen);
         if (idx >= 0) readyAt[idx] = mob.level().getGameTime() + chosen.cooldownTicks();
@@ -254,7 +280,10 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
     private void fire() {
         if (mob.level().isClientSide()) return;
 
-        triggerSafe(ZenkaiDefaultMob.kiShootAnim(chosen.resolvedAnimSet()));
+        int own = chosen.resolvedAnimSet(), set = NpcKiFire.gesture(mob, chosen.type(), own, shotsFired);
+        if (shotsFired == 0) com.hmc.zenkai.feature.technique.KiChargeServer.endNpc(mob);
+        // Un haz se SOSTIENE: se queda plantado mientras dura el clip de disparo, como un jugador (y así puede chocar).
+        if (com.hmc.zenkai.feature.technique.clash.ClashDetection.isBeam(chosen.type())) mob.plant(chosen.type().animTicks());
 
         double kiPower = kiPowerOf(mob);
         double damage = KiCombatServer.computeDamage(kiPower, chosen.type(), chosen.size())
@@ -264,7 +293,8 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
 
         // Sale de la mano/boca/frente del ataque, escalada al tamaño del NPC (ver NpcKiFire), con su segundo color de serie.
         NpcKiFire.fire(mob, chosen.type(), chosen.size(), chosen.rgb(), chosen.type().defaultRgb2(), damage, 100,
-                chosen.resolvedPosition(), target.getBoundingBox().getCenter(), kiPower);
+                set == own && chosen.type().fireMode() != com.hmc.zenkai.feature.technique.KiFireMode.STREAM ? chosen.resolvedPosition()
+                        : com.hmc.zenkai.feature.technique.TechniqueAnimSet.positionOf(set), com.hmc.zenkai.feature.technique.KiAim.chest(target), kiPower);
     }
 
     /** WIL del mob si tiene stats resueltos; si no, 0 (el daño saldrá mínimo pero no revienta). */

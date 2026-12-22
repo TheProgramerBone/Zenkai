@@ -383,7 +383,8 @@ public class NamekCrabMotherEntity extends ZenkaiDefaultMob {
                     playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5f, 0.6f);
                 }
                 case GRAB -> {
-                    if (target instanceof ServerPlayer p && gapTo(p) < MELEE_GAP + 0.8 && inFront(p, 0.35) && !PhysicalCombatServer.isHeld(p)) {
+                    if (target instanceof ServerPlayer p && gapTo(p) < MELEE_GAP + 0.8 && inFront(p, 0.35) && !PhysicalCombatServer.isHeld(p)
+                            && !com.hmc.zenkai.feature.technique.clash.ClashManager.isLocked(p.getUUID())) {
                         PhysicalCombatServer.startMobGrab(this, p, getBbWidth() / 2.0 + 1.0);
                         held = p;
                         holdTicks = 0;

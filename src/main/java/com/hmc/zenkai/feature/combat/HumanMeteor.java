@@ -86,10 +86,21 @@ public final class HumanMeteor {
         return distanceFor(ratio) * charge * Math.max(0.0, 1.0 - resist);
     }
 
-    /** Qué pasa al estrellarse (daño, aturdimiento): lo pone quien lanza. {@code other} = entidad arrollada. */
+    /** Recorrido que cuesta llevarse por delante a alguien, y a cuántos como mucho. */
+    private static final double BOWL_COST = 3.0;
+    private static final int MAX_BOWLED = 8;
+    /** Se arrolla a quien valga menos que esto respecto al lanzado; contra el resto, el lanzado se estrella. */
+    private static final double BOWL_RATIO = 0.75;
+    /** Parte del daño que queda cuando el impulso ya se agotó. */
+    private static final double FORCE_FLOOR = 0.6;
+
+    /**
+     * Qué pasa al golpear (daño, aturdimiento): lo pone quien lanza. {@code victim} = el lanzado al estrellarse, null si solo
+     * arrolla a {@code other} y sigue. {@code force} = 0,6 a 1 según el impulso que le quedaba.
+     */
     @FunctionalInterface
     public interface Impact {
-        void crash(LivingEntity victim, @Nullable LivingEntity other);
+        void crash(@Nullable LivingEntity victim, @Nullable LivingEntity other, double force);
     }
 
     private static final class Flight {
@@ -100,6 +111,9 @@ public final class HumanMeteor {
         Vec3 velocity;
         /** Recorrido que le queda al impulso; a 0 deja de ir recto y cae. */
         double remaining;
+        final double full;
+        /** A quiénes se llevó ya por delante: cada uno cobra una vez. */
+        final java.util.Set<UUID> bowled = new java.util.HashSet<>();
         boolean powered = true;
         Vec3 last;
         int age;
@@ -112,10 +126,12 @@ public final class HumanMeteor {
             this.dimension = dimension;
             this.direction = direction;
             this.velocity = direction.scale(SPEED);
-            this.remaining = distance;
+            this.remaining = this.full = distance;
             this.last = from;
             this.impact = impact;
         }
+
+        double force() { return FORCE_FLOOR + (1.0 - FORCE_FLOOR) * Math.max(0.0, Math.min(1.0, remaining / full)); }
     }
 
     private static final Map<UUID, Flight> FLIGHTS = new HashMap<>();
@@ -131,6 +147,7 @@ public final class HumanMeteor {
         FLIGHTS.put(victim.getUUID(), new Flight(attacker.getUUID(), level.dimension(), dir, distance, victim.position(), impact));
         victim.setDeltaMovement(dir.scale(SPEED));
         victim.hurtMarked = true;
+        GrabPulsePacket.send(victim, attacker.getId(), GrabPulsePacket.THROWN);
         return true;
     }
 
@@ -157,7 +174,11 @@ public final class HumanMeteor {
         for (UUID id : new ArrayList<>(FLIGHTS.keySet())) {
             Flight flight = FLIGHTS.get(id);
             if (flight == null) continue;
-            if (!tick(server, id, flight)) FLIGHTS.remove(id, flight);
+            if (!tick(server, id, flight)) {
+                FLIGHTS.remove(id, flight);
+                ServerLevel level = server.getLevel(flight.dimension);
+                if (level != null && level.getEntity(id) instanceof LivingEntity victim) GrabPulsePacket.send(victim, -1, GrabPulsePacket.LANDED);
+            }
         }
     }
 
@@ -173,6 +194,11 @@ public final class HumanMeteor {
         LivingEntity other = null;
         for (LivingEntity o : level.getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(0.3),
                 x -> x != victim && x != attacker && x.isAlive())) {
+            if (flight.bowled.contains(o.getUUID())) continue;
+            if (flight.powered && flight.bowled.size() < MAX_BOWLED && weaker(o, victim)) {
+                bowl(o, flight);
+                continue;
+            }
             other = o;
             break;
         }
@@ -212,6 +238,20 @@ public final class HumanMeteor {
             flight.velocity = new Vec3(v.x * 0.91, (v.y - 0.08) * 0.98, v.z * 0.91);
         }
         return true;
+    }
+
+    private static boolean weaker(LivingEntity other, LivingEntity thrown) {
+        return ImpactFx.powerOf(other) < ImpactFx.powerOf(thrown) * BOWL_RATIO;
+    }
+
+    /** El lanzado se lleva por delante a alguien más débil y sigue, con menos impulso. */
+    private static void bowl(LivingEntity other, Flight flight) {
+        flight.bowled.add(other.getUUID());
+        flight.impact.crash(null, other, flight.force());
+        flight.remaining -= BOWL_COST;
+        // Sale despedido hacia delante y arriba: si se quedara en medio, el lanzado parecería atravesarlo sin tocarlo.
+        other.setDeltaMovement(flight.direction.x * 0.7, 0.4, flight.direction.z * 0.7);
+        other.hurtMarked = true;
     }
 
     private enum Path { CLEAR, OPENED, BLOCKED }
@@ -298,7 +338,7 @@ public final class HumanMeteor {
         }
         victim.setDeltaMovement(Vec3.ZERO);
         victim.hurtMarked = true;
-        flight.impact.crash(victim, other);
+        flight.impact.crash(victim, other, flight.force());
         return false;
     }
 

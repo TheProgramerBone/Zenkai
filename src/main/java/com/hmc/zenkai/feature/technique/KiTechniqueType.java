@@ -280,6 +280,17 @@ public enum KiTechniqueType {
     /** Enfriamiento POR SLOT tras disparar. */
     public int cooldownTicks() { TechniqueDef d = def(); return d == null ? 20 : d.cooldownTicks(); }
 
+    /** Tiros seguidos antes de tener que esperar (Blast: 3). */
+    public int charges() { TechniqueDef d = def(); return d == null ? 1 : Math.max(1, d.charges()); }
+
+    public KiFireMode fireMode() { TechniqueDef d = def(); return d == null ? KiFireMode.CHARGE : KiFireMode.byName(d.fireMode()); }
+
+    public com.hmc.zenkai.feature.technique.clash.ClashMode clashMode() {
+        TechniqueDef d = def();
+        return d == null ? com.hmc.zenkai.feature.technique.clash.ClashMode.NONE
+                : com.hmc.zenkai.feature.technique.clash.ClashMode.byName(d.clashMode());
+    }
+
     /** Duración del estado de disparo (RELEASING) para los observadores. */
     public int animTicks() { TechniqueDef d = def(); return d == null ? 20 : d.animTicks(); }
 }

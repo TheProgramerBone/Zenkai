@@ -524,6 +524,10 @@ public final class ClientConfig {
                     "Side-profile camera shot while you carry someone down in the grab + dive combo",
                     true);
 
+    private static final ModConfigSpec.BooleanValue CLASH_CAMERA =
+            defineBool("camera.clash_camera", "clash_camera",
+                    "Side view of both fighters while you are in a beam clash", true);
+
     private static final ModConfigSpec.IntValue LOCK_ON_MARKER_OPACITY =
             defineInt("lock_on.marker_opacity", "lock_on_marker_opacity",
                     "Opacity, in percent, of the ring drawn over the locked target and of the "
@@ -598,16 +602,6 @@ public final class ClientConfig {
 
     // Panel de lectura del Ki Sense (nivel 5): misma mecánica de colocación que el panel de party.
     // Por defecto, pegado a la izquierda bajo el panel de party (que sube 77 px del centro).
-    private static final ModConfigSpec.EnumValue<HudAnchor> READING_HUD_ANCHOR =
-            defineHiddenEnum("sense_ki.reading_hud.anchor",
-                    "Screen corner or edge the Ki Sense reading panel hangs from", HudAnchor.MIDDLE_LEFT);
-    private static final ModConfigSpec.IntValue READING_HUD_OFFSET_X =
-            defineHiddenInt("sense_ki.reading_hud.offset_x",
-                    "Horizontal offset from the anchor, in GUI pixels", 0, -4096, 4096);
-    private static final ModConfigSpec.IntValue READING_HUD_OFFSET_Y =
-            defineHiddenInt("sense_ki.reading_hud.offset_y",
-                    "Vertical offset from the anchor, in GUI pixels", 27, -4096, 4096);
-
     /** UUID de los miembros elegidos para el panel, separados por comas. Vacío = nunca se ha
      *  elegido (el panel completa solo con los primeros miembros). */
     private static final ModConfigSpec.ConfigValue<String> PARTY_HUD_SELECTED =
@@ -697,6 +691,7 @@ public final class ClientConfig {
     public static double shoulderUp() { return SHOULDER_UP.get() / 10.0; }
     /** Positivo = hombro derecho. */
     public static double shoulderSide() { return SHOULDER_SIDE.get() / 10.0; }
+    public static boolean clashCamera() { return CLASH_CAMERA.get(); }
     public static boolean comboCamera() { return COMBO_CAMERA.get(); }
     /** 0..1, ya normalizado. */
     public static float lockOnSmoothing() { return LOCK_ON_SMOOTHING.get() / 100f; }
@@ -803,24 +798,6 @@ public final class ClientConfig {
         HUD_OFFSET_X.set(offsetX);
         HUD_OFFSET_Y.set(offsetY);
         HUD_AVOID_HOTBAR.set(avoidHotbar);
-        SPEC.save();
-    }
-
-    /** Sin mover en la pantalla de colocación: el panel sigue al rival. */
-    public static boolean readingHudIsDefault() {
-        return READING_HUD_ANCHOR.get() == HudAnchor.MIDDLE_LEFT
-                && READING_HUD_OFFSET_X.get() == 0 && READING_HUD_OFFSET_Y.get() == 27;
-    }
-
-    public static HudAnchor readingHudAnchor() { return READING_HUD_ANCHOR.get(); }
-    public static int readingHudOffsetX() { return READING_HUD_OFFSET_X.get(); }
-    public static int readingHudOffsetY() { return READING_HUD_OFFSET_Y.get(); }
-
-    /** Guarda la colocación completa del panel de lectura del Ki Sense de una vez. */
-    public static void setReadingHudPlacement(HudAnchor anchor, int offsetX, int offsetY) {
-        READING_HUD_ANCHOR.set(anchor);
-        READING_HUD_OFFSET_X.set(offsetX);
-        READING_HUD_OFFSET_Y.set(offsetY);
         SPEC.save();
     }
 

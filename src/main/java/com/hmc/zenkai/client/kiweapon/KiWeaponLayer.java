@@ -57,7 +57,7 @@ public class KiWeaponLayer extends PlayerItemInHandLayer<AbstractClientPlayer, P
 
         // Ki Infuse sobre un ítem corriente de la mano principal (las armas de ki llevan su propio halo).
         HumanoidArm main = player.getMainArm();
-        if (KiWeaponState.variantForArm(player, main) == null && !player.getMainHandItem().isEmpty()
+        if (KiWeaponState.variantForArm(player, main) == null && !com.hmc.zenkai.client.KiStowedItems.hidden(player) && !player.getMainHandItem().isEmpty()
                 && (KiWeaponVfx.infuseGlowActive(player) || KiWeaponVfx.destructionLayerActive(player))) {
             pose.pushPose();
             toHand(player, main, pose);

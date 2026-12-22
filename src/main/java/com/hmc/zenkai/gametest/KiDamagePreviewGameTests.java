@@ -34,7 +34,7 @@ public final class KiDamagePreviewGameTests {
                                 type + " size " + size + " ratio " + r + ": " + got + " != " + full * r);
                     }
                     double volley = KiCombatServer.volleyDamage(kiPower, type, size);
-                    h.assertTrue(Math.abs(volley - full * Math.max(1, type.count())) <= 1e-9 * Math.max(1, full),
+                    h.assertTrue(Math.abs(volley - full * KiCombatServer.previewShots(type)) <= 1e-9 * Math.max(1, full),
                             type + ": la salva debe ser daño por proyectil × cuenta");
                 }
             }

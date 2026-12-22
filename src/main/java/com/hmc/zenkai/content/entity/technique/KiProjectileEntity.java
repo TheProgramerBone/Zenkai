@@ -278,6 +278,20 @@ public class KiProjectileEntity extends Projectile {
         this.entityData.set(DATA_PL_SCALE, (byte) (KiCombatServer.powerVisualPct(kiPower) - 100));
     }
 
+    /** Lo que el choque engorda este haz: ayudantes que lo empujan, o el rival que se acaba de tragar. Solo se ve; el hitbox no lo lee. */
+    private static final EntityDataAccessor<Float> DATA_CLASH_GROW =
+            SynchedEntityData.defineId(KiProjectileEntity.class, EntityDataSerializers.FLOAT);
+    /** Solo cliente: el grosor persigue al valor sincronizado, no salta. */
+    private float shownGrow = 1f, shownGrowO = 1f;
+
+    public void setClashGrow(float g) { this.entityData.set(DATA_CLASH_GROW, g); }
+    public float clashGrow() { return this.entityData.get(DATA_CLASH_GROW); }
+
+    /** Multiplicador con el que se DIBUJA: escala por PL y engorde del choque. */
+    public float drawScale(float partialTick) {
+        return visualScale() * (shownGrowO + (shownGrow - shownGrowO) * partialTick);
+    }
+
     /** 1,0..2,0: multiplicador del tamaño VISUAL del haz/bola; el hitbox solo sigue la mitad del exceso ({@link KiCombatServer#powerHitboxScale}). */
     public float visualScale() { return 1f + this.entityData.get(DATA_PL_SCALE) / 100f; }
 
@@ -290,6 +304,7 @@ public class KiProjectileEntity extends Projectile {
         builder.define(DATA_PL_SCALE, (byte) 0);
         builder.define(DATA_FROZEN, false);
         builder.define(DATA_CLASH_HELD, false);
+        builder.define(DATA_CLASH_GROW, 1f);
     }
 
     // ── Choque de haces (lo orquesta feature/technique/clash/ClashManager) ──
@@ -322,25 +337,23 @@ public class KiProjectileEntity extends Projectile {
 
     public boolean isClashFeeder() { return clashFeeder; }
 
-    /** Dónde estaba el dueño al disparar (solo servidor). Ver {@link #channelHeld()}. */
+    /** Dónde estaba el dueño al disparar (solo servidor). Ver {@link #ownerDrift()}. */
     private Vec3 channelAnchor;
 
-    /** Hasta dónde puede alejarse el dueño de donde disparó y seguir «sosteniendo» el haz. */
-    public static final double CHANNEL_LEASH = 4.0;
-
-    /**
-     * ¿Sigue el dueño sosteniendo este haz? Solo mientras se queda cerca de donde disparó: quien dispara y se lanza contra el
-     * rival ya soltó el haz, y que el rival lo agarre en un choque lo inmovilizaría en pleno cuerpo a cuerpo (y le haría
-     * jugar un minijuego por un ataque que ya no sostiene). Un haz soltado no choca: sigue como proyectil normal.
-     */
-    public boolean channelHeld() {
-        if (channelAnchor == null || !(getOwner() instanceof LivingEntity o)) return true;
-        return o.position().distanceToSqr(channelAnchor) <= CHANNEL_LEASH * CHANNEL_LEASH;
+    /** Cuánto se movió el dueño desde que disparó, en bloques (solo servidor). */
+    public double ownerDrift() {
+        return channelAnchor == null || getOwner() == null ? 0.0 : getOwner().position().distanceTo(channelAnchor);
     }
 
+    /** Slot de la técnica del jugador que lo disparó (-1 = un mob u otra cosa): el choque ganado devuelve la recarga de ESE slot. */
+    private int techSlot = -1;
+
+    public void setTechSlot(int slot) { this.techSlot = slot; }
+    public int techSlot() { return techSlot; }
+
     public boolean canClash() {
-        return channelHeld() && !clashFeeder && !isFrozen() && !isClashHeld() && techniqueType().travels()
-                && techniqueType() != KiTechniqueType.DISK && damage > 0.0;
+        return !clashFeeder && !isFrozen() && !isClashHeld() && techniqueType().travels()
+                && techniqueType().clashMode() != com.hmc.zenkai.feature.technique.clash.ClashMode.NONE && damage > 0.0;
     }
 
     /**
@@ -412,7 +425,7 @@ public class KiProjectileEntity extends Projectile {
             returnHomeTarget = null;
             return;
         }
-        Vec3 toTarget = t.getBoundingBox().getCenter().subtract(position());
+        Vec3 toTarget = com.hmc.zenkai.feature.technique.KiAim.chest(t).subtract(getBoundingBox().getCenter());
         double dist = toTarget.length();
         if (dist < 1.0e-4 || dist > returnHomeRange) return;
         Vec3 vel = getDeltaMovement();
@@ -444,6 +457,12 @@ public class KiProjectileEntity extends Projectile {
     public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_SIZE.equals(key) || DATA_TYPE.equals(key) || DATA_PL_SCALE.equals(key)) refreshDimensions();
+        // Al chocar la cabeza salta al punto de encuentro: con el camino grabado el haz se doblaría para llegar. Se borra (recto de
+        // las manos a la esfera) y al soltarse se guarda ese punto, que es donde gira el haz de vuelta.
+        if (DATA_CLASH_HELD.equals(key) && level() != null && level().isClientSide) {
+            beamPath.clear();
+            if (!isClashHeld()) beamPath.add(getBoundingBox().getCenter());
+        }
     }
 
     @Override
@@ -456,6 +475,9 @@ public class KiProjectileEntity extends Projectile {
         return EntityDimensions.scalable(d, d);
     }
 
+    /** Media altura del cuerpo que choca con bloques: lo que sobresalga de ahí se hunde en el suelo. */
+    private static final double BLOCK_CORE = 0.35;
+
     @Override
     public void tick() {
         super.tick();
@@ -466,6 +488,11 @@ public class KiProjectileEntity extends Projectile {
         // a mano. Antes de cualquier otra rama, incluida la de "no viaja": una BARRIER/EXPLOSION
         // congelada tampoco debe seguir al dueño.
         if (isFrozen()) return;
+
+        if (level().isClientSide) {
+            shownGrowO = shownGrow;
+            shownGrow += (clashGrow() - shownGrow) * 0.35f;
+        }
 
         // Retenido por un choque de haces: quieto, sin impacto y sin gastar vida (en ambos lados).
         if (isClashHeld()) return;
@@ -496,12 +523,15 @@ public class KiProjectileEntity extends Projectile {
             // primero el bloque, que acota el recorrido, y después las entidades hasta ese punto.)
             Vec3 start = position();
             Vec3 end = start.add(getDeltaMovement());
-            HitResult hit = level().clip(new net.minecraft.world.level.ClipContext(start, end,
+            // Contra bloques, justo bajo el CENTRO: por los pies, una Supernova que sale de encima de la cabeza y baja hacia un rival a
+            // la misma altura rozaba el suelo y estallaba antes de llegar. Las bolas pequeñas siguen por los pies.
+            Vec3 rise = new Vec3(0, Math.max(0.0, getBbHeight() * 0.5 - BLOCK_CORE), 0);
+            HitResult hit = level().clip(new net.minecraft.world.level.ClipContext(start.add(rise), end.add(rise),
                     net.minecraft.world.level.ClipContext.Block.COLLIDER,
                     net.minecraft.world.level.ClipContext.Fluid.NONE, this));
-            if (hit.getType() != HitResult.Type.MISS) end = hit.getLocation();
+            if (hit.getType() != HitResult.Type.MISS) end = hit.getLocation().subtract(rise);
             // Contra entidades el trazo va por el CENTRO del cuerpo, no por los pies (con un Big Blast de 1,5 bloques el de los
-            // pies pasaba 0,75 por debajo de lo que se ve). El bloque sigue por los pies: subirlo haría rozar el suelo a las bolas.
+            // pies pasaba 0,75 por debajo de lo que se ve).
             Vec3 lift = new Vec3(0, getBbHeight() * 0.5, 0);
             // Generador de barrera (0.7.2): si este tramo ENTRA en una cúpula desde fuera, choca contra ella antes que
             // contra nada de dentro: le resta integridad y explota en el punto de entrada (un poco por fuera, para que el
@@ -627,7 +657,7 @@ public class KiProjectileEntity extends Projectile {
         double turn = ServerConfig.lockOnHomingTurn();
         if (turn <= 0.0) return;
 
-        Vec3 toTarget = le.getBoundingBox().getCenter().subtract(position());
+        Vec3 toTarget = com.hmc.zenkai.feature.technique.KiAim.chest(le).subtract(getBoundingBox().getCenter());
         if (toTarget.lengthSqr() < 1.0E-4) return;
 
         Vec3 vel = getDeltaMovement();
@@ -680,6 +710,9 @@ public class KiProjectileEntity extends Projectile {
      * entero y el segundo nunca se daña a sí mismo — el autodaño de la explosión es otra cosa
      * y se aplica en KiFirePacket.
      */
+    /** Radio de efectos desde el que un impacto lleva el dibujo de su familia y marca el suelo. */
+    private static final double IMPACT_FX_MIN = 1.2;
+
     private void detonate(Vec3 center, Entity directHit) {
         if (!(level() instanceof ServerLevel sl)) return;
 
@@ -691,7 +724,7 @@ public class KiProjectileEntity extends Projectile {
 
         // Radio de los EFECTOS del impacto (destello, chispas, onda de choque y, en el cliente, el humo que sale de ella): el del área
         // por el tamaño visual del tirador (×1,0-×2,0, solo pinta). El área que hace DAÑO sigue siendo `radius`.
-        double fxRadius = techniqueType().effectRadius(size(), visualScale());
+        double fxRadius = techniqueType().effectRadius(size(), visualScale() * Math.sqrt(clashGrow()));
         double aoe = techniqueType().aoeFactor();
         double edge = techniqueType().aoeEdgeFalloff();
         LivingEntity owner = getOwner() instanceof LivingEntity le ? le : null;
@@ -745,7 +778,9 @@ public class KiProjectileEntity extends Projectile {
                             ownerPl >= com.hmc.zenkai.feature.combat.ImpactFx.SHOCK_MIN_PL));
         } else {
             boolean shock = com.hmc.zenkai.feature.combat.ImpactFx.hasShock(fxRadius, ownerPl);
-            boolean smoke = com.hmc.zenkai.feature.combat.ImpactFx.hasSmoke(fxRadius);
+            boolean smoke = com.hmc.zenkai.feature.combat.ImpactFx.hasSmoke(fxRadius)
+                    // El chorro levanta su cortina de humo aunque cada bola sea pequeña.
+                    || techniqueType().fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM && random.nextInt(3) == 0;
             // Ki grande (P4.6): onda de choque para los de alrededor. SIN fotograma de impacto (decisión del usuario, 2026-11-27:
             // el fotograma queda solo para el HEAVY_BLOW cargado al máximo; en el ki sobraba).
             // EXPLOSION no pasa por aquí: su onda la lanza el cliente al recibir KiExplosionFxPacket.
@@ -766,6 +801,12 @@ public class KiProjectileEntity extends Projectile {
         // FRAGMENTATION y LINGERING son efectos MUTUAMENTE EXCLUYENTES (uno solo por técnica,
         // ver TechniqueEffect): si `effect` es FRAGMENTATION o LINGERING, nunca es EXPLOSIVE,
         // así que este orden no cambia nada salvo garantizar que sí se ejecutan.
+        if (fxRadius >= IMPACT_FX_MIN && techniqueType() != KiTechniqueType.EXPLOSION
+                && techniqueType().fireMode() != com.hmc.zenkai.feature.technique.KiFireMode.STREAM) {
+            boolean breaks = (effect == TechniqueEffect.EXPLOSIVE || techniqueType().breaksBlocks()) && ModGameRules.enableKiGriefing(sl.getServer());
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(sl, null, center.x, center.y, center.z, 96.0,
+                    new com.hmc.zenkai.feature.technique.KiImpactPacket(center, getDeltaMovement(), (float) fxRadius, techniqueType(), rgb(), !breaks));
+        }
         if (effect == TechniqueEffect.FRAGMENTATION) spawnFragments(center, owner);
         if (effect == TechniqueEffect.LINGERING) spawnLingeringZone(center, owner);
 
@@ -782,17 +823,26 @@ public class KiProjectileEntity extends Projectile {
                     new SimpleExplosionDamageCalculator(true, false,
                             Optional.empty(), Optional.empty()),
                     center.x, center.y, center.z, (float) radius, false,
-                    Level.ExplosionInteraction.TNT);
+                    Level.ExplosionInteraction.TNT,
+                    net.minecraft.core.particles.ParticleTypes.EXPLOSION,
+                    net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER,
+                    net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(impactSound(fxRadius)));
             return;
         }
 
         // SIN humo/escombros de vainilla a propósito: ParticleTypes.EXPLOSION_EMITTER/EXPLOSION
         // son una nube gris grande que opacaba el destello teñido de arriba (era justo la queja
         // — "el efecto que puse se ve opacado"), y el escalado por `radius` seguía sin bastar en
-        // los tamaños grandes. El sonido se queda: es lo único que faltaría si se quita por completo.
-        sl.playSound(null, center.x, center.y, center.z,
-                SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS,
-                1.2f + 0.15f * size(), 1.25f - 0.06f * size());
+        // los tamaños grandes.
+        sl.playSound(null, center.x, center.y, center.z, impactSound(fxRadius), SoundSource.PLAYERS,
+                1.2f + 0.3f * (float) Math.min(8.0, fxRadius), 0.95f + random.nextFloat() * 0.1f);
+    }
+
+    /** Impacto por TAMAÑO del estallido, no por técnica: un Blast sobrecargado suena más grande que uno normal. */
+    private static net.minecraft.sounds.SoundEvent impactSound(double radius) {
+        return (radius < 2.5 ? com.hmc.zenkai.registry.ModSounds.KI_IMPACT_SMALL
+                : radius < 5.0 ? com.hmc.zenkai.registry.ModSounds.KI_IMPACT_MEDIUM
+                : com.hmc.zenkai.registry.ModSounds.KI_IMPACT_LARGE).get();
     }
 
     /**
@@ -926,6 +976,8 @@ public class KiProjectileEntity extends Projectile {
     /** Golpe de este proyectil: si es de torreta, con el crédito del dueño y la recolección alrededor. */
     private void strike(Entity target, net.minecraft.world.damagesource.DamageSource source, float amount) {
         creditMachineOwner(target);
+        // Tiros seguidos: cada uno entra entero, sin que la invulnerabilidad de vainilla se coma los de en medio.
+        if (!machineShot && techniqueType().fireMode() != com.hmc.zenkai.feature.technique.KiFireMode.CHARGE) target.invulnerableTime = 0;
         if (machineSource != null && target instanceof LivingEntity le && level() instanceof ServerLevel sl) {
             com.hmc.zenkai.feature.machine.TurretLoot.during(sl, machineSource, le, () -> le.hurt(source, amount));
             if (le.isAlive()) applyMachineEffect(le);

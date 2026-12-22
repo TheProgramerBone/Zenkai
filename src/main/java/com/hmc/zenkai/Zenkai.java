@@ -560,13 +560,10 @@ public class Zenkai {
                     ctx -> NpcFaceLayer.renderer(ctx, "whis",
                             new NpcFaceLayer.Face("serene", "smile", 0x8A2C6A, 0xE4E6EA, 0x7698C8)));
 
-            // Ya NO PlayerModel vainilla — ver el javadoc de PosedHumanoidGeoModel/
-            // ShadowCloneEntity: rig humanoide GeckoLib idéntico a geo/entity/saibaman.geo.json (sin el
-            // 0.75 de escala), reusa attack.strike/move.walk de zenkai_animations.animation.json
-            // de verdad (triggerAnim ya no es inerte como con PlayerModel).
+            com.hmc.zenkai.content.entity.ZenkaiDefaultMob.clientReaction = com.hmc.zenkai.client.combat.GrabBodyFx::reactionOf;
             EntityRenderers.register(ModEntities.SHADOW_CLONE.get(),
                     ctx -> new GenericGeoRenderer<>(ctx,
-                            new PosedHumanoidGeoModel<>("shadow_clone",
+                            new GenericGeoModel<>("shadow_clone",
                                     "shadow_clone", "zenkai_animations", true, false), 0.5f));
 
             // Animaciones de jugador. La política de 1ª persona vive en ZenkaiPalAnimations,

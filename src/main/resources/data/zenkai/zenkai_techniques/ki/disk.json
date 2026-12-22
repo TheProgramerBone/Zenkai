@@ -7,6 +7,7 @@
   "cooldown_ticks": 80,
   "speed": 1.8,
   "count": 1,
+  "clash_mode": "none",
   "defensive": false,
   "default_rgb": "0xFFF7C0",
   "anim_ticks": 12,

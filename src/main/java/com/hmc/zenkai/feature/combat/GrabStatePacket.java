@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * S2C, SOLO al jugador agarrado: estado de su agarre y del skill check para zafarse (GrabSkillCheck). Lo manda
+ * S2C, al agarrado y a quien lo agarra (que ve la misma barra para saber cuándo apretar): estado de su agarre y del skill check para zafarse (GrabSkillCheck). Lo manda
  * PhysicalCombatServer al agarrar, al empezar cada check, al resolverlo y al soltar.
  *
  * @param held        false = ya no está agarrado (el cliente apaga la barra)
@@ -22,9 +22,14 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * @param checksNeeded aciertos que hacen falta para zafarse
  * @param holdTicks   ticks que le quedan al agarre
  * @param lastResult  0 = nada nuevo, 1 = acertó, 2 = falló (para el destello de la barra)
+ * @param grabber     true = quien lo recibe es el que agarra
+ * @param startsIn    lo que falta para que salga la aguja (la zona se enseña antes); negativo = ya salió
+ * @param blink       el agarrado tiene lista la Transmisión Instantánea (su enfriamiento solo lo sabe el servidor)
+ * @param squeeze     0 = nada nuevo, 1 = apretó a tiempo, 2 = apretó mal
  */
 public record GrabStatePacket(boolean held, int checkIndex, long seed, float zoneSize, int needleTicks,
-                              int checksDone, int checksNeeded, int holdTicks, int lastResult)
+                              int checksDone, int checksNeeded, int holdTicks, int lastResult,
+                              boolean grabber, float startsIn, int squeeze, boolean blink)
         implements CustomPacketPayload {
 
     public static final Type<GrabStatePacket> TYPE =
@@ -41,13 +46,18 @@ public record GrabStatePacket(boolean held, int checkIndex, long seed, float zon
                 buf.writeVarInt(p.checksNeeded());
                 buf.writeVarInt(p.holdTicks());
                 buf.writeVarInt(p.lastResult());
+                buf.writeBoolean(p.grabber());
+                buf.writeFloat(p.startsIn());
+                buf.writeVarInt(p.squeeze());
+                buf.writeBoolean(p.blink());
             },
             buf -> new GrabStatePacket(buf.readBoolean(), buf.readVarInt() - 1, buf.readLong(), buf.readFloat(),
-                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readBoolean(), buf.readFloat(), buf.readVarInt(), buf.readBoolean()));
 
     /** Paquete de «ya no estás agarrado». */
     public static GrabStatePacket released() {
-        return new GrabStatePacket(false, -1, 0L, 0f, 1, 0, 0, 0, 0);
+        return new GrabStatePacket(false, -1, 0L, 0f, 1, 0, 0, 0, 0, false, 0f, 0, false);
     }
 
     @Override

@@ -67,10 +67,22 @@ public final class CombatModeClientState {
     private static int chargingSlot = -1;   // slot de técnica latcheado al iniciar
     /** Posición (0..8) cuya tecla sostiene la carga actual, o -1. */
     private static int chargingKey = -1;
+    /** Negativo mientras se guarda lo que se lleva (GuardHands.STOW_TICKS), igual que lo descuenta el servidor. */
     private static int chargeTicks = 0;
+    private static GuardHands.KiHands chargingHands = GuardHands.KiHands.FREE;
+
+    // Técnica de toque (Blast): con la tecla mantenida salen seguidas las cargas que queden.
+    private static int tapSlot = -1, tapKey = -1;
+    /** Pulsación aún sin su tiro: aunque se suelte enseguida, sale. */
+    private static boolean tapPending;
+    private static long lastTap;
+
+    // Chorro (Ráfaga): el ritmo lo lleva el servidor; aquí se sabe si sigue por el ActionState.
+    private static int streamSlot = -1, streamKey = -1;
+    private static int streamWait, streamTicks;
 
     // Cooldowns espejo (slot -> gameTime en que vuelve a estar listo)
-    private static final Map<Integer, Long> READY_AT = new ConcurrentHashMap<>();
+    private static final Map<Integer, KiCombatServer.Recharge> READY_AT = new ConcurrentHashMap<>();
 
     // Bloqueo local (edge-trigger). Es lo ÚLTIMO enviado al servidor, así que es
     // exactamente el estado con el que él va a validar.
@@ -90,6 +102,7 @@ public final class CombatModeClientState {
     public static boolean isBlockingLocal() { return lastBlockingSent; }
 
     public static boolean isCharging() { return chargingSlot >= 0; }
+    public static boolean isStreaming() { return streamSlot >= 0; }
     public static int chargingSlot()   { return chargingSlot; }
 
     /** 0..MAX_CHARGE respecto al casttime del tipo cargándose (0 si no hay carga).
@@ -116,16 +129,19 @@ public final class CombatModeClientState {
     /** Fracción de cooldown RESTANTE del slot (0 = listo), para pintar el overlay. */
     public static double cooldownFraction(Minecraft mc, int slot) {
         if (mc.level == null) return 0;
-        Long ready = READY_AT.get(slot);
-        if (ready == null) return 0;
+        KiCombatServer.Recharge r = READY_AT.get(slot);
         long now = mc.level.getGameTime();
-        if (now >= ready) return 0;
-        KiTechnique t = mc.player == null ? null
-                : PlayerStatsAttachment.get(mc.player).techniques().slot(slot);
-        int total = t == null ? 20
-                : Math.max(1, KiCombatServer.cooldownTicksFor(t.type(), t.size()));
-        return Math.min(1.0, (ready - now) / (double) total);
+        return r == null || now >= r.readyAt() ? 0 : Math.min(1.0, (r.readyAt() - now) / (double) r.period());
     }
+
+    /** Cargas listas de un slot (solo dice algo en una técnica con varias, como el Blast). */
+    public static int chargesLeft(Minecraft mc, int slot, KiTechnique t) {
+        KiCombatServer.Recharge r = READY_AT.get(slot);
+        return r == null || mc.level == null ? t.type().charges() : Math.min(t.type().charges(), r.left(mc.level.getGameTime()));
+    }
+
+    /** El servidor devolvió la carga gastada (disparo rechazado, o premio de ganar un choque). */
+    public static void refund(int slot) { READY_AT.computeIfPresent(slot, (k, r) -> r.refund()); }
 
     public static Remote remote(int entityId) { return REMOTES.get(entityId); }
     public static boolean isBlockingRemote(int entityId) { return REMOTE_BLOCKING.contains(entityId); }
@@ -193,8 +209,6 @@ public final class CombatModeClientState {
 
         boolean blockDown = KeyBindings.BLOCK != null && KeyBindings.BLOCK.isDown();
         boolean handsFree = GuardHands.handsFree(mc.player);
-        // Técnicas de ki: un arma o un escudo de ki no estorban (se ocultan al cargar), solo los ítems reales.
-        boolean kiHandsFree = GuardHands.kiHandsFree(mc.player);
         boolean inGame = mc.screen == null && mc.getConnection() != null;
         // Manos válidas para DEFENDERSE: vacías, un arma en la mano principal o un escudo en la
         // secundaria (ver GuardHands). Distinto de handsFree, que sigue mandando en las técnicas.
@@ -270,22 +284,47 @@ public final class CombatModeClientState {
                                 new com.hmc.zenkai.feature.technique.PhysicalChargePacket(true, phys.ordinal()));
                         com.hmc.zenkai.client.combat.HeavyChargeClient.localStart();
                     }
+                } else if (phys == PhysicalTechnique.GRAB) {
+                    // Una pulsación agarra y la siguiente lanza. Mientras siga pulsada, la repetición del teclado no cuenta (si no,
+                    // mantenerla tras agarrar lo lanzaba).
+                    if (grabKey < 0) {
+                        grabKey = selected;
+                        firePhysicalNow(mc, phys);
+                    }
                 } else {
                     firePhysicalNow(mc, phys);
                 }
-            } else if (chargingSlot < 0 && kiHandsFree) {
+            } else if (chargingSlot < 0) {
                 int bound = techniques.binding(selected);
+                KiTechnique kt = bound >= 0 ? techniques.slot(bound) : null;
+                GuardHands.KiHands hands = kt == null ? GuardHands.KiHands.BUSY : GuardHands.kiHands(mc.player, kt.position());
                 // El cooldown bloquea la carga, no solo el disparo: así la tecla no responde
                 // en vez de dejar cargar para rechazar al soltar.
-                if (bound >= 0 && cooldownFraction(mc, bound) <= 0) {
+                if (hands == GuardHands.KiHands.BUSY) {
+                    // El motivo ya lo escribe la barra de técnicas (TechniqueHotbarOverlay.handsNeed).
+                } else if (cooldownFraction(mc, bound) <= 0 && kt.type().fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.TAP) {
+                    tapSlot = bound;
+                    tapKey = selected;
+                    tapPending = true;
+                } else if (cooldownFraction(mc, bound) <= 0 && kt.type().fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM) {
+                    if (streamSlot < 0) {
+                        streamSlot = bound;
+                        streamKey = selected;
+                        streamWait = streamTicks = 0;
+                        mc.player.stopUsingItem();
+                        PacketDistributor.sendToServer(new KiChargeStartPacket(bound, true));
+                    }
+                } else if (cooldownFraction(mc, bound) <= 0) {
                     chargingSlot = bound;
                     chargingKey = selected;
-                    chargeTicks = 0;
+                    chargingHands = hands;
+                    chargeTicks = -com.hmc.zenkai.feature.technique.KiChargeServer.delayOf(hands);
+                    mc.player.stopUsingItem();
                     PacketDistributor.sendToServer(new KiChargeStartPacket(bound, true));
-                } else if (bound >= 0) {
+                } else {
                     KiTechnique cd = techniques.slot(bound);
                     if (cd != null) noticeReject(com.hmc.zenkai.feature.action.ActionReject.ON_COOLDOWN, cd.displayName(),
-                            READY_AT.getOrDefault(bound, 0L) - mc.level.getGameTime(), true);
+                            READY_AT.get(bound).readyAt() - mc.level.getGameTime(), true);
                 }
             }
         }
@@ -306,11 +345,15 @@ public final class CombatModeClientState {
             }
         }
 
+        if (grabKey >= 0 && !KeyBindings.slotHeld(grabKey)) grabKey = -1;
+        if (tapSlot >= 0) tickTap(mc, inGame);
+        if (streamSlot >= 0) tickStream(mc, inGame);
+
         // ── Máquina de CARGA: se sostiene con la TECLA DE NÚMERO; soltar = disparar (≥25%). ──
         if (chargingSlot >= 0) {
             KiTechnique t = PlayerStatsAttachment.get(mc.player).techniques().slot(chargingSlot);
             boolean held = KeyBindings.slotHeld(chargingKey);
-            if (!active || !inGame || !kiHandsFree || t == null) {
+            if (!active || !inGame || t == null || !GuardHands.kiHandsHold(chargingHands, mc.player, t.position())) {
                 cancelCharge();
             } else if (!held) {
                 // Soltar el número: DISPARA si llegó al mínimo y hay ki; si no, cancela.
@@ -339,12 +382,12 @@ public final class CombatModeClientState {
                     }
                 }
                 if (ratio >= KiTechniqueType.MIN_CHARGE && fAtt.getEnergy() >= fCost) {
-                    PacketDistributor.sendToServer(new KiFirePacket(chargingSlot, chargeTicks,
+                    PacketDistributor.sendToServer(new KiFirePacket(chargingSlot, Math.max(0, chargeTicks),
                             KiChargeClientState.releaseOrigin(mc.player)));
                     if (mc.level != null) {
-                        READY_AT.put(chargingSlot,
-                                mc.level.getGameTime()
-                                        + KiCombatServer.cooldownTicksFor(t.type(), t.size()));
+                        long fired = mc.level.getGameTime();
+                        READY_AT.compute(chargingSlot, (k, r) -> KiCombatServer.Recharge.spend(r, fired, t.type().charges(),
+                                KiCombatServer.cooldownTicksFor(t.type(), t.size())));
                     }
                 }
                 cancelCharge();
@@ -397,12 +440,14 @@ public final class CombatModeClientState {
         }
         // Cargar una técnica de ki tampoco permite pegar ni picar: mismo descarte de clics, y
         // setDown(false) corta el "mantener para romper bloque", que no pasa por la cola.
-        if (chargingSlot >= 0 && mc.screen == null) {
+        if ((chargingSlot >= 0 || streamSlot >= 0) && mc.screen == null) {
             while (mc.options.keyAttack.consumeClick()) { /* descartado */ }
             mc.options.keyAttack.setDown(false);
         }
     }
 
+    /** Casilla del Agarre que sigue pulsada (-1 = ninguna). */
+    private static int grabKey = -1;
     /** Casilla de la que se mantiene la carga de HEAVY_BLOW (-1 = ninguna). */
     private static int heavyChargeKey = -1;
     /** La técnica de esa carga. */
@@ -501,6 +546,62 @@ public final class CombatModeClientState {
         com.hmc.zenkai.client.overlay.ZenkaiNotice.show(r.name() + ":" + name.getString(), msg);
     }
 
+    private static void tickTap(Minecraft mc, boolean inGame) {
+        KiTechnique t = PlayerStatsAttachment.get(mc.player).techniques().slot(tapSlot);
+        if (!active || !inGame || mc.level == null || t == null || lastBlockingSent || ActionStateClient.local().inClash()
+                || t.type().fireMode() != com.hmc.zenkai.feature.technique.KiFireMode.TAP
+                || !tapPending && !KeyBindings.slotHeld(tapKey)
+                || GuardHands.kiHands(mc.player, t.position()) == GuardHands.KiHands.BUSY) {
+            tapSlot = -1;
+            return;
+        }
+        long now = mc.level.getGameTime();
+        if (now >= lastTap && now - lastTap < com.hmc.zenkai.feature.technique.KiFireMode.TAP_TICKS) return;
+        if (cooldownFraction(mc, tapSlot) > 0) {
+            if (tapPending) { tapSlot = -1; return; }
+            return;   // mantenida: sale en cuanto vuelva una carga
+        }
+        var att = PlayerStatsAttachment.get(mc.player);
+        if (att.getEnergy() < com.hmc.zenkai.feature.technique.KiStreamServer.shotCost(mc.player, att, t)) {
+            noticeReject(com.hmc.zenkai.feature.action.ActionReject.NO_RESOURCE, t.displayName(), 0, true);
+            tapSlot = -1;
+            return;
+        }
+        tapPending = false;
+        lastTap = now;
+        PacketDistributor.sendToServer(new KiFirePacket(tapSlot, 0, null));
+        READY_AT.compute(tapSlot, (k, r) -> KiCombatServer.Recharge.spend(r, now, t.type().charges(),
+                KiCombatServer.cooldownTicksFor(t.type(), t.size())));
+    }
+
+    private static void tickStream(Minecraft mc, boolean inGame) {
+        KiTechnique t = PlayerStatsAttachment.get(mc.player).techniques().slot(streamSlot);
+        var local = ActionStateClient.local();
+        boolean on = com.hmc.zenkai.feature.technique.KiStreamServer.isStream(local) && local.payload() == streamSlot;
+        if (on) streamTicks++;
+        else streamWait++;
+        if (!active || !inGame || t == null || !KeyBindings.slotHeld(streamKey)) {
+            if (mc.getConnection() != null) PacketDistributor.sendToServer(new KiChargeStartPacket(streamSlot, false));
+            endStream(mc);
+        } else if (!on && (streamTicks > 0 || streamWait > STREAM_CONFIRM_TICKS)) {
+            endStream(mc);   // lo cortó el servidor (sin ki, golpe, guardia) o nunca llegó a empezar
+        }
+    }
+
+    /** Lo que se espera a que el servidor confirme el chorro antes de darlo por perdido. */
+    private static final int STREAM_CONFIRM_TICKS = 40;
+
+    private static void endStream(Minecraft mc) {
+        int slot = streamSlot;
+        streamSlot = -1;
+        if (mc.player == null || mc.level == null) return;
+        KiTechnique t = PlayerStatsAttachment.get(mc.player).techniques().slot(slot);
+        if (t == null || streamTicks < com.hmc.zenkai.feature.technique.KiStreamServer.startTicks(t)) return;
+        long now = mc.level.getGameTime();
+        READY_AT.compute(slot, (k, r) -> KiCombatServer.Recharge.spend(r, now, t.type().charges(),
+                KiCombatServer.cooldownTicksFor(t.type(), t.size())));
+    }
+
     /** ÚNICO sitio que apaga la carga en cliente, así que también el único que avisa al
      *  servidor. Repartirlo por los cuatro sitios que lo llaman era garantía de olvidarse
      *  de uno y dejar la bola encendida para los demás. */
@@ -511,6 +612,12 @@ public final class CombatModeClientState {
         chargingSlot = -1;
         chargingKey = -1;
         chargeTicks = 0;
+        tapSlot = -1;
+        if (streamSlot >= 0) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.getConnection() != null) PacketDistributor.sendToServer(new KiChargeStartPacket(streamSlot, false));
+            endStream(mc);
+        }
     }
 
     /**
@@ -537,6 +644,12 @@ public final class CombatModeClientState {
         if (!e.isUseItem() || !active) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
+        // Cargando ki no se usa lo que se lleva (ahora se puede cargar con cosas en las manos).
+        if (chargingSlot >= 0 || streamSlot >= 0) {
+            e.setCanceled(true);
+            e.setSwingHand(false);
+            return;
+        }
         var use = mc.options.keyUse.getKey();
         boolean shared = (KeyBindings.BLOCK != null && KeyBindings.BLOCK.getKey().equals(use))
                 || (KeyBindings.PARRY != null && KeyBindings.PARRY.getKey().equals(use));
@@ -619,7 +732,15 @@ public final class CombatModeClientState {
                 }
             }
             case KI_TECHNIQUE -> {
-                if (payload >= 0) READY_AT.remove(payload);
+                if (payload >= 0 && payload == streamSlot) {
+                    // Aún no se había gastado nada: el enfriamiento del chorro empieza al acabar.
+                    var mc = Minecraft.getInstance();
+                    KiTechnique t = mc.player == null ? null : PlayerStatsAttachment.get(mc.player).techniques().slot(payload);
+                    if (t != null) noticeReject(reason, t.displayName(), 0, true);
+                    endStream(mc);
+                    return;
+                }
+                if (payload >= 0) refund(payload);
                 cancelCharge();
             }
             default -> { }

@@ -267,6 +267,56 @@
         }
       }
     },
+    "zenkai.ki_attack_4_lefty_release_hold": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.05,
+      "bones": {
+        "left_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -87,
+                0,
+                -6
+              ]
+            }
+          }
+        },
+        "right_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                12,
+                0,
+                -5
+              ]
+            }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                0,
+                9,
+                0
+              ]
+            }
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                0,
+                -7,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
     "zenkai.ki_attack_5_release_hold": {
       "loop": "hold_on_last_frame",
       "animation_length": 0.05,
@@ -388,6 +438,56 @@
                 8,
                 0,
                 -14
+              ]
+            }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -4,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -18,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "zenkai.ki_attack_6_lefty_release_hold": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.05,
+      "bones": {
+        "left_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -172,
+                0,
+                -7
+              ]
+            }
+          }
+        },
+        "right_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                8,
+                0,
+                14
               ]
             }
           }

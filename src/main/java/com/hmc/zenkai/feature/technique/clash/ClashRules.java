@@ -12,6 +12,9 @@ import java.util.Random;
  * rápida) se sortea UNA vez al empezar el choque y vale para los dos participantes hasta el final:
  * no cambia a mitad del minijuego (como en Dragon Ball Legends), así que la barra es una función
  * lineal del tiempo y no hace falta ninguna fase acumulada.
+ *
+ * A EMPUJONES (2026-12-22): son {@link #ROUNDS} barras cortas. La diferencia de cada una mueve el punto de choque, que va de
+ * -1 (encima del lado A: gana B) a +1 (encima del lado B: gana A). Se revela al cerrar cada ronda y si llega a un extremo acaba ya.
  */
 public final class ClashRules {
     private ClashRules() {}
@@ -24,6 +27,74 @@ public final class ClashRules {
 
     /** Velocidades posibles del cursor; el índice 0 = lenta. */
     public static final int SPEED_SLOW = 0, SPEED_MEDIUM = 1, SPEED_FAST = 2;
+
+    /** Rondas de un choque, tope de la barra de cada una (acaba antes si ya pulsaron todos) y la pausa en que se ve el empujón: tiene
+     *  que dar tiempo a decidir si se remonta (con 30 y 12 «no se alcanza a pensar», usuario 2026-12-22). */
+    public static final int ROUNDS = 3, ROUND_TICKS = 45, REVEAL_TICKS = 24;
+    /** Puntos de ventaja que recorren medio campo entero (del centro a un extremo) y tope de una ronda: ganar exige al menos dos. */
+    private static final double PUSH_SCALE = 800.0, PUSH_MAX = 0.6;
+    /** Más cerca del centro que esto, al final, es empate. */
+    public static final double TIE_GROUND = 0.02;
+    /** Remontada: lo que recupera (sin pasar del centro) y la parte del ki máximo que cuesta. */
+    public static final double COMEBACK_GROUND = 0.3, COMEBACK_KI = 0.25;
+    /** Golpe de alguien de fuera: terreno que quita, tope por lado y choque, y la parte del daño que sí entra. */
+    public static final double HIT_GROUND = 0.05, HIT_CAP = 0.25, HIT_DAMAGE = 0.25;
+
+    /** Terreno que gana A en una ronda (negativo si lo pierde). */
+    public static double push(double scoreA, double scoreB) {
+        return Math.max(-PUSH_MAX, Math.min(PUSH_MAX, (scoreA - scoreB) / PUSH_SCALE));
+    }
+
+    public static double advance(double ground, double push) {
+        return Math.max(-1.0, Math.min(1.0, ground + push));
+    }
+
+    /** ¿Se acabó al cerrar la ronda {@code round} (0 = la primera)? */
+    public static boolean decided(double ground, int round) {
+        return Math.abs(ground) >= 1.0 - 1.0e-9 || round >= ROUNDS - 1;
+    }
+
+    /** Cuánto crece la mitad de un equipo por cada miembro de más. */
+    public static final float LOBE_GROW_PER_MEMBER = 0.45f;
+    /** Silencio y esfera encogida entre el «YOU LOSE» y el estallido, en ticks. Va DENTRO de clash.resolve_ticks. */
+    public static final int HUSH_TICKS = 3;
+
+    public static float teamLobe(float lobe, int members) { return lobe * (1f + LOBE_GROW_PER_MEMBER * Math.max(0, members - 1)); }
+
+    /**
+     * Tamaño final de la mitad que gana. Ganando en minoría se traga a la otra: acaba mayor que las dos juntas. Si no, crece lo
+     * justo para que se note quién ganó.
+     */
+    public static float winnerLobe(float win, float lose, boolean outnumbered) {
+        return outnumbered ? Math.max(1.35f * win, 1.1f * (float) Math.hypot(win, lose)) : 1.35f * win;
+    }
+
+    public static Outcome outcome(double ground) {
+        if (Math.abs(ground) < TIE_GROUND) return Outcome.TIE;
+        return ground > 0.0 ? Outcome.A_WINS : Outcome.B_WINS;
+    }
+
+    /** Posición tras remontar, vista desde el lado que remonta (negativa = va perdiendo). Nunca pone por delante. */
+    public static double comeback(double own) {
+        return own >= 0.0 ? own : Math.min(0.0, own + COMEBACK_GROUND);
+    }
+
+    public static boolean canComeback(double own) { return own <= -TIE_GROUND; }
+
+    /** Terreno que quita el siguiente golpe de fuera a un lado que ya perdió {@code lost} por esa vía. */
+    public static double hitLoss(double lost) {
+        return Math.max(0.0, Math.min(HIT_GROUND, HIT_CAP - lost));
+    }
+
+    /**
+     * Fase inicial de una ronda. No es cualquiera: en velocidad lenta solo hay UN pico por ronda, y si caía en los primeros
+     * ticks nadie llegaba a verlo venir. El primer pico útil cae siempre entre el tick 8 y cuatro antes del final.
+     */
+    public static float roundSeed(Random rng, Params p) {
+        double span = Math.max(0.0, Math.min(p.period(), p.duration() - 12.0));
+        double x = 0.5 - (8.0 + rng.nextDouble() * span) / p.period();
+        return (float) (x - Math.floor(x));
+    }
 
     /**
      * Parámetros del minijuego. Viajan enteros en ClashStartPacket para que el cliente no dependa
@@ -106,6 +177,8 @@ public final class ClashRules {
      * calculan las combinaciones («líder + sus k mejores») y cada equipo elige la suya frente a la mejor respuesta del otro.
      * Casi siempre hay una única solución; cuando no, vale el punto medio, que es igual de justo para los dos lados.
      * Un 1 contra 1 tiene una sola combinación: es el cursor de cada uno, tal cual.
+     * Los puntos salen POR CABEZA (entre el tamaño del equipo mayor), así que valen de 0 a 1000 sea cual sea el choque y el bonus
+     * de potencia y el margen de empate pesan igual en un 3 contra 3 que en un 1 contra 1.
      * @param a,b valores de barra, líder primero y ayudantes de MAYOR a MENOR
      */
     public static TeamScores teamScores(double[] a, double[] b, double bonus) {
@@ -122,14 +195,16 @@ public final class ClashRules {
             for (int i = 0; i < sa.length; i++) worst = Math.max(worst, margin(sa, sb, i, j, bonus));
             if (worst < high) { high = worst; ib = j; }
         }
-        double scoreA = sa[ia] * outnumberedMultiplier(ia + 1, ib + 1, bonus);
-        double scoreB = sb[ib] * outnumberedMultiplier(ib + 1, ia + 1, bonus);
+        int heads = Math.max(ia, ib) + 1;
+        double scoreA = sa[ia] * outnumberedMultiplier(ia + 1, ib + 1, bonus) / heads;
+        double scoreB = sb[ib] * outnumberedMultiplier(ib + 1, ia + 1, bonus) / heads;
         double fix = ((low + high) * 0.5 - (scoreA - scoreB)) * 0.5;
         return new TeamScores(scoreA + fix, scoreB - fix, ia + 1, ib + 1);
     }
 
     private static double margin(double[] sa, double[] sb, int i, int j, double bonus) {
-        return sa[i] * outnumberedMultiplier(i + 1, j + 1, bonus) - sb[j] * outnumberedMultiplier(j + 1, i + 1, bonus);
+        return (sa[i] * outnumberedMultiplier(i + 1, j + 1, bonus) - sb[j] * outnumberedMultiplier(j + 1, i + 1, bonus))
+                / (Math.max(i, j) + 1);
     }
 
     private static double[] running(double[] v) {
@@ -150,43 +225,29 @@ public final class ClashRules {
         return d;
     }
 
-    /** Tope de un choque entero, del cruce al golpe de vuelta (10 s): cada incorporación trae su propia barra y sin tope
-     *  se llegaba a 26 s sin poder moverse. Fijo en código: es un tope de seguridad, no balance. */
-    public static final double MAX_TOTAL_TICKS = 200.0;
-
-    /**
-     * ¿Cabe todavía alguien más? Sí, si su barra termina antes del tope, o si no alarga el choque (entra durante el contacto).
-     * @param start    cuándo arrancaría su barra @param limit último final admitido @param firstEnd final de la barra original
-     */
-    public static boolean canJoin(double start, double limit, double firstEnd, Params p) {
-        return start + p.duration() <= Math.max(limit, firstEnd) + 1.0e-6;
-    }
-
     /** Resultado de comparar a los dos participantes. */
     public enum Outcome { A_WINS, B_WINS, TIE }
 
-    public static Outcome compare(double scoreA, double scoreB, double tieMargin) {
-        if (Math.abs(scoreA - scoreB) < tieMargin) return Outcome.TIE;
-        return scoreA > scoreB ? Outcome.A_WINS : Outcome.B_WINS;
-    }
+    /** Peor y mejor puntería de un mob, en ticks de error alrededor del pico ({@code clash_skill} 0 y 1). */
+    private static final double MOB_ERROR_WORST = 5.2, MOB_ERROR_BEST = 1.0;
+
+    /** {@code clash_skill} de quien no lo declara en su ficha. */
+    public static final double DEFAULT_MOB_SKILL = 0.35;
 
     /**
-     * Tick en que un mob «pulsa». Toma varias muestras aleatorias del plazo y se queda con la de
-     * cursor más alto: con skill 0 es una sola muestra (al azar), con skill 1 son nueve (casi
-     * siempre cerca del pico). Nunca antes del 20 % del plazo, para que no resuelva el choque
-     * antes de que el jugador tenga tiempo de reaccionar.
+     * Instante en que un mob «pulsa»: va a por un pico y falla por unos ticks, como una persona. Antes elegía el mejor de varios
+     * instantes al azar, así que acertaba igual en la barra rápida que en la lenta y el jugador no: en rápida, uno que falla por
+     * 2 ticks ganaba 1 de cada 4 choques a un mob normal. Ahora gana ~80 % sea cual sea la velocidad (simulado: 86 % a un Saibaman
+     * con 0,2; 55 % a un jefe con 0,7).
      */
-    public static int mobPressTick(Random rng, double seed, double skill, Params p) {
-        int samples = 1 + (int) Math.round(Math.max(0.0, Math.min(1.0, skill)) * 8.0);
-        int lo = Math.max(1, (int) (p.duration() * 0.2));
-        int hi = Math.max(lo + 1, p.duration());
-        int best = lo;
-        double bestVal = -1.0;
-        for (int i = 0; i < samples; i++) {
-            int t = lo + rng.nextInt(hi - lo + 1);
-            double v = cursor(t, seed, p);
-            if (v > bestVal) { bestVal = v; best = t; }
-        }
-        return Math.min(best, p.duration());
+    public static double mobPressTick(Random rng, double seed, double skill, Params p) {
+        double first = (0.5 - seed) * p.period();
+        first -= Math.floor(first / p.period()) * p.period();
+        double soonest = p.duration() * 0.1;
+        if (first < soonest) first += p.period();   // ese pico ya pasó: iba a por él y se quedaba a medias
+        int peaks = Math.max(1, (int) Math.floor((p.duration() - first) / p.period()) + 1);
+        double error = MOB_ERROR_WORST + (MOB_ERROR_BEST - MOB_ERROR_WORST) * Math.max(0.0, Math.min(1.0, skill));
+        double t = first + rng.nextInt(peaks) * p.period() + rng.nextGaussian() * error;
+        return Math.max(soonest, Math.min(p.duration(), t));
     }
 }

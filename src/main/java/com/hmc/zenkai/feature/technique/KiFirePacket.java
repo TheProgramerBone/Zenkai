@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -94,8 +95,7 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
                                int slot, double ratio, double rawRatio, int cost,
                                TechniqueEffect effect) {
         KiTechniqueType type = tech.type();
-        if (!KiCombatServer.tryFire(sp, slot,
-                KiCombatServer.cooldownTicksFor(type, tech.size()))) return;
+        if (!KiCombatServer.tryFire(sp, slot, type, tech.size())) return;
 
         var firedEvent = new TechniqueFiredEvent(sp, type.id(), false, tech.size());
         NeoForge.EVENT_BUS.post(firedEvent);
@@ -123,16 +123,62 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
                 // breve windup antes de que salga de las manos. El cobro, el cooldown y el
                 // estado RELEASING ya ocurrieron arriba; solo se retrasa la creación del proyectil.
                 damage *= 1.0 + SpiritBombGatherer.bonus(sp);
-                fireSpiritBomb(sp, tech, damage, effect);
+                fireSpiritBomb(sp, tech, slot, damage, effect);
             } else {
                 for (int i = 0; i < Math.max(1, type.count()); i++) {
-                    spawnProjectile(sp, tech, damage, effect, i);
+                    spawnProjectile(sp, tech, slot, damage, effect, i);
                 }
             }
         }
         ZenkaiTriggers.TECHNIQUE_USED.get().trigger(sp,
                 type.name().toLowerCase(java.util.Locale.ROOT), rawRatio);
         PlayerLifeCycle.syncIfServer(sp);
+    }
+
+    /** Vida corta de una bola del chorro: no cruza el mapa. */
+    private static final int STREAM_LIFE_TICKS = 25;
+    /** Desvío máximo de una bola del chorro, en grados: sin maestría y con ella al 100 %. */
+    private static final double STREAM_SPREAD_NEW = 2.2, STREAM_SPREAD_MASTER = 0.3;
+
+    /** Cuánto se abre el chorro según la maestría (0-100). */
+    public static double streamSpread(double mastery) {
+        return STREAM_SPREAD_NEW + (STREAM_SPREAD_MASTER - STREAM_SPREAD_NEW) * Math.max(0.0, Math.min(1.0, mastery / 100.0));
+    }
+
+    /** Una bola del chorro (KiStreamServer, que ya validó ritmo y ki). {@code false} = un addon canceló el disparo. */
+    static boolean streamShot(ServerPlayer sp, PlayerStatsAttachment att, KiTechnique tech, int slot, int cost, int handSet,
+                              int index, boolean countsAsUse) {
+        KiTechniqueType type = tech.type();
+        if (index == 0) {
+            var fired = new TechniqueFiredEvent(sp, type.id(), false, tech.size());
+            NeoForge.EVENT_BUS.post(fired);
+            if (fired.isCanceled()) return false;
+            ZenkaiTriggers.TECHNIQUE_USED.get().trigger(sp, type.name().toLowerCase(java.util.Locale.ROOT), 1.0);
+        }
+        var kiEvent = new KiConsumedEvent(sp, cost);
+        NeoForge.EVENT_BUS.post(kiEvent);
+        if (!kiEvent.isCanceled()) att.addEnergy(-kiEvent.amount());
+        if (countsAsUse) att.addTechniqueMastery(type.name(), (float) ServerConfig.techMasteryPerUse());
+
+        Vec3 from = TechniqueAnimSet.positionOf(handSet).origin(sp).add(sp.getLookAngle().scale(0.45));
+        Vec3 aim = KiAim.from(sp, from, type.speed() * STREAM_LIFE_TICKS);
+        double spread = Math.toRadians(streamSpread(att.getTechniqueMastery(type.name())));
+        Vec3 dir = aim.xRot((float) ((sp.getRandom().nextDouble() * 2 - 1) * spread)).yRot((float) ((sp.getRandom().nextDouble() * 2 - 1) * spread));
+        KiProjectileEntity proj = new KiProjectileEntity(ModEntities.KI_PROJECTILE.get(), sp.level());
+        double kiPower = att.computeKiPowerFinal();
+        proj.configure(sp, type, tech.rgb(), tech.size(), KiCombatServer.shotDamage(kiPower, type, tech.size(), 1.0),
+                STREAM_LIFE_TICKS, tech.effect());
+        proj.setRgb2(tech.rgb2());
+        proj.setTechSlot(slot);
+        proj.setPowerScale(kiPower);
+        proj.setPos(from.x, from.y - proj.getBbHeight() * 0.5, from.z);
+        proj.setDeltaMovement(dir.scale(type.speed()));
+        sp.level().addFreshEntity(proj);
+        // Una de cada dos bolas suena: enteras, a siete por segundo, se tapan entre ellas.
+        SoundEvent snd = index % 2 == 0 ? TechniqueAssets.soundOf(tech.releaseSound()) : null;
+        if (snd != null) sp.level().playSound(null, sp, snd, SoundSource.PLAYERS, 0.7f, 1.1f + sp.getRandom().nextFloat() * 0.2f);
+        if (index % 4 == 0) PlayerLifeCycle.syncIfServer(sp);
+        return true;
     }
 
     /**
@@ -142,7 +188,7 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
      * proyectil, ya con la secuencia resuelta. Si el tirador murió, cayó abatido o se desconectó
      * durante la espera, no sale nada (el ki ya se cobró: soltar y morir no devuelve nada).
      */
-    private static void fireSpiritBomb(ServerPlayer sp, KiTechnique tech, double damage,
+    private static void fireSpiritBomb(ServerPlayer sp, KiTechnique tech, int slot, double damage,
                                        TechniqueEffect effect) {
         Vec3 hint = releaseHint;
         var ctx = new com.hmc.zenkai.feature.technique.sequence.SequenceContext(
@@ -162,7 +208,7 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
                     || PlayerStatsAttachment.get(sp).flags().isDowned()) return;
             releaseHint = hint;
             try {
-                spawnProjectile(sp, tech, damage, effect, 0);
+                spawnProjectile(sp, tech, slot, damage, effect, 0);
             } finally {
                 releaseHint = null;
             }
@@ -235,7 +281,11 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
     private static Vec3 spawnCenter(ServerPlayer sp, KiTechnique tech, Vec3 dir) {
         // El enum ya lo orienta con la mirada y lo escala con el tamaño del jugador; aquí solo se
         // empuja un poco hacia delante para que no nazca dentro del propio modelo.
-        Vec3 fallback = tech.position().origin(sp).add(dir.scale(0.45));
+        // La mano es la que carga de verdad (la contraria si la suya lleva algo): viaja en el ActionState.
+        int visual = com.hmc.zenkai.feature.action.ActionStateServer.get(sp).visual();
+        TechniquePosition from = tech.type().animOverride() == null && TechniqueAnimSet.mirror(tech.animSet()) == visual
+                ? TechniqueAnimSet.positionOf(visual) : tech.position();
+        Vec3 fallback = from.origin(sp).add(dir.scale(0.45));
         Vec3 hint = releaseHint;
         // Un tipo con animación impuesta (Genki Dama...) sostiene la bola donde se dispara; un
         // set normal lo dice él mismo (ver TechniqueAnimSet.firesFromChargePose).
@@ -252,7 +302,7 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
         return hint;
     }
 
-    private static void spawnProjectile(ServerPlayer sp, KiTechnique tech, double damage,
+    private static void spawnProjectile(ServerPlayer sp, KiTechnique tech, int slot, double damage,
                                         TechniqueEffect effect, int index) {
         KiTechniqueType type = tech.type();
         KiProjectileEntity proj = new KiProjectileEntity(ModEntities.KI_PROJECTILE.get(), sp.level());
@@ -268,23 +318,23 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
         proj.configure(sp, type, EvilSpiritBomb.rgb(sp, tech), tech.size(), damage,
                 ServerConfig.kiProjectileLifeTicks(), effect);
         proj.setRgb2(EvilSpiritBomb.rgb2(sp, tech));
+        proj.setTechSlot(slot);
         proj.setPowerScale(PlayerStatsAttachment.get(sp).computeKiPowerFinal());
         Vec3 spawn = spawnCenter(sp, tech, dir);
         // `spawn` es el CENTRO de la técnica; setPos coloca los PIES de la entidad. Antes se
         // pasaba el punto tal cual, así que el cuerpo nacía media altura por ENCIMA del punto de
         // salida — imperceptible en un Kienzan, casi un bloque en una Genki Dama.
         proj.setPos(spawn.x, spawn.y - proj.getBbHeight() * 0.5, spawn.z);
-        // Esferas grandes (Genki Dama, Death Ball, Big Blast...) con un objetivo FIJADO: salen de una mano o de sobre la
-        // cabeza, no de los ojos, y la dirección de la mirada pasaba por encima del fijado. Se apunta desde el punto de
-        // salida real al centro del objetivo. Solo el primer proyectil: una ráfaga conserva su dispersión.
-        if (index == 0 && (type.chargeShowsRealSize() || type.animOverride() != null)
-                && !com.hmc.zenkai.feature.skills.SkillEffects.lockOnBlocked(sp)) {
-            var locked = com.hmc.zenkai.feature.combat.SenseServerState.lockedTarget(sp);
-            if (locked != null) {
-                Vec3 to = locked.getBoundingBox().getCenter().subtract(spawn);
-                if (to.lengthSqr() > 1.0E-4) dir = to.normalize();
-            }
-        }
+        // Se apunta desde el punto de salida REAL: con la dirección de la mirada a secas, lo que sale de la mano o de la cadera
+        // volaba en paralelo a la mira y llegaba a los pies (y dos haces enfrentados se cruzaban sin tocarse).
+        LivingEntity locked = (type.chargeShowsRealSize() || type.animOverride() != null)
+                && !com.hmc.zenkai.feature.skills.SkillEffects.lockOnBlocked(sp)
+                ? com.hmc.zenkai.feature.combat.SenseServerState.lockedTarget(sp) : null;
+        Vec3 to = locked == null ? null : KiAim.chest(locked).subtract(spawn);
+        // Esferas grandes con un objetivo fijado: van a él aunque la mira se desvíe.
+        dir = to != null && to.lengthSqr() > 1.0E-4 ? to.normalize()
+                : KiAim.from(sp, spawn, type.speed() * ServerConfig.kiProjectileLifeTicks());
+        if (index > 0) dir = dir.xRot((float) Math.toRadians(pitchJitter)).yRot((float) Math.toRadians(yawJitter));
         proj.setDeltaMovement(dir.scale(type.speed()));
         sp.level().addFreshEntity(proj);
 

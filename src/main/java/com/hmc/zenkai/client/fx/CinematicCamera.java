@@ -58,7 +58,7 @@ public final class CinematicCamera {
      * pisa el plano de una mayor, y una fuente solo puede soltar o cortar SU plano (antes cualquiera hacía {@code release} y
      * podía apagar el plano de otro: el combo soltaba el de una técnica firma, y al revés).
      */
-    public enum Source { COMBO, SIGNATURE }
+    public enum Source { COMBO, CLASH, SIGNATURE }
 
     private static @Nullable Shot shot;
     private static @Nullable Source owner;

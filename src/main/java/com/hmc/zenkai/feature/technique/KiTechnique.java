@@ -72,6 +72,8 @@ public final class KiTechnique {
      *  (barrera, explosión, Genki Dama) no tienen set, así que su origen sale de la constante:
      *  preguntar por defensive() dejaba fuera a la explosión, que no es defensiva. */
     public TechniquePosition position() {
+        // Un chorro sale de las palmas, con una mano libre basta: el set elegido no cuenta.
+        if (type.fireMode() == KiFireMode.STREAM) return TechniquePosition.RIGHT_HAND;
         return type.animOverride() != null
                 ? TechniqueAnimSet.BARRIER_POSITION
                 : TechniqueAnimSet.positionOf(animSet());
@@ -107,6 +109,12 @@ public final class KiTechnique {
     public int visual() {
         TechniqueAnimOverride ov = type.animOverride();
         return ov != null ? ov.encode() : animSet();
+    }
+
+    /** {@link #visual()} con las manos que de verdad la lanzan. */
+    public int visual(com.hmc.zenkai.feature.combat.GuardHands.KiHands hands) {
+        return hands == com.hmc.zenkai.feature.combat.GuardHands.KiHands.OTHER && type.animOverride() == null
+                ? TechniqueAnimSet.mirror(animSet()) : visual();
     }
 
     /** Lo que se ENSEÑA: el nombre puesto por el jugador o, si lo dejó vacío, el del tipo. */

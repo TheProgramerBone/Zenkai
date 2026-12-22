@@ -8,8 +8,6 @@ import com.hmc.zenkai.client.overlay.HudAnchor;
 import com.hmc.zenkai.client.overlay.HudOrientation;
 import com.hmc.zenkai.client.overlay.PartyHudLayout;
 import com.hmc.zenkai.client.overlay.PartyHudOverlay;
-import com.hmc.zenkai.client.overlay.ReadingHudLayout;
-import com.hmc.zenkai.client.overlay.TargetReadingOverlay;
 import com.hmc.zenkai.client.overlay.TechniqueHotbarOverlay;
 import com.hmc.zenkai.client.overlay.TechniqueHudLayout;
 import com.hmc.zenkai.config.ClientConfig;
@@ -58,10 +56,6 @@ public class HudPlacementScreen extends Screen {
     private HudAnchor partyAnchor;
     private int partyOffX, partyOffY;
     private boolean draggingParty = false;
-    // Panel de lectura del Ki Sense: tercer bloque arrastrable.
-    private HudAnchor readAnchor;
-    private int readOffX, readOffY;
-    private boolean draggingRead = false;
     /** Filas de muestra del panel de party: el peor caso (4), no las que haya ahora mismo. */
     private static final int PARTY_SAMPLE_ROWS = 4;
     private static final java.util.UUID SAMPLE_ID = new java.util.UUID(0L, 1L);
@@ -78,23 +72,6 @@ public class HudPlacementScreen extends Screen {
         this.partyAnchor = ClientConfig.partyHudAnchor();
         this.partyOffX = ClientConfig.partyHudOffsetX();
         this.partyOffY = ClientConfig.partyHudOffsetY();
-        this.readAnchor = ClientConfig.readingHudAnchor();
-        this.readOffX = ClientConfig.readingHudOffsetX();
-        this.readOffY = ClientConfig.readingHudOffsetY();
-    }
-
-    private ReadingHudLayout readLayout() {
-        return ReadingHudLayout.of(this.width, this.height, readAnchor, readOffX, readOffY,
-                TargetReadingOverlay.SAMPLE_HEIGHT);
-    }
-
-    /** ¿Se pisa el panel de lectura del Ki Sense con el de party o con el HUD de técnicas? */
-    private boolean readingOverlaps() {
-        ReadingHudLayout r = readLayout();
-        TechniqueHudLayout t = layout();
-        PartyHudLayout p = partyLayout();
-        return r.overlaps(t.x(), t.y(), t.width(), t.height())
-                || r.overlaps(p.x(), p.y(), p.width(), p.height());
     }
 
     private PartyHudLayout partyLayout() {
@@ -111,7 +88,10 @@ public class HudPlacementScreen extends Screen {
     protected void init() {
         int y = this.height - 8 - PanelButton.H;
         int gap = 8;
-        int total = PanelButton.W * 4 + gap * 3;
+        Component avoid = Component.translatable("screen.zenkai.hud.avoid_hotbar",
+                Component.translatable(avoidHotbar ? "options.on" : "options.off"));
+        int avoidW = Math.max(PanelButton.W, this.font.width(avoid) + 16);
+        int total = PanelButton.W * 3 + avoidW + gap * 3;
         int x = this.width / 2 - total / 2;
 
         addRenderableWidget(PanelButton.secondary(x, y,
@@ -123,12 +103,11 @@ public class HudPlacementScreen extends Screen {
         addRenderableWidget(PanelButton.primary(x + (PanelButton.W + gap) * 2, y,
                 Component.translatable("screen.zenkai.gui.save"), this::save));
 
-        addRenderableWidget(PanelButton.secondary(x + (PanelButton.W + gap) * 3, y,
+        addRenderableWidget(new PanelButton(x + (PanelButton.W + gap) * 3, y, avoidW, PanelButton.H,
                 // options.on/off son claves VANILLA: ya traducidas al conjunto de idiomas y las
                 // mismas que usa ToggleButton, así que el interruptor de aquí y los de la lista
                 // de config dicen exactamente lo mismo.
-                Component.translatable("screen.zenkai.hud.avoid_hotbar",
-                        Component.translatable(avoidHotbar ? "options.on" : "options.off")),
+                avoid, PanelButton.Kind.SECONDARY,
                 () -> { avoidHotbar = !avoidHotbar; rebuildWidgets(); }));
     }
 
@@ -148,7 +127,6 @@ public class HudPlacementScreen extends Screen {
     private void save() {
         ClientConfig.setHudPlacement(anchor, orientation, offsetX, offsetY, avoidHotbar);
         ClientConfig.setPartyHudPlacement(partyAnchor, partyOffX, partyOffY);
-        ClientConfig.setReadingHudPlacement(readAnchor, readOffX, readOffY);
         onClose();
     }
 
@@ -165,13 +143,6 @@ public class HudPlacementScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0) {
-            ReadingHudLayout rl = readLayout();
-            if (rl.contains(mx, my)) {
-                draggingRead = true;
-                grabDX = (int) mx - rl.x();
-                grabDY = (int) my - rl.y();
-                return true;
-            }
             PartyHudLayout pl = partyLayout();
             if (pl.contains(mx, my)) {
                 draggingParty = true;
@@ -192,10 +163,6 @@ public class HudPlacementScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        if (draggingRead) {
-            applyReadDrag((int) mx - grabDX, (int) my - grabDY);
-            return true;
-        }
         if (draggingParty) {
             applyPartyDrag((int) mx - grabDX, (int) my - grabDY);
             return true;
@@ -205,7 +172,7 @@ public class HudPlacementScreen extends Screen {
         return true;
     }
 
-    private enum Block { TECHNIQUES, PARTY, READING }
+    private enum Block { TECHNIQUES, PARTY }
 
     /**
      * Los bloques CHOCAN entre sí: el que se arrastra no puede meterse encima de otro. Si la posición
@@ -230,32 +197,11 @@ public class HudPlacementScreen extends Screen {
             PartyHudLayout p = partyLayout();
             if (overlap(x, y, w, h, p.x(), p.y(), p.width(), p.height())) return true;
         }
-        if (self != Block.READING) {
-            ReadingHudLayout r = readLayout();
-            return overlap(x, y, w, h, r.x(), r.y(), r.width(), r.height());
-        }
         return false;
     }
 
     private static boolean overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
         return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
-    }
-
-    /** Igual que applyDrag, para el panel de lectura del Ki Sense. */
-    private void applyReadDrag(int targetX, int targetY) {
-        int w = TargetReadingOverlay.WIDTH;
-        int h = TargetReadingOverlay.SAMPLE_HEIGHT;
-        targetX = Math.max(0, Math.min(targetX, this.width - w));
-        targetY = Math.max(0, Math.min(targetY, this.height - h));
-        ReadingHudLayout cur = readLayout();
-        int[] ok = resolveCollision(targetX, targetY, w, h, cur.x(), cur.y(), Block.READING);
-        targetX = ok[0];
-        targetY = ok[1];
-        readAnchor = HudAnchor.nearest(targetX, targetY, this.width, this.height, w, h);
-        readOffX = targetX - readAnchor.originX(this.width, w);
-        readOffY = targetY - readAnchor.originY(this.height, h);
-        if (Math.abs(readOffX) <= SNAP_DISTANCE) readOffX = 0;
-        if (Math.abs(readOffY) <= SNAP_DISTANCE) readOffY = 0;
     }
 
     /** Igual que applyDrag, para el panel de party: ancla por cercanía e imantado a 12 px. */
@@ -277,7 +223,6 @@ public class HudPlacementScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
-        if (draggingRead) { draggingRead = false; return true; }
         if (draggingParty) { draggingParty = false; return true; }
         if (dragging) { dragging = false; return true; }
         return super.mouseReleased(mx, my, button);
@@ -351,13 +296,6 @@ public class HudPlacementScreen extends Screen {
             PartyHudOverlay.draw(g, mc, pl.rowX(), pl.rowY(i), i, SAMPLE_ID, SAMPLE_VITALS[i]);
         }
 
-        // Panel de lectura del Ki Sense (maqueta con el alto de muestra).
-        ReadingHudLayout rl = readLayout();
-        boolean readHover = draggingRead || rl.contains(mouseX, mouseY);
-        g.fill(rl.x() - 3, rl.y() - 3, rl.x() + rl.width() + 3, rl.y() + rl.height() + 3,
-                readHover ? ZenkaiPalette.GRAB_ACTIVE : ZenkaiPalette.GRAB_IDLE);
-        TargetReadingOverlay.drawSample(g, this.font, rl.x(), rl.y());
-
         ScreenTitle.drawCentered(g, this.font, this.title, this.width / 2, 10);
 
         int y = 26;
@@ -365,9 +303,7 @@ public class HudPlacementScreen extends Screen {
         y += 12;
         // Aviso de solape: lo que esta pantalla existe para evitar. No bloquea el guardado (el jugador
         // decide), pero en juego tampoco se mueve nada solo.
-        if (readingOverlaps()) {
-            drawInfo(g, this.height - PanelButton.H - 28, "screen.zenkai.hud_placement.reading_overlap", ZenkaiPalette.DENIED);
-        } else if (partyOverlapsTechniques()) {
+        if (partyOverlapsTechniques()) {
             drawInfo(g, this.height - PanelButton.H - 28, "screen.zenkai.hud_placement.party_overlap", ZenkaiPalette.DENIED);
         } else {
             drawInfo(g, this.height - PanelButton.H - 28, "screen.zenkai.hud_placement.party_hint", ZenkaiPalette.TEXT_DIM);

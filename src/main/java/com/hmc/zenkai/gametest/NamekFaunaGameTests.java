@@ -508,7 +508,8 @@ public final class NamekFaunaGameTests {
         helper.succeed();
     }
 
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    /** Lote propio: en el común, según qué tests le tocaran de vecinos, el golpe no entraba. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "namekFishTail")
     public static void namekFishTailHitsOnlyWhenTheTailArrives(GameTestHelper helper) {
         for (int x = 0; x < 9; x++) {
             for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
@@ -529,9 +530,11 @@ public final class NamekFaunaGameTests {
                 })
                 .thenExecuteAfter(9, () -> {
                     boolean hurt = culprit.getHealth() < before || !culprit.isAlive();
+                    String state = " (vida " + before + " -> " + culprit.getHealth() + ", a " + animal.distanceTo(culprit)
+                            + " bloques, pez vivo: " + animal.isAlive() + ")";
                     animal.discard();
                     culprit.discard();
-                    helper.assertTrue(hurt, "El coletazo no hizo daño");
+                    helper.assertTrue(hurt, "El coletazo no hizo daño" + state);
                 })
                 .thenSucceed();
     }

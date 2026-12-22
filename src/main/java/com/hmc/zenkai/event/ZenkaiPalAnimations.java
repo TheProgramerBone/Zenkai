@@ -408,6 +408,9 @@ public final class ZenkaiPalAnimations {
                 lead + Math.max(0, lateTicks));
     }
 
+    /** ¿Carga el golpe pesado con la mano libre mientras sujeta a alguien? Esa pose no la puede cortar un tirón del rival. */
+    public static boolean isGrabCharging(AbstractClientPlayer player) { return GRAB_CHARGING.contains(player.getId()); }
+
     public static void playHeavyCharge(AbstractClientPlayer player, boolean max) {
         // Agarrando, la pose va en la capa de las técnicas: la de carga queda DEBAJO del clip de agarre y no se vería.
         boolean grabbing = GRAB_CHARGING.contains(player.getId()) || isGrabbing(player);
@@ -491,6 +494,10 @@ public final class ZenkaiPalAnimations {
         }
         // El cuerpo entero se mueve (de rodillas, encorvado): en 1ª persona el brazo pegado a la cámara tapa la vista.
         Collections.addAll(THIRD_PERSON_ONLY, LONG_SCENE_ANIMS);
+        // El agarrado se lleva las manos al cuello y el lanzado abre los brazos: en 1ª persona tapaban media pantalla.
+        for (String c : new String[]{"phys_grabbed", "phys_grabbed_tug", "phys_thrown", "clash_overpowered"}) {
+            THIRD_PERSON_ONLY.add(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + c));
+        }
     }
 
     /** Clips de escena puestos alguna vez (los de Zenkai y los de addons), para que stopLongScene los reconozca. */
@@ -542,6 +549,10 @@ public final class ZenkaiPalAnimations {
         // charge -> overcharge es un cambio de pose sostenida: funde como la carga.
         ZenkaiTransitions.play(kiController(p), TechniqueAnimSets.overcharge(animSet),
                 ZenkaiTransitions.KI_CHARGE);
+    }
+
+    public static void playKiStream(AbstractClientPlayer p, int hands) {
+        ZenkaiTransitions.play(kiController(p), TechniqueAnimSets.stream(hands), ZenkaiTransitions.KI_CHARGE);
     }
 
     public static void playKiRelease(AbstractClientPlayer p, int animSet) {
@@ -686,6 +697,10 @@ public final class ZenkaiPalAnimations {
 
     /** Mismos clips y mismos fundidos que la capa de ki real: el preview tiene que enseñar
      *  lo que se va a ver en combate, no una versión suya. */
+    public static void playPreviewStream(AbstractClientPlayer p) {
+        ZenkaiTransitions.play(previewController(p), TechniqueAnimSets.stream(0), ZenkaiTransitions.KI_CHARGE);
+    }
+
     public static void playPreviewCharge(AbstractClientPlayer p, int animSet) {
         ZenkaiTransitions.play(previewController(p), TechniqueAnimSets.charge(animSet),
                 ZenkaiTransitions.KI_CHARGE);

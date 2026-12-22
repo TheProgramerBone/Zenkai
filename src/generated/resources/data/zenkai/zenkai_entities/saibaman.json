@@ -10,6 +10,7 @@
       "orbit_radius": 5.0,
       "speed": 1.1
     },
+    "clash_skill": 0.2,
     "combat_flight": true,
     "ki_attacks": [
       {

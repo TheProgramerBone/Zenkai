@@ -36,11 +36,15 @@ public final class ActionStateServer {
     public static void set(ServerPlayer sp, ActionState st) {
         ActionState old = STATES.put(sp.getUUID(), st);
         if (!sameShape(old, st)) broadcast(sp, st);
+        if (com.hmc.zenkai.feature.technique.KiStreamServer.isStream(old) && !sameShape(old, st))
+            com.hmc.zenkai.feature.technique.KiStreamServer.ended(sp, old);
     }
 
     public static void clear(ServerPlayer sp) {
         ActionState old = STATES.remove(sp.getUUID());
         if (old != null && !old.isNone()) broadcast(sp, ActionState.NONE);
+        if (com.hmc.zenkai.feature.technique.KiStreamServer.isStream(old))
+            com.hmc.zenkai.feature.technique.KiStreamServer.ended(sp, old);
     }
 
     /** Limpia solo si lo que hay es del tipo esperado. Lo usan los ejecutores al terminar,
@@ -110,6 +114,11 @@ public final class ActionStateServer {
             var tech = att.techniques().slot(cur.payload());
             if (tech != null) dur = tech.type().animTicks();
             if (cur.elapsed(now) >= dur) clear(sp);
+            return;
+        }
+
+        if (com.hmc.zenkai.feature.technique.KiStreamServer.isStream(cur)) {
+            com.hmc.zenkai.feature.technique.KiStreamServer.tick(sp, att, cur, now);
             return;
         }
 

@@ -412,7 +412,10 @@ public final class ClientZenkaiHooks {
         // La inmovilidad de la escena de transformación (stun sin visual) no enseña el icono.
         int stunLeft = com.hmc.zenkai.client.combat.StunClientState.showsStun(mc.player.getId())
                 ? com.hmc.zenkai.client.combat.StunClientState.remainingTicks(mc.player.getId()) : 0;
-        if (stunLeft > 0) {
+        // Sujeto por un agarre no hay cuenta atrás que enseñar (dura lo que dure el agarre): solo el icono.
+        if (stunLeft > com.hmc.zenkai.client.combat.GrabBodyFx.HOLD_TICKS) {
+            out.add(Badge.of("stunned", ICON_STUNNED));
+        } else if (stunLeft > 0) {
             out.add(new Badge("stunned", ICON_STUNNED,
                     String.format(java.util.Locale.ROOT, "%.1f", stunLeft / 20.0f), 0xFFFFE066));
         } else {
