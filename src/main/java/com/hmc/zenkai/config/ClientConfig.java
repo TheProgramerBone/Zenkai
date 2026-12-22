@@ -2,6 +2,7 @@ package com.hmc.zenkai.config;
 
 import com.hmc.zenkai.client.aura.AuraClassicQuality;
 import com.hmc.zenkai.client.aura.flame.AuraEngine;
+import com.hmc.zenkai.client.fx.SignatureCamera;
 import com.hmc.zenkai.client.overlay.HudAnchor;
 import com.hmc.zenkai.client.overlay.HudOrientation;
 import com.hmc.zenkai.client.overlay.hud.HudBarsStyle;
@@ -342,7 +343,7 @@ public final class ClientConfig {
                     "Signature technique camera: a cinematic shot while charging and releasing Spirit Bomb and Final Flash. "
                             + "Automatic: only when you are not in combat (no recent hits given or taken). Always. First time: once per technique. Off. A big "
                             + "flick of the mouse cuts it",
-                    com.hmc.zenkai.client.fx.SignatureCamera.AUTOMATIC, com.hmc.zenkai.client.fx.SignatureCamera.class);
+                    SignatureCamera.FIRST_TIME, com.hmc.zenkai.client.fx.SignatureCamera.class);
 
     /** P4.10 (2026-11-27): el aire tiembla pegado a la silueta de las auras fuertes y de los contornos de humo. */
     private static final ModConfigSpec.BooleanValue FX_AURA_HEAT =
