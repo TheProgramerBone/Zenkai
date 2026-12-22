@@ -119,7 +119,7 @@ public final class ModVillagerTrades {
      * deben moverse por reputación ni por demanda.
      */
     public static final VillagerTrades.ItemListing[] LEVEL_5 = {
-            buy(24, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 30, 0.0f),
+            buy(48, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 30, 0.0f),
             buy(48, ModItems.SCOUTER_RADAR_UPGRADE.get(), 1, 2, 30, 0.0f),
     };
 
@@ -149,17 +149,19 @@ public final class ModVillagerTrades {
             { sellFor(Items.RAW_COPPER, 16, 2, 16, 2, 0.05f), sellFor(Items.RAW_IRON, 12, 3, 16, 2, 0.05f) },
             { sellFor(Items.LAPIS_LAZULI, 12, 2, 12, 5, 0.05f), sellFor(Items.REDSTONE, 16, 2, 12, 5, 0.05f) },
             { buy(10, ModItems.KATCHIN_INGOT.get(), 1, 4, 10, 0.05f), sellFor(Items.RAW_GOLD, 8, 4, 12, 10, 0.05f) },
-            { sellFor(Items.DIAMOND, 2, 10, 8, 15, 0.05f), buy(24, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 15, 0.05f),
+            { sellFor(Items.DIAMOND, 2, 10, 8, 15, 0.05f), buy(48, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 15, 0.05f),
               barter(ModBlocks.NAMEK_PEARL_EGGS.get(), 8, ModItems.ENERGY_CRYSTAL.get(), 4, 15, 0.0f) },
-            { buy(36, ModBlocks.ENERGY_CRYSTAL_BLOCK.get(), 1, 2, 30, 0.0f) },
+            // Antes vendía el BLOQUE de cristal energético (9 cristales) por 36: casi 6 veces más barato que comprarlos sueltos. Un
+            // precio justo (9 x 48) no cabe en una ranura (tope de 64), así que el nivel 5 da la plantilla de atributo del diseño.
+            { buy(48, ModItems.AUGMENT_TEMPLATE.get(), 1, 2, 30, 0.0f) },
     };
 
     private static final VillagerTrades.ItemListing[][] SAGE = {
             { buy(2, ModItems.HEALING_WATER_BOTTLE.get(), 2, 16, 2, 0.05f), sellFor(ModBlocks.NAMEK_PEARL_EGGS.get(), 4, 1, 16, 2, 0.05f) },
             { buy(4, ModItems.HEALING_WATER_BUCKET.get(), 1, 8, 5, 0.05f), sellFor(Items.DIAMOND, 1, 5, 8, 5, 0.05f) },
             { buy(30, ModItems.DRAGON_BALL_RADAR.get(), 1, 2, 10, 0.05f) },
-            { buy(24, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 15, 0.05f), buy(10, ModItems.KATCHIN_INGOT.get(), 1, 4, 15, 0.05f) },
-            { buy(48, ModItems.SCOUTER_RADAR_UPGRADE.get(), 1, 2, 30, 0.0f), buy(36, ModBlocks.ENERGY_CRYSTAL_BLOCK.get(), 1, 2, 30, 0.0f) },
+            { buy(48, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 15, 0.05f), buy(10, ModItems.KATCHIN_INGOT.get(), 1, 4, 15, 0.05f) },
+            { buy(48, ModItems.SCOUTER_RADAR_UPGRADE.get(), 1, 2, 30, 0.0f) },
     };
 
     /** Ofertas que se AÑADEN al subir a {@code level} (1 a 5) con el oficio {@code job}. */

@@ -37,4 +37,10 @@ public final class AlignmentFearGoals {
         return le instanceof Player p
                 && AlignmentTier.of(PlayerStatsAttachment.get(p).getAlignment()) == AlignmentTier.EVIL;
     }
+
+    /** Jugador de alineamiento GOOD (> 20): los namekianos le saludan. */
+    public static boolean isGoodPlayer(LivingEntity le) {
+        return le instanceof Player p
+                && AlignmentTier.of(PlayerStatsAttachment.get(p).getAlignment()) == AlignmentTier.GOOD;
+    }
 }

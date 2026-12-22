@@ -222,11 +222,12 @@ public final class ZenkaiStructurePlacement {
         var mgr = level.getStructureManager();
         BoundingBox box = null;
         for (Segment seg : s.segments()) {
-            // El tamaño se pide a TemplateTiles, no al gestor: este volvería a cargar la plantilla entera en memoria.
-            var tiles = com.hmc.zenkai.worldgen.structure.TemplateTiles.get(mgr, seg.nbt());
-            if (tiles.isEmpty()) continue;
+            // El tamaño se pide a TemplateTiles, no al gestor (volvería a cargar la plantilla entera), y solo la cabecera:
+            // trocear aquí el palacio en cada arranque agotaba el heap.
+            var sizeOpt = com.hmc.zenkai.worldgen.structure.TemplateTiles.size(level.getServer(), mgr, seg.nbt());
+            if (sizeOpt.isEmpty()) continue;
             BlockPos p = s.base().offset(seg.offset());
-            var size = tiles.get().size();
+            var size = sizeOpt.get();
             BoundingBox b = BoundingBox.fromCorners(p, p.offset(Math.max(0, size.getX() - 1),
                     Math.max(0, size.getY() - 1), Math.max(0, size.getZ() - 1)));
             box = box == null ? b : BoundingBox.encapsulatingBoxes(List.of(box, b)).orElse(box);

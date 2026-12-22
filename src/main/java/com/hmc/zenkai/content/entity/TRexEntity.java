@@ -105,6 +105,8 @@ public class TRexEntity extends ZenkaiDefaultMob {
 
     /** Cazando o comiendo solo se revuelve contra el jugador que llegue así de cerca. */
     public static final double GUARD_RANGE = 10.0;
+    /** A qué distancia se fija en un namekiano (aldeano o guerrero). */
+    public static final double VILLAGE_RANGE = 20.0;
     /** Lo que insiste tras una pieza que no logra alcanzar antes de dejarla por imposible. */
     private static final int MEAL_TICKS = 400;
     /** Cada cuántos ticks olfatea el suelo, y la diferencia de altura que admite. */
@@ -214,6 +216,12 @@ public class TRexEntity extends ZenkaiDefaultMob {
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 this::noticesPlayer));
         this.targetSelector.addGoal(3, new HuntGoal());
+        // Los namekianos de la aldea son presa y amenaza a la vez: ataca a quien tenga a la vista, y los
+        // guerreros (que actúan como gólems) lo reciben como una amenaza de la aldea. Va por detrás de la caza.
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false,
+                e -> (e instanceof com.hmc.zenkai.content.entity.namek.NamekianEntity
+                        || e instanceof com.hmc.zenkai.content.entity.namek.NamekianWarriorEntity)
+                        && !isAsleep() && !mealWaiting() && distanceTo(e) <= VILLAGE_RANGE));
         // Por detrás de la pelea (ki, físicas, melee) y por delante del paseo.
         this.goalSelector.addGoal(4, new NapGoal());
         this.goalSelector.addGoal(5, new EatMeatGoal());

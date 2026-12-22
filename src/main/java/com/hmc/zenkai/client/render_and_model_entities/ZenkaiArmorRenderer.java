@@ -1,6 +1,7 @@
 package com.hmc.zenkai.client.render_and_model_entities;
 
 import com.hmc.zenkai.content.item.ZenkaiArmorItem;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -26,6 +27,24 @@ public class ZenkaiArmorRenderer extends GeoArmorRenderer<ZenkaiArmorItem> {
      */
     static final String WAIST = "armorWaist";
 
+    /**
+     * Placas del faldón (Vegeta, saga Saiyan), hijas de {@link #WAIST}. Con hueso propio en vez de ir partidas en las
+     * piernas: así la placa del frente no se rompe por la mitad al andar (usuario 2026-12-22).
+     */
+    static final String SKIRT_FRONT = "faldonFrente";
+    static final String SKIRT_RIGHT = "faldonDerecho";
+    static final String SKIRT_LEFT = "faldonIzquierdo";
+    /** Parte del giro de la pierna que sigue cada placa. El visor (tools/visor_armadura.py) usa los mismos valores. */
+    private static final float SKIRT_FRONT_FOLLOW = 0.9f;
+    private static final float SKIRT_SIDE_FOLLOW = 0.5f;
+
+    /**
+     * Tabardo de Bills y Whis (la tira de los rombos), de una pieza e hijo de {@link #WAIST}. Su pivote está en el eje de las
+     * piernas, así que gira lo MISMO que la que lo empuja y queda siempre por delante (o por detrás) de ella sin partirse.
+     */
+    static final String TABARD_FRONT = "tabardoFrente";
+    static final String TABARD_BACK = "tabardoEspalda";
+
     public ZenkaiArmorRenderer() {
         super(new Model());
     }
@@ -44,6 +63,30 @@ public class ZenkaiArmorRenderer extends GeoArmorRenderer<ZenkaiArmorItem> {
             // torso recuperan su visibilidad (el estado de los huesos dura de un render al siguiente)
             for (GeoBone child : this.body.getChildBones()) child.setHidden(child == waist);
         }
+    }
+
+    @Override
+    protected void applyBaseTransformations(HumanoidModel<?> baseModel) {
+        super.applyBaseTransformations(baseModel);
+        poseSkirt();
+    }
+
+    /**
+     * Mueve el faldón con las piernas: la placa del frente la empuja la pierna más adelantada (nunca se mete hacia dentro) y
+     * las de los lados acompañan a la suya. En huesos de GeckoLib el giro X positivo es hacia delante. Las placas cuelgan
+     * del torso, así que se descuenta el giro de este (agachado se inclina él y no las piernas).
+     */
+    private void poseSkirt() {
+        if (this.rightLeg == null || this.leftLeg == null || this.body == null) return;
+        float right = this.rightLeg.getRotX() - this.body.getRotX();
+        float left = this.leftLeg.getRotX() - this.body.getRotX();
+        float forward = Math.max(0f, Math.max(right, left));
+        float backward = Math.min(0f, Math.min(right, left));
+        getGeoModel().getBone(TABARD_FRONT).ifPresent(b -> b.setRotX(forward));
+        getGeoModel().getBone(TABARD_BACK).ifPresent(b -> b.setRotX(backward));
+        getGeoModel().getBone(SKIRT_FRONT).ifPresent(b -> b.setRotX(forward * SKIRT_FRONT_FOLLOW));
+        getGeoModel().getBone(SKIRT_RIGHT).ifPresent(b -> b.setRotX(right * SKIRT_SIDE_FOLLOW));
+        getGeoModel().getBone(SKIRT_LEFT).ifPresent(b -> b.setRotX(left * SKIRT_SIDE_FOLLOW));
     }
 
     static final class Model extends GeoModel<ZenkaiArmorItem> {

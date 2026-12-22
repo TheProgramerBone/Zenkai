@@ -8,6 +8,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.hmc.zenkai.content.entity.overworld.SaibamanEntity;
 import com.hmc.zenkai.feature.alignment.AlignmentFearGoals;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
@@ -51,6 +52,9 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
         // (namekian_warrior.json) traía ki_attacks desde siempre, pero este registerGoals solo
         // ponía melee vainilla, así que nunca lanzaba ki. Ahora sí lo usa.
         registerCombatGoals(1.0D);
+        this.goalSelector.addGoal(4, new WatchEvilPlayerGoal(this));
+        this.goalSelector.addGoal(5, new GuardPatrolGoal(this));
+        this.goalSelector.addGoal(6, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 0.8D));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this, NamekianWarriorEntity.class, NamekianEntity.class)
                 .setAlertOthers(NamekianWarriorEntity.class));
         this.targetSelector.addGoal(2, new DefendNamekians(this));
@@ -62,7 +66,10 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
 
     /** Monstruo que un guardián debe atacar por iniciativa propia. */
     private static boolean isVillageThreat(LivingEntity e) {
-        return (e instanceof Enemy && !(e instanceof Creeper)) || e instanceof SaibamanEntity;
+        // El T-Rex no es un Enemy de vainilla (es un cazador de ZenkaiDefaultMob), así que no entraba aquí
+        // y los guardianes lo veían pasar delante de la aldea sin hacer nada.
+        return (e instanceof Enemy && !(e instanceof Creeper)) || e instanceof SaibamanEntity
+                || e instanceof com.hmc.zenkai.content.entity.TRexEntity;
     }
 
     /** No ataca a los suyos ni a los namekianos aunque un golpe perdido le alcance. */
@@ -112,6 +119,128 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
     @Override
     public boolean checkSpawnObstruction(LevelReader levelReader) {
         return levelReader.isUnobstructed(this);
+    }
+
+
+    // ========================== Guardia de la aldea ==========================
+
+    /** La campana de la plaza de su aldea (la busca cada cierto tiempo; null si no hay aldea). */
+    private @org.jetbrains.annotations.Nullable BlockPos bell;
+    private int bellSearchIn = 20;
+
+    private @org.jetbrains.annotations.Nullable BlockPos bell() {
+        if (bell != null && !VillageBell.isBell(this.level(), bell)) { bell = null; this.restrictTo(BlockPos.ZERO, -1); }
+        if (bell == null && --bellSearchIn <= 0) {
+            bell = VillageBell.find(this.level(), this.blockPosition());
+            bellSearchIn = bell == null ? 1200 : 0;   // sin aldea: una vez por minuto como mucho
+            if (bell != null) this.restrictTo(bell, 36);
+        }
+        return bell;
+    }
+
+    /**
+     * Patrulla: con la aldea en paz, el guerrero recorre puntos alrededor de la plaza y se detiene unos segundos a mirar a
+     * su alrededor, en vez de quedarse parado donde nació. Fuera de una aldea (sin campana) no hace nada de esto.
+     */
+    private static class GuardPatrolGoal extends Goal {
+        private final NamekianWarriorEntity mob;
+        private @org.jetbrains.annotations.Nullable BlockPos waypoint;
+        private int pause;
+        private int giveUp;
+
+        GuardPatrolGoal(NamekianWarriorEntity mob) {
+            this.mob = mob;
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.getTarget() == null && mob.bell() != null && mob.getRandom().nextInt(60) == 0;
+        }
+
+        @Override
+        public void start() {
+            BlockPos c = mob.bell();
+            int r = 3 + mob.getRandom().nextInt(13);
+            double a = mob.getRandom().nextDouble() * Math.PI * 2;
+            waypoint = c == null ? null : c.offset((int) (Math.cos(a) * r), 0, (int) (Math.sin(a) * r));
+            pause = 0;
+            giveUp = 400;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return waypoint != null && mob.getTarget() == null && giveUp > 0 && mob.bell() != null;
+        }
+
+        @Override
+        public void tick() {
+            giveUp--;
+            BlockPos w = waypoint;
+            if (w == null) return;
+            if (pause > 0) {
+                pause--;
+                if (pause == 0) waypoint = null;
+                return;
+            }
+            if (w.distSqr(mob.blockPosition()) > 6) {
+                mob.getNavigation().moveTo(w.getX() + 0.5, w.getY(), w.getZ() + 0.5, 0.6D);
+            } else {
+                mob.getNavigation().stop();
+                pause = 60 + mob.getRandom().nextInt(80);
+                // Mira a su alrededor: un punto al azar a la altura de la cabeza.
+                mob.getLookControl().setLookAt(mob.getX() + mob.getRandom().nextInt(21) - 10, mob.getEyeY(),
+                        mob.getZ() + mob.getRandom().nextInt(21) - 10);
+            }
+        }
+
+        @Override
+        public void stop() { mob.getNavigation().stop(); waypoint = null; }
+    }
+
+    /**
+     * Vigila a un jugador MALVADO que se acerca a la aldea: sale a su encuentro, se planta a unos 13 bloques mirándole y gruñe
+     * una advertencia. Más cerca (10) entra el ataque de siempre ({@code NearestAttackableTargetGoal}). Solo dentro de una aldea.
+     */
+    private static class WatchEvilPlayerGoal extends Goal {
+        private static final double SEE = 24.0, STAND = 13.0;
+        private final NamekianWarriorEntity mob;
+        private @org.jetbrains.annotations.Nullable Player player;
+
+        WatchEvilPlayerGoal(NamekianWarriorEntity mob) {
+            this.mob = mob;
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (mob.getTarget() != null || mob.bell() == null) return false;
+            Player p = mob.level().getNearestPlayer(mob, SEE);
+            if (p == null || p.isCreative() || p.isSpectator() || !AlignmentFearGoals.isEvilPlayer(p)) return false;
+            player = p;
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return player != null && player.isAlive() && mob.getTarget() == null && mob.distanceToSqr(player) < (SEE + 4) * (SEE + 4);
+        }
+
+        @Override
+        public void tick() {
+            Player p = player;
+            if (p == null) return;
+            mob.getLookControl().setLookAt(p, 30F, 30F);
+            if (mob.distanceToSqr(p) > STAND * STAND) {
+                mob.getNavigation().moveTo(p, 0.8D);
+            } else {
+                mob.getNavigation().stop();
+                if (mob.tickCount % 80 == 0) mob.playSound(com.hmc.zenkai.registry.ModSounds.NAMEKIAN_WARRIOR_AMBIENT.get(), 1.0F, 0.8F);
+            }
+        }
+
+        @Override
+        public void stop() { player = null; mob.getNavigation().stop(); }
     }
 
     // ========================== GeckoLib ==========================

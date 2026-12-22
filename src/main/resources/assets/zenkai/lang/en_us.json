@@ -2650,6 +2650,7 @@
   "messages.zenkai.lock_on.disabled": "Lock-on is disabled on this server",
   "messages.zenkai.lock_on.no_flight": "Lock-on is not allowed while flying on this server",
   "messages.zenkai.instant_transmission.menu_ready": "Release to open Instant Transmission",
+  "messages.zenkai.instant_transmission.blocked_dimension": "You can't follow your party member: their dimension blocks Instant Transmission",
   "messages.zenkai.instant_transmission.no_entry_point": "You never went through a real portal here — there's no return point recorded for this dimension",
   "messages.zenkai.scouter.on": "Scouter: On",
   "messages.zenkai.scouter.off": "Scouter: Off",

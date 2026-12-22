@@ -1,0 +1,14 @@
+{
+  "fallback": "zenkai:village/namek/streets",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "zenkai:village/namek/path_elder",
+        "processors": "minecraft:empty",
+        "projection": "terrain_matching"
+      }
+    }
+  ]
+}

@@ -61,7 +61,13 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         this.goalSelector.addGoal(2, AlignmentFearGoals.avoidingEvilPlayers(this));
         this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Mob.class, 8.0F, 1.0D, 1.4D,
                 NamekianEntity::isThreat));
-        this.goalSelector.addGoal(3, new VisitJobSiteGoal(this));
+        if (this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav) nav.setCanOpenDoors(true);
+        this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(3, new TendCropsGoal(this));
+        this.goalSelector.addGoal(4, new GreetGoodPlayerGoal(this));
+        this.goalSelector.addGoal(3, new WorkAtSiteGoal(this));
+        this.goalSelector.addGoal(3, new GatherGoal(this));
+        this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.8D));
         this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
@@ -80,6 +86,14 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
                 this.playSound(ModSounds.NAMEKIAN_NO.get(), 1.0F, this.getVoicePitch());
                 player.displayClientMessage(Component.translatable("messages.zenkai.namekian.refuses_evil")
                         .withStyle(ChatFormatting.GRAY), true);
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide);
+        }
+        // Sin oficio (ni XP ganada con uno) no comercia: niega con la cabeza y su voz, como un aldeano de vanilla sin profesión.
+        if (this.job == NamekianJob.NONE && !this.isBaby()) {
+            if (!this.level().isClientSide) {
+                this.playSound(ModSounds.NAMEKIAN_NO.get(), 1.0F, this.getVoicePitch());
+                this.level().broadcastEntityEvent(this, EVENT_SHAKE_HEAD);
             }
             return InteractionResult.sidedSuccess(this.level().isClientSide);
         }
@@ -131,16 +145,75 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     // de vanilla, desbloqueando las ofertas de ese nivel. Perder el bloque no borra lo ganado: con XP conserva oficio y nivel.
 
     /** Radio horizontal y vertical en que busca un bloque de oficio libre. */
-    private static final int JOB_SEARCH_RADIUS = 16, JOB_SEARCH_HEIGHT = 6;
+    private static final int JOB_SEARCH_RADIUS = 24, JOB_SEARCH_HEIGHT = 6;
 
     /** El oficio viaja al cliente para elegir la textura (cada uno lleva su emblema en la espalda). */
     private static final EntityDataAccessor<Integer> DATA_JOB = SynchedEntityData.defineId(NamekianEntity.class, EntityDataSerializers.INT);
+
+    /** Evento de entidad: el cliente niega con la cabeza durante {@link #HEAD_SHAKE_TICKS}. */
+    private static final byte EVENT_SHAKE_HEAD = 60;
+    private static final int HEAD_SHAKE_TICKS = 40;
+    private int headShake;
+
+    /** Ticks que le quedan de negar con la cabeza (solo en el cliente; lo lee el modelo). */
+    public int headShakeTicks() { return headShake; }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == EVENT_SHAKE_HEAD) headShake = HEAD_SHAKE_TICKS;
+        else super.handleEntityEvent(id);
+    }
+
+    /** Brillos verdes de vainilla (aldeano contento) al conseguir oficio y al subir de nivel. */
+    private void jobSparkles() {
+        if (this.level() instanceof ServerLevel sl) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                    this.getX(), this.getY() + 1.1, this.getZ(), 14, 0.4, 0.5, 0.4, 0.0);
+        }
+    }
+
+    // ── Rutina (2026-12-21) ──────────────────────────────────────────────────────────────────────────────────
+    // Namek no tiene noche, así que el reloj es el tiempo de juego en ciclos de 5 minutos: TRABAJO (va a su bloque y trabaja),
+    // REUNIÓN (todos a la campana de la plaza, a charlar) y LIBRE (pasea por la aldea, siempre dentro de su radio).
+    private static final int ROUTINE_CYCLE = 6000, WORK_END = 2500, GATHER_END = 3500, VILLAGE_RADIUS = 40;
+
+    private enum Phase { WORK, GATHER, FREE }
+
+    private Phase phase() {
+        long t = this.level().getGameTime() % ROUTINE_CYCLE;
+        return t < WORK_END ? Phase.WORK : t < GATHER_END ? Phase.GATHER : Phase.FREE;
+    }
+
+    /** La campana de la plaza (punto de reunión, como en vainilla). No se guarda: se vuelve a buscar. */
+    private @Nullable BlockPos meetingPoint;
+    private int meetSearchCooldown = 3;
+
+    /** Una vez por segundo: comprueba su punto de reunión y, si no lo tiene, lo busca (con espera larga si no hay). */
+    private void meetingTick() {
+        if (meetingPoint != null && !this.level().getBlockState(meetingPoint).is(net.minecraft.world.level.block.Blocks.BELL)) {
+            meetingPoint = null;
+            this.restrictTo(BlockPos.ZERO, -1);
+        }
+        if (meetingPoint != null || --meetSearchCooldown > 0) return;
+        BlockPos found = VillageBell.find(this.level(), this.blockPosition());
+        if (found == null) { meetSearchCooldown = 60; return; }
+        meetingPoint = found;
+        this.restrictTo(found, VILLAGE_RADIUS);
+    }
+
+    private void jobSparklesSmall() {
+        if (this.level() instanceof ServerLevel sl) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                    this.getX(), this.getY() + 1.4, this.getZ(), 5, 0.3, 0.3, 0.3, 0.0);
+        }
+    }
 
     private NamekianJob job = NamekianJob.NONE;
     private int jobLevel = 1;
     private int jobXp = 0;
     private @Nullable BlockPos jobSite;
-    private int searchCooldown = 40;
+    /** Segundos hasta la próxima búsqueda ({@link #jobTick} corre una vez por segundo, no cada tick). */
+    private int searchCooldown = 2;
 
     public NamekianJob getJob() { return job; }
 
@@ -189,6 +262,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
             this.addOffersFromItemListings(this.getOffers(), ModVillagerTrades.forJob(job, jobLevel),
                     ModVillagerTrades.forJob(job, jobLevel).length);
             this.playSound(ModSounds.NAMEKIAN_YES.get(), 1.0F, this.getVoicePitch());
+            jobSparkles();
         }
     }
 
@@ -220,6 +294,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     /** Una vez por segundo: revisa su bloque y, si no tiene, busca uno libre. */
     private void jobTick() {
         if (this.isBaby() || this.isTrading()) return;
+        meetingTick();
         if (jobSite != null) {
             if (!isJobBlock(job, jobSite)) {
                 jobSite = null;
@@ -229,7 +304,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
             return;
         }
         if (--searchCooldown > 0) return;
-        searchCooldown = 100 + this.random.nextInt(100);
+        searchCooldown = 3 + this.random.nextInt(3);
         BlockPos origin = this.blockPosition();
         BlockPos best = null;
         NamekianJob bestJob = NamekianJob.NONE;
@@ -256,31 +331,140 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
             rebuildOffers();
         }
         this.playSound(ModSounds.NAMEKIAN_YES.get(), 0.8F, this.getVoicePitch());
+        jobSparkles();
     }
 
-    /** De vez en cuando se pasa por su bloque de oficio y se queda un rato mirándolo. */
-    private static class VisitJobSiteGoal extends Goal {
-        private final NamekianEntity mob;
-        private int stay;
-        private int giveUp;
 
-        VisitJobSiteGoal(NamekianEntity mob) {
+    /**
+     * El granjero cuida los cultivos de la aldea: busca un cultivo maduro cerca, va hasta él, lo cosecha (suelta su botín) y lo
+     * vuelve a plantar. Respeta la regla de griefing de mobs. Así los huertos de la aldea se ven trabajados, como los de vainilla.
+     */
+    private static class TendCropsGoal extends Goal {
+        private final NamekianEntity mob;
+        private @Nullable BlockPos target;
+        private int giveUp;
+        private int cooldown;
+
+        TendCropsGoal(NamekianEntity mob) {
             this.mob = mob;
             this.setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         public boolean canUse() {
-            return mob.jobSite != null && !mob.isTrading() && mob.getRandom().nextInt(300) == 0
-                    && mob.jobSite.distSqr(mob.blockPosition()) > 9;
+            if (mob.job != NamekianJob.FARMER || mob.isTrading() || mob.isBaby() || mob.phase() == Phase.GATHER) return false;
+            if (--cooldown > 0) return false;
+            cooldown = 40 + mob.getRandom().nextInt(40);
+            if (!mob.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return false;
+            BlockPos origin = mob.blockPosition();
+            double best = Double.MAX_VALUE;
+            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-10, -3, -10), origin.offset(10, 3, 10))) {
+                var st = mob.level().getBlockState(pos);
+                if (st.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop && crop.isMaxAge(st)) {
+                    double d = pos.distSqr(origin);
+                    if (d < best) { best = d; target = pos.immutable(); }
+                }
+            }
+            return target != null && best < Double.MAX_VALUE;
         }
 
         @Override
-        public void start() { stay = 0; giveUp = 400; }
+        public void start() { giveUp = 300; }
+
+        @Override
+        public boolean canContinueToUse() { return target != null && giveUp > 0 && !mob.isTrading(); }
+
+        @Override
+        public void tick() {
+            giveUp--;
+            BlockPos t = target;
+            if (t == null) return;
+            var st = mob.level().getBlockState(t);
+            if (!(st.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop) || !crop.isMaxAge(st)) { target = null; return; }
+            mob.getLookControl().setLookAt(t.getX() + 0.5, t.getY() + 0.5, t.getZ() + 0.5);
+            if (t.distSqr(mob.blockPosition()) > 4) {
+                mob.getNavigation().moveTo(t.getX() + 0.5, t.getY(), t.getZ() + 0.5, 0.6D);
+                return;
+            }
+            mob.level().destroyBlock(t, true, mob);
+            mob.level().setBlock(t, crop.getStateForAge(0), 3);
+            mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            target = null;
+        }
+
+        @Override
+        public void stop() { target = null; mob.getNavigation().stop(); }
+    }
+
+    /**
+     * Un jugador de alineamiento BUENO que se acerca recibe un saludo: el namekiano se vuelve hacia él, levanta la mano, dice algo
+     * y salen brillos de aldeano contento. Una vez cada 30 segundos por habitante, para que una aldea no sea un coro.
+     */
+    private static class GreetGoodPlayerGoal extends Goal {
+        private static final int COOLDOWN = 600, DURATION = 50;
+        private final NamekianEntity mob;
+        private @Nullable Player target;
+        private int ticks;
+        private long nextGreet;
+
+        GreetGoodPlayerGoal(NamekianEntity mob) {
+            this.mob = mob;
+            this.setFlags(java.util.EnumSet.of(Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (mob.isTrading() || mob.isBaby() || mob.level().getGameTime() < nextGreet) return false;
+            Player p = mob.level().getNearestPlayer(mob, 6.0);
+            if (p == null || p.isSpectator() || p.isCreative() || !AlignmentFearGoals.isGoodPlayer(p)) return false;
+            target = p;
+            return true;
+        }
+
+        @Override
+        public void start() {
+            ticks = DURATION;
+            nextGreet = mob.level().getGameTime() + COOLDOWN;
+            mob.playSound(ModSounds.NAMEKIAN_YES.get(), 0.9F, mob.getVoicePitch());
+            mob.jobSparklesSmall();
+        }
+
+        @Override
+        public boolean canContinueToUse() { return target != null && target.isAlive() && ticks > 0 && !mob.isTrading(); }
+
+        @Override
+        public void tick() {
+            ticks--;
+            if (target != null) mob.getLookControl().setLookAt(target, 30F, 30F);
+            if (ticks == DURATION - 8) mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+
+        @Override
+        public void stop() { target = null; }
+    }
+
+    /** En la fase de TRABAJO va a su bloque de oficio y se queda a su lado, mirándolo y trabajando con la mano. */
+    private static class WorkAtSiteGoal extends Goal {
+        private final NamekianEntity mob;
+        private int giveUp;
+
+        WorkAtSiteGoal(NamekianEntity mob) {
+            this.mob = mob;
+            this.setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.job != NamekianJob.NONE && mob.jobSite != null && !mob.isTrading() && !mob.isBaby()
+                    && mob.phase() == Phase.WORK && mob.getRandom().nextInt(20) == 0;
+        }
+
+        @Override
+        public void start() { giveUp = 600; }
 
         @Override
         public boolean canContinueToUse() {
-            return mob.jobSite != null && !mob.isTrading() && giveUp > 0 && stay < 160;
+            return mob.jobSite != null && !mob.isTrading() && mob.phase() == Phase.WORK && giveUp > 0;
         }
 
         @Override
@@ -293,12 +477,57 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
             } else {
                 mob.getNavigation().stop();
                 mob.getLookControl().setLookAt(site.getX() + 0.5, site.getY() + 0.5, site.getZ() + 0.5);
-                stay++;
+                if (mob.tickCount % 50 == 0) mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             }
         }
 
         @Override
         public void stop() { mob.getNavigation().stop(); }
+    }
+
+    /** En la fase de REUNIÓN todos van a la campana de la plaza, se colocan en corro y se miran entre sí charlando. */
+    private static class GatherGoal extends Goal {
+        private final NamekianEntity mob;
+        private @Nullable BlockPos spot;
+
+        GatherGoal(NamekianEntity mob) {
+            this.mob = mob;
+            this.setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.meetingPoint != null && !mob.isTrading() && !mob.isBaby() && mob.phase() == Phase.GATHER;
+        }
+
+        @Override
+        public void start() {
+            BlockPos c = mob.meetingPoint;
+            spot = c == null ? null : c.offset(mob.getRandom().nextInt(7) - 3, 0, mob.getRandom().nextInt(7) - 3);
+        }
+
+        @Override
+        public boolean canContinueToUse() { return canUse(); }
+
+        @Override
+        public void tick() {
+            BlockPos t = spot, c = mob.meetingPoint;
+            if (t == null || c == null) return;
+            if (t.distSqr(mob.blockPosition()) > 4) {
+                mob.getNavigation().moveTo(t.getX() + 0.5, t.getY(), t.getZ() + 0.5, 0.7D);
+                return;
+            }
+            mob.getNavigation().stop();
+            var other = mob.level().getNearestEntity(NamekianEntity.class,
+                    net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat().range(7).ignoreLineOfSight(),
+                    mob, mob.getX(), mob.getEyeY(), mob.getZ(), mob.getBoundingBox().inflate(7));
+            if (other != null) mob.getLookControl().setLookAt(other, 30F, 30F);
+            else mob.getLookControl().setLookAt(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5);
+            if (mob.getRandom().nextInt(160) == 0) mob.playSound(ModSounds.NAMEKIAN_AMBIENT.get(), 0.7F, mob.getVoicePitch());
+        }
+
+        @Override
+        public void stop() { mob.getNavigation().stop(); spot = null; }
     }
 
     @Override
@@ -354,6 +583,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
+        if (headShake > 0) headShake--;
         if (!this.level().isClientSide() && this.tickCount % 20 == 0) jobTick();
         if (!this.level().isClientSide() && ++restockTimer >= RESTOCK_INTERVAL) {
             restockTimer = 0;

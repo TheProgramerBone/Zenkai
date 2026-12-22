@@ -291,6 +291,83 @@ public final class NamekWorldgenGameTests {
         helper.succeed();
     }
 
+    /**
+     * La aldea con el jigsaw de vainilla (pools en {@code worldgen/template_pool/village/namek}): genera piezas de verdad sobre
+     * el generador del mundo de pruebas y suelta una lista con lo que salió, para ver la distribución sin abrir el juego.
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekVillageJigsawGenerates(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(rl("namek_village"));
+        helper.assertTrue(structure != null, "Falta la estructura namek_village");
+        var gen = level.getChunkSource().getGenerator();
+        int best = 0;
+        for (int i = 0; i < 12; i++) {
+            var start = structure.generate(level.registryAccess(), gen, gen.getBiomeSource(),
+                    level.getChunkSource().randomState(), level.getStructureManager(), 1234L + i,
+                    new net.minecraft.world.level.ChunkPos(300 + i * 40, 300), 0, level, b -> true);
+            if (!start.isValid()) continue;
+            var pieces = start.getPieces();
+            best = Math.max(best, pieces.size());
+            java.util.Map<String, Integer> count = new java.util.TreeMap<>();
+            for (var piece : pieces) {
+                String id = piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pe
+                        ? String.valueOf(pe.getElement()) : piece.getClass().getSimpleName();
+                count.merge(id.replace("Single[Left[zenkai:village/namek/", "").replace("], SimpleProcessorList[]]", ""), 1, Integer::sum);
+            }
+            Zenkai.LOGGER.info("[AldeaJigsaw] intento {}: {} piezas {}", i, pieces.size(), count);
+        }
+        helper.assertTrue(best >= 6, "La aldea jigsaw no generó piezas suficientes (máximo " + best + ")");
+        helper.succeed();
+    }
+
+    /**
+     * La casa del Gurú sobre el generador REAL de Namek: encuentra sitio en las agujas y el pie (radio 11, enterrado 10) no
+     * cuelga por ningún lado. Escribe la medida en el log con {@code [CasaGuru]}.
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 2400)
+    public static void namekGuruHouseStandsOnGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var access = level.registryAccess();
+        var stem = com.hmc.zenkai.worldgen.BiomeProbe.loadStem(level.getServer(), net.minecraft.resources.ResourceKey.create(
+                Registries.LEVEL_STEM, rl("namek")));
+        var gen = (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) stem.generator();
+        var height = net.minecraft.world.level.LevelHeightAccessor.create(stem.type().value().minY(), stem.type().value().height());
+        var structure = access.registryOrThrow(Registries.STRUCTURE).getOrThrow(
+                net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, rl("namek_guru_house")));
+        var floorType = net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG;
+        int inBiome = 0, placed = 0, hanging = 0;
+        for (long seed : new long[]{1L, 20261222L}) {
+            var random = net.minecraft.world.level.levelgen.RandomState.create(gen.generatorSettings().value(),
+                    access.lookupOrThrow(Registries.NOISE), seed);
+            for (int cx = -300; cx <= 300; cx += 20) {
+                for (int cz = -300; cz <= 300; cz += 20) {
+                    int x = cx * 16 + 8, z = cz * 16 + 8;
+                    int y = gen.getBaseHeight(x, z, floorType, height, random);
+                    var biome = gen.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, random.sampler());
+                    if (!structure.biomes().contains(biome)) continue;
+                    inBiome++;
+                    var start = structure.generate(access, gen, gen.getBiomeSource(), random, level.getStructureManager(), seed,
+                            new net.minecraft.world.level.ChunkPos(cx, cz), 0, height, structure.biomes()::contains);
+                    if (!start.isValid()) continue;
+                    placed++;
+                    var box = start.getBoundingBox();
+                    int mx = box.getCenter().getX(), mz = box.getCenter().getZ();
+                    boolean gap = false;
+                    for (int a = 0; a < 16; a++) {
+                        int px = mx + (int) Math.round(11 * Math.cos(a * Math.PI / 8)), pz = mz + (int) Math.round(11 * Math.sin(a * Math.PI / 8));
+                        gap |= gen.getBaseHeight(px, pz, floorType, height, random) < box.minY();
+                    }
+                    if (gap) hanging++;
+                }
+            }
+        }
+        Zenkai.LOGGER.info("[CasaGuru] {} chunks de agujas, {} con sitio, {} con el pie colgando", inBiome, placed, hanging);
+        helper.assertTrue(placed > 0, "La casa del Gurú no encuentra sitio en ninguno de " + inBiome + " chunks de agujas");
+        helper.assertTrue(hanging == 0, hanging + " de " + placed + " casas del Gurú tienen el pie en el aire");
+        helper.succeed();
+    }
+
     private static ResourceLocation rl(String path) {
         return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, path);
     }

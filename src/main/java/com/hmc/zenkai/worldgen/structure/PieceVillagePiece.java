@@ -70,40 +70,121 @@ public class PieceVillagePiece extends TemplateStructurePiece {
         tag.putString("Rot", this.placeSettings.getRotation().name());
     }
 
+    /** Los caminos no llevan cimientos: se pegan al terreno columna a columna, como las calles de la aldea de vainilla. */
+    private boolean isPath() {
+        return this.templateName.contains("village_path");
+    }
+
+    /** Cuánto puede subir o bajar un tramo de camino respecto al suelo de su pieza para seguir el terreno. */
+    private static final int MAX_PATH_SHIFT = 3;
+    /** Marca de columna que no se pega al suelo (agua, hueco hondo): se cimienta como cualquier pieza. */
+    private static final int RIGID = Integer.MIN_VALUE;
+
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
                             RandomSource random, BoundingBox chunkBox, ChunkPos chunkPos, BlockPos pivot) {
-        super.postProcess(level, structures, generator, random, chunkBox, chunkPos, pivot);
         BoundingBox box = this.boundingBox;
         int floorY = box.minY();
+        int topY = Math.min(box.maxY(), level.getMaxBuildHeight() - 1);
         int x0 = Math.max(box.minX(), chunkBox.minX()), x1 = Math.min(box.maxX(), chunkBox.maxX());
         int z0 = Math.max(box.minZ(), chunkBox.minZ()), z1 = Math.min(box.maxZ(), chunkBox.maxZ());
-        BlockState pillar = ModBlocks.MIRE_LOG.get().defaultBlockState();
+        if (x0 > x1 || z0 > z1) { super.postProcess(level, structures, generator, random, chunkBox, chunkPos, pivot); return; }
+        boolean path = isPath();
+
+        // 1) Suelo real de cada columna del camino, ANTES de tocar nada (después ya estaría la pieza encima).
+        int[][] shift = path ? scanGround(level, x0, x1, z0, z1, floorY) : null;
+
+        // 2) Despejar el volumen de la pieza (de su suelo al techo): lo que no escriba la plantilla queda en aire, así una
+        //    colina no se mete dentro de una casa ni quedan hojas o hierba alta en mitad de la sala. La plantilla se coloca
+        //    después y pisa este aire; los vacíos de estructura (structure_void) de la plantilla siguen sin tocar nada.
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        BlockState air = Blocks.AIR.defaultBlockState();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                for (int y = floorY; y <= topY; y++) {
+                    p.set(x, y, z);
+                    if (!level.getBlockState(p).isAir()) level.setBlock(p, air, 2);
+                }
+            }
+        }
+
+        super.postProcess(level, structures, generator, random, chunkBox, chunkPos, pivot);
+
+        // 3) Camino: cada columna sube o baja hasta el terreno. El resto de piezas: cimientos hacia abajo.
         BlockState fill = ModBlocks.NAMEKIAN_DIRT.get().defaultBlockState();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                int d = path ? shift[x - x0][z - z0] : RIGID;
+                if (d == RIGID) foundation(level, box, floorY, x, z, p);
+                else if (d != 0) shiftColumn(level, x, z, floorY, topY, d, fill, p);
+            }
+        }
+    }
+
+    /**
+     * Desplazamiento vertical de cada columna de un camino: {@code suelo del terreno - suelo de la pieza}, acotado a
+     * ±{@link #MAX_PATH_SHIFT}. {@link #RIGID} si la columna es de agua o no tiene suelo a la vista (ahí valen los cimientos).
+     */
+    private int[][] scanGround(WorldGenLevel level, int x0, int x1, int z0, int z1, int floorY) {
+        int[][] out = new int[x1 - x0 + 1][z1 - z0 + 1];
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
-                // Solo columnas que el suelo de la pieza ocupa de verdad (un bloque que no es el vacío del borde).
-                p.set(x, floorY, z);
-                if (level.getBlockState(p).isAir()) continue;
-                int depth = 0;
-                boolean wet = false;
-                for (int y = floorY - 1; y >= level.getMinBuildHeight() && depth < MAX_FOUNDATION; y--, depth++) {
+                int res = RIGID;
+                for (int y = floorY + MAX_PATH_SHIFT + 2; y >= floorY - MAX_PATH_SHIFT - 2; y--) {
                     p.set(x, y, z);
                     BlockState s = level.getBlockState(p);
-                    if (!(s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced())) break;
-                    if (!s.getFluidState().isEmpty()) wet = true;
+                    if (!s.getFluidState().isEmpty()) break;
+                    if (s.isAir() || s.canBeReplaced() || s.is(net.minecraft.tags.BlockTags.LEAVES)
+                            || s.is(net.minecraft.tags.BlockTags.LOGS)) continue;
+                    int d = y - floorY;
+                    if (d >= -MAX_PATH_SHIFT && d <= MAX_PATH_SHIFT) res = d;
+                    break;
                 }
-                if (depth == 0 || depth >= MAX_FOUNDATION) continue; // sin hueco, o sin suelo a la vista: no se cimienta
-                boolean isPillar = (x - box.minX()) % 4 == 0 && (z - box.minZ()) % 4 == 0
-                        || (x == box.minX() || x == box.maxX()) && (z == box.minZ() || z == box.maxZ());
-                if (!isPillar && (wet || depth > MAX_FILL)) continue;
-                BlockState state = isPillar ? pillar : fill;
-                for (int y = floorY - 1; y >= floorY - depth; y--) {
-                    p.set(x, y, z);
-                    level.setBlock(p, state, 2);
-                }
+                out[x - x0][z - z0] = res;
             }
+        }
+        return out;
+    }
+
+    /** Mueve la columna de la pieza {@code d} bloques; lo que queda bajo el nuevo suelo se rellena con tierra. */
+    private static void shiftColumn(WorldGenLevel level, int x, int z, int floorY, int topY, int d,
+                                    BlockState fill, BlockPos.MutableBlockPos p) {
+        int h = topY - floorY;
+        BlockState[] col = new BlockState[h + 1];
+        for (int k = 0; k <= h; k++) col[k] = level.getBlockState(p.set(x, floorY + k, z));
+        int from = Math.min(floorY, floorY + d), to = Math.min(level.getMaxBuildHeight() - 1, floorY + h + Math.max(0, d));
+        for (int y = from; y <= to; y++) {
+            int k = y - d - floorY;
+            BlockState st = k < 0 ? fill : k > h ? Blocks.AIR.defaultBlockState() : col[k];
+            p.set(x, y, z);
+            if (!level.getBlockState(p).equals(st)) level.setBlock(p, st, 2);
+        }
+    }
+
+    /** Cimientos de una columna (ver la nota de la clase). */
+    private static void foundation(WorldGenLevel level, BoundingBox box, int floorY, int x, int z, BlockPos.MutableBlockPos p) {
+        BlockState pillar = ModBlocks.MIRE_LOG.get().defaultBlockState();
+        BlockState fill = ModBlocks.NAMEKIAN_DIRT.get().defaultBlockState();
+        // Solo columnas que el suelo de la pieza ocupa de verdad (un bloque que no es el vacío del borde).
+        p.set(x, floorY, z);
+        if (level.getBlockState(p).isAir()) return;
+        int depth = 0;
+        boolean wet = false;
+        for (int y = floorY - 1; y >= level.getMinBuildHeight() && depth < MAX_FOUNDATION; y--, depth++) {
+            p.set(x, y, z);
+            BlockState s = level.getBlockState(p);
+            if (!(s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced())) break;
+            if (!s.getFluidState().isEmpty()) wet = true;
+        }
+        if (depth == 0 || depth >= MAX_FOUNDATION) return; // sin hueco, o sin suelo a la vista: no se cimienta
+        boolean isPillar = (x - box.minX()) % 4 == 0 && (z - box.minZ()) % 4 == 0
+                || (x == box.minX() || x == box.maxX()) && (z == box.minZ() || z == box.maxZ());
+        if (!isPillar && (wet || depth > MAX_FILL)) return;
+        BlockState state = isPillar ? pillar : fill;
+        for (int y = floorY - 1; y >= floorY - depth; y--) {
+            p.set(x, y, z);
+            level.setBlock(p, state, 2);
         }
     }
 

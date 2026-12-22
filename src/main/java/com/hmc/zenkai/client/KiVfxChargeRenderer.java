@@ -279,6 +279,8 @@ public final class KiVfxChargeRenderer {
         if (rate <= 0f) return;
         Long last = lastArcTick.get(playerId);
         if (last != null && last == now) return;
+        // Una entrada por cada entidad que cargó alguna vez y nadie la quitaba: se poda por antigüedad de vez en cuando.
+        if (lastArcTick.size() > 64) lastArcTick.values().removeIf(t -> now - t > 200);
         lastArcTick.put(playerId, now);
 
         Minecraft mc = Minecraft.getInstance();

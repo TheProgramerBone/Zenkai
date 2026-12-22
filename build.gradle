@@ -92,6 +92,10 @@ neoForge {
         client {
             client()
 
+            // Memoria del run de desarrollo: sin esto la JVM toma 1/4 de la RAM (4 GB aquí) y el servidor integrado
+            // se queda sin heap al trocear las plantillas grandes (TemplateTiles) con ~40 mods cargados (2026-12-21).
+            jvmArgument '-Xmx2G'
+
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
@@ -99,6 +103,7 @@ neoForge {
         server {
             server()
             programArgument '--nogui'
+            jvmArgument '-Xmx2G'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 

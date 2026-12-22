@@ -1,90 +1,15 @@
 {
-  "type": "zenkai:piece_village",
+  "type": "minecraft:jigsaw",
   "biomes": "#zenkai:has_structure/namek_village",
   "step": "surface_structures",
-  "terrain_adaptation": "none",
+  "terrain_adaptation": "beard_thin",
   "spawn_overrides": {},
-  "start": "zenkai:namek_village_plaza",
-  "pieces": [
-    {
-      "template": "zenkai:namek_village_path",
-      "weight": 8,
-      "min": 0,
-      "max": 14
-    },
-    {
-      "template": "zenkai:namek_village_path_t",
-      "weight": 3,
-      "min": 0,
-      "max": 5
-    },
-    {
-      "template": "zenkai:namek_village_house_small",
-      "weight": 6,
-      "min": 2,
-      "max": 8
-    },
-    {
-      "template": "zenkai:namek_village_house_large",
-      "weight": 3,
-      "min": 0,
-      "max": 4
-    },
-    {
-      "template": "zenkai:namek_village_house_elder",
-      "weight": 2,
-      "min": 0,
-      "max": 1
-    },
-    {
-      "template": "zenkai:namek_village_pond",
-      "weight": 3,
-      "min": 0,
-      "max": 2
-    },
-    {
-      "template": "zenkai:namek_village_hall",
-      "weight": 2,
-      "min": 0,
-      "max": 1
-    },
-    {
-      "template": "zenkai:namek_village_house_hill",
-      "weight": 3,
-      "min": 0,
-      "max": 3
-    },
-    {
-      "template": "zenkai:namek_village_path_long",
-      "weight": 4,
-      "min": 0,
-      "max": 6
-    },
-    {
-      "template": "zenkai:namek_village_path_curve",
-      "weight": 3,
-      "min": 0,
-      "max": 5
-    },
-    {
-      "template": "zenkai:namek_village_garden",
-      "weight": 4,
-      "min": 2,
-      "max": 5
-    },
-    {
-      "template": "zenkai:namek_village_pedestal_4",
-      "weight": 3,
-      "min": 1,
-      "max": 1
-    }
-  ],
-  "max_pieces": 28,
-  "max_depth": 7,
-  "terminate_chance": 0.1,
-  "min_pieces": 8,
-  "radius": 56,
-  "max_drop": 8,
-  "max_rise": 2,
-  "anchor": "zenkai:namek_village_pedestal_4"
+  "start_pool": "zenkai:village/namek/center_ball_4",
+  "size": 5,
+  "start_height": {
+    "absolute": 0
+  },
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "max_distance_from_center": 64,
+  "use_expansion_hack": true
 }

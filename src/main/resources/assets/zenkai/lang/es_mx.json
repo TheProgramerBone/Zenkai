@@ -2666,6 +2666,7 @@
   "messages.zenkai.lock_on.disabled": "El servidor ha desactivado fijar objetivo",
   "messages.zenkai.lock_on.no_flight": "El servidor no permite fijar objetivo mientras vuelas",
   "messages.zenkai.instant_transmission.menu_ready": "Suelta para abrir la Transmisión Instantánea",
+  "messages.zenkai.instant_transmission.blocked_dimension": "No puedes seguir a tu compañero: su dimensión no admite la Transmisión Instantánea",
   "messages.zenkai.instant_transmission.no_entry_point": "Nunca pasaste por un portal real aquí — no hay un punto de retorno grabado para esta dimensión",
   "messages.zenkai.scouter.on": "Rastreador: Encendido",
   "messages.zenkai.scouter.off": "Rastreador: Apagado",
