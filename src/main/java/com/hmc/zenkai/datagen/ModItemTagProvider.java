@@ -1,6 +1,7 @@
 package com.hmc.zenkai.datagen;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.feature.armor.ArmorSets;
 import com.hmc.zenkai.registry.ModBlocks;
 import com.hmc.zenkai.registry.ModItems;
 import com.hmc.zenkai.registry.ModTags;
@@ -11,6 +12,7 @@ import net.minecraft.data.tags.TagsProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.Tags;
@@ -84,7 +86,8 @@ public class ModItemTagProvider extends ItemTagsProvider {
         tag(net.minecraft.tags.ItemTags.FISHES).add(ModItems.NAMEK_FISH.get(), ModItems.COOKED_NAMEK_FISH.get());
         tag(ModTags.Items.KEEPS_HAIR).add(
                 ModItems.SCOUTER.get(),
-                ModItems.HALO.get()
+                ModItems.HALO.get(),
+                ModItems.dbArmor(ArmorSets.WHIS_ROBE, ArmorItem.Type.HELMET)
         ).addOptional(CREATE_GOGGLES);
 
         // El scouter se apoya en la oreja izquierda: la raza que la tenga (Namekiano) la oculta mientras lo lleva.

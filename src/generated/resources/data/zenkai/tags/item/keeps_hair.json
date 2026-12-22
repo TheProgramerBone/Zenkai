@@ -2,6 +2,7 @@
   "values": [
     "zenkai:scouter",
     "zenkai:halo",
+    "zenkai:whis_robe_helmet",
     {
       "id": "create:goggles",
       "required": false
