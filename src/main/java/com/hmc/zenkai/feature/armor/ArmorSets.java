@@ -50,25 +50,22 @@ public final class ArmorSets {
 
     /** Armadura Saiyan estándar (ArmaduraSaiyanEstandar.png). */
     public static final Def SAIYAN_ARMOR = new Def(id("saiyan_armor"), Clase.BATALLA, SIN_CASCO);
-    /** Gi de Piccolo, morado con fajín azul (Picokoro2.png): el básico Namek. */
+    /** Gi demoníaco de Gohan y Piccolo: túnica morada sin mangas, faja azul y botas marrones (GiDemoniaco de Nuevas). El básico Namek; conserva el id {@code piccolo_gi}. */
     public static final Def PICCOLO_GI = new Def(id("piccolo_gi"), Clase.ROPA, SIN_CASCO);
 
-    /** Gi clásico de Goku, naranja con camiseta azul y kanji (Goku1.png). Loot. */
+    /** Gi clásico de Goku, naranja con camiseta azul y kanji (Goku1 de Nuevas). Loot. */
     public static final Def GOKU_GI = new Def(id("goku_gi"), Clase.ROPA, SIN_CASCO);
-    /** Gi de Goku de Super, sin camiseta y con el símbolo de Whis (Goku2.png). Loot. */
+    /** Gi de Goku de Super, sin camiseta y con el símbolo de Whis (Goku4 de Nuevas). Loot. */
     public static final Def GOKU_SUPER_GI = new Def(id("goku_super_gi"), Clase.ROPA, SIN_CASCO);
-    /** Ropa de Yardrat de Goku: chaleco blanco, hombreras doradas, bufanda y fajín lavanda (Goku3.png). El básico Goku, por receta. */
-    public static final Def GOKU_YARDRAT_GI = new Def(id("goku_yardrat_gi"), Clase.ROPA, SIN_CASCO);
     /**
-     * Final de Z (Goku4.png con paleta propia): turquesa, faja blanca, muñequeras naranjas, pantalón verde y vendas
-     * naranjas. Loot. Misma geometría y dibujo que {@link #GOKU_GT_GI}; solo cambia la paleta (usuario 2026-11-25: la hoja
-     * mezclaba los dos atuendos).
+     * Final de Z (Goku2 de Nuevas): turquesa, faja blanca, muñequeras naranjas, pantalón turquesa y botas negras. Loot.
+     * Misma estructura de cubos que {@link #GOKU_GT_GI}, cada uno con su dibujo.
      */
     public static final Def GOKU_EOZ_GI = new Def(id("goku_eoz_gi"), Clase.ROPA, SIN_CASCO);
-    /** Final de GT: azul, faja blanca, muñequeras rosas, pantalón amarillo y vendas blancas. Loot. */
+    /** Final de GT (Goku3 de Nuevas): azul, faja rosa, muñequeras rosas, pantalón amarillo y calcetas blancas. Loot. */
     public static final Def GOKU_GT_GI = new Def(id("goku_gt_gi"), Clase.ROPA, SIN_CASCO);
 
-    /** Armadura de Vegeta de la saga Saiyan: hombreras doradas rayadas, faldones, traje azul (Vegeta1.png). Loot. */
+    /** Armadura de Vegeta de la saga Saiyan: hombreras doradas rayadas, faldones, traje azul (Vegeta1 de Viejas). Loot. */
     public static final Def VEGETA_SAIYAN_SAGA = new Def(id("vegeta_saiyan_saga"), Clase.BATALLA, SIN_CASCO);
     /** Vegeta en Namek: arnés blanco sin hombreras con placa dorada y botas de punta dorada (Vegeta2.png). Loot. */
     public static final Def VEGETA_NAMEK_SAGA = new Def(id("vegeta_namek_saga"), Clase.BATALLA, SIN_CASCO);
@@ -92,18 +89,18 @@ public final class ArmorSets {
      * {@link #PATTERN_ONLY}: así {@link #patternIconOrder()} no cambia y los números de {@code zenkai:pattern_set} de
      * {@code models/item/armor_pattern.json} siguen valiendo.
      */
-    public static final List<Def> ALL = List.of(SAIYAN_ARMOR, PICCOLO_GI, GOKU_GI, GOKU_SUPER_GI, GOKU_YARDRAT_GI, GOKU_EOZ_GI, GOKU_GT_GI,
+    public static final List<Def> ALL = List.of(SAIYAN_ARMOR, PICCOLO_GI, GOKU_GI, GOKU_SUPER_GI, GOKU_EOZ_GI, GOKU_GT_GI,
             VEGETA_SAIYAN_SAGA, VEGETA_NAMEK_SAGA, VEGETA_MAJIN_SAGA, VEGETA_SUPER, WHIS_ROBE, BILLS_ROBE);
 
     /**
-     * Los que salen por receta (papel + tintes); el resto, de loot (decisión del usuario 2026-11-25: Saiyan, Piccolo 2 y
-     * Goku 3 = {@link #GOKU_YARDRAT_GI}).
+     * Los que salen por receta (papel + tintes); el resto, de loot (decisión del usuario 2026-11-25: Saiyan y Piccolo 2;
+     * la ropa de Yardrat de Goku, el tercer básico, está archivada hasta que llegue ese planeta).
      */
-    public static final List<ResourceLocation> BASIC = List.of(SAIYAN_ARMOR.id(), PICCOLO_GI.id(), GOKU_YARDRAT_GI.id());
+    public static final List<ResourceLocation> BASIC = List.of(SAIYAN_ARMOR.id(), PICCOLO_GI.id());
 
     /**
      * Sets cuyo PATRÓN ya existe (loot, icono, nombre) pero cuya armadura todavía no: sus piezas se harán con la skill
-     * {@code armor-from-reference} desde {@code referencias_armaduras/Nuevas/}. Cuando un set tenga sus piezas se convierte
+     * {@code armor-from-reference} desde {@code referencias/armaduras/}. Cuando un set tenga sus piezas se convierte
      * en un {@link Def} de {@link #ALL} (añadido al FINAL) y se quita de aquí; mientras tanto el patrón no fabrica nada.
      * Vacía desde 2026-12-06 (Vegeta 1–4 ya tienen piezas).
      */

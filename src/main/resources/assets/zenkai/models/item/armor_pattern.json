@@ -32,53 +32,47 @@
       "predicate": {
         "zenkai:pattern_set": 5
       },
-      "model": "zenkai:item/armor_pattern_goku_yardrat_gi"
+      "model": "zenkai:item/armor_pattern_goku_eoz_gi"
     },
     {
       "predicate": {
         "zenkai:pattern_set": 6
       },
-      "model": "zenkai:item/armor_pattern_goku_eoz_gi"
+      "model": "zenkai:item/armor_pattern_goku_gt_gi"
     },
     {
       "predicate": {
         "zenkai:pattern_set": 7
       },
-      "model": "zenkai:item/armor_pattern_goku_gt_gi"
+      "model": "zenkai:item/armor_pattern_vegeta_saiyan_saga"
     },
     {
       "predicate": {
         "zenkai:pattern_set": 8
       },
-      "model": "zenkai:item/armor_pattern_vegeta_saiyan_saga"
+      "model": "zenkai:item/armor_pattern_vegeta_namek_saga"
     },
     {
       "predicate": {
         "zenkai:pattern_set": 9
       },
-      "model": "zenkai:item/armor_pattern_vegeta_namek_saga"
+      "model": "zenkai:item/armor_pattern_vegeta_majin_saga"
     },
     {
       "predicate": {
         "zenkai:pattern_set": 10
       },
-      "model": "zenkai:item/armor_pattern_vegeta_majin_saga"
+      "model": "zenkai:item/armor_pattern_vegeta_super"
     },
     {
       "predicate": {
         "zenkai:pattern_set": 11
       },
-      "model": "zenkai:item/armor_pattern_vegeta_super"
-    },
-    {
-      "predicate": {
-        "zenkai:pattern_set": 12
-      },
       "model": "zenkai:item/armor_pattern_whis_robe"
     },
     {
       "predicate": {
-        "zenkai:pattern_set": 13
+        "zenkai:pattern_set": 12
       },
       "model": "zenkai:item/armor_pattern_bills_robe"
     }

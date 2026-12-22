@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-21T17:01:40.1480855	Item Models: zenkai
+// 1.21.1	2026-12-21T18:29:34.8057857	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -111,9 +111,6 @@ d6b8286bd016d92d8b5af8041f149f2b0b8cca60 assets/zenkai/models/item/goku_gt_gi_le
 82fc073994e50c345faaf1f58bf2cc126a922791 assets/zenkai/models/item/goku_super_gi_boots.json
 cef782097bc43d6065a2fddd0ff959314a91d291 assets/zenkai/models/item/goku_super_gi_chestplate.json
 d67d8652da04cfd25ed401b392a4cdf05ef14737 assets/zenkai/models/item/goku_super_gi_leggings.json
-f53ff3f8f8479cb1f090f187dec9d3486d04072b assets/zenkai/models/item/goku_yardrat_gi_boots.json
-5f787ad57ed3d74afd674d203ebbc12d5c860cbd assets/zenkai/models/item/goku_yardrat_gi_chestplate.json
-2b95db625775e849ff624be393332dcc89471055 assets/zenkai/models/item/goku_yardrat_gi_leggings.json
 dbe81986b9bc53dd8f74f9a790d01a1b31251cbc assets/zenkai/models/item/gravity_chamber.json
 737d13710510316205fa334abe1eb15f603f2dce assets/zenkai/models/item/gravity_upgrade_copper.json
 b6b419ab0b7a3029c4cbd13986303cb1d9a6a5a8 assets/zenkai/models/item/gravity_upgrade_diamond.json
@@ -438,6 +435,7 @@ dff73614b5fd06834f6f04fe467d1fb94c045de8 assets/zenkai/models/item/vegeta_saiyan
 ac103a4bb45e997ed4271cb69e3497a3849fbaac assets/zenkai/models/item/vegeta_super_boots.json
 25992bc5f899234e72d4164b55cc5ebd07004775 assets/zenkai/models/item/vegeta_super_chestplate.json
 05d75509a281fb48b2b2c099653ef610bfe21266 assets/zenkai/models/item/vegeta_super_leggings.json
+75b560c5538aff88d6e213683bac9807d90f3311 assets/zenkai/models/item/whis_robe_boots.json
 00f5d54cf1fcb9fd2308a28e292a2d34a53eba0e assets/zenkai/models/item/whis_robe_chestplate.json
 70e2bea7148dc2c189bc0b25b1bdd6a51ff98660 assets/zenkai/models/item/whis_robe_helmet.json
 a945c78de95b2e7ea8c9230f4edb79abbe1bf6f3 assets/zenkai/models/item/whis_robe_leggings.json
