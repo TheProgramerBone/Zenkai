@@ -13,10 +13,11 @@ import org.jetbrains.annotations.NotNull;
  * {@link #TIE} o {@link #ABORT} (el choque se canceló sin ganador: alguien murió, se desconectó o
  * un proyectil desapareció). Los valores van de 0 a unos 1100 (cursor + bonus), ya del lado de
  * quien recibe el packet: `mine` es SIEMPRE el suyo.
+ * `mineBonus`/`rivalBonus`: la parte del total que viene de la potencia, para que el HUD la enseñe aparte.
  * Con ABORT los valores no significan nada y el cliente solo limpia su estado.
  */
-public record ClashResultPacket(int clashId, int result, int mine, int rival, int mineStage,
-                                int rivalStage)
+public record ClashResultPacket(int clashId, int result, int mine, int rival, int mineBonus,
+                                int rivalBonus)
         implements CustomPacketPayload {
 
     public static final int WIN = 0, LOSE = 1, TIE = 2, ABORT = 3;
@@ -31,11 +32,11 @@ public record ClashResultPacket(int clashId, int result, int mine, int rival, in
                         buf.writeByte(p.result());
                         buf.writeVarInt(p.mine());
                         buf.writeVarInt(p.rival());
-                        buf.writeByte(p.mineStage());
-                        buf.writeByte(p.rivalStage());
+                        buf.writeShort(p.mineBonus());
+                        buf.writeShort(p.rivalBonus());
                     },
                     buf -> new ClashResultPacket(buf.readVarInt(), buf.readByte(),
-                            buf.readVarInt(), buf.readVarInt(), buf.readByte(), buf.readByte()));
+                            buf.readVarInt(), buf.readVarInt(), buf.readShort(), buf.readShort()));
 
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type() { return TYPE; }

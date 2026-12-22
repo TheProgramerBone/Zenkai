@@ -11,7 +11,8 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Íconos de técnicas para GUI/HUD (overlay de combate, menú, barra de asignación).
  * Dos PNG de 20x20 por tipo (id = KiTechniqueType en minúsculas), en textures/gui/technique_ki/:
- *  - <id>.png: capa BASE en grises -> se TIÑE con el color de la técnica (el gris es luminosidad).
+ *  - <id>.png: capa BASE en grises -> cada gris es un tono de la rampa del ki (KiRamp): contorno, medio, color y
+ *    caliente. No se multiplica: con un ki casi negro el icono desaparecía (TintedIcons).
  *  - <id>_detail.png: capa de DETALLE, SIN teñir y encima de la base; puede llevar CUALQUIER
  *    color (la piel de unas manos, el negro de Goku), no solo blanco. Es OPCIONAL: si no existe,
  *    el icono es solo la base.
@@ -109,14 +110,8 @@ public final class TechniqueIcons {
             g.fill(x + size - w, y + w, x + size, y + size - w, border);
         }
 
-        // 1. CAPA BASE: Se tiñe con el color RGB de la técnica (<id>.png)
-        int rgb = rgbOf(t);
-        g.setColor(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
-        blit(g, x, y, size, locationOf(t.type()));
-
-        // 2. CAPA SUPERIOR: detalle SIN teñir, con sus colores propios (<id>_detail.png, opcional)
-        g.setColor(1f, 1f, 1f, 1f); // Reset del tinte a blanco
-        if (detailExists[t.type().ordinal()]) blit(g, x, y, size, detailLocationOf(t.type()));
+        g.setColor(1f, 1f, 1f, 1f);
+        blit(g, x, y, size, t.type(), rgbOf(t));
 
         RenderSystem.disableBlend();
     }
@@ -158,11 +153,8 @@ public final class TechniqueIcons {
         }
 
         RenderSystem.enableBlend();
-        g.setColor(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
-        blit(g, x, y, size, locationOf(type));
-
         g.setColor(1f, 1f, 1f, 1f);
-        if (detailExists[type.ordinal()]) blit(g, x, y, size, detailLocationOf(type));
+        blit(g, x, y, size, type, rgb);
 
         RenderSystem.disableBlend();
     }
@@ -212,8 +204,14 @@ public final class TechniqueIcons {
                 && (img.getPixelRGBA(x, y) >>> 24) >= 128;
     }
 
-    /** blit de un PNG de capa (20x20) escalado a {@code size}. */
-    private static void blit(GuiGraphics g, int x, int y, int size, ResourceLocation tex) {
-        g.blit(tex, x, y, size, size, 0f, 0f, CELL, CELL, CELL, CELL);
+    /** Iconos con una figura negra en el detalle: sobre una ranura oscura no se veía, así que lleva un filo claro. */
+    private static final java.util.Set<KiTechniqueType> DARK_FIGURE = java.util.EnumSet.of(
+            KiTechniqueType.BARRIER, KiTechniqueType.EXPLOSION, KiTechniqueType.SPIRIT_BOMB);
+
+    /** Icono (20x20) con su color ya aplicado por {@link TintedIcons}, escalado a {@code size}. */
+    private static void blit(GuiGraphics g, int x, int y, int size, KiTechniqueType type, int rgb) {
+        ResourceLocation tex = TintedIcons.get(locationOf(type),
+                detailExists[type.ordinal()] ? detailLocationOf(type) : null, DARK_FIGURE.contains(type), rgb);
+        if (tex != null) g.blit(tex, x, y, size, size, 0f, 0f, CELL, CELL, CELL, CELL);
     }
 }

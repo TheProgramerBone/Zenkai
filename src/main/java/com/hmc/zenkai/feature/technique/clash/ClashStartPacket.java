@@ -13,8 +13,8 @@ import java.util.UUID;
 /**
  * S2C: empieza un choque de haces y este jugador es uno de los dos participantes. Lleva cuanto
  * que el cliente necesita para pintar la barra por sí solo: los parámetros del minijuego (no se
- * apoya en su copia de la config), la fase inicial de SU cursor y el tick de juego exacto en que
- * arranca. Con eso la barra es una función pura del tiempo (ClashRules.cursor) y no hace falta
+ * apoya en su copia de la config), la fase inicial de SU cursor y cuánto falta para que
+ * arranque (`startsIn`, en unidades de 50 ms de tiempo REAL, ver MinigameClock). Con eso la barra es una función pura del tiempo (ClashRules.cursor) y no hace falta
  * mandar nada por tick.
  * También identifica al rival para la ficha de la pantalla: nombre y, si es un jugador, su UUID
  * (el cliente saca la cara de su skin de la lista de jugadores, sin depender de que la entidad
@@ -24,7 +24,7 @@ import java.util.UUID;
  */
 public record ClashStartPacket(int clashId, int rivalEntityId, String rivalName,
                                boolean rivalIsPlayer, UUID rivalUuid,
-                               float seed, long minigameStartTick,
+                               float seed, float startsIn,
                                int duration, int period, int speed,
                                double x, double y, double z)
         implements CustomPacketPayload {
@@ -41,7 +41,7 @@ public record ClashStartPacket(int clashId, int rivalEntityId, String rivalName,
                         buf.writeBoolean(p.rivalIsPlayer());
                         buf.writeUUID(p.rivalUuid());
                         buf.writeFloat(p.seed());
-                        buf.writeVarLong(p.minigameStartTick());
+                        buf.writeFloat(p.startsIn());
                         buf.writeVarInt(p.duration());
                         buf.writeVarInt(p.period());
                         buf.writeVarInt(p.speed());
@@ -52,7 +52,7 @@ public record ClashStartPacket(int clashId, int rivalEntityId, String rivalName,
                     buf -> new ClashStartPacket(
                             buf.readVarInt(), buf.readVarInt(), buf.readUtf(64),
                             buf.readBoolean(), buf.readUUID(),
-                            buf.readFloat(), buf.readVarLong(),
+                            buf.readFloat(), buf.readFloat(),
                             buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                             buf.readDouble(), buf.readDouble(), buf.readDouble()));
 

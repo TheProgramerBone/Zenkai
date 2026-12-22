@@ -19,7 +19,8 @@ import java.util.UUID;
  *
  * REGLA DEL CHOQUE: antes del resultado nadie ve el valor de nadie — ni del rival ni de sus
  * compañeros —, solo QUE pulsó: {@code value} viaja a -1 hasta la resolución, y entonces lleva la
- * aportación de cada uno (su barra × el multiplicador de su equipo).
+ * aportación de cada uno (su barra × el multiplicador de su equipo); sigue a -1 en un ayudante que no contó para no restar.
+ * {@code rgb}: color de su ki.
  * {@code multMine}/{@code multRival}: multiplicador del equipo pequeño (ClashRules), para la
  * insignia «×1,6» del HUD.
  */
@@ -31,7 +32,7 @@ public record ClashRosterPacket(int clashId, List<Member> mine, List<Member> riv
     public static final int NAME_MAX = 64;
 
     public record Member(int entityId, String name, boolean isPlayer, UUID uuid, boolean pressed,
-                         int value) {}
+                         int value, int rgb) {}
 
     public static final Type<ClashRosterPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "clash_roster"));
@@ -58,6 +59,7 @@ public record ClashRosterPacket(int clashId, List<Member> mine, List<Member> riv
             buf.writeUUID(m.uuid());
             buf.writeBoolean(m.pressed());
             buf.writeVarInt(m.value() + 1); // -1 (oculto) viaja como 0
+            buf.writeMedium(m.rgb());
         }
     }
 
@@ -66,7 +68,7 @@ public record ClashRosterPacket(int clashId, List<Member> mine, List<Member> riv
         List<Member> list = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
             list.add(new Member(buf.readVarInt(), buf.readUtf(NAME_MAX), buf.readBoolean(),
-                    buf.readUUID(), buf.readBoolean(), buf.readVarInt() - 1));
+                    buf.readUUID(), buf.readBoolean(), buf.readVarInt() - 1, buf.readUnsignedMedium()));
         }
         return list;
     }

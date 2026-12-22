@@ -125,7 +125,8 @@ public final class PhysicalCombatServer {
          *  cuándo toca el siguiente y la semilla de las zonas. */
         int checksDone;
         int checkIndex = -1;
-        long checkStart = -1;
+        /** Instante (MinigameClock, tiempo real) en que arrancó la aguja; -1 = pausa entre checks. */
+        double checkStart = -1;
         long nextCheckAt;
         long seed;
         /** GRAB de un agarrador que no es jugador: a cuántos bloques de sus ojos queda el agarrado. */
@@ -418,14 +419,12 @@ public final class PhysicalCombatServer {
         if (en == null) return;
         Active a = en.getValue();
         if (a.checkStart < 0 || checkIndex != a.checkIndex) return;   // pausa o check viejo: se ignora
-        long now = victim.level().getGameTime();
-        double serverElapsed = now - a.checkStart;
+        double serverElapsed = com.hmc.zenkai.util.MinigameClock.now() - a.checkStart;
         // El cliente ve la aguja con el retraso de la red: se le deja ir algo por detrás del reloj del servidor, pero
         // no por delante ni por mucho detrás.
-        double e = Mth.clamp(clientElapsed,
-                serverElapsed - com.hmc.zenkai.feature.combat.GrabSkillCheck.LATENCY_TICKS, serverElapsed);
+        double e = com.hmc.zenkai.util.MinigameClock.accept(clientElapsed, serverElapsed, grabGrace(victim));
         double pos = com.hmc.zenkai.feature.combat.GrabSkillCheck.needlePos(
-                Math.max(0.0, e), ServerConfig.grabNeedleTicks());
+                e, ServerConfig.grabNeedleTicks());
         double zs = com.hmc.zenkai.feature.combat.GrabSkillCheck.zoneStart(
                 a.seed, a.checkIndex, ServerConfig.grabZoneSize());
         boolean ok = com.hmc.zenkai.feature.combat.GrabSkillCheck.inZone(pos, zs, ServerConfig.grabZoneSize());
@@ -1638,6 +1637,11 @@ public final class PhysicalCombatServer {
                 net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));
     }
 
+    /** Margen de ping del agarrado: el real, con tope (antes eran 8 ticks fijos para cualquiera). */
+    private static double grabGrace(ServerPlayer victim) {
+        return com.hmc.zenkai.util.MinigameClock.grace(victim, com.hmc.zenkai.feature.combat.GrabSkillCheck.LATENCY_TICKS);
+    }
+
     /** Arranca el siguiente check cuando toca y da por fallido el que caducó sin pulsar. */
     private static void tickEscapeCheck(ServerPlayer victim, Active a) {
         long now = victim.level().getGameTime();
@@ -1645,10 +1649,10 @@ public final class PhysicalCombatServer {
         if (a.checkStart < 0) {
             if (now >= a.nextCheckAt) {
                 a.checkIndex++;
-                a.checkStart = now;
+                a.checkStart = com.hmc.zenkai.util.MinigameClock.now();
                 sendGrabState(victim, a, 0);
             }
-        } else if (now - a.checkStart > 2L * needle + 2) {
+        } else if (com.hmc.zenkai.util.MinigameClock.now() - a.checkStart > 2.0 * needle + 2 + grabGrace(victim)) {
             resolveCheck(victim, a, false);   // caducó sin pulsar
         }
     }

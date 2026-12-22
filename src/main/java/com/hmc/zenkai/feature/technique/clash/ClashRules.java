@@ -22,7 +22,7 @@ public final class ClashRules {
     /** Rango «PERFECT»: a partir de aquí el feedback es dorado. */
     public static final int PERFECT_FROM = 950;
 
-    /** Velocidades posibles del cursor; el índice es también la clave de lang `zenkai.clash.stage.N`. */
+    /** Velocidades posibles del cursor; el índice 0 = lenta. */
     public static final int SPEED_SLOW = 0, SPEED_MEDIUM = 1, SPEED_FAST = 2;
 
     /**
@@ -38,12 +38,6 @@ public final class ClashRules {
             period = Math.max(2, period);
             speed = Math.max(SPEED_SLOW, Math.min(SPEED_FAST, speed));
         }
-    }
-
-    /** Velocidad del choque (0 lenta, 1 media, 2 rápida). No depende del instante: es la misma
-     *  durante el minijuego entero. Conserva el parámetro `t` para no tocar a los llamantes. */
-    public static int stage(double t, Params p) {
-        return p.speed();
     }
 
     /** Fase en vueltas completas (1.0 = un barrido de subida y bajada). */
@@ -102,15 +96,70 @@ public final class ClashRules {
     }
 
     /**
-     * Puntuación de un equipo: suma de los valores de barra de sus miembros por el multiplicador
-     * del equipo pequeño, más el bonus de potencia (que es del EQUIPO, con el daño total de cada
-     * lado, y no se multiplica). Con un solo miembro y multiplicador 1 es {@link #score}.
+     * Puntuaciones de los dos equipos, SIN el bonus de potencia, y cuántos miembros de cada uno cuentan (líder incluido).
      */
-    public static double teamScore(double[] cursorValues, double multiplier,
-                                   double relativePower, double bonusCap) {
+    public record TeamScores(double a, double b, int countA, int countB) {}
+
+    /**
+     * Un ayudante NUNCA resta. Meterse en un 1 contra 1 da ×1,6 al rival, así que uno que no pulsaba hacía perder al
+     * aliado que iba ganando (y servía para sabotear). Aquí cada lado cuenta con los ayudantes que MÁS le convienen: se
+     * calculan las combinaciones («líder + sus k mejores») y cada equipo elige la suya frente a la mejor respuesta del otro.
+     * Casi siempre hay una única solución; cuando no, vale el punto medio, que es igual de justo para los dos lados.
+     * Un 1 contra 1 tiene una sola combinación: es el cursor de cada uno, tal cual.
+     * @param a,b valores de barra, líder primero y ayudantes de MAYOR a MENOR
+     */
+    public static TeamScores teamScores(double[] a, double[] b, double bonus) {
+        double[] sa = running(a), sb = running(b);
+        double low = Double.NEGATIVE_INFINITY, high = Double.POSITIVE_INFINITY;
+        int ia = 0, ib = 0;
+        for (int i = 0; i < sa.length; i++) {
+            double worst = Double.POSITIVE_INFINITY;
+            for (int j = 0; j < sb.length; j++) worst = Math.min(worst, margin(sa, sb, i, j, bonus));
+            if (worst > low) { low = worst; ia = i; }
+        }
+        for (int j = 0; j < sb.length; j++) {
+            double worst = Double.NEGATIVE_INFINITY;
+            for (int i = 0; i < sa.length; i++) worst = Math.max(worst, margin(sa, sb, i, j, bonus));
+            if (worst < high) { high = worst; ib = j; }
+        }
+        double scoreA = sa[ia] * outnumberedMultiplier(ia + 1, ib + 1, bonus);
+        double scoreB = sb[ib] * outnumberedMultiplier(ib + 1, ia + 1, bonus);
+        double fix = ((low + high) * 0.5 - (scoreA - scoreB)) * 0.5;
+        return new TeamScores(scoreA + fix, scoreB - fix, ia + 1, ib + 1);
+    }
+
+    private static double margin(double[] sa, double[] sb, int i, int j, double bonus) {
+        return sa[i] * outnumberedMultiplier(i + 1, j + 1, bonus) - sb[j] * outnumberedMultiplier(j + 1, i + 1, bonus);
+    }
+
+    private static double[] running(double[] v) {
+        double[] out = new double[v.length];
         double sum = 0.0;
-        for (double v : cursorValues) sum += v;
-        return sum * multiplier + statBonus(relativePower, bonusCap);
+        for (int i = 0; i < v.length; i++) out[i] = sum += v[i];
+        return out;
+    }
+
+    /** Parte del daño de cada AYUDANTE que lleva el haz de vuelta. El líder pone el suyo entero. Con la suma completa, el
+     *  líder perdedor de un 3 contra 3 recibía seis haces de golpe. */
+    public static final double HELPER_DAMAGE_SHARE = 0.5;
+
+    /** Daño que aporta un lado al haz de vuelta, líder primero. */
+    public static double teamDamage(double[] damages) {
+        double d = 0.0;
+        for (int i = 0; i < damages.length; i++) d += i == 0 ? damages[i] : damages[i] * HELPER_DAMAGE_SHARE;
+        return d;
+    }
+
+    /** Tope de un choque entero, del cruce al golpe de vuelta (10 s): cada incorporación trae su propia barra y sin tope
+     *  se llegaba a 26 s sin poder moverse. Fijo en código: es un tope de seguridad, no balance. */
+    public static final double MAX_TOTAL_TICKS = 200.0;
+
+    /**
+     * ¿Cabe todavía alguien más? Sí, si su barra termina antes del tope, o si no alarga el choque (entra durante el contacto).
+     * @param start    cuándo arrancaría su barra @param limit último final admitido @param firstEnd final de la barra original
+     */
+    public static boolean canJoin(double start, double limit, double firstEnd, Params p) {
+        return start + p.duration() <= Math.max(limit, firstEnd) + 1.0e-6;
     }
 
     /** Resultado de comparar a los dos participantes. */

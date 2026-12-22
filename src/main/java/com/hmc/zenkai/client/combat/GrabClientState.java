@@ -1,6 +1,7 @@
 package com.hmc.zenkai.client.combat;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.client.MinigameClientClock;
 import com.hmc.zenkai.feature.combat.GrabEscapePressPacket;
 import com.hmc.zenkai.feature.combat.GrabSkillCheck;
 import com.hmc.zenkai.feature.combat.GrabStatePacket;
@@ -16,6 +17,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import static com.hmc.zenkai.client.overlay.SkillBar.*;
 
 /**
  * Lado cliente del AGARRE para quien está agarrado: guarda el estado que manda GrabStatePacket, le anula el
@@ -37,39 +40,28 @@ public final class GrabClientState {
     private static int needleTicks = 18;
     private static int checksDone, checksNeeded;
     private static int holdLeft;
-    /** Instante (ticks de juego + parcial) en que llegó el último paquete: origen de la aguja y del tiempo restante. */
+    /** Instante (MinigameClientClock, tiempo real) en que llegó el último paquete: origen de la aguja. */
     private static double stateAt;
+    /** Tick de juego de ese mismo paquete: el tope del agarre va en ticks del servidor. */
+    private static long heldSince;
     private static boolean pressed;
     private static int lastResult;
     private static double resultAt = -100;
 
-    /** Posición (0..1) donde quedó la aguja al pulsar o al caducar: se queda fija durante el destello del resultado. */
+    /** Posición (0..1) donde quedó la aguja al pulsar; -1 si el check caducó sin pulsar. Se queda fija durante el destello. */
     private static double frozenPos = -1;
+    /** Inicio (0..1) de la zona del último check: tras el fallo sigue a la vista, para ver por cuánto se falló. */
+    private static double lastZone = -1;
 
-    // ── HUD propio (atlas grab_hud.png; fuente única: tools/gen_grab_hud.py, sus coordenadas son estas constantes). Un
-    //    solo panel opaco que contiene cada elemento: título, barra, progreso y pista. ──
-    private static final net.minecraft.resources.ResourceLocation TEX =
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/hud/grab_hud.png");
-    private static final int TEX_W = 256, TEX_H = 64;
-    private static final int PANEL_W = 184, PANEL_H = 60;
-    private static final int TRACK_X = 13, TRACK_Y = 25, TRACK_W = 158, TRACK_H = 12;
-    private static final int U_KEY = 186, KEY_W = 46, KEY_H = 13;
-    private static final int U_WARN = 186, V_WARN = 14, WARN = 11;
-    private static final int V_ROW = 14;
-    private static final int U_NEEDLE = 200, U_NEEDLE_GOLD = 208, NEEDLE_W = 5, NEEDLE_H = 20;
-    private static final int U_DIAMOND_OFF = 216, U_DIAMOND_ON = 224, DIAMOND = 7;
-    private static final int U_ZONE = 232, ZONE_TILE = 4;
-    private static final int C_OFFWHITE = 0xFFD9D9DE, C_MUTED = 0xFF74747F, C_GOLD = 0xFFFFD84A;
-    private static final double HUD_SCALE = 2.0;
-    /** Separación entre el centro de la pantalla y el borde superior del panel (en píxeles de GUI ya escalados). */
-    private static final int PANEL_BELOW_CROSSHAIR = 30;
-    private static final double FLASH_TICKS = 10;
+    private static final int BAR_W = 168, BAR_H = 8, LINK_STEP = 12;
+    /** Cuánto se enseña el resultado de un intento. */
+    private static final double SHOW_TICKS = 14;
 
     public static void accept(GrabStatePacket p) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         if (!p.held()) { reset(); return; }
-        double now = mc.level.getGameTime();
+        double now = MinigameClientClock.now();
         boolean newCheck = p.checkIndex() != checkIndex;
         held = true;
         checkIndex = p.checkIndex();
@@ -80,12 +72,14 @@ public final class GrabClientState {
         checksNeeded = p.checksNeeded();
         holdLeft = p.holdTicks();
         stateAt = now;
-        if (newCheck) pressed = false;
+        heldSince = mc.level.getGameTime();
+        if (checkIndex >= 0) lastZone = GrabSkillCheck.zoneStart(seed, checkIndex, zoneSize);
         if (p.lastResult() != 0) {
             lastResult = p.lastResult();
             resultAt = now;
-            if (!pressed) frozenPos = 0.5;   // caducó sin pulsar: la aguja no tiene posición que enseñar
+            if (!pressed) frozenPos = -1;   // caducó sin pulsar: no hay posición que enseñar
         }
+        if (newCheck) pressed = false;
     }
 
     private static void reset() {
@@ -99,7 +93,7 @@ public final class GrabClientState {
         Minecraft mc = Minecraft.getInstance();
         if (!held || mc.level == null) return false;
         // holdLeft > 1 millón de ticks = agarre sin límite: no caduca por tiempo, solo por el aviso de soltar.
-        if (holdLeft < 1_000_000 && mc.level.getGameTime() - stateAt > holdLeft + 60) { reset(); return false; }
+        if (holdLeft < 1_000_000 && mc.level.getGameTime() - heldSince > holdLeft + 60) { reset(); return false; }
         return true;
     }
 
@@ -121,7 +115,7 @@ public final class GrabClientState {
         in.shiftKeyDown = false;
     }
 
-    /** ESPACIO = pulsar el check. Los clics se CONSUMEN siempre mientras se está agarrado (no hay golpe) pero no cuentan. */
+    /** SALTAR = pulsar el check. Los clics se CONSUMEN siempre mientras se está agarrado (no hay golpe) pero no cuentan. */
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
@@ -132,7 +126,7 @@ public final class GrabClientState {
         mc.options.keyAttack.setDown(false);
         if (!press || pressed || checkIndex < 0) return;
         pressed = true;
-        float elapsed = (float) (mc.level.getGameTime() - stateAt);
+        float elapsed = (float) Math.max(0.0, MinigameClientClock.pressInstant() - stateAt);
         frozenPos = GrabSkillCheck.needlePos(elapsed, needleTicks);
         PacketDistributor.sendToServer(new GrabEscapePressPacket(checkIndex, elapsed));
     }
@@ -143,89 +137,53 @@ public final class GrabClientState {
         if (mc.player == null || mc.level == null || mc.options.hideGui || !isHeld()) return;
         if (checksNeeded <= 0) return;   // sujeto sin escape posible por la barra (agarre + picado)
         GuiGraphics g = e.getGuiGraphics();
-        float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
-        double now = mc.level.getGameTime() + partial;
+        double now = MinigameClientClock.now(), since = now - resultAt;
 
-        // Escala fija x2 con una transformación del PoseStack (como el HUD del choque): es un overlay sin clics.
-        double realScale = mc.getWindow().getGuiScale();
-        float k = (float) (Math.min(HUD_SCALE, realScale) / realScale);
+        float k = scale(mc);
         g.pose().pushPose();
         g.pose().scale(k, k, 1f);
-        int w = Math.round(g.guiWidth() / k), h = Math.round(g.guiHeight() / k);
+        int cx = Math.round(g.guiWidth() / k) / 2, y = barY(Math.round(g.guiHeight() / k), k, 92, 32), x = cx - BAR_W / 2;
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
 
-        int px = w / 2 - PANEL_W / 2;
-        int py = h / 2 + PANEL_BELOW_CROSSHAIR;
-        int tx = px + TRACK_X, ty = py + TRACK_Y;
-        boolean active = checkIndex >= 0;
-        double since = now - resultAt;
-        boolean flashing = since >= 0 && since < FLASH_TICKS;
-
-        g.blit(TEX, px, py, 0, 0, PANEL_W, PANEL_H, TEX_W, TEX_H);
-
-        if (active) {
-            // Zona de acierto: la trama dorada se repite a lo ancho, con filos blancos y un pulso suave que la
-            // hace latir (alfa que sube y baja sobre la propia zona) para que se lea de un vistazo dónde pulsar.
-            double zs = GrabSkillCheck.zoneStart(seed, checkIndex, zoneSize);
-            int zx0 = tx + (int) Math.round(zs * (TRACK_W - 1));
-            int zx1 = tx + (int) Math.round((zs + zoneSize) * (TRACK_W - 1)) + 1;
-            for (int x = zx0; x < zx1; x += ZONE_TILE) {
-                g.blit(TEX, x, ty, U_ZONE, V_ROW, Math.min(ZONE_TILE, zx1 - x), TRACK_H, TEX_W, TEX_H);
+        frame(g, x, y, BAR_W, BAR_H);
+        boolean active = checkIndex >= 0, showing = !active && since < SHOW_TICKS;
+        boolean hit = lastResult == 1;
+        if ((active || showing) && lastZone >= 0) {
+            int zx = x + (int) Math.round(lastZone * (BAR_W - 1)), zw = (int) Math.round(zoneSize * (BAR_W - 1)) + 1;
+            zone(g, zx, y, zw, BAR_H);
+            if (showing && !hit) box(g, zx, y, zw, BAR_H, PLATE);
+            double pos = active && !pressed ? GrabSkillCheck.needlePos(Math.max(0.0, Math.min(2.0 * needleTicks, now - stateAt)), needleTicks)
+                    : frozenPos;
+            if (pos >= 0) {
+                int nx = x + (int) Math.round(pos * (BAR_W - 1));
+                needle(g, nx, y, BAR_H, active ? WHITE : hit ? GOLD : RED);
+                if (showing && hit) spark(g, nx, y + BAR_H / 2, clamp01(since / SHOW_TICKS));
             }
-            int pulse = (int) (60 * (0.5 + 0.5 * Math.sin(now * 0.45)));
-            g.fill(zx0, ty, zx1, ty + TRACK_H, (pulse << 24) | 0xFFFFFF);
-            g.fill(zx0, ty, zx0 + 1, ty + TRACK_H, 0xFFFFFFFF);
-            g.fill(zx1 - 1, ty, zx1, ty + TRACK_H, 0xFFFFFFFF);
         }
 
-        // Aguja: viva mientras hay check sin pulsar; fija (dorada si acertó) durante el destello del resultado.
-        double pos = -1;
-        boolean gold = false;
-        if (active && !pressed) {
-            pos = GrabSkillCheck.needlePos(Math.max(0.0, now - stateAt), needleTicks);
-        } else if (flashing && frozenPos >= 0) {
-            pos = frozenPos;
-            gold = lastResult == 1;
-        } else if (active) {
-            pos = frozenPos;
-            gold = true;   // pulsado y a la espera del veredicto del servidor
-        }
-        if (pos >= 0) {
-            int x = tx + (int) Math.round(pos * (TRACK_W - 1));
-            // Halo tenue detrás de la aguja (dorado si está fijada).
-            g.fill(x - 3, ty, x + 4, ty + TRACK_H, (40 << 24) | (gold ? 0xFFD84A : 0xFFFFFF));
-            g.blit(TEX, x - NEEDLE_W / 2, ty + (TRACK_H - NEEDLE_H) / 2, gold ? U_NEEDLE_GOLD : U_NEEDLE, V_ROW,
-                    NEEDLE_W, NEEDLE_H, TEX_W, TEX_H);
+        // Eslabones: cada acierto rompe uno.
+        int lx = cx - (checksNeeded * LINK_STEP - 4) / 2, ly = y - 15;
+        for (int i = 0; i < checksNeeded; i++, lx += LINK_STEP) {
+            box(g, lx - 1, ly - 1, 10, 8, VOID);
+            if (i < checksDone) {
+                box(g, lx, ly, 3, 6, GOLD);
+                box(g, lx + 5, ly, 3, 6, GOLD);
+            } else {
+                box(g, lx, ly, 8, 6, LINE);
+                box(g, lx + 2, ly + 2, 4, 2, VOID);
+            }
         }
 
-        // Resultado: el borde del hueco de la barra destella en verde (acierto) o rojo (fallo).
-        if (flashing) {
-            int a = (int) (230 * (1.0 - since / FLASH_TICKS));
-            int col = (a << 24) | (lastResult == 1 ? 0x62D670 : 0xE05A5A);
-            g.fill(tx - 1, ty - 1, tx + TRACK_W + 1, ty, col);
-            g.fill(tx - 1, ty + TRACK_H, tx + TRACK_W + 1, ty + TRACK_H + 1, col);
-            g.fill(tx - 1, ty, tx, ty + TRACK_H, col);
-            g.fill(tx + TRACK_W, ty, tx + TRACK_W + 1, ty + TRACK_H, col);
-        }
-
-        // Cabecera: icono de aviso + título a la izquierda, rombos de progreso a la derecha.
-        var font = mc.font;
-        g.blit(TEX, px + 7, py + 3, U_WARN, V_WARN, WARN, WARN, TEX_W, TEX_H);
-        g.drawString(font, Component.translatable("zenkai.grab.title"), px + 22, py + 5, C_GOLD, true);
-        int total = Math.max(1, checksNeeded);
-        int dx = px + PANEL_W - 9 - (total * (DIAMOND + 3) - 3);
-        for (int i = 0; i < total; i++) {
-            g.blit(TEX, dx + i * (DIAMOND + 3), py + 5, i < checksDone ? U_DIAMOND_ON : U_DIAMOND_OFF, V_ROW,
-                    DIAMOND, DIAMOND, TEX_W, TEX_H);
-        }
-
-        // Pie: la tecla (espacio) y qué hacer con ella. La tecla se hunde un píxel mientras la aguja está pulsada.
-        int ky = py + 45 + (active && pressed ? 1 : 0);
-        g.blit(TEX, px + 8, ky, U_KEY, 0, KEY_W, KEY_H, TEX_W, TEX_H);
-        g.drawCenteredString(font, Component.translatable("zenkai.grab.key"), px + 8 + KEY_W / 2, ky + 2, 0xFFFFFFFF);
-        g.drawString(font, Component.translatable(active ? "zenkai.grab.press" : "zenkai.grab.wait"),
-                px + 8 + KEY_W + 8, py + 47, active ? C_OFFWHITE : C_MUTED, false);
+        // La tecla de saltar que tenga asignada el jugador; se hunde un píxel al pulsarla.
+        Component key = mc.options.keyJump.getTranslatedKeyMessage();
+        boolean down = active && pressed || showing;
+        int kw = mc.font.width(key) + 10, kx = cx - kw / 2, ky = y + BAR_H + 8 + (down ? 1 : 0);
+        box(g, kx - 1, ky - 1, kw + 2, 14, VOID);
+        box(g, kx, ky, kw, 12, 0xFF3A3A46);
+        box(g, kx, ky, kw, 1, 0xFF6A6A78);
+        if (!down) box(g, kx, ky + 10, kw, 2, 0xFF22222A);
+        g.drawString(mc.font, key, kx + 5, ky + 2, active ? WHITE : MUTED);
 
         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
         g.pose().popPose();

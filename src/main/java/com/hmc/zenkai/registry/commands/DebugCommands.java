@@ -396,7 +396,7 @@ public final class DebugCommands {
         dummies.sort(java.util.Comparator.comparingDouble(d -> d.distanceToSqr(sp)));
         String why = com.hmc.zenkai.feature.technique.clash.ClashManager.debugJoinMob(sp, dummies.get(0), ally);
         if (why != null) {
-            ctx.getSource().sendFailure(Component.translatable(switch (why) { case "no_clash" -> "command.zenkai.debug.clash.join_no_clash"; case "full" -> "command.zenkai.debug.clash.join_full"; default -> "command.zenkai.debug.clash.join_busy"; }));
+            ctx.getSource().sendFailure(Component.translatable(switch (why) { case "no_clash" -> "command.zenkai.debug.clash.join_no_clash"; case "full" -> "command.zenkai.debug.clash.join_full"; case "late" -> "command.zenkai.debug.clash.join_late"; default -> "command.zenkai.debug.clash.join_busy"; }));
             return 0;
         }
         ctx.getSource().sendSuccess(() -> (ally ? Component.translatable("command.zenkai.debug.clash.joined_ally") : Component.translatable("command.zenkai.debug.clash.joined_rival")), false);

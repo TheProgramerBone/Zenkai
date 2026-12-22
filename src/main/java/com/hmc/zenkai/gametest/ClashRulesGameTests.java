@@ -48,18 +48,6 @@ public final class ClashRulesGameTests {
         helper.succeed();
     }
 
-    /** El corazón del cambio: la velocidad se sortea una vez y NO cambia durante el choque. */
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void speedIsTheSameForTheWholeClash(GameTestHelper helper) {
-        for (Params p : SPEEDS) {
-            for (int t = 0; t <= p.duration(); t += 5) {
-                helper.assertTrue(ClashRules.stage(t, p) == p.speed(),
-                        "la velocidad " + p.speed() + " cambió a " + ClashRules.stage(t, p) + " en t=" + t);
-            }
-        }
-        helper.succeed();
-    }
-
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void cursorStaysInRangeAndIsContinuous(GameTestHelper helper) {
         for (Params p : SPEEDS) {
@@ -149,22 +137,81 @@ public final class ClashRulesGameTests {
         helper.succeed();
     }
 
-    /** Un equipo de uno con multiplicador 1 tiene que puntuar EXACTAMENTE como el 1 contra 1 de antes. */
+    /** Un 1 contra 1 puntúa EXACTAMENTE el cursor de cada uno. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void teamScoreOfOneIsTheOldScore(GameTestHelper helper) {
-        for (double cursor : new double[]{0.0, 333.0, 960.0, 1000.0}) {
-            for (double rel : new double[]{0.5, 1.0, 1.4, 3.0}) {
-                near(helper, ClashRules.score(cursor, rel, 100.0),
-                        ClashRules.teamScore(new double[]{cursor}, 1.0, rel, 100.0), 1e-9,
-                        "equipo de uno (cursor " + cursor + ", potencia " + rel + ")");
-            }
+    public static void oneOnOneIsTheCursor(GameTestHelper helper) {
+        var s = ClashRules.teamScores(new double[]{960.0}, new double[]{333.0}, 1.6);
+        near(helper, 960.0, s.a(), 1e-9, "lado A");
+        near(helper, 333.0, s.b(), 1e-9, "lado B");
+        helper.succeed();
+    }
+
+    /** El fallo que motivó la regla: ganabas 900 a 850, entraba alguien que no pulsaba y perdías por el ×1,6 del rival. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void uselessHelperIsLeftOut(GameTestHelper helper) {
+        var s = ClashRules.teamScores(new double[]{900.0, 0.0}, new double[]{850.0}, 1.6);
+        near(helper, 900.0, s.a(), 1e-9, "el aliado conserva lo suyo");
+        near(helper, 850.0, s.b(), 1e-9, "el rival no cobra el multiplicador");
+        helper.assertTrue(s.countA() == 1, "el ayudante no cuenta");
+        var good = ClashRules.teamScores(new double[]{900.0, 900.0}, new double[]{850.0}, 1.6);
+        near(helper, 1800.0, good.a(), 1e-9, "un ayudante bueno suma entero");
+        near(helper, 1360.0, good.b(), 1e-9, "y entonces el solo sí cobra x1,6");
+        helper.succeed();
+    }
+
+    /** Con cualquier reparto: añadir un ayudante nunca empeora la diferencia de su lado, y la regla es igual para los dos. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void helperNeverHurts(GameTestHelper helper) {
+        Random rng = new Random(7L);
+        for (int n = 0; n < 4000; n++) {
+            double[] a = team(rng, 1 + rng.nextInt(2)), b = team(rng, 1 + rng.nextInt(3));
+            double[] more = java.util.Arrays.copyOf(a, a.length + 1);
+            more[a.length] = rng.nextDouble() * 1000.0;
+            sortHelpers(more);
+            var before = ClashRules.teamScores(a, b, 1.6);
+            var after = ClashRules.teamScores(more, b, 1.6);
+            var mirror = ClashRules.teamScores(b, a, 1.6);
+            helper.assertTrue(after.a() - after.b() >= before.a() - before.b() - 1e-6,
+                    "el ayudante restó: " + (before.a() - before.b()) + " -> " + (after.a() - after.b()));
+            near(helper, before.a() - before.b(), mirror.b() - mirror.a(), 1e-6, "misma regla para los dos lados");
         }
-        near(helper, (900.0 + 700.0) * 1.0 + 50.0,
-                ClashRules.teamScore(new double[]{900.0, 700.0}, 1.0, 1.5, 100.0), 1e-9,
-                "dos miembros: suma + bonus de equipo");
-        near(helper, 900.0 * 1.6 - 50.0,
-                ClashRules.teamScore(new double[]{900.0}, 1.6, 0.5, 100.0), 1e-9,
-                "el multiplicador no afecta al bonus de potencia");
+        helper.succeed();
+    }
+
+    private static double[] team(Random rng, int n) {
+        double[] v = new double[n];
+        for (int i = 0; i < n; i++) v[i] = rng.nextDouble() * 1000.0;
+        sortHelpers(v);
+        return v;
+    }
+
+    /** Líder quieto, ayudantes de mayor a menor (lo que hace ClashManager.values). */
+    private static void sortHelpers(double[] v) {
+        if (v.length > 2 && v[2] > v[1]) { double t = v[1]; v[1] = v[2]; v[2] = t; }
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void helpersAddHalfDamageAndClashIsCapped(GameTestHelper helper) {
+        near(helper, 10.0, ClashRules.teamDamage(new double[]{10.0}), 1e-9, "uno solo: su daño entero");
+        near(helper, 20.0, ClashRules.teamDamage(new double[]{10.0, 10.0, 10.0}), 1e-9, "tres iguales: 1 + 0,5 + 0,5");
+        double firstEnd = 110.0, limit = ClashRules.MAX_TOTAL_TICKS - 22.0;
+        helper.assertTrue(ClashRules.canJoin(10.0, limit, firstEnd, P), "durante el contacto se puede entrar");
+        helper.assertTrue(ClashRules.canJoin(78.0, limit, firstEnd, P), "la barra acaba justo en el tope");
+        helper.assertTrue(!ClashRules.canJoin(79.0, limit, firstEnd, P), "ya no cabe otra barra");
+        Params longBar = new Params(400, 18, ClashRules.SPEED_MEDIUM);
+        helper.assertTrue(ClashRules.canJoin(10.0, limit, 410.0, longBar), "con una barra larga, solo durante el contacto");
+        helper.assertTrue(!ClashRules.canJoin(11.0, limit, 410.0, longBar), "y no después");
+        helper.succeed();
+    }
+
+    /** El tiempo que reporta el cliente: nunca del futuro y nunca más atrás que su margen. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void reportedPressIsBounded(GameTestHelper helper) {
+        near(helper, 48.5, com.hmc.zenkai.util.MinigameClock.accept(48.5, 50.0, 3.0), 1e-9, "dentro del margen: lo que vio");
+        near(helper, 50.0, com.hmc.zenkai.util.MinigameClock.accept(60.0, 50.0, 3.0), 1e-9, "del futuro: se recorta");
+        near(helper, 47.0, com.hmc.zenkai.util.MinigameClock.accept(10.0, 50.0, 3.0), 1e-9, "demasiado atrás: se recorta");
+        near(helper, 50.0, com.hmc.zenkai.util.MinigameClock.accept(Double.NaN, 50.0, 3.0), 1e-9, "NaN no cuela nada");
+        near(helper, 0.0, com.hmc.zenkai.util.MinigameClock.accept(-5.0, 1.0, 3.0), 1e-9, "antes de empezar: cero");
         helper.succeed();
     }
 

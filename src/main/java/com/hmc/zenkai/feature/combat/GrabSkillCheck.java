@@ -15,7 +15,7 @@ public final class GrabSkillCheck {
 
     /** Holgura (fracción de la barra) a cada lado de la zona: el cliente ve la aguja con el retraso de la red. */
     public static final double TOLERANCE = 0.03;
-    /** Cuánto antes que el reloj del servidor puede decir el cliente que pulsó (ticks): cubre el ping. */
+    /** Tope del ping que se compensa (ticks): cuánto antes que el reloj del servidor puede decir el cliente que pulsó. */
     public static final float LATENCY_TICKS = 8f;
 
     /** Posición de la aguja (0..1) tras {@code elapsed} ticks de check. Empieza en 0, sube hasta 1 y vuelve. */

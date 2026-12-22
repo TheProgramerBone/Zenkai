@@ -22,6 +22,7 @@ public final class RaceTextureCacheReload {
         event.registerReloadListener((ResourceManagerReloadListener) rm -> {
             RaceTextureUtil.clearCache();
             com.hmc.zenkai.client.gui.screens.skilltree.FormIcons.clearCache();
+            TintedIcons.clear();
             FaceRemapTextures.clear();
             com.hmc.zenkai.client.face.BloodTextures.clear();
             com.hmc.zenkai.client.face.FaceExpression.clear();

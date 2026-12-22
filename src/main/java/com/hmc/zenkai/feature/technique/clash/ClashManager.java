@@ -8,6 +8,7 @@ import com.hmc.zenkai.registry.ModEntities;
 import com.hmc.zenkai.feature.action.ActionResolver;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.registry.ModParticles;
+import com.hmc.zenkai.util.MinigameClock;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -45,17 +46,20 @@ import java.util.UUID;
  * dos {@link Side}, cada uno con 1..N {@link Participant}. El primero de cada lado es el LÍDER —
  * quien disparó el haz original: su proyectil es el que se retiene, se relanza o se disipa, y es
  * el blanco del golpe de vuelta si su lado pierde. La puntuación de un lado es la suma de sus
- * miembros con el multiplicador del equipo pequeño (ClashRules.teamScore). Un 1 contra 1 se
- * comporta EXACTAMENTE como antes (multiplicador 1, teamScore == score).
+ * miembros con el multiplicador del equipo pequeño, contando solo a los ayudantes que le convienen
+ * (ClashRules.teamScores: un ayudante nunca resta). Un 1 contra 1 es el cursor de cada uno.
  *
  * UNIRSE (fase 2, {@link #join}): un jugador que apunta a un luchador y hace clic derecho entra en
  * su lado, paga el ki de la técnica de su posición seleccionada y aporta su daño. Con
  * clash.join_resets_minigame apagado (por defecto) se CONSERVAN las pulsaciones hechas y el que
- * entra recibe su propia barra (barStart), alargando el plazo; encendido, el minijuego se reinicia
+ * entra recibe su propia barra (barStart), alargando el plazo hasta 10 s en total (ClashRules.canJoin); encendido, el minijuego se reinicia
  * para todos.
  *
  * Es autoritativo del servidor. El cliente solo recibe qué pintar (ClashStartPacket,
- * ClashResultPacket) y manda "pulsé" (ClashPressPacket); el valor lo calcula este lado con su tick.
+ * ClashResultPacket) y manda "pulsé" (ClashPressPacket); el valor lo calcula este lado.
+ *
+ * RELOJ: la barra corre en tiempo real (MinigameClock), no en ticks de juego, para que con el servidor lento la aguja no
+ * salte. Lo que no es la barra (chispas, enseñar cifras) sigue en ticks.
  *
  * Fases: CONTACT (haces quietos, esfera creciendo) -> MINIGAME -> RESOLVE (se enseñan las
  * cifras) -> fin (se sueltan los participantes y sale el haz reforzado).
@@ -80,17 +84,20 @@ public final class ClashManager {
         final float seed;
         final double damage;
         final boolean wasNoAi;
-        /** Tick de juego en que arranca SU barra. Hoy el mismo para todos; con el modo «alargar»
-         *  de la fase 2, quien se une tarde recibe uno propio. */
-        long barStart;
+        /** Color de su ki, para el HUD. */
+        final int rgb;
+        /** Instante (MinigameClock) en que arranca SU barra; quien se une tarde tiene uno propio. */
+        double barStart;
         int mobPress = -1;
         boolean pressed;
         /** Ya soltado por perder el choque (ver resolve): puede moverse, guardar o teletransportarse antes de que llegue el haz. */
         boolean freed;
         double cursor;
-        int stage = 2;
+        /** ¿Entró en la suma de su equipo? (un ayudante flojo se deja fuera en vez de restar). */
+        boolean counted = true;
 
-        Participant(LivingEntity e, KiProjectileEntity proj, double damage, long barStart) {
+        Participant(LivingEntity e, KiProjectileEntity proj, double damage, int rgb, double barStart) {
+            this.rgb = rgb;
             this.uuid = e.getUUID();
             this.proj = proj != null ? proj.getUUID() : null;
             this.seed = e.getRandom().nextFloat();
@@ -111,6 +118,11 @@ public final class ClashManager {
             for (Participant p : members) d += p.damage;
             return d;
         }
+
+        /** Lo que este lado pone en el haz de vuelta: el líder entero y cada ayudante a la mitad. */
+        double returnDamage() {
+            return ClashRules.teamDamage(members.stream().mapToDouble(p -> p.damage).toArray());
+        }
     }
 
     private static final class Clash {
@@ -124,8 +136,14 @@ public final class ClashManager {
         final ClashRules.Params params;
 
         Phase phase = Phase.CONTACT;
-        /** Inicio de la barra del choque (el de sus fundadores); lo que recibe ClashStartPacket. */
-        long minigameStart;
+        /** Inicio (MinigameClock) de la barra de los fundadores; con «reiniciar», el del último reinicio. */
+        double minigameStart;
+        /** Final de la barra original y último final que se admite a quien se una. */
+        final double firstEnd, joinLimit;
+        /** Si la última lista enviada decía que aún se puede entrar. */
+        boolean joinShown = true;
+        /** Multiplicadores y bonus con los que se resolvió (solo valen en RESOLVE). */
+        double multA = 1.0, multB = 1.0, bonusA, bonusB;
         long resolveStart;
         ClashRules.Outcome outcome = ClashRules.Outcome.TIE;
         /** Esfera de choque en el mundo (ClashOrbEntity); null si no se pudo crear. */
@@ -140,8 +158,12 @@ public final class ClashManager {
             this.dim = dim;
             this.mid = mid;
             this.created = now;
-            this.minigameStart = now + ServerConfig.clashContactTicks();
             this.params = params;
+            double clock = MinigameClock.now();
+            this.minigameStart = clock + ServerConfig.clashContactTicks();
+            this.firstEnd = minigameStart + params.duration();
+            // Se reserva lo que tardan las cifras y el margen de ping del último en pulsar.
+            this.joinLimit = clock + ClashRules.MAX_TOTAL_TICKS - ServerConfig.clashResolveTicks() - 8.0;
         }
 
         Side sideOf(UUID u) {
@@ -164,17 +186,26 @@ public final class ClashManager {
             return l;
         }
 
-        /** Fin del plazo: el de la barra que acabe más tarde. */
-        long deadline() {
-            long d = minigameStart + params.duration();
-            for (Participant p : all()) d = Math.max(d, p.barStart + params.duration());
-            return d;
-        }
-
-        boolean allPressed() {
-            for (Participant p : all()) if (!p.pressed) return false;
+        /** ¿Acabó la barra de cada uno? A un jugador que no ha pulsado se le espera además su margen de ping: su último
+         *  instante de barra llega aquí con retraso, y antes esa pulsación se perdía. */
+        boolean over(ServerLevel lvl, double clock) {
+            for (Participant p : all()) {
+                if (p.pressed) continue;
+                double end = p.barStart + params.duration();
+                if (lvl.getEntity(p.uuid) instanceof ServerPlayer sp) end += pingGrace(sp);
+                if (clock < end) return false;
+            }
             return true;
         }
+
+        boolean joinOpen() {
+            return phase != Phase.RESOLVE
+                    && ClashRules.canJoin(Math.max(MinigameClock.now(), minigameStart), joinLimit, firstEnd, params);
+        }
+    }
+
+    private static double pingGrace(ServerPlayer sp) {
+        return MinigameClock.grace(sp, ServerConfig.clashPingGraceTicks());
     }
 
     private static final List<Clash> ACTIVE = new ArrayList<>();
@@ -275,8 +306,8 @@ public final class ClashManager {
 
         // El Participant guarda wasNoAi ANTES de holdOwner (que pone noAi a los mobs).
         c.axisToA = axis;
-        addParticipant(c, c.a, ownerA, pa, pa.damage(), 0);
-        addParticipant(c, c.b, ownerB, pb, pb.damage(), 0);
+        addParticipant(c, c.a, ownerA, pa, pa.damage(), pa.rgb(), 0);
+        addParticipant(c, c.b, ownerB, pb, pb.damage(), pb.rgb(), 0);
 
         ACTIVE.add(c);
         spawnOrb(lvl, c, pa, pb, axis);
@@ -298,8 +329,8 @@ public final class ClashManager {
     /** Mete a {@code e} en el lado {@code side}: lo inmoviliza, sortea su pulsación si es un mob y
      *  lo indexa en BY_OWNER. Punto único para los fundadores y, en la fase 2, para quien se una. */
     private static Participant addParticipant(Clash c, Side side, LivingEntity e,
-                                              KiProjectileEntity proj, double damage, int visual) {
-        Participant p = new Participant(e, proj, damage, c.minigameStart);
+                                              KiProjectileEntity proj, double damage, int rgb, int visual) {
+        Participant p = new Participant(e, proj, damage, rgb, c.minigameStart);
         side.members.add(p);
         holdOwner(e, visual);
         // Los mobs no juegan la barra: «pulsan» en un tick sesgado por su habilidad.
@@ -342,7 +373,7 @@ public final class ClashManager {
         PacketDistributor.sendToPlayer(to, new ClashStartPacket(c.id, r.getId(),
                 r.getDisplayName().getString(), rivalIsPlayer,
                 rivalIsPlayer ? r.getUUID() : new UUID(0L, 0L), me.seed,
-                me.barStart, c.params.duration(), c.params.period(), c.params.speed(),
+                (float) (me.barStart - MinigameClock.now()), c.params.duration(), c.params.period(), c.params.speed(),
                 c.mid.x, c.mid.y, c.mid.z));
     }
 
@@ -378,28 +409,22 @@ public final class ClashManager {
     // ── Entrada del jugador ──────────────────────────────────────────────────
 
     /**
-     * Pulsación de un jugador. Se evalúa en el tick que reporta el cliente (el que VIO en su
-     * barra), pero solo hacia atrás y con dos topes: clash.ping_grace_ticks y el ping real del
-     * jugador en ticks (+1 de margen). Un tick del futuro o anterior al inicio de la barra se
-     * recorta; así la compensación nunca sirve para elegir puntuación, solo para no castigar
-     * una conexión lenta.
+     * Pulsación de un jugador. Se evalúa en el punto de la barra que reporta el cliente (el que VIO),
+     * pero solo hacia atrás y con el tope de MinigameClock.grace: clash.ping_grace_ticks y su ping
+     * real. Un punto del futuro o anterior al inicio se recorta; así la compensación nunca sirve para
+     * elegir puntuación, solo para no castigar una conexión lenta.
      */
-    public static void press(ServerPlayer sp, int clashId, long clientTick) {
+    public static void press(ServerPlayer sp, int clashId, float clientElapsed) {
         Clash c = BY_OWNER.get(sp.getUUID());
-        if (c == null || c.id != clashId || c.phase != Phase.MINIGAME) return;
+        if (c == null || c.id != clashId || c.phase == Phase.RESOLVE) return;
         Participant me = c.find(sp.getUUID());
         if (me == null || me.pressed) return;
 
-        long now = sp.level().getGameTime();
-        if (now < me.barStart) return; // su barra aún no ha empezado
-        long pingTicks = sp.connection.latency() / 50L + 1L;
-        long grace = Math.min(ServerConfig.clashPingGraceTicks(), pingTicks);
-        long evalTick = Math.max(now - grace, Math.min(now, clientTick));
-
-        double t = Math.max(0.0, Math.min(c.params.duration(), evalTick - me.barStart));
+        double elapsed = MinigameClock.now() - me.barStart;
+        if (elapsed < 0.0) return; // su barra aún no ha empezado
+        double t = Math.min(c.params.duration(), MinigameClock.accept(clientElapsed, elapsed, pingGrace(sp)));
         me.pressed = true;
         me.cursor = ClashRules.cursor(t, me.seed, c.params);
-        me.stage = ClashRules.stage(t, c.params);
         rosterChanged(sp.serverLevel(), c, false);
     }
 
@@ -424,6 +449,7 @@ public final class ClashManager {
 
         if (sp.distanceTo(target) > ServerConfig.clashJoinRange()) { joinReject(sp, "far"); return; }
         if (side.members.size() >= ServerConfig.clashTeamMaxSize()) { joinReject(sp, "full"); return; }
+        if (!c.joinOpen()) { joinReject(sp, "late"); return; }
         for (Participant p : c.other(side).members) {
             if (lvl.getEntity(p.uuid) instanceof LivingEntity foe && protectedByParty(sp, foe)) {
                 joinReject(sp, "party");
@@ -462,11 +488,10 @@ public final class ClashManager {
         double damage = com.hmc.zenkai.feature.technique.KiCombatServer.computePlayerDamage(
                 att.computeKiPowerFinal(), type, tech.size());
 
-        long now = lvl.getGameTime();
         boolean reset = ServerConfig.clashJoinResetsMinigame() && c.phase == Phase.MINIGAME;
-        Participant joined = addParticipant(c, side, sp, null, damage, tech.visual());
+        Participant joined = addParticipant(c, side, sp, null, damage, tech.rgb(), tech.visual());
         placeAndFeed(lvl, c, side, joined, sp, type, tech.rgb(), tech.rgb2(), tech.size(), damage);
-        long start = Math.max(now, c.minigameStart);
+        double start = Math.max(MinigameClock.now(), c.minigameStart);
         if (reset) {
             // Modo «reiniciar»: barra nueva para TODOS, pulsaciones borradas.
             c.minigameStart = start;
@@ -509,14 +534,15 @@ public final class ClashManager {
         Side mine = c.sideOf(player.getUUID());
         Side side = ally ? mine : c.other(mine);
         if (side.members.size() >= ServerConfig.clashTeamMaxSize()) return "full";
+        if (!c.joinOpen()) return "late";
         ServerLevel lvl = player.serverLevel();
-        Participant joined = addParticipant(c, side, mob, null, side.lead().damage, 0);
+        Participant joined = addParticipant(c, side, mob, null, side.lead().damage, side.lead().rgb, 0);
         KiProjectileEntity leadProj = projectile(lvl, side.lead().proj);
         if (leadProj != null) {
             placeAndFeed(lvl, c, side, joined, mob, leadProj.techniqueType(), leadProj.rgb(),
                     leadProj.rgb2(), leadProj.size(), side.lead().damage);
         }
-        joined.barStart = Math.max(lvl.getGameTime(), c.minigameStart);
+        joined.barStart = Math.max(MinigameClock.now(), c.minigameStart);
         rosterChanged(lvl, c, false);
         return null;
     }
@@ -634,8 +660,9 @@ public final class ClashManager {
      */
     private static void rosterChanged(ServerLevel lvl, Clash c, boolean reveal) {
         ClashOrbEntity orb = orbOf(lvl, c);
+        c.joinShown = c.joinOpen();
         if (orb != null) {
-            orb.setRoster(ids(lvl, c.a), ids(lvl, c.b), c.phase != Phase.RESOLVE,
+            orb.setRoster(ids(lvl, c.a), ids(lvl, c.b), c.joinShown,
                     ServerConfig.clashTeamMaxSize(), (float) ServerConfig.clashJoinRange());
             // Cada miembro extra hace crecer la mitad de su equipo: el empuje se VE.
             orb.setLobeSizes(c.lobeA * (1f + LOBE_GROW_PER_MEMBER * (c.a.members.size() - 1)),
@@ -669,12 +696,13 @@ public final class ClashManager {
             boolean isPlayer = e instanceof ServerPlayer;
             out.add(new ClashRosterPacket.Member(e.getId(), e.getDisplayName().getString(), isPlayer,
                     isPlayer ? e.getUUID() : new UUID(0L, 0L), p.pressed,
-                    reveal ? (int) Math.max(0, Math.round(p.cursor * mult)) : -1));
+                    reveal && p.counted ? (int) Math.max(0, Math.round(p.cursor * mult)) : -1, p.rgb));
         }
         return out;
     }
 
     private static double multOf(Clash c, Side s) {
+        if (c.phase == Phase.RESOLVE) return s == c.a ? c.multA : c.multB;
         return ClashRules.outnumberedMultiplier(s.members.size(), c.other(s).members.size(),
                 ServerConfig.clashOutnumberedBonus());
     }
@@ -725,21 +753,19 @@ public final class ClashManager {
 
         switch (c.phase) {
             case CONTACT -> {
-                if (now >= c.minigameStart) c.phase = Phase.MINIGAME;
+                if (MinigameClock.now() >= c.minigameStart) c.phase = Phase.MINIGAME;
             }
             case MINIGAME -> {
+                double clock = MinigameClock.now();
                 for (Participant p : c.all()) {
-                    long t = now - p.barStart;
-                    if (p.mobPress >= 0 && !p.pressed && t >= p.mobPress) {
+                    if (p.mobPress >= 0 && !p.pressed && clock - p.barStart >= p.mobPress) {
                         p.pressed = true;
-                        p.cursor = ClashRules.cursor(t, p.seed, c.params);
-                        p.stage = ClashRules.stage(t, c.params);
+                        p.cursor = ClashRules.cursor(p.mobPress, p.seed, c.params);
                         rosterChanged(lvl, c, false);
                     }
                 }
-                if (c.allPressed() || now >= c.deadline()) {
-                    resolve(lvl, c);
-                }
+                if (c.over(lvl, clock)) resolve(lvl, c);
+                else if (c.joinShown && !c.joinOpen()) rosterChanged(lvl, c, false);   // ya no cabe nadie: se apaga la mano
             }
             case RESOLVE -> {
                 if (now - c.resolveStart >= ServerConfig.clashResolveTicks()) {
@@ -785,26 +811,37 @@ public final class ClashManager {
 
     // ── Resolución ───────────────────────────────────────────────────────────
 
-    private static double scoreOf(Clash c, Side s) {
-        Side o = c.other(s);
-        double[] values = new double[s.members.size()];
-        for (int i = 0; i < values.length; i++) {
-            Participant p = s.members.get(i);
-            if (!p.pressed) {
-                p.cursor = ClashRules.noPressValue(p.seed, c.params, ServerConfig.clashNoPressMultiplier());
-            }
-            values[i] = p.cursor;
+    /** Valores de barra de un lado, líder primero y ayudantes de mayor a menor (reordena la lista: el líder no se mueve). */
+    private static double[] values(Clash c, Side s) {
+        for (Participant p : s.members) {
+            if (!p.pressed) p.cursor = ClashRules.noPressValue(p.seed, c.params, ServerConfig.clashNoPressMultiplier());
         }
-        double dOther = o.totalDamage();
-        double rel = dOther > 1.0e-6 ? s.totalDamage() / dOther : 1.0;
-        double mult = ClashRules.outnumberedMultiplier(s.members.size(), o.members.size(),
-                ServerConfig.clashOutnumberedBonus());
-        return ClashRules.teamScore(values, mult, rel, ServerConfig.clashStatBonusCap());
+        if (s.members.size() > 2) {
+            s.members.subList(1, s.members.size()).sort((x, y) -> Double.compare(y.cursor, x.cursor));
+        }
+        return s.members.stream().mapToDouble(p -> p.cursor).toArray();
+    }
+
+    private static void markCounted(Side s, int count) {
+        for (int i = 0; i < s.members.size(); i++) s.members.get(i).counted = i < count;
+    }
+
+    private static double powerBonus(Side s, Side o) {
+        double other = o.totalDamage();
+        return ClashRules.statBonus(other > 1.0e-6 ? s.totalDamage() / other : 1.0, ServerConfig.clashStatBonusCap());
     }
 
     private static void resolve(ServerLevel lvl, Clash c) {
-        double scoreA = scoreOf(c, c.a);
-        double scoreB = scoreOf(c, c.b);
+        double[] va = values(c, c.a), vb = values(c, c.b);
+        double bonus = ServerConfig.clashOutnumberedBonus();
+        ClashRules.TeamScores ts = ClashRules.teamScores(va, vb, bonus);
+        markCounted(c.a, ts.countA());
+        markCounted(c.b, ts.countB());
+        c.multA = ClashRules.outnumberedMultiplier(ts.countA(), ts.countB(), bonus);
+        c.multB = ClashRules.outnumberedMultiplier(ts.countB(), ts.countA(), bonus);
+        c.bonusA = powerBonus(c.a, c.b);
+        c.bonusB = powerBonus(c.b, c.a);
+        double scoreA = ts.a() + c.bonusA, scoreB = ts.b() + c.bonusB;
         c.outcome = ClashRules.compare(scoreA, scoreB, ServerConfig.clashTieMargin());
         if (c.outcome != ClashRules.Outcome.TIE) {
             Side loseSide = c.outcome == ClashRules.Outcome.A_WINS ? c.b : c.a;
@@ -832,8 +869,8 @@ public final class ClashManager {
             awardClash(sp, won, p.pressed && p.cursor >= ClashRules.PERFECT_FROM);
             // mine/rival son los TOTALES de equipo; la aportación de cada jugador va en el roster.
             PacketDistributor.sendToPlayer(sp, new ClashResultPacket(c.id, resultFor(c, onA),
-                    onA ? shownA : shownB, onA ? shownB : shownA, p.stage,
-                    c.other(c.sideOf(p.uuid)).lead().stage));
+                    onA ? shownA : shownB, onA ? shownB : shownA,
+                    (int) Math.round(onA ? c.bonusA : c.bonusB), (int) Math.round(onA ? c.bonusB : c.bonusA)));
         }
         // El PERDEDOR se suelta en cuanto sale «YOU LOSE»: tiene clash.resolve_ticks (14, unos 0,7 s) para reaccionar (guardia, parry,
         // teletransporte) antes de que el haz ganador salga. Con 4 ticks de vuelo y el choque reteniéndolo hasta el final, no había
@@ -924,11 +961,11 @@ public final class ClashManager {
         if (loser == null) return;
         Vec3 from = winner.position().add(0, winner.getBbHeight() * 0.5, 0);
         Vec3 to = c.loserAim != null ? c.loserAim : loser.position().add(0, loser.getBbHeight() * 0.5, 0);
-        // Daño: el del lado ganador entero + una fracción del perdedor. Cada miembro aporta el de
-        // su técnica, «como si la lanzara»; con uno por lado es dW + dL × fracción, como siempre.
+        // Daño: el del lado ganador + una fracción del perdedor. El líder pone el de su técnica entero y
+        // cada ayudante la mitad; con uno por lado es dW + dL × fracción, como siempre.
         winner.clashRelaunch(to.subtract(from),
                 ServerConfig.clashReturnSpeedMultiplier(),
-                win.totalDamage() + lose.totalDamage() * ServerConfig.clashDamageSumFraction(),
+                win.returnDamage() + lose.returnDamage() * ServerConfig.clashDamageSumFraction(),
                 loser, ServerConfig.clashReturnHoming(), ServerConfig.clashReturnHomingRange(), RETURN_ARRIVAL_TICKS);
         lvl.playSound(null, from.x, from.y, from.z, SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.PLAYERS, 0.9f, 1.8f);
