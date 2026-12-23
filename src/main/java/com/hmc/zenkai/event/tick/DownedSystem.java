@@ -142,8 +142,11 @@ public final class DownedSystem {
         MovementLocks.downed(p, true);
         // Pose horizontal, se sincroniza vía DATA_POSE; el propio jugador la fuerza en el
         // cliente (ClientZenkaiPalTick) porque LocalPlayer la recalcula cada tick.
-        p.setPose(Pose.SWIMMING);
-        p.setSwimming(true);
+        // En brazos de un aliado va de pie para el juego (el dibujo lo tumba DownedCarryClient) y la cuenta se para.
+        com.hmc.zenkai.feature.combat.DownedCarry.tickCarried(p);
+        boolean carried = p.getVehicle() instanceof Player;
+        p.setPose(carried ? Pose.STANDING : Pose.SWIMMING);
+        p.setSwimming(!carried);
         // Los mobs sueltan al derribado. Se repasa cada 10 ticks y no una sola vez al caer,
         // porque también hay que soltar a los que se acerquen durante los 5 segundos.
         if (p instanceof ServerPlayer downedSp && p.tickCount % 10 == 0) {
@@ -258,6 +261,8 @@ public final class DownedSystem {
         att.flags().setDowned(false);
         att.flags().setDownedUntil(0L);
         MovementLocks.downed(p, false);
+        // Curado (o muerto) en brazos: se baja.
+        if (p.getVehicle() instanceof Player carrier) com.hmc.zenkai.feature.combat.DownedCarry.release(carrier, null);
         p.setSwimming(false);
         p.setPose(Pose.STANDING); // updatePlayerPose recalculará la correcta al siguiente tick
     }

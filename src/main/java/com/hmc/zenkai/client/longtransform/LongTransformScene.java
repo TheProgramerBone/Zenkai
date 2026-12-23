@@ -43,7 +43,7 @@ import java.util.List;
  *                         ClientFormDelay aplica aquí la forma nueva y el servidor completa la carga en el mismo tick.
  *   REMATE    4,3 - 6,9 s el nombre de la forma aparece grande y se desvanece.
  * </pre>
- * La POSE la declara la FORMA (campo {@code long_scene.pose} de su JSON, 0.6.1: familias como {@code serene} para las divinas,
+ * La POSE de una larga normal la declara la FORMA; la de un despertar de Rage es propia, por suceso. La de la forma (campo {@code long_scene.pose} de su JSON, 0.6.1: familias como {@code serene} para las divinas,
  * {@code skyward} para los Legendarios, {@code flex} para el Arcosiano…), salvo el rescate de un aliado, que siempre es levantarse en
  * calma. Sin pose declarada: de rodillas por duelo y rugido por cualquier otra vía (entrenamiento, ritual…). La NOTA de sonido, igual: pérdida de un
  * aliado, mascota o rescate. No hay grito (decidido: se hará aparte). Es pura presentación: nada de esto toca el estado.
@@ -95,18 +95,17 @@ public final class LongTransformScene {
     private static final List<Scene> ACTIVE = new ArrayList<>();
 
     /**
-     * Elige la pose según la forma y lo que la despertó. Público para las pruebas. Orden (decidido por el usuario, 2026-11-13): el
-     * rescate de un aliado manda siempre (es una escena con significado propio); después, la pose que declare la forma; sin ella,
-     * de rodillas por duelo (SSJ1 y Humano super por pérdida) y rugido por cualquier otra vía.
+     * Elige la pose según la forma y lo que la despertó. Público para las pruebas. Orden (decidido por el usuario, 2026-12-22): un
+     * despertar de Rage tiene animación propia por suceso ({@code RageSceneFlavor.pose}); si no, la pose que declare la forma; sin
+     * ella, rugido.
      */
     public static String pick(ResourceLocation form, String trigger) {
-        String forced = RageSceneFlavor.forcedPose(trigger);
-        if (forced != null) return forced;
+        String rage = RageSceneFlavor.pose(trigger);
+        if (rage != null) return rage;
         FormDef def = FormDef.get(form);
         if (def != null && def.hasLongScenePose()) return def.longScenePose();
         if (form != null && FormIds.BEAST.equals(form)) return "clutch";   // respaldo si un datapack quita el campo
-        String rage = RageSceneFlavor.fallbackPose(trigger);
-        return rage != null ? rage : "roar";
+        return "roar";
     }
 
     /** Lo llama el compositor de auras al disparar la secuencia larga. {@code rgb} es el color exterior del aura EN ESE FRAME (respaldo: si se conoce la forma de destino se usa su color, ver abajo). */
@@ -178,6 +177,30 @@ public final class LongTransformScene {
         return null;
     }
 
+    /** Fracción inicial de la escalada en la que la deformación aún no empieza (la escena está arrancando). */
+    private static final float MORPH_LEAD = 0.1f;
+    /** Ticks tras el estallido en los que se sostiene la deformación entera por si el cambio de forma llega con retraso de red. */
+    private static final int MORPH_HOLD_TICKS = 20;
+
+    /**
+     * Destino y avance (0..1) de la deformación de cráneo y cuernos ({@code FeatureMorph}). Sale de la ESCENA y no de
+     * {@code ClientFormDelay}: transformándose con la tecla la forma se completa en el propio estallido, así que no hay cambio
+     * retrasado que consultar (fallo 2026-12-22: la deformación no se veía nunca). Con la forma ya cambiada no hace nada, porque el
+     * modelo que se pinta es el de destino.
+     */
+    @javax.annotation.Nullable
+    public static Buildup morph(net.minecraft.world.entity.player.Player p, float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return null;
+        for (Scene s : ACTIVE) {
+            if (s.entityId != p.getId() || s.form == null) continue;
+            float age = (mc.level.getGameTime() - s.start) + partialTick;
+            if (age >= T_BURST + MORPH_HOLD_TICKS) return null;
+            return new Buildup(s.form, Mth.clamp((age / T_BURST - MORPH_LEAD) / (1f - MORPH_LEAD), 0f, 1f));
+        }
+        return null;
+    }
+
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
@@ -212,7 +235,10 @@ public final class LongTransformScene {
         sound(mc, s, s.voice.burst(), 3.0f, 1.0f);
         SoundEvent note = RageSceneFlavor.note(s.trigger);
         if (note != null) sound(mc, s, note, s.self ? 1.0f : 1.6f, 1.0f);
-        if (s.mode == LongTransformMode.FULL && LIGHTNING_POSES.contains(s.pose)) lightning(mc, s);
+        // El rayo lo decide la FORMA (pose declarada): con la animación de furia puesta, un SSJ2 sigue siendo violento.
+        FormDef def = s.form == null ? null : FormDef.get(s.form);
+        String formPose = def != null && def.hasLongScenePose() ? def.longScenePose() : s.pose;
+        if (s.mode == LongTransformMode.FULL && LIGHTNING_POSES.contains(formPose)) lightning(mc, s);
     }
 
     private static void sound(Minecraft mc, Scene s, SoundEvent ev, float volume, float pitch) {

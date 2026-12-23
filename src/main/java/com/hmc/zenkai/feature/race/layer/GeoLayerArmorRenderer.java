@@ -34,13 +34,42 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
         // Cara (ojos/cejas/nariz/boca) solo para items de cuerpo (no pelo). Una sola capa que
         // recorre las categorías del catálogo, ver FaceOverlayGeoLayer. Siempre por encima del tinte.
         if (item.hasFaceOverlays()) {
+            addRenderLayer(new MorphSkinLayer());
             // Sangre por vida baja (opción de cliente): ANTES que la cara para que ojos y boca queden encima.
             addRenderLayer(new BloodGeoLayer(this));
-            addRenderLayer(new FaceOverlayGeoLayer(this));
+            faceLayer = new FaceOverlayGeoLayer(this);
+            addRenderLayer(faceLayer);
         }
         if (item.hasDyeTint()) {
             addRenderLayer(new DyedTintGeoLayer(this));
         }
+    }
+
+    /**
+     * GeckoLib copia del modelo del jugador la rotación y la posición de cada parte, pero NO la escala. PAL sí la escribe en las
+     * partes (clips que hinchan o estiran huesos, p. ej. el paso entre formas del Arcosiano), y sin copiarla el cuerpo de raza, el
+     * pelo y la cola se quedaban de su tamaño. Se copia en cada pintado, también el 1: el BakedGeoModel es compartido.
+     */
+    @Override
+    protected void applyBaseTransformations(net.minecraft.client.model.HumanoidModel<?> base) {
+        super.applyBaseTransformations(base);
+        copyScale(base.head, head);
+        copyScale(base.body, body);
+        copyScale(base.rightArm, rightArm);
+        copyScale(base.leftArm, leftArm);
+        copyScale(base.rightLeg, rightLeg);
+        copyScale(base.leftLeg, leftLeg);
+        copyScale(base.rightLeg, rightBoot);
+        copyScale(base.leftLeg, leftBoot);
+    }
+
+    /** Copia la escala de una parte vanilla a su hueso GeckoLib (si el modelo lo tiene). La usa también {@code ZenkaiArmorRenderer}. */
+    public static void copyScale(net.minecraft.client.model.geom.ModelPart from,
+                                 @org.jetbrains.annotations.Nullable software.bernie.geckolib.cache.object.GeoBone to) {
+        if (to == null) return;
+        to.setScaleX(from.xScale);
+        to.setScaleY(from.yScale);
+        to.setScaleZ(from.zScale);
     }
 
     /**
@@ -187,9 +216,102 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
             }
         }
         if (!isReRender) {
+            morphFeatures(model, animatable, partialTick);
             model.getBone(CAPE_BONE).ifPresent(b -> b.setRotX(b.getInitialSnapshot().getRotX()
                     - (float) Math.toRadians(capeSwingDegrees(getCurrentEntity(), partialTick))));
         }
+    }
+
+    /** Textura y avance de la transición en curso del pintado actual (null = ninguna). */
+    private net.minecraft.resources.ResourceLocation morphTexture;
+    private float morphProgress;
+    private GeoLayerArmorItem morphGoal;
+    private com.hmc.zenkai.feature.forms.FormDef morphForm;
+    private FaceOverlayGeoLayer faceLayer;
+
+    private static boolean isArcosian(net.minecraft.resources.ResourceLocation model) {
+        return model.getPath().startsWith("geo/races/arcosian_");
+    }
+
+    /** Funde sobre el cuerpo las texturas de la forma de destino: el color cambia a la vez que la forma. */
+    private final class MorphSkinLayer extends software.bernie.geckolib.renderer.layer.GeoRenderLayer<GeoLayerArmorItem> {
+        private MorphSkinLayer() { super(GeoLayerArmorRenderer.this); }
+
+        @Override
+        public void render(com.mojang.blaze3d.vertex.PoseStack poseStack, GeoLayerArmorItem animatable,
+                           software.bernie.geckolib.cache.object.BakedGeoModel model,
+                           net.minecraft.client.renderer.RenderType renderType,
+                           net.minecraft.client.renderer.MultiBufferSource bufferSource,
+                           com.mojang.blaze3d.vertex.VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+            if (morphTexture == null || morphProgress <= 0f) return;
+            var backup = new java.util.ArrayList<java.util.List<software.bernie.geckolib.cache.object.GeoCube>>();
+            if (!com.hmc.zenkai.client.longtransform.FeatureMorph.showOverlay(model, false, backup)) return;
+            try {
+                // El aspecto de un rasgo son varias texturas apiladas (base y capas de tinte): se funden todas, en su orden.
+                int alpha = (int) (Math.min(1f, morphProgress) * 255f) << 24;
+                int skin = morphForm.layerColor(0) >= 0 ? morphForm.layerColor(0)
+                        : getRenderColor(animatable, partialTick, packedLight).argbInt();
+                pass(morphTexture, alpha | (skin & 0xFFFFFF),
+                        poseStack, animatable, model, bufferSource, partialTick, packedLight, packedOverlay);
+                if (morphGoal.hasBodyTint() && getCurrentEntity() instanceof Player player) {
+                    for (var layer : RaceLayerDiscovery.layersFor(morphGoal)) {
+                        if (layer.index() == 0 || !layer.visibleFor(player, morphGoal)) continue;
+                        pass(layer.texture(), alpha | (layer.rgb(player, morphForm) & 0xFFFFFF),
+                                poseStack, animatable, model, bufferSource, partialTick, packedLight, packedOverlay);
+                    }
+                }
+            } finally {
+                com.hmc.zenkai.client.longtransform.FeatureMorph.hideOverlay(model, backup);
+            }
+            // La piel nueva tapa la cara pintada antes: se vuelve a pintar encima.
+            var head = new java.util.ArrayList<java.util.List<software.bernie.geckolib.cache.object.GeoCube>>();
+            if (!com.hmc.zenkai.client.longtransform.FeatureMorph.showOverlay(model, true, head)) return;
+            try {
+                faceLayer.render(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
+            } finally {
+                com.hmc.zenkai.client.longtransform.FeatureMorph.hideOverlay(model, head);
+            }
+        }
+
+        private void pass(net.minecraft.resources.ResourceLocation texture, int argb, com.mojang.blaze3d.vertex.PoseStack poseStack,
+                          GeoLayerArmorItem animatable, software.bernie.geckolib.cache.object.BakedGeoModel model,
+                          net.minecraft.client.renderer.MultiBufferSource bufferSource, float partialTick, int packedLight,
+                          int packedOverlay) {
+            var type = net.minecraft.client.renderer.RenderType.entityTranslucent(texture);
+            getRenderer().reRender(model, poseStack, bufferSource, animatable, type, bufferSource.getBuffer(type),
+                    partialTick, packedLight, packedOverlay, argb);
+        }
+    }
+
+    /**
+     * Antes de pintar el cuerpo de un jugador a mitad de una transformación larga, deforma cráneo, cuernos y púas hacia los del
+     * cuerpo de destino ({@code FeatureMorph}). Se llama en cada pintado, también sin cambio pendiente: restaura el modelo.
+     */
+    private void morphFeatures(software.bernie.geckolib.cache.object.BakedGeoModel model, GeoLayerArmorItem animatable,
+                               float partialTick) {
+        software.bernie.geckolib.cache.object.BakedGeoModel target = null;
+        float progress = 0f;
+        morphTexture = null;
+        var pending = getCurrentEntity() instanceof Player p
+                ? com.hmc.zenkai.client.longtransform.LongTransformScene.morph(p, partialTick) : null;
+        // Solo el cuerpo del Arcosiano: en otras razas el cuerpo de una forma no es una deformación del anterior (el Oozaru).
+        if (pending != null && animatable.hasFaceOverlays() && isArcosian(animatable.getModelPath())) {
+            var def = com.hmc.zenkai.feature.forms.FormRegistry.get(pending.form());
+            var id = def == null ? null : def.bodyItem("head");
+            if (id != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id) instanceof GeoLayerArmorItem goal
+                    && isArcosian(goal.getModelPath())
+                    && com.hmc.zenkai.feature.race.RaceTextureUtil.resourceExists(goal.getModelPath())) {
+                target = getGeoModel().getBakedModel(goal.getModelPath());
+                progress = pending.progress();
+                morphTexture = goal.resolveTexture(getCurrentStack());
+                morphGoal = goal;
+                morphForm = def;
+                morphProgress = progress;
+                // getBakedModel deja al procesador mirando el último modelo pedido: se le devuelve el que se está pintando.
+                getGeoModel().getBakedModel(animatable.resolveModel(getCurrentStack()));
+            }
+        }
+        com.hmc.zenkai.client.longtransform.FeatureMorph.apply(model, target, progress, !GeoLayerArmorModel.wearerHasRealHeadwear);
     }
 
     /** Hueso que se mece como la capa vanilla (hoy la capa con peso, `weighted_cape`). Sus hijos lo siguen. */

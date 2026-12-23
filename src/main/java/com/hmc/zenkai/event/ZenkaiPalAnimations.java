@@ -486,7 +486,8 @@ public final class ZenkaiPalAnimations {
     private static final String[] LONG_SCENE_CLIPS = {"rage_kneel", "rage_roar", "rage_clutch", "rage_resolve",
             "rage_ssj3_long", "rage_serene", "rage_guard_charge", "rage_pride", "rage_skyward", "rage_flex", "rage_crossed",
             "rage_ultra_ego", "rage_ui_sign", "rage_ui_mastered", "rage_potential", "rage_beast", "rage_oozaru",
-            "rage_super_oozaru", "rage_ssj4", "rage_ikari", "rage_rose", "rage_cocoon", "rage_black", "rage_kata"};
+            "rage_super_oozaru", "rage_ssj4", "rage_ikari", "rage_rose", "rage_cocoon", "rage_black", "rage_kata",
+            "rage_frieza_second", "rage_frieza_third", "rage_frieza_final", "rage_reach", "rage_defiance", "rage_golden"};
     private static final ResourceLocation[] LONG_SCENE_ANIMS = new ResourceLocation[LONG_SCENE_CLIPS.length];
     static {
         for (int i = 0; i < LONG_SCENE_CLIPS.length; i++) {

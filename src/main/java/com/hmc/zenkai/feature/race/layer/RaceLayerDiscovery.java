@@ -71,10 +71,14 @@ public final class RaceLayerDiscovery {
 
         /** Color RGB efectivo: override del jugador si existe, si no el default del JSON. */
         public int rgb(Player player) {
-            if (follows != Follow.NONE) return LayerTone.apply(followedRgb(player), toneRgb, refRgb);
+            return rgb(player, com.hmc.zenkai.feature.forms.FormDef.get(
+                    player.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId()));
+        }
+
+        /** El color con lo que impone {@code form}: la transición de una transformación lo pide de la forma de destino. */
+        public int rgb(Player player, @javax.annotation.Nullable com.hmc.zenkai.feature.forms.FormDef form) {
+            if (follows != Follow.NONE) return LayerTone.apply(followedRgb(player, form), toneRgb, refRgb);
             // Una forma puede imponer el color de la capa (Golden/Black sobre el cuerpo de la forma final).
-            var form = com.hmc.zenkai.feature.forms.FormDef.get(
-                    player.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
             if (form != null && form.layerColor(index) >= 0) return form.layerColor(index);
             var att = PlayerVisualAttachment.get(player);
             if (att.hasLayerColor(index)) return att.getLayerColorRgb(index) & 0xFFFFFF;
@@ -85,9 +89,7 @@ public final class RaceLayerDiscovery {
         public int argb(Player player) { return 0xFF000000 | rgb(player); }
 
         /** Piel o pelo actuales, con lo que imponga la forma activa (layer_colors[0] / hair_rgb). */
-        private int followedRgb(Player player) {
-            var form = com.hmc.zenkai.feature.forms.FormDef.get(
-                    player.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
+        private int followedRgb(Player player, @javax.annotation.Nullable com.hmc.zenkai.feature.forms.FormDef form) {
             var att = PlayerVisualAttachment.get(player);
             if (follows == Follow.HAIR) {
                 // Con el cambio de forma en curso, el mismo color que el pelo 3D (HairTransition).

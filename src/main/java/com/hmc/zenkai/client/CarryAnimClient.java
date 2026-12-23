@@ -45,7 +45,8 @@ public final class CarryAnimClient {
         for (AbstractClientPlayer p : mc.level.players()) {
             var c = (PlayerAnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(p, ZenkaiPalLayers.CARRY_LAYER);
             if (c == null) continue;
-            boolean carrying = !p.getData(ZenkaiDataAttachments.CARRIED_BODY.get()).isNone();
+            boolean carrying = !p.getData(ZenkaiDataAttachments.CARRIED_BODY.get()).isNone()
+                    || com.hmc.zenkai.feature.combat.DownedCarry.carriedBy(p) != null;
             boolean playing = CLIP.equals(ZenkaiTransitions.currentClip(c));
             if (carrying && !playing) ZenkaiTransitions.play(c, CLIP, ZenkaiTransitions.COMBAT);
             else if (!carrying && playing) ZenkaiTransitions.stop(c, ZenkaiTransitions.COMBAT);

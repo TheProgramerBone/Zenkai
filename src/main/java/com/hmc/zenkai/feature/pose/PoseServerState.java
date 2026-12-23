@@ -1,6 +1,7 @@
 package com.hmc.zenkai.feature.pose;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,7 +20,8 @@ public final class PoseServerState {
     private static final Map<UUID, Integer> ACTIVE = new ConcurrentHashMap<>();
 
     public static void set(ServerPlayer sp, int pose) {
-        boolean valid = CombatPose.byOrdinal(pose) != null;
+        CombatPose chosen = CombatPose.byOrdinal(pose);
+        boolean valid = chosen != null && chosen.allows(PlayerStatsAttachment.get(sp).getRace());
         Integer previous = valid ? ACTIVE.put(sp.getUUID(), pose) : ACTIVE.remove(sp.getUUID());
         int now = valid ? pose : -1;
         if (now == (previous == null ? -1 : previous)) return; // sin cambio: no hay nada que difundir

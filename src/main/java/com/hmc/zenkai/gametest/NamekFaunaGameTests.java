@@ -670,6 +670,24 @@ public final class NamekFaunaGameTests {
         return cow;
     }
 
+    /** Un guerrero namekiano no lo tumba de un golpe: dos los aguanta. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_warrior")
+    public static void trexSurvivesTwoWarriorHits(GameTestHelper helper) {
+        var trex = helper.spawnWithNoFreeWill(com.hmc.zenkai.registry.ModEntities.TREX.get(), new net.minecraft.core.BlockPos(2, 2, 2));
+        var warrior = helper.spawnWithNoFreeWill(com.hmc.zenkai.registry.ModEntities.NAMEKIAN_WARRIOR.get(), new net.minecraft.core.BlockPos(4, 2, 2));
+        helper.runAfterDelay(5, () -> {
+            for (int i = 1; i <= 3; i++) {
+                trex.invulnerableTime = 0;
+                trex.hurt(trex.damageSources().mobAttack(warrior), 10000f);
+                if (i == 2) helper.assertTrue(trex.isAlive(), "el T-Rex cae antes del tercer golpe");
+            }
+            helper.assertTrue(!trex.isAlive(), "el T-Rex sigue vivo tras tres golpes: " + trex.getHealth());
+            trex.discard();
+            warrior.discard();
+            helper.succeed();
+        });
+    }
+
     /** Alcanza hasta la boca por delante, no por detrás, y los que nacen con el terreno no desaparecen. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "trex_reach")
     public static void trexReachesWhereItsMouthIs(GameTestHelper helper) {

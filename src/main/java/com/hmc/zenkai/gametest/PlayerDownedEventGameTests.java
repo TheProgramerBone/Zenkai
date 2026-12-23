@@ -56,6 +56,43 @@ public final class PlayerDownedEventGameTests {
         }
     }
 
+    /** En brazos de un compañero la cuenta atrás no corre; al dejarlo vuelve a correr. Fuera de la party no se puede. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void carriedDownedDoesNotBleedOut(GameTestHelper helper) throws ReflectiveOperationException {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer downed = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        ServerPlayer carrier = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        downed.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        carrier.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(downed);
+        att.setInOtherworld(false);
+        att.setBody(0);
+        att.flags().setDowned(true);
+        att.flags().setDownedUntil(helper.getLevel().getGameTime() + 100);
+        long until = att.flags().getDownedUntil();
+
+        helper.assertTrue(!com.hmc.zenkai.feature.combat.DownedCarry.canCarry(carrier, downed), "Sin party no se carga");
+        PartyManager pm = PartyManager.get(server);
+        PartyManager.Party party = pm.createFor(downed.getUUID());
+        party.members.add(downed.getUUID());
+        pm.addMember(party, carrier.getUUID());
+        try {
+            helper.assertTrue(com.hmc.zenkai.feature.combat.DownedCarry.canCarry(carrier, downed), "De la party sí");
+            helper.assertTrue(downed.startRiding(carrier, true), "El juego admite a un jugador como pasajero de otro");
+            com.hmc.zenkai.feature.combat.DownedCarry.tickCarried(downed);
+            com.hmc.zenkai.feature.combat.DownedCarry.tickCarried(downed);
+            helper.assertTrue(att.flags().getDownedUntil() == until + 2, "Cada tick en brazos empuja el final un tick");
+            downed.stopRiding();
+            com.hmc.zenkai.feature.combat.DownedCarry.tickCarried(downed);
+            helper.assertTrue(att.flags().getDownedUntil() == until + 2, "En el suelo la cuenta vuelve a correr");
+        } finally {
+            downed.stopRiding();
+            pm.disband(party);
+        }
+        helper.succeed();
+    }
+
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void downedFiresOnceWithPartyWitnesses(GameTestHelper helper) throws ReflectiveOperationException {
         MinecraftServer server = helper.getLevel().getServer();

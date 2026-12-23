@@ -1,6 +1,7 @@
 package com.hmc.zenkai.client.render_and_model_entities;
 
 import com.hmc.zenkai.content.item.ZenkaiArmorItem;
+import com.hmc.zenkai.feature.race.layer.GeoLayerArmorRenderer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -68,6 +69,15 @@ public class ZenkaiArmorRenderer extends GeoArmorRenderer<ZenkaiArmorItem> {
     @Override
     protected void applyBaseTransformations(HumanoidModel<?> baseModel) {
         super.applyBaseTransformations(baseModel);
+        // La escala no la copia GeckoLib y la ropa tiene que hinchar con el cuerpo (ver GeoLayerArmorRenderer).
+        GeoLayerArmorRenderer.copyScale(baseModel.head, this.head);
+        GeoLayerArmorRenderer.copyScale(baseModel.body, this.body);
+        GeoLayerArmorRenderer.copyScale(baseModel.rightArm, this.rightArm);
+        GeoLayerArmorRenderer.copyScale(baseModel.leftArm, this.leftArm);
+        GeoLayerArmorRenderer.copyScale(baseModel.rightLeg, this.rightLeg);
+        GeoLayerArmorRenderer.copyScale(baseModel.leftLeg, this.leftLeg);
+        GeoLayerArmorRenderer.copyScale(baseModel.rightLeg, this.rightBoot);
+        GeoLayerArmorRenderer.copyScale(baseModel.leftLeg, this.leftBoot);
         poseSkirt();
     }
 

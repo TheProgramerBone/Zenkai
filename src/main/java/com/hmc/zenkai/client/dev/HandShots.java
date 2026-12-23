@@ -111,6 +111,10 @@ public final class HandShots {
             sceneReal(mc);
             return;
         }
+        if (mode.equals("transform")) {
+            transformReal(mc);
+            return;
+        }
         if (mode.equals("oozarugrow")) {
             oozaruGrow(mc);
             return;
@@ -321,6 +325,57 @@ public final class HandShots {
                 });
             }
             PLAN.add(() -> { com.hmc.zenkai.client.longtransform.LongTransformScene.cancel(mc.player); wait = 50; });
+        }
+        PLAN.add(() -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; });
+    }
+
+    /**
+     * Modo "transform" (2026-12-22): transformación DE VERDAD de un arcosiano (por el servidor, con su aviso y el cambio retrasado),
+     * un fotograma cada 8 ticks en tres cuartos. 3.ª línea = pares «desde>hasta» separados por comas. El visor sin juego no prueba nada
+     * del camino real: esto sí.
+     */
+    private static void transformReal(Minecraft mc) {
+        for (String step : sceneOnly.split(",")) {
+            String from = step.split(">")[0].trim(), to = step.split(">")[1].trim();
+            String tag = to.substring(to.indexOf(':') + 1);
+            PLAN.add(() -> {
+                var server = mc.getSingleplayerServer();
+                if (server != null) server.execute(() -> {
+                    var sp = server.getPlayerList().getPlayers().get(0);
+                    PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+                    att.setRace(Race.ARCOSIAN);
+                    att.setRaceChosen(true);
+                    att.flags().forgetLongCinematicSeen(to);
+                    att.skills().setLevel("arcosian_power", 10);
+                    att.refreshSkillTree();
+                    sp.level().getServer().overworld().setDayTime(6000);
+                    sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).setFormId(sp, ResourceLocation.parse(from));
+                    sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).setSelectedForm(ResourceLocation.parse(to));
+                    PlayerLifeCycle.sync(sp);
+                    PlayerLifeCycle.syncFormToTrackersAndSelf(sp);
+                });
+                mc.options.hideGui = true;
+                mc.options.fov().set(75);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                wait = WAIT + 120;
+            });
+            PLAN.add(() -> {
+                mc.player.setYRot(0F); mc.player.yRotO = 0F; mc.player.setXRot(5F); mc.player.xRotO = 5F;
+                // Camino de verdad: se mantiene la tecla de transformar, como el jugador.
+                com.hmc.zenkai.client.input.KeyBindings.FORM.setDown(true);
+                wait = 4;
+            });
+            for (int i = 0; i < 16; i++) {
+                final int k = i;
+                PLAN.add(() -> {
+                    // Se suelta antes de encadenar otra transformación; con la forma ya cambiada no hace falta seguir pulsando.
+                    if (k == 12) com.hmc.zenkai.client.input.KeyBindings.FORM.setDown(false);
+                    var pending = com.hmc.zenkai.client.longtransform.LongTransformScene.morph(mc.player, 0f);
+                    Zenkai.LOGGER.info("[HANDSHOTS] deformacion {}", pending);
+                    capture(mc, String.format("tr_%s_%02d", tag, k));
+                    wait = 7;
+                });
+            }
         }
         PLAN.add(() -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; });
     }

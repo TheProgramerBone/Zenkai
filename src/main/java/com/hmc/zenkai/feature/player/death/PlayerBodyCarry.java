@@ -78,7 +78,7 @@ public final class PlayerBodyCarry {
      */
     public static boolean restricted(net.minecraft.world.entity.player.Player p) {
         return !p.getData(ZenkaiDataAttachments.CARRIED_BODY.get()).isNone()
-                && (true);
+                || com.hmc.zenkai.feature.combat.DownedCarry.carriedBy(p) != null;
     }
 
     /** Aviso de «manos ocupadas» en la action bar, como mucho una vez por segundo para no saturar. */

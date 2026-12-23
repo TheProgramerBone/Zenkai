@@ -48,7 +48,6 @@ public final class ClientFormDelay {
 
     private static final Map<UUID, Long> ARMED = new HashMap<>();
     private static final Map<Integer, Deferred> DEFERRED = new HashMap<>();
-
     /** El aviso de secuencia larga de este jugador acaba de llegar. */
     public static void arm(UUID player) {
         Minecraft mc = Minecraft.getInstance();

@@ -37,7 +37,7 @@ public final class DownedAnimClient {
         for (AbstractClientPlayer p : mc.level.players()) {
             var c = (PlayerAnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(p, ZenkaiPalLayers.DOWNED_LAYER);
             if (c == null) continue;
-            boolean downed = p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).flags().isDowned();
+            boolean downed = p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).flags().isDowned() && !p.isPassenger();
             boolean playing = CLIP.equals(ZenkaiTransitions.currentClip(c));
             if (downed && !playing) ZenkaiTransitions.play(c, CLIP, ZenkaiTransitions.TRANSFORM);
             else if (!downed && playing) ZenkaiTransitions.stop(c, ZenkaiTransitions.COMBAT);

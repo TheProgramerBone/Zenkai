@@ -243,7 +243,9 @@ public final class WheelMenu {
     /** Posturas: adorno sin coste. La puesta se resalta y volver a pulsarla la quita. */
     private static WheelNode posesSlot() {
         List<WheelNode> kids = new ArrayList<>();
+        var me = net.minecraft.client.Minecraft.getInstance().player;
         for (CombatPose pose : CombatPose.values()) {
+            if (me == null || !pose.allows(PlayerStatsAttachment.get(me).getRace())) continue;
             boolean on = PoseClientState.local() == pose.ordinal();
             kids.add(WheelNode.leaf(WheelNode.Kind.POSE, Integer.toString(pose.ordinal()), tr(pose.langKey()),
                     on ? tr("wheel.zenkai.selected") : Component.empty(), ZenkaiPalette.MAXED, true, on, null, null));

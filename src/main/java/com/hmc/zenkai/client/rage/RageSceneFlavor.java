@@ -18,14 +18,20 @@ public final class RageSceneFlavor {
         return trigger != null && !trigger.isEmpty();
     }
 
-    /** Pose que manda sobre la de la forma (rescate de un aliado: decidido por el usuario el 2026-11-13), o null. */
-    public static @Nullable String forcedPose(@Nullable String trigger) {
-        return "ALLY_RESCUED".equals(trigger) ? "resolve" : null;
-    }
-
-    /** Pose de duelo para una forma que no declara la suya, o null si la vía no es Rage. */
-    public static @Nullable String fallbackPose(@Nullable String trigger) {
-        return isRage(trigger) ? "kneel" : null;
+    /**
+     * Animación EXCLUSIVA de la furia, por suceso (decidido por el usuario el 2026-12-22): manda sobre la pose de la forma, y
+     * ninguna transformación que no sea de Rage la usa. Null si la vía no es Rage. Cuatro clips: duelo ({@code kneel}: muerte de
+     * aliado o mascota, gesto con el cuerpo y hechos de addon), aliado derribado ({@code reach}), rescate ({@code resolve}) y
+     * sobrevivir al borde ({@code defiance}).
+     */
+    public static @Nullable String pose(@Nullable String trigger) {
+        if (!isRage(trigger)) return null;
+        return switch (trigger) {
+            case "ALLY_DOWNED" -> "reach";
+            case "ALLY_RESCUED" -> "resolve";
+            case "CRITICAL_SURVIVAL" -> "defiance";
+            default -> "kneel";
+        };
     }
 
     /** Nota del acontecimiento (pérdida, mascota o rescate), o null. */

@@ -141,8 +141,8 @@ public final class ClientZenkaiPalTick {
             if (p == mc.player) {
                 com.hmc.zenkai.client.fly.FlightMotor.reset();
                 com.hmc.zenkai.feature.flight.FlightHitbox.tick(p, 0.0); // derribado: la caja vuelve a la de vanilla
-                p.setPose(Pose.SWIMMING);
-                p.setSwimming(true);
+                p.setPose(p.isPassenger() ? Pose.STANDING : Pose.SWIMMING);
+                p.setSwimming(!p.isPassenger());
                 mc.player.input.forwardImpulse = 0;
                 mc.player.input.leftImpulse = 0;
                 mc.player.input.jumping = false;

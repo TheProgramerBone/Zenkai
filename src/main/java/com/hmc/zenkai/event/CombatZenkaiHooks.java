@@ -532,6 +532,12 @@ public class CombatZenkaiHooks {
                 finalDamage = com.hmc.zenkai.feature.race.RacePassives.mitigateEnvironment(majin, e.getSource(), (float) finalDamage);
             }
 
+            // T-Rex contra un guerrero namekiano: aguanta dos golpes y cae al tercero; de uno solo no había pelea.
+            if (e.getEntity() instanceof com.hmc.zenkai.content.entity.TRexEntity
+                    && e.getSource().getEntity() instanceof com.hmc.zenkai.content.entity.namek.NamekianWarriorEntity) {
+                finalDamage = Math.min(finalDamage, defStats.getBodyMax() * TREX_PER_WARRIOR_HIT);
+            }
+
             int bodyBefore = defStats.getBody();
             defStats.addBody(-(int) Math.ceil(finalDamage));
             bodySpent = bodyBefore - defStats.getBody();
@@ -604,6 +610,8 @@ public class CombatZenkaiHooks {
     }
 
     private static final double STREAM_GUARD_MULT = 1.75;
+    /** Parte del body del T-Rex que un guerrero namekiano le quita como mucho de un golpe. */
+    private static final double TREX_PER_WARRIOR_HIT = 0.4;
 
     /** Aplica DEF (salvo ambiental), armadura vanilla, bloqueo, barrera de ki y absorción.
      *  @return daño que llega al body. */
@@ -947,6 +955,8 @@ public class CombatZenkaiHooks {
 
         PlayerStatsAttachment tAtt = PlayerStatsAttachment.get(target);
         if (!tAtt.flags().isDowned()) return;                          // solo si está derribado
+        // Shift + clic sobre uno de la party es cargarlo en brazos (DownedCarry), no revivirlo.
+        if (healer.isShiftKeyDown() && com.hmc.zenkai.feature.combat.DownedCarry.canCarry(healer, target)) return;
 
         // Costo de hambre para el curador (creativo cura gratis).
         if (!healer.isCreative()) {
