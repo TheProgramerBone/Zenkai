@@ -73,7 +73,10 @@ public final class ArmorSets {
     /** Final de GT (Goku3 de Nuevas): azul, faja rosa, muñequeras rosas, pantalón amarillo y calcetas blancas. Loot. */
     public static final Def GOKU_GT_GI = new Def(id("goku_gt_gi"), Clase.ROPA, SIN_CASCO);
 
-    /** Armadura de Vegeta de la saga Saiyan: hombreras doradas rayadas, faldones, traje azul (Vegeta1 de Viejas). Loot. */
+    /**
+     * Armadura de Vegeta de la saga Saiyan: hombreras, faldones y traje azul. Las tres de Vegeta con placa (esta, Namek y Super) usan las
+     * piezas de {@link #FRIEZA_FORCE_ARMOR} ({@code tools/gen_armaduras_freezer.py}, usuario 2026-12-23). Loot.
+     */
     public static final Def VEGETA_SAIYAN_SAGA = new Def(id("vegeta_saiyan_saga"), Clase.BATALLA, SIN_CASCO);
     /** Vegeta en Namek: arnés blanco sin hombreras con placa dorada y botas de punta dorada (Vegeta2.png). Loot. */
     public static final Def VEGETA_NAMEK_SAGA = new Def(id("vegeta_namek_saga"), Clase.BATALLA, SIN_CASCO);
@@ -101,10 +104,11 @@ public final class ArmorSets {
     /**
      * Estilos de la pechera de un set, el primero el de fábrica. Cada uno tiene su textura {@code textures/armor/<set>_<estilo>.png} (el
      * de fábrica, la del set), su icono y su nombre de lang {@code item.<ns>.<set>_chestplate.<estilo>}. Se cambian con tintes en la mesa
-     * ({@code zenkai:restyle}). El orden es el de la propiedad {@code zenkai:armor_style} del modelo.
+     * ({@code zenkai:restyle}). Comparten geo: el faldón y los brazos desnudos con muñequera de algunos son texeles transparentes en
+     * los demás. El orden es el de la propiedad {@code zenkai:armor_style} del modelo.
      */
     public static List<String> chestStyles(ResourceLocation set) {
-        return set.equals(FRIEZA_FORCE_ARMOR.id()) ? List.of(DEFAULT_STYLE, "navy", "ginyu_white", "ginyu_black") : List.of();
+        return set.equals(FRIEZA_FORCE_ARMOR.id()) ? List.of(DEFAULT_STYLE, "navy", "black", "ginyu_white", "ginyu_black") : List.of();
     }
 
     /** Estilo de una pieza, o null si su set no tiene o es el de fábrica. */

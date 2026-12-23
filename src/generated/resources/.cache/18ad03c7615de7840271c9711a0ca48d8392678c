@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-23T13:37:15.9180134	Item Models: zenkai
+// 1.21.1	2026-12-23T17:03:26.2269037	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -106,7 +106,8 @@ a2343d58fe1bbf307df54f1b4db33c67bf9d5b1f assets/zenkai/models/item/elite_circuit
 b3483a3b592995f3901669b8a260cde0e5b6a537 assets/zenkai/models/item/energy_generator.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/freezer_spawn_egg.json
 262d055e184f2562941acf3e293393b2f8d81db5 assets/zenkai/models/item/frieza_force_armor_boots.json
-edf723417800321b0d29288a5a32e4d526312a66 assets/zenkai/models/item/frieza_force_armor_chestplate.json
+d28bfe7aa0f6d7414a5abd53fc2073d4b589c01b assets/zenkai/models/item/frieza_force_armor_chestplate.json
+5ce36cc27c8ff338544c6670e0d48b5bcfe28e1a assets/zenkai/models/item/frieza_force_armor_chestplate_black.json
 616e53234a5579b365ac50a1586f3f5753452e5c assets/zenkai/models/item/frieza_force_armor_chestplate_ginyu_black.json
 a9353578d2ba7b8f79b00a1aed3aadf9e6ac085c assets/zenkai/models/item/frieza_force_armor_chestplate_ginyu_white.json
 f0c1627a54eefd9e46e51473151e0682e2b20bb0 assets/zenkai/models/item/frieza_force_armor_chestplate_navy.json
@@ -358,9 +359,6 @@ a21c89c45fd490a4a84157f210dee37391ac16fc assets/zenkai/models/item/sacred_stone_
 8f0bcbf1b80377c908ea96b4415df972cb90bb62 assets/zenkai/models/item/sacred_stone_wall.json
 b5f1cecb48eaf8df41f66c62c4bb138043bcf701 assets/zenkai/models/item/saibaman_seed.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/saibaman_spawn_egg.json
-03c325695ccd359d4fa47ef092e9cab4acbaabb8 assets/zenkai/models/item/saiyan_armor_boots.json
-b6937d6874d5811cbc2140387fc1464d55ef6ace assets/zenkai/models/item/saiyan_armor_chestplate.json
-c1ccec6d75835d6e763967c6f59c71d9da514f78 assets/zenkai/models/item/saiyan_armor_leggings.json
 391093da5483dc6bec0a56fae872c0fa8b53e61a assets/zenkai/models/item/scissors.json
 b8aa0c86376eaa32e61b74cd0c16c0e6adf4d01c assets/zenkai/models/item/scouter_radar_upgrade.json
 2102650f1edeb77edb703e5d9fc85794748fd41c assets/zenkai/models/item/senzu_bean.json

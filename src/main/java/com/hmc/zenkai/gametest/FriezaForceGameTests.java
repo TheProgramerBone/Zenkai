@@ -147,7 +147,7 @@ public final class FriezaForceGameTests {
                 net.minecraft.world.item.ArmorItem.Type.CHESTPLATE);
         var chest = new net.minecraft.world.item.ItemStack(item);
         chest.setDamageValue(17);
-        String[][] cases = {{"white", "navy", "blue_dye"}, {"navy", "ginyu_black", "black_dye", "orange_dye"},
+        String[][] cases = {{"white", "navy", "blue_dye"}, {"navy", "black", "black_dye"}, {"black", "ginyu_black", "black_dye", "orange_dye"},
                 {"ginyu_black", "ginyu_white", "white_dye", "orange_dye"}, {"ginyu_white", "white", "white_dye"}};
         for (String[] c : cases) {
             var stacks = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();

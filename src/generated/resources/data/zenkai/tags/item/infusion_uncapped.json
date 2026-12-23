@@ -1,5 +1,8 @@
 {
   "values": [
+    "zenkai:frieza_force_armor_chestplate",
+    "zenkai:frieza_force_armor_leggings",
+    "zenkai:frieza_force_armor_boots",
     "zenkai:piccolo_gi_chestplate",
     "zenkai:piccolo_gi_leggings",
     "zenkai:piccolo_gi_boots",
@@ -33,9 +36,6 @@
     "zenkai:whis_robe_boots",
     "zenkai:bills_robe_chestplate",
     "zenkai:bills_robe_leggings",
-    "zenkai:bills_robe_boots",
-    "zenkai:frieza_force_armor_chestplate",
-    "zenkai:frieza_force_armor_leggings",
-    "zenkai:frieza_force_armor_boots"
+    "zenkai:bills_robe_boots"
   ]
 }
