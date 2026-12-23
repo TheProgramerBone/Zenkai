@@ -1,6 +1,9 @@
 package com.hmc.zenkai;
 
 
+import com.hmc.zenkai.feature.armor.ArmorSets;
+import com.hmc.zenkai.feature.Race;
+import com.hmc.zenkai.client.render_and_model_entities.entity.PlayerLookRenderer;
 import com.hmc.zenkai.client.gui.screens.ClientConfigScreen;
 import com.hmc.zenkai.compat.ponder.PonderCompat;
 import com.hmc.zenkai.client.gui.screens.EnergyGeneratorScreen;
@@ -556,6 +559,21 @@ public class Zenkai {
             EntityRenderers.register(ModEntities.BILLS.get(),
                     ctx -> NpcFaceLayer.renderer(ctx, "bills",
                             new NpcFaceLayer.Face("feline", null, 0xF0C420, 0x26162E, 0x85618D)));
+            // Maestros sencillos: comparten la animación maestro (respiración, capas y cola).
+            EntityRenderers.register(ModEntities.ROSHI.get(), ctx -> new GenericGeoRenderer<>(ctx,
+                    new GenericGeoModel<>("roshi", "roshi", "maestro", true, false), 0.5f));
+            // Goku, Vegeta y Freezer SON el cuerpo del jugador (raza, ropa, pelo y cara), sin modelo propio.
+            EntityRenderers.register(ModEntities.GOKU.get(), ctx -> new PlayerLookRenderer<>(ctx, new PlayerLookRenderer.Look(
+                    Race.HUMAN, null, "zenkai_dmz:goku", 0x0A0A0C, ArmorSets.GOKU_GI, "alert", "smile", 0x101010, -1)));
+            EntityRenderers.register(ModEntities.VEGETA.get(), ctx -> new PlayerLookRenderer<>(ctx, new PlayerLookRenderer.Look(
+                    Race.HUMAN, null, "zenkai_dmz:vegeta", 0x0A0A0C, ArmorSets.VEGETA_NAMEK_SAGA, "fierce", "stoic", 0x101010, -1)));
+            EntityRenderers.register(ModEntities.FREEZER.get(), ctx -> new PlayerLookRenderer<>(ctx, new PlayerLookRenderer.Look(
+                    Race.ARCOSIAN, "final_form", "none", 0x0A0A0C, null, "piercing", "smirk", 0xB01C34, -1)));
+            // Cell y Babidi: calcados de su hoja (tools/gen_cell.py y gen_babidi.py), con la cara pintada en la textura.
+            EntityRenderers.register(ModEntities.CELL.get(), ctx -> new GenericGeoRenderer<>(ctx,
+                    new GenericGeoModel<>("cell", "cell", "maestro", true, false), 0.5f));
+            EntityRenderers.register(ModEntities.BABIDI.get(), ctx -> new GenericGeoRenderer<>(ctx,
+                    new GenericGeoModel<>("babidi", "babidi", "maestro", true, false), 0.5f));
             EntityRenderers.register(ModEntities.WHIS.get(),
                     ctx -> NpcFaceLayer.renderer(ctx, "whis",
                             new NpcFaceLayer.Face("serene", "smile", 0x8A2C6A, 0xE4E6EA, 0x7698C8)));

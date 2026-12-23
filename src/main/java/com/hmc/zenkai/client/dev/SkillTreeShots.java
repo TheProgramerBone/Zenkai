@@ -638,7 +638,8 @@ public final class SkillTreeShots {
                 for (String id : new String[]{"ki_sense", "fly", "run", "meditation", "parry_mastery", "ki_infuse", "ki_fist",
                         "ki_control", "ki_block", "instant_transmission"}) att.skills().setLevel(id, 3);
                 for (String w : new String[]{"ki_sword", "ki_axe", "ki_mace", "ki_scythe", "ki_hammer", "ki_shield"}) att.skills().setLevel(w, 1);
-                for (String m : new String[]{"kami", "korin", "kaio", "toribot", "bills", "whis"}) att.markMasterMet(m);
+                for (String m : new String[]{"kami", "korin", "kaio", "toribot", "bills", "whis",
+                "roshi", "goku", "vegeta", "freezer", "cell", "babidi"}) att.markMasterMet(m);
             });
             wait = WAIT;
         });
@@ -738,7 +739,8 @@ public final class SkillTreeShots {
      * hover y con zoom x2; al final la vista general (zoom 0,5) con los cuatro a la vez.
      */
     private static void mastersPlan(Minecraft mc) {
-        String[] masters = {"kami", "korin", "kaio", "toribot", "bills", "whis"};
+        String[] masters = {"kami", "korin", "kaio", "toribot", "bills", "whis",
+                "roshi", "goku", "vegeta", "freezer", "cell", "babidi"};
         PLAN.add(() -> {
             setup(mc, Race.SAIYAN, 3, false, false, false, sp -> {
                 var att = PlayerStatsAttachment.get(sp);

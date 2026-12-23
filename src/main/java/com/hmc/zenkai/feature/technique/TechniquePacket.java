@@ -177,9 +177,10 @@ public record TechniquePacket(byte op, int slot, String typeName, String name,
         // persona. Mismo embudo que SkillBuyPacket usa para el nivel 1 de una habilidad con
         // maestro — un cliente que no manda el masterId correcto (o lo manda sin estar
         // delante) se queda exactamente igual que si no hubiera pedido nada.
-        String master = type.master();
-        if (!master.isEmpty()) {
-            if (!master.equals(pkt.name())) return false; // 'name' reutilizado como masterId
+        // Puede haber varios: vale cualquiera de la lista, y es con ESE con quien se comprueba la admisión.
+        String master = type.master().isEmpty() ? "" : pkt.name(); // 'name' reutilizado como masterId
+        if (!type.master().isEmpty()) {
+            if (!TechniqueDef.taughtBy(type.master(), master)) return false;
             Entity masterEntity = MasterManager.findNearby(sp, master);
             if (masterEntity == null) return false;
             MasterManager.Result r = MasterManager.check(sp, master, masterEntity);

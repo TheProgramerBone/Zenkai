@@ -240,6 +240,31 @@ public class ModEntities {
             ENTITY_TYPES.register("whis", () -> EntityType.Builder.of(WhisEntity::new, MobCategory.MISC)
                     .sized(0.7f, 2.2f).build("whis"));
 
+    // Maestros sencillos (tools/gen_maestros.py); dónde aparecen: feature/master/MasterHomes.
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.master.RoshiEntity>> ROSHI =
+            ENTITY_TYPES.register("roshi", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.RoshiEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 1.6f).build("roshi"));
+
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.master.GokuEntity>> GOKU =
+            ENTITY_TYPES.register("goku", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.GokuEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 2.0f).build("goku"));
+
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.master.VegetaEntity>> VEGETA =
+            ENTITY_TYPES.register("vegeta", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.VegetaEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 2.0f).build("vegeta"));
+
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.master.FreezerEntity>> FREEZER =
+            ENTITY_TYPES.register("freezer", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.FreezerEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 2.0f).build("freezer"));
+
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.master.CellEntity>> CELL =
+            ENTITY_TYPES.register("cell", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.CellEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 2.0f).build("cell"));
+
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.master.BabidiEntity>> BABIDI =
+            ENTITY_TYPES.register("babidi", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.BabidiEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 1.5f).build("babidi"));
+
     /** "Train with your shadow" (ShadowTrainingManager): MISC = nunca spawnea sola de forma
      *  natural, solo la coloca el manager al empezar una sesión — mismo criterio que
      *  Kami/Kaio/Korin/Yemma (NPCs colocados a mano, no mobs de bioma). */

@@ -97,6 +97,28 @@ public record TechniqueDef(String id, Kind kind, int tpCost, int mindReq, String
         }
     }
 
+    /** Largo máximo de {@code master}: es una LISTA de ids separados por coma ("roshi,goku,cell"). */
+    public static final int MASTERS_MAX = 256;
+
+    /** ¿Está {@code masterId} en la lista {@code masters} de una técnica? */
+    public static boolean taughtBy(String masters, String masterId) {
+        if (masters.isEmpty() || masterId == null || masterId.isEmpty()) return false;
+        for (String id : masters.split(",")) if (id.equals(masterId)) return true;
+        return false;
+    }
+
+    /** Nombres traducidos de los maestros de una técnica, separados por comas. */
+    public static net.minecraft.network.chat.Component masterNames(String masters) {
+        var out = net.minecraft.network.chat.Component.empty();
+        String sep = "";
+        for (String id : masters.split(",")) {
+            if (id.isEmpty()) continue;
+            out.append(sep).append(net.minecraft.network.chat.Component.translatable("master.zenkai." + id));
+            sep = ", ";
+        }
+        return out;
+    }
+
     private static volatile Map<String, TechniqueDef> REGISTRY = Map.of();
 
     private static String key(Kind kind, String id) { return kind.name() + "/" + id; }
@@ -120,7 +142,7 @@ public record TechniqueDef(String id, Kind kind, int tpCost, int mindReq, String
                 buf.writeVarInt(d.kind().ordinal());
                 buf.writeVarInt(d.tpCost());
                 buf.writeVarInt(d.mindReq());
-                buf.writeUtf(d.master(), 64);
+                buf.writeUtf(d.master(), MASTERS_MAX);
                 buf.writeDouble(d.damageMult());
                 buf.writeDouble(d.kiCostMult());
                 buf.writeDouble(d.staminaPct());
@@ -159,7 +181,7 @@ public record TechniqueDef(String id, Kind kind, int tpCost, int mindReq, String
                 int k = buf.readVarInt();
                 Kind kind = (k >= 0 && k < Kind.values().length) ? Kind.values()[k] : Kind.KI;
                 return new TechniqueDef(id, kind,
-                        buf.readVarInt(), buf.readVarInt(), buf.readUtf(64),
+                        buf.readVarInt(), buf.readVarInt(), buf.readUtf(MASTERS_MAX),
                         buf.readDouble(), buf.readDouble(), buf.readDouble(),
                         buf.readVarInt(), buf.readVarInt(),
                         buf.readDouble(), buf.readVarInt(), buf.readBoolean(),

@@ -180,6 +180,7 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
                 b.setChildrenHidden(hide);
             });
         }
+        GeoLayerArmorModel.applyArmorVolumes(model);
         // Oreja que tapa el scouter (#zenkai:covers_ear): se oculta con el scouter o con un casco real.
         boolean hideEar = GeoLayerArmorModel.wearerHasEarGear || hide;
         for (String name : animatable.getHideOnEarGearBones()) {

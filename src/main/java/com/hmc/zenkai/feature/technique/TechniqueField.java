@@ -39,7 +39,7 @@ public enum TechniqueField {
 
     TP_COST       ("tp_cost",        ValueType.INT,    0,        0, Integer.MAX_VALUE, Kind.KI, Kind.PHYSICAL),
     MIND_REQ      ("mind_req",       ValueType.INT,    0,        0, Integer.MAX_VALUE, Kind.KI, Kind.PHYSICAL),
-    /** "" = desbloqueable normal (TP, sin maestro). Con un id, solo SU maestro la enseña — ver
+    /** "" = desbloqueable normal (TP, sin maestro). Con uno o varios ids, solo ESOS maestros la enseñan — ver
      *  TechniquePacket/PhysicalTechniquePacket.handleUnlock, mismo embudo que SkillDef.master()
      *  ya usa para el nivel 1 de una habilidad con maestro (SkillBuyPacket). Es el cimiento de
      *  "técnica firma": una técnica normal en lo demás (mismo tipo, mismo código), pero
@@ -194,6 +194,10 @@ public enum TechniqueField {
             // máximo que acepta el codec de TechniqueDef para estos campos.
             case STRING -> {
                 String s = ((String) raw).trim().toLowerCase(Locale.ROOT);
+                if (this == MASTER) {   // lista de maestros: sin espacios y con más sitio que un id suelto
+                    s = s.replace(" ", "");
+                    yield s.length() > TechniqueDef.MASTERS_MAX ? s.substring(0, TechniqueDef.MASTERS_MAX) : s;
+                }
                 yield s.length() > 64 ? s.substring(0, 64) : s;
             }
         };
@@ -234,7 +238,15 @@ public enum TechniqueField {
                 }
                 yield el.getAsInt() & 0xFFFFFF;
             }
-            case STRING -> clamp(GsonHelper.getAsString(o, key));
+            case STRING -> {
+                // Varios maestros: "a,b" o ["a", "b"], como el campo "masters" de las habilidades.
+                if (this == MASTER && o.get(key).isJsonArray()) {
+                    StringBuilder ids = new StringBuilder();
+                    for (JsonElement e : o.getAsJsonArray(key)) ids.append(ids.isEmpty() ? "" : ",").append(e.getAsString());
+                    yield clamp(ids.toString());
+                }
+                yield clamp(GsonHelper.getAsString(o, key));
+            }
         };
     }
 

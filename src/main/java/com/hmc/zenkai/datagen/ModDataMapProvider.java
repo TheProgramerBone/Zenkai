@@ -55,6 +55,7 @@ public class ModDataMapProvider extends DataMapProvider {
         credit(ModItems.ARCOSIAN_RACE_CHESTPLATE.get(), "Kirbro", "All Arcosian Model and Texture");
         credit(ModItems.ARCOSIAN_RACE_LEGGINGS.get(), "Kirbro", "All Arcosian Model and Texture");
         credit(ModItems.ARCOSIAN_RACE_BOOTS.get(), "Kirbro", "All Arcosian Model and Texture");
+        credit(ModItems.FREEZER_SPAWN_EGG.get(), "Kirbro", "All Arcosian Model and Texture");
         credit(ModBlocks.DRAGON_BALL_1.get(), "Kirbro", "Texture");
         credit(ModBlocks.DRAGON_BALL_2.get(), "Kirbro", "Texture");
         credit(ModBlocks.DRAGON_BALL_3.get(), "Kirbro", "Texture");

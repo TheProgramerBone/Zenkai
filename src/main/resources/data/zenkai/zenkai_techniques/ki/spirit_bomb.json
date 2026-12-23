@@ -1,7 +1,7 @@
 {
   "tp_cost": 6000,
   "mind_req": 80,
-  "master": "kaio",
+  "master": "kaio,goku",
   "damage_mult": 3.8,
   "ki_cost_mult": 3.4,
   "charge_ticks": 140,

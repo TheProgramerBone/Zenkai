@@ -1,7 +1,7 @@
 {
   "tp_cost": 4000,
   "mind_req": 60,
-  "master": "kami",
+  "master": "roshi,goku,cell",
   "damage_mult": 2.4,
   "ki_cost_mult": 2.2,
   "charge_ticks": 90,

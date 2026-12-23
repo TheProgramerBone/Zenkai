@@ -540,6 +540,19 @@ public class ModItems {
     public static final DeferredItem<Item> WHIS_SPAWN_EGG = ITEMS.register("whis_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.WHIS, 0x9CC4DA, 0x68182F, new Item.Properties()));
 
+    public static final DeferredItem<Item> ROSHI_SPAWN_EGG = ITEMS.register("roshi_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.ROSHI, 0xF28C34, 0x49772B, new Item.Properties()));
+    public static final DeferredItem<Item> GOKU_SPAWN_EGG = ITEMS.register("goku_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.GOKU, 0xE8611C, 0x1E3C78, new Item.Properties()));
+    public static final DeferredItem<Item> VEGETA_SPAWN_EGG = ITEMS.register("vegeta_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.VEGETA, 0x20327A, 0xE8EBF0, new Item.Properties()));
+    public static final DeferredItem<Item> FREEZER_SPAWN_EGG = ITEMS.register("freezer_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.FREEZER, 0xE8EBF0, 0x532E74, new Item.Properties()));
+    public static final DeferredItem<Item> CELL_SPAWN_EGG = ITEMS.register("cell_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.CELL, 0x62A02A, 0x1B1B28, new Item.Properties()));
+    public static final DeferredItem<Item> BABIDI_SPAWN_EGG = ITEMS.register("babidi_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.BABIDI, 0xCDA832, 0xF0701E, new Item.Properties()));
+
     // ── Pesas de entrenamiento ───────────────────────────────────────────────
     // Los rangos son los que definen la escalera: el máximo de las de Goku es el mínimo de
     // las de Piccolo, así que llevar las dos a tope da 2100 t y no hay hueco entre tramos.
@@ -948,7 +961,7 @@ public class ModItems {
                             "textures/models/races/arcosian/final_form/arcosian_final_form_player_layer_0.png",
                             ""
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint()
-                            .hideOnHelmet("casco"));
+                            .hideOnHelmet("casco", "vol_craneo"));
 
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_FINAL_FORM_CHESTPLATE =
             ITEMS.register("arcosian_final_form_chestplate", () ->

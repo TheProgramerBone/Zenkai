@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * SILUETA de un haz en las manos: lo que hace que se reconozca en gris, sin su color. Kamehameha y Galick Gun se eligieron en la
- * maqueta del 2026-12-22 ({@code .claude/banco/activo/maqueta-siluetas-ki}); el resto sigue la misma idea y las referencias.
+ * maqueta del 2026-12-22 ({@code .claude/banco/cerrado/2026-12-choque-ki/maqueta-siluetas-ki}); el resto sigue la misma idea y las referencias.
  */
 public enum KiMouthShape {
     /** Kamehameha: la cúpula ES de llamas, que nacen en las manos y se peinan hacia delante (kamehameha_1). */

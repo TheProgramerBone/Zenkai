@@ -123,8 +123,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     protected boolean offerFavor(ServerPlayer sp) { return false; }
 
     /** Lo que este maestro ofrece desde la pestaña "Servicios" de su pantalla. Por defecto
-     *  ninguno: el hub la enseña deshabilitada con el mismo candado que Skills/Técnicas
-     *  (ver MasterScreen, "locked" cuando la lista está vacía). */
+     *  ninguno, y entonces la pestaña no sale. */
     protected List<MasterService> services() { return List.of(); }
 
     /** Resuelve services() a lo que de verdad viaja por red — la etiqueta ya calculada para
@@ -141,8 +140,8 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
 
     public List<OpenMasterPayload.ServiceEntry> serviceEntries(ServerPlayer sp) {
         return allServices().stream()
-                .map(s -> new OpenMasterPayload.ServiceEntry(s.id(), s.label(sp).getString(),
-                        s.available(sp), s.tooltip(sp).getString()))
+                .map(s -> new OpenMasterPayload.ServiceEntry(s.id(), s.label(sp),
+                        s.available(sp), s.tooltip(sp), s.description(sp)))
                 .toList();
     }
 

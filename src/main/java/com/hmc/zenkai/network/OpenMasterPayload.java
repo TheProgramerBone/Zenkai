@@ -2,6 +2,8 @@ package com.hmc.zenkai.network;
 
 import com.hmc.zenkai.Zenkai;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -24,17 +26,17 @@ import java.util.List;
 public record OpenMasterPayload(String masterId, int entityId, List<ServiceEntry> services)
         implements CustomPacketPayload {
 
-    /** label/tooltip ya como String resuelto (no Component): un servicio manda su propio texto
-     *  final ("3/5 hoy"), no una clave de traducción que el cliente tenga que rellenar.
-     *  enabled = MasterService.available() para este jugador; tooltip solo se enseña
-     *  cuando enabled es false (ver MasterScreen.renderServiceRow). */
-    public record ServiceEntry(String id, String label, boolean enabled, String tooltip) {
+    /** Los textos viajan como Component para que los traduzca el CLIENTE: resueltos en un servidor dedicado
+     *  salían siempre en inglés. enabled = MasterService.available() para este jugador; tooltip es el motivo
+     *  cuando enabled es false y desc lo que hace el servicio. */
+    public record ServiceEntry(String id, Component label, boolean enabled, Component tooltip, Component desc) {
         public static final StreamCodec<FriendlyByteBuf, ServiceEntry> STREAM_CODEC =
                 StreamCodec.composite(
                         ByteBufCodecs.STRING_UTF8, ServiceEntry::id,
-                        ByteBufCodecs.stringUtf8(256), ServiceEntry::label,
+                        ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC, ServiceEntry::label,
                         ByteBufCodecs.BOOL, ServiceEntry::enabled,
-                        ByteBufCodecs.stringUtf8(256), ServiceEntry::tooltip,
+                        ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC, ServiceEntry::tooltip,
+                        ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC, ServiceEntry::desc,
                         ServiceEntry::new);
     }
 

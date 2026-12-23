@@ -34,6 +34,11 @@ public class RaceSkinGeoArmorLayer extends RenderLayer<AbstractClientPlayer, Pla
         this.armorLayer = new HumanoidArmorLayer<>(parent, inner, outer, modelManager);
     }
 
+    /** Armadura de verdad: ni élitros ni la pieza racial virtual (en 1ª persona ya está puesta en la ranura). */
+    private static boolean coversBody(ItemStack worn) {
+        return worn.getItem() instanceof net.minecraft.world.item.ArmorItem && !(worn.getItem() instanceof GeoLayerArmorItem);
+    }
+
     @Override
     public void render(@NotNull PoseStack poseStack, @NotNull MultiBufferSource buffer, int packedLight,
                        AbstractClientPlayer player,
@@ -84,6 +89,8 @@ public class RaceSkinGeoArmorLayer extends RenderLayer<AbstractClientPlayer, Pla
         GeoLayerArmorModel.wearerHasEarGear = oldHead.is(com.hmc.zenkai.registry.ModTags.Items.COVERS_EAR)
                 || com.hmc.zenkai.compat.CuriosCompat.findEquipped(player, "scouter")
                         .is(com.hmc.zenkai.registry.ModTags.Items.COVERS_EAR);
+        GeoLayerArmorModel.wearerHasRealChest = coversBody(oldChest);
+        GeoLayerArmorModel.wearerHasRealLegs = coversBody(oldLegs) || coversBody(oldFeet);
         GeoLayerArmorModel.wearerBodyOptions = com.hmc.zenkai.feature.race.body.BodyCatalog.resolveAll(
                 com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(player).getRace(),
                 com.hmc.zenkai.feature.player.PlayerVisualAttachment.get(player).getBodyOptions());

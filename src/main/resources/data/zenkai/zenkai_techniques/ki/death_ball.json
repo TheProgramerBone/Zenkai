@@ -1,7 +1,7 @@
 {
   "tp_cost": 5000,
   "mind_req": 75,
-  "master": "kami",
+  "master": "freezer",
   "damage_mult": 3.4,
   "ki_cost_mult": 3.0,
   "charge_ticks": 130,

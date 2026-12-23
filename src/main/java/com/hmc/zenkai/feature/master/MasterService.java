@@ -34,6 +34,9 @@ public interface MasterService {
      *  cola"). Ignorado si available() es true. Vacío por defecto. */
     default Component tooltip(ServerPlayer sp) { return Component.empty(); }
 
+    /** Qué hace, en una frase: la pantalla la enseña al pasar por la fila, se pueda usar o no. Vacío por defecto. */
+    default Component description(ServerPlayer sp) { return Component.empty(); }
+
     /** Intenta usarlo. true si tuvo efecto (ya se encargó de avisar al jugador por chat o
      *  action bar); false si no había nada que dar (p. ej. cupo diario agotado).
      *  SIEMPRE revalida aquí lo mismo que available() ya filtró para la UI — un cliente

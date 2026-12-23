@@ -5,6 +5,10 @@ import com.hmc.zenkai.feature.alignment.AlignmentTier;
 import com.hmc.zenkai.feature.master.KorinSenzuData;
 import com.hmc.zenkai.feature.master.MasterService;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.master.MasterReply;
+import com.hmc.zenkai.feature.master.SimpleMasterService;
+import com.hmc.zenkai.feature.player.PlayerLifeCycle;
+import com.hmc.zenkai.util.ZenkaiNumbers;
 import com.hmc.zenkai.registry.ModItems;
 import com.hmc.zenkai.registry.ModSounds;
 import net.minecraft.ChatFormatting;
@@ -19,7 +23,7 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /**
- * Korin. Enseña el vuelo (fly, desde 2026-11-01: es lo que permite llegar hasta Kami), las habilidades de puño (ki_fist, ki_infuse), la agilidad de subir su torre
+ * Korin. No enseña a volar (eso es de Kami): entrega la nube con la que se llega hasta él. Enseña las habilidades de puño (ki_fist, ki_infuse), la agilidad de subir su torre
  * (run) y meditation (compartida con Kami y King Kai, ver zenkai_skills/meditation.json), y
  * reparte semillas del ermitaño: es la razón real por la que un jugador sube su torre.
  * El reparto de senzu NO vive aquí. Vive en KorinSenzuManager (tanda 2), por la misma razón
@@ -55,6 +59,18 @@ public class KorinEntity extends ZenkaiMasterEntity {
                         left, KorinSenzuData.DAILY_LIMIT);
             }
 
+            @Override public boolean available(ServerPlayer sp) {
+                return KorinSenzuData.get(sp.server).remaining(sp.server, sp.getUUID()) > 0;
+            }
+
+            @Override public Component tooltip(ServerPlayer sp) {
+                return Component.translatable("master.zenkai.service.tomorrow");
+            }
+
+            @Override public Component description(ServerPlayer sp) {
+                return Component.translatable("master.zenkai.korin.service.senzu.desc");
+            }
+
             @Override public boolean claim(ServerPlayer sp) { return claimSenzu(sp); }
         }, new MasterService() {
             @Override public String id() { return "kintoun"; }
@@ -63,35 +79,59 @@ public class KorinEntity extends ZenkaiMasterEntity {
                 return Component.translatable("master.zenkai.korin.service.kintoun");
             }
 
-            @Override public boolean available(ServerPlayer sp) { return !isEvil(sp); }
+            @Override public boolean available(ServerPlayer sp) { return cloudLock(sp) == null; }
 
             @Override public Component tooltip(ServerPlayer sp) {
-                return Component.translatable("messages.zenkai.korin.kintoun_evil");
+                Component why = cloudLock(sp);
+                return why == null ? Component.empty() : why;
+            }
+
+            @Override public Component description(ServerPlayer sp) {
+                return Component.translatable("master.zenkai.korin.service.kintoun.desc");
             }
 
             @Override public boolean claim(ServerPlayer sp) { return claimKintoun(sp); }
-        });
+        }, SimpleMasterService.once(masterId(), "divine_water",
+                sp -> {
+                    var st = PlayerStatsAttachment.get(sp);
+                    return st.getBody() < st.getBodyMax()
+                            ? Component.translatable("master.zenkai.korin.service.divine_water.hurt") : null;
+                },
+                sp -> {
+                    var st = PlayerStatsAttachment.get(sp);
+                    // Veneno para casi cualquiera; a quien aguanta le saca la fuerza que llevaba dentro.
+                    st.setBody(Math.max(1, st.getBodyMax() / 20));
+                    st.addTP(DIVINE_WATER_TP);
+                    PlayerLifeCycle.sync(sp);
+                    MasterReply.say(sp, Component.translatable("messages.zenkai.korin.divine_water",
+                            ZenkaiNumbers.screen(DIVINE_WATER_TP)).withStyle(ChatFormatting.GREEN));
+                }));
+    }
+
+    /** TP del Agua Ultra Divina: lo que cuestan una o dos habilidades del principio. */
+    private static final int DIVINE_WATER_TP = 1000;
+
+    /** Por qué no toca nube, o null. Lleva una encima: no se acumulan (se repone si se pierde). */
+    private static Component cloudLock(ServerPlayer sp) {
+        if (isEvil(sp)) return Component.translatable("messages.zenkai.korin.kintoun_evil");
+        if (sp.getInventory().contains(new ItemStack(ModItems.KINTOUN_ITEM.get()))) {
+            return Component.translatable("master.zenkai.korin.service.kintoun.have");
+        }
+        return KorinSenzuData.get(sp.server).hasCloudToday(sp.server, sp.getUUID())
+                ? Component.translatable("master.zenkai.service.tomorrow") : null;
     }
 
     private static boolean isEvil(ServerPlayer sp) {
         return AlignmentTier.of(PlayerStatsAttachment.get(sp).getAlignment()) == AlignmentTier.EVIL;
     }
 
-    /** La nube Kinton: solo para quien no es malvado, una por día. */
+    /** La nube Kinton: solo para quien no es malvado, una por día y solo si no lleva otra. */
     private boolean claimKintoun(ServerPlayer sp) {
-        if (isEvil(sp)) {
-            sp.sendSystemMessage(Component.translatable("messages.zenkai.korin.kintoun_evil")
-                    .withStyle(ChatFormatting.RED));
-            return false;
-        }
-        if (!KorinSenzuData.get(sp.server).claimCloud(sp.server, sp.getUUID())) {
-            sp.sendSystemMessage(Component.translatable("messages.zenkai.korin.no_kintoun")
-                    .withStyle(ChatFormatting.GRAY));
-            return true;
-        }
+        if (cloudLock(sp) != null) return false;
+        KorinSenzuData.get(sp.server).claimCloud(sp.server, sp.getUUID());
         ItemStack cloud = new ItemStack(ModItems.KINTOUN_ITEM.get());
         if (!sp.getInventory().add(cloud)) sp.drop(cloud, false);
-        sp.sendSystemMessage(Component.translatable("messages.zenkai.korin.kintoun").withStyle(ChatFormatting.GREEN));
+        MasterReply.say(sp, Component.translatable("messages.zenkai.korin.kintoun").withStyle(ChatFormatting.GREEN));
         return true;
     }
 
@@ -101,7 +141,7 @@ public class KorinEntity extends ZenkaiMasterEntity {
         KorinSenzuData data = KorinSenzuData.get(sp.server);
         int left = data.remaining(sp.server, sp.getUUID());
         if (left <= 0) {
-            sp.sendSystemMessage(Component.translatable("messages.zenkai.korin.no_senzu")
+            MasterReply.say(sp, Component.translatable("messages.zenkai.korin.no_senzu")
                     .withStyle(ChatFormatting.GRAY));
             return true;
         }
@@ -114,7 +154,7 @@ public class KorinEntity extends ZenkaiMasterEntity {
         // altura y un stack que rebota por el borde no se recupera.
         if (!sp.getInventory().add(beans)) sp.drop(beans, false);
 
-        sp.sendSystemMessage(Component.translatable("messages.zenkai.korin.senzu", given)
+        MasterReply.say(sp, Component.translatable("messages.zenkai.korin.senzu", given)
                 .withStyle(ChatFormatting.GREEN));
         sp.level().playSound(null, this.blockPosition(),
                 ModSounds.SENZU_EAT.get(), SoundSource.NEUTRAL, 0.6f, 1.4f);

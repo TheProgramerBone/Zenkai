@@ -3,7 +3,7 @@
   "tp_cost": 300,
   "mind_req": [4, 8, 13, 19, 26],
   "purchasable": true,
-  "masters": ["kami"],
+  "masters": ["kami", "goku", "cell"],
   "values": {
     "range_mult": [1.0, 1.35, 1.6, 1.85, 2.2]
   }

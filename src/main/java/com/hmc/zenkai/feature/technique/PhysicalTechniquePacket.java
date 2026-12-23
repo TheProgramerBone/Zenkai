@@ -72,9 +72,9 @@ public record PhysicalTechniquePacket(int op, int tech, int position, String mas
 
                 // Técnica firma: solo SU maestro la enseña, en persona (ver TechniquePacket.
                 // handleUnlock para el mismo mecanismo del lado ki).
-                String master = t.master();
-                if (!master.isEmpty()) {
-                    if (!master.equals(pkt.masterId())) return;
+                String master = t.master().isEmpty() ? "" : pkt.masterId();
+                if (!t.master().isEmpty()) {
+                    if (!TechniqueDef.taughtBy(t.master(), master)) return;
                     Entity masterEntity = MasterManager.findNearby(sp, master);
                     if (masterEntity == null) return;
                     MasterManager.Result r = MasterManager.check(sp, master, masterEntity);

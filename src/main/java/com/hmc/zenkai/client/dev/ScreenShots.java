@@ -86,6 +86,7 @@ public final class ScreenShots {
         mc.options.pauseOnLostFocus = false;
         if (++ticks < WAIT_LOAD) return;
         if (PLAN.isEmpty() && step == 0) buildPlan(mc);
+        if (!Float.isNaN(bodyTurn)) mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.yHeadRot = mc.player.yHeadRotO = bodyTurn;
         if (wait > 0) { wait--; return; }
         if (step < PLAN.size()) {
             try { PLAN.get(step++).run(); }
@@ -96,6 +97,9 @@ public final class ScreenShots {
         enabled = false;
         mc.stop();
     }
+
+    /** Giro del cuerpo sostenido mientras la cámara mira al sur (NaN = libre). */
+    private static float bodyTurn = Float.NaN;
 
     private static File out(Minecraft mc) {
         File d = new File(mc.gameDirectory, "zenkai_screenshots");
@@ -176,6 +180,108 @@ public final class ScreenShots {
             wait = 40;
         });
         PLAN.add(() -> { capture(mc, "82_wish_stack"); mc.setScreen(null); wait = 5; });
+    }
+
+    /** Entidad de frente, sin perspectiva, a tamaño grande y sobre un fondo magenta liso. */
+    private static final class HeadShot extends net.minecraft.client.gui.screens.Screen {
+        private final net.minecraft.world.entity.LivingEntity who;
+
+        HeadShot(net.minecraft.world.entity.LivingEntity who) {
+            super(net.minecraft.network.chat.Component.empty());
+            this.who = who;
+        }
+
+        @Override
+        public void renderBackground(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float pt) {
+            g.fill(0, 0, width, height, 0xFFFF00FF);
+        }
+
+        @Override
+        public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float pt) {
+            super.render(g, mx, my, pt);
+            float body = who.yBodyRot, bodyO = who.yBodyRotO, yaw = who.getYRot(), pitch = who.getXRot(), head = who.yHeadRot, headO = who.yHeadRotO;
+            who.yBodyRot = who.yBodyRotO = who.yHeadRot = who.yHeadRotO = 180f;
+            who.setYRot(180f);
+            who.setXRot(0f);
+            float scale = height * 0.8f;     // la cabeza ocupa casi la mitad del alto
+            net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventory(g, width / 2f, height * 0.75f, scale,
+                    new org.joml.Vector3f(0f, 1.4f, 0f), new org.joml.Quaternionf().rotateZ((float) Math.PI), null, who);
+            who.yBodyRot = body;
+            who.yBodyRotO = bodyO;
+            who.setYRot(yaw);
+            who.setXRot(pitch);
+            who.yHeadRot = head;
+            who.yHeadRotO = headO;
+        }
+    }
+
+    /**
+     * Maestros (modo «masters», con mundo «new:»): los doce y los NPC de combate en el mundo, uno a uno y de frente, y la
+     * pantalla de cada maestro abierta por el camino real (el servidor manda sus servicios), con una captura por pestaña.
+     */
+    private static void mastersPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        PLAN.add(() -> onServer(mc, sp -> sp.serverLevel().setDayTime(6000)));
+        final net.minecraft.world.entity.Entity[] now = new net.minecraft.world.entity.Entity[1];
+        for (String id : new String[]{"roshi", "goku", "vegeta", "freezer", "cell", "babidi", "kami", "korin", "kaio", "toribot",
+                "bills", "whis", "red_ogre", "blue_ogre", "angel", "saibaman", "shadow_clone"}) {
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    if (now[0] != null) now[0].discard();
+                    var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
+                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, id));
+                    var e = type.create(sp.serverLevel());
+                    if (e == null) return;
+                    sp.teleportTo(sp.serverLevel(), sp.getX(), sp.getY(), sp.getZ(), 0f, 8f);
+                    e.moveTo(sp.getX() - 0.6, sp.getY(), sp.getZ() + 3.2, 155f, 0f);
+                    e.setYBodyRot(155f);
+                    e.setYHeadRot(155f);
+                    if (e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+                    sp.serverLevel().addFreshEntity(e);
+                    now[0] = e;
+                });
+                wait = 30;
+            });
+            PLAN.add(() -> { capture(mc, "MA_" + id); wait = 2; });
+            // De espaldas y de los dos perfiles los calcados de una hoja: ahí se ve si quedó pintado algo que tapaba la pieza.
+            if (id.equals("cell") || id.equals("babidi")) for (float turn : new float[]{-25f, 80f, 230f}) {
+                PLAN.add(() -> {
+                    onServer(mc, sp -> {
+                        if (now[0] == null) return;
+                        now[0].setYRot(turn);
+                        now[0].setYBodyRot(turn);
+                        now[0].setYHeadRot(turn);
+                    });
+                    wait = 25;
+                });
+                PLAN.add(() -> { capture(mc, "MT_" + id + "_" + (int) turn); wait = 2; });
+            }
+            // Cabeza de frente sobre magenta: de aquí salen los retratos de los maestros sin modelo propio (cuerpo de jugador).
+            PLAN.add(() -> {
+                var found = mc.level == null || mc.player == null ? null : mc.level.getEntitiesOfClass(com.hmc.zenkai.content.entity.ZenkaiMasterEntity.class,
+                        mc.player.getBoundingBox().inflate(8)).stream().filter(m -> m.masterId().equals(id)).findFirst().orElse(null);
+                if (found != null) mc.setScreen(new HeadShot(found));
+                wait = 6;
+            });
+            PLAN.add(() -> { if (mc.screen instanceof HeadShot) { capture(mc, "MR_" + id); mc.setScreen(null); } wait = 2; });
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    if (now[0] instanceof com.hmc.zenkai.content.entity.ZenkaiMasterEntity m) {
+                        PlayerStatsAttachment.get(sp).markMasterMet(m.masterId());
+                        m.onDialogueChoice(sp, "learn");
+                    }
+                });
+                wait = 25;
+            });
+            for (int t = 0; t < 3; t++) {
+                final int tab = t;
+                PLAN.add(() -> { if (mc.screen instanceof MasterScreen ms) ms.selectTab(tab); wait = 8; });
+                PLAN.add(() -> { if (mc.screen instanceof MasterScreen) capture(mc, "MB_" + id + "_" + tab); wait = 2; });
+            }
+            PLAN.add(() -> { mc.setScreen(null); wait = 3; });
+        }
+        // El árbol de skills con los doce maestros.
+        shot(mc, "MC_skills_tree", com.hmc.zenkai.client.gui.screens.skilltree.SkillsTreeScreen::new, 80);
     }
 
     /**
@@ -529,6 +635,70 @@ public final class ScreenShots {
         PLAN.add(() -> { capture(mc, "G9_vaccine_self_b"); mc.options.keyUse.setDown(false); wait = 30; });
         PLAN.add(() -> { com.hmc.zenkai.client.fx.GenesInjectionFx.jab(true, false); wait = 5; });
         PLAN.add(() -> { capture(mc, "G10_vaccine_animal"); wait = 20; });
+    }
+
+    /**
+     * Forma final del Arcosiano (modo «finalform», con mundo «new:»; 2026-12-23): el jugador desde cuatro lados, sin nada, con una
+     * armadura del mod y con la de diamante (los volúmenes no deben asomar), la mano en 1ª persona y la cabeza del maestro Freezer.
+     */
+    private static void finalFormPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.ARCOSIAN); wait = WAIT * 2; });
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                sp.serverLevel().setDayTime(6000);
+                sp.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get())
+                        .setFormId(sp, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "final_form"));
+                PlayerLifeCycle.syncFormToTrackersAndSelf(sp);
+            });
+            mc.options.hideGui = true;
+            wait = 160;
+        });
+        for (String worn : new String[]{"nada", "vegeta", "diamante"}) {
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    for (var slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD,
+                            net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS,
+                            net.minecraft.world.entity.EquipmentSlot.FEET}) {
+                        String piece = switch (slot) { case HEAD -> "helmet"; case CHEST -> "chestplate"; case LEGS -> "leggings"; default -> "boots"; };
+                        var id = worn.equals("diamante") ? net.minecraft.resources.ResourceLocation.withDefaultNamespace("diamond_" + piece)
+                                : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "vegeta_saiyan_saga_" + piece);
+                        sp.setItemSlot(slot, worn.equals("nada") ? net.minecraft.world.item.ItemStack.EMPTY
+                                : new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id)));
+                    }
+                });
+                wait = 30;
+            });
+            for (float turn : new float[]{180f, 145f, 90f, 0f}) {
+                PLAN.add(() -> {
+                    mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                    mc.player.setYRot(0f);
+                    mc.player.yRotO = 0f;
+                    mc.player.setXRot(12f);
+                    mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.yHeadRot = mc.player.yHeadRotO = turn;
+                    bodyTurn = turn;
+                    wait = 2;
+                });
+                PLAN.add(() -> { capture(mc, "FF_" + worn + "_" + (int) turn); wait = 2; });
+            }
+            PLAN.add(() -> { bodyTurn = Float.NaN; mc.options.hideGui = false; mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); wait = 25; });
+            PLAN.add(() -> { capture(mc, "FF_" + worn + "_mano"); mc.options.hideGui = true; wait = 2; });
+        }
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                var e = com.hmc.zenkai.registry.ModEntities.FREEZER.get().create(sp.serverLevel());
+                if (e == null) return;
+                e.moveTo(sp.getX(), sp.getY(), sp.getZ() + 3, 180f, 0f);
+                e.setNoAi(true);
+                sp.serverLevel().addFreshEntity(e);
+            });
+            wait = 40;
+        });
+        PLAN.add(() -> {
+            mc.level.getEntitiesOfClass(com.hmc.zenkai.content.entity.ZenkaiMasterEntity.class, mc.player.getBoundingBox().inflate(8))
+                    .stream().findFirst().ifPresent(e -> mc.setScreen(new HeadShot(e)));
+            wait = 6;
+        });
+        PLAN.add(() -> { capture(mc, "MR_freezer"); mc.setScreen(null); mc.options.hideGui = false; wait = 2; });
     }
 
     private static void onServer(Minecraft mc, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> action) {
@@ -2791,6 +2961,8 @@ public final class ScreenShots {
     private static void buildPlan(Minecraft mc) {
         if (world.startsWith("new:")) {
             if ("chamber".equals(mode)) chamberPlan(mc);
+            else if ("masters".equals(mode)) mastersPlan(mc);
+            else if ("finalform".equals(mode)) finalFormPlan(mc);
             else if ("chambersizes".equals(mode)) chamberSizesPlan(mc);
             else if ("cupo".equals(mode)) cupoPlan(mc);
             else if ("bait".equals(mode)) baitPlan(mc);
@@ -2851,10 +3023,13 @@ public final class ScreenShots {
         shot(mc, "53_instant_transmission", InstantTransmissionMenuScreen::new);
         shot(mc, "54_galactic_menu", GalacticMenuScreen::new);
         // Maestros y NPC.
-        for (String m : new String[]{"kami", "korin", "kaio", "toribot", "bills", "whis"}) {
+        for (String m : new String[]{"kami", "korin", "kaio", "toribot", "bills", "whis", "roshi", "goku", "vegeta",
+                "freezer", "cell", "babidi"}) {
             shot(mc, "60_master_" + m, () -> new MasterScreen(m, -1, List.of(
-                    new OpenMasterPayload.ServiceEntry("train", "Entrenar", true, "Tooltip de ejemplo"),
-                    new OpenMasterPayload.ServiceEntry("other", "Bloqueado", false, "No disponible"))));
+                    new OpenMasterPayload.ServiceEntry("train", net.minecraft.network.chat.Component.literal("Entrenar"), true,
+                            net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.literal("Lo que hace.")),
+                    new OpenMasterPayload.ServiceEntry("other", net.minecraft.network.chat.Component.literal("Bloqueado"), false,
+                            net.minecraft.network.chat.Component.literal("No disponible"), net.minecraft.network.chat.Component.literal("Lo que hace.")))));
         }
         shot(mc, "61_npc_marker", () -> new NpcMarkerScreen(BlockPos.ZERO, "saibaman", 0f, 0, 0, 0, 60));
         shot(mc, "62_piece_connector", () -> new PieceConnectorScreen(BlockPos.ZERO, "default", "north"));

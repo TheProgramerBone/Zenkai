@@ -35,6 +35,8 @@ public class UranaiBabaEntity extends ZenkaiDefaultNPC implements DialogueSpeake
     private static final float LOOK_RANGE = 5.0f;
     /** Distancia máxima a la que vale una opción elegida (el id lo manda el cliente). */
     private static final double TALK_RANGE = 8.0;
+    /** Almas que cobra por mirar en su bola de cristal. */
+    private static final int CRYSTAL_BALL_SOULS = 1;
 
     public UranaiBabaEntity(EntityType<? extends ZenkaiDefaultNPC> type, Level level) {
         super(type, level);
@@ -96,6 +98,11 @@ public class UranaiBabaEntity extends ZenkaiDefaultNPC implements DialogueSpeake
                     }
                 }
             }
+            // Vivo y con almas: su bola de cristal encuentra una Esfera del Dragón en la Tierra.
+            if (EarthVisit.check(sp) == EarthVisit.Check.NOT_DEAD && EarthVisit.soulsHeld(sp) >= CRYSTAL_BALL_SOULS) {
+                choices.add(new OpenDialoguePayload.Choice("crystal_ball",
+                        Component.translatable("dialogue.zenkai.baba.choice.crystal_ball", CRYSTAL_BALL_SOULS)));
+            }
             choices.add(DialogueService.leave());
             DialogueService.open(sp, this, pages, choices);
             talkSound();
@@ -117,12 +124,33 @@ public class UranaiBabaEntity extends ZenkaiDefaultNPC implements DialogueSpeake
 
     @Override
     public void onDialogueChoice(ServerPlayer sp, String choiceId) {
-        if (!"visit".equals(choiceId)) return;
         if (sp.distanceTo(this) > TALK_RANGE) return;
+        if ("crystal_ball".equals(choiceId)) { crystalBall(sp); return; }
+        if (!"visit".equals(choiceId)) return;
         // tryStart repite la comprobación (muerto, permadeath encendida, sin hardcore, sin visita ni espera) y cobra las almas.
         if (EarthVisit.tryStart(sp) != EarthVisit.Check.OK) return;
         this.level().playSound(null, this.getX(), this.getEyeY(), this.getZ(),
                 SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.NEUTRAL, 1.0f, 0.8f);
+    }
+
+    /** Busca desde el punto de reaparición del jugador, que es donde vive. Cobra solo si ve una. */
+    private void crystalBall(ServerPlayer sp) {
+        if (EarthVisit.check(sp) != EarthVisit.Check.NOT_DEAD || EarthVisit.soulsHeld(sp) < CRYSTAL_BALL_SOULS) return;
+        var earth = sp.server.overworld();
+        var home = sp.getRespawnDimension() == net.minecraft.world.level.Level.OVERWORLD && sp.getRespawnPosition() != null
+                ? sp.getRespawnPosition() : earth.getSharedSpawnPos();
+        var ball = com.hmc.zenkai.content.item.DragonRadarItem.locateUnlootedStructure(earth, home);
+        Component answer;
+        if (ball == null) {
+            answer = Component.translatable("dialogue.zenkai.baba.crystal_ball.none");
+        } else {
+            EarthVisit.paySouls(sp, CRYSTAL_BALL_SOULS);
+            answer = Component.translatable("dialogue.zenkai.baba.crystal_ball.found",
+                    String.valueOf(ball.getX()), String.valueOf(ball.getZ()));   // coordenadas: exactas y sin separadores
+        }
+        DialogueService.open(sp, this, List.of(answer), List.of(DialogueService.leave()));
+        this.level().playSound(null, this.getX(), this.getEyeY(), this.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.2f, 0.7f);
     }
 
     public static AttributeSupplier.Builder createAttributes() {

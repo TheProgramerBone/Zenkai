@@ -1,0 +1,29 @@
+{
+  "sort": 280,
+  "layers": [
+    {
+      "texture": "zenkai:textures/customization/face/eyes/piercing/base.png",
+      "color": "none"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/piercing/lash.png",
+      "color": "#18171A"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/piercing/iris_l.png",
+      "color": "eye_left"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/piercing/iris_r.png",
+      "color": "eye_right"
+    }
+  ],
+  "variants": {
+    "blink": [
+      {
+        "texture": "zenkai:textures/customization/face/eyes/piercing/blink.png",
+        "color": "#18171A"
+      }
+    ]
+  }
+}

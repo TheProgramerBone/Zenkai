@@ -147,7 +147,8 @@ public final class FeatureMorph {
     /** Los cubos de una parte, con el giro de los huesos que cuelgan de su raíz ya aplicado. La cola va aparte. */
     private static void collect(GeoBone bone, GeoBone root, List<Solid> out) {
         String name = bone.getName();
-        if (name.equals(TAIL) || (bone != root && name.equals("head"))) return;
+        if (name.equals(TAIL) || (bone != root && name.equals("head"))
+                || com.hmc.zenkai.feature.race.layer.GeoLayerArmorModel.underArmor(name)) return;
         for (GeoCube cube : ORIGINALS.getOrDefault(bone, bone.getCubes())) out.add(solid(bone, root, cube));
         for (GeoBone child : bone.getChildBones()) collect(child, root, out);
     }

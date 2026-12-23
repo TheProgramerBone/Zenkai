@@ -47,7 +47,7 @@ import java.util.UUID;
  *
  * La audiencia y la prueba son SERVICIOS del maestro (pestaña Servicios de MasterScreen, ver
  * MasterService): {@link #services} los da a cualquier maestro de la lista "masters" de
- * god_ki.json (Tori-Bot hoy; Whis/Bills cuando existan, sin tocar código).
+ * god_ki.json (Tori-Bot, Whis y Bills).
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID)
 public final class GodKi {
@@ -108,62 +108,45 @@ public final class GodKi {
     public static List<MasterService> services(String masterId) {
         var def = com.hmc.zenkai.feature.skills.SkillDef.get(com.hmc.zenkai.feature.skills.DivineForms.SKILL);
         if (def == null || def.masters() == null || !def.masters().contains(masterId)) return List.of();
-        return List.of(AUDIENCE, TRIAL);
+        return List.of(GOD_KI);
     }
 
-    private static final MasterService AUDIENCE = new MasterService() {
-        @Override public String id() { return "god_ki_audience"; }
+    /** Una sola fila que avanza: pedir la audiencia, afrontar la prueba y, con God Ki, hecho. */
+    private static final MasterService GOD_KI = new MasterService() {
+        @Override public String id() { return "god_ki"; }
+
+        private boolean audience(ServerPlayer sp) { return PlayerStatsAttachment.get(sp).hasGodKiAudience(); }
 
         @Override public Component label(ServerPlayer sp) {
-            PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-            return Component.translatable(att.hasGodKiAudience() || SkillTree.hasGodKi(sp)
-                    ? "master.zenkai.service.god_ki_audience.done" : "master.zenkai.service.god_ki_audience");
+            return Component.translatable(audience(sp) || SkillTree.hasGodKi(sp)
+                    ? "master.zenkai.service.god_ki_trial" : "master.zenkai.service.god_ki_audience");
+        }
+
+        @Override public Component description(ServerPlayer sp) {
+            return Component.translatable(audience(sp) || SkillTree.hasGodKi(sp)
+                    ? "master.zenkai.service.god_ki_trial.desc" : "master.zenkai.service.god_ki_audience.desc");
         }
 
         @Override public boolean available(ServerPlayer sp) {
-            return !SkillTree.hasGodKi(sp) && !PlayerStatsAttachment.get(sp).hasGodKiAudience() && mortalChainReady(sp);
+            if (SkillTree.hasGodKi(sp)) return false;
+            return audience(sp) ? !ShadowTrainingManager.hasActive(sp) : mortalChainReady(sp);
         }
 
         @Override public Component tooltip(ServerPlayer sp) {
             if (SkillTree.hasGodKi(sp)) return Component.translatable("master.zenkai.service.god_ki.have");
-            if (PlayerStatsAttachment.get(sp).hasGodKiAudience()) {
-                return Component.translatable("master.zenkai.service.god_ki_audience.already");
-            }
+            if (audience(sp)) return Component.translatable("master.zenkai.service.god_ki_trial.busy");
             return Component.translatable("master.zenkai.service.god_ki_audience.not_ready",
                     SkillTreeData.displayName(mortalPeak(sp)));
         }
 
         @Override public boolean claim(ServerPlayer sp) {
             if (!available(sp)) return false;
+            if (audience(sp)) return startTrial(sp);
             PlayerStatsAttachment.get(sp).setGodKiAudience(true);
             PlayerLifeCycle.sync(sp);
-            sp.sendSystemMessage(Component.translatable("message.zenkai.god_ki.audience_granted")
+            com.hmc.zenkai.feature.master.MasterReply.say(sp, Component.translatable("message.zenkai.god_ki.audience_granted")
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
             return true;
-        }
-    };
-
-    private static final MasterService TRIAL = new MasterService() {
-        @Override public String id() { return "god_ki_trial"; }
-
-        @Override public Component label(ServerPlayer sp) {
-            return Component.translatable("master.zenkai.service.god_ki_trial");
-        }
-
-        @Override public boolean available(ServerPlayer sp) {
-            return !SkillTree.hasGodKi(sp) && PlayerStatsAttachment.get(sp).hasGodKiAudience()
-                    && !ShadowTrainingManager.hasActive(sp);
-        }
-
-        @Override public Component tooltip(ServerPlayer sp) {
-            if (SkillTree.hasGodKi(sp)) return Component.translatable("master.zenkai.service.god_ki.have");
-            if (ShadowTrainingManager.hasActive(sp)) return Component.translatable("master.zenkai.service.god_ki_trial.busy");
-            return Component.translatable("master.zenkai.service.god_ki_trial.need_audience");
-        }
-
-        @Override public boolean claim(ServerPlayer sp) {
-            if (!available(sp)) return false;
-            return startTrial(sp);
         }
     };
 
@@ -172,7 +155,7 @@ public final class GodKi {
         var shadow = ShadowTrainingManager.start(sp, (float) ServerConfig.godKiTrialFraction(), mortalPeak(sp));
         if (shadow == null) return false;
         shadow.addTag(TRIAL_TAG);
-        sp.sendSystemMessage(Component.translatable("message.zenkai.god_ki.trial_start")
+        com.hmc.zenkai.feature.master.MasterReply.say(sp, Component.translatable("message.zenkai.god_ki.trial_start")
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
         return true;
     }

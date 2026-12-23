@@ -1,7 +1,7 @@
 {
   "tp_cost": 4500,
   "mind_req": 65,
-  "master": "kami",
+  "master": "vegeta",
   "damage_mult": 3.0,
   "ki_cost_mult": 2.6,
   "charge_ticks": 160,

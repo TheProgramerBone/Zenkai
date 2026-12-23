@@ -49,12 +49,12 @@ public record MasterServicePacket(String masterId, int entityId, String serviceI
             MasterService service = master.service(pkt.serviceId());
             if (service == null) return;
 
-            service.claim(sp);
+            var reply = com.hmc.zenkai.feature.master.MasterReply.capture(() -> service.claim(sp));
 
             // Refresca la pantalla (contador de Korin, etiqueta de Kami/Kaio) sin reabrirla —
-            // reenviar OpenMasterPayload entero reiniciaría el modo (mode = HUB) de golpe.
+            // reenviar OpenMasterPayload entero perdería la pestaña y el scroll.
             PacketDistributor.sendToPlayer(sp,
-                    new MasterServicesUpdatePayload(master.serviceEntries(sp)));
+                    new MasterServicesUpdatePayload(master.serviceEntries(sp), reply));
         });
     }
 }

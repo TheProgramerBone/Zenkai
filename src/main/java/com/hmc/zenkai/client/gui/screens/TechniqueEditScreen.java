@@ -805,7 +805,7 @@ public class TechniqueEditScreen extends Screen {
             // El bloqueo real es "ve a hablar con tu maestro", no TP/MND: enseñar un déficit
             // de fondos aquí sería engañoso porque puede sobrarle de sobra y seguir sin poder.
             lines.add(Component.translatable("screen.zenkai.technique.masterOnly",
-                    Component.translatable("master.zenkai." + type.master()))
+                    com.hmc.zenkai.feature.technique.TechniqueDef.masterNames(type.master()))
                     .withStyle(ChatFormatting.RED));
             return lines;
         }

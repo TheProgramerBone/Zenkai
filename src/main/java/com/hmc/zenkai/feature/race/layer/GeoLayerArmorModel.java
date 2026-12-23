@@ -18,6 +18,27 @@ public class GeoLayerArmorModel extends GeoModel<GeoLayerArmorItem> {
      */
     static boolean wearerHasRealHeadwear = false;
 
+    /**
+     * Volúmenes que sobresalen del cuerpo (gemas, placas, puños y espinilleras de la forma final arcosiana): se ocultan bajo una
+     * pieza de armadura REAL, o asomarían a través de ella. Van por nombre de hueso, sin configurar nada en el ítem: un modelo nuevo
+     * solo tiene que usar estos nombres. Las botas cuentan como pantalón porque tapan la espinilla.
+     */
+    private static final String[] CHEST_VOLUMES = {"vol_torso", "vol_brazo_r", "vol_brazo_l"};
+    private static final String[] LEG_VOLUMES = {"vol_pierna_r", "vol_pierna_l"};
+    static boolean wearerHasRealChest = false, wearerHasRealLegs = false;
+
+    /** El modelo es compartido entre pintados: se fija en cada uno, también a visible. */
+    static void applyArmorVolumes(software.bernie.geckolib.cache.object.BakedGeoModel model) {
+        for (String name : CHEST_VOLUMES) model.getBone(name).ifPresent(b -> b.setHidden(wearerHasRealChest));
+        for (String name : LEG_VOLUMES) model.getBone(name).ifPresent(b -> b.setHidden(wearerHasRealLegs));
+    }
+
+    /** ¿Tapa la armadura puesta este hueso? Lo pregunta la deformación entre formas, que junta los cubos en otro hueso. */
+    public static boolean underArmor(String bone) {
+        return wearerHasRealChest && java.util.Arrays.asList(CHEST_VOLUMES).contains(bone)
+                || wearerHasRealLegs && java.util.Arrays.asList(LEG_VOLUMES).contains(bone);
+    }
+
     /** El portador lleva un objeto de #zenkai:covers_ear (scouter) en la cabeza o en Curios. Lo fija RaceSkinGeoArmorLayer. */
     static boolean wearerHasEarGear = false;
 

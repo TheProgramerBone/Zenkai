@@ -55,11 +55,10 @@ public final class FaceRegions {
         // PNG de 256. El casco tapa las filas 0-7.
         put("geo/races/arcosian_third_form_player.geo.json", 0, 56, 15, 71);
 
-        // Forma final: desde la revisión del 2026-10-10 la cabeza es un cubo con uv [0,0] (su cara es el
-        // quad NORTH en (16,16)-(31,31) del PNG de 256, la región canónica; antes estaba en uv [0,14] →
-        // (0,28), y la tabla se quedó con ese valor viejo: los rasgos caían fuera de la cara). El casco
-        // (head#1) tapa las columnas 2-13 de las filas 0-6.
-        put("geo/races/arcosian_final_form_player.geo.json", 16, 18, 31, 31);
+        // Forma final (modelo nuevo, 2026-12-23): el primer cubo de "head" mide 8x7 (las dos filas de arriba son ya la cúpula,
+        // en otros cubos), así que su cara ocupa 14 filas: (16,16)-(31,29) en el PNG de 256. El generador
+        // (tools/gen_arcosian_final.py) falla si esa esquina se mueve.
+        put("geo/races/arcosian_final_form_player.geo.json", 16, 16, 31, 29);
         // La cara de la forma final está pintada con el blanco de la armadura (capa 2), no con la piel:
         // su boca y su nariz se tiñen con ese color.
         putSkinLayer("geo/races/arcosian_final_form_player.geo.json", 2);

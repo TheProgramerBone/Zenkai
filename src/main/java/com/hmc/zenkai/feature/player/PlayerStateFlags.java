@@ -161,7 +161,7 @@ public class PlayerStateFlags {
     /** Barra de daño acumulado de Ultra Ego, 0-100. */
     private double ueCharge = 0.0;
 
-    /** Ya recibió el servicio de pesas de Kaiosama (ver KaioEntity.services()). Regalo de una
+    /** Ya recibió las pesas de Kaio-sama (hoy solo la capa; los tirantes los da Roshi). Regalo de una
      *  sola vez: sin este flag, pedirlas repetidas veces sería una granja infinita de
      *  WEIGHTED_STRAPS/WEIGHTED_CAPE gratis. */
     private boolean receivedKaioWeights = false;

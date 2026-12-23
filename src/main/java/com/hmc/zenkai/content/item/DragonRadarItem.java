@@ -243,7 +243,7 @@ public class DragonRadarItem extends Item {
      * estructura del conjunto y se repite con el resto, nunca desde el tag completo otra vez —
      * el peor caso (todas saqueadas menos la última) sigue costando N búsquedas, igual que antes.
      */
-    private static BlockPos locateUnlootedStructure(ServerLevel level, BlockPos origin) {
+    public static BlockPos locateUnlootedStructure(ServerLevel level, BlockPos origin) {
         Optional<HolderSet.Named<Structure>> set =
                 level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                         .get(ModTags.Structures.DRAGON_BALLS);

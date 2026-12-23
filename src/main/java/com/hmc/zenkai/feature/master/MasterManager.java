@@ -112,7 +112,7 @@ public final class MasterManager {
         return null;
     }
 
-    /** Manda el mensaje de rechazo al CHAT (no a la action bar) con el nombre del maestro
+    /** Manda el mensaje de rechazo como aviso ({@code ZenkaiNotice}) con el nombre del maestro
      *  delante, para que se lea como si hablara él. Los motivos sin clave no dicen nada. Al
      *  jugador sin raza le contesta con una de sus frases (no_race_lines del JSON) al azar. */
     public static void tell(ServerPlayer sp, String masterId, Result result) {
@@ -122,8 +122,8 @@ public final class MasterManager {
         if (result == Result.NO_RACE && def.noRaceLines() > 0) {
             key = "messages.zenkai.master." + masterId + ".no_race." + sp.getRandom().nextInt(def.noRaceLines());
         }
-        sp.sendSystemMessage(Component.translatable(key,
-                Component.translatable(def.nameKey())).withStyle(ChatFormatting.GRAY));
+        // Aviso y no chat: se llama al comprar, con la pantalla del maestro delante.
+        com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable(key, Component.translatable(def.nameKey())));
     }
 
     /** Texto con el que el maestro rechaza (sin el nombre delante: lo pone la pantalla de diálogo), o null si no dice nada. */

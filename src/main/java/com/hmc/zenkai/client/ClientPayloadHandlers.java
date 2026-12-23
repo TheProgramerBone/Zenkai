@@ -47,7 +47,7 @@ public final class ClientPayloadHandlers {
      *  MasterScreen (se cerró entre medias) — el packet llega igual, solo se ignora. */
     public static void updateMasterServices(MasterServicesUpdatePayload p) {
         Screen current = Minecraft.getInstance().screen;
-        if (current instanceof MasterScreen ms) ms.updateServices(p.services());
+        if (current instanceof MasterScreen ms) ms.updateServices(p.services(), p.reply());
     }
 
     public static void openWishScreen() {

@@ -45,7 +45,13 @@ public class NpcFaceLayer<T extends Entity & GeoAnimatable> extends GeoRenderLay
     /** Renderer genérico de maestro con su cara puesta. */
     public static <T extends Entity & GeoAnimatable> GenericGeoRenderer<T> renderer(
             EntityRendererProvider.Context ctx, String name, Face face) {
-        GenericGeoRenderer<T> r = new GenericGeoRenderer<>(ctx, new GenericGeoModel<>(name, true), 0.5f);
+        return renderer(ctx, name, name, face);
+    }
+
+    /** Con la animación de otro archivo ({@code anim}): varios personajes pueden compartir la misma. */
+    public static <T extends Entity & GeoAnimatable> GenericGeoRenderer<T> renderer(
+            EntityRendererProvider.Context ctx, String name, String anim, Face face) {
+        GenericGeoRenderer<T> r = new GenericGeoRenderer<>(ctx, new GenericGeoModel<>(name, name, anim, true, false), 0.5f);
         r.addRenderLayer(new NpcFaceLayer<>(r, face));
         return r;
     }

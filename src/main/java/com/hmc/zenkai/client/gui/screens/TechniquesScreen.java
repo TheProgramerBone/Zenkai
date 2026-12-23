@@ -724,7 +724,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
             // El bloqueo real es "ve a hablar con tu maestro", no TP/MND — enseñar un déficit
             // de fondos aquí sería engañoso: puede sobrarle de sobra y seguir sin poder.
             lines.add(Component.translatable("screen.zenkai.technique.masterOnly",
-                    Component.translatable("master.zenkai." + master))
+                    com.hmc.zenkai.feature.technique.TechniqueDef.masterNames(master))
                     .withStyle(ChatFormatting.RED));
             return lines;
         }
@@ -1259,7 +1259,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
             PanelText.onPanel(g, this.font, PanelText.fit(this.font, name, topRight - nameX),
                     nameX, y + 4,
                     unlocked ? ZenkaiPalette.OWNED_ON_PANEL : ZenkaiPalette.MUTED_ON_PANEL);
-            Component master = Component.translatable("master.zenkai." + type.master());
+            Component master = com.hmc.zenkai.feature.technique.TechniqueDef.masterNames(type.master());
             // Con instancia ya creada la sub-línea enseña sus NÚMEROS, igual que cualquier otra
             // fila de ki; quién la enseña pasa al tooltip. Sin instancia (bloqueada, o borrada)
             // el dato que falta es justo el maestro, así que ese ocupa la sub-línea.
@@ -1303,7 +1303,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
                     ? Component.translatable(unlocked
                             ? "screen.zenkai.master_techniques.taught_by"
                             : "screen.zenkai.master_techniques.locked",
-                            Component.translatable("master.zenkai." + t.master()))
+                            com.hmc.zenkai.feature.technique.TechniqueDef.masterNames(t.master()))
                     : physRowStats(t);
             PanelText.onPanel(g, this.font, PanelText.fit(this.font, sub, botRight - nameX),
                     nameX, y + DY_ICONS + 1,
@@ -1455,7 +1455,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
             if (inst == null) return null;
             List<Component> lines = kiRowTooltip(inst);
             lines.add(Component.translatable("screen.zenkai.master_techniques.taught_by",
-                            Component.translatable("master.zenkai." + type.master()))
+                            com.hmc.zenkai.feature.technique.TechniqueDef.masterNames(type.master()))
                     .withStyle(ChatFormatting.GRAY));
             return lines;
         }

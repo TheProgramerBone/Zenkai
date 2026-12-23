@@ -16,8 +16,8 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /**
- * Kamisama. Enseña ki_sense, ki_block y meditation (esta última compartida con Korin y
- * King Kai, ver zenkai_skills/meditation.json). El vuelo (fly) lo enseña Korin desde 2026-11-01: hasta Kami no se llega sin volar. Su servicio es la única forma de tocar la cola
+ * Kamisama. Enseña fly (desde 2026-12-23; a su palacio se sube con la nube de Korin), ki_sense, ki_block y
+ * meditation. Su servicio es la única forma de tocar la cola
  * de un saiyan (PlayerStatsAttachment.hasTail(), servicio de OozaruConditions/TailResolver):
  * quitarla o hacerla crecer de vuelta. El ESTILO suelta/cintura, en cambio, es gratis y libre
  * desde la rueda (WheelMenu.tailStyleToggle) — Kami solo decide si hay cola, no cómo se lleva.
@@ -56,6 +56,10 @@ public class KamiEntity extends ZenkaiMasterEntity {
                         : Component.translatable("master.zenkai.kami.service.tail.locked");
             }
 
+            @Override public Component description(ServerPlayer sp) {
+                return Component.translatable("master.zenkai.kami.service.tail.desc");
+            }
+
             @Override public boolean claim(ServerPlayer sp) {
                 // Revalida aquí lo mismo que available() ya filtró para la UI: un cliente
                 // modificado puede mandar MasterServicePacket sin haber visto la fila oscurecida.
@@ -64,7 +68,7 @@ public class KamiEntity extends ZenkaiMasterEntity {
                 boolean had = stats.hasTail();
                 stats.setHasTail(!had);
                 PlayerLifeCycle.sync(sp);
-                sp.sendSystemMessage(Component.translatable(had
+                com.hmc.zenkai.feature.master.MasterReply.say(sp, Component.translatable(had
                                 ? "messages.zenkai.kami.tail_removed"
                                 : "messages.zenkai.kami.tail_grown")
                         .withStyle(ChatFormatting.GREEN));
