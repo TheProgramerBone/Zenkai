@@ -36,7 +36,7 @@ import java.util.function.UnaryOperator;
  *
  * JSON (lo instancia Patchouli con Gson; los campos se rellenan por nombre):
  * <pre>{ "type": "patchouli:custom", "class": "com.hmc.zenkai.compat.patchouli.ChainComponent",
- *   "target": "zenkai:saiyan_armor_chestplate", "imbue": "true", "part": "0", "title": "book.zenkai.tecnologia.meta.imbued_armor" }</pre>
+ *   "target": "zenkai:frieza_force_armor_chestplate", "imbue": "true", "part": "0", "title": "book.zenkai.tecnologia.meta.imbued_armor" }</pre>
  */
 public class ChainComponent implements ICustomComponent {
     // Texto a propósito: en la plantilla llegan como variables de Patchouli («#imbue») y se resuelven en onVariablesAvailable.

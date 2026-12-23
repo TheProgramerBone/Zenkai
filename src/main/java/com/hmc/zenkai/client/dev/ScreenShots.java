@@ -2001,7 +2001,7 @@ public final class ScreenShots {
                 be.tank().setFluid(new net.neoforged.neoforge.fluids.FluidStack(
                         com.hmc.zenkai.feature.kichamber.KiEnergyType.BASE.fluid().source().get(), 4000));
                 be.items().setStackInSlot(com.hmc.zenkai.content.blockentity.ArmorFabricatorBlockEntity.SLOT_PATTERN,
-                        com.hmc.zenkai.feature.armor.ArmorSets.pattern(com.hmc.zenkai.feature.armor.ArmorSets.SAIYAN_ARMOR));
+                        com.hmc.zenkai.feature.armor.ArmorSets.pattern(com.hmc.zenkai.feature.armor.ArmorSets.FRIEZA_FORCE_ARMOR));
                 be.items().setStackInSlot(com.hmc.zenkai.content.blockentity.ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST,
                         new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.KATCHIN_INGOT.get(), 20));
                 be.items().setStackInSlot(com.hmc.zenkai.content.blockentity.ArmorFabricatorBlockEntity.SLOT_OUTPUT,

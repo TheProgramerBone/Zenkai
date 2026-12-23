@@ -1,6 +1,7 @@
 package com.hmc.zenkai.content.entity.namek;
 
 import com.hmc.zenkai.content.entity.ZenkaiDefaultMob;
+import com.hmc.zenkai.registry.ModDataComponents;
 import com.hmc.zenkai.registry.ModItems;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.Entity;
@@ -34,12 +35,14 @@ public class FriezaForceEntity extends ZenkaiDefaultMob implements Enemy {
      * quitar, cambiar o caer como cualquier casco. En el constructor para que valga con huevo, {@code /summon} o por código; lo
      * guardado se lee después y manda.
      *
-     * @param lens color del cristal (RGB)
+     * @param lens          color del cristal (RGB)
+     * @param scouterHeight ajuste vertical hasta los ojos de esta cabeza ({@code zenkai:scouter_height})
      */
-    public FriezaForceEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level, int lens) {
+    public FriezaForceEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level, int lens, float scouterHeight) {
         this(type, level);
         ItemStack scouter = new ItemStack(ModItems.SCOUTER.get());
         scouter.set(DataComponents.DYED_COLOR, new DyedItemColor(lens, true));
+        scouter.set(ModDataComponents.SCOUTER_HEIGHT.get(), scouterHeight);
         setItemSlot(EquipmentSlot.HEAD, scouter);
     }
 

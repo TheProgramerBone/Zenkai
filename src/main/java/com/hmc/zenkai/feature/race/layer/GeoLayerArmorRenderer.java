@@ -61,6 +61,15 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
         copyScale(base.leftLeg, leftLeg);
         copyScale(base.rightLeg, rightBoot);
         copyScale(base.leftLeg, leftBoot);
+        raiseNpcScouter();
+    }
+
+    /** {@code zenkai:scouter_height}: se suma a la posición que GeckoLib acaba de escribir en el hueso, así que no se acumula. */
+    private void raiseNpcScouter() {
+        ItemStack stack = getCurrentStack();
+        if (head == null || stack == null || getCurrentEntity() instanceof Player) return;
+        Float height = stack.get(com.hmc.zenkai.registry.ModDataComponents.SCOUTER_HEIGHT.get());
+        if (height != null) head.setPosY(head.getPosY() + height);
     }
 
     /** Copia la escala de una parte vanilla a su hueso GeckoLib (si el modelo lo tiene). La usa también {@code ZenkaiArmorRenderer}. */

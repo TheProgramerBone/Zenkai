@@ -48,8 +48,16 @@ public final class ArmorSets {
     private static final List<ArmorItem.Type> SIN_CASCO =
             List.of(ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS);
 
-    /** Armadura Saiyan estándar (ArmaduraSaiyanEstandar.png). */
-    public static final Def SAIYAN_ARMOR = new Def(id("saiyan_armor"), Clase.BATALLA, SIN_CASCO);
+    /**
+     * Armadura del ejército de Freezer y de las Fuerzas Ginyu (2026-12-23). UN set: el pantalón y las botas son los mismos para
+     * cada soldado y lo que cambia es la pechera, así que sus variantes son ESTILOS de ese ítem y no sets aparte (usuario: «no
+     * satures de tipos distintos»). Sale de las piezas pintadas de los NPC ({@code tools/armadura_freezer.py}), no de una hoja.
+     * Sin casco: el suyo es el scouter.
+     * Es también la «armadura Saiyan»: en Dragon Ball es la misma (los Saiyans servían en ese ejército), así que el set
+     * {@code saiyan_armor} se retiró y sus ids caen aquí ({@link #LEGACY_SAIYAN}).
+     */
+    public static final Def FRIEZA_FORCE_ARMOR = new Def(id("frieza_force_armor"), Clase.BATALLA, SIN_CASCO);
+
     /** Gi demoníaco de Gohan y Piccolo: túnica morada sin mangas, faja azul y botas marrones (GiDemoniaco de Nuevas). El básico Namek; conserva el id {@code piccolo_gi}. */
     public static final Def PICCOLO_GI = new Def(id("piccolo_gi"), Clase.ROPA, SIN_CASCO);
 
@@ -84,13 +92,8 @@ public final class ArmorSets {
     /** Ropa de Bills: pechera curva, brazaletes, bombachos azules y tabardo. Sale de la ENTIDAD bills, como la de Whis. */
     public static final Def BILLS_ROBE = new Def(id("bills_robe"), Clase.ROPA, SIN_CASCO);
 
-    /**
-     * Armadura del ejército de Freezer y de las Fuerzas Ginyu (2026-12-23). UN set: el pantalón y las botas son los mismos para
-     * cada soldado y lo que cambia es la pechera, así que sus variantes son ESTILOS de ese ítem y no sets aparte (usuario: «no
-     * satures de tipos distintos»). Sale de las piezas pintadas de los NPC ({@code tools/armadura_freezer.py}), no de una hoja.
-     * Sin casco: el suyo es el scouter.
-     */
-    public static final Def FRIEZA_FORCE_ARMOR = new Def(id("frieza_force_armor"), Clase.BATALLA, SIN_CASCO);
+    /** Id del set retirado: ítems y patrones guardados con él pasan a {@link #FRIEZA_FORCE_ARMOR}. */
+    public static final ResourceLocation LEGACY_SAIYAN = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "saiyan_armor");
 
     /** Estilo de quien no lleva el componente {@code zenkai:armor_style}. */
     public static final String DEFAULT_STYLE = "white";
@@ -116,14 +119,14 @@ public final class ArmorSets {
      * {@link #PATTERN_ONLY}: así {@link #patternIconOrder()} no cambia y los números de {@code zenkai:pattern_set} de
      * {@code models/item/armor_pattern.json} siguen valiendo.
      */
-    public static final List<Def> ALL = List.of(SAIYAN_ARMOR, PICCOLO_GI, GOKU_GI, GOKU_SUPER_GI, GOKU_EOZ_GI, GOKU_GT_GI,
-            VEGETA_SAIYAN_SAGA, VEGETA_NAMEK_SAGA, VEGETA_MAJIN_SAGA, VEGETA_SUPER, WHIS_ROBE, BILLS_ROBE, FRIEZA_FORCE_ARMOR);
+    public static final List<Def> ALL = List.of(FRIEZA_FORCE_ARMOR, PICCOLO_GI, GOKU_GI, GOKU_SUPER_GI, GOKU_EOZ_GI, GOKU_GT_GI,
+            VEGETA_SAIYAN_SAGA, VEGETA_NAMEK_SAGA, VEGETA_MAJIN_SAGA, VEGETA_SUPER, WHIS_ROBE, BILLS_ROBE);
 
     /**
-     * Los que salen por receta (papel + tintes); el resto, de loot (decisión del usuario 2026-11-25: Saiyan y Piccolo 2;
+     * Los que salen por receta (papel + tintes); el resto, de loot (decisión del usuario 2026-11-25: Freezer (antes Saiyan) y Piccolo 2;
      * la ropa de Yardrat de Goku, el tercer básico, está archivada hasta que llegue ese planeta).
      */
-    public static final List<ResourceLocation> BASIC = List.of(SAIYAN_ARMOR.id(), PICCOLO_GI.id());
+    public static final List<ResourceLocation> BASIC = List.of(FRIEZA_FORCE_ARMOR.id(), PICCOLO_GI.id());
 
     /**
      * Sets cuyo PATRÓN ya existe (loot, icono, nombre) pero cuya armadura todavía no: sus piezas se harán con la skill

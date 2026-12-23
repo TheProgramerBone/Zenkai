@@ -151,7 +151,7 @@ public final class KiInfusionGameTests {
     public static void fabricatedPieceTakesMaterialLevelWithoutMixing(GameTestHelper helper) {
         ArmorFabricatorBlockEntity be = fabricator(helper);
         be.fillEnergyForTests(100_000);
-        be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_PATTERN, ArmorSets.pattern(ArmorSets.SAIYAN_ARMOR));
+        be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_PATTERN, ArmorSets.pattern(ArmorSets.FRIEZA_FORCE_ARMOR));
         // 7 Divinos delante y 3 normales detrás: con mezcla habría 10 ≥ 8, sin mezcla solo cuentan los 7 Divinos.
         be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST, ingot(KiEnergyType.DIVINE, 7));
         be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST + 1, ingot(null, 3));
@@ -162,7 +162,7 @@ public final class KiInfusionGameTests {
         be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST, ingot(KiEnergyType.DIVINE, 8));
         run(helper, be, 250);
         ItemStack out = be.items().getStackInSlot(ArmorFabricatorBlockEntity.SLOT_OUTPUT);
-        int base = new ItemStack(ModItems.dbArmor(com.hmc.zenkai.feature.armor.ArmorSets.SAIYAN_ARMOR, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)).getMaxDamage();
+        int base = new ItemStack(ModItems.dbArmor(com.hmc.zenkai.feature.armor.ArmorSets.FRIEZA_FORCE_ARMOR, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)).getMaxDamage();
         helper.assertTrue(KiInfusion.of(out) == KiEnergyType.DIVINE, "El peto debe salir Divino, sale " + out);
         helper.assertTrue(out.getMaxDamage() == base * 2, "Durabilidad ×2: " + base + " → " + out.getMaxDamage());
         helper.assertTrue(be.items().getStackInSlot(ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST + 1).getCount() == 3,

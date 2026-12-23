@@ -50,7 +50,7 @@ public final class ArmorFabricatorGameTests {
     public static void fabricatesPieceAndKeepsPattern(GameTestHelper helper) {
         ArmorFabricatorBlockEntity be = place(helper);
         be.fillEnergyForTests(100_000);
-        be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_PATTERN, ArmorSets.pattern(ArmorSets.SAIYAN_ARMOR));
+        be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_PATTERN, ArmorSets.pattern(ArmorSets.FRIEZA_FORCE_ARMOR));
         be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST, new ItemStack(ModItems.KATCHIN_INGOT.get(), 5));
         be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST + 4, new ItemStack(ModItems.KATCHIN_INGOT.get(), 5));
         be.selectPiece(1);   // peto: 8 lingotes, 40 000 FE, 200 ticks
@@ -60,7 +60,7 @@ public final class ArmorFabricatorGameTests {
             ArmorFabricatorBlockEntity.serverTick(helper.getLevel(), abs, helper.getLevel().getBlockState(abs), be);
         }
         ItemStack out = be.items().getStackInSlot(ArmorFabricatorBlockEntity.SLOT_OUTPUT);
-        helper.assertTrue(out.is(ModItems.dbArmor(com.hmc.zenkai.feature.armor.ArmorSets.SAIYAN_ARMOR, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)), "Debería salir el peto Saiyan, sale " + out);
+        helper.assertTrue(out.is(ModItems.dbArmor(com.hmc.zenkai.feature.armor.ArmorSets.FRIEZA_FORCE_ARMOR, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)), "Debería salir el peto del ejército de Freezer, sale " + out);
         int left = be.items().getStackInSlot(ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST).getCount()
                 + be.items().getStackInSlot(ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST + 4).getCount();
         helper.assertTrue(left == 2, "De 10 lingotes deberían quedar 2, quedan " + left);
@@ -156,7 +156,7 @@ public final class ArmorFabricatorGameTests {
                 new Case(Items.LEATHER_HELMET, KiEnergyType.BASE), new Case(Items.IRON_CHESTPLATE, KiEnergyType.BASE),
                 new Case(Items.GOLDEN_LEGGINGS, KiEnergyType.BASE), new Case(Items.DIAMOND_BOOTS, KiEnergyType.SUPER),
                 new Case(Items.DIAMOND_CHESTPLATE, KiEnergyType.SUPER), new Case(Items.NETHERITE_HELMET, KiEnergyType.DIVINE),
-                new Case(ModItems.dbArmor(com.hmc.zenkai.feature.armor.ArmorSets.SAIYAN_ARMOR, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE), KiEnergyType.SUPER),
+                new Case(ModItems.dbArmor(com.hmc.zenkai.feature.armor.ArmorSets.FRIEZA_FORCE_ARMOR, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE), KiEnergyType.SUPER),
                 new Case(ModItems.dbArmor(com.hmc.zenkai.feature.armor.ArmorSets.PICCOLO_GI, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE), KiEnergyType.BASE),   // receta: la ropa baja a Base
                 new Case(ModItems.dbArmor(com.hmc.zenkai.feature.armor.ArmorSets.PICCOLO_GI, net.minecraft.world.item.ArmorItem.Type.LEGGINGS), KiEnergyType.BASE)}) {
             KiEnergyType got = ImbuingStationBlockEntity.requiredKiType(level, new ItemStack(c.item()));
@@ -171,7 +171,7 @@ public final class ArmorFabricatorGameTests {
     public static void pausedFabricatorSpendsNothing(GameTestHelper helper) {
         ArmorFabricatorBlockEntity be = place(helper);
         be.fillEnergyForTests(100_000);
-        be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_PATTERN, ArmorSets.pattern(ArmorSets.SAIYAN_ARMOR));
+        be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_PATTERN, ArmorSets.pattern(ArmorSets.FRIEZA_FORCE_ARMOR));
         be.items().setStackInSlot(ArmorFabricatorBlockEntity.SLOT_MATERIAL_FIRST, new ItemStack(ModItems.KATCHIN_INGOT.get(), 10));
         be.selectPiece(1);
         be.toggleCraft();
@@ -194,7 +194,7 @@ public final class ArmorFabricatorGameTests {
                 helper.assertTrue(armor.getMaterial() != null, "Material nulo en " + holder.getId());
             }
         }
-        helper.assertTrue(((net.minecraft.world.item.ArmorItem) ModItems.dbArmor(com.hmc.zenkai.feature.armor.ArmorSets.SAIYAN_ARMOR, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)).getDefense() == 9, "El peto Saiyan (set sin casco: reparte los 3 del casco) debería dar 9 de armadura");
+        helper.assertTrue(((net.minecraft.world.item.ArmorItem) ModItems.dbArmor(com.hmc.zenkai.feature.armor.ArmorSets.FRIEZA_FORCE_ARMOR, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)).getDefense() == 9, "El peto del ejército de Freezer (set sin casco: reparte los 3 del casco) debería dar 9 de armadura");
         helper.succeed();
     }
 

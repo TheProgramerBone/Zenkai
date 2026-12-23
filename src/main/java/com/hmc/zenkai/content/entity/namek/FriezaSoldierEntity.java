@@ -35,8 +35,9 @@ public class FriezaSoldierEntity extends FriezaForceEntity {
     private final float scouterChance;
 
     /** @param scouterChance fracción de soldados que aparece con el scouter puesto */
-    public FriezaSoldierEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level, List<String> skins, float scouterChance) {
-        super(type, level, LENS);
+    public FriezaSoldierEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level, List<String> skins, float scouterChance,
+                               float scouterHeight) {
+        super(type, level, LENS, scouterHeight);
         this.skins = skins;
         this.scouterChance = scouterChance;
     }

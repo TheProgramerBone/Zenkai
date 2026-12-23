@@ -23,9 +23,9 @@ import org.jetbrains.annotations.NotNull;
  * Receta de la máquina de fabricación (Fase 5b de la 0.7.0, modelo de DMZ sin pieza vanilla de base): patrón (set) +
  * pieza elegida en la máquina + {@code count} unidades de UN material repartidas por las 9 ranuras → la pieza.
  * Gasta {@code energy} FE repartidos a lo largo de {@code time} ticks. Una receta por pieza y set (4 por set).
- * <pre>{ "type": "zenkai:armor_fabrication", "pattern": "zenkai:saiyan_armor", "piece": "chestplate",
+ * <pre>{ "type": "zenkai:armor_fabrication", "pattern": "zenkai:frieza_force_armor", "piece": "chestplate",
  *   "material": { "item": "zenkai:katchin_ingot" }, "count": 8, "energy": 40000, "time": 200,
- *   "result": { "id": "zenkai:saiyan_armor_chestplate" } }</pre>
+ *   "result": { "id": "zenkai:frieza_force_armor_chestplate" } }</pre>
  * isSpecial: no va al libro de recetas (no es de mesa) y así vanilla no avisa de categoría desconocida.
  */
 public record ArmorFabricationRecipe(ResourceLocation pattern, ArmorItem.Type piece, Ingredient material, int count,

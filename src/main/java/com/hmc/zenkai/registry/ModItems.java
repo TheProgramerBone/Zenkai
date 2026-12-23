@@ -354,6 +354,11 @@ public class ModItems {
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "constitution_blood"));
         ITEMS.addAlias(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "arcosian_blood"),
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "willpower_blood"));
+        // La armadura Saiyan se retiró: es la del ejército de Freezer.
+        for (String piece : new String[]{"_chestplate", "_leggings", "_boots"}) {
+            ITEMS.addAlias(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "saiyan_armor" + piece),
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "frieza_force_armor" + piece));
+        }
     }
 
     private static DeferredItem<Item> blood(String id, com.hmc.zenkai.feature.ZenkaiAttributes attr) {

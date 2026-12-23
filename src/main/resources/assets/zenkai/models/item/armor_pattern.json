@@ -8,7 +8,7 @@
       "predicate": {
         "zenkai:pattern_set": 1
       },
-      "model": "zenkai:item/armor_pattern_saiyan_armor"
+      "model": "zenkai:item/armor_pattern_frieza_force_armor"
     },
     {
       "predicate": {
@@ -75,12 +75,6 @@
         "zenkai:pattern_set": 12
       },
       "model": "zenkai:item/armor_pattern_bills_robe"
-    },
-    {
-      "predicate": {
-        "zenkai:pattern_set": 13
-      },
-      "model": "zenkai:item/armor_pattern_frieza_force_armor"
     }
   ]
 }

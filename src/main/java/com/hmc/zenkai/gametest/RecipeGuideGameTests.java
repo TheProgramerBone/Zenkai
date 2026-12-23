@@ -41,7 +41,7 @@ public final class RecipeGuideGameTests {
     /** Las armaduras se registran por set (ArmorSets): se buscan por id. */
     private static Item chest() {
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "saiyan_armor_chestplate"));
+                ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "frieza_force_armor_chestplate"));
     }
 
     private static boolean has(Chain c, Station st) {

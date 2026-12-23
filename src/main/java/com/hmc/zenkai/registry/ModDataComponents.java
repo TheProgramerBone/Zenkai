@@ -96,7 +96,11 @@ public final class ModDataComponents {
      */
     public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> HAIR_STYLE =
             COMPONENTS.register("hair_style", () -> DataComponentType.<net.minecraft.resources.ResourceLocation>builder()
-                    .persistent(net.minecraft.resources.ResourceLocation.CODEC)
+                    // Un patrón guardado del set Saiyan retirado se lee como el del ejército de Freezer.
+                    .persistent(net.minecraft.resources.ResourceLocation.CODEC.xmap(
+                            id -> id.equals(com.hmc.zenkai.feature.armor.ArmorSets.LEGACY_SAIYAN)
+                                    ? com.hmc.zenkai.feature.armor.ArmorSets.FRIEZA_FORCE_ARMOR.id() : id,
+                            id -> id))
                     .networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC)
                     .build());
 
@@ -125,7 +129,11 @@ public final class ModDataComponents {
     /** Set de armadura que diseña un patrón (Fase 5b): id de las recetas zenkai:armor_fabrication. Ausente = patrón en blanco. */
     public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> ARMOR_PATTERN =
             COMPONENTS.register("armor_pattern", () -> DataComponentType.<net.minecraft.resources.ResourceLocation>builder()
-                    .persistent(net.minecraft.resources.ResourceLocation.CODEC)
+                    // Un patrón guardado del set Saiyan retirado se lee como el del ejército de Freezer.
+                    .persistent(net.minecraft.resources.ResourceLocation.CODEC.xmap(
+                            id -> id.equals(com.hmc.zenkai.feature.armor.ArmorSets.LEGACY_SAIYAN)
+                                    ? com.hmc.zenkai.feature.armor.ArmorSets.FRIEZA_FORCE_ARMOR.id() : id,
+                            id -> id))
                     .networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC)
                     .build());
 
@@ -134,6 +142,17 @@ public final class ModDataComponents {
             COMPONENTS.register("armor_style", () -> DataComponentType.<String>builder()
                     .persistent(com.mojang.serialization.Codec.STRING)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8)
+                    .build());
+
+    /**
+     * Cuánto sube (o baja, en negativo) el scouter respecto a su sitio de fábrica, en píxeles del modelo: cada cabeza de NPC
+     * tiene los ojos a su altura. Lo pone la entidad al equiparlo; en un jugador no se aplica, para que un scouter soltado por
+     * un soldado no le quede descolocado.
+     */
+    public static final Supplier<DataComponentType<Float>> SCOUTER_HEIGHT =
+            COMPONENTS.register("scouter_height", () -> DataComponentType.<Float>builder()
+                    .persistent(Codec.FLOAT)
+                    .networkSynchronized(ByteBufCodecs.FLOAT)
                     .build());
 
     /** Calidad de una sangre (Fase 5b, P2): puntos que sube al imbuir, 1 (mobs vanilla), 2 (mobs del mod) o 5 (jefes).
