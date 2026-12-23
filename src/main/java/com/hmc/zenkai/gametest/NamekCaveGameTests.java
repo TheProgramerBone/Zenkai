@@ -94,6 +94,48 @@ public final class NamekCaveGameTests {
         helper.succeed();
     }
 
+    /**
+     * Cada plantilla propia: sus bloques existen (uno mal escrito se carga como aire, sin aviso) y cada cofre con
+     * botín apunta a una tabla que carga.
+     */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void structureBlocksAndLootTablesExist(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var files = server.getResourceManager().listResources("structure",
+                id -> id.getNamespace().equals(Zenkai.MOD_ID) && id.getPath().endsWith(".nbt"));
+        java.util.List<String> errors = new java.util.ArrayList<>();
+        int tables = 0;
+        for (var entry : files.entrySet()) {
+            try (var in = entry.getValue().open()) {
+                var tag = net.minecraft.nbt.NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                for (var t : tag.getList("palette", 10)) {
+                    String name = ((net.minecraft.nbt.CompoundTag) t).getString("Name");
+                    if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                            .containsKey(net.minecraft.resources.ResourceLocation.parse(name))
+                            && (name.startsWith("zenkai:") || name.startsWith("minecraft:"))) {
+                        errors.add(entry.getKey() + ": bloque " + name);
+                    }
+                }
+                for (var t : tag.getList("blocks", 10)) {
+                    String table = ((net.minecraft.nbt.CompoundTag) t).getCompound("nbt").getString("LootTable");
+                    if (table.isEmpty()) continue;
+                    tables++;
+                    var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                            net.minecraft.resources.ResourceLocation.parse(table));
+                    if (server.reloadableRegistries().getLootTable(key)
+                            == net.minecraft.world.level.storage.loot.LootTable.EMPTY) {
+                        errors.add(entry.getKey() + ": tabla " + table);
+                    }
+                }
+            } catch (java.io.IOException e) {
+                errors.add(entry.getKey() + ": " + e);
+            }
+        }
+        helper.assertTrue(errors.isEmpty(), String.join("; ", errors));
+        helper.assertTrue(tables > 0, "Ninguna plantilla tiene cofres con botín");
+        helper.succeed();
+    }
+
     /** El nido en un macizo de piedra namek levantado en el aire: cámara, cáscara, huevos apoyados y menas intactas. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 600)
     public static void namekNestChamberIsBuiltAsDesigned(GameTestHelper helper) {

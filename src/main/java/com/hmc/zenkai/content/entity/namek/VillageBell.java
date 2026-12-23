@@ -13,7 +13,7 @@ public final class VillageBell {
     private VillageBell() {}
 
     /** Radio horizontal y vertical en que se busca desde la posición del habitante. */
-    public static final int SEARCH_RADIUS = 32, SEARCH_HEIGHT = 6;
+    public static final int SEARCH_RADIUS = 48, SEARCH_HEIGHT = 8;
 
     /** La campana más cercana a {@code origin}, o null. Recorre ~55 000 posiciones: no llamarlo cada tick. */
     public static @Nullable BlockPos find(Level level, BlockPos origin) {

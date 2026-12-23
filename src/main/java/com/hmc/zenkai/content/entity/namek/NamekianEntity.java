@@ -447,6 +447,8 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     private static class WorkAtSiteGoal extends Goal {
         private final NamekianEntity mob;
         private int giveUp;
+        /** Hasta cuándo descansa: trabaja a ratos y el resto sale a pasear, o la aldea se ve vacía. */
+        private long nextWork;
 
         WorkAtSiteGoal(NamekianEntity mob) {
             this.mob = mob;
@@ -456,11 +458,12 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         @Override
         public boolean canUse() {
             return mob.job != NamekianJob.NONE && mob.jobSite != null && !mob.isTrading() && !mob.isBaby()
-                    && mob.phase() == Phase.WORK && mob.getRandom().nextInt(20) == 0;
+                    && mob.phase() == Phase.WORK && mob.level().getGameTime() >= nextWork
+                    && mob.getRandom().nextInt(20) == 0;
         }
 
         @Override
-        public void start() { giveUp = 600; }
+        public void start() { giveUp = 200 + mob.getRandom().nextInt(100); }
 
         @Override
         public boolean canContinueToUse() {
@@ -482,7 +485,10 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         }
 
         @Override
-        public void stop() { mob.getNavigation().stop(); }
+        public void stop() {
+            mob.getNavigation().stop();
+            nextWork = mob.level().getGameTime() + 400 + mob.getRandom().nextInt(300);
+        }
     }
 
     /** En la fase de REUNIÓN todos van a la campana de la plaza, se colocan en corro y se miran entre sí charlando. */
@@ -551,7 +557,9 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     public static AttributeSupplier.Builder createAttributes() {
         return AbstractVillager.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.3);
+                .add(Attributes.MOVEMENT_SPEED, 0.3)
+                // El radio de las rutas sale de este atributo: con los 16 por defecto no llegaban a la campana ni a su bloque.
+                .add(Attributes.FOLLOW_RANGE, 48.0);
     }
 
     @Override
