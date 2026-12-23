@@ -450,6 +450,13 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
      *  ese solo devuelve TP, no borra progreso de uso. */
     public void clearTechniqueMastery() { techMastery.clear(); }
 
+    /** Juró lealtad a Freezer: sus soldados no le atacan primero. Se entra y se sale hablando con él. */
+    private boolean friezaForce = false;
+
+    public boolean isFriezaForce() { return friezaForce; }
+
+    public void setFriezaForce(boolean member) { this.friezaForce = member; }
+
     // ── NBT ──────────────────────────────────────────────────────────────────
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
@@ -470,6 +477,7 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
         tag.put("techMastery", tm);
         tag.putInt("powerPercent", powerPercent);
         tag.putBoolean("reincarnating", reincarnating);
+        tag.putBoolean("friezaForce", friezaForce);
         ListTag met = new ListTag();
         for (String m : metMasters) met.add(net.minecraft.nbt.StringTag.valueOf(m));
         tag.put("metMasters", met);
@@ -510,6 +518,7 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
         }
         powerPercent = tag.contains("powerPercent") ? Math.max(0, tag.getInt("powerPercent")) : 50;
         reincarnating = tag.getBoolean("reincarnating");
+        friezaForce = tag.getBoolean("friezaForce");
         metMasters.clear();
         if (tag.contains("metMasters")) {
             ListTag met = tag.getList("metMasters", Tag.TAG_STRING);

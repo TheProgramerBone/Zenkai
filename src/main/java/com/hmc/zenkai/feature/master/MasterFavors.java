@@ -37,6 +37,12 @@ public class MasterFavors extends SavedData {
         return day != null && day == KorinSenzuData.dayOf(sp.server);
     }
 
+    /** Días de juego que faltan para volver a usarlo si el plazo es {@code days}; 0 = ya se puede. */
+    public static long daysLeft(ServerPlayer sp, String favor, int days) {
+        Long day = get(sp.server).used.getOrDefault(sp.getUUID(), Map.of()).get(favor);
+        return day == null ? 0 : Math.max(0, day + days - KorinSenzuData.dayOf(sp.server));
+    }
+
     public static void mark(ServerPlayer sp, String favor) {
         MasterFavors data = get(sp.server);
         data.used.computeIfAbsent(sp.getUUID(), k -> new HashMap<>()).put(favor, KorinSenzuData.dayOf(sp.server));

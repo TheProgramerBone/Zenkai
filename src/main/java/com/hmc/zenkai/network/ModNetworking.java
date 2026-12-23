@@ -710,13 +710,13 @@ public class ModNetworking {
                     if (sp.distanceToSqr(payload.pos().getCenter()) > 64 * 64) return;
                     if (!(sp.level().getBlockEntity(payload.pos()) instanceof NpcMarkerBlockEntity be)) return;
 
-                    ResourceLocation type = ResourceLocation.tryParse(payload.npcType());
-                    if (type == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(type)) {
+                    if (NpcMarkerBlockEntity.parseTypes(payload.npcType()).isEmpty()) {
                         sp.sendSystemMessage(Component.translatable(
                                 "messages.zenkai.npc_marker.bad_type", payload.npcType()));
                         return;
                     }
-                    be.applyFrom(type, payload.yaw(), payload.offX(), payload.offY(), payload.offZ(), payload.respawnSeconds());
+                    be.applyFrom(payload.npcType(), payload.yaw(), payload.offX(), payload.offY(), payload.offZ(),
+                            payload.respawnSeconds(), payload.count(), payload.radius(), payload.activation());
                     if (payload.respawn()) be.forceRespawn();
                 }));
 

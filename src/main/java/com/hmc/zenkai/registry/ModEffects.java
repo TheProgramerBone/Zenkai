@@ -3,6 +3,7 @@ package com.hmc.zenkai.registry;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.content.effect.GenesEstabilizadosEffect;
 import com.hmc.zenkai.content.effect.GenesRebrotandoEffect;
+import com.hmc.zenkai.content.effect.HarvestEffect;
 import com.hmc.zenkai.content.effect.ImmortalityEffect;
 import com.hmc.zenkai.content.effect.MajinEffect;
 import net.minecraft.core.registries.Registries;
@@ -30,6 +31,10 @@ public final class ModEffects {
     /** Marcador de la vacuna: el siguiente rebote suma la mitad de tiempo (ver {@link GenesEstabilizadosEffect}). */
     public static final DeferredHolder<MobEffect, MobEffect> GENES_ESTABILIZADOS =
             EFFECTS.register("genes_estabilizados", GenesEstabilizadosEffect::new);
+
+    /** Los cultivos cercanos crecen antes (ver {@link HarvestEffect}). */
+    public static final DeferredHolder<MobEffect, MobEffect> HARVEST =
+            EFFECTS.register("harvest", HarvestEffect::new);
 
     public static void register(IEventBus bus) {
         EFFECTS.register(bus);

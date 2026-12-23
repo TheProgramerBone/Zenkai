@@ -329,6 +329,23 @@ final class SkillTreeArt {
         return skillId == null ? -1 : SKILL_ICON_ORDER.indexOf(skillId);
     }
 
+    /**
+     * Skills sin celda en {@code skill_icons.png} porque su dibujo es el de una forma: celda del atlas de formas, o -1.
+     * Las usan el árbol de skills, la pantalla del maestro y la rueda, para que ninguna las pinte sin icono.
+     */
+    static int skillFormCell(String skillId) {
+        if (skillId == null) return -1;
+        String key = switch (skillId) {
+            case "ultra_instinct" -> "node_ultra_instinct";
+            case "ultra_ego" -> "node_ultra_ego";
+            case "arcosian_power" -> "node_arcosian_power";
+            case "namek_giant", "potential_unlock" -> skillId;
+            case "satiety" -> "majin_super";
+            default -> null;
+        };
+        return key == null ? -1 : ICON_ORDER.indexOf(key);
+    }
+
     /** Dibuja el icono propio de una skill (a color pleno, sin tinte salvo el brillo {@code b}). */
     static void skillIcon(GuiGraphics g, int index, float x, float y, float b) {
         int u = (index % 8) * ICON_TEX, v = (index / 8) * ICON_TEX;

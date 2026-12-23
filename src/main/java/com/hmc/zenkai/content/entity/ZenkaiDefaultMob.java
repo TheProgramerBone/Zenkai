@@ -63,11 +63,22 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
      *  corto ganaba ki SIEMPRE aunque el objetivo estuviera pegado (visto en juego con la Sombra). */
     private static final double KI_PHYSICAL_SWITCH_DISTANCE = 10.0;
 
+    /** Ya completó alguna fase de transformación. La fase solo existe en el servidor: esto la refleja en el cliente. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> DATA_TRANSFORMED =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ZenkaiDefaultMob.class,
+                    net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+
+    public boolean isTransformedForm() { return this.entityData.get(DATA_TRANSFORMED); }
+
+    /** Color del aura al transformarse (RGB); -1 = este mob no saca aura. */
+    public int transformAuraRgb() { return -1; }
+
     @Override
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.@NotNull Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_BLOCKING, false);
         builder.define(DATA_TRANSFORMING, false);
+        builder.define(DATA_TRANSFORMED, false);
     }
 
     /** En plena animación de transformación (TransformationGoal). Sincronizado: lo anima el controlador
@@ -744,6 +755,10 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         if (!level().isClientSide()) {
             tickPendingMelee();
             if (tickCount % 5 == 0) tickChaseRange();
+            if (tickCount % 10 == 0 && transformAuraRgb() >= 0) {
+                var stats = com.hmc.zenkai.feature.combat.ZenkaiStats.entityStats(this);
+                this.entityData.set(DATA_TRANSFORMED, stats != null && stats.getStage() > 0);
+            }
             if (canFlyNow()) {
                 // Bajando: con la gravedad vanilla y el descenso que impone tickCombatFlight.
                 if (!combatLanding) setNoGravity(true);

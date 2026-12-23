@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public record SaveNpcMarkerPayload(BlockPos pos, String npcType, float yaw,
                                    double offX, double offY, double offZ,
-                                   int respawnSeconds, boolean respawn)
+                                   int respawnSeconds, boolean respawn, int count, int radius, int activation)
         implements CustomPacketPayload {
 
     public static final Type<SaveNpcMarkerPayload> TYPE = new Type<>(
@@ -29,23 +29,29 @@ public record SaveNpcMarkerPayload(BlockPos pos, String npcType, float yaw,
             StreamCodec.of(
                     (buf, p) -> {
                         buf.writeBlockPos(p.pos());
-                        buf.writeUtf(p.npcType(), 128);
+                        buf.writeUtf(p.npcType(), 512);
                         buf.writeFloat(p.yaw());
                         buf.writeDouble(p.offX());
                         buf.writeDouble(p.offY());
                         buf.writeDouble(p.offZ());
                         buf.writeVarInt(p.respawnSeconds());
                         buf.writeBoolean(p.respawn());
+                        buf.writeVarInt(p.count());
+                        buf.writeVarInt(p.radius());
+                        buf.writeVarInt(p.activation());
                     },
                     buf -> new SaveNpcMarkerPayload(
                             buf.readBlockPos(),
-                            buf.readUtf(128),
+                            buf.readUtf(512),
                             buf.readFloat(),
                             buf.readDouble(),
                             buf.readDouble(),
                             buf.readDouble(),
                             buf.readVarInt(),
-                            buf.readBoolean()));
+                            buf.readBoolean(),
+                            buf.readVarInt(),
+                            buf.readVarInt(),
+                            buf.readVarInt()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

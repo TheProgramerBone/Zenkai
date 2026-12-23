@@ -274,6 +274,11 @@ public final class ClientConfig {
                             + "ki techniques but has its own switch",
                     true);
 
+    private static final ModConfigSpec.BooleanValue NPC_AURAS =
+            defineBool("aura.npc_auras", "npc_auras",
+                    "Show the aura of enemies when they transform",
+                    true);
+
     /** P4.12 (2026-11-27): gobierna en bloque los efectos de pantalla propios. Ver EffectsQuality. */
     private static final ModConfigSpec.EnumValue<com.hmc.zenkai.client.fx.EffectsQuality> FX_QUALITY =
             defineEnum("fx.quality", "fx_quality",
@@ -737,6 +742,7 @@ public final class ClientConfig {
     public static boolean fxAuraOutlineLod() { return FX_AURA_OUTLINE_LOD.get(); }
     public static boolean kiFirstPersonAnimations() { return KI_FP_ANIMATIONS.get(); }
     public static boolean auraBloomEnabled() { return AURA_BLOOM_ENABLED.get(); }
+    public static boolean npcAuras()        { return NPC_AURAS.get(); }
     public static boolean faceExpressions() { return FACE_EXPRESSIONS.get(); }
     public static boolean faceEmissive()    { return FACE_EMISSIVE.get(); }
     public static int facePainThresholdPercent() { return FACE_PAIN_THRESHOLD.get(); }

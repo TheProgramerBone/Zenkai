@@ -272,4 +272,7 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
     protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         this.playSound(SoundEvents.COW_STEP, 0.15F, 1.0F);
     }
+
+    @Override
+    public int transformAuraRgb() { return 0xE8F6FF; }
 }

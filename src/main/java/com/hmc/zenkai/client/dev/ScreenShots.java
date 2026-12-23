@@ -3227,7 +3227,7 @@ public final class ScreenShots {
                     new OpenMasterPayload.ServiceEntry("other", net.minecraft.network.chat.Component.literal("Bloqueado"), false,
                             net.minecraft.network.chat.Component.literal("No disponible"), net.minecraft.network.chat.Component.literal("Lo que hace.")))));
         }
-        shot(mc, "61_npc_marker", () -> new NpcMarkerScreen(BlockPos.ZERO, "saibaman", 0f, 0, 0, 0, 60));
+        shot(mc, "61_npc_marker", () -> new NpcMarkerScreen(BlockPos.ZERO, "saibaman", 0f, 0, 0, 0, 60, 6, 8, 48));
         shot(mc, "62_piece_connector", () -> new PieceConnectorScreen(BlockPos.ZERO, "default", "north"));
         shot(mc, "63_weight", () -> {
             WeightScreen.open(InteractionHand.MAIN_HAND, ModItems.WEIGHTED_STRAPS.get(), 0.5);

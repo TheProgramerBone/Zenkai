@@ -51,6 +51,17 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
      *  del archivo en data/&lt;ns&gt;/zenkai_masters/. */
     public abstract String masterId();
 
+    /** ¿Atiende también a quien no ha elegido raza? Solo para quien tenga servicios útiles sin ella. */
+    public boolean servesRaceless() { return false; }
+
+    /** Saludo de las visitas siguientes. */
+    protected Component greeting(ServerPlayer sp) {
+        return Component.translatable("dialogue.zenkai.master." + masterId() + ".greeting." + this.random.nextInt(2));
+    }
+
+    /** Texto de la opción que abre su pantalla. */
+    protected String openKey() { return "dialogue.zenkai.choice.learn"; }
+
     /** Hacia dónde mira en reposo. Sobrescribible por maestro. */
     protected float restYaw() { return 180.0f; }
 
@@ -87,8 +98,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
             }
             if (r.ok()) {
                 if (!firstMeeting) {
-                    pages.add(Component.translatable("dialogue.zenkai.master." + masterId() + ".greeting."
-                            + this.random.nextInt(2)));
+                    pages.add(greeting(sp));
                 }
             } else {
                 Component no = MasterManager.rejection(sp, masterId(), r);
@@ -98,7 +108,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
             List<OpenDialoguePayload.Choice> choices = new ArrayList<>();
             if (r.ok()) {
                 choices.add(new OpenDialoguePayload.Choice("learn",
-                        Component.translatable("dialogue.zenkai.choice.learn")));
+                        Component.translatable(openKey())));
             }
             choices.add(DialogueService.leave());
             DialogueService.open(sp, this, pages, choices);

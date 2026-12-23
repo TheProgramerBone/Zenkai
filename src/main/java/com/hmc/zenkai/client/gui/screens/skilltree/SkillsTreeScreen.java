@@ -1008,6 +1008,8 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
             // Icono propio de la skill (skill_icons.png), a color pleno y 1:1; la silueta (aún no conocida) y las
             // skills sin icono siguen con el «?» tintado.
             SkillTreeArt.skillIcon(g, skillIcon, x + (NODE - ICON) / 2f, y + (NODE - ICON) / 2f, ib);
+        } else if (!v.silhouette() && SkillTreeArt.skillFormCell(def.id()) >= 0) {
+            SkillTreeArt.icon(g, SkillTreeArt.skillFormCell(def.id()), x + (NODE - ICON) / 2f, y + (NODE - ICON) / 2f, ib, ib, ib);
         } else {
             tintedIcon(g, x, y, v.silhouette() ? 0xFF303850 : sky.accent, ib);
         }

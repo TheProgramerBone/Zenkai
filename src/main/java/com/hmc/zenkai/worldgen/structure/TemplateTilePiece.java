@@ -41,6 +41,8 @@ public class TemplateTilePiece extends TemplateStructurePiece {
             new ProtectedBlockProcessor(ModTags.Blocks.TEMPLATE_PROTECTED);
 
     private final int tx, ty, tz;
+    /** Nivel del mar bajo el que el aire no se escribe (islas); {@code MIN_VALUE} en el resto. */
+    private int seaLevel = Integer.MIN_VALUE;
 
     public TemplateTilePiece(StructureTemplateManager mgr, ResourceLocation id, TemplateTiles.Tile tile, BlockPos origin) {
         super(ModStructures.TEMPLATE_TILE.get(), 0, mgr, EMPTY, id.toString(), settings(), origin.offset(tile.offset()));
@@ -57,12 +59,19 @@ public class TemplateTilePiece extends TemplateStructurePiece {
         this.tx = tag.getInt("TileX");
         this.ty = tag.getInt("TileY");
         this.tz = tag.getInt("TileZ");
+        if (tag.contains("Sea")) keepWaterBelow(tag.getInt("Sea"));
         TemplateTiles.get(mgr, ResourceLocation.parse(this.templateName))
                 .map(t -> t.tile(tx, ty, tz))
                 .ifPresent(tile -> {
                     this.template = tile.template();
                     this.boundingBox = this.template.getBoundingBox(this.placeSettings, this.templatePosition);
                 });
+    }
+
+    TemplateTilePiece keepWaterBelow(int sea) {
+        this.seaLevel = sea;
+        this.placeSettings.addProcessor(new KeepWaterProcessor(sea));
+        return this;
     }
 
     private static StructurePlaceSettings settings() {
@@ -87,6 +96,7 @@ public class TemplateTilePiece extends TemplateStructurePiece {
         tag.putInt("TileX", tx);
         tag.putInt("TileY", ty);
         tag.putInt("TileZ", tz);
+        if (seaLevel != Integer.MIN_VALUE) tag.putInt("Sea", seaLevel);
     }
 
     @Override

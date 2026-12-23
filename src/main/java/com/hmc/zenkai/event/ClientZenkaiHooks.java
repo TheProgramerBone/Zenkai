@@ -334,6 +334,9 @@ public final class ClientZenkaiHooks {
             com.hmc.zenkai.feature.forms.FormDef d = com.hmc.zenkai.feature.forms.FormDef.get(b.form());
             com.hmc.zenkai.client.gui.screens.skilltree.FormIcons.draw(g, b.form(), x, y, ICON_DRAW,
                     d != null && d.auraRgb() >= 0 ? d.auraRgb() : -1);
+        } else if (b.icon() == null) {
+            // Armada de Freezer: su insignia es el scouter que da, el arte del ítem centrado en la celda.
+            g.renderItem(new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SCOUTER.get()), x + 2, y + 2);
         } else {
             drawBadge(g, x, y, b.icon());
         }
@@ -354,6 +357,7 @@ public final class ClientZenkaiHooks {
         if (mc.player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).hasMajinMark()) {
             out.add(Badge.of("majin", ICON_MAJIN));
         }
+        if (stats.isFriezaForce()) out.add(Badge.of("frieza_force", null));
         if (stats.isDivine()) out.add(Badge.of("divine", ICON_DIVINE));
         if (stats.isImmortal()) out.add(Badge.of("immortal", ICON_IMMORTAL));
         if (stats.isLegendary()) out.add(Badge.of("legendary", ICON_LEGENDARY));

@@ -594,7 +594,7 @@ public final class AuraComposer {
     /** Cuerpos de láminas (FIRE y KI): una sola capa que pinta los dos tonos, sin volumen. */
     private static boolean isCard(AuraBodyKind k) { return k == AuraBodyKind.FIRE || k == AuraBodyKind.KI; }
 
-    private static void submitBody(AuraFrame f, AuraStyle style, PoseStack pose) {
+    static void submitBody(AuraFrame f, AuraStyle style, PoseStack pose) {
         // El campo de fuego pinta los dos tonos él mismo: una sola capa, con los tintes sin calentar.
         if (isCard(f.bodyKind)) {
             submitBodyLayer(f, pose, f.bodyKind, f.body, f.inner.clone(), f.outer.clone(), f.idleBody, 1f);
@@ -663,7 +663,7 @@ public final class AuraComposer {
         pose.pushPose();
         pose.translate(f.x - f.camX, f.y - f.camY, f.z - f.camZ);
         // Misma inclinación de vuelo que la estela y el cuerpo (el legacy la avanza este frame).
-        AuraTiltController.applyCurrent(pose, f.player.getId());
+        if (f.player != null) AuraTiltController.applyCurrent(pose, f.player.getId());   // null = enemigo (NpcAura)
         pose.mulPose(Axis.YP.rotationDegrees(180f - f.bodyYaw));
         pose.scale(f.bodyScale, f.bodyScale, f.bodyScale);
         submitLayer(pose, fromCam, kind, params, growth, center, edge, alpha, lod, noBloom, null, (float) f.camY, false,

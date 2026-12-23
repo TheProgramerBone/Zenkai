@@ -1,6 +1,7 @@
 package com.hmc.zenkai.content.entity.master;
 
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
+import com.hmc.zenkai.feature.master.MasterFavors;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.SimpleMasterService;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** Freezer: Rayo Mortal, Bola de la Muerte y Supernova. A quien le jura lealtad le da un scouter, a cambio de alineamiento. */
+/** Freezer: Rayo Mortal, Bola de la Muerte y Supernova. Jurarle lealtad mete en su ejército (y la primera vez da un scouter) a cambio de alineamiento; se puede renunciar. */
 public class FreezerEntity extends ZenkaiMasterEntity {
 
     public FreezerEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -31,12 +32,30 @@ public class FreezerEntity extends ZenkaiMasterEntity {
 
     @Override
     protected List<MasterService> services() {
-        return List.of(SimpleMasterService.once(masterId(), "oath", sp -> null,
-                sp -> {
-                    PlayerStatsAttachment.get(sp).addAlignment(-OATH_ALIGNMENT);
-                    PlayerLifeCycle.sync(sp);
-                    SimpleMasterService.give(sp, new ItemStack(ModItems.SCOUTER.get()));
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.oath").withStyle(ChatFormatting.GREEN));
-                }));
+        return List.of(
+                new SimpleMasterService(masterId(), "oath",
+                        sp -> PlayerStatsAttachment.get(sp).isFriezaForce()
+                                ? Component.translatable("master.zenkai.freezer.service.oath.member") : null,
+                        sp -> {
+                            var att = PlayerStatsAttachment.get(sp);
+                            att.setFriezaForce(true);
+                            att.addAlignment(-OATH_ALIGNMENT);
+                            PlayerLifeCycle.sync(sp);
+                            // El scouter solo la primera vez: entrar y salir no puede fabricarlos.
+                            String gift = SimpleMasterService.favor(masterId(), "scouter");
+                            if (!MasterFavors.usedEver(sp, gift)) {
+                                MasterFavors.mark(sp, gift);
+                                SimpleMasterService.give(sp, new ItemStack(ModItems.SCOUTER.get()));
+                            }
+                            MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.oath").withStyle(ChatFormatting.GREEN));
+                        }),
+                new SimpleMasterService(masterId(), "resign",
+                        sp -> PlayerStatsAttachment.get(sp).isFriezaForce()
+                                ? null : Component.translatable("master.zenkai.freezer.service.resign.not_member"),
+                        sp -> {
+                            PlayerStatsAttachment.get(sp).setFriezaForce(false);
+                            PlayerLifeCycle.sync(sp);
+                            MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.resign").withStyle(ChatFormatting.YELLOW));
+                        }));
     }
 }

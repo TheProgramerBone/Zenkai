@@ -635,7 +635,7 @@ public class Zenkai {
             EntityRenderers.register(ModEntities.VEGETA.get(), ctx -> new PlayerLookRenderer<>(ctx, new PlayerLookRenderer.Look(
                     Race.HUMAN, null, "zenkai_dmz:vegeta", 0x0A0A0C, ArmorSets.VEGETA_NAMEK_SAGA, "fierce", "stoic", 0x101010, -1)));
             EntityRenderers.register(ModEntities.FREEZER.get(), ctx -> new PlayerLookRenderer<>(ctx, new PlayerLookRenderer.Look(
-                    Race.ARCOSIAN, "final_form", "none", 0x0A0A0C, null, "piercing", "smirk", 0xB01C34, -1)));
+                    Race.ARCOSIAN, "final_form", "none", 0x0A0A0C, null, "piercing", "neutral", 0xB01C34, -1)));
             // Cell y Babidi: calcados de su hoja (tools/gen_cell.py y gen_babidi.py), con la cara pintada en la textura.
             EntityRenderers.register(ModEntities.CELL.get(), ctx -> new GenericGeoRenderer<>(ctx,
                     new GenericGeoModel<>("cell", "cell", "maestro", true, false), 0.5f));

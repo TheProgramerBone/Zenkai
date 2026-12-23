@@ -34,6 +34,9 @@ public class ZarbonEntity extends FriezaForceEntity {
         builder.define(DATA_MONSTER, false);
     }
 
+    @Override
+    public int transformAuraRgb() { return 0x4FE0C0; }
+
     /** ¿Está en su forma monstruo? Válido en los dos lados. */
     public boolean isMonster() { return entityData.get(DATA_MONSTER); }
 

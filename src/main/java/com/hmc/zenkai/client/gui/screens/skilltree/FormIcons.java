@@ -21,10 +21,15 @@ public final class FormIcons {
     /** Icono de una habilidad ({@code skill_icons.png}) en un cuadrado de {@code size} px; nada si no tiene celda. */
     public static void drawSkill(GuiGraphics g, String skillId, int x, int y, int size) {
         int index = SkillTreeArt.skillIconIndex(skillId);
+        var atlas = SkillTreeArt.SKILL_ICONS;
+        if (index < 0) {
+            index = SkillTreeArt.skillFormCell(skillId);
+            atlas = SkillTreeArt.ICONS;
+        }
         if (index < 0) return;
         RenderSystem.enableBlend();
         int u = (index % 8) * SkillTreeArt.ICON_TEX, v = (index / 8) * SkillTreeArt.ICON_TEX;
-        g.blit(SkillTreeArt.SKILL_ICONS, x, y, size, size, u, v, SkillTreeArt.ICON_TEX, SkillTreeArt.ICON_TEX,
+        g.blit(atlas, x, y, size, size, u, v, SkillTreeArt.ICON_TEX, SkillTreeArt.ICON_TEX,
                 SkillTreeArt.ICONS_SIZE, SkillTreeArt.ICONS_SIZE);
     }
 

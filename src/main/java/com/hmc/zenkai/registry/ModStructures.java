@@ -5,6 +5,8 @@ import com.hmc.zenkai.worldgen.structure.BloodPondPiece;
 import com.hmc.zenkai.worldgen.structure.BloodPondStructure;
 import com.hmc.zenkai.worldgen.structure.FriezaCocoonPiece;
 import com.hmc.zenkai.worldgen.structure.FriezaCocoonStructure;
+import com.hmc.zenkai.worldgen.structure.IslandBasePiece;
+import com.hmc.zenkai.worldgen.structure.OceanIslandStructure;
 import com.hmc.zenkai.worldgen.structure.PieceVillagePiece;
 import com.hmc.zenkai.worldgen.structure.PieceVillageStructure;
 import com.hmc.zenkai.worldgen.structure.SegmentPiece;
@@ -66,6 +68,13 @@ public final class ModStructures {
 
     public static final DeferredHolder<StructurePieceType, StructurePieceType> FRIEZA_COCOON_PIECE =
             PIECES.register("frieza_cocoon", () -> FriezaCocoonPiece::new);
+
+    /** Plantilla asentada en mar abierto como isla (la Kame House). Ver {@link OceanIslandStructure}. */
+    public static final DeferredHolder<StructureType<?>, StructureType<OceanIslandStructure>> OCEAN_ISLAND =
+            TYPES.register("ocean_island", () -> () -> OceanIslandStructure.CODEC);
+
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> ISLAND_BASE =
+            PIECES.register("island_base", () -> IslandBasePiece::new);
 
     public static void register(IEventBus bus) {
         TYPES.register(bus);

@@ -84,7 +84,8 @@ public final class MasterManager {
      */
     public static Result check(ServerPlayer sp, String masterId, Entity master) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        if (!att.isRaceChosen()) return Result.NO_RACE;
+        boolean raceless = master instanceof ZenkaiMasterEntity m && m.servesRaceless();
+        if (!att.isRaceChosen() && !raceless) return Result.NO_RACE;
 
         if (master != null) {
             if (master.level() != sp.level()) return Result.TOO_FAR;

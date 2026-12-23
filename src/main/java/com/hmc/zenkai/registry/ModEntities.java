@@ -246,7 +246,7 @@ public class ModEntities {
             ENTITY_TYPES.register("whis", () -> EntityType.Builder.of(WhisEntity::new, MobCategory.MISC)
                     .sized(0.7f, 2.2f).build("whis"));
 
-    // Maestros sencillos (tools/gen_maestros.py); dónde aparecen: feature/master/MasterHomes.
+    // Maestros sencillos (tools/gen_maestros.py). No aparecen solos: solo desde un marcador de NPC en una estructura o con huevo.
     public static final Supplier<EntityType<com.hmc.zenkai.content.entity.master.RoshiEntity>> ROSHI =
             ENTITY_TYPES.register("roshi", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.RoshiEntity::new, MobCategory.MISC)
                     .sized(0.6f, 1.6f).build("roshi"));

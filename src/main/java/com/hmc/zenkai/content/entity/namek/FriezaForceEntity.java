@@ -50,7 +50,9 @@ public class FriezaForceEntity extends ZenkaiDefaultMob implements Enemy {
     protected void registerGoals() {
         registerCombatGoals(1.1D);
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this, FriezaForceEntity.class).setAlertOthers());
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        // Como los piglins: a los suyos no los busca; si le pegan, HurtByTargetGoal responde igual y avisa a los demás.
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+                p -> !com.hmc.zenkai.feature.player.PlayerStatsAttachment.get((Player) p).isFriezaForce()));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, NamekianWarriorEntity.class, true));
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, NamekianEntity.class, true));
     }

@@ -103,4 +103,67 @@ public class MasterRosterGameTests {
         helper.assertTrue(!straps.available(sp) && !straps.claim(sp), "La segunda no");
         helper.succeed();
     }
+
+    /** La Kame House está registrada como isla y su plantilla carga. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void kameHouseStructureIsRegistered(GameTestHelper helper) {
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "kame_house");
+        var access = helper.getLevel().registryAccess();
+        helper.assertTrue(access.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).containsKey(id), "Falta la estructura");
+        helper.assertTrue(access.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET).containsKey(id), "Falta el structure_set");
+        var tiles = com.hmc.zenkai.worldgen.structure.TemplateTiles.get(helper.getLevel().getStructureManager(), id);
+        helper.assertTrue(tiles.isPresent() && !tiles.get().isEmpty(), "La plantilla no carga");
+        helper.succeed();
+    }
+
+    /** Entrar en la armada de Freezer y salir; el scouter solo la primera vez. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void friezaForceJoinAndResign(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var freezer = (ZenkaiMasterEntity) ModEntities.FREEZER.get().create(helper.getLevel());
+        var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+        helper.assertTrue(freezer.service("oath").claim(sp) && att.isFriezaForce(), "Debería entrar");
+        helper.assertTrue(!freezer.service("oath").claim(sp), "Dos veces no");
+        helper.assertTrue(freezer.service("resign").claim(sp) && !att.isFriezaForce(), "Debería salir");
+        helper.assertTrue(freezer.service("oath").claim(sp), "Se puede volver");
+        int scouters = sp.getInventory().countItem(com.hmc.zenkai.registry.ModItems.SCOUTER.get());
+        helper.assertTrue(scouters == 1, "Scouters: " + scouters);
+        helper.succeed();
+    }
+
+    /** Gurú bendice también a quien no tiene raza, pero no le libera el potencial; con raza, una vez por semana. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void guruServices(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var guru = (ZenkaiMasterEntity) ModEntities.GURU.get().create(helper.getLevel());
+        var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+        int before = att.getTP();
+        helper.assertTrue(guru.service("unleash").claim(sp) && att.getTP() > before, "Debería regalar TP");
+        helper.assertTrue(!guru.service("unleash").claim(sp), "Hasta la semana que viene no");
+        att.setRaceChosen(false);
+        helper.assertTrue(com.hmc.zenkai.feature.master.MasterManager.check(sp, "guru", null)
+                == com.hmc.zenkai.feature.master.MasterManager.Result.NO_RACE, "Sin entidad manda la regla general");
+        helper.assertTrue(guru.service("harvest").claim(sp), "Sin raza también bendice");
+        var potion = com.hmc.zenkai.content.entity.namek.GuruEntity.harvestPotion();
+        helper.assertTrue(sp.getInventory().items.stream().anyMatch(st -> net.minecraft.world.item.ItemStack.isSameItemSameComponents(st, potion)),
+                "Debe entregar la botella");
+        helper.assertTrue(potion.getHoverName().getString().contains("harvest") || potion.getHoverName().getString().contains("Harvest"),
+                "Nombre: " + potion.getHoverName().getString());
+        potion.finishUsingItem(helper.getLevel(), sp);
+        helper.assertTrue(sp.hasEffect(com.hmc.zenkai.registry.ModEffects.HARVEST), "Al beberla debe dar la cosecha");
+        helper.succeed();
+    }
+
+    /** Un marcador en modo grupo saca la cantidad pedida de una vez. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void npcMarkerSpawnsGroup(GameTestHelper helper) {
+        var pos = new net.minecraft.core.BlockPos(1, 2, 1);
+        helper.setBlock(pos, com.hmc.zenkai.registry.ModBlocks.NPC_MARKER.get());
+        com.hmc.zenkai.content.blockentity.NpcMarkerBlockEntity be = helper.getBlockEntity(pos);
+        be.applyFrom("zenkai:frieza_soldier,zenkai:frieza_scout", 0f, 0, 1, 0, -1, 4, 2, 0);
+        be.forceRespawn();
+        helper.assertTrue(be.getGroupSize() == 4, "Salieron " + be.getGroupSize());
+        helper.assertTrue(com.hmc.zenkai.content.blockentity.NpcMarkerBlockEntity.parseTypes("zenkai:no_existe").isEmpty(), "Id falso");
+        helper.succeed();
+    }
 }

@@ -1,0 +1,8 @@
+{
+  "type": "zenkai:ocean_island",
+  "template": "zenkai:kame_house",
+  "biomes": "#zenkai:has_structure/kame_house",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

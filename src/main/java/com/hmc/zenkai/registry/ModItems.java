@@ -389,7 +389,8 @@ public class ModItems {
     /** Baya de Namek: comida y semilla del arbusto de baya (se planta con clic derecho en la tierra). */
     public static final DeferredItem<Item> NAMEK_BERRY = ITEMS.registerItem("namek_berry",
             props -> new ItemNameBlockItem(ModBlocks.NAMEK_BERRY_BUSH.get(), props),
-            new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3f).build()));
+            new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3f)
+                    .effect(() -> new net.minecraft.world.effect.MobEffectInstance(ModEffects.HARVEST, 600, 0), 1.0f).build()));
 
     /** Lo que sueltan los cangrejos de cueva: carne (cocida rinde como un filete) y caparazón (4 = 1 bloque de nácar). */
     public static final DeferredItem<Item> NAMEK_CRAB_MEAT = ITEMS.registerItem("namek_crab_meat",
