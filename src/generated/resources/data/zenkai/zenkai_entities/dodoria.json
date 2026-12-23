@@ -1,0 +1,51 @@
+{
+  "alignment": -85,
+  "archetype": "tank",
+  "entity": "zenkai:dodoria",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.85,
+      "combo_hits": 3,
+      "ki_preference": 0.2,
+      "orbit_radius": 5.0,
+      "speed": 0.95
+    },
+    "can_block": true,
+    "clash_skill": 0.4,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "wave",
+        "range": 22,
+        "rgb": "0xFF8FD0",
+        "size": 4,
+        "tier": "medium"
+      }
+    ],
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "heavy_blow",
+        "launch": true,
+        "range": 3,
+        "tier": "medium"
+      },
+      {
+        "type": "dash_punch",
+        "range": 6,
+        "tier": "weak"
+      }
+    ]
+  },
+  "overrides": {
+    "attributes": {
+      "strength": "+15%"
+    },
+    "body_mult": 1.2,
+    "ki_mult": 0.8
+  },
+  "power_level": 22000,
+  "rewards": {
+    "tp": "auto"
+  }
+}

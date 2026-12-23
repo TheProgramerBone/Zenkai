@@ -1,0 +1,43 @@
+{
+  "alignment": -65,
+  "archetype": "speedster",
+  "entity": "zenkai:burter",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.9,
+      "combo_hits": 5,
+      "ki_preference": 0.25,
+      "orbit_radius": 8.0,
+      "speed": 1.5
+    },
+    "can_parry": true,
+    "clash_skill": 0.4,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "burst",
+        "range": 22,
+        "rgb": "0x5AA8FF",
+        "size": 2,
+        "tier": "weak"
+      }
+    ],
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "dash_punch",
+        "range": 8,
+        "tier": "weak"
+      },
+      {
+        "type": "barrage",
+        "range": 3,
+        "tier": "medium"
+      }
+    ]
+  },
+  "power_level": 41000,
+  "rewards": {
+    "tp": "auto"
+  }
+}

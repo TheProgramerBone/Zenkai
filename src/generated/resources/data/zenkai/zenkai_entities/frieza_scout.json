@@ -1,0 +1,44 @@
+{
+  "alignment": -45,
+  "archetype": "speedster",
+  "entity": "zenkai:frieza_scout",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.6,
+      "combo_hits": 2,
+      "ki_preference": 0.5,
+      "orbit_radius": 8.0,
+      "speed": 1.1
+    },
+    "clash_skill": 0.1,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "burst",
+        "range": 24,
+        "rgb": "0xFFE070",
+        "size": 2,
+        "tier": "weak"
+      },
+      {
+        "type": "blast",
+        "range": 24,
+        "rgb": "0xFFE070",
+        "size": 4,
+        "tier": "weak"
+      }
+    ],
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "barrage",
+        "range": 5,
+        "tier": "weak"
+      }
+    ]
+  },
+  "power_level": 1200,
+  "rewards": {
+    "tp": "auto"
+  }
+}

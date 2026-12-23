@@ -253,6 +253,28 @@ public class Zenkai {
     // ── Setup exclusivo de cliente ────────────────────────────────────────────
     @EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
     public static class ClientModEvents {
+        /** Hombre de Freezer con scouter: el ítem de su ranura de casco, sobre el hueso de la cabeza. */
+        private static GenericGeoRenderer<com.hmc.zenkai.content.entity.namek.FriezaForceEntity> fighterWithScouter(
+                net.minecraft.client.renderer.entity.EntityRendererProvider.Context ctx, String name, float shadow) {
+            var renderer = new GenericGeoRenderer<>(ctx,
+                    new com.hmc.zenkai.client.render_and_model_entities.entity.FighterGeoModel<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>(name), shadow);
+            renderer.addRenderLayer(new com.hmc.zenkai.client.render_and_model_entities.entity.HeadGearGeoLayer<>(renderer));
+            return renderer;
+        }
+
+        /** Soldado raso: un modelo y la textura de la piel que le tocó. */
+        private static GenericGeoRenderer<com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity> soldier(
+                net.minecraft.client.renderer.entity.EntityRendererProvider.Context ctx, String name, float shadow) {
+            var renderer = new GenericGeoRenderer<>(ctx, new com.hmc.zenkai.client.render_and_model_entities.entity.FighterGeoModel<com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity>(name) {
+                @Override
+                public ResourceLocation getTextureResource(com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity e) {
+                    return withBlink(e, ResourceLocation.fromNamespaceAndPath(MOD_ID, "textures/entity/" + name + "_" + e.getSkin() + ".png"));
+                }
+            }, shadow);
+            renderer.addRenderLayer(new com.hmc.zenkai.client.render_and_model_entities.entity.HeadGearGeoLayer<>(renderer));
+            return renderer;
+        }
+
 
         @SubscribeEvent
         public static void registerScreens(RegisterMenuScreensEvent event) {
@@ -329,6 +351,18 @@ public class Zenkai {
                         int i = com.hmc.zenkai.feature.armor.ArmorSets.patternIconOrder().indexOf(set);
                         return i < 0 ? 0.0F : i + 1.0F;
                     });
+
+            // Pechera con estilos: un icono por estilo (0 = el de fábrica), en el orden de ArmorSets.chestStyles.
+            for (var set : com.hmc.zenkai.feature.armor.ArmorSets.ALL) {
+                var styles = com.hmc.zenkai.feature.armor.ArmorSets.chestStyles(set.id());
+                if (styles.isEmpty()) continue;
+                ItemProperties.register(ModItems.dbArmor(set, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE),
+                        ResourceLocation.fromNamespaceAndPath(MOD_ID, "armor_style"),
+                        (stack, lvl, ent, seed) -> {
+                            String style = com.hmc.zenkai.feature.armor.ArmorSets.styleOf(stack);
+                            return style == null ? 0.0F : styles.indexOf(style);
+                        });
+            }
 
             // Bolsa de senzu: 4 iconos según lo llena que esté (0..3).
             ItemProperties.register(ModItems.SENZU_BAG.get(),
@@ -417,6 +451,35 @@ public class Zenkai {
                             new GenericGeoModel<>("saibaman",
                                     "saibaman", "zenkai_animations", true, false), 0.5f));
 
+            // Fuerzas de Freezer y Nail: cuerpo de jugador con los clips comunes; lo que cuelga lo mueve FighterGeoModel.
+            EntityRenderers.register(ModEntities.ZARBON.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, new com.hmc.zenkai.client.render_and_model_entities.entity.FighterGeoModel<com.hmc.zenkai.content.entity.namek.ZarbonEntity>("zarbon") {
+                        // La forma monstruo es la misma entidad con otro modelo de los mismos huesos y clips.
+                        private final com.hmc.zenkai.client.render_and_model_entities.entity.FighterGeoModel<com.hmc.zenkai.content.entity.namek.ZarbonEntity> monster = new com.hmc.zenkai.client.render_and_model_entities.entity.FighterGeoModel<>("zarbon_monster");
+
+                        @Override
+                        public ResourceLocation getModelResource(com.hmc.zenkai.content.entity.namek.ZarbonEntity e) {
+                            return e.isMonster() ? monster.getModelResource(e) : super.getModelResource(e);
+                        }
+
+                        @Override
+                        public ResourceLocation getTextureResource(com.hmc.zenkai.content.entity.namek.ZarbonEntity e) {
+                            return e.isMonster() ? monster.getTextureResource(e) : super.getTextureResource(e);
+                        }
+                    }, 0.5f));
+            EntityRenderers.register(ModEntities.DODORIA.get(), ctx -> fighterWithScouter(ctx, "dodoria", 0.6f));
+            EntityRenderers.register(ModEntities.CUI.get(), ctx -> fighterWithScouter(ctx, "cui", 0.5f));
+            EntityRenderers.register(ModEntities.FRIEZA_SOLDIER.get(), ctx -> soldier(ctx, "frieza_soldier", 0.6f));
+            EntityRenderers.register(ModEntities.FRIEZA_SCOUT.get(), ctx -> soldier(ctx, "frieza_scout", 0.5f));
+            EntityRenderers.register(ModEntities.GULDO.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, new com.hmc.zenkai.client.render_and_model_entities.entity.FighterGeoModel<>("guldo"), 0.5f));
+            EntityRenderers.register(ModEntities.RECOOME.get(), ctx -> fighterWithScouter(ctx, "recoome", 0.6f));
+            EntityRenderers.register(ModEntities.BURTER.get(), ctx -> fighterWithScouter(ctx, "burter", 0.5f));
+            EntityRenderers.register(ModEntities.JEICE.get(), ctx -> fighterWithScouter(ctx, "jeice", 0.5f));
+            EntityRenderers.register(ModEntities.GINYU.get(), ctx -> fighterWithScouter(ctx, "ginyu", 0.5f));
+            EntityRenderers.register(ModEntities.NAIL.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, new com.hmc.zenkai.client.render_and_model_entities.entity.FighterGeoModel<>("nail"), 0.5f));
+
             EntityRenderers.register(ModEntities.NAMEK_SAUROPOD.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.namek.NamekSauropodEntity>("namek_sauropod") {
                         // La cría es otro modelo (cabeza grande, cuello corto) con los mismos huesos y clips.
@@ -503,7 +566,7 @@ public class Zenkai {
                                 new GenericGeoRenderer<>(ctx,
                                         new GenericGeoModel<>("angel", "angel", "angel", false, false), 0.25f);
                         // El casco del ángel (el halo del mod) con la capa de armadura de GeckoLib.
-                        r.addRenderLayer(new com.hmc.zenkai.client.render_and_model_entities.entity.AngelArmorLayer(r));
+                        r.addRenderLayer(new com.hmc.zenkai.client.render_and_model_entities.entity.HeadGearGeoLayer<>(r));
                         return r;
                     });
 
@@ -540,6 +603,10 @@ public class Zenkai {
 
             EntityRenderers.register(ModEntities.YEMMA.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("yemma"), 4f));
+
+            EntityRenderers.register(ModEntities.GURU.get(),
+                    ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.<com.hmc.zenkai.content.entity.namek.GuruEntity>blinking("guru"), 2f)
+                            .withScale(com.hmc.zenkai.content.entity.namek.GuruEntity.MODEL_SCALE));
 
             EntityRenderers.register(ModEntities.URANAI_BABA.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("uranai_baba"), 0.5f));

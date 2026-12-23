@@ -1,0 +1,44 @@
+{
+  "alignment": -80,
+  "archetype": "ki_user",
+  "entity": "zenkai:guldo",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.3,
+      "combo_hits": 2,
+      "ki_preference": 0.8,
+      "orbit_radius": 9.0,
+      "speed": 0.9
+    },
+    "clash_skill": 0.2,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "burst",
+        "range": 22,
+        "rgb": "0xC8F060",
+        "size": 2,
+        "tier": "weak"
+      },
+      {
+        "type": "blast",
+        "range": 24,
+        "rgb": "0xC8F060",
+        "size": 3,
+        "tier": "medium"
+      }
+    ],
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "kiai",
+        "range": 4,
+        "tier": "medium"
+      }
+    ]
+  },
+  "power_level": 11000,
+  "rewards": {
+    "tp": "auto"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "alignment": -65,
+  "archetype": "balanced",
+  "entity": "zenkai:jeice",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.7,
+      "combo_hits": 4,
+      "ki_preference": 0.5,
+      "orbit_radius": 8.0,
+      "speed": 1.25
+    },
+    "can_block": true,
+    "can_parry": true,
+    "clash_skill": 0.5,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "blast",
+        "range": 26,
+        "rgb": "0xFF4530",
+        "size": 5,
+        "tier": "medium"
+      },
+      {
+        "type": "burst",
+        "range": 22,
+        "rgb": "0xFF7050",
+        "size": 2,
+        "tier": "weak"
+      }
+    ],
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "dash_punch",
+        "range": 6,
+        "tier": "weak"
+      }
+    ]
+  },
+  "power_level": 40500,
+  "rewards": {
+    "tp": "auto"
+  }
+}

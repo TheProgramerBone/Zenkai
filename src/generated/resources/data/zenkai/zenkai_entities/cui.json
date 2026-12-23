@@ -1,0 +1,50 @@
+{
+  "alignment": -75,
+  "archetype": "balanced",
+  "entity": "zenkai:cui",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.7,
+      "combo_hits": 3,
+      "ki_preference": 0.5,
+      "orbit_radius": 7.0,
+      "speed": 1.05
+    },
+    "can_block": true,
+    "clash_skill": 0.3,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "burst",
+        "range": 22,
+        "rgb": "0xC890FF",
+        "size": 2,
+        "tier": "weak"
+      },
+      {
+        "type": "blast",
+        "range": 24,
+        "rgb": "0xC890FF",
+        "size": 4,
+        "tier": "medium"
+      }
+    ],
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "barrage",
+        "range": 3,
+        "tier": "medium"
+      },
+      {
+        "type": "dash_punch",
+        "range": 6,
+        "tier": "weak"
+      }
+    ]
+  },
+  "power_level": 18000,
+  "rewards": {
+    "tp": "auto"
+  }
+}

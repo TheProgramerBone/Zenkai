@@ -502,9 +502,36 @@ public class ModItems {
             () -> new DeferredSpawnEggItem(ModEntities.NAMEK_SAUROPOD, 0x4A9C7A, 0xDEE2B2, new Item.Properties()));
     public static final DeferredItem<Item> YEMMA_SPAWN_EGG =ITEMS.register("yemma_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.YEMMA,0xc96a6f,0x565f97, new Item.Properties()));
+    /** Gurú: piel namek y pañuelo rosa. */
+    public static final DeferredItem<Item> GURU_SPAWN_EGG = ITEMS.register("guru_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.GURU, 0x2F8F1E, 0xD44C73, new Item.Properties()));
 
     public static final DeferredItem<Item> SAIBAMAN_SPAWN_EGG = ITEMS.register("saibaman_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.SAIBAMAN,0xd3cf5d,0x18460d, new Item.Properties()));
+
+    /** Fuerzas de Freezer y Nail: piel, y pelo o ropa. */
+    public static final DeferredItem<Item> ZARBON_SPAWN_EGG = ITEMS.register("zarbon_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.ZARBON, 0x8fbdb1, 0x1f7044, new Item.Properties()));
+    public static final DeferredItem<Item> DODORIA_SPAWN_EGG = ITEMS.register("dodoria_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.DODORIA, 0xd4708e, 0x2f3a68, new Item.Properties()));
+    public static final DeferredItem<Item> CUI_SPAWN_EGG = ITEMS.register("cui_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.CUI, 0x8f68aa, 0x2a2b3a, new Item.Properties()));
+    public static final DeferredItem<Item> FRIEZA_SOLDIER_SPAWN_EGG = ITEMS.register("frieza_soldier_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.FRIEZA_SOLDIER, 0x70a4bc, 0xc4acc8, new Item.Properties()));
+    public static final DeferredItem<Item> FRIEZA_SCOUT_SPAWN_EGG = ITEMS.register("frieza_scout_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.FRIEZA_SCOUT, 0x68569e, 0xbe9b46, new Item.Properties()));
+    public static final DeferredItem<Item> GULDO_SPAWN_EGG = ITEMS.register("guldo_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.GULDO, 0x8aac32, 0xd8dce4, new Item.Properties()));
+    public static final DeferredItem<Item> RECOOME_SPAWN_EGG = ITEMS.register("recoome_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.RECOOME, 0xe8ac6c, 0xd23f20, new Item.Properties()));
+    public static final DeferredItem<Item> BURTER_SPAWN_EGG = ITEMS.register("burter_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.BURTER, 0x3f70bd, 0xc07030, new Item.Properties()));
+    public static final DeferredItem<Item> JEICE_SPAWN_EGG = ITEMS.register("jeice_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.JEICE, 0xd24c30, 0xe6eaee, new Item.Properties()));
+    public static final DeferredItem<Item> GINYU_SPAWN_EGG = ITEMS.register("ginyu_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.GINYU, 0x9a7398, 0x24222e, new Item.Properties()));
+    public static final DeferredItem<Item> NAIL_SPAWN_EGG = ITEMS.register("nail_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.NAIL, 0x28ad1b, 0x372647, new Item.Properties()));
 
     /** Semilla de Saibaman: la sueltan los salvajes y sirve para fabricar su nido. */
     public static final DeferredItem<Item> SAIBAMAN_SEED = ITEMS.register("saibaman_seed",
@@ -998,7 +1025,7 @@ public class ModItems {
                             "textures/models/races/arcosian/golden_form/arcosian_golden_form_player_layer_0.png",
                             ""
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint()
-                            .hideOnHelmet("casco"));
+                            .hideOnHelmet("casco", "vol_craneo"));
 
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_GOLDEN_FORM_CHESTPLATE =
             ITEMS.register("arcosian_golden_form_chestplate", () ->
@@ -1035,7 +1062,7 @@ public class ModItems {
                             "textures/models/races/arcosian/black_form/arcosian_black_form_player_layer_0.png",
                             ""
                     ).channel(GeoLayerArmorItem.ColorChannel.SKIN).faceOverlays().bodyTint()
-                            .hideOnHelmet("casco"));
+                            .hideOnHelmet("casco", "vol_craneo"));
 
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_BLACK_FORM_CHESTPLATE =
             ITEMS.register("arcosian_black_form_chestplate", () ->

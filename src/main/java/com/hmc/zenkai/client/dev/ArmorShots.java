@@ -123,6 +123,8 @@ public final class ArmorShots {
      * segunda línea del .txt puede ser el id de una {@code WeightArmorItem} (p. ej. {@code weighted_cape}). Vacía = sets.
      */
     private static ItemStack weight = ItemStack.EMPTY;
+    /** Estilo de la pechera en la escena en curso (null = el de fábrica). */
+    private static volatile String style;
 
     private static void buildPlan(Minecraft mc) {
         weight = ItemStack.EMPTY;
@@ -150,6 +152,16 @@ public final class ArmorShots {
                 standScene(mc, set, tag + "_andando_lado", 90F, 0F, true);
                 continue;
             }
+            // pechera con estilos (ejército de Freezer): los demás, sobre un solo cuerpo
+            List<String> styles = set == null ? List.of() : ArmorSets.chestStyles(set.id());
+            for (int i = 1; i < styles.size(); i++) {
+                String st = styles.get(i);
+                PLAN.add(() -> style = st);
+                String tag = id + "_" + st;
+                scene(mc, set, BODIES[0], tag + "_frente", CameraType.THIRD_PERSON_FRONT, 0F, 10F, false);
+                scene(mc, set, BODIES[0], tag + "_espalda", CameraType.THIRD_PERSON_BACK, 0F, 10F, false);
+            }
+            PLAN.add(() -> style = null);
             for (Body body : BODIES) {
                 String tag = id + "_" + body.tag();
                 scene(mc, set, body, tag + "_frente", CameraType.THIRD_PERSON_FRONT, 0F, 10F, false);
@@ -268,7 +280,10 @@ public final class ArmorShots {
     private static ItemStack piece(ArmorSets.Def set, ArmorItem.Type type) {
         if (set == null) return type == ArmorItem.Type.CHESTPLATE ? weight.copy() : ItemStack.EMPTY;
         var item = ModItems.dbArmor(set, type);
-        return item == null ? ItemStack.EMPTY : new ItemStack(item);
+        if (item == null) return ItemStack.EMPTY;
+        ItemStack stack = new ItemStack(item);
+        if (style != null && type == ArmorItem.Type.CHESTPLATE) stack.set(com.hmc.zenkai.registry.ModDataComponents.ARMOR_STYLE.get(), style);
+        return stack;
     }
 
     private static void capture(Minecraft mc, String name) {

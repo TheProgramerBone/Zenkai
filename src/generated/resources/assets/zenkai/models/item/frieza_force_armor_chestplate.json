@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "overrides": [
+    {
+      "model": "zenkai:item/frieza_force_armor_chestplate_navy",
+      "predicate": {
+        "zenkai:armor_style": 1.0
+      }
+    },
+    {
+      "model": "zenkai:item/frieza_force_armor_chestplate_ginyu_white",
+      "predicate": {
+        "zenkai:armor_style": 2.0
+      }
+    },
+    {
+      "model": "zenkai:item/frieza_force_armor_chestplate_ginyu_black",
+      "predicate": {
+        "zenkai:armor_style": 3.0
+      }
+    }
+  ],
+  "textures": {
+    "layer0": "zenkai:item/armor/frieza_force_armor_chestplate"
+  }
+}

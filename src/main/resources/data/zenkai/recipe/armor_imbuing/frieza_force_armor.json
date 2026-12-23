@@ -1,0 +1,15 @@
+{
+  "type": "zenkai:armor_imbuing",
+  "piece": [
+    {
+      "item": "zenkai:frieza_force_armor_chestplate"
+    },
+    {
+      "item": "zenkai:frieza_force_armor_leggings"
+    },
+    {
+      "item": "zenkai:frieza_force_armor_boots"
+    }
+  ],
+  "ki": "super"
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "zenkai:item/armor/frieza_force_armor_chestplate_ginyu_white"
+  }
+}

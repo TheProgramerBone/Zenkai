@@ -40,7 +40,7 @@ BLOCK = [
 ITEM = [
     (r"katchin", "katchin"),
     (r"^armor_pattern|_template$", "templates"),
-    (r"^(goku|vegeta|piccolo_gi|saiyan_armor|whis_robe|bills_robe|race|weighted)_", "armor"),
+    (r"^(goku|vegeta|piccolo_gi|saiyan_armor|frieza_force_armor|whis_robe|bills_robe|race|weighted)_", "armor"),
     (r"^capsule", "capsules"),
     (r"dragon_ball", "dragon_balls"),
     (r"_blood$", "blood"),

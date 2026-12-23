@@ -215,6 +215,129 @@ public final class ScreenShots {
         }
     }
 
+    /** Gurú (modo «guru», con mundo «new:»): su trono de frente, en diagonal, de perfil y de espalda, con la IA puesta (el cuerpo no debe
+     *  girar y la cabeza sí), y su diálogo abierto por el clic real. */
+    private static void guruPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        final double[] at = new double[3];
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                sp.serverLevel().setDayTime(6000);
+                var g = com.hmc.zenkai.registry.ModEntities.GURU.get().create(sp.serverLevel());
+                if (g == null) return;
+                at[0] = sp.getX(); at[1] = sp.getY(); at[2] = sp.getZ() + 12;
+                g.moveTo(at[0], at[1], at[2], 180f, 0f);
+                sp.serverLevel().addFreshEntity(g);
+            });
+            wait = 30;
+        });
+        // {ángulo alrededor del trono, distancia, altura de los pies}; 0 = de frente.
+        for (float[] v : new float[][]{{0, 7, 0}, {40, 7, 2}, {-40, 7, 2}, {90, 8, 1}, {180, 8, 2}, {0, 4.5f, 3}}) {
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    double a = Math.toRadians(v[0]);
+                    double x = at[0] + Math.sin(a) * v[1], z = at[2] - Math.cos(a) * v[1], y = at[1] + v[2];
+                    sp.getAbilities().flying = v[2] > 0;
+                    sp.onUpdateAbilities();
+                    double dx = at[0] - x, dz = at[2] - z, dy = at[1] + (v[1] < 5 ? 4.0 : 2.4) - (y + 1.62);
+                    sp.teleportTo(sp.serverLevel(), x, y, z, (float) Math.toDegrees(Math.atan2(-dx, dz)),
+                            (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+                });
+                wait = 45;
+            });
+            PLAN.add(() -> { capture(mc, "GU_" + (int) v[0] + "_" + (int) v[1]); wait = 2; });
+        }
+        PLAN.add(() -> {
+            onServer(mc, sp -> sp.serverLevel().getEntitiesOfClass(com.hmc.zenkai.content.entity.namek.GuruEntity.class,
+                    sp.getBoundingBox().inflate(16)).stream().findFirst()
+                    .ifPresent(g -> g.interact(sp, net.minecraft.world.InteractionHand.MAIN_HAND)));
+            wait = 90;
+        });
+        PLAN.add(() -> { capture(mc, "GU_dialogue"); mc.setScreen(null); wait = 2; });
+        // Su casa con la plantilla real: el marcador del NBT tiene que hacerlo aparecer sentado en el estrado.
+        final BlockPos[] home = new BlockPos[1];
+        PLAN.add(() -> {
+            onServer(mc, sp -> {
+                home[0] = BlockPos.containing(at[0] + 40, at[1], at[2]);
+                sp.getAbilities().flying = true;
+                sp.onUpdateAbilities();
+                sp.teleportTo(sp.serverLevel(), home[0].getX() + 16.5, home[0].getY() + 64, home[0].getZ() + 22.5, 180f, 0f);
+                sp.serverLevel().getStructureManager().getOrCreate(
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek_guru_house"))
+                        .placeInWorld(sp.serverLevel(), home[0], home[0],
+                                new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setKnownShape(true),
+                                sp.getRandom(), 2);
+            });
+            wait = 260;
+        });
+        for (float[] v : new float[][]{{16.5f, 63.2f, 23.5f, 180, -8}, {21.5f, 64, 21.5f, 140, 0},
+                {16.5f, 67.5f, 12.5f, 0, 25}, {9.5f, 63.5f, 17.5f, 90, 18}, {23, 63.5f, 17.5f, -90, 18}, {16.5f, 63.2f, 22, 179, -45}}) {
+            PLAN.add(() -> {
+                onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), home[0].getX() + v[0], home[0].getY() + v[1], home[0].getZ() + v[2], v[3], v[4]));
+                wait = 30;
+            });
+            PLAN.add(() -> { capture(mc, "GU_house_" + (int) v[3]); wait = 2; });
+        }
+    }
+
+    /** Interiores de la aldea namek (modo «interiors», con mundo «new:»): cada casa derivada, leída del proyecto, y al lado su versión
+     *  anterior si está en el banco. Vistas {x, y de los pies, z, yaw, pitch} en coordenadas de la pieza. */
+    private static void interiorsPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        PLAN.add(() -> onServer(mc, sp -> {
+            sp.serverLevel().setDayTime(6000);
+            sp.getAbilities().flying = true;
+            sp.onUpdateAbilities();
+        }));
+        final java.util.Map<String, float[][]> views = new java.util.LinkedHashMap<>();
+        views.put("house_small", new float[][]{{5.5f, 1.2f, 9f, 180, 12}, {2.6f, 2.4f, 2.8f, -45, 30}, {5.5f, 1.2f, 8.5f, 180, -30}});
+        views.put("house_large", new float[][]{{5.5f, 1.2f, 13f, 180, -8}, {8.6f, 1.6f, 7.5f, -150, 18}, {8.5f, 2.2f, 7.5f, 50, 15}});
+        views.put("house_elder", new float[][]{{8.5f, 1.2f, 14.5f, 180, -15}, {8.5f, 2.5f, 5.6f, 0, 20}, {10f, 1.6f, 11.4f, -50, 25}});
+        views.put("hall", new float[][]{{9.5f, 1.2f, 16.5f, 180, -15}, {9.5f, 3.2f, 5.6f, 0, 20}, {13f, 3f, 14f, 135, 12}});
+        final BlockPos[] at = new BlockPos[1];
+        int slot = 0;
+        for (String[] version : new String[][]{{"antes", "../.claude/banco/activo/aldea-interiores/antes/village/namek/"},
+                {"ahora", "../src/main/resources/data/zenkai/structure/village/namek/"}}) {
+            for (var house : views.entrySet()) {
+                final java.nio.file.Path file = mc.gameDirectory.toPath().resolve(version[1] + house.getKey() + ".nbt");
+                if (!java.nio.file.Files.exists(file)) continue;
+                final int offset = 40 * ++slot;
+                PLAN.add(() -> {
+                    onServer(mc, sp -> {
+                        at[0] = new BlockPos(offset, sp.serverLevel().getMinBuildHeight() + 3, 40);
+                        sp.teleportTo(sp.serverLevel(), offset + 8, at[0].getY() + 25, 48, 180f, 0f);
+                        try {
+                            var tag = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                            sp.serverLevel().getStructureManager().readStructure(tag).placeInWorld(sp.serverLevel(), at[0], at[0],
+                                    new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setKnownShape(true),
+                                    sp.getRandom(), 2);
+                        } catch (java.io.IOException e) {
+                            throw new java.io.UncheckedIOException(e);
+                        }
+                    });
+                    wait = 40;
+                });
+                int n = 0;
+                for (float[] v : house.getValue()) {
+                    final String shot = "IN_" + house.getKey() + "_" + n++ + "_" + version[0];
+                    PLAN.add(() -> {
+                        onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), at[0].getX() + v[0], at[0].getY() + v[1], at[0].getZ() + v[2], v[3], v[4]));
+                        wait = 25;
+                    });
+                    PLAN.add(() -> { capture(mc, shot); wait = 2; });
+                }
+            }
+        }
+    }
+
+    /** Pone a un NPC con transformación en su primera fase, por el mismo camino que la pelea. */
+    private static void monsterForm(net.minecraft.world.entity.Entity e) {
+        if (!(e instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob mob)) return;
+        var stats = com.hmc.zenkai.feature.combat.ZenkaiStats.entityStats(mob);
+        var def = mob.statDef();
+        if (stats != null && def != null && !def.transformations().isEmpty()) stats.advanceStage(def, mob, def.transformations().get(0));
+    }
+
     /**
      * Maestros (modo «masters», con mundo «new:»): los doce y los NPC de combate en el mundo, uno a uno y de frente, y la
      * pantalla de cada maestro abierta por el camino real (el servidor manda sus servicios), con una captura por pestaña.
@@ -223,13 +346,16 @@ public final class ScreenShots {
         PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
         PLAN.add(() -> onServer(mc, sp -> sp.serverLevel().setDayTime(6000)));
         final net.minecraft.world.entity.Entity[] now = new net.minecraft.world.entity.Entity[1];
-        for (String id : new String[]{"roshi", "goku", "vegeta", "freezer", "cell", "babidi", "kami", "korin", "kaio", "toribot",
-                "bills", "whis", "red_ogre", "blue_ogre", "angel", "saibaman", "shadow_clone"}) {
+        // «masters goku,nail» captura solo esos, sin el árbol del final.
+        String[] only = mode.startsWith("masters ") ? mode.substring(8).trim().split(",") : null;
+        for (String id : only != null ? only : new String[]{"roshi", "goku", "vegeta", "freezer", "cell", "babidi", "kami", "korin", "kaio", "toribot",
+                "bills", "whis", "red_ogre", "blue_ogre", "angel", "saibaman", "shadow_clone",
+                "zarbon", "zarbon_monster", "dodoria", "cui", "frieza_soldier", "frieza_scout", "guldo", "recoome", "burter", "jeice", "ginyu", "nail"}) {
             PLAN.add(() -> {
                 onServer(mc, sp -> {
                     if (now[0] != null) now[0].discard();
                     var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
-                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, id));
+                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, id.replace("_monster", "").split("\\+")[0]));
                     var e = type.create(sp.serverLevel());
                     if (e == null) return;
                     sp.teleportTo(sp.serverLevel(), sp.getX(), sp.getY(), sp.getZ(), 0f, 8f);
@@ -239,12 +365,15 @@ public final class ScreenShots {
                     if (e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
                     sp.serverLevel().addFreshEntity(e);
                     now[0] = e;
+                    if (id.endsWith("_monster")) monsterForm(e);
+                    // «frieza_soldier+red»: con esa piel; type.create no pasa por finalizeSpawn y saldría siempre la primera.
+                    if (id.contains("+") && e instanceof com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity f) f.setSkin(id.substring(id.indexOf('+') + 1));
                 });
                 wait = 30;
             });
             PLAN.add(() -> { capture(mc, "MA_" + id); wait = 2; });
             // De espaldas y de los dos perfiles los calcados de una hoja: ahí se ve si quedó pintado algo que tapaba la pieza.
-            if (id.equals("cell") || id.equals("babidi")) for (float turn : new float[]{-25f, 80f, 230f}) {
+            if (java.util.Set.of("cell", "babidi", "zarbon", "zarbon_monster", "dodoria", "cui", "frieza_soldier", "frieza_scout", "guldo", "recoome", "burter", "jeice", "ginyu", "nail").contains(id.split("\\+")[0])) for (float turn : new float[]{-25f, 80f, 230f}) {
                 PLAN.add(() -> {
                     onServer(mc, sp -> {
                         if (now[0] == null) return;
@@ -255,6 +384,57 @@ public final class ScreenShots {
                     wait = 25;
                 });
                 PLAN.add(() -> { capture(mc, "MT_" + id + "_" + (int) turn); wait = 2; });
+            }
+            // El parpadeo no sale en una foto al azar: con «masters …» se espera a que toque (un ciclo entero como mucho).
+            if (only != null) {
+                final int[] seen = new int[1];
+                PLAN.add(() -> {
+                    onServer(mc, sp -> {
+                        if (now[0] == null) return;
+                        now[0].setYRot(155f);
+                        now[0].setYBodyRot(155f);
+                        now[0].setYHeadRot(155f);
+                    });
+                    wait = 25;
+                });
+                for (int i = 0; i < 260; i++) PLAN.add(() -> {
+                    // La foto coge el último fotograma pintado: dos ticks después de empezar, con los ojos ya cerrados en pantalla.
+                    if (seen[0] > 2 || now[0] == null) return;
+                    if (com.hmc.zenkai.client.face.FaceExpression.blinking(now[0].getId(), 0f)) {
+                        if (++seen[0] == 3) capture(mc, "MB_" + id);
+                    } else seen[0] = 0;
+                });
+            }
+            // Los que pelean: una patada y la marcha de perfil, con lo que cuelga (faldón, capa, melena) en movimiento.
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    if (!(now[0] instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob m)) return;
+                    m.setYRot(120f);
+                    m.setYBodyRot(120f);
+                    m.setYHeadRot(120f);
+                    m.triggerAnim(com.hmc.zenkai.content.entity.ZenkaiDefaultMob.MELEE_CONTROLLER, "kick");
+                });
+                wait = 7;
+            });
+            PLAN.add(() -> { if (now[0] instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob) capture(mc, "MK_" + id); wait = 15; });
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    if (!(now[0] instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob m)) return;
+                    m.moveTo(sp.getX() - 4, sp.getY(), sp.getZ() + 4, -90f, 0f);
+                    m.setNoAi(false);
+                });
+                wait = 8;   // recién encendida la IA aún no «toca suelo» y no aceptaría la ruta
+            });
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    if (now[0] instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob m)
+                        m.getNavigation().moveTo(sp.getX() + 6, sp.getY(), sp.getZ() + 4, 1.0);
+                });
+                wait = 14;
+            });
+            for (int f = 0; f < 3; f++) {
+                final int n = f;
+                PLAN.add(() -> { if (now[0] instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob) capture(mc, "MW_" + id + "_" + n); wait = 4; });
             }
             // Cabeza de frente sobre magenta: de aquí salen los retratos de los maestros sin modelo propio (cuerpo de jugador).
             PLAN.add(() -> {
@@ -280,6 +460,7 @@ public final class ScreenShots {
             }
             PLAN.add(() -> { mc.setScreen(null); wait = 3; });
         }
+        if (only != null) return;
         // El árbol de skills con los doce maestros.
         shot(mc, "MC_skills_tree", com.hmc.zenkai.client.gui.screens.skilltree.SkillsTreeScreen::new, 80);
     }
@@ -641,13 +822,22 @@ public final class ScreenShots {
      * Forma final del Arcosiano (modo «finalform», con mundo «new:»; 2026-12-23): el jugador desde cuatro lados, sin nada, con una
      * armadura del mod y con la de diamante (los volúmenes no deben asomar), la mano en 1ª persona y la cabeza del maestro Freezer.
      */
-    private static void finalFormPlan(Minecraft mc) {
+    private static void finalFormPlan(Minecraft mc, String... forms) {
         PLAN.add(() -> { setup(mc, Race.ARCOSIAN); wait = WAIT * 2; });
+        for (String form : forms) formBodyShots(mc, form, form.equals("final_form") ? "FF_" : form + "_");
+        if (!java.util.Arrays.asList(forms).contains("final_form")) {
+            PLAN.add(() -> { mc.options.hideGui = false; wait = 2; });
+            return;
+        }
+        masterFreezerShot(mc);
+    }
+
+    private static void formBodyShots(Minecraft mc, String form, String prefix) {
         PLAN.add(() -> {
             onServer(mc, sp -> {
                 sp.serverLevel().setDayTime(6000);
                 sp.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get())
-                        .setFormId(sp, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "final_form"));
+                        .setFormId(sp, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, form));
                 PlayerLifeCycle.syncFormToTrackersAndSelf(sp);
             });
             mc.options.hideGui = true;
@@ -678,11 +868,14 @@ public final class ScreenShots {
                     bodyTurn = turn;
                     wait = 2;
                 });
-                PLAN.add(() -> { capture(mc, "FF_" + worn + "_" + (int) turn); wait = 2; });
+                PLAN.add(() -> { capture(mc, prefix + worn + "_" + (int) turn); wait = 2; });
             }
             PLAN.add(() -> { bodyTurn = Float.NaN; mc.options.hideGui = false; mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); wait = 25; });
-            PLAN.add(() -> { capture(mc, "FF_" + worn + "_mano"); mc.options.hideGui = true; wait = 2; });
+            PLAN.add(() -> { capture(mc, prefix + worn + "_mano"); mc.options.hideGui = true; wait = 2; });
         }
+    }
+
+    private static void masterFreezerShot(Minecraft mc) {
         PLAN.add(() -> {
             onServer(mc, sp -> {
                 var e = com.hmc.zenkai.registry.ModEntities.FREEZER.get().create(sp.serverLevel());
@@ -2961,8 +3154,11 @@ public final class ScreenShots {
     private static void buildPlan(Minecraft mc) {
         if (world.startsWith("new:")) {
             if ("chamber".equals(mode)) chamberPlan(mc);
-            else if ("masters".equals(mode)) mastersPlan(mc);
-            else if ("finalform".equals(mode)) finalFormPlan(mc);
+            else if (mode.equals("masters") || mode.startsWith("masters ")) mastersPlan(mc);
+            else if ("guru".equals(mode)) guruPlan(mc);
+            else if ("interiors".equals(mode)) interiorsPlan(mc);
+            else if ("finalform".equals(mode)) finalFormPlan(mc, "final_form");
+            else if ("goldenblack".equals(mode)) finalFormPlan(mc, "golden_form", "black_form");
             else if ("chambersizes".equals(mode)) chamberSizesPlan(mc);
             else if ("cupo".equals(mode)) cupoPlan(mc);
             else if ("bait".equals(mode)) baitPlan(mc);

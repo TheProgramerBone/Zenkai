@@ -1,34 +1,34 @@
 package com.hmc.zenkai.client.render_and_model_entities.entity;
 
-import com.hmc.zenkai.content.entity.otherworld.AngelEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.ItemArmorGeoLayer;
 
 /**
- * Pinta la ARMADURA del ángel igual que la de cualquier otra entidad con casco: el ítem de la
- * ranura de casco (el halo del mod, {@code ModItems.HALO}, que AngelEntity se pone solo) se dibuja
- * encima del hueso `head` con la capa de armadura que ya trae GeckoLib. Así el aro hereda sin
- * código propio cuanto le pase a la cabeza (cabeceo, alabeo, balanceo del cuerpo), exactamente
- * como un casco de diamante sobre un zombi. Sustituye a la antigua AngelHaloLayer, que redibujaba el
+ * Pinta lo que un NPC lleva en la ranura de casco sobre su hueso `head`, con la capa de armadura que ya trae GeckoLib: el halo
+ * del ángel y el scouter de los hombres de Freezer son los ÍTEMS del mod, no piezas de su modelo. Así heredan sin código propio
+ * cuanto le pase a la cabeza (cabeceo, alabeo, balanceo del cuerpo), exactamente como un casco de diamante sobre un zombi.
+ * GeckoLib ajusta la pieza a la talla del primer cubo de la cabeza. Sustituye a la antigua AngelHaloLayer, que redibujaba el
  * .geo.json del halo a mano y se quedaba clavado al origen del modelo.
  */
-public class AngelArmorLayer extends ItemArmorGeoLayer<AngelEntity> {
+public class HeadGearGeoLayer<T extends LivingEntity & GeoAnimatable> extends ItemArmorGeoLayer<T> {
 
-    public AngelArmorLayer(GeoRenderer<AngelEntity> renderer) {
+    public HeadGearGeoLayer(GeoRenderer<T> renderer) {
         super(renderer);
     }
 
-    /** Solo el hueso de la cabeza lleva armadura (el ángel solo se equipa un casco). */
+    /** Solo el hueso de la cabeza: el resto de la ropa de un NPC va en su modelo. */
     @Override
-    protected @Nullable ItemStack getArmorItemForBone(GeoBone bone, AngelEntity animatable) {
+    protected @Nullable ItemStack getArmorItemForBone(GeoBone bone, T animatable) {
         return "head".equals(bone.getName()) ? this.helmetStack : null;
     }
 
@@ -53,7 +53,7 @@ public class AngelArmorLayer extends ItemArmorGeoLayer<AngelEntity> {
 
     @Override
     protected @NotNull ModelPart getModelPartForBone(GeoBone bone, EquipmentSlot slot, ItemStack stack,
-                                                     AngelEntity animatable, HumanoidModel<?> baseModel) {
+                                                     T animatable, HumanoidModel<?> baseModel) {
         return baseModel.head;
     }
 }

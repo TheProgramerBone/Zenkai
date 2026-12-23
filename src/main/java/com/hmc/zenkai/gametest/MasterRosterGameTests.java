@@ -73,6 +73,26 @@ public class MasterRosterGameTests {
         helper.succeed();
     }
 
+    /** El trono es parte del modelo de Gurú: el cuerpo no puede seguir a la cabeza, y el cuello tiene tope. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 60)
+    public static void guruThroneNeverTurns(GameTestHelper helper) {
+        var guru = ModEntities.GURU.get().create(helper.getLevel());
+        helper.assertTrue(guru != null, "Gurú no se pudo crear");
+        var pos = helper.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1));
+        guru.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 90f, 0f);
+        guru.setYBodyRot(90f);
+        helper.getLevel().addFreshEntity(guru);
+        guru.setYHeadRot(-100f);
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(guru.getYRot() == 90f && guru.yBodyRot == 90f, "El trono giró: " + guru.getYRot() + " / " + guru.yBodyRot);
+            float neck = Math.abs(net.minecraft.util.Mth.wrapDegrees(guru.yHeadRot - 90f));
+            helper.assertTrue(neck <= 50.01f, "Cuello pasado de su tope: " + neck);
+            helper.assertTrue(!guru.hurt(helper.getLevel().damageSources().lava(), 1000f) && guru.isAlive(), "Gurú debe ser inmortal");
+            guru.discard();
+            helper.succeed();
+        });
+    }
+
     /** Un servicio de una vez se bloquea solo tras usarlo, y lo que está bloqueado no hace nada. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void oneTimeServiceLocksAfterUse(GameTestHelper helper) {

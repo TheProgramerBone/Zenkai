@@ -43,6 +43,10 @@ public final class ModRecipes {
     public static final Supplier<RecipeSerializer<com.hmc.zenkai.feature.armor.TemplateDuplicationRecipe>> TEMPLATE_DUPLICATION_SERIALIZER =
             SERIALIZERS.register("template_duplication", com.hmc.zenkai.feature.armor.TemplateDuplicationRecipe.Serializer::new);
 
+    /** Cambio de estilo de una pieza en la mesa de trabajo, sin perder lo imbuido (es de tipo {@code crafting}). */
+    public static final Supplier<RecipeSerializer<com.hmc.zenkai.feature.armor.RestyleRecipe>> RESTYLE_SERIALIZER =
+            SERIALIZERS.register("restyle", com.hmc.zenkai.feature.armor.RestyleRecipe.Serializer::new);
+
     /** Triturador (Fase 5d de la 0.7.0): recetas con probabilidad al estilo de Create. */
     public static final Supplier<RecipeType<com.hmc.zenkai.feature.crusher.CrushingRecipe>> CRUSHING =
             TYPES.register("crushing", () -> RecipeType.simple(

@@ -178,6 +178,16 @@ public class ModCreativeModeTabs {
                 output.accept(com.hmc.zenkai.content.item.BloodItem.of(item, 2, 1));
                 output.accept(com.hmc.zenkai.content.item.BloodItem.of(item, 5, 1));
             }
+            // Pechera con estilos: además del de fábrica, cada uno de los otros.
+            if (item instanceof com.hmc.zenkai.content.item.ZenkaiArmorItem armor
+                    && armor.getType() == net.minecraft.world.item.ArmorItem.Type.CHESTPLATE) {
+                for (String style : com.hmc.zenkai.feature.armor.ArmorSets.chestStyles(armor.set())) {
+                    if (style.equals(com.hmc.zenkai.feature.armor.ArmorSets.DEFAULT_STYLE)) continue;
+                    ItemStack styled = new ItemStack(item);
+                    styled.set(ModDataComponents.ARMOR_STYLE.get(), style);
+                    output.accept(styled);
+                }
+            }
             // Batería: además de la vacía, una cargada al máximo.
             if (item == ModItems.ENERGY_BATTERY.get()) output.accept(fullBattery());
             // Gelatina: además de la rosa, un ítem por cada color de tinte (el color viaja en el

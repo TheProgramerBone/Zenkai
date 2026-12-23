@@ -37,6 +37,18 @@ public class ModEvents {
                 com.hmc.zenkai.content.entity.misc.TrainingDummyEntity.createAttributes().build());
         event.put(ModEntities.KINTOUN.get(), KintounEntity.createAttributes().build());
         event.put(ModEntities.SAIBAMAN.get(), SaibamanEntity.createAttributes().build());
+        // La talla de cada uno va en Attributes.SCALE: los modelos miden lo mismo.
+        event.put(ModEntities.ZARBON.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(1.02).build());
+        event.put(ModEntities.DODORIA.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(1.05).build());
+        event.put(ModEntities.CUI.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(0.98).build());
+        event.put(ModEntities.FRIEZA_SOLDIER.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(1.02).build());
+        event.put(ModEntities.FRIEZA_SCOUT.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(0.92).build());
+        event.put(ModEntities.GULDO.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(0.78).build());
+        event.put(ModEntities.RECOOME.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(1.22).build());
+        event.put(ModEntities.BURTER.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(1.28).build());
+        event.put(ModEntities.JEICE.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(0.97).build());
+        event.put(ModEntities.GINYU.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(1.12).build());
+        event.put(ModEntities.NAIL.get(), com.hmc.zenkai.content.entity.namek.NailEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_CRAB.get(), com.hmc.zenkai.content.entity.namek.NamekCrabEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_CRAB_MOTHER.get(), com.hmc.zenkai.content.entity.namek.NamekCrabMotherEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_SAUROPOD.get(), com.hmc.zenkai.content.entity.namek.NamekSauropodEntity.createAttributes().build());
@@ -47,6 +59,7 @@ public class ModEvents {
         event.put(ModEntities.SHADOW_KINTOUN.get(),KintounEntity.createAttributes().build());
         event.put(ModEntities.ISAAC.get(), IsaacEntity.createAttributes().build());
         event.put(ModEntities.YEMMA.get(), YemmaEntity.createAttributes().build());
+        event.put(ModEntities.GURU.get(), com.hmc.zenkai.content.entity.namek.GuruEntity.createAttributes().build());
         event.put(ModEntities.URANAI_BABA.get(),
                 com.hmc.zenkai.content.entity.otherworld.UranaiBabaEntity.createAttributes().build());
         event.put(ModEntities.KAMI.get(), ZenkaiMasterEntity.createAttributes().build());

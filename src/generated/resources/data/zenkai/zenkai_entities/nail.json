@@ -1,0 +1,57 @@
+{
+  "alignment": 75,
+  "archetype": "brawler",
+  "entity": "zenkai:nail",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.6,
+      "combo_hits": 4,
+      "ki_preference": 0.4,
+      "orbit_radius": 7.0,
+      "speed": 1.1
+    },
+    "can_block": true,
+    "can_parry": true,
+    "clash_skill": 0.6,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "wave",
+        "range": 24,
+        "rgb": "0xFFE060",
+        "size": 4,
+        "tier": "medium"
+      },
+      {
+        "type": "blast",
+        "range": 24,
+        "rgb": "0xFFE060",
+        "size": 3,
+        "tier": "weak"
+      }
+    ],
+    "ki_infuse": 0.3,
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "barrage",
+        "range": 3,
+        "tier": "medium"
+      },
+      {
+        "type": "kiai",
+        "range": 4,
+        "tier": "medium"
+      }
+    ],
+    "regenerate": {
+      "at_health_pct": 35,
+      "duration_ticks": 50,
+      "heal_pct": 40
+    }
+  },
+  "power_level": 42000,
+  "rewards": {
+    "tp": "auto"
+  }
+}

@@ -44,7 +44,7 @@ import java.util.List;
  *
  * Subtipos: la gelatina del Janemba se tiñe con el componente BLOCK_STATE (ver JanembaBubbleBlock) y JEI, sin intérprete
  * de subtipos, trataba los 16 colores como el mismo ítem: avisaba de "15 duplicate items" y ocultaba los teñidos. Lo
- * mismo con el patrón de armadura (un ítem, el set en {@code zenkai:armor_pattern}) y las sangres (la calidad en
+ * mismo con el patrón de armadura (un ítem, el set en {@code zenkai:armor_pattern}), las pecheras con estilos y las sangres (la calidad en
  * {@code zenkai:blood_quality}).
  *
  * Recetas (0.7.0, 2026-11-22, pedido del usuario): fabricación de armaduras, imbuir (tipo de Ki por pieza) y qué mob
@@ -67,6 +67,11 @@ public class JeiCompat implements IModPlugin {
                 new ComponentSubtype<>(DataComponents.BLOCK_STATE, true));
         registration.registerSubtypeInterpreter(ModItems.ARMOR_PATTERN.get(),
                 new ComponentSubtype<>(ModDataComponents.ARMOR_PATTERN.get(), false));
+        for (var set : com.hmc.zenkai.feature.armor.ArmorSets.ALL) {
+            if (com.hmc.zenkai.feature.armor.ArmorSets.chestStyles(set.id()).isEmpty()) continue;
+            registration.registerSubtypeInterpreter(ModItems.dbArmor(set, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE),
+                    new ComponentSubtype<>(ModDataComponents.ARMOR_STYLE.get(), false));
+        }
         for (var item : BuiltInRegistries.ITEM) {
             if (item instanceof BloodItem) {
                 registration.registerSubtypeInterpreter(item, new ComponentSubtype<>(ModDataComponents.BLOOD_QUALITY.get(), false));

@@ -1,0 +1,59 @@
+{
+  "alignment": -70,
+  "archetype": "balanced",
+  "entity": "zenkai:zarbon",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.6,
+      "combo_hits": 3,
+      "ki_preference": 0.5,
+      "orbit_radius": 7.0,
+      "speed": 1.1
+    },
+    "can_block": true,
+    "can_parry": true,
+    "clash_skill": 0.5,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "wave",
+        "range": 24,
+        "rgb": "0x6FD8C0",
+        "size": 3,
+        "tier": "medium"
+      },
+      {
+        "type": "blast",
+        "range": 24,
+        "rgb": "0x6FD8C0",
+        "size": 3,
+        "tier": "weak"
+      }
+    ],
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "barrage",
+        "range": 3,
+        "tier": "medium"
+      },
+      {
+        "type": "dash_punch",
+        "range": 6,
+        "tier": "weak"
+      }
+    ]
+  },
+  "power_level": 23000,
+  "rewards": {
+    "tp": "auto"
+  },
+  "transformations": [
+    {
+      "at_health_pct": 50,
+      "duration_ticks": 70,
+      "heal_pct": 25.0,
+      "power_mult": 1.3
+    }
+  ]
+}

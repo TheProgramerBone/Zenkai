@@ -1,0 +1,17 @@
+{
+  "type": "zenkai:restyle",
+  "category": "equipment",
+  "group": "frieza_force_armor",
+  "ingredients": [
+    {
+      "item": "zenkai:frieza_force_armor_chestplate"
+    },
+    {
+      "tag": "c:dyes/white"
+    }
+  ],
+  "result": {
+    "id": "zenkai:frieza_force_armor_chestplate",
+    "count": 1
+  }
+}

@@ -47,6 +47,19 @@ public class ZenkaiArmorItem extends ArmorItem implements GeoItem {
         return ResourceLocation.fromNamespaceAndPath(set.getNamespace(), "textures/armor/" + set.getPath() + ".png");
     }
 
+    /** Textura de ESTA pieza: la de su estilo si lleva uno ({@code ArmorSets.chestStyles}), o la del set. */
+    public ResourceLocation texturePath(@Nullable ItemStack stack) {
+        String style = stack == null ? null : com.hmc.zenkai.feature.armor.ArmorSets.styleOf(stack);
+        return style == null ? texturePath()
+                : ResourceLocation.fromNamespaceAndPath(set.getNamespace(), "textures/armor/" + set.getPath() + "_" + style + ".png");
+    }
+
+    @Override
+    public String getDescriptionId(ItemStack stack) {
+        String style = com.hmc.zenkai.feature.armor.ArmorSets.styleOf(stack);
+        return style == null ? super.getDescriptionId(stack) : super.getDescriptionId(stack) + "." + style;
+    }
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         // sin animaciones: el renderer copia la pose del modelo vanilla en cada hueso (la capa de Piccolo, cuando llegue,

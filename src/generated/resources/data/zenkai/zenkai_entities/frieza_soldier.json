@@ -1,0 +1,43 @@
+{
+  "alignment": -45,
+  "archetype": "brawler",
+  "entity": "zenkai:frieza_soldier",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.6,
+      "combo_hits": 2,
+      "ki_preference": 0.4,
+      "orbit_radius": 6.0,
+      "speed": 0.95
+    },
+    "can_block": true,
+    "clash_skill": 0.15,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "blast",
+        "range": 22,
+        "rgb": "0xFFE070",
+        "size": 2,
+        "tier": "weak"
+      }
+    ],
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "heavy_blow",
+        "range": 4,
+        "tier": "weak"
+      },
+      {
+        "type": "dash_punch",
+        "range": 6,
+        "tier": "weak"
+      }
+    ]
+  },
+  "power_level": 1500,
+  "rewards": {
+    "tp": "auto"
+  }
+}

@@ -31,6 +31,17 @@
     "minecraft:warden": {"strength": 6, "constitution": 6},
     "minecraft:wither": {"willpower": 6, "spirit": 6},
     "zenkai:saibaman": {"strength": 2, "dexterity": 2},
+    "zenkai:zarbon": {"dexterity": 5, "willpower": 5},
+    "zenkai:dodoria": {"strength": 6, "constitution": 4},
+    "zenkai:cui": {"strength": 5, "dexterity": 4},
+    "zenkai:frieza_soldier": {"strength": 2},
+    "zenkai:frieza_scout": {"dexterity": 2},
+    "zenkai:guldo": {"spirit": 6, "willpower": 2},
+    "zenkai:recoome": {"strength": 6, "constitution": 5},
+    "zenkai:burter": {"dexterity": 8, "strength": 3},
+    "zenkai:jeice": {"dexterity": 5, "willpower": 6},
+    "zenkai:ginyu": {"strength": 7, "willpower": 7},
+    "zenkai:nail": {"strength": 5, "spirit": 6},
     "zenkai:red_ogre": {"strength": 4, "constitution": 2},
     "zenkai:blue_ogre": {"constitution": 4, "strength": 2}
   }

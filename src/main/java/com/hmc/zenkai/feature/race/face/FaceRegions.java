@@ -63,12 +63,11 @@ public final class FaceRegions {
         // su boca y su nariz se tiñen con ese color.
         putSkinLayer("geo/races/arcosian_final_form_player.geo.json", 2);
 
-        // Golden y Black Freezer: cabeza con el quad NORTH en uv [0,13] (sobre 128) → (0,26)-(15,41) en el
-        // PNG de 256. La región recorta las 2 filas de arriba como la forma final (14 filas, (0,28)-(15,41); la cúpula
-        // head#1 las tapa), así los ojos caen dentro del panel violeta. Su cara no es piel: boca y nariz toman el color "4" que la forma
-        // declara en layer_colors (no hay capa 4: la textura ya es el color final).
-        put("geo/races/arcosian_golden_form_player.geo.json", 0, 28, 15, 41);
-        put("geo/races/arcosian_black_form_player.geo.json", 0, 28, 15, 41);
+        // Golden y Black Freezer: mismo modelo que la forma final (tools/gen_golden_black_freezer.py), con un panel de otro
+        // color en la cara. Boca y nariz toman el color "4" que la forma declara en layer_colors (no hay capa 4: la
+        // textura ya es el color final).
+        put("geo/races/arcosian_golden_form_player.geo.json", 16, 16, 31, 29);
+        put("geo/races/arcosian_black_form_player.geo.json", 16, 16, 31, 29);
         putSkinLayer("geo/races/arcosian_golden_form_player.geo.json", 4);
         putSkinLayer("geo/races/arcosian_black_form_player.geo.json", 4);
 

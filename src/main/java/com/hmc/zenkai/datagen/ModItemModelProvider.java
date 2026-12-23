@@ -108,6 +108,16 @@ public class ModItemModelProvider extends ItemModelProvider {
         ModItems.INFUSED_KATCHIN_CLOTHS.values().forEach(i -> basicItem(i.get()));
         // armaduras de Zenkai: icono de tools/gen_armaduras.py (textures/item/<set>_<pieza>.png)
         ModItems.DB_ARMOR.values().forEach(m -> m.values().forEach(i -> basicItem(i.get())));
+        // pecheras con estilos (ejército de Freezer): un modelo por estilo y un override en el del ítem
+        for (var set : com.hmc.zenkai.feature.armor.ArmorSets.ALL) {
+            var styles = com.hmc.zenkai.feature.armor.ArmorSets.chestStyles(set.id());
+            for (int i = 1; i < styles.size(); i++) {
+                String chest = set.id().getPath() + "_chestplate";
+                var styled = withExistingParent(chest + "_" + styles.get(i), mcLoc("item/generated"))
+                        .texture("layer0", tex("item/" + chest + "_" + styles.get(i)));
+                getBuilder(chest).override().predicate(modLoc("armor_style"), i).model(styled).end();
+            }
+        }
         // armor_pattern: modelo A MANO (models/item/armor_pattern.json) con un icono por set; no generarlo aquí.
         basicItem(ModItems.RESET_TEMPLATE.get());
         basicItem(ModItems.COPY_TEMPLATE.get());
@@ -164,6 +174,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent(ModItems.NAMEKIAN_SPAWN_EGG.getId().getPath(),mcLoc("item/template_spawn_egg"));
         withExistingParent(ModItems.WARRIOR_SPAWN_EGG.getId().getPath(),mcLoc("item/template_spawn_egg"));
         withExistingParent(ModItems.YEMMA_SPAWN_EGG.getId().getPath(),mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.GURU_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
         withExistingParent(ModItems.SAIBAMAN_SPAWN_EGG.getId().getPath(),mcLoc("item/template_spawn_egg"));
         withExistingParent(ModItems.RED_OGRE_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
         withExistingParent(ModItems.BLUE_OGRE_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
@@ -180,6 +191,17 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent(ModItems.FREEZER_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
         withExistingParent(ModItems.CELL_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
         withExistingParent(ModItems.BABIDI_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.ZARBON_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.DODORIA_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.CUI_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.FRIEZA_SOLDIER_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.FRIEZA_SCOUT_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.GULDO_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.RECOOME_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.BURTER_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.JEICE_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.GINYU_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.NAIL_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
         withExistingParent(ModItems.WHIS_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
         withExistingParent(ModItems.URANAI_BABA_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
 

@@ -347,6 +347,11 @@ public final class HandShots {
                     att.setRaceChosen(true);
                     att.flags().forgetLongCinematicSeen(to);
                     att.skills().setLevel("arcosian_power", 10);
+                    com.hmc.zenkai.feature.skilltree.FormAccess.grantChain(att, 9, true);
+                    // Mundo reutilizado: sin ropa ni maestros de otra captura delante.
+                    sp.getInventory().armor.replaceAll(old -> net.minecraft.world.item.ItemStack.EMPTY);
+                    sp.serverLevel().getEntitiesOfClass(com.hmc.zenkai.content.entity.ZenkaiMasterEntity.class,
+                            sp.getBoundingBox().inflate(12)).forEach(net.minecraft.world.entity.Entity::discard);
                     att.refreshSkillTree();
                     sp.level().getServer().overworld().setDayTime(6000);
                     sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).setFormId(sp, ResourceLocation.parse(from));

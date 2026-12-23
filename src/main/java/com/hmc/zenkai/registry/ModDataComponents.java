@@ -129,6 +129,13 @@ public final class ModDataComponents {
                     .networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC)
                     .build());
 
+    /** Estilo de una pechera con variantes ({@code ArmorSets.chestStyles}). Ausente = el de fábrica. */
+    public static final Supplier<DataComponentType<String>> ARMOR_STYLE =
+            COMPONENTS.register("armor_style", () -> DataComponentType.<String>builder()
+                    .persistent(com.mojang.serialization.Codec.STRING)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8)
+                    .build());
+
     /** Calidad de una sangre (Fase 5b, P2): puntos que sube al imbuir, 1 (mobs vanilla), 2 (mobs del mod) o 5 (jefes).
      *  Ausente = 1. */
     public static final Supplier<DataComponentType<Integer>> BLOOD_QUALITY =

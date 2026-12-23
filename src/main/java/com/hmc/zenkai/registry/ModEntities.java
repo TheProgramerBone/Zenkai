@@ -208,6 +208,12 @@ public class ModEntities {
             ENTITY_TYPES.register("yemma", () -> EntityType.Builder.of(YemmaEntity::new, MobCategory.MISC)
                     .sized(4, 10.0f).build("yemma"));
 
+    /** Gurú sentado en su trono (tools/gen_guru.py, ampliado GuruEntity.MODEL_SCALE): la caja cubre el trono, no la tarima. */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.GuruEntity>> GURU =
+            ENTITY_TYPES.register("guru", () -> EntityType.Builder
+                    .of(com.hmc.zenkai.content.entity.namek.GuruEntity::new, MobCategory.MISC)
+                    .sized(3.8f, 4.8f).eyeHeight(4.1f).build("guru"));
+
     /** Uranai Baba: visita a la Tierra de los muertos (muerte permanente). Alto hasta la punta del sombrero (tools/gen_uranai_baba.py). */
     public static final Supplier<EntityType<com.hmc.zenkai.content.entity.otherworld.UranaiBabaEntity>> URANAI_BABA =
             ENTITY_TYPES.register("uranai_baba", () -> EntityType.Builder
@@ -316,6 +322,51 @@ public class ModEntities {
                     .clientTrackingRange(4)
                     .updateInterval(10)
                     .build("thrown_capsule"));
+
+    // Fuerzas de Freezer y Nail (2026-12-23). Solo con huevo o /summon: no aparecen por el juego.
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.ZarbonEntity>> ZARBON =
+            ENTITY_TYPES.register("zarbon", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.ZarbonEntity>of(
+                            com.hmc.zenkai.content.entity.namek.ZarbonEntity::new, MobCategory.MONSTER)
+                    .sized(0.75f, 2.0f).build("zarbon"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>> DODORIA =
+            ENTITY_TYPES.register("dodoria", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
+                            (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaForceEntity(type, level, 0x48A8C4), MobCategory.MONSTER)
+                    .sized(0.9f, 1.95f).build("dodoria"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>> CUI =
+            ENTITY_TYPES.register("cui", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
+                            (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaForceEntity(type, level, 0x3FAF4A), MobCategory.MONSTER)
+                    .sized(0.75f, 2.2f).build("cui"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity>> FRIEZA_SOLDIER =
+            ENTITY_TYPES.register("frieza_soldier", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity>of(
+                            (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity(type, level, com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity.SOLDIER_SKINS, 1f), MobCategory.MONSTER)
+                    .sized(0.85f, 2.2f).build("frieza_soldier"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity>> FRIEZA_SCOUT =
+            ENTITY_TYPES.register("frieza_scout", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity>of(
+                            (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity(type, level, com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity.SCOUT_SKINS, 0.5f), MobCategory.MONSTER)
+                    .sized(0.7f, 2.0f).build("frieza_scout"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>> GULDO =
+            ENTITY_TYPES.register("guldo", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
+                            com.hmc.zenkai.content.entity.namek.FriezaForceEntity::new, MobCategory.MONSTER)
+                    .sized(0.9f, 1.95f).build("guldo"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>> RECOOME =
+            ENTITY_TYPES.register("recoome", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
+                            (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaForceEntity(type, level, 0x2E9E80), MobCategory.MONSTER)
+                    .sized(0.75f, 2.0f).build("recoome"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>> BURTER =
+            ENTITY_TYPES.register("burter", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
+                            (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaForceEntity(type, level, 0x2E9E80), MobCategory.MONSTER)
+                    .sized(0.75f, 2.0f).build("burter"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>> JEICE =
+            ENTITY_TYPES.register("jeice", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
+                            (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaForceEntity(type, level, 0x2E9E80), MobCategory.MONSTER)
+                    .sized(0.75f, 2.0f).build("jeice"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>> GINYU =
+            ENTITY_TYPES.register("ginyu", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
+                            (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaForceEntity(type, level, 0x2E9E80), MobCategory.MONSTER)
+                    .sized(0.75f, 2.0f).build("ginyu"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NailEntity>> NAIL =
+            ENTITY_TYPES.register("nail", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.NailEntity>of(com.hmc.zenkai.content.entity.namek.NailEntity::new, MobCategory.CREATURE)
+                    .sized(0.75f, 2.0f).build("nail"));
 
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);

@@ -85,12 +85,39 @@ public final class ArmorSets {
     public static final Def BILLS_ROBE = new Def(id("bills_robe"), Clase.ROPA, SIN_CASCO);
 
     /**
+     * Armadura del ejército de Freezer y de las Fuerzas Ginyu (2026-12-23). UN set: el pantalón y las botas son los mismos para
+     * cada soldado y lo que cambia es la pechera, así que sus variantes son ESTILOS de ese ítem y no sets aparte (usuario: «no
+     * satures de tipos distintos»). Sale de las piezas pintadas de los NPC ({@code tools/armadura_freezer.py}), no de una hoja.
+     * Sin casco: el suyo es el scouter.
+     */
+    public static final Def FRIEZA_FORCE_ARMOR = new Def(id("frieza_force_armor"), Clase.BATALLA, SIN_CASCO);
+
+    /** Estilo de quien no lleva el componente {@code zenkai:armor_style}. */
+    public static final String DEFAULT_STYLE = "white";
+
+    /**
+     * Estilos de la pechera de un set, el primero el de fábrica. Cada uno tiene su textura {@code textures/armor/<set>_<estilo>.png} (el
+     * de fábrica, la del set), su icono y su nombre de lang {@code item.<ns>.<set>_chestplate.<estilo>}. Se cambian con tintes en la mesa
+     * ({@code zenkai:restyle}). El orden es el de la propiedad {@code zenkai:armor_style} del modelo.
+     */
+    public static List<String> chestStyles(ResourceLocation set) {
+        return set.equals(FRIEZA_FORCE_ARMOR.id()) ? List.of(DEFAULT_STYLE, "navy", "ginyu_white", "ginyu_black") : List.of();
+    }
+
+    /** Estilo de una pieza, o null si su set no tiene o es el de fábrica. */
+    public static @Nullable String styleOf(ItemStack stack) {
+        String style = stack.get(ModDataComponents.ARMOR_STYLE.get());
+        return style == null || style.equals(DEFAULT_STYLE) || !(stack.getItem() instanceof com.hmc.zenkai.content.item.ZenkaiArmorItem armor)
+                || armor.getType() != ArmorItem.Type.CHESTPLATE || !chestStyles(armor.set()).contains(style) ? null : style;
+    }
+
+    /**
      * Todos los sets, en el orden del creativo. Los de Vegeta van al FINAL y en el orden en que estaban en
      * {@link #PATTERN_ONLY}: así {@link #patternIconOrder()} no cambia y los números de {@code zenkai:pattern_set} de
      * {@code models/item/armor_pattern.json} siguen valiendo.
      */
     public static final List<Def> ALL = List.of(SAIYAN_ARMOR, PICCOLO_GI, GOKU_GI, GOKU_SUPER_GI, GOKU_EOZ_GI, GOKU_GT_GI,
-            VEGETA_SAIYAN_SAGA, VEGETA_NAMEK_SAGA, VEGETA_MAJIN_SAGA, VEGETA_SUPER, WHIS_ROBE, BILLS_ROBE);
+            VEGETA_SAIYAN_SAGA, VEGETA_NAMEK_SAGA, VEGETA_MAJIN_SAGA, VEGETA_SUPER, WHIS_ROBE, BILLS_ROBE, FRIEZA_FORCE_ARMOR);
 
     /**
      * Los que salen por receta (papel + tintes); el resto, de loot (decisión del usuario 2026-11-25: Saiyan y Piccolo 2;

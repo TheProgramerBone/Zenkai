@@ -1,0 +1,56 @@
+{
+  "alignment": -65,
+  "archetype": "tank",
+  "entity": "zenkai:recoome",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.9,
+      "combo_hits": 4,
+      "ki_preference": 0.2,
+      "orbit_radius": 5.0,
+      "speed": 1.0
+    },
+    "can_block": true,
+    "clash_skill": 0.6,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "wave",
+        "range": 24,
+        "rgb": "0xFF70C8",
+        "size": 5,
+        "tier": "strong"
+      }
+    ],
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "heavy_blow",
+        "launch": true,
+        "range": 3,
+        "tier": "medium"
+      },
+      {
+        "type": "barrage",
+        "range": 3,
+        "tier": "medium"
+      },
+      {
+        "type": "dash_punch",
+        "range": 6,
+        "tier": "weak"
+      }
+    ]
+  },
+  "overrides": {
+    "attributes": {
+      "strength": "+20%"
+    },
+    "body_mult": 1.3,
+    "ki_mult": 0.9
+  },
+  "power_level": 40000,
+  "rewards": {
+    "tp": "auto"
+  }
+}

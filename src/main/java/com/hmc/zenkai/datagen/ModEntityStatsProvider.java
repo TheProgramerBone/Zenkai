@@ -135,6 +135,83 @@ public class ModEntityStatsProvider implements DataProvider {
                 .kiTier("wave",  3, "0x49cc5d", "weak", 20)
                 .kiTier("blast", 5, "0xFFAA00", "medium", 24));
 
+        // Fuerzas de Freezer (saga de Namek). PL del canon, como el del Saibaman y el guerrero namekiano.
+        // Zarbon: elegante y a distancia; al 50 % de vida pasa a su forma monstruo (23 000 -> 30 000), que es la misma entidad.
+        put(out, "zarbon", Def.of("zenkai:zarbon", 23000, "balanced", -70)
+                .combatFlight().airCombat(7, 0.6, 3, 0.5, 1.1).canBlock(true).canParry().clashSkill(0.5)
+                .transformation(50, 1.3, 70, 25)
+                .kiTier("wave",  3, "0x6FD8C0", "medium", 24)
+                .kiTier("blast", 3, "0x6FD8C0", "weak", 24)
+                .physTier("barrage", "medium", 3)
+                .physTier("dash_punch", "weak", 6));
+        // Dodoria: bruto que embiste; el rayo le sale de la boca, así que solo lleva una onda.
+        put(out, "dodoria", Def.of("zenkai:dodoria", 22000, "tank", -85)
+                .attr("strength", "+15%").mults(1.2, 0.8)
+                .combatFlight().airCombat(5, 0.85, 3, 0.2, 0.95).canBlock(true).clashSkill(0.4)
+                .kiTier("wave", 4, "0xFF8FD0", "medium", 22)
+                .physTier("heavy_blow", "medium", 3).launch()
+                .physTier("dash_punch", "weak", 6));
+        // Cui: el rival de Vegeta, a su mismo nivel (18 000). Fanfarrón: ataca de frente con ráfagas y no sabe desviar.
+        put(out, "cui", Def.of("zenkai:cui", 18000, "balanced", -75)
+                .combatFlight().airCombat(7, 0.7, 3, 0.5, 1.05).canBlock(true).clashSkill(0.3)
+                .kiTier("burst", 2, "0xC890FF", "weak", 22)
+                .kiTier("blast", 4, "0xC890FF", "medium", 24)
+                .physTier("barrage", "medium", 3)
+                .physTier("dash_punch", "weak", 6));
+        // Tropa rasa: en el canon ronda los 1 000-1 500. El corpulento pega de cerca; el explorador es rápido y dispara.
+        put(out, "frieza_soldier", Def.of("zenkai:frieza_soldier", 1500, "brawler", -45)
+                .combatFlight().airCombat(6, 0.6, 2, 0.4, 0.95).canBlock(true).clashSkill(0.15)
+                .kiTier("blast", 2, "0xFFE070", "weak", 22)
+                .physTier("heavy_blow", "weak", 4)
+                .physTier("dash_punch", "weak", 6));
+        put(out, "frieza_scout", Def.of("zenkai:frieza_scout", 1200, "speedster", -45)
+                .combatFlight().airCombat(8, 0.6, 2, 0.5, 1.1).clashSkill(0.1)
+                .kiTier("burst", 2, "0xFFE070", "weak", 24)
+                .kiTier("blast", 4, "0xFFE070", "weak", 24)
+                .physTier("barrage", "weak", 5));
+        // Guldo: el más débil de los cinco; pelea de lejos y aparta con el kiai. No para el tiempo: esa técnica no existe.
+        put(out, "guldo", Def.of("zenkai:guldo", 11000, "ki_user", -80)
+                .combatFlight().airCombat(9, 0.3, 2, 0.8, 0.9).clashSkill(0.2)
+                .kiTier("burst", 2, "0xC8F060", "weak", 22)
+                .kiTier("blast", 3, "0xC8F060", "medium", 24)
+                .physTier("kiai", "medium", 4));
+        // Recoome: aguanta y pega fuerte; el Recoome Eraser Gun es su onda grande.
+        put(out, "recoome", Def.of("zenkai:recoome", 40000, "tank", -65)
+                .attr("strength", "+20%").mults(1.3, 0.9)
+                .combatFlight().airCombat(5, 0.9, 4, 0.2, 1.0).canBlock(true).clashSkill(0.6)
+                .kiTier("wave", 5, "0xFF70C8", "strong", 24)
+                .physTier("heavy_blow", "medium", 3).launch()
+                .physTier("barrage", "medium", 3)
+                .physTier("dash_punch", "weak", 6));
+        // Burter: «el más rápido del universo».
+        put(out, "burter", Def.of("zenkai:burter", 41000, "speedster", -65)
+                .combatFlight().airCombat(8, 0.9, 5, 0.25, 1.5).canParry().clashSkill(0.4)
+                .kiTier("burst", 2, "0x5AA8FF", "weak", 22)
+                .physTier("dash_punch", "weak", 8)
+                .physTier("barrage", "medium", 3));
+        // Jeice: la Crusher Ball, roja y con una mano.
+        put(out, "jeice", Def.of("zenkai:jeice", 40500, "balanced", -65)
+                .combatFlight().airCombat(8, 0.7, 4, 0.5, 1.25).canBlock(true).canParry().clashSkill(0.5)
+                .kiTier("blast", 5, "0xFF4530", "medium", 26)
+                .kiTier("burst", 2, "0xFF7050", "weak", 22)
+                .physTier("dash_punch", "weak", 6));
+        // Ginyu: el capitán, con mucha diferencia el más fuerte. El cambio de cuerpo no existe todavía.
+        put(out, "ginyu", Def.of("zenkai:ginyu", 120000, "brawler", -80)
+                .combatFlight().airCombat(7, 0.8, 4, 0.4, 1.2).canBlock(true).canParry().kiInfuse(0.2).clashSkill(0.8)
+                .kiTier("wave",  5, "0xC080FF", "strong", 26)
+                .kiTier("blast", 4, "0xC080FF", "medium", 24)
+                .physTier("barrage", "medium", 3)
+                .physTier("heavy_blow", "medium", 3).launch()
+                .physTier("kiai", "medium", 4));
+        // Nail: el único del tipo guerrero que quedaba en Namek; se regenera como los demás, y más.
+        put(out, "nail", Def.of("zenkai:nail", 42000, "brawler", 75)
+                .combatFlight().airCombat(7, 0.6, 4, 0.4, 1.1).canBlock(true).canParry().kiInfuse(0.3).clashSkill(0.6)
+                .regenerate(35, 40, 50)
+                .kiTier("wave",  4, "0xFFE060", "medium", 24)
+                .kiTier("blast", 3, "0xFFE060", "weak", 24)
+                .physTier("barrage", "medium", 3)
+                .physTier("kiai", "medium", 4));
+
         // Sombra de entrenamiento (ShadowTrainingManager): power_level/archetype de aquí NO
         // deciden su magnitud real — ShadowTrainingManager.start() sobreescribe sus stats en
         // código (EntityStats.applyDef con un PL = tu propio PL limpio × dificultad elegida)
