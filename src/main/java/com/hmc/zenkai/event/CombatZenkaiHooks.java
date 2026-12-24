@@ -109,7 +109,8 @@ public class CombatZenkaiHooks {
         }
         if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         // Escena de la primera transformación (Rage Forms): invulnerable. Se cancela aquí y no a 0 en Pre para que no haya animación de daño.
-        if (com.hmc.zenkai.feature.longtransform.LongTransformProtection.isProtected(sp)) { e.setCanceled(true); return; }
+        if (com.hmc.zenkai.feature.longtransform.LongTransformProtection.isProtected(sp)
+                || com.hmc.zenkai.feature.master.WhisWard.inGrace(sp)) { e.setCanceled(true); return; }
         // Disparo de un dron de entrenamiento (Fase 4): fuera de la tubería de combate. Quita un % fijo del
         // body máximo y NUNCA mata (se para en 1, como la gravedad de la cámara): es entrenamiento.
         if (e.getSource().getEntity() instanceof com.hmc.zenkai.content.entity.misc.TrainingDroneEntity drone) {
@@ -141,7 +142,8 @@ public class CombatZenkaiHooks {
         if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
 
         // Escena de la primera transformación: por si el golpe llegó hasta aquí sin pasar por onIncomingDamage (daño aplicado directo).
-        if (com.hmc.zenkai.feature.longtransform.LongTransformProtection.isProtected(e.getEntity())) { e.setNewDamage(0.0F); return; }
+        if (com.hmc.zenkai.feature.longtransform.LongTransformProtection.isProtected(e.getEntity())
+                || com.hmc.zenkai.feature.master.WhisWard.inGrace(e.getEntity())) { e.setNewDamage(0.0F); return; }
 
         // FUEGO AMIGO DE PARTY: antes que cualquier otra cosa, incluidos los i-frames de
         // abajo — un golpe bloqueado aquí no debe consumir el dash de nadie ni contar como
@@ -186,6 +188,7 @@ public class CombatZenkaiHooks {
         // Contraataque tras un parry: el primer golpe saliente del defensor sale reforzado.
         if (dmg > 0f && e.getSource().getEntity() != e.getEntity()) {
             dmg *= ParryServer.consumeCounterMult(e.getSource().getEntity());
+            dmg *= com.hmc.zenkai.content.effect.SaiyanPrideEffect.damageFactor(e.getSource().getEntity());
         }
         // Retenido en un choque de haces: entra una parte del golpe y, si es de alguien de fuera, su lado pierde terreno.
         if (dmg > 0f) dmg *= com.hmc.zenkai.feature.technique.clash.ClashManager.outsideHit(e.getEntity(), e.getSource().getEntity());
@@ -577,8 +580,9 @@ public class CombatZenkaiHooks {
 
                 PlayerStatsAttachment vAtt = PlayerStatsAttachment.get(sp);
                 if (isOverkillOnImmortal(vAtt, finalDamage)) {
-                    markImmortalOutrightKill(sp);
-                } else if (!com.hmc.zenkai.feature.race.MajinAbsorption.tryReform(sp)) {
+                    if (!com.hmc.zenkai.feature.master.WhisWard.trySave(sp)) markImmortalOutrightKill(sp);
+                    // La Reforma del Majin se recarga sola: va antes que el salvavidas de Whis, que solo hay uno.
+                } else if (!com.hmc.zenkai.feature.race.MajinAbsorption.tryReform(sp) && !com.hmc.zenkai.feature.master.WhisWard.trySave(sp)) {
                     onBodyDepleted(sp, vAtt);
                 }
             }

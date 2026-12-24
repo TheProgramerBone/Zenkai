@@ -1,5 +1,6 @@
 package com.hmc.zenkai.feature.master;
 
+import com.hmc.zenkai.util.ZenkaiNumbers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -7,14 +8,21 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Servicio de maestro sin estado propio. Su texto sale de las claves {@code master.zenkai.<maestro>.service.<id>} (nombre) y
  * {@code ….desc} (qué hace). {@code lock} devuelve por qué NO se puede usar ahora, o null; es la única condición: la enseña la
- * pantalla y la vuelve a comprobar {@link #claim}, así que las dos no pueden separarse.
+ * pantalla y la vuelve a comprobar {@link #claim}, así que las dos no pueden separarse. {@code action} devuelve false si al
+ * final no pudo hacer nada (ya habrá dicho por qué): entonces no se gasta el plazo.
  */
 public record SimpleMasterService(String master, String id, Function<ServerPlayer, @Nullable Component> lock,
-                                  Consumer<ServerPlayer> action) implements MasterService {
+                                  Predicate<ServerPlayer> action) implements MasterService {
+
+    public SimpleMasterService(String master, String id, Function<ServerPlayer, @Nullable Component> lock,
+                               Consumer<ServerPlayer> action) {
+        this(master, id, lock, sp -> { action.accept(sp); return true; });
+    }
 
     private String key() { return "master.zenkai." + master + ".service." + id; }
 
@@ -30,9 +38,7 @@ public record SimpleMasterService(String master, String id, Function<ServerPlaye
 
     @Override
     public boolean claim(ServerPlayer sp) {
-        if (!available(sp)) return false;
-        action.accept(sp);
-        return true;
+        return available(sp) && action.test(sp);
     }
 
     /** Clave con la que {@link MasterFavors} recuerda este servicio. */
@@ -45,6 +51,37 @@ public record SimpleMasterService(String master, String id, Function<ServerPlaye
         return new SimpleMasterService(master, id,
                 sp -> MasterFavors.usedToday(sp, f) ? Component.translatable("master.zenkai.service.tomorrow") : extra.apply(sp),
                 sp -> { MasterFavors.mark(sp, f); action.accept(sp); });
+    }
+
+    /** Un servicio de una vez por semana de juego. */
+    public static SimpleMasterService weekly(String master, String id, Function<ServerPlayer, @Nullable Component> extra,
+                                             Predicate<ServerPlayer> action) {
+        return every(master, id, 7, "master.zenkai.service.wait", extra, action);
+    }
+
+    /**
+     * Un servicio cada {@code days} días de juego. Solo gasta el plazo si {@code action} devuelve true. {@code waitKey} recibe
+     * los días que faltan.
+     */
+    public static SimpleMasterService every(String master, String id, int days, String waitKey,
+                                            Function<ServerPlayer, @Nullable Component> extra, Predicate<ServerPlayer> action) {
+        String f = favor(master, id);
+        return new SimpleMasterService(master, id, sp -> {
+            Component wait = waiting(sp, f, days, waitKey);
+            return wait != null ? wait : extra.apply(sp);
+        }, (Predicate<ServerPlayer>) sp -> {
+            if (!action.test(sp)) return false;
+            MasterFavors.mark(sp, f);
+            return true;
+        });
+    }
+
+    /** Cuánto falta para volver a usarlo, o null si ya se puede. */
+    static @Nullable Component waiting(ServerPlayer sp, String favor, int days, String waitKey) {
+        long left = MasterFavors.daysLeft(sp, favor, days);
+        if (left <= 0) return null;
+        return left == 1 ? Component.translatable("master.zenkai.service.tomorrow")
+                : Component.translatable(waitKey, ZenkaiNumbers.screen(left));
     }
 
     /** Un servicio de una sola vez por jugador. */

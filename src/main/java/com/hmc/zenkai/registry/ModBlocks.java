@@ -970,7 +970,7 @@ public class ModBlocks {
     // ── Vegetación de Namek ──────────────────────────────────────────────────
 
     public static final DeferredBlock<Block> AJISA_FLOWER = registerBlock("ajisa_flower",
-            ()-> new FlowerBlock(MobEffects.REGENERATION, 8, BlockBehaviour.Properties.of()
+            ()-> new com.hmc.zenkai.content.block.AjisaFlowerBlock(MobEffects.REGENERATION, 8, BlockBehaviour.Properties.of()
                     .noCollission()
                     .instabreak()
                     .sound(SoundType.GRASS)

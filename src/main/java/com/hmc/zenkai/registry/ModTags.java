@@ -64,6 +64,10 @@ public class ModTags {
         public static final TagKey<Structure> DRAGON_BALLS =
                 TagKey.create(Registries.STRUCTURE,
                         ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "dragon_balls"));
+        /** Lo que Kaio-sama se niega a localizar (las esferas: para eso está el radar). Ampliable por datapack. */
+        public static final TagKey<Structure> HIDDEN_FROM_KAIO =
+                TagKey.create(Registries.STRUCTURE,
+                        ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "hidden_from_kaio"));
     }
 
     public static class EntityTypes {

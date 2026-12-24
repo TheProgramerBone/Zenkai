@@ -82,7 +82,7 @@ public final class MasteryEffects {
     /** Qué es cada aporte al multiplicador de stats; el nombre en minúsculas es su clave de lang. */
     public enum Source {
         FORM, KAIOKEN, ARCOSIAN_PP, OVERDRIVE, ULTRA_EGO, NAMEK_GIANT, SATIETY, WILL,
-        MAJIN, LEGENDARY, STRAIN
+        MAJIN, LEGENDARY, PRIDE, STRAIN
     }
 
     /**
@@ -114,6 +114,10 @@ public final class MasteryEffects {
         // Estado Legendario (el deseo): bono propio, menor que el Majin porque abre más caminos.
         if (att.isLegendary()) {
             out.add(new StatBonus(Source.LEGENDARY, 1.0 + ServerConfig.legendaryStateStatBonus(), true));
+        }
+        // Frasco de Orgullo de Vegeta: aquí y no en el golpe, para que se vea en la pantalla de stats y en el PL.
+        if (com.hmc.zenkai.content.effect.SaiyanPrideEffect.active(p)) {
+            out.add(new StatBonus(Source.PRIDE, com.hmc.zenkai.content.effect.SaiyanPrideEffect.STAT_MULT, true));
         }
         // Fatiga por agotar el kaioken. Va aquí porque FormSystem vuelca este valor en
         // setStatMultiplier cada tick: así el castigo se propaga solo al PL, al daño y a la GUI.

@@ -77,7 +77,7 @@ public class GalacticMenuScreen extends Screen {
      *  reserva (icon_unknown_dimension) — ninguna es propia de esta pantalla. */
     private static final IconUV ICON_EARTH = IconUV.grid(0, 0);
     private static final IconUV ICON_NAMEK = IconUV.grid(1, 1);
-    private static final IconUV ICON_YARDRAT = IconUV.grid(4, 0);
+    private static final IconUV ICON_YARDRAT = IconUV.grid(2, 1);
 
     private enum RowState { AVAILABLE, ALREADY_HERE, COMING_SOON }
 

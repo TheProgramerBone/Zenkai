@@ -36,6 +36,14 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, MobEffect> HARVEST =
             EFFECTS.register("harvest", HarvestEffect::new);
 
+    /** Frasco de Orgullo de Vegeta: más daño, ninguna curación (ver SaiyanPrideEffect). */
+    public static final DeferredHolder<MobEffect, MobEffect> SAIYAN_PRIDE =
+            EFFECTS.register("saiyan_pride", com.hmc.zenkai.content.effect.SaiyanPrideEffect::new);
+
+    /** Leche de la Tortuga de Roshi: entrenar sin acumular fatiga (ver TurtleRestEffect). */
+    public static final DeferredHolder<MobEffect, MobEffect> TURTLE_REST =
+            EFFECTS.register("turtle_rest", com.hmc.zenkai.content.effect.TurtleRestEffect::new);
+
     public static void register(IEventBus bus) {
         EFFECTS.register(bus);
     }

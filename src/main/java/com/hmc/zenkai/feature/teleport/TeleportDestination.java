@@ -37,6 +37,8 @@ public enum TeleportDestination {
     // intenta: el descubrimiento se concede en TeleportDiscoverySystem al mismo tiempo que
     // KAMI_PALACE, ver el comentario de ese archivo.
     KORIN_TOWER(TeleportRealm.OVERWORLD, null, true, 7, 0),
+    // Sin protector: la isla no está protegida. La descubre StructureWaypoints al pisarla.
+    KAME_HOUSE(TeleportRealm.OVERWORLD, null, true, 5, 1),
     YEMMA_PALACE(TeleportRealm.OTHERWORLD, "protector.zenkai.yemma", true, 8, 0),
     KAIOSAMA_PLANET(TeleportRealm.OTHERWORLD, "protector.zenkai.kaiosama", true, 9, 0);
 

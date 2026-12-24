@@ -33,6 +33,24 @@ public class ModItems {
             com.hmc.zenkai.content.item.SenzuBagItem::new,
             new Item.Properties().stacksTo(1));
 
+    /** Leche de la Tortuga (Roshi, una al día): quita la fatiga de entrenar y no deja que vuelva durante un rato. */
+    public static final DeferredItem<Item> TURTLE_MILK = ITEMS.registerItem("turtle_milk",
+            props -> new com.hmc.zenkai.content.item.MasterDrinkItem(props, sp -> {
+                var training = sp.getData(ZenkaiDataAttachments.TRAINING.get());
+                for (var cat : com.hmc.zenkai.feature.training.TrainingCategory.values()) training.setFatigue(cat, 0);
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(ModEffects.TURTLE_REST,
+                        com.hmc.zenkai.content.effect.TurtleRestEffect.DURATION_TICKS));
+            }), new Item.Properties().stacksTo(16));
+
+    /** Frasco de Orgullo (Vegeta, uno al día): más daño a cambio de no curarse. */
+    public static final DeferredItem<Item> PRIDE_FLASK = ITEMS.registerItem("pride_flask",
+            props -> new com.hmc.zenkai.content.item.MasterDrinkItem(props, sp -> sp.addEffect(
+                    com.hmc.zenkai.content.effect.SaiyanPrideEffect.instance())), new Item.Properties().stacksTo(16));
+
+    /** Nota de Kaio-sama con la estructura que le pediste (componente KAIO_NOTE). */
+    public static final DeferredItem<Item> KAIO_NOTE = ITEMS.registerItem("kaio_note",
+            com.hmc.zenkai.content.item.KaioNoteItem::new, new Item.Properties().stacksTo(1));
+
     public static final DeferredItem<Item> DRAGON_BALL_RADAR = ITEMS.registerItem("dragon_ball_radar",
             DragonRadarItem::new,
             new Item.Properties()

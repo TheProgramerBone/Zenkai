@@ -164,7 +164,8 @@ public final class NamekCrabGameTests {
     }
 
     /** La pelea entera con la IA encendida, contra un husk quieto: levantarse, pegar, enterrarse y salir, y retirarse curada. */
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 1200)
+    // Lote propio: busca jugadores a 32 bloques y el simulado de una prueba vecina no la dejaba dormirse.
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "crab_mother_sleep", timeoutTicks = 1200)
     public static void namekCrabMotherFightsBurrowsAndGoesBackToSleep(GameTestHelper helper) {
         BlockPos at = new BlockPos(4, 1, 4);
         NamekCrabMotherEntity mother = helper.spawn(ModEntities.NAMEK_CRAB_MOTHER.get(), at);

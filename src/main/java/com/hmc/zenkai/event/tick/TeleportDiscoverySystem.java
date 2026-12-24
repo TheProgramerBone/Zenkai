@@ -3,6 +3,7 @@ package com.hmc.zenkai.event.tick;
 import com.hmc.zenkai.feature.teleport.InstantTransmissionAttachment;
 import com.hmc.zenkai.feature.teleport.InstantTransmissionMenuSync;
 import com.hmc.zenkai.feature.teleport.StructureAnchors;
+import com.hmc.zenkai.feature.teleport.StructureWaypoints;
 import com.hmc.zenkai.feature.teleport.TeleportDestination;
 import com.hmc.zenkai.worldgen.ProtectedZones;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,6 +60,9 @@ public final class TeleportDiscoverySystem {
             if (dest == TeleportDestination.KAMI_PALACE
                     && att.markDiscovered(TeleportDestination.KORIN_TOWER)) changed = true;
         }
+
+        // Una vez por segundo basta: nadie cruza una de estas estructuras en menos.
+        if (sp.tickCount % 20 == 0 && StructureWaypoints.track(sp, att)) changed = true;
 
         // Solo resincroniza cuando algo cambió de verdad — nunca en bucle cada tick.
         if (changed) InstantTransmissionMenuSync.send(sp);

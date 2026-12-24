@@ -2,7 +2,10 @@ package com.hmc.zenkai.content.entity.master;
 
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
 import com.hmc.zenkai.feature.Race;
+import com.hmc.zenkai.feature.master.ItemFavors;
+import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.MasterService;
+import com.hmc.zenkai.feature.master.SimpleMasterService;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
@@ -23,6 +26,9 @@ import java.util.List;
  * desde la rueda (WheelMenu.tailStyleToggle) — Kami solo decide si hay cola, no cómo se lleva.
  */
 public class KamiEntity extends ZenkaiMasterEntity {
+
+    /** Alineamiento que sube purificar un objeto. */
+    private static final int PURIFY_ALIGNMENT = 5;
 
     public KamiEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -68,12 +74,21 @@ public class KamiEntity extends ZenkaiMasterEntity {
                 boolean had = stats.hasTail();
                 stats.setHasTail(!had);
                 PlayerLifeCycle.sync(sp);
-                com.hmc.zenkai.feature.master.MasterReply.say(sp, Component.translatable(had
+                MasterReply.say(sp, Component.translatable(had
                                 ? "messages.zenkai.kami.tail_removed"
                                 : "messages.zenkai.kami.tail_grown")
                         .withStyle(ChatFormatting.GREEN));
                 return true;
             }
-        });
+        }, SimpleMasterService.daily(masterId(), "purify",
+                sp -> ItemFavors.cursed(sp).isEmpty() ? Component.translatable("master.zenkai.kami.service.purify.nothing") : null,
+                sp -> {
+                    var stack = ItemFavors.cursed(sp);
+                    ItemFavors.purify(stack);
+                    PlayerStatsAttachment.get(sp).addAlignment(PURIFY_ALIGNMENT);
+                    PlayerLifeCycle.sync(sp);
+                    MasterReply.say(sp, Component.translatable("messages.zenkai.kami.purify", stack.getHoverName())
+                            .withStyle(ChatFormatting.GREEN));
+                }));
     }
 }

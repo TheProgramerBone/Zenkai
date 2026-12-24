@@ -1,5 +1,6 @@
 package com.hmc.zenkai.feature.teleport;
 
+import com.hmc.zenkai.Zenkai;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -79,6 +80,11 @@ public final class GenericDimensionDestinations {
                     // del nether... si te dije en otro hueco es que sea uno nuevo en la
                     // siguiente fila".
                     new GenericSubDestination.Waypoint("outer_islands", END_OUTER_ISLAND_WAYPOINT, 0, 1)
+            ),
+            // El primero es donde se posó la nave (SpacePodEntity graba ese punto como última llegada).
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek"), List.of(
+                    new GenericSubDestination.LastEntry("ship_landing", 4, 1),
+                    new GenericSubDestination.Waypoint("grand_elder", StructureWaypoints.GRAND_ELDER, 3, 1)
             )
     );
 

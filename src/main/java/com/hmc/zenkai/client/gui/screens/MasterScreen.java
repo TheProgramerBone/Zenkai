@@ -314,10 +314,14 @@ public class MasterScreen extends Screen {
 
     // ── Geometría ────────────────────────────────────────────────────────────
 
-    private int listLeft()  { return left + PORTRAIT_W + PADDING; }
-    private int areaRight() { return left + bgW - PADDING; }
+    // Sin private lo que comparte StructurePickerScreen, que se dibuja sobre este mismo marco.
+    int top()        { return top; }
+    int contentTop() { return top + PADDING; }
+    int bottom()     { return top + bgH - PADDING; }
+    int listLeft()  { return left + PORTRAIT_W + PADDING; }
+    int areaRight() { return left + bgW - PADDING; }
     /** Fin del texto de una fila: deja sitio fijo a la barra, se dibuje o no. */
-    private int listRight() { return areaRight() - ScrollBar.W - SCROLLBAR_GAP; }
+    int listRight() { return areaRight() - ScrollBar.W - SCROLLBAR_GAP; }
     private int rowsTop()   { return top + TABS_TOP + TAB_H + GAP; }
     private int detailTop() { return top + bgH - PADDING - DETAIL_H; }
     private int visibleRows() { return Math.max(1, (detailTop() - GAP - rowsTop()) / ROW_H); }
@@ -388,7 +392,7 @@ public class MasterScreen extends Screen {
                 listLeft() + font.width(tp) + 10, top + PADDING + 11, free < 0 ? ZenkaiPalette.ERROR : ZenkaiPalette.MIND_ON_DARK);
     }
 
-    private static void frame(GuiGraphics g, int x, int y, int w, int h, int fill, int border) {
+    static void frame(GuiGraphics g, int x, int y, int w, int h, int fill, int border) {
         g.fill(x, y, x + w, y + h, border);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
     }
@@ -477,7 +481,7 @@ public class MasterScreen extends Screen {
      * El maestro real, siguiendo al ratón. Si la entidad ya no está cargada (te alejaste, el chunk se descargó) el panel se
      * queda vacío en vez de petar: el servidor rechazará la compra por distancia en cualquier caso.
      */
-    private void renderMaster(GuiGraphics g, int mouseX, int mouseY) {
+    void renderMaster(GuiGraphics g, int mouseX, int mouseY) {
         if (minecraft == null || minecraft.level == null) return;
         Entity e = minecraft.level.getEntity(entityId);
         if (!(e instanceof LivingEntity le)) return;

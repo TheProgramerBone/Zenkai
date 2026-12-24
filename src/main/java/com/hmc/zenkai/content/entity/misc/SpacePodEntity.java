@@ -115,6 +115,14 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     private int launchTicksLeft = -1;
     @Nullable private SpacePodDestination launchDestination;
 
+    // Nave prestada por Freezer: solo sube su dueño, sale sola a su destino, no se recoge y desaparece al bajarse.
+    private static final int LOAN_WAIT_TICKS = 2400;
+    @Nullable private java.util.UUID loanedTo;
+    @Nullable private SpacePodDestination loanDestination;
+    /** Ya se subió alguna vez: la siguiente que se quede vacía, se va. */
+    private boolean loanBoarded;
+    private int loanIdleTicks;
+
     public SpacePodEntity(EntityType<? extends SpacePodEntity> type, Level level) {
         super(type, level);
         this.setNoGravity(true);
@@ -126,6 +134,49 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 1.0)
                 .add(Attributes.MOVEMENT_SPEED, 1.0);
+    }
+
+    /** Deja una nave prestada junto al jugador: a la Tierra si está en Namek, a Namek desde cualquier otro sitio. */
+    public static SpacePodDestination lend(ServerPlayer sp) {
+        ServerLevel level = sp.serverLevel();
+        SpacePodEntity pod = new SpacePodEntity(ModEntities.SPACE_POD.get(), level);
+        pod.loanedTo = sp.getUUID();
+        pod.loanDestination = level.dimension() == ModDimensions.NAMEK_LEVEL ? SpacePodDestination.EARTH : SpacePodDestination.NAMEK;
+        Vec3 side = Vec3.directionFromRotation(0, sp.getYRot() + 90f).scale(3.0);
+        BlockPos spot = TeleportUtil.findSafeSpot(level, BlockPos.containing(sp.position().add(side)));
+        Vec3 at = TeleportUtil.footCenter(spot);
+        pod.moveTo(at.x, at.y, at.z, sp.getYRot(), 0f);
+        level.addFreshEntity(pod);
+        return pod.loanDestination;
+    }
+
+    public boolean isLoaned() { return loanedTo != null; }
+
+    @Override
+    public void addAdditionalSaveData(@NotNull CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (loanedTo == null) return;
+        tag.putUUID("LoanedTo", loanedTo);
+        if (loanDestination != null) tag.putString("LoanDestination", loanDestination.id());
+        tag.putBoolean("LoanBoarded", loanBoarded);
+    }
+
+    @Override
+    public void readAdditionalSaveData(@NotNull CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        loanedTo = tag.hasUUID("LoanedTo") ? tag.getUUID("LoanedTo") : null;
+        loanDestination = SpacePodDestination.byId(tag.getString("LoanDestination"));
+        loanBoarded = tag.getBoolean("LoanBoarded");
+    }
+
+    /** Nave prestada, vacía y en reposo: se va al bajarse su piloto o si nadie la usa. */
+    private void tickLoan() {
+        if (!loanBoarded && ++loanIdleTicks < LOAN_WAIT_TICKS) return;
+        if (this.level() instanceof ServerLevel sl) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY() + 1, getZ(), 40, 0.8, 0.8, 0.8, 0.05);
+        }
+        playAt(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.0f, 0.7f);
+        this.discard();
     }
 
     /** Llamar desde tu handler de packet (SERVER) */
@@ -191,7 +242,7 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
         // el jugador ya encima — igual que un caballo abre su inventario con el jinete montado
         // — así que no hace falta un input nuevo ni una tecla dedicada.
         if (player.getVehicle() == this) {
-            if (!this.level().isClientSide() && player instanceof ServerPlayer sp) {
+            if (!this.level().isClientSide() && !isLoaned() && player instanceof ServerPlayer sp) {
                 PacketDistributor.sendToPlayer(sp, new OpenGalacticMenuPayload());
             }
             return InteractionResult.sidedSuccess(this.level().isClientSide());
@@ -199,12 +250,25 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
         // Agachado y clic sobre la nave vacía y en reposo: vuelve al inventario, como las nubes. En reposo, porque
         // al llegar de un viaje la nave está un momento vacía esperando a su piloto.
         if (player.isShiftKeyDown() && !player.isPassenger() && !this.isVehicle() && phase() == PHASE_IDLE) {
-            if (!this.level().isClientSide()) pickUp(player);
+            if (!this.level().isClientSide()) {
+                if (isLoaned()) player.displayClientMessage(Component.translatable("messages.zenkai.space_pod.loaned"), true);
+                else pickUp(player);
+            }
             return InteractionResult.sidedSuccess(this.level().isClientSide());
         }
         if (!player.isPassenger() && this.getPassengers().isEmpty()) {
+            // El préstamo solo lo conoce el servidor: el cliente no predice la subida (la confirma el paquete de pasajeros).
+            if (this.level().isClientSide()) return InteractionResult.SUCCESS;
+            if (isLoaned() && !player.getUUID().equals(loanedTo)) {
+                player.displayClientMessage(Component.translatable("messages.zenkai.space_pod.not_yours"), true);
+                return InteractionResult.CONSUME;
+            }
             player.startRiding(this, true);
-            if (!this.level().isClientSide()) triggerCloseAnimation();
+            triggerCloseAnimation();
+            if (isLoaned() && loanDestination != null && player instanceof ServerPlayer sp && player.getVehicle() == this) {
+                loanBoarded = true;
+                beginLaunch(sp, loanDestination);
+            }
             return InteractionResult.sidedSuccess(this.level().isClientSide());
         }
         return InteractionResult.PASS;
@@ -383,7 +447,8 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
             case PHASE_ARRIVING -> tickArriving();
             case PHASE_DESCENT -> tickDescent();
             default -> {
-                if (!hasRider) {
+                if (!hasRider && isLoaned()) tickLoan();
+                if (!hasRider && this.isAlive()) {
                     triggerOpenAnimation();
                     tickUnmanned();
                 }
@@ -692,7 +757,7 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
 
     @Override
     public void die(@NotNull DamageSource source) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide && !isLoaned()) {
             this.spawnAtLocation(ModItems.SPACE_POD_ITEM.get());
         }
         super.die(source);

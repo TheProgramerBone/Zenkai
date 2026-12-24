@@ -96,6 +96,10 @@ public final class BadgeTooltips {
             }
             case "earth_visit" -> new Object[]{com.hmc.zenkai.feature.player.EarthVisit
                     .remainingLabel(att.flags().getEarthVisitTicksLeft())};
+            case "whis_ward" -> new Object[]{com.hmc.zenkai.feature.player.EarthVisit.remainingLabel(
+                    com.hmc.zenkai.feature.master.WhisWard.ticksLeft(att, p.level().getGameTime()))};
+            case "saiyan_pride" -> new Object[]{mult(com.hmc.zenkai.content.effect.SaiyanPrideEffect.STAT_MULT),
+                    com.hmc.zenkai.feature.skilltree.FormGlimpse.timeLabel(com.hmc.zenkai.content.effect.SaiyanPrideEffect.ticksLeft(p))};
             case "legendary" -> new Object[]{mult(1.0 + ServerConfig.legendaryStateStatBonus())};
             case "meter_ui" -> new Object[]{percent(1.0 - att.getUiHeat() / 100.0)};
             case "meter_ue" -> new Object[]{percent(att.getUeCharge() / 100.0)};

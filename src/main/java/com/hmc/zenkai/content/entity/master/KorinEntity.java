@@ -5,6 +5,7 @@ import com.hmc.zenkai.feature.alignment.AlignmentTier;
 import com.hmc.zenkai.feature.master.KorinSenzuData;
 import com.hmc.zenkai.feature.master.MasterService;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.master.MasterGifts;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.SimpleMasterService;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
@@ -95,21 +96,20 @@ public class KorinEntity extends ZenkaiMasterEntity {
                 sp -> {
                     var st = PlayerStatsAttachment.get(sp);
                     return st.getBody() < st.getBodyMax()
-                            ? Component.translatable("master.zenkai.korin.service.divine_water.hurt") : null;
+                            ? Component.translatable("master.zenkai.korin.service.divine_water.hurt") : MasterGifts.noRoom(sp);
                 },
                 sp -> {
                     var st = PlayerStatsAttachment.get(sp);
                     // Veneno para casi cualquiera; a quien aguanta le saca la fuerza que llevaba dentro.
                     st.setBody(Math.max(1, st.getBodyMax() / 20));
-                    st.addTP(DIVINE_WATER_TP);
-                    PlayerLifeCycle.sync(sp);
+                    int tp = MasterGifts.grantPoints(sp, DIVINE_WATER_POINTS);
                     MasterReply.say(sp, Component.translatable("messages.zenkai.korin.divine_water",
-                            ZenkaiNumbers.screen(DIVINE_WATER_TP)).withStyle(ChatFormatting.GREEN));
+                            ZenkaiNumbers.screen((long) tp)).withStyle(ChatFormatting.GREEN));
                 }));
     }
 
-    /** TP del Agua Ultra Divina: lo que cuestan una o dos habilidades del principio. */
-    private static final int DIVINE_WATER_TP = 1000;
+    /** Puntos que vale el Agua Ultra Divina: medio deseo de TP de Shenlong. Público para el gametest. */
+    public static final int DIVINE_WATER_POINTS = 50;
 
     /** Por qué no toca nube, o null. Lleva una encima: no se acumulan (se repone si se pierde). */
     private static Component cloudLock(ServerPlayer sp) {

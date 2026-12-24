@@ -1,5 +1,6 @@
 package com.hmc.zenkai.registry.commands;
 
+import com.hmc.zenkai.feature.master.MasterFavors;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.content.effect.MajinEffect;
@@ -207,6 +208,9 @@ public final class PlayerCommands {
         // pesas de nuevo, igual que borra lo demás — no sería full si dejara este
         // regalo de una sola vez "ya gastado" para una vida completamente nueva.
         att.setReceivedKaioWeights(false);
+        // Y el resto de servicios de maestros, con las comidas que Bills ya probó y la protección de Whis en marcha.
+        MasterFavors.reset(sp, true);
+        att.flags().setWhisWardUntil(0L);
         att.setAlignment(0);
         // Sin deseos concedidos todavía: el cooldown de Shenlong solo corre desde el primer deseo.
         // (Antes esto guardaba la DURACIÓN del cooldown como si fuera un instante: tras un reset
@@ -283,6 +287,15 @@ public final class PlayerCommands {
     public static int resetSummon(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
         sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).setLastSummonTick(Long.MIN_VALUE);
         ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.summon_reset", sp.getGameProfile().getName()), true);
+        return 1;
+    }
+
+    /** {@code /zenkai reset services}: cualquier servicio de maestro vuelve a estar libre, también los de una sola vez. */
+    public static int resetServices(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
+        MasterFavors.reset(sp, false);
+        sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).setReceivedKaioWeights(false);
+        PlayerLifeCycle.sync(sp);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.services_reset", sp.getGameProfile().getName()), true);
         return 1;
     }
 

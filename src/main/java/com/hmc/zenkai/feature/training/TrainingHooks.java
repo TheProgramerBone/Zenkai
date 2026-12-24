@@ -226,7 +226,8 @@ public final class TrainingHooks {
         double total = granted + td.getCarry(cat);
         int whole = (int) Math.floor(total);
         td.setCarry(cat, total - whole);
-        td.setFatigue(cat, td.getFatigue(cat) + base / pl); // fatiga sobre la cantidad BASE
+        // Fatiga sobre la cantidad BASE. Con el Descanso de la Tortuga (leche de Roshi) no se acumula.
+        if (!sp.hasEffect(com.hmc.zenkai.registry.ModEffects.TURTLE_REST)) td.setFatigue(cat, td.getFatigue(cat) + base / pl);
 
         if (whole > 0) {
             // Gancho de addons (TPGainedEvent): puede bonificar, recortar o anular; fatiga y carry ya van con el valor original.

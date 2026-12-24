@@ -68,6 +68,11 @@ public class TemplateTilePiece extends TemplateStructurePiece {
                 });
     }
 
+    /** Esquina mínima de la plantilla ENTERA en el mundo (no la de este trozo). */
+    public BlockPos structureOrigin() {
+        return templatePosition.offset(-tx * TemplateTiles.TILE_XZ, -ty * TemplateTiles.TILE_Y, -tz * TemplateTiles.TILE_XZ);
+    }
+
     TemplateTilePiece keepWaterBelow(int sea) {
         this.seaLevel = sea;
         this.placeSettings.addProcessor(new KeepWaterProcessor(sea));

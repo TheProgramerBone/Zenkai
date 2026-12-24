@@ -56,7 +56,7 @@ public record TeleportRequestPacket(String destinationId) implements CustomPacke
 
             BlockPos target = dest == TeleportDestination.HOME
                     ? resolveHome(sp, destLevel)
-                    : TeleportAnchors.of(sp.server, dest);
+                    : TeleportAnchors.forPlayer(sp, dest);
             if (target == null) return;
 
             if (TeleportExecution.execute(sp, att, destLevel, target)) {

@@ -13,7 +13,8 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** Vegeta: Galick Gun, Final Flash y combate cuerpo a cuerpo. A un Saiyan le lanza una luna falsa (la que usó contra Goku). */
+/** Vegeta: Galick Gun, Final Flash y combate cuerpo a cuerpo. A un Saiyan le lanza una luna falsa (la que usó contra Goku);
+ *  a cualquiera le da un Frasco de Orgullo al día. */
 public class VegetaEntity extends ZenkaiMasterEntity {
 
     public VegetaEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -34,6 +35,9 @@ public class VegetaEntity extends ZenkaiMasterEntity {
                 sp -> {
                     FalseMoon.cast(sp);
                     MasterReply.say(sp, Component.translatable("messages.zenkai.vegeta.moon").withStyle(ChatFormatting.GREEN));
+                }), SimpleMasterService.daily(masterId(), "pride", sp -> null, sp -> {
+                    SimpleMasterService.give(sp, com.hmc.zenkai.registry.ModItems.PRIDE_FLASK.get().getDefaultInstance());
+                    MasterReply.say(sp, Component.translatable("messages.zenkai.vegeta.pride").withStyle(ChatFormatting.GREEN));
                 }));
     }
 }

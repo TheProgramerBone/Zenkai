@@ -75,6 +75,7 @@ public class ModCreativeModeTabs {
         return Set.of(
                 ModItems.ALL_DRAGON_BALLS_ITEM.get(),
                 ModItems.NAMEK_ALL_DRAGON_BALLS_ITEM.get(),
+                ModItems.KAIO_NOTE.get(),   // en blanco no dice nada: la escribe Kaio-sama
                 ModBlocks.HTC_PORTAL.get().asItem(),
                 // Herramientas para montar estructuras: quien las necesite las pide con /give.
                 ModBlocks.NPC_MARKER.get().asItem(),
@@ -186,6 +187,12 @@ public class ModCreativeModeTabs {
                     ItemStack styled = new ItemStack(item);
                     styled.set(ModDataComponents.ARMOR_STYLE.get(), style);
                     output.accept(styled);
+                }
+            }
+            // Tras el frasco, las pociones propias: son ítems de vanilla con otra poción dentro y no salen de ITEMS.
+            if (item == ModItems.PRIDE_FLASK.get()) {
+                for (var potion : ModPotions.POTIONS.getEntries()) {
+                    output.accept(net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION, potion));
                 }
             }
             // Batería: además de la vacía, una cargada al máximo.

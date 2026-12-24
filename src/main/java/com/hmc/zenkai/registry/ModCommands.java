@@ -142,7 +142,8 @@ public class ModCommands {
                 // /zenkai reset full  [objetivos] → borra raza, estilo, stats, TP y apariencia
                 // /zenkai reset absorbed [objetivos] → olvida las criaturas absorbidas por un Majin (conserva los puntos)
                 // /zenkai reset absorbed_points [objetivos] → olvida las criaturas Y quita los puntos ganados
-                // /zenkai reset summon [objetivos] → quita el cooldown de invocar al dragón
+                // /zenkai reset summon|shenlong [objetivos] → quita el cooldown de invocar al dragón (el mismo, con dos nombres)
+                // /zenkai reset services [objetivos] → los servicios de los maestros vuelven a estar libres
                 // /zenkai reset visit  [objetivos] → quita la espera entre visitas a la Tierra (Uranai Baba)
                 .then(Commands.literal("reset")
                         .then(Commands.literal("stats")
@@ -172,6 +173,14 @@ public class ModCommands {
                                 .executes(ctx -> PlayerCommands.resetSummon(ctx, ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.players())
                                         .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetSummon))))
+                        .then(Commands.literal("shenlong")
+                                .executes(ctx -> PlayerCommands.resetSummon(ctx, ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.players())
+                                        .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetSummon))))
+                        .then(Commands.literal("services")
+                                .executes(ctx -> PlayerCommands.resetServices(ctx, ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.players())
+                                        .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetServices))))
                         .then(Commands.literal("visit")
                                 .executes(ctx -> PlayerCommands.resetVisit(ctx, ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.players())

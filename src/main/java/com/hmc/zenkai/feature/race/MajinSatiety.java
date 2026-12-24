@@ -73,7 +73,8 @@ public final class MajinSatiety {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onTp(TPGainedEvent e) {
         if (e.isCanceled() || e.amount() <= 0) return;
-        if ("zenkai".equals(e.category()) || "namek_fusion".equals(e.category())) return;
+        if ("zenkai".equals(e.category()) || "namek_fusion".equals(e.category())
+                || com.hmc.zenkai.feature.master.MasterGifts.CATEGORY.equals(e.category())) return;
         add(PlayerStatsAttachment.get(e.player()), e.amount() * PER_TRAINING_TP);
     }
 }

@@ -3,20 +3,16 @@ package com.hmc.zenkai.content.entity.namek;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
 import com.hmc.zenkai.feature.Race;
-import com.hmc.zenkai.feature.master.MasterFavors;
+import com.hmc.zenkai.feature.master.MasterGifts;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.MasterService;
 import com.hmc.zenkai.feature.master.SimpleMasterService;
-import com.hmc.zenkai.feature.player.PlayerLifeCycle;
-import com.hmc.zenkai.registry.ModEffects;
+import com.hmc.zenkai.registry.ModPotions;
 import com.hmc.zenkai.util.ZenkaiNumbers;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
-import java.util.Optional;
-import net.minecraft.world.effect.MobEffectInstance;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.registry.ModSounds;
 import net.minecraft.core.Direction;
@@ -61,7 +57,6 @@ public class GuruEntity extends ZenkaiMasterEntity {
     /** Fracción de lo que regala el deseo de TP de Shenlong. */
     private static final int UNLEASH_FRACTION = 4;
     /** Bendición de la cosecha que regala: nivel V durante 20 minutos. */
-    private static final int BLESSING_TICKS = 24000, BLESSING_AMPLIFIER = 4;
 
     public GuruEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -99,28 +94,19 @@ public class GuruEntity extends ZenkaiMasterEntity {
 
     /** La bendición embotellada, para beberla donde haga falta. Es una poción sin receta: solo sale de aquí. */
     public static ItemStack harvestPotion() {
-        ItemStack bottle = new ItemStack(Items.POTION);
-        bottle.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(0x6FD36F),
-                List.of(new MobEffectInstance(ModEffects.HARVEST, BLESSING_TICKS, BLESSING_AMPLIFIER))));
-        bottle.set(DataComponents.ITEM_NAME, Component.translatable("item.zenkai.harvest_potion"));
-        return bottle;
+        return PotionContents.createItemStack(Items.POTION, ModPotions.GURU_HARVEST);
     }
 
     private MasterService unleash() {
-        String favor = SimpleMasterService.favor(masterId(), "unleash");
-        return new SimpleMasterService(masterId(), "unleash", sp -> {
-            if (!PlayerStatsAttachment.get(sp).isRaceChosen()) return Component.translatable("master.zenkai.guru.service.unleash.no_race");
-            long left = MasterFavors.daysLeft(sp, favor, UNLEASH_DAYS);
-            return left > 0 ? Component.translatable("master.zenkai.guru.service.unleash.wait", ZenkaiNumbers.screen(left)) : null;
-        }, sp -> {
-            MasterFavors.mark(sp, favor);
-            var att = PlayerStatsAttachment.get(sp);
-            int tp = att.tpForPoints(Math.max(1, ServerConfig.trainingPointsWishPoints() / UNLEASH_FRACTION));
-            att.addTP(tp);
-            PlayerLifeCycle.sync(sp);
-            MasterReply.say(sp, Component.translatable("messages.zenkai.guru.unleash", ZenkaiNumbers.screen((long) tp))
-                    .withStyle(ChatFormatting.GREEN));
-        });
+        return SimpleMasterService.every(masterId(), "unleash", UNLEASH_DAYS, "master.zenkai.guru.service.unleash.wait",
+                sp -> PlayerStatsAttachment.get(sp).isRaceChosen() ? MasterGifts.noRoom(sp)
+                        : Component.translatable("master.zenkai.guru.service.unleash.no_race"),
+                sp -> {
+                    int tp = MasterGifts.grantPoints(sp, ServerConfig.trainingPointsWishPoints() / UNLEASH_FRACTION);
+                    MasterReply.say(sp, Component.translatable("messages.zenkai.guru.unleash", ZenkaiNumbers.screen((long) tp))
+                            .withStyle(ChatFormatting.GREEN));
+                    return true;
+                });
     }
 
     public static AttributeSupplier.Builder createAttributes() {

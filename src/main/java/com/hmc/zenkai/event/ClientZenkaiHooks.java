@@ -327,6 +327,10 @@ public final class ClientZenkaiHooks {
         }
     }
 
+    private static final java.util.function.Supplier<net.minecraft.world.item.ItemStack> WHIS_HALO =
+            com.google.common.base.Suppliers.memoize(() -> new net.minecraft.world.item.ItemStack(
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "whis_robe_helmet"))));
+
     /** Dibuja una insignia: el icono del atlas de la HUD o, si es de una forma, el del atlas del árbol. */
     public static void drawBadge(GuiGraphics g, int x, int y, Badge b) {
         com.hmc.zenkai.client.overlay.hud.BadgeTooltips.track(g, x, y, ICON_DRAW, b.id());
@@ -334,6 +338,12 @@ public final class ClientZenkaiHooks {
             com.hmc.zenkai.feature.forms.FormDef d = com.hmc.zenkai.feature.forms.FormDef.get(b.form());
             com.hmc.zenkai.client.gui.screens.skilltree.FormIcons.draw(g, b.form(), x, y, ICON_DRAW,
                     d != null && d.auraRgb() >= 0 ? d.auraRgb() : -1);
+        } else if ("whis_ward".equals(b.id())) {
+            // Salvaguarda de Whis: el ítem de su halo (decisión del usuario: su cara llenaba el recuadro).
+            g.renderItem(WHIS_HALO.get(), x + 2, y + 2);
+        } else if ("saiyan_pride".equals(b.id())) {
+            // El mismo dibujo del efecto (18x18), centrado en la celda de 20.
+            g.blit(x + 1, y + 1, 0, 18, 18, Minecraft.getInstance().getMobEffectTextures().get(com.hmc.zenkai.registry.ModEffects.SAIYAN_PRIDE));
         } else if (b.icon() == null) {
             // Armada de Freezer: su insignia es el scouter que da, el arte del ítem centrado en la celda.
             g.renderItem(new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SCOUTER.get()), x + 2, y + 2);
@@ -358,6 +368,16 @@ public final class ClientZenkaiHooks {
             out.add(Badge.of("majin", ICON_MAJIN));
         }
         if (stats.isFriezaForce()) out.add(Badge.of("frieza_force", null));
+        long ward = com.hmc.zenkai.feature.master.WhisWard.ticksLeft(stats, mc.player.level().getGameTime());
+        if (ward > 0) {
+            out.add(new Badge("whis_ward", null, com.hmc.zenkai.feature.player.EarthVisit.remainingLabel(ward), 0xFFC8EBFF));
+        }
+        int pride = com.hmc.zenkai.content.effect.SaiyanPrideEffect.ticksLeft(mc.player);
+        if (pride > 0) {
+            boolean warn = pride <= 200 && System.currentTimeMillis() / 350 % 2 == 0;
+            out.add(new Badge("saiyan_pride", null, com.hmc.zenkai.feature.skilltree.FormGlimpse.timeLabel(pride),
+                    warn ? 0xFFFF4040 : 0xFFC8EBFF));
+        }
         if (stats.isDivine()) out.add(Badge.of("divine", ICON_DIVINE));
         if (stats.isImmortal()) out.add(Badge.of("immortal", ICON_IMMORTAL));
         if (stats.isLegendary()) out.add(Badge.of("legendary", ICON_LEGENDARY));

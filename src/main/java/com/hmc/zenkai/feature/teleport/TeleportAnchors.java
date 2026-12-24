@@ -4,6 +4,7 @@ import com.hmc.zenkai.feature.player.OtherworldManager;
 import com.hmc.zenkai.registry.ModStructureSegments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Posición de cada destino CURADO (Overworld/Otherworld) descubrible — pedido explícito del
@@ -38,12 +39,18 @@ public final class TeleportAnchors {
      *  ningún TeleportDestination lo consumiera. */
     private static final String KORIN_TOWER_ANCHOR = "korins_tower";
 
-    /** Posición de `dest`, o null si aún no hay una (Kami's Palace/Korin's Tower antes de
+    /** La última que visitó este jugador ({@link StructureWaypoints}); si no hay, la compartida del mundo. */
+    public static BlockPos forPlayer(ServerPlayer sp, TeleportDestination dest) {
+        BlockPos last = InstantTransmissionAttachment.get(sp).getWaypoint(dest.id());
+        return last != null ? last : of(sp.server, dest);
+    }
+
+    /** Posición COMPARTIDA de `dest`, o null si aún no hay una (Kami's Palace/Korin's Tower antes de
      *  generarse con el marcador puesto, ver StructureAnchors) o si `dest` es HOME (no aplica,
      *  ver arriba). */
     public static BlockPos of(MinecraftServer server, TeleportDestination dest) {
         return switch (dest) {
-            case HOME -> null;
+            case HOME, KAME_HOUSE -> null;
             case KAMI_PALACE -> StructureAnchors.get(server, KAMI_LOOKOUT_ANCHOR);
             case KORIN_TOWER -> StructureAnchors.get(server, KORIN_TOWER_ANCHOR);
             case YEMMA_PALACE -> OtherworldManager.OTHERWORLD_SPAWN;

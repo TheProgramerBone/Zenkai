@@ -42,6 +42,13 @@ public final class ModDataComponents {
                     .networkSynchronized(GlobalPos.STREAM_CODEC)
                     .build());
 
+    /** Estructura y sitio que apuntó Kaio-sama (KaioNoteItem). */
+    public static final Supplier<DataComponentType<com.hmc.zenkai.feature.master.KaioNote>> KAIO_NOTE =
+            COMPONENTS.register("kaio_note", () -> DataComponentType.<com.hmc.zenkai.feature.master.KaioNote>builder()
+                    .persistent(com.hmc.zenkai.feature.master.KaioNote.CODEC)
+                    .networkSynchronized(com.hmc.zenkai.feature.master.KaioNote.STREAM_CODEC)
+                    .build());
+
     /** Peso configurado de una pesa de entrenamiento, en toneladas. Vive en el stack para
      *  que cada pesa se ajuste por separado y el valor sobreviva a morir/guardar. */
     public static final Supplier<DataComponentType<Double>> WEIGHT_TONS =

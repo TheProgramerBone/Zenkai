@@ -1,9 +1,18 @@
 package com.hmc.zenkai.content.entity.master;
 
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
+import com.hmc.zenkai.feature.master.ItemFavors;
+import com.hmc.zenkai.feature.master.MasterReply;
+import com.hmc.zenkai.feature.master.MasterService;
+import com.hmc.zenkai.feature.master.SimpleMasterService;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Tori-Bot. No es un maestro canónico de la serie con su propio templo o planeta — es el
@@ -41,7 +50,19 @@ public class ToriBotEntity extends ZenkaiMasterEntity {
     /** Audiencia divina y prueba de God Ki (skill tree F5): los da cualquier maestro de la lista
      *  "masters" de god_ki.json, ver GodKi.services. */
     @Override
-    protected java.util.List<com.hmc.zenkai.feature.master.MasterService> services() {
-        return com.hmc.zenkai.feature.skilltree.GodKi.services(masterId());
+    protected List<MasterService> services() {
+        List<MasterService> all = new ArrayList<>(com.hmc.zenkai.feature.skilltree.GodKi.services(masterId()));
+        // «Redibuja» el objeto de la mano y queda como nuevo.
+        all.add(SimpleMasterService.weekly(masterId(), "redraw",
+                sp -> ItemFavors.needsRepair(sp.getMainHandItem()) ? null
+                        : Component.translatable("master.zenkai.toribot.service.redraw.nothing"),
+                sp -> {
+                    var stack = sp.getMainHandItem();
+                    ItemFavors.repair(stack);
+                    MasterReply.say(sp, Component.translatable("messages.zenkai.toribot.redraw", stack.getHoverName())
+                            .withStyle(ChatFormatting.GREEN));
+                    return true;
+                }));
+        return all;
     }
 }

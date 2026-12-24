@@ -50,6 +50,13 @@ public final class ClientPayloadHandlers {
         if (current instanceof MasterScreen ms) ms.updateServices(p.services(), p.reply());
     }
 
+    /** Solo desde la pantalla de Kaio-sama: si ya se cerró, no hay a dónde volver. */
+    public static void openKaioStructures(com.hmc.zenkai.feature.master.KaioStructuresPayload p) {
+        if (Minecraft.getInstance().screen instanceof MasterScreen ms) {
+            Minecraft.getInstance().setScreen(new com.hmc.zenkai.client.gui.screens.StructurePickerScreen(ms, p.entityId(), p.realms()));
+        }
+    }
+
     public static void openWishScreen() {
         Minecraft.getInstance().setScreen(new ShenlongWishScreen());
     }

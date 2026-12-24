@@ -49,6 +49,13 @@ public class KorinSenzuData extends SavedData {
         return day != null && day == dayOf(server);
     }
 
+    /** Devuelve las semillas y la nube de hoy. */
+    public void reset(UUID player) {
+        rations.remove(player);
+        clouds.remove(player);
+        setDirty();
+    }
+
     public static final SavedData.Factory<KorinSenzuData> FACTORY =
             new SavedData.Factory<>(KorinSenzuData::new, KorinSenzuData::load, null);
 

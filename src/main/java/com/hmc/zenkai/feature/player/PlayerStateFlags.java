@@ -198,6 +198,11 @@ public class PlayerStateFlags {
     public long getSenseFocusUntil() { return senseFocusUntil; }
     public void setSenseFocusUntil(long t) { this.senseFocusUntil = t; }
 
+    /** gameTime hasta el que dura el salvavidas de Whis (ver WhisWard); 0 = sin él. Viaja en save()/load() para su insignia. */
+    private long whisWardUntil = 0L;
+    public long getWhisWardUntil() { return whisWardUntil; }
+    public void setWhisWardUntil(long t) { this.whisWardUntil = t; }
+
     /** El jugador está "derribado" (acostado, transición previa al otro mundo). */
     private boolean downed = false;
     /** gameTime en que el derribado termina y muere de verdad si no lo curan. */
@@ -330,6 +335,7 @@ public class PlayerStateFlags {
         tag.putLong("majinReformReadyAt", majinReformReadyAt);
         tag.putLong("godKiRitualUntil", godKiRitualUntil);
         tag.putLong("senseFocusUntil", senseFocusUntil);
+        tag.putLong("whisWardUntil", whisWardUntil);
         tag.putBoolean("hardcoreDeath", hardcoreDeath);
         tag.putBoolean("hasBrokenOverdriveOnce", hasBrokenOverdriveOnce);
         tag.putBoolean("overdriveCharging", overdriveCharging);
@@ -377,6 +383,7 @@ public class PlayerStateFlags {
     }
 
     public void load(CompoundTag tag) {
+        this.whisWardUntil = tag.getLong("whisWardUntil");
         // hasTail: default true. Una partida guardada ANTES de que este campo existiera no
         // tiene la clave -> debe leer true igual (cada saiyan la tenía), no false por omisión
         // como haría getBoolean() con una key ausente.

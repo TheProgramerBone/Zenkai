@@ -1,6 +1,8 @@
 package com.hmc.zenkai.content.entity.master;
 
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
+import com.hmc.zenkai.content.entity.misc.SpacePodEntity;
+import com.hmc.zenkai.feature.master.ItemFavors;
 import com.hmc.zenkai.feature.master.MasterFavors;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.SimpleMasterService;
@@ -9,15 +11,19 @@ import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import com.hmc.zenkai.feature.master.MasterService;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 
-/** Freezer: Rayo Mortal, Bola de la Muerte y Supernova. Jurarle lealtad mete en su ejército (y la primera vez da un scouter) a cambio de alineamiento; se puede renunciar. */
+/** Freezer: Rayo Mortal, Bola de la Muerte y Supernova. Jurarle lealtad mete en su ejército (y la primera vez da un scouter) a cambio de alineamiento; se puede renunciar.
+ *  A los suyos les repara el scouter y les presta una nave. */
 public class FreezerEntity extends ZenkaiMasterEntity {
 
     public FreezerEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -29,6 +35,11 @@ public class FreezerEntity extends ZenkaiMasterEntity {
 
     /** Alineamiento que cuesta jurar lealtad a Freezer. */
     private static final int OATH_ALIGNMENT = 15;
+
+    private static @Nullable Component notMember(ServerPlayer sp) {
+        return PlayerStatsAttachment.get(sp).isFriezaForce() ? null
+                : Component.translatable("master.zenkai.freezer.service.resign.not_member");
+    }
 
     @Override
     protected List<MasterService> services() {
@@ -56,6 +67,27 @@ public class FreezerEntity extends ZenkaiMasterEntity {
                             PlayerStatsAttachment.get(sp).setFriezaForce(false);
                             PlayerLifeCycle.sync(sp);
                             MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.resign").withStyle(ChatFormatting.YELLOW));
+                        }),
+                new SimpleMasterService(masterId(), "scouter_repair",
+                        sp -> {
+                            Component no = notMember(sp);
+                            return no != null ? no : ItemFavors.brokenScouter(sp).isEmpty()
+                                    ? Component.translatable("master.zenkai.freezer.service.scouter_repair.nothing") : null;
+                        },
+                        sp -> {
+                            ItemFavors.repair(ItemFavors.brokenScouter(sp));
+                            MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.scouter_repair").withStyle(ChatFormatting.GREEN));
+                        }),
+                SimpleMasterService.daily(masterId(), "ship",
+                        sp -> {
+                            Component no = notMember(sp);
+                            return no != null ? no : PlayerStatsAttachment.get(sp).isInOtherworld()
+                                    ? Component.translatable("master.zenkai.freezer.service.ship.dead") : null;
+                        },
+                        sp -> {
+                            var dest = SpacePodEntity.lend(sp);
+                            MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.ship",
+                                    Component.translatable(dest.nameKey())).withStyle(ChatFormatting.GREEN));
                         }));
     }
 }

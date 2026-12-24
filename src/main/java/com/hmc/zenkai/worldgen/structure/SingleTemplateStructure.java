@@ -76,6 +76,7 @@ public class SingleTemplateStructure extends Structure {
         if (tiles == null || tiles.isEmpty()) return Optional.empty();
         Vec3i size = tiles.size();
 
+        if (!biomeFits(ctx)) return Optional.empty();
         BlockPos base = findFlatBase(ctx, offset.getY() + size.getY());
         if (base == null) return Optional.empty();
 
@@ -86,6 +87,26 @@ public class SingleTemplateStructure extends Structure {
                 builder.addPiece(new TemplateTilePiece(mgr, template, tile, origin));
             }
         }));
+    }
+
+    /**
+     * Descarte barato antes de medir el terreno: vainilla mira el bioma del ancla DESPUÉS, y medir un chunk son cientos de
+     * columnas (0,4 s; buscar el Palacio de Kami no pasaba de 2 anillos). Si ningún ancla posible cae en un bioma válido, el
+     * resultado iba a ser vacío igualmente. Se mira arriba del mundo, donde manda el bioma de superficie y nunca uno de cueva,
+     * y a nivel del mar por los generadores de otros mods que repartan biomas por altura.
+     */
+    private boolean biomeFits(GenerationContext ctx) {
+        ChunkPos chunk = ctx.chunkPos();
+        int top = ctx.heightAccessor().getMaxBuildHeight() - 1, sea = ctx.chunkGenerator().getSeaLevel();
+        for (int ox = 0; ox < 16; ox += SCAN_STEP) {
+            for (int oz = 0; oz < 16; oz += SCAN_STEP) {
+                int qx = (chunk.getMinBlockX() + ox) >> 2, qz = (chunk.getMinBlockZ() + oz) >> 2;
+                for (int y : new int[]{top, sea}) {
+                    if (ctx.validBiome().test(ctx.biomeSource().getNoiseBiome(qx, y >> 2, qz, ctx.randomState().sampler()))) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private BlockPos findFlatBase(GenerationContext ctx, int height) {
@@ -102,9 +123,9 @@ public class SingleTemplateStructure extends Structure {
                 int bz = chunk.getMinBlockZ() + oz;
 
                 int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
-                boolean water = false;
+                boolean water = false, tooSteep = false;
 
-                for (int x = 0; x <= footSize && !water; x += footStep) {
+                for (int x = 0; x <= footSize && !water && !tooSteep; x += footStep) {
                     for (int z = 0; z <= footSize; z += footStep) {
                         int surface = ctx.chunkGenerator().getBaseHeight(bx + x, bz + z,
                                 Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
@@ -113,9 +134,10 @@ public class SingleTemplateStructure extends Structure {
                         if (surface != floor) { water = true; break; }   // columna de agua encima
                         lo = Math.min(lo, floor);
                         hi = Math.max(hi, floor);
+                        if (hi - lo > maxSlope) { tooSteep = true; break; }   // ya no vale: no medir el resto
                     }
                 }
-                if (water) continue;
+                if (water || tooSteep) continue;
 
                 int slope = hi - lo;
                 if (slope > maxSlope) continue;

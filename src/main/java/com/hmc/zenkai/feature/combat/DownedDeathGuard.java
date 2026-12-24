@@ -107,6 +107,7 @@ public final class DownedDeathGuard {
 
         // La vida vanilla TIENE que volver a >0 AQUÍ. Con 0 el jugador vuelve a morir al tick
         // siguiente y el cliente se queda en la pantalla de muerte a medias.
+        if (com.hmc.zenkai.feature.master.WhisWard.trySave(sp)) return;
         att.setBody(0);
         sp.setHealth(1.0F);
 

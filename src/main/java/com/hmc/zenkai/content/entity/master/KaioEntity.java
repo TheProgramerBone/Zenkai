@@ -2,6 +2,7 @@ package com.hmc.zenkai.content.entity.master;
 
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
 import com.hmc.zenkai.feature.dialogue.DialogueService;
+import com.hmc.zenkai.feature.master.KaioStructures;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.SimpleMasterService;
 import com.hmc.zenkai.feature.master.MasterService;
@@ -16,8 +17,8 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /** Kaiosama. Enseña kaioken, ki_control, meditation y la Genki Dama. Vive en el Otherworld, así que su PL requerido puede
- *  ser alto: llegar hasta él ya es la mitad del filtro. Da la capa con pesas UNA vez por jugador (los tirantes son de Roshi)
- *  y cuenta chistes. */
+ *  ser alto: llegar hasta él ya es la mitad del filtro. Da la capa con pesas UNA vez por jugador (los tirantes son de Roshi),
+ *  localiza una estructura por semana y cuenta chistes. */
 public class KaioEntity extends ZenkaiMasterEntity {
 
     private static final int JOKES = 4;
@@ -38,8 +39,10 @@ public class KaioEntity extends ZenkaiMasterEntity {
                 sp -> {
                     SimpleMasterService.give(sp, ModItems.WEIGHTED_CAPE.get().getDefaultInstance());
                     MasterReply.say(sp, Component.translatable("messages.zenkai.kaio.cape").withStyle(ChatFormatting.GREEN));
-                }), new SimpleMasterService(masterId(), "joke", sp -> null, sp -> DialogueService.open(sp, this, List.of(
+                }), new SimpleMasterService(masterId(), KaioStructures.SERVICE, KaioStructures::lock,
+                        sp -> { KaioStructures.open(sp, this.getId()); }),
+                new SimpleMasterService(masterId(), "joke", sp -> null, sp -> { DialogueService.open(sp, this, List.of(
                         Component.translatable("dialogue.zenkai.master.kaio.joke." + this.random.nextInt(JOKES)),
-                        Component.translatable("dialogue.zenkai.master.kaio.joke.end")), List.of(DialogueService.leave()))));
+                        Component.translatable("dialogue.zenkai.master.kaio.joke.end")), List.of(DialogueService.leave())); }));
     }
 }

@@ -56,6 +56,8 @@ public class ZenkaiTickHandlers {
                 p.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()));
 
         PersistentEffectsSystem.tick(c);
+        // Antes de los cortes de abajo: a un derribado también le aplica (un senzu lo levanta, pero no lo cura entero).
+        c.att().pools().setHealLocked(com.hmc.zenkai.content.effect.SaiyanPrideEffect.active(p));
 
         if (DownedSystem.handlePendingOutrightKill(c)) return;
         if (RaceGateSystem.handle(c))          return;
@@ -120,6 +122,8 @@ public class ZenkaiTickHandlers {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         DownedDeathGuard.forget(e.getEntity().getUUID());
         DownedSystem.forgetOutrightKill(e.getEntity().getUUID());
+        com.hmc.zenkai.feature.master.WhisWard.forget(e.getEntity().getUUID());
+        com.hmc.zenkai.feature.master.KaioStructures.forget(e.getEntity().getUUID());
         PlayerTickState.forget(e.getEntity().getUUID());
         RacePassiveSystem.forget(e.getEntity().getUUID());
         com.hmc.zenkai.feature.rage.RageChronicleRequestPacket.forget(e.getEntity().getUUID());

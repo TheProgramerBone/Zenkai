@@ -2,13 +2,18 @@ package com.hmc.zenkai.feature.master;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -22,7 +27,11 @@ public class MasterFavors extends SavedData {
     public static final SavedData.Factory<MasterFavors> FACTORY =
             new SavedData.Factory<>(MasterFavors::new, MasterFavors::load, null);
 
+    private static final String TASTED = "tasted";
+
     private final Map<UUID, Map<String, Long>> used = new HashMap<>();
+    /** Comidas (ids de ítem) que cada jugador ya le ofreció a Bills. */
+    private final Map<UUID, Set<String>> tasted = new HashMap<>();
 
     public static MasterFavors get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, ID);
@@ -49,9 +58,37 @@ public class MasterFavors extends SavedData {
         data.setDirty();
     }
 
+    /** Devuelve los servicios, también los de una sola vez. Las comidas que Bills ya probó, solo si {@code foods}. */
+    public static void reset(ServerPlayer sp, boolean foods) {
+        MasterFavors data = get(sp.server);
+        data.used.remove(sp.getUUID());
+        if (foods) data.tasted.remove(sp.getUUID());
+        data.setDirty();
+        KorinSenzuData.get(sp.server).reset(sp.getUUID());
+    }
+
+    /** Apunta una comida ofrecida; true si es la primera vez. */
+    public static boolean taste(ServerPlayer sp, String itemId) {
+        MasterFavors data = get(sp.server);
+        boolean first = data.tasted.computeIfAbsent(sp.getUUID(), k -> new HashSet<>()).add(itemId);
+        if (first) data.setDirty();
+        return first;
+    }
+
     public static MasterFavors load(CompoundTag tag, HolderLookup.Provider registries) {
         MasterFavors d = new MasterFavors();
+        CompoundTag foods = tag.getCompound(TASTED);
+        for (String key : foods.getAllKeys()) {
+            Set<String> set = new HashSet<>();
+            for (Tag t : foods.getList(key, Tag.TAG_STRING)) set.add(t.getAsString());
+            try {
+                d.tasted.put(UUID.fromString(key), set);
+            } catch (IllegalArgumentException ignored) {
+                // UUID corrupto: se descarta esa entrada.
+            }
+        }
         for (String key : tag.getAllKeys()) {
+            if (TASTED.equals(key)) continue;
             try {
                 UUID id = UUID.fromString(key);
                 CompoundTag favors = tag.getCompound(key);
@@ -72,6 +109,13 @@ public class MasterFavors extends SavedData {
             favors.forEach(t::putLong);
             tag.put(id.toString(), t);
         });
+        CompoundTag foods = new CompoundTag();
+        tasted.forEach((id, set) -> {
+            ListTag list = new ListTag();
+            set.forEach(f -> list.add(StringTag.valueOf(f)));
+            foods.put(id.toString(), list);
+        });
+        tag.put(TASTED, foods);
         return tag;
     }
 }

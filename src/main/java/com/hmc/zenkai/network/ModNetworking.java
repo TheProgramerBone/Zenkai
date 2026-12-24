@@ -763,6 +763,14 @@ public class ModNetworking {
         registrar.playToServer(MasterServicePacket.TYPE, MasterServicePacket.STREAM_CODEC,
                 MasterServicePacket::handle);
 
+        // Selector de estructuras de Kaio-sama: abrir (S2C) y pedir una (C2S).
+        registrar.playToClient(com.hmc.zenkai.feature.master.KaioStructuresPayload.TYPE,
+                com.hmc.zenkai.feature.master.KaioStructuresPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openKaioStructures(payload)));
+        registrar.playToServer(com.hmc.zenkai.feature.master.KaioLocatePacket.TYPE,
+                com.hmc.zenkai.feature.master.KaioLocatePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.master.KaioLocatePacket::handle);
+
         registrar.playToClient(OpenRaceSelectionPayload.TYPE, OpenRaceSelectionPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(ClientPayloadHandlers::openRaceSelection));
 

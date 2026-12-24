@@ -14,7 +14,8 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** El Maestro Roshi: Kamehameha, agilidad y control del ki. Da los tirantes de entrenamiento, una vez por jugador. */
+/** El Maestro Roshi: Kamehameha, agilidad y control del ki. Da los tirantes de entrenamiento, una vez por
+ *  jugador, y una leche al día. */
 public class RoshiEntity extends ZenkaiMasterEntity {
 
     public RoshiEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -37,6 +38,9 @@ public class RoshiEntity extends ZenkaiMasterEntity {
                 sp -> {
                     SimpleMasterService.give(sp, ModItems.WEIGHTED_STRAPS.get().getDefaultInstance());
                     MasterReply.say(sp, Component.translatable("messages.zenkai.roshi.straps").withStyle(ChatFormatting.GREEN));
+                }), SimpleMasterService.daily(masterId(), "milk", sp -> null, sp -> {
+                    SimpleMasterService.give(sp, ModItems.TURTLE_MILK.get().getDefaultInstance());
+                    MasterReply.say(sp, Component.translatable("messages.zenkai.roshi.milk").withStyle(ChatFormatting.GREEN));
                 }));
     }
 }

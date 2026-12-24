@@ -38,6 +38,13 @@ public class PlayerResourcePools {
     private boolean kiLocked = false;
 
     public void setKiLocked(boolean locked) { this.kiLocked = locked; }
+    /** Frasco de Orgullo de Vegeta: el Cuerpo no sube por ninguna vía. Sin persistir, como {@link #kiLocked}. */
+    private boolean healLocked = false;
+    /** Con la curación cortada, hasta dónde puede levantar un senzu a quien está derribado (Cuerpo a 0). */
+    private static final double LOCKED_REVIVE_FRACTION = 0.2;
+
+    public void setHealLocked(boolean locked) { this.healLocked = locked; }
+
     public static final double REBOUND_KI_MULT = 0.8;
     public static final double REBOUND_STAMINA_MULT = 0.9;
     public static final double REBOUND_REGEN_MULT = 0.25;
@@ -59,6 +66,10 @@ public class PlayerResourcePools {
     public void setBodyMax(int max) { this.bodyMax = Math.max(1, max); }
 
     public void addBody(int delta) {
+        if (healLocked && delta > 0) {
+            if (body > 0) return;
+            delta = Math.min(delta, Math.max(1, (int) Math.round(bodyMax * LOCKED_REVIVE_FRACTION)));
+        }
         body = MathUtil.clamp(body + delta, 0, bodyMax);
     }
 

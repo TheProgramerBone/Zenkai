@@ -156,10 +156,11 @@ public final class ScreenShots {
         var settings = new net.minecraft.world.level.LevelSettings(name, net.minecraft.world.level.GameType.CREATIVE, false,
                 net.minecraft.world.Difficulty.PEACEFUL, true, new net.minecraft.world.level.GameRules(),
                 net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
-        var options = new net.minecraft.world.level.levelgen.WorldOptions(1234L, false, false);
+        var options = new net.minecraft.world.level.levelgen.WorldOptions(1234L, "favors".equals(mode) || "travel".equals(mode), false);   // con estructuras solo donde se buscan
         mc.createWorldOpenFlows().createFreshLevel(name, settings, options, access -> access
                 .registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
-                .getHolderOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT)
+                .getHolderOrThrow("travel".equals(mode) ? net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL
+                        : net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT)
                 .value().createWorldDimensions(), mc.screen);
     }
 
@@ -463,6 +464,280 @@ public final class ScreenShots {
         if (only != null) return;
         // El árbol de skills con los doce maestros.
         shot(mc, "MC_skills_tree", com.hmc.zenkai.client.gui.screens.skilltree.SkillsTreeScreen::new, 80);
+    }
+
+    /** Coloca el ratón en un punto de la GUI (sin foco, mover el cursor del sistema no cuenta: va por reflexión). */
+    private static void hoverGui(Minecraft mc, double x, double y) {
+        double k = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+        try {
+            var fx = net.minecraft.client.MouseHandler.class.getDeclaredField("xpos");
+            var fy = net.minecraft.client.MouseHandler.class.getDeclaredField("ypos");
+            fx.setAccessible(true);
+            fy.setAccessible(true);
+            fx.setDouble(mc.mouseHandler, x * k);
+            fy.setDouble(mc.mouseHandler, y * k);
+        } catch (Exception ex) { Zenkai.LOGGER.warn("ScreenShots: hover", ex); }
+    }
+
+    /**
+     * Modo «travel»: visita de verdad Kame House, la torre de Kami y la casa de Gurú SIN la skill, luego la concede, abre el
+     * menú y viaja por los paquetes reales. Lo que se guarda y adónde se llega queda en el log como «[travel]».
+     */
+    private static void travelPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        var namek = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek"));
+        for (String id : new String[]{"kame_house", "kami_palace", "namek_guru_house"}) {
+            PLAN.add(() -> { onServer(mc, sp -> {
+                var level = id.startsWith("namek") ? sp.server.getLevel(namek) : sp.server.overworld();
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, id));
+                var holder = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(key);
+                var search = new com.hmc.zenkai.feature.master.KaioStructures.Search(level, holder, BlockPos.ZERO, key.location(), -1);
+                while (!search.advance()) { }
+                BlockPos hit = search.found();
+                if (hit == null) { Zenkai.LOGGER.info("[travel] {} no aparece", id); return; }
+                var chunk = level.getChunk(hit.getX() >> 4, hit.getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
+                var box = chunk.getStartForStructure(holder.value()).getBoundingBox();
+                sp.getAbilities().flying = true;
+                sp.onUpdateAbilities();
+                sp.teleportTo(level, box.getCenter().getX() + 0.5, box.maxY() + 3, box.getCenter().getZ() + 0.5, 0, 60);
+                Zenkai.LOGGER.info("[travel] {} en {}", id, box);
+            }); wait = 200; });
+            PLAN.add(() -> { onServer(mc, sp -> {
+                var att = com.hmc.zenkai.feature.teleport.InstantTransmissionAttachment.get(sp);
+                Zenkai.LOGGER.info("[travel] sin skill tras {}: descubiertos {} puntos {} kame {} kami {} karin {} guru {}", id,
+                        att.discoveredIdsView(), att.waypointIdsView(), att.getWaypoint("kame_house"), att.getWaypoint("kami_palace"),
+                        att.getWaypoint("korin_tower"), att.getWaypoint("grand_elder"));
+            }); wait = 5; });
+        }
+        PLAN.add(() -> { onServer(mc, sp -> {
+            var att = PlayerStatsAttachment.get(sp);
+            att.skills().setLevel("instant_transmission", 10);
+            PlayerLifeCycle.sync(sp);
+        }); wait = 20; });
+        for (int[] rows : new int[][]{{}, {0}, {1}}) {   // planetas, Tierra, Namek
+            PLAN.add(() -> { mc.setScreen(new com.hmc.zenkai.client.gui.screens.InstantTransmissionMenuScreen()); hoverGui(mc, 2, 2); wait = 8; });
+            for (int row : rows) PLAN.add(() -> {
+                try {
+                    var m = com.hmc.zenkai.client.gui.screens.InstantTransmissionMenuScreen.class.getDeclaredMethod("rowTop", int.class);
+                    m.setAccessible(true);
+                    mc.screen.mouseClicked(mc.screen.width / 2.0, (int) m.invoke(mc.screen, row) + 6, 0);
+                } catch (Exception ex) { Zenkai.LOGGER.warn("ScreenShots: fila", ex); }
+                wait = 8;
+            });
+            PLAN.add(() -> { capture(mc, "TR_menu_" + (rows.length == 0 ? "realms" : rows[0] == 0 ? "earth" : "namek")); mc.setScreen(null); wait = 5; });
+        }
+        for (String dest : new String[]{"kame_house", "kami_palace", "korin_tower", "namek/grand_elder", "namek/ship_landing"}) {
+            PLAN.add(() -> { onServer(mc, sp -> {
+                com.hmc.zenkai.feature.teleport.InstantTransmissionAttachment.get(sp).setCooldownTicks(0);
+                var att = PlayerStatsAttachment.get(sp);
+                att.addKi(1.0e9);
+                sp.getAbilities().flying = false;
+                sp.onUpdateAbilities();
+            }); wait = 5; });
+            PLAN.add(() -> {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(dest.startsWith("namek/")
+                        ? new com.hmc.zenkai.feature.teleport.GenericDimensionTeleportPacket("zenkai:namek", dest.substring(6))
+                        : new com.hmc.zenkai.feature.teleport.TeleportRequestPacket(dest));
+                wait = 160;
+            });
+            PLAN.add(() -> { onServer(mc, sp -> Zenkai.LOGGER.info("[travel] llegada a {}: {} {} sobre {}", dest, sp.level().dimension().location(),
+                    sp.blockPosition(), sp.level().getBlockState(sp.blockPosition().below()))); mc.player.setYRot(dest.equals("kame_house") ? -90 : 180);
+                mc.player.setXRot(0); wait = 10; });
+            PLAN.add(() -> { capture(mc, "TR_at_" + dest.replace('/', '_')); wait = 3; });
+        }
+    }
+
+    /** Modo «pride»: el Orgullo en el HUD, el inventario y los multiplicadores; las pociones en la pestaña y en JEI. */
+    private static void pridePlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            sp.serverLevel().setDayTime(6000);
+            sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            sp.addEffect(com.hmc.zenkai.content.effect.SaiyanPrideEffect.instance());
+        }); wait = 30; });
+        PLAN.add(() -> { capture(mc, "PA_hud"); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); hoverGui(mc, 5, 5); wait = 10; });
+        PLAN.add(() -> {
+            capture(mc, "PB_inventory");
+            try {
+                var f = com.hmc.zenkai.client.overlay.hud.BadgeTooltips.class.getDeclaredField("AREAS");
+                f.setAccessible(true);
+                for (Object a : List.copyOf((List<?>) f.get(null))) {
+                    String s = a.toString();
+                    if (!s.contains("id=saiyan_pride")) continue;
+                    String[] v = s.substring(s.indexOf('[') + 1).split(", ");
+                    hoverGui(mc, Double.parseDouble(v[0].substring(3)) + 8, Double.parseDouble(v[1].substring(3)) + 8);
+                }
+            } catch (Exception ex) { Zenkai.LOGGER.warn("ScreenShots: insignia", ex); }
+            wait = 6;
+        });
+        PLAN.add(() -> { capture(mc, "PC_tooltip"); mc.setScreen(new StatsScreen()); wait = 10; });
+        PLAN.add(() -> {
+            // El botón «Stats» del popup izquierdo, si no está ya abierto.
+            for (var c : mc.screen.children()) {
+                if (c instanceof net.minecraft.client.gui.components.AbstractButton b
+                        && b.getMessage().equals(net.minecraft.network.chat.Component.translatable("screen.zenkai.stats_screen.popup.stats"))) b.onPress();
+            }
+            wait = 10;
+        });
+        PLAN.add(() -> { capture(mc, "PD_stats"); onServer(mc, sp -> sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE)); wait = 10; });
+        PLAN.add(() -> {
+            var screen = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true);
+            mc.setScreen(screen);
+            try {
+                var select = screen.getClass().getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+                select.setAccessible(true);
+                for (var tab : net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB) {
+                    if (!Zenkai.MOD_ID.equals(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab).getNamespace())) continue;
+                    for (var page : screen.getClass().getDeclaredFields()) {
+                        if (!page.getName().equals("pages")) continue;
+                        page.setAccessible(true);
+                        for (var pg : (List<net.neoforged.neoforge.client.gui.CreativeTabsScreenPage>) page.get(screen)) {
+                            if (pg.getVisibleTabs().contains(tab)) screen.setCurrentPage(pg);
+                        }
+                    }
+                    select.invoke(screen, tab);
+                    int i = 0;
+                    for (var st : screen.getMenu().items) {
+                        if (st.is(net.minecraft.world.item.Items.POTION)) break;
+                        i++;
+                    }
+                    Zenkai.LOGGER.info("[pride] primera poción en la casilla {} de {}", i, screen.getMenu().items.size());
+                    int rows = net.minecraft.util.Mth.positiveCeilDiv(screen.getMenu().items.size(), 9) - 5;
+                    screen.getMenu().scrollTo(Math.max(0f, (i / 9 - 2) / (float) rows));
+                }
+            } catch (Exception ex) { Zenkai.LOGGER.warn("ScreenShots: creativo", ex); }
+            wait = 10;
+        });
+        PLAN.add(() -> { capture(mc, "PE_creative"); wait = 5; });
+        PLAN.add(() -> {
+            if (net.neoforged.fml.ModList.get().isLoaded("jei")) {
+                com.hmc.zenkai.compat.jei.JeiDev.brewing().forEach(l -> Zenkai.LOGGER.info("[pride] jei: {}", l));
+                com.hmc.zenkai.compat.jei.JeiDev.showRecipesFor(net.minecraft.world.item.alchemy.PotionContents.createItemStack(
+                        net.minecraft.world.item.Items.POTION, com.hmc.zenkai.registry.ModPotions.HARVEST));
+            }
+            wait = 15;
+        });
+        PLAN.add(() -> { capture(mc, "PF_jei"); mc.setScreen(null); wait = 5; });
+    }
+
+    /**
+     * Servicios de los maestros (modo «favors», con mundo «new:»): la insignia de Whis en el HUD y su tooltip, la pestaña
+     * Servicios de cada maestro con servicios nuevos y el selector de estructuras de Kaio-sama, pidiendo de verdad la aldea de
+     * Namek (el resultado queda en el log como «[favors]»).
+     */
+    private static void favorsPlan(Minecraft mc) {
+        if ("pride".equals(mode)) { pridePlan(mc); return; }
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            sp.serverLevel().setDayTime(6000);
+            PlayerStatsAttachment.get(sp).setFriezaForce(true);
+            com.hmc.zenkai.feature.master.WhisWard.grant(sp);
+        }); wait = 40; });
+        PLAN.add(() -> { capture(mc, "FA_hud"); mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")); wait = 10; });
+        PLAN.add(() -> {
+            try {
+                var f = com.hmc.zenkai.client.overlay.hud.BadgeTooltips.class.getDeclaredField("AREAS");
+                f.setAccessible(true);
+                for (Object a : List.copyOf((List<?>) f.get(null))) {
+                    String s = a.toString();   // record: Area[x1=…, y1=…, x2=…, y2=…, id=whis_ward]
+                    if (!s.contains("id=whis_ward")) continue;
+                    String[] v = s.substring(s.indexOf('[') + 1).split(", ");
+                    hoverGui(mc, Double.parseDouble(v[0].substring(3)) + 8, Double.parseDouble(v[1].substring(3)) + 8);
+                }
+            } catch (Exception ex) { Zenkai.LOGGER.warn("ScreenShots: insignia", ex); }
+            wait = 6;
+        });
+        PLAN.add(() -> { capture(mc, "FB_hud_tooltip"); mc.setScreen(null); wait = 3; });
+        // Los ítems y efectos nuevos en el inventario, con las cuatro pociones de la cosecha.
+        PLAN.add(() -> { onServer(mc, sp -> {
+            var inv = sp.getInventory();
+            sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);   // en creativo el inventario es otra pantalla
+            inv.setItem(9, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.TURTLE_MILK.get()));
+            inv.setItem(10, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.PRIDE_FLASK.get()));
+            inv.setItem(11, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.KAIO_NOTE.get()));
+            int slot = 12;
+            for (var p : com.hmc.zenkai.registry.ModPotions.POTIONS.getEntries()) {
+                inv.setItem(slot++, net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION, p));
+            }
+            sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.hmc.zenkai.registry.ModEffects.TURTLE_REST, 12000));
+            sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.hmc.zenkai.registry.ModEffects.SAIYAN_PRIDE, 3600));
+        }); wait = 20; });
+        PLAN.add(() -> { mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); hoverGui(mc, 5, 5); wait = 10; });
+        PLAN.add(() -> { capture(mc, "FB_inventory"); mc.setScreen(null); wait = 3; });
+        PLAN.add(() -> { onServer(mc, sp -> { sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE); sp.getInventory().clearContent(); }); wait = 5; });
+        final net.minecraft.world.entity.Entity[] now = new net.minecraft.world.entity.Entity[1];
+        for (String id : new String[]{"korin", "kami", "toribot", "whis", "bills", "roshi", "goku", "vegeta", "freezer", "kaio"}) {
+            PLAN.add(() -> { onServer(mc, sp -> {
+                if (now[0] != null) now[0].discard();
+                var e = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, id)).create(sp.serverLevel());
+                if (e == null) return;
+                e.moveTo(sp.getX(), sp.getY(), sp.getZ() + 3, 180f, 0f);
+                if (e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+                sp.serverLevel().addFreshEntity(e);
+                now[0] = e;
+            }); wait = 20; });
+            PLAN.add(() -> { onServer(mc, sp -> {
+                if (!(now[0] instanceof com.hmc.zenkai.content.entity.ZenkaiMasterEntity m)) return;
+                PlayerStatsAttachment.get(sp).markMasterMet(m.masterId());
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                        new com.hmc.zenkai.network.OpenMasterPayload(m.masterId(), m.getId(), m.serviceEntries(sp)));
+            }); wait = 15; });
+            PLAN.add(() -> { if (mc.screen instanceof MasterScreen ms) { ms.selectTab(2); ms.selectTab(1); ms.selectTab(2); } wait = 5; });
+            // Se recorre cada fila para ver su descripción en el panel.
+            for (int r = 0; r < 4; r++) {
+                final int row = r;
+                PLAN.add(() -> {
+                    if (mc.screen instanceof MasterScreen ms) hoverGui(mc, ms.width / 2.0 + 20, (ms.height - 210) / 2.0 + 54 + row * 20 + 8);
+                    wait = 4;
+                });
+                PLAN.add(() -> { if (mc.screen instanceof MasterScreen) capture(mc, "FC_" + id + "_" + row); wait = 1; });
+            }
+        }
+        // Kaio-sama sigue abierto: su selector, por los paquetes reales.
+        PLAN.add(() -> { if (now[0] != null) net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                new com.hmc.zenkai.network.MasterServicePacket("kaio", now[0].getId(), "locate")); hoverGui(mc, 5, 5); wait = 25; });
+        PLAN.add(() -> { capture(mc, "FD_picker"); wait = 2; });
+        PLAN.add(() -> { if (mc.screen != null) for (int i = 0; i < 12; i++) mc.screen.mouseScrolled(mc.screen.width / 2.0 + 20, mc.screen.height / 2.0, 0, -1); wait = 5; });
+        PLAN.add(() -> { capture(mc, "FD_picker_scroll"); wait = 2; });
+        PLAN.add(() -> { if (mc.screen != null) for (char c : "namek".toCharArray()) mc.screen.charTyped(c, 0); wait = 5; });
+        PLAN.add(() -> {
+            if (mc.screen != null) mc.screen.mouseClicked(mc.screen.width / 2.0 + 20, (mc.screen.height - 210) / 2.0 + 44 + 2 * 14 + 6, 0);
+            wait = 5;
+        });
+        PLAN.add(() -> { capture(mc, "FD_picker_search"); wait = 2; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            var realms = com.hmc.zenkai.feature.master.KaioStructures.realms(sp);
+            Zenkai.LOGGER.info("[favors] dimensiones: {}", realms);
+        }); if (mc.screen != null) mc.screen.mouseClicked(mc.screen.width / 2.0 + 140, (mc.screen.height + 210) / 2.0 - 18, 0); wait = 20; });
+        PLAN.add(() -> { capture(mc, "FE_reply"); wait = 2; });
+        PLAN.add(() -> onServer(mc, sp -> {
+            for (var st : sp.getInventory().items) {
+                var note = st.get(com.hmc.zenkai.registry.ModDataComponents.KAIO_NOTE.get());
+                if (note != null) Zenkai.LOGGER.info("[favors] nota: {}", note);
+            }
+            // Lo que tarda cada una en ticks simulados, y el tick más largo: es lo que notaría el servidor.
+            for (var level : sp.server.getAllLevels()) for (var h : com.hmc.zenkai.feature.master.KaioStructures.structures(level)) {
+                var search = new com.hmc.zenkai.feature.master.KaioStructures.Search(level, h, level.getSharedSpawnPos(),
+                        h.unwrapKey().orElseThrow().location(), -1);
+                long worst = 0;
+                int ticks = 0;
+                for (boolean end = false; !end; ticks++) {
+                    long t0 = System.nanoTime();
+                    end = search.advance();
+                    worst = Math.max(worst, System.nanoTime() - t0);
+                }
+                Zenkai.LOGGER.info("[favors] {} {} -> {} en {} ticks, el peor de {} ms", level.dimension().location(),
+                        h.getRegisteredName(), search.found(), ticks, worst / 1_000_000);
+            }
+        }));
+        // Se cierra al acabar las medidas, no a un plazo fijo.
+        final boolean[] done = new boolean[1];
+        PLAN.add(() -> { onServer(mc, sp -> done[0] = true); wait = 20; });
+        for (int i = 0; i < 90; i++) PLAN.add(() -> wait = done[0] ? 0 : 20);
+        PLAN.add(() -> { mc.setScreen(null); wait = 5; });
     }
 
     /**
@@ -3155,6 +3430,8 @@ public final class ScreenShots {
         if (world.startsWith("new:")) {
             if ("chamber".equals(mode)) chamberPlan(mc);
             else if (mode.equals("masters") || mode.startsWith("masters ")) mastersPlan(mc);
+            else if ("travel".equals(mode)) travelPlan(mc);
+            else if ("favors".equals(mode) || "pride".equals(mode)) favorsPlan(mc);
             else if ("guru".equals(mode)) guruPlan(mc);
             else if ("interiors".equals(mode)) interiorsPlan(mc);
             else if ("finalform".equals(mode)) finalFormPlan(mc, "final_form");

@@ -104,6 +104,10 @@ public final class DownedSystem {
             OtherworldManager.keepInOtherworld(sp);
             return false;
         }
+        if (com.hmc.zenkai.feature.master.WhisWard.trySave(sp)) {   // antes que el tótem: caduca solo y el tótem no
+            DeathCauseTracker.take(sp.getUUID());
+            return false;
+        }
         // Totem of Undying. Mismo chequeo a mano y por el mismo motivo que handleDowned: esta
         // muerte sale de un tick limpio, o sea FUERA de hurt(), que es el único sitio donde
         // vanilla revisa el totem — si no se replica aquí, el objeto no serviría de nada contra
@@ -235,7 +239,7 @@ public final class DownedSystem {
 
         if (att.isInOtherworld()) {
             OtherworldManager.keepInOtherworld(sp);
-        } else {
+        } else if (!com.hmc.zenkai.feature.master.WhisWard.trySave(sp)) {
             att.flags().setDowned(true);
             att.flags().setDownedUntil(p.level().getGameTime() + CombatZenkaiHooks.DOWNED_TICKS);
             // Una vez por caída: handleDowned corta el tick mientras dure, así que no se repite. Fuera del

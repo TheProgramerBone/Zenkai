@@ -1,0 +1,379 @@
+package com.hmc.zenkai.gametest;
+
+import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.content.block.AjisaFlowerBlock;
+import com.hmc.zenkai.content.effect.SaiyanPrideEffect;
+import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
+import com.hmc.zenkai.content.entity.master.KorinEntity;
+import com.hmc.zenkai.content.entity.misc.SpacePodEntity;
+import com.hmc.zenkai.event.tick.DownedSystem;
+import com.hmc.zenkai.feature.master.ItemFavors;
+import com.hmc.zenkai.feature.master.KaioStructures;
+import com.hmc.zenkai.feature.master.LastDeath;
+import com.hmc.zenkai.feature.master.MasterFavors;
+import com.hmc.zenkai.feature.master.MasterGifts;
+import com.hmc.zenkai.feature.master.WhisWard;
+import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.sense.ScouterStacks;
+import com.hmc.zenkai.feature.training.TrainingCategory;
+import com.hmc.zenkai.registry.ModBlocks;
+import com.hmc.zenkai.registry.ModDimensions;
+import com.hmc.zenkai.registry.ModEffects;
+import com.hmc.zenkai.registry.ModItems;
+import com.hmc.zenkai.registry.ModPotions;
+import com.hmc.zenkai.registry.ZenkaiDataAttachments;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.Optional;
+import java.util.function.Supplier;
+
+/** Los servicios de los maestros: se gastan al usarse, se bloquean cuando toca y no se gastan si no hicieron nada. */
+@GameTestHolder(Zenkai.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class MasterServicesGameTests {
+
+    private static ZenkaiMasterEntity master(GameTestHelper helper, Supplier<? extends EntityType<?>> type) {
+        return (ZenkaiMasterEntity) type.get().create(helper.getLevel());
+    }
+
+    private static void hold(ServerPlayer sp, ItemStack stack) { sp.setItemInHand(InteractionHand.MAIN_HAND, stack); }
+
+    private static ItemStack drink(GameTestHelper helper, ServerPlayer sp, Item item) {
+        return new ItemStack(item).finishUsingItem(helper.getLevel(), sp);
+    }
+
+    /** ServerPlayer.hurt rechaza cualquier golpe sus primeros 60 ticks, que el jugador de prueba no gasta. */
+    private static void clearSpawnInvulnerability(ServerPlayer sp) {
+        try {
+            var f = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            f.setAccessible(true);
+            f.setInt(sp, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Korin da lo que cuestan 50 puntos hoy, y una vez. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void korinWaterIsWorthPoints(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var att = PlayerStatsAttachment.get(sp);
+        att.setBody(att.getBodyMax());
+        int before = att.getTP(), worth = att.tpForPoints(KorinEntity.DIVINE_WATER_POINTS);
+        var water = master(helper, com.hmc.zenkai.registry.ModEntities.KORIN).service("divine_water");
+        helper.assertTrue(water.claim(sp), "Debería beberla");
+        helper.assertTrue(att.getTP() - before == worth, "Dio " + (att.getTP() - before) + " en vez de " + worth);
+        att.setBody(att.getBodyMax());
+        helper.assertTrue(!water.claim(sp), "Solo una vez");
+        helper.succeed();
+    }
+
+    /** Bills: mejor comida, más puntos; la nueva vale el doble; el cuenco vuelve; una al día. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void billsTastesFood(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        int fish = points(sp, Items.PUFFERFISH), berry = points(sp, Items.SWEET_BERRIES), steak = points(sp, Items.COOKED_BEEF),
+                apple = points(sp, Items.ENCHANTED_GOLDEN_APPLE);
+        helper.assertTrue(fish == 1 && berry <= steak && steak <= apple && apple == MasterGifts.MAX_FOOD_POINTS,
+                "Puntos: " + fish + " " + berry + " " + steak + " " + apple);
+        var att = PlayerStatsAttachment.get(sp);
+        var offering = master(helper, com.hmc.zenkai.registry.ModEntities.BILLS).service("offering");
+        helper.assertTrue(!offering.claim(sp), "Sin comida no");
+        hold(sp, new ItemStack(Items.MUSHROOM_STEW));
+        int before = att.getTP(), worth = att.tpForPoints(points(sp, Items.MUSHROOM_STEW) * 2);
+        helper.assertTrue(offering.claim(sp) && att.getTP() - before == worth, "Nueva: " + (att.getTP() - before) + " / " + worth);
+        helper.assertTrue(sp.getInventory().countItem(Items.BOWL) == 1, "Debe devolver el cuenco");
+        helper.assertTrue(!MasterFavors.taste(sp, "minecraft:mushroom_stew") && MasterFavors.taste(sp, "minecraft:bread"),
+                "Recuerda lo que ya probó");
+        hold(sp, new ItemStack(Items.BREAD));
+        helper.assertTrue(!offering.claim(sp) && sp.getMainHandItem().getCount() == 1, "Una al día");
+        helper.succeed();
+    }
+
+    private static int points(ServerPlayer sp, Item item) {
+        return MasterGifts.foodPoints(new ItemStack(item).getFoodProperties(sp));
+    }
+
+    /** Lo que recuerda MasterFavors sobrevive a guardar y cargar. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void favorsSurviveSaving(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        MasterFavors.taste(sp, "minecraft:apple");
+        var access = helper.getLevel().registryAccess();
+        CompoundTag saved = MasterFavors.get(sp.server).save(new CompoundTag(), access);
+        CompoundTag again = MasterFavors.load(saved, access).save(new CompoundTag(), access);
+        helper.assertTrue(saved.equals(again) && saved.getCompound("tasted").contains(sp.getStringUUID()), "Se perdió algo al cargar");
+        helper.succeed();
+    }
+
+    /** Whis: salva una vez de caer, deja la mitad del Cuerpo y protege un instante. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void whisWardSavesOnce(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var att = PlayerStatsAttachment.get(sp);
+        helper.assertTrue(!WhisWard.trySave(sp), "Sin salvavidas no hay nada que gastar");
+        helper.assertTrue(master(helper, com.hmc.zenkai.registry.ModEntities.WHIS).service("ward").claim(sp), "Debería darlo");
+        clearSpawnInvulnerability(sp);
+        att.setBody(1);
+        sp.hurt(sp.damageSources().generic(), 100000f);
+        helper.assertTrue(!att.flags().isDowned() && !DownedSystem.hasPendingOutrightKill(sp)
+                && att.getBody() == Math.round(att.getBodyMax() * WhisWard.BODY_FRACTION), "Cuerpo: " + att.getBody());
+        helper.assertTrue(WhisWard.ticksLeft(att, sp.level().getGameTime()) == 0, "Se gasta");
+        int kept = att.getBody();
+        sp.invulnerableTime = 0;
+        sp.hurt(sp.damageSources().generic(), 100000f);
+        helper.assertTrue(att.getBody() == kept, "Recién salvado no recibe daño");
+        helper.assertTrue(!WhisWard.trySave(sp), "Solo una vez");
+        helper.succeed();
+    }
+
+    /** Goku: sin muerte o en el Otro Mundo se bloquea; el vacío no tiene dónde pisar; con suelo te deja encima. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void gokuTakesYouToYourDeath(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var service = master(helper, com.hmc.zenkai.registry.ModEntities.GOKU).service("last_death");
+        sp.setLastDeathLocation(Optional.empty());
+        helper.assertTrue(!service.available(sp), "Sin muertes no");
+        sp.setLastDeathLocation(Optional.of(GlobalPos.of(ModDimensions.OTHERWORLD_LEVEL, BlockPos.ZERO)));
+        helper.assertTrue(!service.available(sp), "Al Otro Mundo no");
+        BlockPos floor = new BlockPos(1, 1, 1);
+        helper.setBlock(floor, Blocks.STONE);
+        BlockPos death = helper.absolutePos(floor.above());
+        BlockPos spot = LastDeath.landing(helper.getLevel(), death);
+        helper.assertTrue(death.equals(spot), "Aterriza en " + spot + " y no en " + death);
+        helper.setBlock(floor, Blocks.MAGMA_BLOCK);
+        helper.assertTrue(!death.equals(LastDeath.landing(helper.getLevel(), death)), "Encima del magma no");
+        helper.setBlock(floor, Blocks.STONE);
+        sp.setLastDeathLocation(Optional.of(GlobalPos.of(helper.getLevel().dimension(), death)));
+        helper.assertTrue(service.claim(sp) && sp.blockPosition().equals(death), "Está en " + sp.blockPosition());
+        helper.assertTrue(!service.claim(sp), "Una vez al día");
+        helper.succeed();
+    }
+
+    /** Tori-Bot y Kami: sin nada que arreglar no se gastan; Kami llega también a lo puesto y deja el resto de encantamientos. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void toribotAndKamiFixItems(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var redraw = master(helper, com.hmc.zenkai.registry.ModEntities.TORIBOT).service("redraw");
+        ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
+        hold(sp, pick);
+        helper.assertTrue(!redraw.claim(sp), "Sin daño no");
+        pick.setDamageValue(100);
+        helper.assertTrue(redraw.claim(sp) && !pick.isDamaged(), "Debería repararlo");
+        pick.setDamageValue(100);
+        helper.assertTrue(!redraw.claim(sp), "Una vez por semana");
+
+        var purify = master(helper, com.hmc.zenkai.registry.ModEntities.KAMI).service("purify");
+        helper.assertTrue(!purify.claim(sp), "Sin maldición no");
+        var ench = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        ItemStack helmet = new ItemStack(Items.IRON_HELMET);
+        helmet.enchant(ench.getOrThrow(Enchantments.BINDING_CURSE), 1);
+        helmet.enchant(ench.getOrThrow(Enchantments.PROTECTION), 2);
+        sp.setItemSlot(EquipmentSlot.HEAD, helmet);
+        int alignment = PlayerStatsAttachment.get(sp).getAlignment();
+        helper.assertTrue(purify.claim(sp) && !ItemFavors.isCursed(helmet), "Debería quitarla de lo puesto");
+        helper.assertTrue(helmet.getEnchantmentLevel(ench.getOrThrow(Enchantments.PROTECTION)) == 2, "Protección debe quedarse");
+        helper.assertTrue(PlayerStatsAttachment.get(sp).getAlignment() > alignment, "Sube el alineamiento");
+        helper.succeed();
+    }
+
+    /** Freezer: nada para quien no es de los suyos; al miembro le arregla el scouter y le presta una nave que se guarda bien. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void friezaServesHisArmy(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var at = helper.absolutePos(new BlockPos(1, 2, 1));
+        sp.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        var freezer = master(helper, com.hmc.zenkai.registry.ModEntities.FREEZER);
+        ItemStack scouter = new ItemStack(ModItems.SCOUTER.get());
+        scouter.set(com.hmc.zenkai.registry.ModDataComponents.SCOUTER_BROKEN.get(), true);
+        hold(sp, scouter);
+        helper.assertTrue(ScouterStacks.isBroken(scouter), "El de la prueba debe estar roto");
+        helper.assertTrue(!freezer.service("scouter_repair").claim(sp) && !freezer.service("ship").claim(sp), "Solo para los suyos");
+        PlayerStatsAttachment.get(sp).setFriezaForce(true);
+        helper.assertTrue(freezer.service("scouter_repair").claim(sp) && !ScouterStacks.isBroken(scouter), "Debería arreglarlo");
+        helper.assertTrue(!freezer.service("scouter_repair").claim(sp), "Sin avería no");
+        helper.assertTrue(freezer.service("ship").claim(sp) && !freezer.service("ship").claim(sp), "Una nave al día");
+        var pods = helper.getLevel().getEntitiesOfClass(SpacePodEntity.class, sp.getBoundingBox().inflate(12), SpacePodEntity::isLoaned);
+        helper.assertTrue(pods.size() == 1, "Naves: " + pods.size());
+        CompoundTag tag = pods.getFirst().saveWithoutId(new CompoundTag());
+        SpacePodEntity copy = com.hmc.zenkai.registry.ModEntities.SPACE_POD.get().create(helper.getLevel());
+        copy.load(tag);
+        helper.assertTrue(copy.isLoaned() && "namek".equals(tag.getString("LoanDestination")), "El préstamo debe viajar en el NBT");
+        pods.forEach(SpacePodEntity::discard);
+        helper.succeed();
+    }
+
+    /** En este mundo no hay aldeas que encontrar (la búsqueda de vanilla lo paraba 53 s): Kaio se rinde solo y sin nota. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 1400)
+    public static void kaioGivesUp(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var id = net.minecraft.resources.ResourceLocation.parse("minecraft:village_plains");
+        var village = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getOrThrow(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, id));
+        var search = new KaioStructures.Search(level, village, helper.absolutePos(BlockPos.ZERO), id, -1);
+        boolean[] done = new boolean[1];
+        long[] worst = new long[1];
+        helper.onEachTick(() -> {
+            if (done[0]) return;
+            long t0 = System.nanoTime();
+            done[0] = search.advance();
+            worst[0] = Math.max(worst[0], System.nanoTime() - t0);
+            if (!done[0]) return;
+            Zenkai.LOGGER.info("Kaio se rinde: tick {}, el peor de {} ms", helper.getTick(), worst[0] / 1_000_000);
+            helper.assertTrue(search.found() == null, "No debería encontrar nada");
+            helper.succeed();
+        });
+    }
+
+    /** Vetos de Kaio: un id entero o un mod completo. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void kaioBannedStructures(GameTestHelper helper) {
+        var id = net.minecraft.resources.ResourceLocation.parse("minecraft:mansion");
+        helper.assertTrue(KaioStructures.isBanned(id, java.util.List.of(" minecraft:mansion ")), "Id entero");
+        helper.assertTrue(KaioStructures.isBanned(id, java.util.List.of("minecraft:*")), "Mod completo");
+        helper.assertTrue(!KaioStructures.isBanned(id, java.util.List.of("mine:*", "minecraft:mans", "")), "Nada más");
+        helper.succeed();
+    }
+
+    /** Leche: fatiga a cero. Frasco: pega más, no se cura por ninguna vía y la leche de vaca no lo quita. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 60)
+    public static void milkAndPrideFlask(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var att = PlayerStatsAttachment.get(sp);
+        helper.assertTrue(master(helper, com.hmc.zenkai.registry.ModEntities.ROSHI).service("milk").claim(sp)
+                && sp.getInventory().countItem(ModItems.TURTLE_MILK.get()) == 1, "Roshi da la leche");
+        helper.assertTrue(master(helper, com.hmc.zenkai.registry.ModEntities.VEGETA).service("pride").claim(sp)
+                && sp.getInventory().countItem(ModItems.PRIDE_FLASK.get()) == 1, "Vegeta da el frasco");
+        var training = sp.getData(ZenkaiDataAttachments.TRAINING.get());
+        for (var cat : TrainingCategory.values()) training.setFatigue(cat, 5);
+        ItemStack bottle = drink(helper, sp, ModItems.TURTLE_MILK.get());
+        helper.assertTrue(bottle.is(Items.GLASS_BOTTLE) && sp.hasEffect(ModEffects.TURTLE_REST), "Deja la botella y el descanso");
+        for (var cat : TrainingCategory.values()) helper.assertTrue(training.getFatigue(cat) == 0, "Fatiga de " + cat);
+
+        drink(helper, sp, ModItems.PRIDE_FLASK.get());
+        helper.assertTrue(com.hmc.zenkai.feature.mastery.MasteryEffects.formBonuses(sp).stream().anyMatch(b ->
+                b.source() == com.hmc.zenkai.feature.mastery.MasteryEffects.Source.PRIDE && b.value() == SaiyanPrideEffect.STAT_MULT), "Sube el multiplicador");
+        helper.assertTrue(SaiyanPrideEffect.damageFactor(sp) == 1f, "Con raza no se cuenta dos veces");
+        helper.assertTrue(!sp.getEffect(ModEffects.SAIYAN_PRIDE).isVisible(), "Sin partículas");
+        sp.removeEffectsCuredBy(net.neoforged.neoforge.common.EffectCures.MILK);
+        helper.assertTrue(SaiyanPrideEffect.active(sp) && !sp.hasEffect(ModEffects.TURTLE_REST), "El cubo de leche no quita el orgullo");
+        // La bandera la pone el tick del jugador; se fija a mano porque el de prueba no siempre recibe ticks.
+        att.pools().setHealLocked(true);
+        int max = att.getBodyMax();
+        att.setBody(max / 2);
+        att.addBody(max);
+        helper.assertTrue(att.getBody() == max / 2, "No debe curarse: " + att.getBody());
+        att.addBody(-1);
+        helper.assertTrue(att.getBody() == max / 2 - 1, "El daño sí entra");
+        att.setBody(0);
+        att.addBody(max);
+        helper.assertTrue(att.getBody() > 0 && att.getBody() <= Math.max(1, Math.round(max * 0.2)), "Un senzu levanta, no cura entero");
+        att.pools().setHealLocked(false);
+        att.addBody(max);
+        helper.assertTrue(att.getBody() == max, "Al acabar vuelve a curarse");
+        helper.succeed();
+    }
+
+    /** La poción de la cosecha se prepara con la flor; la de Gurú no sale de ninguna mezcla. La flor abonada suelta otra. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void harvestPotionAndFlower(GameTestHelper helper) {
+        var brewing = helper.getLevel().potionBrewing();
+        ItemStack awkward = PotionContents.createItemStack(Items.POTION, Potions.AWKWARD);
+        ItemStack harvest = brewing.mix(new ItemStack(ModBlocks.AJISA_FLOWER.get()), awkward);
+        helper.assertTrue(is(harvest, ModPotions.HARVEST), "Flor de Ajisa: " + harvest);
+        helper.assertTrue(is(brewing.mix(new ItemStack(Items.REDSTONE), harvest), ModPotions.LONG_HARVEST), "Redstone");
+        ItemStack strong = brewing.mix(new ItemStack(Items.GLOWSTONE_DUST), harvest);
+        helper.assertTrue(is(strong, ModPotions.STRONG_HARVEST), "Piedra luminosa");
+        helper.assertTrue(is(brewing.mix(new ItemStack(Items.GLOWSTONE_DUST), strong), ModPotions.STRONG_HARVEST), "De II no pasa");
+
+        BlockPos pos = new BlockPos(1, 2, 1);
+        helper.setBlock(pos.below(), Blocks.GRASS_BLOCK);
+        helper.setBlock(pos, ModBlocks.AJISA_FLOWER.get());
+        var level = helper.getLevel();
+        ((AjisaFlowerBlock) ModBlocks.AJISA_FLOWER.get()).performBonemeal(level, level.random, helper.absolutePos(pos),
+                level.getBlockState(helper.absolutePos(pos)));
+        helper.assertItemEntityPresent(ModBlocks.AJISA_FLOWER.get().asItem(), pos, 2);
+        helper.succeed();
+    }
+
+    private static boolean is(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion> potion) {
+        var contents = stack.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        return contents != null && contents.is(potion);
+    }
+
+    /** Kaio: nunca enseña las esferas, y lo que no existe ni se busca ni gasta la semana. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void kaioHidesDragonBalls(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var travel = com.hmc.zenkai.feature.teleport.InstantTransmissionAttachment.get(sp);
+        helper.assertTrue(KaioStructures.realms(sp).isEmpty() == !travel.hasVisitedDimension(net.minecraft.world.level.Level.OVERWORLD),
+                "Sin visitar nada, Kaio no ofrece nada");
+        travel.markDimensionVisited(net.minecraft.world.level.Level.OVERWORLD);
+        var realms = KaioStructures.realms(sp);
+        helper.assertTrue(realms.stream().noneMatch(r -> r.dimension().getPath().equals("the_nether")), "El Nether aún no lo ha pisado");
+        helper.assertTrue(!KaioStructures.request(sp, -1, ResourceLocation.withDefaultNamespace("the_nether"),
+                ResourceLocation.withDefaultNamespace("fortress")), "Ni pidiéndola a mano");
+        travel.markDimensionVisited(net.minecraft.world.level.Level.NETHER);
+        helper.assertTrue(sp.server.getLevel(net.minecraft.world.level.Level.NETHER) == null
+                || KaioStructures.realms(sp).stream().anyMatch(r -> r.dimension().getPath().equals("the_nether")), "Pisado el Nether, ya lo ofrece");
+        for (var realm : realms) {
+            helper.assertTrue(!realm.structures().isEmpty(), "Dimensión vacía: " + realm.dimension());
+            for (var id : realm.structures()) helper.assertTrue(!id.getPath().contains("ball"), "No debería salir " + id);
+        }
+        var overworld = ResourceLocation.withDefaultNamespace("overworld");
+        helper.assertTrue(!KaioStructures.request(sp, -1, overworld, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "dragon_ball_1")),
+                "Un cliente no puede pedir una esfera a mano");
+        helper.assertTrue(!KaioStructures.request(sp, -1, ResourceLocation.withDefaultNamespace("nope"), overworld), "Dimensión falsa");
+        helper.assertTrue(KaioStructures.lock(sp) == null, "Fallar no gasta la semana");
+        // El mundo de los gametests se crea sin estructuras: debe contestar al instante, sin nota y sin gastar la semana.
+        var village = ResourceLocation.withDefaultNamespace("village_plains");
+        helper.assertTrue(realms.stream().anyMatch(r -> r.dimension().equals(overworld) && r.structures().contains(village)),
+                "Debería ofrecer la aldea: " + realms);
+        helper.assertTrue(!sp.server.getWorldData().worldGenOptions().generateStructures(), "Este mundo no debería tener estructuras");
+        helper.assertTrue(!KaioStructures.request(sp, -1, overworld, village) && KaioStructures.lock(sp) == null
+                && sp.getInventory().countItem(ModItems.KAIO_NOTE.get()) == 0, "Sin estructuras no hay nota ni gasto");
+        helper.succeed();
+    }
+
+    /** /zenkai reset services: libres otra vez los diarios, los de una sola vez y las semillas; las comidas de Bills, solo con el completo. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void resetServices(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        MasterFavors.mark(sp, "test/daily");
+        MasterFavors.taste(sp, "minecraft:apple");
+        var korin = com.hmc.zenkai.feature.master.KorinSenzuData.get(sp.server);
+        korin.claim(sp.server, sp.getUUID(), 2);
+        korin.claimCloud(sp.server, sp.getUUID());
+        MasterFavors.reset(sp, false);
+        helper.assertTrue(!MasterFavors.usedEver(sp, "test/daily") && MasterFavors.daysLeft(sp, "test/daily", 7) == 0, "Servicio libre");
+        helper.assertTrue(korin.remaining(sp.server, sp.getUUID()) == com.hmc.zenkai.feature.master.KorinSenzuData.DAILY_LIMIT
+                && !korin.hasCloudToday(sp.server, sp.getUUID()), "Semillas y nube de Karin");
+        helper.assertTrue(!MasterFavors.taste(sp, "minecraft:apple"), "Bills recuerda la manzana");
+        MasterFavors.reset(sp, true);
+        helper.assertTrue(MasterFavors.taste(sp, "minecraft:apple"), "Con el completo, la olvida");
+        for (String name : java.util.List.of("services", "shenlong", "summon")) {
+            var node = sp.server.getCommands().getDispatcher().getRoot().getChild("zenkai").getChild("reset").getChild(name);
+            helper.assertTrue(node != null && node.getCommand() != null, "Falta /zenkai reset " + name);
+        }
+        helper.succeed();
+    }
+}

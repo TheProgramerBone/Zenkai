@@ -4,11 +4,9 @@ import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
 import com.hmc.zenkai.feature.master.MasterService;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.SimpleMasterService;
-import com.hmc.zenkai.feature.player.PlayerLifeCycle;
-import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.master.WhisWard;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.effect.MobEffectCategory;
 
 import com.hmc.zenkai.feature.skilltree.GodKi;
 import net.minecraft.world.entity.EntityType;
@@ -36,17 +34,9 @@ public class WhisEntity extends ZenkaiMasterEntity {
     @Override
     protected List<MasterService> services() {
         List<MasterService> all = new ArrayList<>(GodKi.services(masterId()));
-        all.add(SimpleMasterService.daily(masterId(), "rewind", sp -> null, sp -> {
-            // Tres minutos atrás: cuerpo, energía y ki enteros, sin efectos dañinos.
-            var st = PlayerStatsAttachment.get(sp);
-            st.setBody(st.getBodyMax());
-            st.addStamina(st.getStaminaMax());
-            st.addKi(st.getKiPool());
-            for (var fx : List.copyOf(sp.getActiveEffects())) {
-                if (fx.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) sp.removeEffect(fx.getEffect());
-            }
-            PlayerLifeCycle.sync(sp);
-            MasterReply.say(sp, Component.translatable("messages.zenkai.whis.rewind").withStyle(ChatFormatting.GREEN));
+        all.add(SimpleMasterService.daily(masterId(), "ward", sp -> null, sp -> {
+            WhisWard.grant(sp);
+            MasterReply.say(sp, Component.translatable("messages.zenkai.whis.ward").withStyle(ChatFormatting.GREEN));
         }));
         return all;
     }

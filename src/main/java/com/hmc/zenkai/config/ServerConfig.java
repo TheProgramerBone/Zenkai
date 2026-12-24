@@ -275,6 +275,11 @@ public class ServerConfig {
                     .defineList("imbue.piece_caps_by_tier", List.of(25, 50, 100, 400, 300), () -> 0,
                             o -> o instanceof Integer i && i >= 0);
 
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> KAIO_BANNED_STRUCTURES =
+            BUILDER.comment("Structures King Kai will NOT locate. He lists every structure of every installed mod on his own.",
+                            "Use a full id ('minecraft:mansion') or a whole mod ('somemod:*'). Empty by default.")
+                    .defineListAllowEmpty("kaio.banned_structures", List.of(), () -> "", o -> o instanceof String);
+
     private static final ModConfigSpec.DoubleValue AURA_REFERENCE_TP_RAW =
             BUILDER.comment("Aura presence scale: total TP an endgame player is expected to have invested. The ONLY reference number AuraCeiling needs to normalize the log10 presence scale - it does NOT change when a form/Kaioken step is added, the ceiling recomputes from the whole registry on its own. Raise it if TP income outpaces this and auras start looking maxed out too early; lower it if the top of the scale never gets reached.")
                     .defineInRange("aura.reference_tp", 5_000_000D, 1.0D, 1.0E12D);
@@ -2368,6 +2373,9 @@ public class ServerConfig {
     public static double weightKaiosamaGravityMultiplier(){ return WEIGHT_KAIOSAMA_GRAVITY_MULT; }
     public static double weightHtcGravityMultiplier(){ return WEIGHT_HTC_GRAVITY_MULT; }
     public static double gravityTonsPerG()          { return GRAVITY_TONS_PER_G; }
+
+    /** Baja frecuencia (abrir el selector de Kaio): se lee directo. */
+    public static List<? extends String> kaioBannedStructures() { return KAIO_BANNED_STRUCTURES.get(); }
 
     // === LÓGICA FINAL: aplica overrides con las nuevas opciones ===
     public static ItemStack resolveWishStack(ItemStack chosen) {
