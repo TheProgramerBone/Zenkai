@@ -57,6 +57,11 @@ public final class ClientPayloadHandlers {
         }
     }
 
+    /** La lista llega por un clic en la pantalla del maestro: si ya se cerró, no se abre nada. */
+    public static void openMasterChoice(com.hmc.zenkai.network.MasterChoicePayload p) {
+        if (Minecraft.getInstance().screen instanceof MasterScreen ms) ms.openChoice(p);
+    }
+
     /** Solo desde la pantalla de Kaio-sama: si ya se cerró, no hay a dónde volver. */
     public static void openKaioStructures(com.hmc.zenkai.feature.master.KaioStructuresPayload p) {
         if (Minecraft.getInstance().screen instanceof MasterScreen ms) {

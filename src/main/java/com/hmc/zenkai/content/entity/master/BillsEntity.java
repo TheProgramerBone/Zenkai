@@ -5,6 +5,7 @@ import com.hmc.zenkai.feature.master.MasterService;
 import com.hmc.zenkai.feature.master.MasterFavors;
 import com.hmc.zenkai.feature.master.MasterGifts;
 import com.hmc.zenkai.feature.master.MasterReply;
+import com.hmc.zenkai.feature.master.ItemChoiceService;
 import com.hmc.zenkai.feature.master.SimpleMasterService;
 import com.hmc.zenkai.util.ZenkaiNumbers;
 import net.minecraft.ChatFormatting;
@@ -39,16 +40,14 @@ public class BillsEntity extends ZenkaiMasterEntity {
     @Override
     protected List<MasterService> services() {
         List<MasterService> all = new ArrayList<>(GodKi.services(masterId()));
-        all.add(SimpleMasterService.daily(masterId(), "offering",
-                sp -> sp.getMainHandItem().getFoodProperties(sp) == null
-                        ? Component.translatable("master.zenkai.bills.service.offering.need_food") : MasterGifts.noRoom(sp),
-                BillsEntity::taste));
+        all.add(new ItemChoiceService(masterId(), "offering", ItemChoiceService.VIEW_FOOD, () -> 1, MasterGifts::noRoom,
+                (sp, stack) -> stack.getFoodProperties(sp) != null,
+                "master.zenkai.bills.service.offering.need_food", BillsEntity::taste));
         return all;
     }
 
-    /** Se come una de la mano: más puntos cuanto mejor sea, y el doble si es la primera vez que la prueba. */
-    private static void taste(ServerPlayer sp) {
-        ItemStack stack = sp.getMainHandItem();
+    /** Se come una: más puntos cuanto mejor sea, y el doble si es la primera vez que la prueba. */
+    private static void taste(ServerPlayer sp, ItemStack stack) {
         var food = stack.getFoodProperties(sp);
         if (food == null) return;
         boolean first = MasterFavors.taste(sp, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());

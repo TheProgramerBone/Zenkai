@@ -4,7 +4,6 @@ import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
 import com.hmc.zenkai.feature.master.ItemFavors;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.MasterService;
-import com.hmc.zenkai.feature.master.SimpleMasterService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
@@ -53,15 +52,14 @@ public class ToriBotEntity extends ZenkaiMasterEntity {
     protected List<MasterService> services() {
         List<MasterService> all = new ArrayList<>(com.hmc.zenkai.feature.skilltree.GodKi.services(masterId()));
         // «Redibuja» el objeto de la mano y queda como nuevo.
-        all.add(SimpleMasterService.weekly(masterId(), "redraw",
-                sp -> ItemFavors.needsRepair(sp.getMainHandItem()) ? null
-                        : Component.translatable("master.zenkai.toribot.service.redraw.nothing"),
-                sp -> {
-                    var stack = sp.getMainHandItem();
+        all.add(new com.hmc.zenkai.feature.master.ItemChoiceService(masterId(), "redraw",
+                com.hmc.zenkai.feature.master.ItemChoiceService.VIEW_ITEMS,
+                com.hmc.zenkai.config.ServerConfig::toriBotRedrawDays, sp -> null,
+                (sp, stack) -> ItemFavors.needsRepair(stack), "master.zenkai.toribot.service.redraw.nothing",
+                (sp, stack) -> {
                     ItemFavors.repair(stack);
                     MasterReply.say(sp, Component.translatable("messages.zenkai.toribot.redraw", stack.getHoverName())
                             .withStyle(ChatFormatting.GREEN));
-                    return true;
                 }));
         return all;
     }

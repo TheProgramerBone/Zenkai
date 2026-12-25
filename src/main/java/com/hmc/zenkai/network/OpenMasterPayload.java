@@ -29,7 +29,8 @@ public record OpenMasterPayload(String masterId, int entityId, List<ServiceEntry
     /** Los textos viajan como Component para que los traduzca el CLIENTE: resueltos en un servidor dedicado
      *  salían siempre en inglés. enabled = MasterService.available() para este jugador; tooltip es el motivo
      *  cuando enabled es false y desc lo que hace el servicio. */
-    public record ServiceEntry(String id, Component label, boolean enabled, Component tooltip, Component desc) {
+    public record ServiceEntry(String id, Component label, boolean enabled, Component tooltip, Component desc,
+                               String view) {
         public static final StreamCodec<FriendlyByteBuf, ServiceEntry> STREAM_CODEC =
                 StreamCodec.composite(
                         ByteBufCodecs.STRING_UTF8, ServiceEntry::id,
@@ -37,6 +38,7 @@ public record OpenMasterPayload(String masterId, int entityId, List<ServiceEntry
                         ByteBufCodecs.BOOL, ServiceEntry::enabled,
                         ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC, ServiceEntry::tooltip,
                         ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC, ServiceEntry::desc,
+                        ByteBufCodecs.STRING_UTF8, ServiceEntry::view,
                         ServiceEntry::new);
     }
 

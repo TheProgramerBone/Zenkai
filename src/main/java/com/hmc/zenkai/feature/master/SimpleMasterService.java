@@ -27,7 +27,7 @@ public record SimpleMasterService(String master, String id, Function<ServerPlaye
     private String key() { return "master.zenkai." + master + ".service." + id; }
 
     @Override public Component label(ServerPlayer sp) { return Component.translatable(key()); }
-    @Override public Component description(ServerPlayer sp) { return Component.translatable(key() + ".desc"); }
+    @Override public Component description(ServerPlayer sp) { return Component.translatable(key() + ".desc", MasterServiceRules.descriptionArgs(master, id)); }
     @Override public boolean available(ServerPlayer sp) { return lock.apply(sp) == null; }
 
     @Override
@@ -51,12 +51,6 @@ public record SimpleMasterService(String master, String id, Function<ServerPlaye
         return new SimpleMasterService(master, id,
                 sp -> MasterFavors.usedToday(sp, f) ? Component.translatable("master.zenkai.service.tomorrow") : extra.apply(sp),
                 sp -> { MasterFavors.mark(sp, f); action.accept(sp); });
-    }
-
-    /** Un servicio de una vez por semana de juego. */
-    public static SimpleMasterService weekly(String master, String id, Function<ServerPlayer, @Nullable Component> extra,
-                                             Predicate<ServerPlayer> action) {
-        return every(master, id, 7, "master.zenkai.service.wait", extra, action);
     }
 
     /**

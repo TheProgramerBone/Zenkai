@@ -624,6 +624,68 @@ public final class ScreenShots {
         PLAN.add(() -> { capture(mc, "PF_jei"); mc.setScreen(null); wait = 5; });
     }
 
+    /** Los submenús de servicio (carta de Bills, selector de objeto y confirmación), abiertos por sus paquetes reales. */
+    private static void serviceScreens(Minecraft mc) {
+        final net.minecraft.world.entity.Entity[] master = new net.minecraft.world.entity.Entity[1];
+        PLAN.add(() -> { onServer(mc, sp -> {
+            var att = PlayerStatsAttachment.get(sp);
+            for (var a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) att.setAttribute(a, 5000);
+            att.setBody(att.getBodyMax());
+            PlayerLifeCycle.sync(sp);
+            var inv = sp.getInventory();
+            var pick = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+            pick.setDamageValue(900);
+            inv.setItem(0, pick);
+            inv.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 8));
+            inv.setItem(12, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_APPLE, 2));
+            inv.setItem(13, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 16));
+            var sword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+            sword.setDamageValue(100);
+            inv.setItem(22, sword);
+            com.hmc.zenkai.feature.master.MasterFavors.taste(sp, "minecraft:bread");
+        }); wait = 20; });
+        String[][] shots = {{"bills", "offering"}, {"toribot", "redraw"}, {"korin", "divine_water"}};
+        // (la carta sale con pan ya probado y con comida y sin ella en el inventario)
+        for (String[] shot : shots) {
+            PLAN.add(() -> { onServer(mc, sp -> {
+                if (master[0] != null) master[0].discard();
+                var e = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, shot[0])).create(sp.serverLevel());
+                if (!(e instanceof com.hmc.zenkai.content.entity.ZenkaiMasterEntity m)) return;
+                e.moveTo(sp.getX(), sp.getY(), sp.getZ() + 3, 180f, 0f);
+                m.setNoAi(true);
+                sp.serverLevel().addFreshEntity(e);
+                master[0] = e;
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                        new com.hmc.zenkai.network.OpenMasterPayload(m.masterId(), m.getId(), m.serviceEntries(sp)));
+            }); wait = 25; });
+            PLAN.add(() -> { if (mc.screen instanceof MasterScreen ms) { ms.selectTab(2); ms.selectTab(1); ms.selectTab(2); } wait = 5; });
+            PLAN.add(() -> {
+                if (!(mc.screen instanceof MasterScreen ms)) return;
+                if ("divine_water".equals(shot[1])) {
+                    ms.mouseClicked(ms.width / 2.0 + 20, (ms.height - 210) / 2.0 + 54 + 2 * 20 + 8, 0);
+                } else {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.hmc.zenkai.network.MasterChoicePacket(
+                            shot[0], master[0].getId(), shot[1], com.hmc.zenkai.network.MasterChoicePacket.OPEN, ""));
+                }
+                wait = 25;
+            });
+            PLAN.add(() -> {
+                // En la carta se pulsa la primera casilla (la que se lleva) para ver el botón encendido.
+                if (mc.screen != null && "offering".equals(shot[1])) {
+                    double x = (mc.screen.width - 360) / 2.0 + 126 + 10, y = (mc.screen.height - 210) / 2.0 + 24 + 34 + 13 + 10;
+                    mc.screen.mouseClicked(x, y, 0);
+                    hoverGui(mc, x, y);
+                } else {
+                    hoverGui(mc, 5, 5);
+                }
+                wait = 8;
+            });
+            PLAN.add(() -> { capture(mc, "FS_" + shot[1]); mc.setScreen(null); wait = 3; });
+        }
+        PLAN.add(() -> { onServer(mc, sp -> { if (master[0] != null) master[0].discard(); sp.getInventory().clearContent(); }); wait = 5; });
+    }
+
     /**
      * Servicios de los maestros (modo «favors», con mundo «new:»): la insignia de Whis en el HUD y su tooltip, la pestaña
      * Servicios de cada maestro con servicios nuevos y el selector de estructuras de Kaio-sama, pidiendo de verdad la aldea de
@@ -669,6 +731,7 @@ public final class ScreenShots {
         PLAN.add(() -> { mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); hoverGui(mc, 5, 5); wait = 10; });
         PLAN.add(() -> { capture(mc, "FB_inventory"); mc.setScreen(null); wait = 3; });
         PLAN.add(() -> { onServer(mc, sp -> { sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE); sp.getInventory().clearContent(); }); wait = 5; });
+        serviceScreens(mc);
         final net.minecraft.world.entity.Entity[] now = new net.minecraft.world.entity.Entity[1];
         for (String id : new String[]{"korin", "kami", "toribot", "whis", "bills", "roshi", "goku", "vegeta", "freezer", "kaio"}) {
             PLAN.add(() -> { onServer(mc, sp -> {
@@ -3502,9 +3565,9 @@ public final class ScreenShots {
                 "freezer", "cell", "babidi"}) {
             shot(mc, "60_master_" + m, () -> new MasterScreen(m, -1, List.of(
                     new OpenMasterPayload.ServiceEntry("train", net.minecraft.network.chat.Component.literal("Entrenar"), true,
-                            net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.literal("Lo que hace.")),
+                            net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.literal("Lo que hace."), ""),
                     new OpenMasterPayload.ServiceEntry("other", net.minecraft.network.chat.Component.literal("Bloqueado"), false,
-                            net.minecraft.network.chat.Component.literal("No disponible"), net.minecraft.network.chat.Component.literal("Lo que hace.")))));
+                            net.minecraft.network.chat.Component.literal("No disponible"), net.minecraft.network.chat.Component.literal("Lo que hace."), ""))));
         }
         shot(mc, "61_npc_marker", () -> new NpcMarkerScreen(BlockPos.ZERO, "saibaman", 0f, 0, 0, 0, 60, 6, 8, 48));
         shot(mc, "62_piece_connector", () -> new PieceConnectorScreen(BlockPos.ZERO, "default", "north"));

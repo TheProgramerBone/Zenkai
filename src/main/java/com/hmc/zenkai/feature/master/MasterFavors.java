@@ -113,6 +113,11 @@ public class MasterFavors extends SavedData {
         KorinSenzuData.get(sp.server).reset(sp.getUUID());
     }
 
+    /** Ids de las comidas que Bills ya probó de ese jugador. */
+    public static List<String> tasted(ServerPlayer sp) {
+        return List.copyOf(get(sp.server).tasted.getOrDefault(sp.getUUID(), Set.of()));
+    }
+
     /** Apunta una comida ofrecida; true si es la primera vez. */
     public static boolean taste(ServerPlayer sp, String itemId) {
         MasterFavors data = get(sp.server);

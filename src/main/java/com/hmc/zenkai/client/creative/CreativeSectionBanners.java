@@ -68,8 +68,8 @@ public final class CreativeSectionBanners {
         CreativeModeTab tab = ModCreativeModeTabs.CREATIVE_MODE_ITEMS.get();
         if (!sameContent(items, tab)) return;
 
-        // Orden estable por sección: lo que otro mod añade al final de la pestaña (el manual de
-        // Patchouli) se une a la primera en vez de quedar colgando de la última.
+        // Orden estable por sección: lo que otro mod añade al final de la pestaña se une a la
+        // primera en vez de quedar colgando de la última.
         List<ItemStack> sorted = new ArrayList<>(items);
         sorted.sort(Comparator.comparing(CreativeSectionBanners::sectionOf));
 
@@ -90,8 +90,9 @@ public final class CreativeSectionBanners {
     }
 
     private static CreativeSection sectionOf(ItemStack stack) {
-        boolean own = BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(Zenkai.MOD_ID);
-        return own ? CreativeSection.of(stack.getItem()) : CreativeSection.ADVENTURE;
+        String namespace = BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace();
+        if (namespace.equals("patchouli")) return CreativeSection.DEV;
+        return namespace.equals(Zenkai.MOD_ID) ? CreativeSection.of(stack.getItem()) : CreativeSection.ADVENTURE;
     }
 
     /** True si la lista es la pestaña entera y en su orden (es decir, no es una búsqueda filtrada). */

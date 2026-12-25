@@ -789,6 +789,10 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.dialogue.DialogueChoicePayload.STREAM_CODEC,
                 com.hmc.zenkai.feature.dialogue.DialogueChoicePayload::handle);
 
+        registrar.playToServer(MasterChoicePacket.TYPE, MasterChoicePacket.STREAM_CODEC, MasterChoicePacket::handle);
+        registrar.playToClient(MasterChoicePayload.TYPE, MasterChoicePayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openMasterChoice(payload)));
+
         registrar.playToClient(MasterServicesUpdatePayload.TYPE, MasterServicesUpdatePayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.updateMasterServices(payload)));
 

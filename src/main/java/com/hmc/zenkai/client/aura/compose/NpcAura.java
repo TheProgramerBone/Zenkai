@@ -95,7 +95,8 @@ public final class NpcAura {
         f.fpOpacity = 1f;
         f.bloomAllowed = ClientConfig.auraBloomEnabled() && f.lod != AuraBodyMesh.LOD_FAR;
         f.bodyYaw = Mth.rotLerp(pt, mob.yBodyRotO, mob.yBodyRot);
-        f.bodyScale = mob.getScale();
+        // Las criaturas grandes (la madre cangrejo) no crecen por el atributo de escala sino por su caja.
+        f.bodyScale = Math.max(mob.getScale(), Math.max(mob.getBbHeight() / 1.8f, mob.getBbWidth()));
         f.burstScale = 1f;
         f.burstAlpha = 1f;
 

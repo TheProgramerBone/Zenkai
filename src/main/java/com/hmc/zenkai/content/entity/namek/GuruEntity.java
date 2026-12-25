@@ -52,8 +52,6 @@ public class GuruEntity extends ZenkaiMasterEntity {
     /** Giro máximo del cuello respecto al trono, en grados. */
     private static final int NECK_LIMIT = 50;
 
-    /** Días de juego entre dos liberaciones de potencial. */
-    private static final int UNLEASH_DAYS = 7;
     /** Fracción de lo que regala el deseo de TP de Shenlong. */
     private static final int UNLEASH_FRACTION = 4;
     /** Bendición de la cosecha que regala: nivel V durante 20 minutos. */
@@ -98,7 +96,7 @@ public class GuruEntity extends ZenkaiMasterEntity {
     }
 
     private MasterService unleash() {
-        return SimpleMasterService.every(masterId(), "unleash", UNLEASH_DAYS, "master.zenkai.guru.service.unleash.wait",
+        return SimpleMasterService.every(masterId(), "unleash", ServerConfig.guruUnleashDays(), "master.zenkai.guru.service.unleash.wait",
                 sp -> PlayerStatsAttachment.get(sp).isRaceChosen() ? MasterGifts.noRoom(sp)
                         : Component.translatable("master.zenkai.guru.service.unleash.no_race"),
                 sp -> {

@@ -8,6 +8,7 @@ import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.master.MasterGifts;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.SimpleMasterService;
+import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.util.ZenkaiNumbers;
 import com.hmc.zenkai.registry.ModItems;
@@ -45,6 +46,7 @@ public class KorinEntity extends ZenkaiMasterEntity {
 
     @Override
     protected boolean offerFavor(ServerPlayer sp) {
+        if (!com.hmc.zenkai.feature.master.MasterServiceRules.enabled(sp, masterId(), "senzu")) return false;
         claimSenzu(sp);
         return true;
     }
@@ -57,7 +59,7 @@ public class KorinEntity extends ZenkaiMasterEntity {
             @Override public Component label(ServerPlayer sp) {
                 int left = KorinSenzuData.get(sp.server).remaining(sp.server, sp.getUUID());
                 return Component.translatable("master.zenkai.korin.service.senzu",
-                        left, KorinSenzuData.DAILY_LIMIT);
+                        left, KorinSenzuData.dailyLimit());
             }
 
             @Override public boolean available(ServerPlayer sp) {
@@ -102,14 +104,11 @@ public class KorinEntity extends ZenkaiMasterEntity {
                     var st = PlayerStatsAttachment.get(sp);
                     // Veneno para casi cualquiera; a quien aguanta le saca la fuerza que llevaba dentro.
                     st.setBody(Math.max(1, st.getBodyMax() / 20));
-                    int tp = MasterGifts.grantPoints(sp, DIVINE_WATER_POINTS);
+                    int tp = MasterGifts.grantPoints(sp, ServerConfig.divineWaterPoints());
                     MasterReply.say(sp, Component.translatable("messages.zenkai.korin.divine_water",
                             ZenkaiNumbers.screen((long) tp)).withStyle(ChatFormatting.GREEN));
                 }));
     }
-
-    /** Puntos que vale el Agua Ultra Divina: medio deseo de TP de Shenlong. Público para el gametest. */
-    public static final int DIVINE_WATER_POINTS = 50;
 
     /** Por qué no toca nube, o null. Lleva una encima: no se acumulan (se repone si se pierde). */
     private static Component cloudLock(ServerPlayer sp) {

@@ -78,7 +78,7 @@ public class MasterServicesGameTests {
         var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
         var att = PlayerStatsAttachment.get(sp);
         att.setBody(att.getBodyMax());
-        int before = att.getTP(), worth = att.tpForPoints(KorinEntity.DIVINE_WATER_POINTS);
+        int before = att.getTP(), worth = att.tpForPoints(com.hmc.zenkai.config.ServerConfig.divineWaterPoints());
         var water = master(helper, com.hmc.zenkai.registry.ModEntities.KORIN).service("divine_water");
         helper.assertTrue(water.claim(sp), "Debería beberla");
         helper.assertTrue(att.getTP() - before == worth, "Dio " + (att.getTP() - before) + " en vez de " + worth);
@@ -93,7 +93,7 @@ public class MasterServicesGameTests {
         var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
         int fish = points(sp, Items.PUFFERFISH), berry = points(sp, Items.SWEET_BERRIES), steak = points(sp, Items.COOKED_BEEF),
                 apple = points(sp, Items.ENCHANTED_GOLDEN_APPLE);
-        helper.assertTrue(fish == 1 && berry <= steak && steak <= apple && apple == MasterGifts.MAX_FOOD_POINTS,
+        helper.assertTrue(fish == 1 && berry <= steak && steak <= apple && apple == com.hmc.zenkai.config.ServerConfig.billsMaxFoodPoints(),
                 "Puntos: " + fish + " " + berry + " " + steak + " " + apple);
         var att = PlayerStatsAttachment.get(sp);
         var offering = master(helper, com.hmc.zenkai.registry.ModEntities.BILLS).service("offering");
@@ -386,7 +386,7 @@ public class MasterServicesGameTests {
         korin.claimCloud(sp.server, sp.getUUID());
         MasterFavors.reset(sp, false);
         helper.assertTrue(!MasterFavors.usedEver(sp, "test/daily") && MasterFavors.daysLeft(sp, "test/daily", 7) == 0, "Servicio libre");
-        helper.assertTrue(korin.remaining(sp.server, sp.getUUID()) == com.hmc.zenkai.feature.master.KorinSenzuData.DAILY_LIMIT
+        helper.assertTrue(korin.remaining(sp.server, sp.getUUID()) == com.hmc.zenkai.feature.master.KorinSenzuData.dailyLimit()
                 && !korin.hasCloudToday(sp.server, sp.getUUID()), "Semillas y nube de Karin");
         helper.assertTrue(!MasterFavors.taste(sp, "minecraft:apple"), "Bills recuerda la manzana");
         MasterFavors.reset(sp, true);

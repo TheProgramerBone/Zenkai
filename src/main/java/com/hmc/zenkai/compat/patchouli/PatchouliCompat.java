@@ -21,6 +21,13 @@ public final class PatchouliCompat {
         return LOADED;
     }
 
+    /** El «Manual técnico» como ítem, en la pestaña creativa; sin Patchouli no hace nada. */
+    public static void addBook(net.minecraft.world.item.CreativeModeTab.Output output) {
+        if (!LOADED) return;
+        output.accept(vazkii.patchouli.api.PatchouliAPI.get().getBookStack(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID, "tecnologia")));
+    }
+
     /** Escuchas de cliente (vaciar la caché de cadenas al llegar recetas nuevas). Llamar solo desde el setup de cliente. */
     public static void registerClient() {
         if (!LOADED) return;

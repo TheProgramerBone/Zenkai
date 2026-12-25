@@ -73,6 +73,9 @@ public class Zenkai {
 
     public Zenkai(IEventBus modEventBus, ModContainer modContainer) {
 
+        // Antes que nada: ver PonderCompat.warmUpInDev (arranque de desarrollo).
+        PonderCompat.warmUpInDev();
+
         // Gamerules
         ModGameRules.init();
 

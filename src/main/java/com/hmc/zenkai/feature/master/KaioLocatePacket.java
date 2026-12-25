@@ -33,7 +33,8 @@ public record KaioLocatePacket(int entityId, ResourceLocation dimension, Resourc
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             if (!(sp.level().getEntity(pkt.entityId()) instanceof ZenkaiMasterEntity master)
                     || !KaioStructures.MASTER.equals(master.masterId())
-                    || !MasterManager.check(sp, KaioStructures.MASTER, master).ok()) return;
+                    || !MasterManager.check(sp, KaioStructures.MASTER, master).ok()
+                    || !MasterServiceRules.enabled(sp, KaioStructures.MASTER, KaioStructures.SERVICE)) return;
             var reply = MasterReply.capture(() -> KaioStructures.request(sp, pkt.entityId(), pkt.dimension(), pkt.structure()));
             PacketDistributor.sendToPlayer(sp, new MasterServicesUpdatePayload(master.serviceEntries(sp), reply));
         });

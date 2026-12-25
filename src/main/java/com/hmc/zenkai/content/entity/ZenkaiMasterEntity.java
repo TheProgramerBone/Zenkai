@@ -150,8 +150,10 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
 
     public List<OpenMasterPayload.ServiceEntry> serviceEntries(ServerPlayer sp) {
         return allServices().stream()
+                .filter(s -> com.hmc.zenkai.feature.master.MasterServiceRules.enabled(sp, masterId(), s.id()))
                 .map(s -> new OpenMasterPayload.ServiceEntry(s.id(), s.label(sp),
-                        s.available(sp), s.tooltip(sp), s.description(sp)))
+                        s.available(sp), s.tooltip(sp), s.description(sp),
+                        com.hmc.zenkai.feature.master.MasterServiceRules.view(masterId(), s)))
                 .toList();
     }
 

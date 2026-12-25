@@ -31,7 +31,8 @@ public record KaioRecallPacket(int entityId, KaioNote note) implements CustomPac
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             if (!(sp.level().getEntity(pkt.entityId()) instanceof ZenkaiMasterEntity master)
                     || !KaioStructures.MASTER.equals(master.masterId())
-                    || !MasterManager.check(sp, KaioStructures.MASTER, master).ok()) return;
+                    || !MasterManager.check(sp, KaioStructures.MASTER, master).ok()
+                    || !MasterServiceRules.enabled(sp, KaioStructures.MASTER, KaioStructures.RECALL)) return;
             KaioNote n = pkt.note();
             var reply = MasterReply.capture(() -> KaioStructures.recall(sp, n.dimension(), n.structure(), n.x(), n.z()));
             PacketDistributor.sendToPlayer(sp, new MasterServicesUpdatePayload(master.serviceEntries(sp), reply));

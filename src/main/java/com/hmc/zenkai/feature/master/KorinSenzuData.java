@@ -26,7 +26,7 @@ public class KorinSenzuData extends SavedData {
     private static final String ID = "zenkai_korin_senzu";
 
     /** Semillas por día y jugador. */
-    public static final int DAILY_LIMIT = 5;
+    public static int dailyLimit() { return com.hmc.zenkai.config.ServerConfig.senzuPerDay(); }
 
     private record Ration(long day, int given) {}
 
@@ -73,8 +73,8 @@ public class KorinSenzuData extends SavedData {
     public int remaining(MinecraftServer server, UUID player) {
         Ration r = rations.get(player);
         long today = dayOf(server);
-        if (r == null || r.day() != today) return DAILY_LIMIT;
-        return Math.max(0, DAILY_LIMIT - r.given());
+        if (r == null || r.day() != today) return dailyLimit();
+        return Math.max(0, dailyLimit() - r.given());
     }
 
     /**
@@ -86,7 +86,7 @@ public class KorinSenzuData extends SavedData {
         Ration r = rations.get(player);
         int already = (r != null && r.day() == today) ? r.given() : 0;
 
-        int give = Math.min(amount, Math.max(0, DAILY_LIMIT - already));
+        int give = Math.min(amount, Math.max(0, dailyLimit() - already));
         if (give <= 0) return 0;
 
         rations.put(player, new Ration(today, already + give));

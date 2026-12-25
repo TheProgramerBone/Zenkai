@@ -75,12 +75,7 @@ public class ModCreativeModeTabs {
         return Set.of(
                 ModItems.ALL_DRAGON_BALLS_ITEM.get(),
                 ModItems.NAMEK_ALL_DRAGON_BALLS_ITEM.get(),
-                ModItems.KAIO_NOTE.get(),   // en blanco no dice nada: la escribe Kaio-sama
-                ModBlocks.HTC_PORTAL.get().asItem(),
-                // Herramientas para montar estructuras: quien las necesite las pide con /give.
-                ModBlocks.NPC_MARKER.get().asItem(),
-                ModBlocks.PIECE_CONNECTOR.get().asItem(),
-                ModBlocks.INVISIBLE_LADDER.get().asItem());
+                ModItems.KAIO_NOTE.get());  // en blanco no dice nada: la escribe Kaio-sama
     }
 
     // ── Excepción de sección: esferas del dragón ────────────────────────────
@@ -213,6 +208,8 @@ public class ModCreativeModeTabs {
                 }
             }
         }
+        // El manual de Patchouli va en «Dev», la última sección: por eso su book.json no declara creative_tab.
+        com.hmc.zenkai.compat.patchouli.PatchouliCompat.addBook(output);
     }
 
     /** Batería con la carga al tope (la capacidad sale de la config del servidor). */

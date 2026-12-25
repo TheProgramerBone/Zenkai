@@ -54,6 +54,12 @@ public class NpcMarkerBlock extends BaseEntityBlock {
     @Override
     protected @NotNull RenderShape getRenderShape(@NotNull BlockState state) { return RenderShape.INVISIBLE; }
 
+    @Override
+    public void animateTick(@NotNull BlockState state, @NotNull net.minecraft.world.level.Level level, @NotNull BlockPos pos,
+                            @NotNull net.minecraft.util.RandomSource random) {
+        com.hmc.zenkai.client.DevBlockMarkers.show(level, pos, state);
+    }
+
     /** Mismo truco que el bloque de luz vainilla (LightBlock#getShape): el shape de
      *  interacción/selección solo existe si el jugador sostiene el marcador en la mano. Sin
      *  él en la mano, el rayo de "a qué bloque estoy mirando" pasa de largo — no hay contorno

@@ -280,6 +280,75 @@ public class ServerConfig {
                             "Use a full id ('minecraft:mansion') or a whole mod ('somemod:*'). Empty by default.")
                     .defineListAllowEmpty("kaio.banned_structures", List.of(), () -> "", o -> o instanceof String);
 
+    // ── Servicios de maestro ────────────────────────────────────────────────
+    // Un interruptor por maestro y servicio ("maestro/grupo"); los servicios que van juntos comparten uno.
+    // El reparto de ids a grupos vive en MasterServiceRules.
+    private static final java.util.Map<String, ModConfigSpec.BooleanValue> MASTER_SERVICES = new java.util.HashMap<>();
+    private static final ModConfigSpec.IntValue SENZU_PER_DAY_RAW;
+    private static final ModConfigSpec.IntValue DIVINE_WATER_POINTS_RAW;
+    private static final ModConfigSpec.IntValue KAIO_LOCATION_DAYS_RAW;
+    private static final ModConfigSpec.IntValue TORIBOT_REDRAW_DAYS_RAW;
+    private static final ModConfigSpec.IntValue GURU_UNLEASH_DAYS_RAW;
+    private static final ModConfigSpec.IntValue BILLS_FOOD_POINTS_RAW;
+
+    static {
+        BUILDER.comment("What each master offers in the Services tab. false = the service is not offered at all.").push("master_services");
+        masterServices("babidi", "mark");
+        masterServices("bills", "offering", "god_ki");
+        BILLS_FOOD_POINTS_RAW = BUILDER.comment("Most TP points one meal can be worth (a food he never tried counts double).")
+                .defineInRange("max_food_points", 5, 1, 50);
+        BUILDER.pop();
+        masterServices("freezer", "army");
+        BUILDER.pop();
+        masterServices("goku", "last_death");
+        BUILDER.pop();
+        masterServices("guru", "unleash", "harvest");
+        GURU_UNLEASH_DAYS_RAW = BUILDER.comment("In-game days between two potential unleashings.")
+                .defineInRange("unleash_cooldown_days", 7, 1, 365);
+        BUILDER.pop();
+        masterServices("kaio", "cape", "locations", "joke");
+        KAIO_LOCATION_DAYS_RAW = BUILDER.comment("In-game days between two new locations. Asking again for a known one is always free.")
+                .defineInRange("location_cooldown_days", 7, 1, 365);
+        BUILDER.pop();
+        masterServices("kami", "tail", "purify");
+        BUILDER.pop();
+        masterServices("korin", "senzu", "kintoun", "divine_water");
+        SENZU_PER_DAY_RAW = BUILDER.comment("Senzu beans per player and in-game day.").defineInRange("senzu_per_day", 5, 1, 64);
+        DIVINE_WATER_POINTS_RAW = BUILDER.comment("TP points granted by the Ultra Divine Water.")
+                .defineInRange("divine_water_points", 50, 1, 1000);
+        BUILDER.pop();
+        masterServices("roshi", "straps", "milk");
+        BUILDER.pop();
+        masterServices("toribot", "redraw", "god_ki");
+        TORIBOT_REDRAW_DAYS_RAW = BUILDER.comment("In-game days between two repairs.")
+                .defineInRange("redraw_cooldown_days", 7, 1, 365);
+        BUILDER.pop();
+        masterServices("vegeta", "moon", "pride");
+        BUILDER.pop();
+        masterServices("whis", "ward", "god_ki");
+        BUILDER.pop();
+        BUILDER.pop();
+    }
+
+    /** Abre la sección del maestro y define sus interruptores; quien llama la cierra con pop(). */
+    private static void masterServices(String master, String... groups) {
+        BUILDER.push(master);
+        for (String group : groups) MASTER_SERVICES.put(master + "/" + group, BUILDER.define(group, true));
+    }
+
+    /** true también para lo que no está en la lista (servicios de addons). */
+    public static boolean masterServiceEnabled(String master, String group) {
+        ModConfigSpec.BooleanValue value = MASTER_SERVICES.get(master + "/" + group);
+        return value == null || value.get();
+    }
+
+    public static int senzuPerDay()          { return SENZU_PER_DAY_RAW.get(); }
+    public static int divineWaterPoints()    { return DIVINE_WATER_POINTS_RAW.get(); }
+    public static int kaioLocationDays()     { return KAIO_LOCATION_DAYS_RAW.get(); }
+    public static int toriBotRedrawDays()    { return TORIBOT_REDRAW_DAYS_RAW.get(); }
+    public static int guruUnleashDays()      { return GURU_UNLEASH_DAYS_RAW.get(); }
+    public static int billsMaxFoodPoints()   { return BILLS_FOOD_POINTS_RAW.get(); }
+
     private static final ModConfigSpec.DoubleValue AURA_REFERENCE_TP_RAW =
             BUILDER.comment("Aura presence scale: total TP an endgame player is expected to have invested. The ONLY reference number AuraCeiling needs to normalize the log10 presence scale - it does NOT change when a form/Kaioken step is added, the ceiling recomputes from the whole registry on its own. Raise it if TP income outpaces this and auras start looking maxed out too early; lower it if the top of the scale never gets reached.")
                     .defineInRange("aura.reference_tp", 5_000_000D, 1.0D, 1.0E12D);

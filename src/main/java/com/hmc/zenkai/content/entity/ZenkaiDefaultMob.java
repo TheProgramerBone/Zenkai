@@ -70,8 +70,11 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
 
     public boolean isTransformedForm() { return this.entityData.get(DATA_TRANSFORMED); }
 
-    /** Color del aura al transformarse (RGB); -1 = este mob no saca aura. */
-    public int transformAuraRgb() { return -1; }
+    /**
+     * Color del aura al transformarse (RGB). Regla: quien se transforma saca aura, así que el valor de partida es un blanco
+     * y cada personaje solo cambia el tono. Guía: combate/auras.md.
+     */
+    public int transformAuraRgb() { return 0xE8F6FF; }
 
     @Override
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.@NotNull Builder builder) {
@@ -755,7 +758,7 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
         if (!level().isClientSide()) {
             tickPendingMelee();
             if (tickCount % 5 == 0) tickChaseRange();
-            if (tickCount % 10 == 0 && transformAuraRgb() >= 0) {
+            if (tickCount % 10 == 0) {
                 var stats = com.hmc.zenkai.feature.combat.ZenkaiStats.entityStats(this);
                 this.entityData.set(DATA_TRANSFORMED, stats != null && stats.getStage() > 0);
             }

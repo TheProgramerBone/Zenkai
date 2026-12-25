@@ -17,8 +17,6 @@ public final class MasterGifts {
     /** Categoría de {@link TPGainedEvent} de los maestros. */
     public static final String CATEGORY = "master";
 
-    /** Puntos que Bills da como mucho por una comida corriente; una que nunca probó vale el doble. */
-    public static final int MAX_FOOD_POINTS = 5;
     /** Valor de comida que hace falta por punto. */
     private static final double FOOD_VALUE_PER_POINT = 4.0;
     /** Más allá de estos minutos, un efecto largo no suma más. */
@@ -41,7 +39,7 @@ public final class MasterGifts {
     }
 
     /**
-     * Puntos (1 a {@link #MAX_FOOD_POINTS}) que vale una comida, solo por lo que declara: nutrición, saturación y efectos.
+     * Puntos (1 a {@code master_services.bills.max_food_points}) que vale una comida, solo por lo que declara: nutrición, saturación y efectos.
      * Así sirve cualquiera de otro mod sin compatibilidad propia.
      */
     public static int foodPoints(FoodProperties food) {
@@ -54,6 +52,6 @@ public final class MasterGifts {
             double worth = (fx.getAmplifier() + 1) * (0.5 + 0.5 * minutes) * possible.probability();
             value += category == MobEffectCategory.HARMFUL ? -worth : worth;
         }
-        return (int) Math.max(1, Math.min(MAX_FOOD_POINTS, Math.ceil(value / FOOD_VALUE_PER_POINT)));
+        return (int) Math.max(1, Math.min(com.hmc.zenkai.config.ServerConfig.billsMaxFoodPoints(), Math.ceil(value / FOOD_VALUE_PER_POINT)));
     }
 }

@@ -47,7 +47,7 @@ public record MasterServicePacket(String masterId, int entityId, String serviceI
             if (!MasterManager.check(sp, pkt.masterId(), master).ok()) return;
 
             MasterService service = master.service(pkt.serviceId());
-            if (service == null) return;
+            if (service == null || !com.hmc.zenkai.feature.master.MasterServiceRules.enabled(sp, pkt.masterId(), service.id())) return;
 
             var reply = com.hmc.zenkai.feature.master.MasterReply.capture(() -> service.claim(sp));
 

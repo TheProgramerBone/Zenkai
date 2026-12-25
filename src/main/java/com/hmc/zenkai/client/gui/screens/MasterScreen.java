@@ -29,6 +29,10 @@ import com.hmc.zenkai.feature.technique.PhysicalTechnique;
 import com.hmc.zenkai.feature.technique.PhysicalTechniquePacket;
 import com.hmc.zenkai.feature.technique.TechniqueDef;
 import com.hmc.zenkai.feature.technique.TechniquePacket;
+import com.hmc.zenkai.feature.master.ItemChoiceService;
+import com.hmc.zenkai.feature.master.MasterServiceRules;
+import com.hmc.zenkai.network.MasterChoicePacket;
+import com.hmc.zenkai.network.MasterChoicePayload;
 import com.hmc.zenkai.network.MasterServicePacket;
 import com.hmc.zenkai.network.OpenMasterPayload;
 import com.hmc.zenkai.util.ZenkaiNumbers;
@@ -123,6 +127,16 @@ public class MasterScreen extends Screen {
             this.replyTicks = REPLY_TICKS;
         }
         if (tab == Tab.SERVICES) fillRows();
+    }
+
+    /** La lista de lo que vale para un servicio acaba de llegar: abre su submenú. */
+    public void openChoice(MasterChoicePayload p) {
+        var entry = services.stream().filter(s -> s.id().equals(p.serviceId())).findFirst().orElse(null);
+        if (minecraft == null || entry == null || p.entityId() != entityId) return;
+        minecraft.setScreen(ItemChoiceService.VIEW_FOOD.equals(entry.view())
+                ? new FoodChoiceScreen(this, entry.label(), masterId, entityId, entry.id(), p.choices(), p.tasted(),
+                        entry.enabled(), entry.tooltip())
+                : new ItemChoiceScreen(this, entry.label(), masterId, entityId, entry.id(), p.choices()));
     }
 
     // ── Filas ────────────────────────────────────────────────────────────────
@@ -246,9 +260,21 @@ public class MasterScreen extends Screen {
 
         @Override Component name() { return entry.label(); }
         @Override Component description() { return entry.desc(); }
-        @Override @Nullable Component lock(LocalPlayer p) { return entry.enabled() ? null : entry.tooltip(); }
+        @Override @Nullable Component lock(LocalPlayer p) {
+            // La carta se consulta siempre; lo que no se pueda ofrecer hoy lo dice ella.
+            return entry.enabled() || ItemChoiceService.VIEW_FOOD.equals(entry.view()) ? null : entry.tooltip();
+        }
         @Override boolean hasIcon() { return false; }
-        @Override void take() { PacketDistributor.sendToServer(new MasterServicePacket(masterId, entityId, entry.id())); }
+        @Override void take() {
+            switch (entry.view()) {
+                case MasterServiceRules.VIEW_CONFIRM -> {
+                    if (minecraft != null) minecraft.setScreen(new ServiceConfirmScreen(MasterScreen.this, masterId, entityId, entry));
+                }
+                case ItemChoiceService.VIEW_ITEMS, ItemChoiceService.VIEW_FOOD -> PacketDistributor.sendToServer(
+                        new MasterChoicePacket(masterId, entityId, entry.id(), MasterChoicePacket.OPEN, ""));
+                default -> PacketDistributor.sendToServer(new MasterServicePacket(masterId, entityId, entry.id()));
+            }
+        }
     }
 
     private List<Row> rowsOf(Tab t) {

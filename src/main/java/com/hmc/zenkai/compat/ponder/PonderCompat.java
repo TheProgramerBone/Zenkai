@@ -22,6 +22,27 @@ public final class PonderCompat {
         return LOADED;
     }
 
+    /**
+     * Solo en desarrollo. Catnip (la base que trae Ponder) busca su pieza de plataforma con el cargador de clases del hilo
+     * que la toca primero, y en el arranque de Ponder ese hilo a veces trae el de la aplicación: el juego no entraba
+     * («NeoForgePlatformHelper not a subtype», al azar). Se inicializa aquí, desde el constructor del mod, con el
+     * cargador de los mods; así la búsqueda ya está hecha cuando Ponder arranca.
+     */
+    public static void warmUpInDev() {
+        if (!LOADED || net.neoforged.fml.loading.FMLEnvironment.production) return;
+        Thread thread = Thread.currentThread();
+        ClassLoader previous = thread.getContextClassLoader();
+        ClassLoader mods = PonderCompat.class.getClassLoader();
+        try {
+            thread.setContextClassLoader(mods);
+            Class.forName("net.createmod.catnip.platform.CatnipServices", true, mods);
+        } catch (ClassNotFoundException e) {
+            com.hmc.zenkai.Zenkai.LOGGER.warn("Ponder sin CatnipServices: no se prepara", e);
+        } finally {
+            thread.setContextClassLoader(previous);
+        }
+    }
+
     /** Registra el plugin de escenas de Zenkai en Ponder. No hace nada si el mod no está presente. */
     public static void register() {
         if (!LOADED) return;

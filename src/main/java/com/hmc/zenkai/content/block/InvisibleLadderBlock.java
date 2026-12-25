@@ -43,6 +43,12 @@ public class InvisibleLadderBlock extends Block {
     @Override
     protected @NotNull RenderShape getRenderShape(@NotNull BlockState state) { return RenderShape.INVISIBLE; }
 
+    @Override
+    public void animateTick(@NotNull BlockState state, @NotNull net.minecraft.world.level.Level level, @NotNull BlockPos pos,
+                            @NotNull net.minecraft.util.RandomSource random) {
+        com.hmc.zenkai.client.DevBlockMarkers.show(level, pos, state);
+    }
+
     /** Sin el ítem en la mano el rayo de selección la atraviesa; con él, un bloque entero para poder apuntarla. */
     @Override
     protected @NotNull VoxelShape getShape(@NotNull BlockState state, @NotNull BlockGetter level,

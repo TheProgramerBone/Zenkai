@@ -1045,7 +1045,28 @@ public class HeadAppearanceScreen extends Screen {
             zoomMult = Mth.clamp(zoomMult + (dy > 0 ? ZOOM_STEP : -ZOOM_STEP), ZOOM_MIN, ZOOM_MAX);
             return true;
         }
+        // La rueda sobre la cuadrícula (o sus flechas) pasa de página, como las propias flechas.
+        if (dy != 0 && mouseX >= panelLeft + LEFT_X && mouseX < panelLeft + LEFT_R
+                && mouseY >= panelTop + GRID_Y && mouseY < panelTop + NAME_Y + 18) {
+            turnPage(dy > 0 ? -1 : 1);
+            return true;
+        }
         return super.mouseScrolled(mouseX, mouseY, dx, dy);
+    }
+
+    private void turnPage(int step) {
+        if (tab == Tab.HAIR) {
+            if (importOpen) return;
+            int pages = Math.max(1, (hairItems().size() + PER_PAGE - 1) / PER_PAGE);
+            if (pages < 2) return;
+            hairPage = Math.floorMod(hairPage + step, pages);
+        } else {
+            int count = tab == Tab.MARKS ? marksChoices().size() : choices().size();
+            int pages = Math.max(1, (count + PER_PAGE - 1) / PER_PAGE);
+            if (pages < 2) return;
+            page = Math.floorMod(page + step, pages);
+        }
+        rebuildWidgets();
     }
 
     private void applyPreview() {

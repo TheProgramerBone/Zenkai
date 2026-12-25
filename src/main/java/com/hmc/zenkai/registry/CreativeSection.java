@@ -32,7 +32,9 @@ public enum CreativeSection {
     NAMEK(0xDCFFD4),
     /** HFIL y Otro Mundo juntos: título blanco con contorno, el fondo de nube es demasiado claro para la sombra. */
     OTHERWORLD(0xFFFFFF, 0x5A3408),
-    CREATURES(0xEEFFC4);
+    CREATURES(0xEEFFC4),
+    /** Herramientas para montar estructuras y el manual técnico, al final. */
+    DEV(0xFFE9A0);
 
     private static final Set<String> MACHINE_IDS = Set.of(
             "scouter_bench", "energy_generator", "energy_cable", "fluid_pipe", "item_pipe", "energy_tank",
@@ -40,6 +42,9 @@ public enum CreativeSection {
             "transmission_beacon", "armor_fabricator", "crusher", "imbuing_station", "ki_infuser", "ki_condenser", "ki_refiner",
             "ki_motor", "gravity_chamber", "gravity_chamber_port", "wrench", "energy_battery",
             "turret_module");
+
+    /** Bloques de montaje: no se usan jugando. */
+    private static final Set<String> DEV_IDS = Set.of("npc_marker", "piece_connector", "invisible_ladder", "htc_portal");
 
     /** Aunque sean de la cadena de Saibaman, se usan jugando: no son huevos de criatura. */
     private static final Set<String> SAIBAMAN = Set.of("saibaman_seed", "saibaman_nest");
@@ -83,6 +88,7 @@ public enum CreativeSection {
         String path = BuiltInRegistries.ITEM.getKey(item).getPath();
         boolean block = item instanceof BlockItem;
 
+        if (DEV_IDS.contains(path)) return DEV;
         if (item instanceof SpawnEggItem) return CREATURES;
         // La comida va junta en Aventura, venga de donde venga (petición del usuario, 2026-12-20).
         if (item.components().has(net.minecraft.core.component.DataComponents.FOOD)) return ADVENTURE;

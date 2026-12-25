@@ -5,7 +5,6 @@ import com.hmc.zenkai.feature.Race;
 import com.hmc.zenkai.feature.master.ItemFavors;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.MasterService;
-import com.hmc.zenkai.feature.master.SimpleMasterService;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
@@ -80,10 +79,10 @@ public class KamiEntity extends ZenkaiMasterEntity {
                         .withStyle(ChatFormatting.GREEN));
                 return true;
             }
-        }, SimpleMasterService.daily(masterId(), "purify",
-                sp -> ItemFavors.cursed(sp).isEmpty() ? Component.translatable("master.zenkai.kami.service.purify.nothing") : null,
-                sp -> {
-                    var stack = ItemFavors.cursed(sp);
+        }, new com.hmc.zenkai.feature.master.ItemChoiceService(masterId(), "purify",
+                com.hmc.zenkai.feature.master.ItemChoiceService.VIEW_ITEMS, () -> 1, sp -> null,
+                (sp, stack) -> ItemFavors.isCursed(stack), "master.zenkai.kami.service.purify.nothing",
+                (sp, stack) -> {
                     ItemFavors.purify(stack);
                     PlayerStatsAttachment.get(sp).addAlignment(PURIFY_ALIGNMENT);
                     PlayerLifeCycle.sync(sp);

@@ -5,6 +5,9 @@ import com.hmc.zenkai.content.entity.misc.SpacePodEntity;
 import com.hmc.zenkai.feature.master.ItemFavors;
 import com.hmc.zenkai.feature.master.MasterFavors;
 import com.hmc.zenkai.feature.master.MasterReply;
+import com.hmc.zenkai.content.item.ScouterItem;
+import com.hmc.zenkai.feature.sense.ScouterStacks;
+import com.hmc.zenkai.feature.master.ItemChoiceService;
 import com.hmc.zenkai.feature.master.SimpleMasterService;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
@@ -68,14 +71,12 @@ public class FreezerEntity extends ZenkaiMasterEntity {
                             PlayerLifeCycle.sync(sp);
                             MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.resign").withStyle(ChatFormatting.YELLOW));
                         }),
-                new SimpleMasterService(masterId(), "scouter_repair",
-                        sp -> {
-                            Component no = notMember(sp);
-                            return no != null ? no : ItemFavors.brokenScouter(sp).isEmpty()
-                                    ? Component.translatable("master.zenkai.freezer.service.scouter_repair.nothing") : null;
-                        },
-                        sp -> {
-                            ItemFavors.repair(ItemFavors.brokenScouter(sp));
+                new ItemChoiceService(masterId(), "scouter_repair", ItemChoiceService.VIEW_ITEMS, () -> 0,
+                        FreezerEntity::notMember,
+                        (sp, stack) -> stack.getItem() instanceof ScouterItem && ScouterStacks.isBroken(stack),
+                        "master.zenkai.freezer.service.scouter_repair.nothing",
+                        (sp, stack) -> {
+                            ItemFavors.repair(stack);
                             MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.scouter_repair").withStyle(ChatFormatting.GREEN));
                         }),
                 SimpleMasterService.daily(masterId(), "ship",

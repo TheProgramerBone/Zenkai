@@ -77,7 +77,7 @@ public final class KaioStructures {
 
     public static @Nullable Component lock(ServerPlayer sp) {
         if (SEARCHES.containsKey(sp.getUUID())) return Component.translatable("messages.zenkai.kaio.locate.busy");
-        return SimpleMasterService.waiting(sp, FAVOR, 7, "master.zenkai.service.wait");
+        return SimpleMasterService.waiting(sp, FAVOR, ServerConfig.kaioLocationDays(), "master.zenkai.service.wait");
     }
 
     /** Abre el selector. No gasta nada: eso lo hace {@link #request}. */
