@@ -199,7 +199,7 @@ public final class RageDebugCommands {
     private static String fmt(RageChronicle.Entry e) {
         return e.trigger() + " → " + e.result() + (e.targetForm().isEmpty() ? "" : " " + e.targetForm()
                 + String.format(java.util.Locale.ROOT, " (%.1f→%.1f)", e.masteryBefore(), e.masteryAfter()))
-                + (e.ignoredByCooldown() ? " [ignorado por enfriamiento]" : "");
+                + (e.ignoredByCooldown() ? " [cooldown]" : "");
     }
 
     @SuppressWarnings("unchecked")

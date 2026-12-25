@@ -41,6 +41,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -362,6 +363,9 @@ public class StatsScreen extends ZenkaiMenuScreen {
                 styleName(), ZenkaiPalette.OK_ON_PANEL);
         drawField(g, left, panelTop + HEADER_Y2, "screen.zenkai.stats_screen.form",
                 formNameShort(form.getFormId(), col2 - left - 4), ZenkaiPalette.SPECIAL_ON_PANEL);
+        // En la cabecera va el nombre corto; el completo, con el color de la forma, al pasar el ratón.
+        boolean overForm = mouseX >= left && mouseX < col2 - 4
+                && mouseY >= panelTop + HEADER_Y2 && mouseY < panelTop + HEADER_Y2 + font.lineHeight;
         // Compacto en la cabecera ("982.1M"), exacto en el tooltip al pasar el ratón — mismo
         // reparto que ya usa el Power Level (renderPowerTooltip) para números grandes.
         Component tpLabel = Component.translatable("screen.zenkai.stats_screen.tp");
@@ -456,6 +460,11 @@ public class StatsScreen extends ZenkaiMenuScreen {
         renderPowerTooltip(g, mouseX, mouseY);
         renderKiBarTooltip(g, mouseX, mouseY);
         renderTpFieldTooltip(g, mouseX, mouseY);
+        if (overForm && form.activeDef() != null) {
+            int color = formColor(form.activeDef());
+            com.hmc.zenkai.client.gui.TooltipText.render(g, this.font,
+                    formName(form.getFormId()).copy().withStyle(st -> st.withColor(color)), mouseX, mouseY);
+        }
         if (pendingTip != null) {
             TooltipText.render(g, this.font, pendingTip, mouseX, mouseY);
         }
@@ -620,6 +629,17 @@ public class StatsScreen extends ZenkaiMenuScreen {
         String text = name.getString();
         if (this.font.width(text) <= avail) return name;
         return Component.literal(this.font.plainSubstrByWidth(text, avail - this.font.width("…")) + "…");
+    }
+
+    /** El color del aura de la forma (o el de su pelo), aclarado lo justo para leerse sobre el tooltip oscuro. */
+    private static int formColor(@Nullable FormDef def) {
+        int rgb = def == null ? -1 : def.auraRgb() >= 0 ? def.auraRgb() : def.hairRgb();
+        if (rgb < 0) return 0xFFFFFF;
+        int r = rgb >> 16 & 255, gr = rgb >> 8 & 255, b = rgb & 255;
+        float light = (r * 0.3f + gr * 0.59f + b * 0.11f) / 255f;
+        if (light >= 0.45f) return rgb;
+        float mix = (0.45f - light) / (1f - light);
+        return (r + (int) ((255 - r) * mix)) << 16 | (gr + (int) ((255 - gr) * mix)) << 8 | (b + (int) ((255 - b) * mix));
     }
 
     private static Component formName(ResourceLocation formId) {

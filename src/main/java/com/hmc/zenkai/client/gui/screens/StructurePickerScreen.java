@@ -6,6 +6,7 @@ import com.hmc.zenkai.client.gui.ZenkaiPalette;
 import com.hmc.zenkai.client.gui.widgets.ScrollBar;
 import com.hmc.zenkai.feature.master.KaioLocatePacket;
 import com.hmc.zenkai.feature.master.KaioNote;
+import com.hmc.zenkai.feature.master.KaioRecallPacket;
 import com.hmc.zenkai.feature.master.KaioStructures;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,16 +29,21 @@ import java.util.Locale;
  * Qué estructura le pides a Kaio-sama: buscador y lista por dimensión, sobre el mismo fondo y con el mismo retrato que
  * {@link MasterScreen}, de la que sale y a la que vuelve (allí se lee la respuesta). Se elige y luego se confirma: es una por
  * semana y un clic de más la gastaría.
+ * <p>
+ * En modo repaso enseña lo que ya apuntó a cualquiera, numerado por dimensión, con las coordenadas y quién lo pidió debajo de
+ * cada nombre, y devuelve la nota gratis.
  */
 public class StructurePickerScreen extends Screen {
 
-    private static final int ROW_H = 14, BUTTON_H = 15, BUTTON_GAP = 4, SEARCH_H = 15, GAP = 5;
+    private static final int ROW_H = 14, NOTE_ROW_H = 24, BUTTON_H = 15, BUTTON_GAP = 4, SEARCH_H = 15, GAP = 5;
 
-    /** Un renglón: cabecera de dimensión ({@code structure} null) o una estructura. */
-    private record Line(ResourceLocation dimension, @Nullable ResourceLocation structure, Component name, String mod, String haystack) {}
+    /** Un renglón: cabecera de dimensión ({@code structure} null), una estructura o, en el repaso, una nota ya apuntada. */
+    private record Line(ResourceLocation dimension, @Nullable ResourceLocation structure, Component name, String mod, String haystack,
+                        @Nullable KaioNote note) {}
 
     private final MasterScreen parent;
     private final int entityId;
+    private final boolean recall;
     private final List<Line> all = new ArrayList<>();
     private final List<Line> shown = new ArrayList<>();
     private final ScrollBar scrollBar = new ScrollBar(ScrollBar.Skin.DARK);
@@ -48,15 +54,41 @@ public class StructurePickerScreen extends Screen {
         super(Component.translatable("screen.zenkai.kaio_structures.title"));
         this.parent = parent;
         this.entityId = entityId;
+        this.recall = false;
         for (KaioStructures.Realm realm : realms) {
             Component dim = KaioNote.dimensionName(realm.dimension());
-            all.add(new Line(realm.dimension(), null, dim, "", ""));
-            realm.structures().stream().map(id -> {
-                Component name = KaioNote.structureName(id);
-                String mod = modName(id.getNamespace());
-                return new Line(realm.dimension(), id, name, mod, plain(name.getString() + " " + id + " " + mod + " " + dim.getString()));
-            }).sorted(Comparator.comparing(l -> plain(l.name().getString()))).forEach(all::add);
+            all.add(new Line(realm.dimension(), null, dim, "", "", null));
+            realm.structures().stream().map(id -> line(realm.dimension(), id, null))
+                    .sorted(Comparator.comparing(l -> plain(l.name().getString()))).forEach(all::add);
         }
+    }
+
+    /** Modo repaso; las notas llegan ordenadas por dimensión. */
+    public StructurePickerScreen(MasterScreen parent, int entityId, List<KaioNote> notes, boolean recall) {
+        super(Component.translatable("screen.zenkai.kaio_structures.recall_title"));
+        this.parent = parent;
+        this.entityId = entityId;
+        this.recall = recall;
+        ResourceLocation dimension = null;
+        int number = 0;
+        for (KaioNote note : notes) {
+            if (!note.dimension().equals(dimension)) {
+                dimension = note.dimension();
+                number = 0;
+                all.add(new Line(dimension, null, KaioNote.dimensionName(dimension), "", "", null));
+            }
+            // El número se fija aquí: buscando, cada una conserva el suyo. El nombre de quien la pidió también se busca.
+            Line l = line(dimension, note.structure(), note);
+            all.add(new Line(dimension, l.structure(), Component.literal(++number + ". ").append(l.name()), l.mod(),
+                    l.haystack() + " " + plain(note.requester()), note));
+        }
+    }
+
+    private static Line line(ResourceLocation dimension, ResourceLocation id, @Nullable KaioNote note) {
+        Component name = KaioNote.structureName(id);
+        String mod = modName(id.getNamespace());
+        String dim = KaioNote.dimensionName(dimension).getString();
+        return new Line(dimension, id, name, mod, plain(name.getString() + " " + id + " " + mod + " " + dim), note);
     }
 
     private static String modName(String namespace) {
@@ -109,18 +141,19 @@ public class StructurePickerScreen extends Screen {
     private int searchTop()   { return parent.top() + 24; }
     private int rowsTop()     { return searchTop() + SEARCH_H + GAP; }
     private int buttonsTop()  { return parent.bottom() - BUTTON_H; }
-    private int visibleRows() { return Math.max(1, (buttonsTop() - GAP - rowsTop()) / ROW_H); }
+    private int rowH()        { return recall ? NOTE_ROW_H : ROW_H; }
+    private int visibleRows() { return Math.max(1, (buttonsTop() - GAP - rowsTop()) / rowH()); }
     private int buttonW()     { return (parent.areaRight() - listLeft() + 2 - BUTTON_GAP) / 2; }
     private int buttonX(int i) { return listLeft() - 2 + i * (buttonW() + BUTTON_GAP); }
 
     private void syncScrollBar() {
-        scrollBar.setBounds(parent.areaRight() - ScrollBar.W, rowsTop(), visibleRows() * ROW_H);
+        scrollBar.setBounds(parent.areaRight() - ScrollBar.W, rowsTop(), visibleRows() * rowH());
         scrollBar.setRange(shown.size(), visibleRows());
     }
 
     private @Nullable Line lineAt(double mx, double my) {
         if (mx < listLeft() - 2 || mx >= listRight() + 2 || my < rowsTop()) return null;
-        int rel = (int) ((my - rowsTop()) / ROW_H), i = rel + scrollBar.value();
+        int rel = (int) ((my - rowsTop()) / rowH()), i = rel + scrollBar.value();
         return rel < visibleRows() && i < shown.size() ? shown.get(i) : null;
     }
 
@@ -153,15 +186,18 @@ public class StructurePickerScreen extends Screen {
                     ZenkaiPalette.TEXT_OFF);
         }
         for (int k = 0; k < visibleRows() && k + scrollBar.value() < shown.size(); k++) {
-            renderLine(g, shown.get(k + scrollBar.value()), rowsTop() + k * ROW_H, hovered);
+            renderLine(g, shown.get(k + scrollBar.value()), rowsTop() + k * rowH(), hovered);
         }
         scrollBar.render(g, mouseX, mouseY);
 
         int over = buttonAt(mouseX, mouseY);
         button(g, 0, Component.translatable("screen.zenkai.gui.back"), true, over == 0);
-        button(g, 1, Component.translatable("screen.zenkai.kaio_structures.ask"), selected != null, over == 1);
+        button(g, 1, Component.translatable(recall ? "screen.zenkai.kaio_structures.recall" : "screen.zenkai.kaio_structures.ask"),
+                selected != null, over == 1);
 
-        if (hovered != null && hovered.structure() != null && PanelText.overflows(font, hovered.name(), nameRoom(hovered))) {
+        if (hovered != null && hovered.note() != null) {
+            g.renderComponentTooltip(font, noteTooltip(hovered), mouseX, mouseY);
+        } else if (hovered != null && hovered.structure() != null && PanelText.overflows(font, hovered.name(), nameRoom(hovered))) {
             g.renderTooltip(font, font.split(hovered.name(), 200), mouseX, mouseY);
         }
     }
@@ -173,15 +209,40 @@ public class StructurePickerScreen extends Screen {
 
     private int nameRoom(Line l) { return listRight() - listLeft() - 6 - font.width(modLabel(l)) - 6; }
 
+    /** «X 10, Z 20 · Pedida por Fulano». */
+    private static Component detail(KaioNote note) {
+        Component by = note.requestedBy();
+        return by == null ? note.coords() : note.coords().copy().append(" · ").append(by);
+    }
+
+    /** La ficha completa de una nota: lo que en el renglón puede ir recortado. */
+    private static List<Component> noteTooltip(Line l) {
+        KaioNote note = l.note();
+        List<Component> lines = new ArrayList<>();
+        lines.add(l.name().copy().withStyle(ChatFormatting.GOLD));
+        lines.add(KaioNote.dimensionName(note.dimension()).copy().withStyle(ChatFormatting.GRAY));
+        lines.add(note.coords().copy().withStyle(ChatFormatting.WHITE));
+        Component by = note.requestedBy();
+        if (by != null) lines.add(by.copy().withStyle(ChatFormatting.AQUA));
+        lines.add(Component.literal(l.mod()).withStyle(ChatFormatting.DARK_GRAY));
+        return lines;
+    }
+
+    private int detailRoom() { return listRight() - listLeft() - 6; }
+
     private void renderLine(GuiGraphics g, Line l, int y, @Nullable Line hovered) {
         int x0 = listLeft() - 2, x1 = listRight() + 2, textY = y + 3;
         if (l.structure() == null) {
             PanelText.onDark(g, font, PanelText.fit(font, l.name(), listRight() - listLeft()), listLeft(), textY, ZenkaiPalette.GOLD);
-            g.fill(x0, y + ROW_H - 1, x1, y + ROW_H, ZenkaiPalette.SEPARATOR_DARK);
+            g.fill(x0, y + rowH() - 1, x1, y + rowH(), ZenkaiPalette.SEPARATOR_DARK);
             return;
         }
-        if (l == selected) g.fill(x0, y, x1, y + ROW_H - 1, ZenkaiPalette.MASTER_BORDER_MID);
-        else if (l == hovered) g.fill(x0, y, x1, y + ROW_H - 1, ZenkaiPalette.HOVER_VEIL);
+        if (l == selected) g.fill(x0, y, x1, y + rowH() - 1, ZenkaiPalette.MASTER_BORDER_MID);
+        else if (l == hovered) g.fill(x0, y, x1, y + rowH() - 1, ZenkaiPalette.HOVER_VEIL);
+        if (l.note() != null) {
+            PanelText.onDark(g, font, PanelText.fit(font, detail(l.note()), detailRoom()), listLeft() + 6, textY + 10,
+                    l == selected ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_OFF);
+        }
         PanelText.rightOnDark(g, font, modLabel(l), listRight(), textY, ZenkaiPalette.TEXT_OFF);
         PanelText.onDark(g, font, PanelText.fit(font, l.name(), nameRoom(l)), listLeft() + 6, textY,
                 l == hovered ? ZenkaiPalette.TEXT_HOVER : ZenkaiPalette.TEXT);
@@ -217,7 +278,9 @@ public class StructurePickerScreen extends Screen {
 
     private void ask() {
         if (selected == null || selected.structure() == null) return;
-        PacketDistributor.sendToServer(new KaioLocatePacket(entityId, selected.dimension(), selected.structure()));
+        PacketDistributor.sendToServer(selected.note() != null
+                ? new KaioRecallPacket(entityId, selected.note())
+                : new KaioLocatePacket(entityId, selected.dimension(), selected.structure()));
         onClose();
     }
 

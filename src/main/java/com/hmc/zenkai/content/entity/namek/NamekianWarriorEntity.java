@@ -41,8 +41,8 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
      *  1. Devuelve el golpe a quien le pegue y avisa a los demás guerreros (antes no avisaba).
      *  2. Defiende a los namekianos de CUALQUIER atacante (antes solo de jugadores: un zombi
      *     podía matar aldeanos delante de él).
-     *  3. Ataca sin dudar a los jugadores MALVADOS (alineamiento EVIL), aunque no hayan hecho
-     *     nada: los namekianos les tienen miedo, los guerreros no.
+     *  3. Ataca sin dudar a los jugadores MALVADOS (alineamiento EVIL) y a los de la armada de Freezer, aunque no hayan
+     *     hecho nada: los namekianos les tienen miedo, los guerreros no.
      *  4. Patrulla contra monstruos y Saibaman cercanos, como un gólem de hierro (los creepers no:
      *     reventarían la aldea).
      */
@@ -59,7 +59,7 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
                 .setAlertOthers(NamekianWarriorEntity.class));
         this.targetSelector.addGoal(2, new DefendNamekians(this));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                AlignmentFearGoals::isEvilPlayer));
+                AlignmentFearGoals::isNamekEnemy));
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 5, false, false,
                 NamekianWarriorEntity::isVillageThreat));
     }
@@ -124,6 +124,9 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
 
     // ========================== Guardia de la aldea ==========================
 
+    /** Hasta dónde patrulla desde la campana: la aldea (jigsaw) llega a 64 bloques de su centro. */
+    private static final int PATROL_MIN_RADIUS = 8, PATROL_RADIUS = 56;
+
     /** La campana de la plaza de su aldea (la busca cada cierto tiempo; null si no hay aldea). */
     private @org.jetbrains.annotations.Nullable BlockPos bell;
     private int bellSearchIn = 20;
@@ -133,20 +136,24 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
         if (bell == null && --bellSearchIn <= 0) {
             bell = VillageBell.find(this.level(), this.blockPosition());
             bellSearchIn = bell == null ? 1200 : 0;   // sin aldea: una vez por minuto como mucho
-            if (bell != null) this.restrictTo(bell, 36);
+            if (bell != null) this.restrictTo(bell, PATROL_RADIUS + 8);
         }
         return bell;
     }
 
     /**
-     * Patrulla: con la aldea en paz, el guerrero recorre puntos alrededor de la plaza y se detiene unos segundos a mirar a
-     * su alrededor, en vez de quedarse parado donde nació. Fuera de una aldea (sin campana) no hace nada de esto.
+     * Patrulla: con la aldea en paz, el guerrero recorre puntos alrededor de la plaza y se detiene un momento a mirar. Avanza
+     * por tramos cortos sobre suelo transitable: ir directo al punto (a la altura de la campana y a veces más lejos que su
+     * alcance de ruta, {@code FOLLOW_RANGE}) dejaba caminos imposibles y guerreros parados. Sin campana no hace nada.
      */
     private static class GuardPatrolGoal extends Goal {
+        /** Fallos seguidos de ruta antes de rendirse con ese punto. */
+        private static final int MAX_FAILS = 3;
         private final NamekianWarriorEntity mob;
         private @org.jetbrains.annotations.Nullable BlockPos waypoint;
         private int pause;
         private int giveUp;
+        private int fails;
 
         GuardPatrolGoal(NamekianWarriorEntity mob) {
             this.mob = mob;
@@ -155,17 +162,18 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
 
         @Override
         public boolean canUse() {
-            return mob.getTarget() == null && mob.bell() != null && mob.getRandom().nextInt(60) == 0;
+            return mob.getTarget() == null && mob.bell() != null && mob.getRandom().nextInt(20) == 0;
         }
 
         @Override
         public void start() {
             BlockPos c = mob.bell();
-            int r = 3 + mob.getRandom().nextInt(13);
+            int r = PATROL_MIN_RADIUS + mob.getRandom().nextInt(PATROL_RADIUS - PATROL_MIN_RADIUS + 1);
             double a = mob.getRandom().nextDouble() * Math.PI * 2;
             waypoint = c == null ? null : c.offset((int) (Math.cos(a) * r), 0, (int) (Math.sin(a) * r));
             pause = 0;
-            giveUp = 400;
+            fails = 0;
+            giveUp = 1200;
         }
 
         @Override
@@ -179,19 +187,26 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
             BlockPos w = waypoint;
             if (w == null) return;
             if (pause > 0) {
-                pause--;
-                if (pause == 0) waypoint = null;
+                if (--pause == 0) waypoint = null;
                 return;
             }
-            if (w.distSqr(mob.blockPosition()) > 6) {
-                mob.getNavigation().moveTo(w.getX() + 0.5, w.getY(), w.getZ() + 0.5, 0.6D);
-            } else {
-                mob.getNavigation().stop();
-                pause = 60 + mob.getRandom().nextInt(80);
-                // Mira a su alrededor: un punto al azar a la altura de la cabeza.
-                mob.getLookControl().setLookAt(mob.getX() + mob.getRandom().nextInt(21) - 10, mob.getEyeY(),
-                        mob.getZ() + mob.getRandom().nextInt(21) - 10);
+            if (!mob.getNavigation().isDone()) return;
+            double dx = w.getX() + 0.5 - mob.getX(), dz = w.getZ() + 0.5 - mob.getZ();
+            if (dx * dx + dz * dz <= 9) {
+                arrive();
+                return;
             }
+            var hop = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosTowards(mob, 10, 5,
+                    net.minecraft.world.phys.Vec3.atBottomCenterOf(w), Math.PI / 2);
+            if ((hop == null || !mob.getNavigation().moveTo(hop.x, hop.y, hop.z, 0.7D)) && ++fails >= MAX_FAILS) arrive();
+        }
+
+        /** Se detiene un momento y mira a un punto al azar a la altura de la cabeza. */
+        private void arrive() {
+            mob.getNavigation().stop();
+            pause = 30 + mob.getRandom().nextInt(40);
+            mob.getLookControl().setLookAt(mob.getX() + mob.getRandom().nextInt(21) - 10, mob.getEyeY(),
+                    mob.getZ() + mob.getRandom().nextInt(21) - 10);
         }
 
         @Override
@@ -216,7 +231,7 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
         public boolean canUse() {
             if (mob.getTarget() != null || mob.bell() == null) return false;
             Player p = mob.level().getNearestPlayer(mob, SEE);
-            if (p == null || p.isCreative() || p.isSpectator() || !AlignmentFearGoals.isEvilPlayer(p)) return false;
+            if (p == null || p.isCreative() || p.isSpectator() || !AlignmentFearGoals.isNamekEnemy(p)) return false;
             player = p;
             return true;
         }

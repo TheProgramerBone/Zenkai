@@ -38,6 +38,21 @@ public final class AlignmentFearGoals {
                 && AlignmentTier.of(PlayerStatsAttachment.get(p).getAlignment()) == AlignmentTier.EVIL;
     }
 
+    /**
+     * A quién temen los namekianos y atacan sus guerreros: los jugadores malvados y cualquiera que haya jurado lealtad a
+     * Freezer, sea cual sea su alineamiento (es el precio de entrar en la armada). Solo para namekianos: el aldeano de
+     * vainilla sigue mirando únicamente el alineamiento.
+     */
+    public static boolean isNamekEnemy(LivingEntity le) {
+        return isEvilPlayer(le) || (le instanceof Player p && PlayerStatsAttachment.get(p).isFriezaForce());
+    }
+
+    /** La huida del namekiano, con el mismo radio y velocidad que la del aldeano. */
+    public static AvoidEntityGoal<Player> avoidingNamekEnemies(PathfinderMob mob) {
+        return new AvoidEntityGoal<>(mob, Player.class, AlignmentFearGoals::isNamekEnemy,
+                MAX_DIST, WALK_SPEED, SPRINT_SPEED, EntitySelector.NO_CREATIVE_OR_SPECTATOR::test);
+    }
+
     /** Jugador de alineamiento GOOD (> 20): los namekianos le saludan. */
     public static boolean isGoodPlayer(LivingEntity le) {
         return le instanceof Player p

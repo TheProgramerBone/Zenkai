@@ -41,6 +41,9 @@ public class KaioEntity extends ZenkaiMasterEntity {
                     MasterReply.say(sp, Component.translatable("messages.zenkai.kaio.cape").withStyle(ChatFormatting.GREEN));
                 }), new SimpleMasterService(masterId(), KaioStructures.SERVICE, KaioStructures::lock,
                         sp -> { KaioStructures.open(sp, this.getId()); }),
+                // Repasar lo ya pedido: sin coste ni plazo.
+                new SimpleMasterService(masterId(), KaioStructures.RECALL, KaioStructures::recallLock,
+                        sp -> { KaioStructures.openRecall(sp, this.getId()); }),
                 new SimpleMasterService(masterId(), "joke", sp -> null, sp -> { DialogueService.open(sp, this, List.of(
                         Component.translatable("dialogue.zenkai.master.kaio.joke." + this.random.nextInt(JOKES)),
                         Component.translatable("dialogue.zenkai.master.kaio.joke.end")), List.of(DialogueService.leave())); }));

@@ -788,29 +788,29 @@ public final class AuraComposer {
         AuraStyle style = rt.style;
         if (style == null) return;
         List<String> l = AuraDebug.LINES;
-        l.add("[Aura] sistema: " + AuraSystemDispatcher.effectiveMode() + (AuraSystemDispatcher.useComposed() ? " (compuesta)" : ""));
-        l.add("aura_type: " + auraType + (AuraDebug.typeOverride != null ? " (forzado)" : "")
-                + "  estilo: " + (AuraStyleManager.loadedTypes().contains(style.auraType()) ? "JSON" : "familia desnuda")
-                + (AuraDebug.compareType != null ? "  comparando con: " + AuraDebug.compareType : ""));
-        l.add("familia: " + style.family().id() + (AuraDebug.familyOverride != null ? " (forzada)" : "")
-                + "  cuerpo: " + style.family().body() + "  interior: " + (style.effectiveInner().draws(f.twoTone) ? "sí" : "no")
-                + "  dos tonos: " + (f.twoTone ? "sí" : "no") + "  pose: " + (f.anchorCaptured ? "real" : "sintética"));
-        StringBuilder comps = new StringBuilder("capas:");
+        l.add("[Aura] system: " + AuraSystemDispatcher.effectiveMode() + (AuraSystemDispatcher.useComposed() ? " (composed)" : ""));
+        l.add("aura_type: " + auraType + (AuraDebug.typeOverride != null ? " (forced)" : "")
+                + "  style: " + (AuraStyleManager.loadedTypes().contains(style.auraType()) ? "JSON" : "bare family")
+                + (AuraDebug.compareType != null ? "  comparing with: " + AuraDebug.compareType : ""));
+        l.add("family: " + style.family().id() + (AuraDebug.familyOverride != null ? " (forced)" : "")
+                + "  body: " + style.family().body() + "  inner: " + (style.effectiveInner().draws(f.twoTone) ? "yes" : "no")
+                + "  two tones: " + (f.twoTone ? "yes" : "no") + "  pose: " + (f.anchorCaptured ? "real" : "synthetic"));
+        StringBuilder comps = new StringBuilder("layers:");
         comps.append(AuraDebug.layerOn("body") ? " body" : " (body)");
         for (AuraComponent c : rt.components) {
             boolean on = AuraDebug.layerOn(c.type());
             comps.append(' ').append(on ? c.type() : "(" + c.type() + ")").append(c.alive() ? "*" : "");
         }
         l.add(comps.toString());
-        StringBuilder st = new StringBuilder("estados:");
+        StringBuilder st = new StringBuilder("states:");
         for (AuraDynamics.State s : AuraDynamics.State.values()) {
             if (f.dynamics.is(s)) st.append(' ').append(s.id()).append(AuraDebug.FORCED.containsKey(s) ? "!" : "");
         }
         l.add(st.toString());
-        l.add(String.format(Locale.ROOT, "ki=%.0f%%  poder=%.2f  escala=%.2f  LOD=%d  bloom=%s  estallido=%.2f",
+        l.add(String.format(Locale.ROOT, "ki=%.0f%%  power=%.2f  scale=%.2f  LOD=%d  bloom=%s  burst=%.2f",
                 f.dynamics.kiFrac * 100f, f.powerF, f.powerScale, f.lod, f.bloomAllowed, f.burstScale));
-        l.add("suelo: " + (style.ground() != null ? style.ground() : style.family().ground())
-                + "  transformación: " + (style.transform() != null ? style.transform() : style.family().transform()));
+        l.add("ground: " + (style.ground() != null ? style.ground() : style.family().ground())
+                + "  transform: " + (style.transform() != null ? style.transform() : style.family().transform()));
     }
 
     /** Consumida por {@code /zenkaiaura transform}; se limpia al final del frame. */

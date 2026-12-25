@@ -45,8 +45,7 @@ public final class AuraFlameDebugCommand {
                                                         FloatArgumentType.getFloat(ctx, "value"))))))
                         .then(Commands.literal("reset").executes(ctx -> {
                             AuraFlameTuning.reset();
-                            ctx.getSource().sendSuccess(() -> Component.literal(
-                                    "[AuraFlame] Parámetros de la llama devueltos a sus valores por defecto"), false);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.auraflame.reset"), false);
                             return 1;
                         }))
                         .then(Commands.literal("list").executes(ctx -> list(ctx.getSource()))));
@@ -55,23 +54,22 @@ public final class AuraFlameDebugCommand {
     private static int tune(CommandSourceStack src, String key, float value) {
         AuraFlameTuning.Param p = AuraFlameTuning.Param.byKey(key);
         if (p == null) {
-            src.sendFailure(Component.literal("[AuraFlame] Parámetro desconocido: " + key));
+            src.sendFailure(Component.translatable("command.zenkai.auraflame.unknown", key));
             return 0;
         }
         AuraFlameTuning.set(p, value);
-        src.sendSuccess(() -> Component.literal("[AuraFlame] " + p.key + " = " + value
-                + " (defecto " + p.def + ")"), false);
+        src.sendSuccess(() -> Component.translatable("command.zenkai.auraflame.set", p.key, value, p.def), false);
         return 1;
     }
 
     private static int list(CommandSourceStack src) {
-        StringBuilder sb = new StringBuilder("[AuraFlame] Parámetros de la llama:");
+        StringBuilder sb = new StringBuilder();
         for (AuraFlameTuning.Param p : AuraFlameTuning.Param.values()) {
             sb.append("\n  ").append(p.key).append(" = ").append(AuraFlameTuning.get(p));
-            if (AuraFlameTuning.isOverridden(p)) sb.append("  (defecto ").append(p.def).append(')');
+            if (AuraFlameTuning.isOverridden(p)) sb.append("  (default ").append(p.def).append(')');
         }
         String text = sb.toString();
-        src.sendSuccess(() -> Component.literal(text), false);
+        src.sendSuccess(() -> Component.translatable("command.zenkai.auraflame.list", text), false);
         // También al log, para copiar los valores buenos de vuelta al código.
         Zenkai.LOGGER.info(text);
         return 1;

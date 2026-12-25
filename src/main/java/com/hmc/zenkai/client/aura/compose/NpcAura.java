@@ -23,18 +23,18 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Aura de los enemigos que se transforman: el mismo cuerpo del aura compuesta de los jugadores (sin motas, rayos ni estela,
- * que leen datos de jugador). Se enciende hinchada mientras dura la transformación y se queda, más tenue, en la forma
- * transformada. Se apaga con la opción {@code aura.npc_auras}; con el motor de aura clásico no se dibuja.
+ * Aura de los enemigos que se transforman: el mismo cuerpo del aura mortal de un jugador (sin motas, rayos ni estela, que
+ * leen datos de jugador). Solo se ve MIENTRAS dura la transformación y se apaga al terminar. Se apaga con la opción
+ * {@code aura.npc_auras}; con el motor de aura clásico no se dibuja.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)
 public final class NpcAura {
     private NpcAura() {}
 
     private static final double MAX_DIST = 64.0;
-    /** Perfil de poder FIJO: el PL real de un enemigo no viaja al cliente. */
+    /** Perfil de poder FIJO, el de un luchador corriente (con uno alto se leía como aura divina): el PL real no viaja. */
     private static final AuraProfile PROFILE = AuraFormula.profile(
-            AuraFormula.state(100_000L, 231L, 4_534_321L, 100, 100, 8, 1f, 0f, 0f), AuraModifier.NONE);
+            AuraFormula.state(2_000L, 231L, 4_534_321L, 100, 100, 3, 1f, 0f, 0f), AuraModifier.NONE);
 
     private static final class Runtime {
         final AuraFrame frame = new AuraFrame();
@@ -60,7 +60,7 @@ public final class NpcAura {
 
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof ZenkaiDefaultMob mob) || mob.transformAuraRgb() < 0) continue;
-            boolean active = mob.isAlive() && (mob.isTransforming() || mob.isTransformedForm());
+            boolean active = mob.isAlive() && mob.isTransforming();
             Runtime rt = RUNTIMES.get(mob.getId());
             if (rt == null) {
                 if (!active) continue;
@@ -96,18 +96,14 @@ public final class NpcAura {
         f.bloomAllowed = ClientConfig.auraBloomEnabled() && f.lod != AuraBodyMesh.LOD_FAR;
         f.bodyYaw = Mth.rotLerp(pt, mob.yBodyRotO, mob.yBodyRot);
         f.bodyScale = mob.getScale();
-        boolean burst = mob.isTransforming();
-        f.burstScale = burst ? 1.3f + 0.08f * Mth.sin(seconds * 14f) : 1f;
-        f.burstAlpha = burst ? 1f : 0.75f;
+        f.burstScale = 1f;
+        f.burstAlpha = 1f;
 
         AuraStyle style = AuraStyleManager.get("default");
         AuraBodyParams body = AuraBodyParams.from(AuraFlameParams.from(PROFILE, seconds),
                 AuraFlameParams.sizeScale(AuraFlameParams.powerFactor(PROFILE, seconds)));
         style.shape(body);
         body.put(AuraBodyParams.Key.FIRE_TIME, seconds * body.get(AuraBodyParams.Key.SPEED));
-        if (burst) {
-            for (AuraBodyParams.Key k : AuraBodyParams.Key.values()) if (k.dimensional) body.mul(k, f.burstScale);
-        }
         f.body = body;
         f.bodyKind = style.family().body();
         float[] tint = AuraFlameColors.saturated(mob.transformAuraRgb());

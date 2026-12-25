@@ -50,6 +50,13 @@ public final class ClientPayloadHandlers {
         if (current instanceof MasterScreen ms) ms.updateServices(p.services(), p.reply());
     }
 
+    /** Como {@link #openKaioStructures}: solo desde su pantalla. */
+    public static void openKaioRecall(com.hmc.zenkai.feature.master.KaioRecallPayload p) {
+        if (Minecraft.getInstance().screen instanceof MasterScreen ms) {
+            Minecraft.getInstance().setScreen(new com.hmc.zenkai.client.gui.screens.StructurePickerScreen(ms, p.entityId(), p.notes(), true));
+        }
+    }
+
     /** Solo desde la pantalla de Kaio-sama: si ya se cerró, no hay a dónde volver. */
     public static void openKaioStructures(com.hmc.zenkai.feature.master.KaioStructuresPayload p) {
         if (Minecraft.getInstance().screen instanceof MasterScreen ms) {

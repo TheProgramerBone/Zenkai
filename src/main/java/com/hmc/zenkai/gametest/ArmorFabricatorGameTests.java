@@ -220,12 +220,14 @@ public final class ArmorFabricatorGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void everyNonBasicPatternHasLoot(GameTestHelper helper) {
         var rm = helper.getLevel().getServer().getResourceManager();
-        var global = rm.getResource(net.minecraft.resources.ResourceLocation.parse("neoforge:loot_modifiers/global_loot_modifiers.json"));
-        String list;
-        try (var in = global.orElseThrow().open()) {
-            list = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException("No se pudo leer global_loot_modifiers.json: " + e);
+        // El juego SUMA las copias de cada pack; getResource daría solo la de más arriba, que puede ser la de otro.
+        StringBuilder list = new StringBuilder();
+        for (var res : rm.getResourceStack(net.minecraft.resources.ResourceLocation.parse("neoforge:loot_modifiers/global_loot_modifiers.json"))) {
+            try (var in = res.open()) {
+                list.append(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException("No se pudo leer global_loot_modifiers.json: " + e);
+            }
         }
         var ids = ArmorSets.patternIconOrder();   // sets con armadura + los de solo patrón (Vegeta)
         for (var id : ids) {
@@ -233,7 +235,7 @@ public final class ArmorFabricatorGameTests {
             helper.assertTrue(rm.getResource(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
                             "loot_modifiers/" + name + ".json")).isPresent(),
                     "Falta el modificador de loot " + name + " del set " + id);
-            helper.assertTrue(list.contains("zenkai:" + name),
+            helper.assertTrue(list.indexOf("zenkai:" + name) >= 0,
                     name + " no está en global_loot_modifiers.json: el patrón no se conseguiría");
         }
         helper.succeed();

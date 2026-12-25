@@ -10,6 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -28,10 +30,51 @@ public class MasterFavors extends SavedData {
             new SavedData.Factory<>(MasterFavors::new, MasterFavors::load, null);
 
     private static final String TASTED = "tasted";
+    private static final String REVEALED = "revealed";
+    private static final String NAMES = "revealed_names";
 
     private final Map<UUID, Map<String, Long>> used = new HashMap<>();
     /** Comidas (ids de ítem) que cada jugador ya le ofreció a Bills. */
     private final Map<UUID, Set<String>> tasted = new HashMap<>();
+
+    /** Ubicaciones que Kaio ya apuntó a cada jugador, para no repetirlas (clave: dimensión y estructura). */
+    private final Map<UUID, Set<String>> revealed = new HashMap<>();
+
+    /** Nombre de cada jugador con algo apuntado: se enseña aunque esté desconectado. */
+    private final Map<UUID, String> names = new HashMap<>();
+
+    /** Posiciones ({@code BlockPos#asLong}) ya apuntadas a CUALQUIER jugador con esa clave: una ubicación se entrega una vez. */
+    public static Set<Long> revealed(ServerPlayer sp, String key) {
+        Set<Long> out = new HashSet<>();
+        for (Set<String> entries : get(sp.server).revealed.values()) {
+            for (String entry : entries) {
+                int cut = entry.lastIndexOf('|');
+                if (cut > 0 && entry.substring(0, cut).equals(key)) out.add(Long.parseLong(entry.substring(cut + 1)));
+            }
+        }
+        return out;
+    }
+
+    /** Una ubicación apuntada ({@code clave|posición}) y el nombre de quien la pidió. */
+    public record Revealed(String entry, String requester) {}
+
+    /** El conjunto de lo apuntado en el mundo, pidiera quien pidiera. */
+    public static List<Revealed> allRevealed(MinecraftServer server) {
+        MasterFavors data = get(server);
+        List<Revealed> out = new ArrayList<>();
+        data.revealed.forEach((id, entries) -> {
+            String name = data.names.getOrDefault(id, "");
+            entries.forEach(e -> out.add(new Revealed(e, name)));
+        });
+        return out;
+    }
+
+    public static void reveal(ServerPlayer sp, String key, long pos) {
+        MasterFavors data = get(sp.server);
+        data.revealed.computeIfAbsent(sp.getUUID(), k -> new HashSet<>()).add(key + "|" + pos);
+        data.names.put(sp.getUUID(), sp.getGameProfile().getName());
+        data.setDirty();
+    }
 
     public static MasterFavors get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, ID);
@@ -62,7 +105,10 @@ public class MasterFavors extends SavedData {
     public static void reset(ServerPlayer sp, boolean foods) {
         MasterFavors data = get(sp.server);
         data.used.remove(sp.getUUID());
-        if (foods) data.tasted.remove(sp.getUUID());
+        if (foods) {
+            data.tasted.remove(sp.getUUID());
+            data.revealed.remove(sp.getUUID());
+        }
         data.setDirty();
         KorinSenzuData.get(sp.server).reset(sp.getUUID());
     }
@@ -87,8 +133,26 @@ public class MasterFavors extends SavedData {
                 // UUID corrupto: se descarta esa entrada.
             }
         }
+        CompoundTag shown = tag.getCompound(REVEALED);
+        for (String key : shown.getAllKeys()) {
+            Set<String> set = new HashSet<>();
+            for (Tag t : shown.getList(key, Tag.TAG_STRING)) set.add(t.getAsString());
+            try {
+                d.revealed.put(UUID.fromString(key), set);
+            } catch (IllegalArgumentException ignored) {
+                // UUID corrupto: se descarta esa entrada.
+            }
+        }
+        CompoundTag named = tag.getCompound(NAMES);
+        for (String key : named.getAllKeys()) {
+            try {
+                d.names.put(UUID.fromString(key), named.getString(key));
+            } catch (IllegalArgumentException ignored) {
+                // UUID corrupto: se descarta esa entrada.
+            }
+        }
         for (String key : tag.getAllKeys()) {
-            if (TASTED.equals(key)) continue;
+            if (TASTED.equals(key) || REVEALED.equals(key) || NAMES.equals(key)) continue;
             try {
                 UUID id = UUID.fromString(key);
                 CompoundTag favors = tag.getCompound(key);
@@ -116,6 +180,16 @@ public class MasterFavors extends SavedData {
             foods.put(id.toString(), list);
         });
         tag.put(TASTED, foods);
+        CompoundTag shown = new CompoundTag();
+        revealed.forEach((id, set) -> {
+            ListTag list = new ListTag();
+            set.forEach(e -> list.add(StringTag.valueOf(e)));
+            shown.put(id.toString(), list);
+        });
+        tag.put(REVEALED, shown);
+        CompoundTag named = new CompoundTag();
+        names.forEach((id, name) -> named.putString(id.toString(), name));
+        tag.put(NAMES, named);
         return tag;
     }
 }

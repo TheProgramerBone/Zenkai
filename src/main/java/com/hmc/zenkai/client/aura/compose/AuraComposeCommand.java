@@ -141,36 +141,37 @@ public final class AuraComposeCommand {
 
     private static int system(CommandSourceStack src, @Nullable AuraSystemMode mode) {
         AuraSystemDispatcher.setSessionOverride(mode);
-        String which = AuraSystemDispatcher.useComposed() ? "NUEVA (compuesta)" : "CLÁSICA (legacy)";
-        src.sendSuccess(() -> Component.literal("[Aura] Modo " + AuraSystemDispatcher.effectiveMode()
-                + (mode == null ? " (config)" : " (sesión)") + " -> " + which), false);
+        Component which = AuraSystemDispatcher.useComposed()
+                ? Component.translatable("command.zenkai.aura.new")
+                : Component.translatable("command.zenkai.aura.classic");
+        Component from = mode == null ? Component.translatable("command.zenkai.aura.from_config") : Component.translatable("command.zenkai.aura.from_session");
+        src.sendSuccess(() -> Component.translatable("command.zenkai.aura.mode", String.valueOf(AuraSystemDispatcher.effectiveMode()), from, which), false);
         return 1;
     }
 
     private static int type(CommandSourceStack src, @Nullable String t) {
         AuraDebug.typeOverride = t;
         AuraStyle s = AuraStyleManager.get(t);
-        src.sendSuccess(() -> Component.literal(t == null ? "[Aura] aura_type: el de la forma"
-                : "[Aura] aura_type forzado: " + t + " -> familia " + s.family().id()
-                + (AuraStyleManager.loadedTypes().contains(t) ? "" : " (sin estilo JSON: familia flame desnuda)")), false);
+        src.sendSuccess(() -> t == null ? Component.translatable("command.zenkai.aura.type_form")
+                : Component.translatable("command.zenkai.aura.type_forced", t, s.family().id(), AuraStyleManager.loadedTypes().contains(t) ? Component.empty() : Component.translatable("command.zenkai.aura.no_style")), false);
         return 1;
     }
 
     private static int family(CommandSourceStack src, @Nullable String id) {
         if (id != null && AuraFamilies.get(id) == null) {
-            src.sendFailure(Component.literal("[Aura] Familia desconocida: " + id + " (existen: " + AuraFamilies.ids() + ")"));
+            src.sendFailure(Component.translatable("command.zenkai.aura.unknown_family", id, String.valueOf(AuraFamilies.ids())));
             return 0;
         }
         AuraDebug.familyOverride = id;
-        src.sendSuccess(() -> Component.literal(id == null ? "[Aura] familia: la del estilo"
-                : "[Aura] familia forzada: " + id), false);
+        src.sendSuccess(() -> id == null ? Component.translatable("command.zenkai.aura.family_style")
+                : Component.translatable("command.zenkai.aura.family_forced", id), false);
         return 1;
     }
 
     private static int debug(CommandSourceStack src, boolean on) {
         AuraDebug.hud = on;
         if (!on) AuraDebug.LINES.clear();
-        src.sendSuccess(() -> Component.literal("[Aura] overlay de depuración " + (on ? "activado" : "desactivado")), false);
+        src.sendSuccess(() -> on ? Component.translatable("command.zenkai.aura.debug_on") : Component.translatable("command.zenkai.aura.debug_off"), false);
         return 1;
     }
 
@@ -183,7 +184,7 @@ public final class AuraComposeCommand {
 
     private static int layer(CommandSourceStack src, String layer, String mode) {
         if (!layerIds().contains(layer)) {
-            src.sendFailure(Component.literal("[Aura] Capa desconocida: " + layer + " (existen: " + layerIds() + ")"));
+            src.sendFailure(Component.translatable("command.zenkai.aura.unknown_layer", layer, String.valueOf(layerIds())));
             return 0;
         }
         switch (mode) {
@@ -194,16 +195,14 @@ public final class AuraComposeCommand {
                 if (layer.equals(AuraDebug.solo)) AuraDebug.solo = null;
             }
         }
-        src.sendSuccess(() -> Component.literal("[Aura] capa " + layer + ": " + mode
-                + (AuraDebug.solo != null ? "  (solo: " + AuraDebug.solo + ")" : "")
-                + (AuraDebug.DISABLED.isEmpty() ? "" : "  apagadas: " + AuraDebug.DISABLED)), false);
+        src.sendSuccess(() -> Component.translatable("command.zenkai.aura.layer", layer, mode, AuraDebug.solo != null ? Component.translatable("command.zenkai.aura.layer_solo", AuraDebug.solo) : Component.empty(), AuraDebug.DISABLED.isEmpty() ? Component.empty() : Component.translatable("command.zenkai.aura.layer_off", String.valueOf(AuraDebug.DISABLED))), false);
         return 1;
     }
 
     private static int layerAll(CommandSourceStack src) {
         AuraDebug.DISABLED.clear();
         AuraDebug.solo = null;
-        src.sendSuccess(() -> Component.literal("[Aura] todas las capas activas"), false);
+        src.sendSuccess(() -> Component.translatable("command.zenkai.aura.layers_all"), false);
         return 1;
     }
 
@@ -211,26 +210,26 @@ public final class AuraComposeCommand {
         AuraDynamics.State st = null;
         for (AuraDynamics.State s : AuraDynamics.State.values()) if (s.id().equals(id)) st = s;
         if (st == null) {
-            src.sendFailure(Component.literal("[Aura] Estado desconocido: " + id));
+            src.sendFailure(Component.translatable("command.zenkai.aura.unknown_state", id));
             return 0;
         }
         if (on == null) AuraDebug.FORCED.remove(st);
         else AuraDebug.FORCED.put(st, on);
-        String text = "[Aura] estado " + id + ": " + (on == null ? "real" : on ? "forzado on" : "forzado off")
-                + "  forzados: " + AuraDebug.FORCED;
-        src.sendSuccess(() -> Component.literal(text), false);
+        Component value = on == null ? Component.translatable("command.zenkai.aura.state_real") : on ? Component.translatable("command.zenkai.aura.state_on") : Component.translatable("command.zenkai.aura.state_offf");
+        Component text = Component.translatable("command.zenkai.aura.state", id, value, String.valueOf(AuraDebug.FORCED));
+        src.sendSuccess(() -> text, false);
         return 1;
     }
 
     private static int stateReset(CommandSourceStack src) {
         AuraDebug.FORCED.clear();
-        src.sendSuccess(() -> Component.literal("[Aura] estados: los reales (ninguno forzado)"), false);
+        src.sendSuccess(() -> Component.translatable("command.zenkai.aura.states_reset"), false);
         return 1;
     }
 
     private static int transform(CommandSourceStack src) {
         AuraDebug.burstRequested = true;
-        src.sendSuccess(() -> Component.literal("[Aura] secuencia de transformación (con el aura encendida: carga ki)"), false);
+        src.sendSuccess(() -> Component.translatable("command.zenkai.aura.transform"), false);
         return 1;
     }
 
@@ -238,10 +237,7 @@ public final class AuraComposeCommand {
         AuraDebug.lookFps = fps;
         AuraDebug.lookBands3 = bands3;
         AuraDebug.lookWhiteCap = whiteCap;
-        src.sendSuccess(() -> Component.literal("[Aura] look: " + (fps > 0f ? "a saltos " + fps + " fps" : "movimiento continuo")
-                + ", " + (bands3 ? "3 bandas" : "bandas de siempre")
-                + ", " + (whiteCap > 0f ? "tope de blanco " + whiteCap : "blanco de siempre")
-                + (AuraDebug.lookTopFill > 0f ? ", relleno arriba " + AuraDebug.lookTopFill : "")), false);
+        src.sendSuccess(() -> Component.translatable("command.zenkai.aura.look", fps > 0f ? Component.translatable("command.zenkai.aura.look_fps", fps) : Component.translatable("command.zenkai.aura.look_smooth"), bands3 ? Component.translatable("command.zenkai.aura.look_bands3") : Component.translatable("command.zenkai.aura.look_bands"), whiteCap > 0f ? Component.translatable("command.zenkai.aura.look_cap", whiteCap) : Component.translatable("command.zenkai.aura.look_white"), AuraDebug.lookTopFill > 0f ? Component.translatable("command.zenkai.aura.look_fill", AuraDebug.lookTopFill) : Component.empty()), false);
         return 1;
     }
 
@@ -249,37 +245,36 @@ public final class AuraComposeCommand {
     private static int dummies(CommandSourceStack src, @Nullable String forms) {
         if (forms == null) {
             AuraDummies.clear();
-            src.sendSuccess(() -> Component.literal("[Aura] muñecos de aura borrados"), false);
+            src.sendSuccess(() -> Component.translatable("command.zenkai.aura.dummies_cleared"), false);
             return 1;
         }
         java.util.List<String> unknown = new java.util.ArrayList<>();
         int n = AuraDummies.spawn(java.util.Arrays.asList(forms.trim().split("\\s+")), unknown);
         if (n < 0) {
-            src.sendFailure(Component.literal("[Aura] hace falta estar dentro de un mundo"));
+            src.sendFailure(Component.translatable("command.zenkai.aura.no_world"));
             return 0;
         }
-        src.sendSuccess(() -> Component.literal("[Aura] " + n + " muñeco(s) cargando ki delante de ti"
-                + (unknown.isEmpty() ? "" : " (formas desconocidas: " + unknown + ")")), false);
+        src.sendSuccess(() -> Component.translatable("command.zenkai.aura.dummies", n, unknown.isEmpty() ? Component.empty() : Component.translatable("command.zenkai.aura.unknown_forms", String.valueOf(unknown))), false);
         return n;
     }
 
     /** {@code /zenkaiaura dummies idle on|off}: muñecos sin cargar (solo el contorno de silueta), para capturas A/B. */
     private static int dummiesIdle(CommandSourceStack src, boolean on) {
         AuraDummies.idle = on;
-        src.sendSuccess(() -> Component.literal(on ? "[Aura] muñecos SIN cargar (solo el contorno)" : "[Aura] muñecos cargando ki"), false);
+        src.sendSuccess(() -> on ? Component.translatable("command.zenkai.aura.dummies_idle") : Component.translatable("command.zenkai.aura.dummies_charging"), false);
         return 1;
     }
 
     private static int compare(CommandSourceStack src, @Nullable String t) {
         AuraDebug.compareType = t;
-        src.sendSuccess(() -> Component.literal(t == null ? "[Aura] comparación desactivada"
-                : "[Aura] aura fantasma a tu derecha: " + t + " (familia " + AuraStyleManager.get(t).family().id() + ")"), false);
+        src.sendSuccess(() -> t == null ? Component.translatable("command.zenkai.aura.compare_off")
+                : Component.translatable("command.zenkai.aura.compare", t, AuraStyleManager.get(t).family().id()), false);
         return 1;
     }
 
     private static int reload(CommandSourceStack src) {
         AuraStyleManager.INSTANCE.reloadNow(Minecraft.getInstance().getResourceManager(), InactiveProfiler.INSTANCE);
-        src.sendSuccess(() -> Component.literal("[Aura] Estilos recargados: " + AuraStyleManager.loadedTypes()), false);
+        src.sendSuccess(() -> Component.translatable("command.zenkai.aura.reloaded", String.valueOf(AuraStyleManager.loadedTypes())), false);
         return 1;
     }
 }

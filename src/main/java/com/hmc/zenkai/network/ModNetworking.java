@@ -770,6 +770,13 @@ public class ModNetworking {
         registrar.playToServer(com.hmc.zenkai.feature.master.KaioLocatePacket.TYPE,
                 com.hmc.zenkai.feature.master.KaioLocatePacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.master.KaioLocatePacket::handle);
+        // Repasar lo ya pedido: la lista (S2C) y pedir otra vez una nota (C2S).
+        registrar.playToClient(com.hmc.zenkai.feature.master.KaioRecallPayload.TYPE,
+                com.hmc.zenkai.feature.master.KaioRecallPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openKaioRecall(payload)));
+        registrar.playToServer(com.hmc.zenkai.feature.master.KaioRecallPacket.TYPE,
+                com.hmc.zenkai.feature.master.KaioRecallPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.master.KaioRecallPacket::handle);
 
         registrar.playToClient(OpenRaceSelectionPayload.TYPE, OpenRaceSelectionPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(ClientPayloadHandlers::openRaceSelection));

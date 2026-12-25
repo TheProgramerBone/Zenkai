@@ -65,7 +65,7 @@ public final class BarrierGeneratorGameTests {
         BarrierGeneratorBlockEntity be = barrier(helper);
         ServerLevel sl = helper.getLevel();
         helper.assertTrue(be.isActive() && BarrierFields.isActive(sl, be.getBlockPos()), "Cúpula en pie");
-        Vec3 in = helper.absoluteVec(new Vec3(4.5, 1, 4.5)), out = helper.absoluteVec(new Vec3(30.5, 1, 1.5));
+        Vec3 in = helper.absoluteVec(new Vec3(4.5, 1, 4.5)), out = in.add(0, 200, 0);   // arriba: a los lados hay cúpulas de otros tests
         Zombie z = EntityType.ZOMBIE.create(sl);
         Cow cow = EntityType.COW.create(sl);
         helper.assertTrue(BarrierFields.blocksSpawn(sl, z, MobSpawnType.NATURAL, in.x, in.y, in.z), "Zombi natural dentro: frenado");

@@ -17,6 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -35,21 +36,24 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Kaio-sama escucha el universo y te apunta dónde queda la estructura que elijas, de vanilla o de cualquier mod. Una por
  * semana, y solo si la encuentra. Lo que no debe revelar va en el tag {@code zenkai:hidden_from_kaio} o en la lista
- * {@code kaio.banned_structures} de la config del servidor.
+ * {@code kaio.banned_structures} de la config del servidor. Cada ubicación se entrega una sola vez en el mundo
+ * ({@link MasterFavors#revealed}): pida quien pida ese tipo otra vez, sale la siguiente más cercana que no tenga nadie.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID)
 public final class KaioStructures {
     private KaioStructures() {}
 
-    public static final String MASTER = "kaio", SERVICE = "locate";
+    public static final String MASTER = "kaio", SERVICE = "locate", RECALL = "recall";
     private static final String FAVOR = SimpleMasterService.favor(MASTER, SERVICE);
     /** El alcance de /locate, en separaciones de la estructura (no en chunks). */
     private static final int MAX_RINGS = 100;
@@ -93,6 +97,52 @@ public final class KaioStructures {
         return out;
     }
 
+    /** Lo que Kaio ya apuntó en este mundo, a quien fuera, ordenado por dimensión y estructura. */
+    public static List<KaioNote> revealedNotes(MinecraftServer server) {
+        List<KaioNote> out = new ArrayList<>();
+        for (MasterFavors.Revealed revealed : MasterFavors.allRevealed(server)) {
+            String entry = revealed.entry();
+            String[] part = entry.split("\\|");   // dimensión | estructura | posición
+            if (part.length != 3) continue;
+            ResourceLocation dimension = ResourceLocation.tryParse(part[0]), structure = ResourceLocation.tryParse(part[1]);
+            if (dimension == null || structure == null) continue;
+            BlockPos pos = BlockPos.of(Long.parseLong(part[2]));
+            out.add(new KaioNote(structure, dimension, pos.getX(), pos.getZ(), revealed.requester()));
+        }
+        out.sort(Comparator.comparing((KaioNote n) -> n.dimension().toString()).thenComparing(n -> n.structure().toString())
+                .thenComparingInt(KaioNote::x).thenComparingInt(KaioNote::z));
+        return out;
+    }
+
+    public static @Nullable Component recallLock(ServerPlayer sp) {
+        return MasterFavors.allRevealed(sp.server).isEmpty() ? Component.translatable("master.zenkai.kaio.service.recall.none") : null;
+    }
+
+    public static void openRecall(ServerPlayer sp, int entityId) {
+        PacketDistributor.sendToPlayer(sp, new KaioRecallPayload(entityId, revealedNotes(sp.server)));
+    }
+
+    /**
+     * Vuelve a entregar la nota de una ubicación ya apuntada, sin coste ni plazo. Lo pedido llega de un cliente: solo vale si
+     * de verdad está apuntado en el mundo, y el nombre (el de quien la pidió) lo pone el servidor.
+     */
+    public static boolean recall(ServerPlayer sp, ResourceLocation dimension, ResourceLocation structure, int x, int z) {
+        KaioNote note = revealedNotes(sp.server).stream()
+                .filter(n -> n.dimension().equals(dimension) && n.structure().equals(structure) && n.x() == x && n.z() == z)
+                .findFirst().orElse(null);
+        if (note == null) return false;
+        giveNote(sp, note);
+        MasterReply.say(sp, Component.translatable("messages.zenkai.kaio.recall", KaioNote.structureName(structure), note.coords())
+                .withStyle(ChatFormatting.GREEN));
+        return true;
+    }
+
+    private static void giveNote(ServerPlayer sp, KaioNote note) {
+        ItemStack stack = new ItemStack(ModItems.KAIO_NOTE.get());
+        stack.set(ModDataComponents.KAIO_NOTE.get(), note);
+        SimpleMasterService.give(sp, stack);
+    }
+
     /** Solo dimensiones que ya pisó: el mismo registro de la Transmisión Instantánea, que se lleva aunque no tenga la skill. */
     private static boolean visited(ServerPlayer sp, ServerLevel level) {
         return InstantTransmissionAttachment.get(sp).hasVisitedDimension(level.dimension());
@@ -134,9 +184,15 @@ public final class KaioStructures {
             MasterReply.say(sp, notFound(structure));
             return false;
         }
-        SEARCHES.put(sp.getUUID(), new Search(level, wanted, origin(sp, level), structure, entityId));
+        Search search = new Search(level, wanted, origin(sp, level), structure, entityId);
+        search.known.addAll(MasterFavors.revealed(sp, revealKey(level, structure)));
+        SEARCHES.put(sp.getUUID(), search);
         MasterReply.say(sp, Component.translatable("messages.zenkai.kaio.locate.busy"));
         return true;
+    }
+
+    private static String revealKey(ServerLevel level, ResourceLocation structure) {
+        return level.dimension().location() + "|" + structure;
     }
 
     private static Component notFound(ResourceLocation structure) {
@@ -163,13 +219,20 @@ public final class KaioStructures {
     }
 
     private static void finish(ServerPlayer sp, Search search) {
+        // Otro jugador pudo recibir esa misma mientras se buscaba: se vuelve a buscar saltándola.
+        if (search.found != null && MasterFavors.revealed(sp, revealKey(search.level, search.id)).contains(search.found.asLong())) {
+            Search again = new Search(search.level, search.wanted, search.from, search.id, search.entityId);
+            again.known.addAll(MasterFavors.revealed(sp, revealKey(search.level, search.id)));
+            SEARCHES.put(sp.getUUID(), again);
+            return;
+        }
         Component reply = notFound(search.id);
         if (search.found != null) {
-            KaioNote note = new KaioNote(search.id, search.level.dimension().location(), search.found.getX(), search.found.getZ());
-            ItemStack stack = new ItemStack(ModItems.KAIO_NOTE.get());
-            stack.set(ModDataComponents.KAIO_NOTE.get(), note);
-            SimpleMasterService.give(sp, stack);
+            KaioNote note = new KaioNote(search.id, search.level.dimension().location(), search.found.getX(), search.found.getZ(),
+                    sp.getGameProfile().getName());
+            giveNote(sp, note);
             MasterFavors.mark(sp, FAVOR);
+            MasterFavors.reveal(sp, revealKey(search.level, search.id), search.found.asLong());
             reply = Component.translatable("messages.zenkai.kaio.locate", KaioNote.structureName(search.id), note.coords())
                     .withStyle(ChatFormatting.GREEN);
         }
@@ -192,6 +255,8 @@ public final class KaioStructures {
         private int ring, placement, step, ticks, rest;
         private long worked;
         private @Nullable BlockPos found;
+        /** Ubicaciones que ya se entregaron a alguien: se saltan. */
+        private final Set<Long> known = new HashSet<>();
 
         public Search(ServerLevel level, Holder<Structure> wanted, BlockPos from, ResourceLocation id, int entityId) {
             this.level = level;
@@ -246,7 +311,7 @@ public final class KaioStructures {
             if (spreads.isEmpty()) {
                 var hit = level.getChunkSource().getGenerator()
                         .findNearestMapStructure(level, HolderSet.direct(wanted), from, MAX_RINGS, false);
-                if (hit != null) found = hit.getFirst();
+                if (hit != null && !known.contains(hit.getFirst().asLong())) found = hit.getFirst();
             }
         }
 
@@ -270,6 +335,7 @@ public final class KaioStructures {
                 if (start == null || !start.isValid()) return;
             }
             BlockPos pos = spread.getLocatePos(chunk);
+            if (known.contains(pos.asLong())) return;
             if (found == null || flat(pos) < flat(found)) found = pos;
         }
 

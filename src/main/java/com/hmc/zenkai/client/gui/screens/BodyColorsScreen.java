@@ -782,7 +782,7 @@ public class BodyColorsScreen extends Screen {
 
     private void renderSkinToneLabel(GuiGraphics g) {
         int cx = panelLeft + BG_W / 2;
-        drawCenteredNoShadow(g, Component.literal("Skin Color"),
+        drawCenteredNoShadow(g, Component.translatable("screen.zenkai.body_colors.skin_color"),
                 cx, toneLabelY, COLOR_SWATCH);
     }
 

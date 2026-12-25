@@ -58,7 +58,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new PanicGoal(this, 1.2D));
-        this.goalSelector.addGoal(2, AlignmentFearGoals.avoidingEvilPlayers(this));
+        this.goalSelector.addGoal(2, AlignmentFearGoals.avoidingNamekEnemies(this));
         this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Mob.class, 8.0F, 1.0D, 1.4D,
                 NamekianEntity::isThreat));
         if (this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav) nav.setCanOpenDoors(true);
@@ -81,7 +81,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     @Override
     public @NotNull InteractionResult mobInteract(@NotNull Player player, @NotNull InteractionHand hand) {
         // Un jugador malvado no consigue comerciar: el namekiano se niega y sigue huyendo de él.
-        if (AlignmentFearGoals.isEvilPlayer(player)) {
+        if (AlignmentFearGoals.isNamekEnemy(player)) {
             if (!this.level().isClientSide) {
                 this.playSound(ModSounds.NAMEKIAN_NO.get(), 1.0F, this.getVoicePitch());
                 player.displayClientMessage(Component.translatable("messages.zenkai.namekian.refuses_evil")
@@ -150,6 +150,13 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     /** El oficio viaja al cliente para elegir la textura (cada uno lleva su emblema en la espalda). */
     private static final EntityDataAccessor<Integer> DATA_JOB = SynchedEntityData.defineId(NamekianEntity.class, EntityDataSerializers.INT);
 
+    /** Rezando en la reunión de la plaza: el cliente pone la pose ({@code NamekianGeoModel}). */
+    private static final EntityDataAccessor<Boolean> DATA_PRAYING = SynchedEntityData.defineId(NamekianEntity.class, EntityDataSerializers.BOOLEAN);
+
+    public boolean isPraying() { return this.entityData.get(DATA_PRAYING); }
+
+    private void setPraying(boolean praying) { this.entityData.set(DATA_PRAYING, praying); }
+
     /** Evento de entidad: el cliente niega con la cabeza durante {@link #HEAD_SHAKE_TICKS}. */
     private static final byte EVENT_SHAKE_HEAD = 60;
     private static final int HEAD_SHAKE_TICKS = 40;
@@ -175,7 +182,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     // ── Rutina (2026-12-21) ──────────────────────────────────────────────────────────────────────────────────
     // Namek no tiene noche, así que el reloj es el tiempo de juego en ciclos de 5 minutos: TRABAJO (va a su bloque y trabaja),
     // REUNIÓN (todos a la campana de la plaza, a charlar) y LIBRE (pasea por la aldea, siempre dentro de su radio).
-    private static final int ROUTINE_CYCLE = 6000, WORK_END = 2500, GATHER_END = 3500, VILLAGE_RADIUS = 40;
+    private static final int ROUTINE_CYCLE = 6000, WORK_END = 2500, GATHER_END = 3500, VILLAGE_RADIUS = 64;
 
     private enum Phase { WORK, GATHER, FREE }
 
@@ -233,6 +240,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_JOB, 0);
+        builder.define(DATA_PRAYING, false);
     }
     public int getJobLevel() { return jobLevel; }
     public @Nullable BlockPos getJobSite() { return jobSite; }
@@ -416,7 +424,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         public boolean canUse() {
             if (mob.isTrading() || mob.isBaby() || mob.level().getGameTime() < nextGreet) return false;
             Player p = mob.level().getNearestPlayer(mob, 6.0);
-            if (p == null || p.isSpectator() || p.isCreative() || !AlignmentFearGoals.isGoodPlayer(p)) return false;
+            if (p == null || p.isSpectator() || p.isCreative() || !AlignmentFearGoals.isGoodPlayer(p) || AlignmentFearGoals.isNamekEnemy(p)) return false;
             target = p;
             return true;
         }
@@ -491,7 +499,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         }
     }
 
-    /** En la fase de REUNIÓN todos van a la campana de la plaza, se colocan en corro y se miran entre sí charlando. */
+    /** En la fase de REUNIÓN todos van a la campana de la plaza, se colocan en corro mirando a ella y rezan. */
     private static class GatherGoal extends Goal {
         private final NamekianEntity mob;
         private @Nullable BlockPos spot;
@@ -520,20 +528,18 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
             BlockPos t = spot, c = mob.meetingPoint;
             if (t == null || c == null) return;
             if (t.distSqr(mob.blockPosition()) > 4) {
+                mob.setPraying(false);
                 mob.getNavigation().moveTo(t.getX() + 0.5, t.getY(), t.getZ() + 0.5, 0.7D);
                 return;
             }
             mob.getNavigation().stop();
-            var other = mob.level().getNearestEntity(NamekianEntity.class,
-                    net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat().range(7).ignoreLineOfSight(),
-                    mob, mob.getX(), mob.getEyeY(), mob.getZ(), mob.getBoundingBox().inflate(7));
-            if (other != null) mob.getLookControl().setLookAt(other, 30F, 30F);
-            else mob.getLookControl().setLookAt(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5);
+            mob.setPraying(true);
+            mob.getLookControl().setLookAt(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5);
             if (mob.getRandom().nextInt(160) == 0) mob.playSound(ModSounds.NAMEKIAN_AMBIENT.get(), 0.7F, mob.getVoicePitch());
         }
 
         @Override
-        public void stop() { mob.getNavigation().stop(); spot = null; }
+        public void stop() { mob.setPraying(false); mob.getNavigation().stop(); spot = null; }
     }
 
     @Override

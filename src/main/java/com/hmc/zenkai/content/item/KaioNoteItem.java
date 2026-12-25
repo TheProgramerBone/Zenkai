@@ -28,6 +28,8 @@ public class KaioNoteItem extends Item {
         KaioNote note = stack.get(ModDataComponents.KAIO_NOTE.get());
         if (note == null) return;
         lines.add(KaioNote.structureName(note.structure()).copy().withStyle(ChatFormatting.GOLD));
+        Component by = note.requestedBy();
+        if (by != null) lines.add(by.copy().withStyle(ChatFormatting.GRAY));
         lines.add(KaioNote.dimensionName(note.dimension()).copy().withStyle(ChatFormatting.GRAY));
         lines.add(note.coords().copy().withStyle(ChatFormatting.WHITE));
         lines.add(Component.translatable("item.zenkai.kaio_note.use").withStyle(ChatFormatting.DARK_GRAY));

@@ -354,6 +354,27 @@ public class MasterServicesGameTests {
         helper.succeed();
     }
 
+    /** Repasar: cualquiera ve y recoge lo apuntado en el mundo, con el nombre de quien lo pidió, sin gastar nada. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void kaioRecall(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var overworld = ResourceLocation.withDefaultNamespace("overworld");
+        var village = ResourceLocation.withDefaultNamespace("village_plains");
+        var other = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        MasterFavors.reset(sp, true);
+        MasterFavors.reveal(sp, overworld + "|" + village, new BlockPos(120, 0, -40).asLong());
+        var notes = KaioStructures.revealedNotes(sp.server).stream().filter(n -> n.x() == 120 && n.z() == -40).toList();
+        helper.assertTrue(notes.size() == 1 && notes.get(0).x() == 120 && notes.get(0).z() == -40
+                && notes.get(0).requester().equals(sp.getGameProfile().getName()), "Debería listarla: " + notes);
+        helper.assertTrue(KaioStructures.recallLock(other) == null, "Quien no pidió nada también la ve");
+        helper.assertTrue(!KaioStructures.recall(other, overworld, village, 1, 1), "Una posición inventada no");
+        helper.assertTrue(KaioStructures.recall(other, overworld, village, 120, -40)
+                && KaioStructures.recall(other, overworld, village, 120, -40), "Gratis y repetible");
+        helper.assertTrue(other.getInventory().countItem(ModItems.KAIO_NOTE.get()) > 0 && KaioStructures.lock(other) == null,
+                "Da la nota sin gastar la semana");
+        helper.succeed();
+    }
+
     /** /zenkai reset services: libres otra vez los diarios, los de una sola vez y las semillas; las comidas de Bills, solo con el completo. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void resetServices(GameTestHelper helper) {

@@ -194,6 +194,12 @@ public class ModCreativeModeTabs {
                 for (var potion : ModPotions.POTIONS.getEntries()) {
                     output.accept(net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION, potion));
                 }
+                // Sus versiones arrojadiza y persistente, cada familia junta.
+                for (var container : List.of(net.minecraft.world.item.Items.SPLASH_POTION, net.minecraft.world.item.Items.LINGERING_POTION)) {
+                    for (var potion : ModPotions.POTIONS.getEntries()) {
+                        output.accept(net.minecraft.world.item.alchemy.PotionContents.createItemStack(container, potion));
+                    }
+                }
             }
             // Batería: además de la vacía, una cargada al máximo.
             if (item == ModItems.ENERGY_BATTERY.get()) output.accept(fullBattery());

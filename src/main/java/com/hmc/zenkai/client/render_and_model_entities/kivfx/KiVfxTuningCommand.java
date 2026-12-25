@@ -105,7 +105,7 @@ public final class KiVfxTuningCommand {
                         .then(Commands.literal("stop").executes(ctx -> {
                             com.hmc.zenkai.client.fx.KiSmoke.hold(0, null);
                             com.hmc.zenkai.client.fx.KiSmoke.holdLegacy(0, null);
-                            return say(ctx, "Humo de prueba parado.");
+                            return say(ctx, "smoke_stopped");
                         })))
                 // /zkvfx pixel <efecto> [nivel] [distancia] [lento]: primitivas pixeladas de un efecto de zenkai_vfx_effects/ (P4.1).
                 .then(Commands.literal("pixel")
@@ -149,14 +149,14 @@ public final class KiVfxTuningCommand {
                 .then(Commands.literal("reset")
                         .executes(ctx -> {
                             KiVfxTuning.resetAll();
-                            return say(ctx, "Todo a valores de fábrica.");
+                            return say(ctx, "reset_all");
                         })
                         .then(Commands.argument("technique", StringArgumentType.word()).suggests(TECHNIQUES)
                                 .executes(ctx -> {
                                     KiTechniqueType t = technique(ctx);
                                     if (t == null) return 0;
                                     KiVfxTuning.reset(t);
-                                    return say(ctx, "Overrides de " + t.name().toLowerCase(Locale.ROOT) + " borrados.");
+                                    return say(ctx, "reset_one", t.name().toLowerCase(Locale.ROOT));
                                 })))
                 .then(Commands.literal("set")
                         .then(Commands.argument("param", StringArgumentType.word()).suggests(PARAMS)
@@ -169,13 +169,13 @@ public final class KiVfxTuningCommand {
 
     private static int set(CommandContext<CommandSourceStack> ctx, boolean perTechnique) {
         KiVfxTuning.Param p = KiVfxTuning.Param.byKey(StringArgumentType.getString(ctx, "param"));
-        if (p == null) return fail(ctx, "Parámetro desconocido. /zkvfx list");
+        if (p == null) return fail(ctx, "unknown_param");
         float v = FloatArgumentType.getFloat(ctx, "value");
         if (!perTechnique) {
             KiVfxTuning.setGlobal(p, v);
-            return say(ctx, p.key + " = " + v + " (global)");
+            return say(ctx, "set_global", p.key, v);
         }
-        if (!p.perTechnique) return fail(ctx, p.key + " es solo global.");
+        if (!p.perTechnique) return fail(ctx, "global_only", p.key);
         KiTechniqueType t = technique(ctx);
         if (t == null) return 0;
         KiVfxTuning.setFor(t, p, v);
@@ -202,13 +202,13 @@ public final class KiVfxTuningCommand {
     /** {@code /zkvfx presence}: fuerza la viñeta de presencia; sube y baja con su suavizado normal (~1 s / ~2 s). */
     private static int presence(CommandContext<CommandSourceStack> ctx, float level, float seconds) {
         com.hmc.zenkai.client.fx.PresenceVignette.debugForce(level, seconds);
-        return say(ctx, "Viñeta de presencia a " + level + " durante " + seconds + " s.");
+        return say(ctx, "presence", level, seconds);
     }
 
     /** {@code /zkvfx sigcam}: plano de carga de la técnica durante {@code seconds} y luego 1,5 s de salida siguiendo un punto. */
     private static int capsule(CommandContext<CommandSourceStack> ctx, int radius, float slow) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return fail(ctx, "Sin mundo.");
+        if (mc.level == null || mc.player == null) return fail(ctx, "no_world");
         // Ancla = encima del bloque mirado (como una cápsula soltada ahí); sin bloque mirado, los pies del jugador.
         net.minecraft.core.BlockPos anchor = mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bh
                 && bh.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? bh.getBlockPos().above() : mc.player.blockPosition();
@@ -218,23 +218,21 @@ public final class KiVfxTuningCommand {
     /** También lo usa el puente (operación {@code capsule}, acción {@code replay}) con un ancla fija. */
     public static int capsuleAt(CommandContext<CommandSourceStack> ctx, net.minecraft.core.BlockPos anchor, int radius, float slow) {
         int n = com.hmc.zenkai.client.capsule.CapsuleRevealClient.startDebug(anchor, radius);
-        if (n == 0) return ctx == null ? 0 : fail(ctx, "No hay bloques en la zona de radio " + radius + " sobre " + anchor.toShortString() + ".");
+        if (n == 0) return ctx == null ? 0 : fail(ctx, "capsule_empty", radius, anchor.toShortString());
         if (slow > 1f) com.hmc.zenkai.client.fx.PostFx.slowMotion(slow, 4.0);
-        return ctx == null ? n : say(ctx, n + " bloques"
-                + (slow > 1f ? ", ×" + slow + " más lento" : "") + ". El servidor no se entera: si algo queda raro, recargar el chunk.");
+        return ctx == null ? n : say(ctx, "capsule_done", n, slower(slow));
     }
 
     private static int sigcam(CommandContext<CommandSourceStack> ctx, KiTechniqueType t, float seconds) {
         // El comando se ejecuta con el chat abierto, que cortaría el plano: se lanza en el siguiente tick, ya cerrado.
         net.minecraft.client.Minecraft.getInstance().tell(() ->
                 com.hmc.zenkai.client.fx.SignatureCameraFx.debugPlay(t, seconds));
-        return say(ctx, "Cámara de " + t.name().toLowerCase(Locale.ROOT) + ": " + seconds + " s de carga + 1,5 s de salida. "
-                + "Mover el ratón la corta.");
+        return say(ctx, "sigcam", t.name().toLowerCase(Locale.ROOT), seconds);
     }
 
     private static int blackFlash(CommandContext<CommandSourceStack> ctx, float distance, float slow) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.level == null) return fail(ctx, "Sin mundo.");
+        if (mc.level == null) return fail(ctx, "no_world");
         net.minecraft.client.Camera cam = mc.gameRenderer.getMainCamera();
         net.minecraft.world.phys.Vec3 look = new net.minecraft.world.phys.Vec3(cam.getLookVector());
         net.minecraft.world.phys.Vec3 at = cam.getPosition().add(look.scale(distance));
@@ -254,8 +252,7 @@ public final class KiVfxTuningCommand {
         com.hmc.zenkai.client.fx.ImpactFxClient.handle(new com.hmc.zenkai.feature.combat.ImpactFxPacket(at.x, at.y, at.z,
                 2f, (byte) 0, com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_BLACK_FLASH,
                 (float) look.x, (float) look.y, (float) look.z));
-        return say(ctx, String.format(Locale.ROOT, "Black Flash a %.1f bloques%s.", distance,
-                slow > 1f ? String.format(Locale.ROOT, ", %.0f veces más lento", slow) : ""));
+        return say(ctx, "black_flash", String.format(Locale.ROOT, "%.1f", distance), slower(slow));
     }
 
     /**
@@ -265,12 +262,12 @@ public final class KiVfxTuningCommand {
      */
     private static int light(CommandContext<CommandSourceStack> ctx, float radius, float seconds, float distance) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.level == null) return fail(ctx, "Sin mundo.");
-        if (!com.hmc.zenkai.config.ClientConfig.fxKiLights()) return fail(ctx, "La opción «Luz del ki sobre el mundo» está apagada.");
+        if (mc.level == null) return fail(ctx, "no_world");
+        if (!com.hmc.zenkai.config.ClientConfig.fxKiLights()) return fail(ctx, "lights_off");
         net.minecraft.client.Camera cam = mc.gameRenderer.getMainCamera();
         net.minecraft.world.phys.Vec3 at = cam.getPosition().add(new net.minecraft.world.phys.Vec3(cam.getLookVector()).scale(distance));
         com.hmc.zenkai.client.fx.KiLights.addTest(at, 0x6FB8FF, radius, 1.2f, seconds);
-        return say(ctx, String.format(Locale.ROOT, "Luz de prueba: radio %.0f, %.0f s, a %.1f bloques.", radius, seconds, distance));
+        return say(ctx, "light", Math.round(radius), Math.round(seconds), String.format(Locale.ROOT, "%.1f", distance));
     }
 
     /**
@@ -278,10 +275,9 @@ public final class KiVfxTuningCommand {
      * alrededor de cualquier ki o aura sin cargar una Genki Dama. Continuo, no breve: sin cámara lenta.
      */
     private static int heat(CommandContext<CommandSourceStack> ctx, float level, float seconds) {
-        if (!com.hmc.zenkai.config.ClientConfig.fxDistortion()) return fail(ctx, "La opción «Calor y refracción» está apagada.");
+        if (!com.hmc.zenkai.config.ClientConfig.fxDistortion()) return fail(ctx, "heat_off");
         com.hmc.zenkai.client.fx.KiLights.forceHeat(level, seconds);
-        return say(ctx, String.format(Locale.ROOT, "Calor forzado a %.2f durante %.0f s (necesita ki o aura en pantalla y bloom).",
-                level, seconds));
+        return say(ctx, "heat", String.format(Locale.ROOT, "%.2f", level), Math.round(seconds));
     }
 
     /** Punto de prueba: {@code distance} bloques delante de la cámara, bajado al suelo si lo hay a menos de 6 bloques. */
@@ -310,12 +306,12 @@ public final class KiVfxTuningCommand {
      */
     private static int pixel(CommandContext<CommandSourceStack> ctx, String raw) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return fail(ctx, "Sin mundo.");
-        if (!com.hmc.zenkai.client.fx.PixelPrims.enabled()) return fail(ctx, "Las primitivas están apagadas (opción «Efectos pixelados de golpe» o calidad Apagada).");
+        if (mc.level == null || mc.player == null) return fail(ctx, "no_world");
+        if (!com.hmc.zenkai.client.fx.PixelPrims.enabled()) return fail(ctx, "prims_off");
         String[] parts = raw.trim().split("\\s+");
         var id = net.minecraft.resources.ResourceLocation.tryParse(parts[0]);
         var fx = id == null ? null : com.hmc.zenkai.feature.technique.vfx.ZenkaiVfxRegistry.get(id);
-        if (fx == null || fx.primitives().isEmpty()) return fail(ctx, "Efecto sin primitivas (o mundo remoto): " + parts[0]);
+        if (fx == null || fx.primitives().isEmpty()) return fail(ctx, "no_prims", parts[0]);
         int level;
         float distance, slow;
         try {
@@ -323,7 +319,7 @@ public final class KiVfxTuningCommand {
             distance = parts.length > 2 ? Float.parseFloat(parts[2]) : 4f;
             slow = parts.length > 3 ? Math.max(1f, Math.min(20f, Float.parseFloat(parts[3]))) : 1f;
         } catch (NumberFormatException ex) {
-            return fail(ctx, "Uso: /zkvfx pixel <efecto> [nivel] [distancia] [lento]");
+            return fail(ctx, "pixel_usage");
         }
         net.minecraft.client.Camera cam = mc.gameRenderer.getMainCamera();
         net.minecraft.world.phys.Vec3 look = new net.minecraft.world.phys.Vec3(cam.getLookVector());
@@ -331,9 +327,7 @@ public final class KiVfxTuningCommand {
         if (slow > 1f) com.hmc.zenkai.client.fx.PostFx.slowMotion(slow, 1.5);
         com.hmc.zenkai.client.fx.PixelPrims.spawn(fx.primitives(), at.x, at.y, at.z, (float) look.x, (float) look.y,
                 (float) look.z, com.hmc.zenkai.feature.aura.AuraColors.resolve(mc.player), mc.player.getId(), level);
-        return say(ctx, String.format(Locale.ROOT, "%s nivel %d%s (%d primitivas vivas).", id, level,
-                slow > 1f ? String.format(Locale.ROOT, ", %.0f veces más lento", slow) : "",
-                com.hmc.zenkai.client.fx.PixelPrims.liveCount()));
+        return say(ctx, "pixel", id.toString(), level, slower(slow), com.hmc.zenkai.client.fx.PixelPrims.liveCount());
     }
 
     /**
@@ -342,13 +336,12 @@ public final class KiVfxTuningCommand {
      */
     private static int smokeBurst(CommandContext<CommandSourceStack> ctx, float radius, float distance, float slow) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.level == null) return fail(ctx, "Sin mundo.");
-        if (!com.hmc.zenkai.client.fx.KiSmoke.enabled()) return fail(ctx, "El humo propio está apagado (opción «Humo y polvo» o calidad Apagada).");
+        if (mc.level == null) return fail(ctx, "no_world");
+        if (!com.hmc.zenkai.client.fx.KiSmoke.enabled()) return fail(ctx, "smoke_off");
         if (slow > 1f) com.hmc.zenkai.client.fx.PostFx.slowMotion(slow, 3.0);
         com.hmc.zenkai.client.fx.KiSmoke.burst(aheadOnGround(mc, distance), radius);
-        return say(ctx, String.format(Locale.ROOT, "Humo: radio %.0f a %.0f bloques%s (%d nubes vivas).", radius, distance,
-                slow > 1f ? String.format(Locale.ROOT, ", %.0f veces más lento", slow) : "",
-                com.hmc.zenkai.client.fx.KiSmoke.alive()));
+        return say(ctx, "smoke", Math.round(radius), Math.round(distance), slower(slow),
+                com.hmc.zenkai.client.fx.KiSmoke.alive());
     }
 
     /**
@@ -357,30 +350,30 @@ public final class KiVfxTuningCommand {
      * {@code /zenkaiaura dummies beast ssj3 ssj4 ikari oozaru}.
      */
     private static int embers(CommandContext<CommandSourceStack> ctx, float slow) {
-        if (!com.hmc.zenkai.client.fx.KiSmoke.enabled()) return fail(ctx, "El humo propio está apagado (opción «Humo y polvo» o calidad Apagada).");
-        if (!com.hmc.zenkai.config.ClientConfig.fxAuraEmbers()) return fail(ctx, "Las brasas del aura están apagadas (opción «Brasas del aura»).");
+        if (!com.hmc.zenkai.client.fx.KiSmoke.enabled()) return fail(ctx, "smoke_off");
+        if (!com.hmc.zenkai.config.ClientConfig.fxAuraEmbers()) return fail(ctx, "embers_off");
         if (slow > 1f) com.hmc.zenkai.client.fx.PostFx.slowMotion(slow, 4.0);
-        return say(ctx, String.format(Locale.ROOT, "Brasas del aura: %.0f veces más lento durante 4 s de efecto (%d nubes vivas).",
-                slow, com.hmc.zenkai.client.fx.KiSmoke.alive()));
+        return say(ctx, "embers", Math.round(slow), com.hmc.zenkai.client.fx.KiSmoke.alive());
     }
 
     /** {@code /zkvfx smoke hold <n> [legacy]}: el banco de 200 partículas. Sin {@code legacy}, humo propio; con él, partículas vainilla. */
     private static int smokeHold(CommandContext<CommandSourceStack> ctx, boolean legacy) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.level == null) return fail(ctx, "Sin mundo.");
+        if (mc.level == null) return fail(ctx, "no_world");
         int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "count");
         net.minecraft.world.phys.Vec3 at = aheadOnGround(mc, 8f);
         com.hmc.zenkai.client.fx.KiSmoke.hold(legacy ? 0 : n, legacy ? null : at);
         com.hmc.zenkai.client.fx.KiSmoke.holdLegacy(legacy ? n : 0, legacy ? at : null);
-        return say(ctx, n + (legacy ? " partículas vainilla" : " nubes propias") + " mantenidas a 8 bloques.");
+        return say(ctx, legacy ? "hold_legacy" : "hold", n);
     }
 
     private static int list(CommandContext<CommandSourceStack> ctx) {
         for (KiVfxTuning.Param p : KiVfxTuning.Param.values()) {
             float v = KiVfxTuning.get(p, (KiTechniqueType) null);
             String mark = v != p.def ? " *" : "";
-            say(ctx, String.format(Locale.ROOT, "%s = %.3f%s%s — %s", p.key, v, mark,
-                    p.perTechnique ? " [por técnica]" : "", p.help));
+            say(ctx, "list_line", p.key, String.format(Locale.ROOT, "%.3f", v), mark,
+                    p.perTechnique ? Component.translatable("command.zenkai.vfx.per_technique") : "",
+                    Component.translatable("command.zenkai.vfx.param." + p.key));
         }
         return 1;
     }
@@ -388,7 +381,7 @@ public final class KiVfxTuningCommand {
     private static int dump(CommandContext<CommandSourceStack> ctx) {
         String d = KiVfxTuning.dump();
         Zenkai.LOGGER.info("[Zenkai KiVfxTuning] dump:\n{}", d);
-        for (String line : d.split("\n")) say(ctx, line);
+        for (String line : d.split("\n")) ctx.getSource().sendSuccess(() -> Component.literal("[zkvfx] " + line), false);
         return 1;
     }
 
@@ -397,18 +390,23 @@ public final class KiVfxTuningCommand {
         for (KiTechniqueType t : KiTechniqueType.values()) {
             if (t.name().equalsIgnoreCase(name)) return t;
         }
-        fail(ctx, "Técnica desconocida: " + name);
+        fail(ctx, "unknown_technique", name);
         return null;
     }
 
-    private static int say(CommandContext<CommandSourceStack> ctx, String msg) {
-        ctx.getSource().sendSuccess(() -> Component.literal("[zkvfx] " + msg), false);
+    private static int say(CommandContext<CommandSourceStack> ctx, String key, Object... args) {
+        ctx.getSource().sendSuccess(() -> Component.literal("[zkvfx] ").append(Component.translatable("command.zenkai.vfx." + key, args)), false);
         return 1;
     }
 
-    private static int fail(CommandContext<CommandSourceStack> ctx, String msg) {
-        ctx.getSource().sendFailure(Component.literal("[zkvfx] " + msg));
+    private static int fail(CommandContext<CommandSourceStack> ctx, String key, Object... args) {
+        ctx.getSource().sendFailure(Component.literal("[zkvfx] ").append(Component.translatable("command.zenkai.vfx." + key, args)));
         return 0;
+    }
+
+    /** «, N veces más lento», o nada a velocidad normal. */
+    private static Component slower(float slow) {
+        return slow > 1f ? Component.translatable("command.zenkai.vfx.slower", Math.round(slow)) : Component.empty();
     }
 
     private static int candyTurn(float slow) {

@@ -533,10 +533,11 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('C', ModItems.ENERGY_CRYSTAL.get())
                 .unlockedBy("has_energy_crystal", has(ModItems.ENERGY_CRYSTAL.get())).save(recipeOutput);
 
-        // Lámina imitadora: barata porque es decorativa. Cortapiedras 1 hierro -> 8; mesa 2 hierros en fila -> 16.
+        // Lámina imitadora: barata porque es decorativa. Cortapiedras 1 hierro -> 8; mesa 2 hierros en columna -> 16 (en fila es la placa de presión pesada).
         stonecut(recipeOutput, Items.IRON_INGOT, ModBlocks.COPYCAT_SHEET.get(), 8);
         ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.COPYCAT_SHEET.get(), 16)
-                .pattern("II")
+                .pattern("I")
+                .pattern("I")
                 .define('I', Items.IRON_INGOT)
                 .unlockedBy("has_iron_ingot", has(Items.IRON_INGOT)).save(recipeOutput);
 
