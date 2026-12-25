@@ -26,7 +26,7 @@ import java.util.Optional;
  * Pantalla del Triturador (Fase 5d de la 0.7.0), sobre {@link KiMachineScreen}: barra de FE, tanque de Ki (turbo) y
  * columna de mejoras; en el centro entrada → barra de progreso → cuatro salidas 2x2; abajo el panel de lectura con el
  * estado, lo que sale (los extras con su probabilidad en el tooltip del panel) y el coste. Fondo de
- * tools/gen_crusher_screen.py (geometría == ese script y CrusherMenu). Cifras por ZenkaiNumbers (regla de CLAUDE.md).
+ * tools/gen_crusher_screen.py (geometría == ese script y CrusherMenu). Cifras por ZenkaiNumbers (Guía: gui/gui.md, «Cifras de las screens»).
  */
 public class CrusherScreen extends KiMachineScreen<CrusherMenu> {
 

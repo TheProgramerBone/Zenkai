@@ -145,7 +145,7 @@ public final class ZenkaiUiCredits {
 
         // ── Animaciones de jugador (assets/zenkai/player_animations/*.animation.json) ──
         // Una entrada por clip. Reproducidos por PAL, autoría son quienes los modelan en
-        // Blockbench (ver skill add-player-animation).
+        // Blockbench (Guía: add-player-animation).
         credit(Category.ANIMATIONS, "block", AUTHOR, "player_animations/block.animation.json");
         credit(Category.ANIMATIONS, "combat_idle_martial_artist", AUTHOR, "player_animations/combat_idle_martial_artist.animation.json");
         credit(Category.ANIMATIONS, "combat_idle_martial_artist_start", AUTHOR, "player_animations/combat_idle_martial_artist_start.animation.json");
@@ -185,7 +185,7 @@ public final class ZenkaiUiCredits {
 
         // ── Compatibilidad (importar en la pestaña Pelo) ─────────────────────────────────
         // Solo se lee el FORMATO de sus códigos de pelo; el lector y el convertidor son propios
-        // y no se empaqueta ningún peinado de estos mods (.claude/trabajo/pendientes/pelo-importado-dmz-dbc.md §4).
+        // y no se empaqueta ningún peinado de estos mods (Notas: trabajo/pendientes/pelo-importado-dmz-dbc.md §4).
         credit(Category.COMPAT, "DragonMineZ hair codes", "DragonMineZ team",
                 "DMZ1/4/5/22 and DMZF hair code format (DragonMineZ 2.1 and 2.2), imported in the Hair tab");
         // La carpeta DragonMineZ de la pestaña Pelo SÍ trae contenido suyo (27 peinados, GPLv3, ver

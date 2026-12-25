@@ -1,5 +1,6 @@
 package com.hmc.zenkai.gametest;
 
+import com.hmc.zenkai.util.DevPaths;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.worldgen.DimensionBiomeTables;
 import com.hmc.zenkai.worldgen.DimensionBiomeTables.Row;
@@ -32,7 +33,7 @@ import static com.hmc.zenkai.worldgen.DimensionBiomeTables.r;
 /**
  * Mide repartos de biomas CANDIDATOS de Namek (pantano y bosque de ajisas gigantes) sin registrar los biomas: clasifica el
  * clima de cada punto con una tabla alternativa. Solo se lanza con {@code ./gradlew runDimensionMaps} (namespace
- * {@code zenkai_maps}). Salida: {@code [NamekCandidates]} en el log y mapas en {@code .claude/banco/activo/mapas/}.
+ * {@code zenkai_maps}). Salida: {@code [NamekCandidates]} en el log y mapas en {@code activo/mapas/} del banco ({@link DevPaths}).
  */
 @GameTestHolder("zenkai_maps")
 @PrefixGameTestTemplate(false)
@@ -98,7 +99,7 @@ public final class NamekCandidateGameTests {
         long seed = 62890840L;
         ResourceKey<LevelStem> key = ResourceKey.create(Registries.LEVEL_STEM,
                 ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek"));
-        Path out = FMLPaths.GAMEDIR.get().toAbsolutePath().normalize().getParent().resolve(".claude/banco/activo/mapas");
+        Path out = DevPaths.banco(FMLPaths.GAMEDIR.get().toAbsolutePath().normalize().getParent()).resolve("activo/mapas");
         // «real» = la tabla cargada (control: debe dar lo mismo que «x3»); el resto, candidatos a medir.
         // Octavo inicial de cada ruido de clima: -8 = onda de unos 256 bloques, -10 = unos 1024.
         List<Row> base = table(0.10, 0.06, 0.00, -0.15);
@@ -133,7 +134,7 @@ public final class NamekCandidateGameTests {
         NoiseBasedChunkGenerator gen = (NoiseBasedChunkGenerator) stem.generator();
         var type = stem.type().value();
         LevelHeightAccessor height = LevelHeightAccessor.create(type.minY(), type.height());
-        Path out = FMLPaths.GAMEDIR.get().toAbsolutePath().normalize().getParent().resolve(".claude/banco/activo/mapas");
+        Path out = DevPaths.banco(FMLPaths.GAMEDIR.get().toAbsolutePath().normalize().getParent()).resolve("activo/mapas");
         java.nio.file.Files.createDirectories(out);
         var noiseKey = ResourceKey.create(Registries.NOISE, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek/caves"));
 

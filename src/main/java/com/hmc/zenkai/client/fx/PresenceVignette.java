@@ -24,7 +24,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Viñeta de presencia (P4.2 de {@code .claude/archivo/2026-12-07-plan-auditorias-mods.md}, 2026-11-29): los bordes de la pantalla se
+ * Viñeta de presencia (P4.2 de Notas: archivo/2026-12-07-plan-auditorias-mods.md, 2026-11-29): los bordes de la pantalla se
  * oscurecen poco a poco cuando hay cerca un poder ABRUMADOR (categoría {@code STRENGTH_OVERWHELMING}, x4 o más, del escaneo
  * del Ki Sense). Es la presión del anime antes de que el rival se mueva.
  *

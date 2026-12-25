@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * Expresiones de la cara, calculadas en el CLIENTE desde la entidad, sin red propia (parpadeo, daño, cansancio, sueño,
- * muerte, transformación, aturdimiento y disparo de haz). Cómo funciona: {@code .claude/docs/jugador/customizacion-cara.md},
+ * muerte, transformación, aturdimiento y disparo de haz). Cómo funciona: Guía: jugador/customizacion-cara.md,
  * «Expresiones y variants». El único punto que las consume es {@code FaceOverlayGeoLayer}, que pide {@link #current} y luego
  * {@link #layersFor} por categoría.
  *

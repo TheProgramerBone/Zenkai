@@ -7,7 +7,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 /**
  * Render de los cuatro fluidos de Ki. Una clase y una instancia por tipo: lo único que cambia
  * es el nombre del sprite. SIN tinte, al revés que el agua curativa: el color ya viene pintado
- * en ki_&lt;tipo&gt;_still/flow.png (regla R8 de la skill zenkai-tech-textures), y teñir encima
+ * en ki_&lt;tipo&gt;_still/flow.png (regla R8, Guía: zenkai-tech-textures), y teñir encima
  * rompería la paleta cerrada de cada familia.
  */
 public final class KiFluidClientExtensions implements IClientFluidTypeExtensions {

@@ -81,7 +81,7 @@ public final class FlightSystem {
         // necesita ver con mayfly YA en true para despegar de verdad — el toggle llegaba un
         // tick tarde (viaje de paquete de por medio) y esa ventana de doble salto ya se había
         // cerrado: el jugador se caía con el ícono de "modo" encendido, y cada intento
-        // siguiente volvía a alternar el flag sin nunca despegar (ver CLAUDE.md, sección de
+        // siguiente volvía a alternar el flag sin nunca despegar (Guía: jugador/jugador-razas-formas.md,
         // vuelo). Quitar el intermedio y dejar que mayfly refleje solo la capacidad arregla
         // la carrera de raíz.
         boolean overloaded = WeightSystem.isOverloaded(att.getWeightLoad());

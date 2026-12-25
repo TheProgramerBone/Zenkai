@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 /**
  * Piezas comunes de los minijuegos de barra y aguja (choque de haces y zafarse de un agarre): marco, zona dorada, aguja,
  * destello y rótulo. Son rectángulos de un píxel, sin textura. Maqueta aprobada el 2026-12-22 en
- * {@code .claude/banco/cerrado/2026-12-choque-ki/maqueta-hud-choque/maqueta.py}: las medidas salen de ahí.
+ * Notas: banco/cerrado/2026-12-choque-ki/maqueta-hud-choque/maqueta.py: las medidas salen de ahí.
  */
 public final class SkillBar {
     private SkillBar() {}

@@ -1,5 +1,6 @@
 package com.hmc.zenkai.gametest;
 
+import com.hmc.zenkai.util.DevPaths;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.worldgen.DimensionMap;
 import net.minecraft.core.registries.Registries;
@@ -20,7 +21,7 @@ import java.util.List;
  * Mapas de dimensiones para diseñar relieve sin abrir el juego. Vive en el namespace de gametests {@code zenkai_maps}, que
  * solo activa {@code ./gradlew runDimensionMaps}: la batería normal no lo corre (NeoForge filtra por el namespace de la
  * PLANTILLA, de ahí su {@code data/zenkai_maps/structure/empty.nbt}). Opcional: {@code run/zenkai_maps.txt}
- * con líneas «dimensión seed píxeles bloques_por_píxel». Salida en {@code .claude/banco/activo/mapas/}.
+ * con líneas «dimensión seed píxeles bloques_por_píxel». Salida en {@code activo/mapas/} del banco ({@link DevPaths}).
  */
 @GameTestHolder("zenkai_maps")
 @PrefixGameTestTemplate(false)
@@ -32,7 +33,7 @@ public final class DimensionMapGameTests {
         Path game = FMLPaths.GAMEDIR.get().toAbsolutePath().normalize();
         Path config = game.resolve("zenkai_maps.txt");
         List<String> lines = Files.exists(config) ? Files.readAllLines(config) : List.of("namek 62890840 512 8");
-        Path out = game.getParent().resolve(".claude/banco/activo/mapas");
+        Path out = DevPaths.banco(game.getParent()).resolve("activo/mapas");
         for (String line : lines) {
             String[] parts = line.trim().split("\\s+");
             if (parts.length < 4) continue;

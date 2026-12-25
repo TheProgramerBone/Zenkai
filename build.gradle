@@ -115,7 +115,7 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // Mapas PNG de las dimensiones propias (.claude/banco/activo/mapas/): corre SOLO el gametest de mapas.
+        // Mapas PNG de las dimensiones propias (activo/mapas/ del banco, ver DevPaths): corre SOLO el gametest de mapas.
         dimensionMaps {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', 'zenkai_maps'

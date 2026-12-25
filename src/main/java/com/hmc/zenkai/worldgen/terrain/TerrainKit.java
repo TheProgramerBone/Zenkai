@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import java.util.List;
 
 /**
- * Piezas comunes para el relieve de una dimensión propia (2026-12-14; ver {@code .claude/docs/mundo/worldgen.md},
+ * Piezas comunes para el relieve de una dimensión propia (2026-12-14; Guía: mundo/worldgen.md,
  * «Herramientas de dimensiones»). La dimensión describe su forma como una ALTURA en bloques por columna y esta clase la
  * convierte en un {@code noise_settings} completo: resolución de vanilla, cuevas de ruido de vanilla, acuíferos y la
  * superficie preliminar. Receta de referencia: {@link NamekTerrain}.

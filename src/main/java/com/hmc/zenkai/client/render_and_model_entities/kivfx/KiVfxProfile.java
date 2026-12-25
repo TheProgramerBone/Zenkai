@@ -157,7 +157,7 @@ public record KiVfxProfile(
     private static final KiVfxProfile[] BY_TYPE = new KiVfxProfile[KiTechniqueType.values().length];
 
     static {
-        // PASADA DE DIRECCIÓN DE ARTE (2026-09-24), contra las imágenes reales de .claude/imagenes/
+        // PASADA DE DIRECCIÓN DE ARTE (2026-09-24), contra las imágenes reales de Notas: referencias/imagenes/
         // (no de memoria). Lo que dicen las referencias, y cómo se tradujo:
         //  - Haces (kamehameha_1-3, finalflash_2/4): el centro SÍ es blanco y ancho (~60 % del
         //    grosor), pero SIEMPRE rodeado de una capa cian/amarilla saturada y un contorno dentado

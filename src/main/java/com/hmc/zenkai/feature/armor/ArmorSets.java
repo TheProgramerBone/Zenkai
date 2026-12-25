@@ -18,7 +18,7 @@ import java.util.List;
  * NO confundir: patrón = diseño (qué armadura); plantilla = atributos (reiniciar, copiar, transferir, aumentar; Fase 5c).
  *
  * Arte definitivo (2026-11-25): cada set sale de una hoja de referencia de 4 vistas de
- * {@code .claude/referencias/armaduras} con la skill {@code armor-from-reference}. Los tres sets provisionales sobre
+ * Notas: referencias/armaduras (Guía: armor-from-reference). Los tres sets provisionales sobre
  * el modelo vanilla (saiyan_armor de 4 piezas, namek_clothes, training_gi) se BORRARON sin migración (decisión del usuario:
  * la 0.7.0 no está publicada).
  */
@@ -134,7 +134,7 @@ public final class ArmorSets {
 
     /**
      * Sets cuyo PATRÓN ya existe (loot, icono, nombre) pero cuya armadura todavía no: sus piezas se harán con la skill
-     * {@code armor-from-reference} desde {@code referencias/armaduras/}. Cuando un set tenga sus piezas se convierte
+     * (Guía: armor-from-reference) desde {@code referencias/armaduras/}. Cuando un set tenga sus piezas se convierte
      * en un {@link Def} de {@link #ALL} (añadido al FINAL) y se quita de aquí; mientras tanto el patrón no fabrica nada.
      * Vacía desde 2026-12-06 (Vegeta 1–4 ya tienen piezas).
      */

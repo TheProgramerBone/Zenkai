@@ -35,7 +35,7 @@ import java.util.Set;
  * Los estados que consulta ya viajan solos: isChargingKi está en el attachment (que se
  * sincroniza a los trackers), el turbo lo mantiene AuraClientState con TurboSyncPacket, y
  * isTransforming/isBase vienen de PlayerFormAttachment (sync vía SyncPlayerFormPacket, ver
- * CLAUDE.md). No hace falta ningún packet nuevo para el sonido.
+ * Guía: general/config-y-red.md). No hace falta ningún packet nuevo para el sonido.
  *
  * El timbre del bucle depende del aura de la forma ({@link AuraSoundGroup}); el clásico usa los eventos KI_CHARGE y
  * TURBO_LOOP de siempre y los demás grupos, el suyo en ambos casos.

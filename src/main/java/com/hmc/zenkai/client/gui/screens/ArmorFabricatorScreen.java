@@ -34,7 +34,7 @@ import java.util.Optional;
  * columna de cuatro mejoras a la derecha. Patrón, cuatro botones de pieza (con el icono de la pieza del set), material
  * 3x3, interruptor, progreso y salida; abajo, lectura del estado y del coste.
  * Fondo armor_fabricator_craft.png de tools/gen_armor_fabricator_screen.py; geometría == ese script y ArmorFabricatorMenu.
- * Cifras por ZenkaiNumbers (regla de CLAUDE.md).
+ * Cifras por ZenkaiNumbers (Guía: gui/gui.md, «Cifras de las screens»).
  */
 public class ArmorFabricatorScreen extends KiMachineScreen<ArmorFabricatorMenu> {
 

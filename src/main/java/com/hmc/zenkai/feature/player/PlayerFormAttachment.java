@@ -138,7 +138,7 @@ public class PlayerFormAttachment {
      * canon ver la luna anula el control voluntario del saiyan. Se sincroniza (save/load, ver
      * abajo) porque currentHoldTarget() lo necesita en el CLIENTE para pintar el color correcto
      * del gui de transformación (mismo motivo que chargingKi/overdriveCharging en
-     * PlayerStateFlags — ver el gotcha documentado en CLAUDE.md).
+     * PlayerStateFlags — Guía: general/config-y-red.md).
      */
     private boolean oozaruForced = false;
 

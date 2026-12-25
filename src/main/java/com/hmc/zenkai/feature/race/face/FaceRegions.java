@@ -23,7 +23,7 @@ import java.util.Map;
  *     textura. Si el PNG no es de 256, pasar su lado como quinto número.
  *  3. Si parte de la cara queda tapada por geometría (el casco arcosiano), se puede marcar solo
  *     la zona visible: los rasgos se escalan a ella (vecino más cercano). Para medir qué tapa:
- *     python .claude/banco/cerrado/2026-10-tools/face_occlusion.py &lt;geo&gt;
+ *     python Notas: banco/cerrado/2026-10-tools/face_occlusion.py &lt;geo&gt;
  *
  * Sin entrada: el cliente lee la esquina de la cara del modelo horneado de GeckoLib (16×16 desde
  * el quad NORTH del primer cubo del hueso "head") y, si no puede, usa la canónica. La tabla

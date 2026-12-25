@@ -24,7 +24,7 @@ import java.util.List;
 
 /**
  * Sentir Ki «Resonancia»: cada presencia es una LLAMA de ki sobre su cabeza (SenseKiFlames). Tamaño = fuerza relativa,
- * color = intención (hostil, neutral, aliado). Dirección de arte en .claude/docs/combate/ki-sense-resonancia.md.
+ * color = intención (hostil, neutral, aliado). Dirección de arte en Guía: combate/ki-sense-resonancia.md.
  *
  * POR QUÉ EN PANTALLA: la versión en el mundo (quads en AFTER_PARTICLES) salió emborronada en juego. Con el HUD cada
  * píxel cae sobre píxeles enteros y se ve nítido. El punto de anclaje se proyecta con las matrices REALES del último

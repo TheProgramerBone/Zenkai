@@ -20,7 +20,7 @@ import java.util.function.Consumer;
 /**
  * Pieza de una armadura de Dragon Ball de Zenkai (Fase 5b de la 0.7.0, arte definitivo 2026-11-25): modelo GeckoLib propio
  * por set ({@code geo/armor/<set>.geo.json} + {@code textures/armor/<set>.png}, ambos de {@code tools/gen_armaduras.py},
- * skill {@code armor-from-reference}). Un geo por set con los huesos de armadura de GeckoLib (armorHead, armorBody,
+ * Guía: armor-from-reference). Un geo por set con los huesos de armadura de GeckoLib (armorHead, armorBody,
  * armorRightArm…); GeoArmorRenderer muestra solo los de la ranura de la pieza, así un mismo geo sirve a las tres o cuatro.
  *
  * Clase PROPIA y no {@code GeoLayerArmorItem} a propósito: media docena de sitios (mano en 1ª persona, colores del cuerpo,

@@ -13,7 +13,7 @@ import org.joml.Vector3d;
  * las matrices aquí y cada cubo sale ya colocado ("aplanado").
  *
  * Convenciones de GeckoLib 4.8.4 (BakedModelFactory y RenderUtil, comprobadas en el jar el
- * 2026-10-12; las mismas que usa .claude/skills/zenkai-character-textures/scripts/geo.py):
+ * 2026-10-12; las mismas que usa Notas: skills/zenkai-character-textures/scripts/geo.py):
  * al cargar invierte X (pivote x -> -x, origin.x -> -(origin.x + size.x)) y rota con
  * (-rx, -ry, +rz) en radianes, aplicando Z, luego Y, luego X. Así que, para una rotación de
  * render R = Rz(a)·Ry(b)·Rx(c), el archivo lleva [-c, -b, a] en grados.

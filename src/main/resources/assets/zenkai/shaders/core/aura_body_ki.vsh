@@ -1,7 +1,7 @@
 #version 150
 
 // CUERPO "KI" (niveles mortal y súper; mismas láminas que el campo de fuego; 2026-12-20, referencias
-// .claude/referencias/imagenes/aura vfx/super_ep10-11 y el video del aura God).
+// Notas: referencias/imagenes/aura vfx/super_ep10-11 y el video del aura God).
 // No deforma una malla cerrada: son dos láminas sobre el eje del cuerpo que giran hacia la cámara, y
 // la llama entera la calcula el fsh por píxel. Así puede soltar jirones y romper el borde, cosa que
 // una cáscara desplazada no puede.

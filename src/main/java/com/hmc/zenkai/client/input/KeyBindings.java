@@ -91,7 +91,7 @@ public final class KeyBindings {
      *  quien solo toca la tecla). Mantener quieto 2s SÍ sigue siendo solo la tecla: arma el
      *  menú de planetas (Fase 2) y soltar lo abre sin necesitar clic derecho. Deliberadamente
      *  coexiste con el binding vanilla de la lista de jugadores (key.playerlist) en la misma
-     *  tecla física — decisión del usuario, ver .claude/trabajo/pendientes/instant-transmission-pendiente.md. */
+     *  tecla física — decisión del usuario, Notas: trabajo/pendientes/instant-transmission-pendiente.md. */
     public static KeyMapping INSTANT_TRANSMISSION;
     private static boolean lastInstantTransmissionSent = false;
 
@@ -117,7 +117,7 @@ public final class KeyBindings {
     // despegar de verdad, y llegaba un tick tarde. Ahora `FlightSystem.tick()` deja
     // `abilities.mayfly` en true en cuanto el jugador TIENE la capacidad (skill Fly, no
     // sobrecargado) — sin ningún "modo" intermedio — y el propio doble salto de vanilla
-    // hace el resto, igual que en creativo. Ver CLAUDE.md, sección de vuelo.
+    // hace el resto, igual que en creativo. Guía: jugador/jugador-razas-formas.md, vuelo.
 
     // Llamado SOLO desde tu evento RegisterKeyMappingsEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {

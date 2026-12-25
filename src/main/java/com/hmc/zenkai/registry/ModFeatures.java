@@ -98,7 +98,7 @@ public final class ModFeatures {
             FEATURES.register("namek_algae",
                     () -> new com.hmc.zenkai.worldgen.NamekAlgaeFeature(NoneFeatureConfiguration.CODEC));
 
-    // Propuestas C y A del HFIL (2026-10-02, ver .claude/docs/mundo/worldgen.md):
+    // Propuestas C y A del HFIL (2026-10-02, Guía: mundo/worldgen.md):
     // mojones de Sai no Kawara y pozas de los "infiernos" de Beppu.
     public static final DeferredHolder<Feature<?>, HfilCairnFeature> HFIL_CAIRNS =
             FEATURES.register("hfil_cairns", () -> new HfilCairnFeature(NoneFeatureConfiguration.CODEC));

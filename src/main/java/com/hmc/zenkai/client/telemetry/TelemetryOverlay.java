@@ -32,7 +32,7 @@ import java.util.List;
  *   punto de color y su % con una barra fina, y las líneas propias de la máquina. Solo sin pantalla abierta.
  * - AVISOS arriba a la derecha: tira oscura con franja izquierda roja (problema) o verde (terminado), los 3 últimos, con
  *   fundido el último medio segundo. También encima de las pantallas: un aviso que llega con un cofre abierto no se pierde.
- * Cifras con ZenkaiNumbers (regla de CLAUDE.md). La placa se ensancha con el contenido: un valor largo («12K / 16K mB»)
+ * Cifras con ZenkaiNumbers (Guía: gui/gui.md, «Cifras de las screens»). La placa se ensancha con el contenido: un valor largo («12K / 16K mB»)
  * no se monta sobre la barra.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)

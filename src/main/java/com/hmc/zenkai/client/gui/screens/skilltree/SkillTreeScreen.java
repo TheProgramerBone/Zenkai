@@ -54,7 +54,7 @@ import java.util.Set;
 
 /**
  * Pestaña TRANSFORMACIONES: el skill tree de transformaciones de TU raza más las rutas
- * universales (diseño: {@code .claude/trabajo/pendientes/skill-tree-transformaciones.md}; F2 la pantalla
+ * universales (diseño: Notas: trabajo/pendientes/skill-tree-transformaciones.md; F2 la pantalla
  * base, F2b su aspecto, §9).
  *
  *  - El lienzo galáctico tapa el beige ENTERO del panel (x=12..243, y=13..242, ver docs/gui/gui.md);

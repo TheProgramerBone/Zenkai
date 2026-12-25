@@ -21,8 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  * de la comprobación). El esquema (assets/zenkai/ponder/all_dragon_balls.nbt y namek_all_dragon_balls.nbt) lo escribe
  * tools/gen_ponder_schematics.py: suelo 7x7 y las siete esferas en y=1 con la H centrada en (3,1,3).
  *
- * Los text_N salen en el orden de las llamadas .text(...) de esta función (ver la skill
- * add-ponder-scene); si se reordenan, hay que reordenar las claves de lang.
+ * Los text_N salen en el orden de las llamadas .text(...) de esta función (Guía: add-ponder-scene); si se reordenan, hay que reordenar las claves de lang.
  */
 public final class DragonBallsPonderScenes {
     private DragonBallsPonderScenes() {}

@@ -52,7 +52,7 @@ public final class RaceStatTable {
     private static volatile Map<Race, int[]> BASES = Map.of();
     /**
      * Escala de las formas UNIVERSALES (UI, UE, Beast, Señal, Mystic) por raza (skill tree F8,
-     * .claude/archivo/2026-10-22-pendientes-0.6.0-previo/skill-tree-balance-formas.md §3.2): techo divino de la raza / 26, para que UI quede ×1,3
+     * Notas: archivo/2026-10-22-pendientes-0.6.0-previo/skill-tree-balance-formas.md §3.2): techo divino de la raza / 26, para que UI quede ×1,3
      * sobre el techo de CADA raza y no solo del Saiyan. Campo "universal_form_scale" del JSON;
      * 1.0 si falta.
      */

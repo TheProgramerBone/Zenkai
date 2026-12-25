@@ -47,12 +47,12 @@ public record GenericDimensionTeleportPacket(String dimensionId, String subId) i
 
     // dimensionId: 128, no 32/64 — un ResourceLocation "namespace:path" de un mod de terceros no
     // tiene un límite corto garantizado (a diferencia de un id fijo del propio mod) — sizear el
-    // cap para el peor caso razonable, no el caso común, mismo criterio que ya documenta
-    // CLAUDE.md sobre este mismo tipo de límite (writeUtf/readUtf revienta la conexión si el
+    // cap para el peor caso razonable, no el caso común, mismo criterio que ya documenta la
+    // Guía: general/config-y-red.md sobre este mismo tipo de límite (writeUtf/readUtf revienta la conexión si el
     // valor real lo supera, no solo rechaza el packet). subId: 32 basta de sobra — son ids
     // cortos definidos por este mismo mod dentro de GenericDimensionDestinations ("main_island",
     // "outer_islands"), nunca texto libre ni un fallback de UUID como el que rompió
-    // PartySyncPacket (ver CLAUDE.md).
+    // PartySyncPacket (Guía: general/config-y-red.md).
     public static final StreamCodec<FriendlyByteBuf, GenericDimensionTeleportPacket> STREAM_CODEC =
             StreamCodec.of(
                     (buf, pkt) -> { buf.writeUtf(pkt.dimensionId(), 128); buf.writeUtf(pkt.subId(), 32); },

@@ -26,7 +26,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  * RenderType.eyes()} aditivo que se salta la iluminación del mundo — se ve igual de noche y en
  * una cueva.
  * `textures/entity/space_pod_glowmask.png` es DERIVADO de `space_pod.png` con
- * `.claude/skills/zenkai-tech-textures/scripts/glowmask.py` (brillo = color base × 1.25 en los
+ * Notas: skills/zenkai-tech-textures/scripts/glowmask.py (brillo = color base × 1.25 en los
  * píxeles cuyo color exacto coincide con la paleta emisiva canónica) — nunca pintado a mano;
  * regenerar con ese script si la textura base cambia.
  */

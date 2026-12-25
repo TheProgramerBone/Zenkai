@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * columna de cuatro mejoras; en el centro entrada → barra de progreso → salida, y abajo el panel de lectura con el estado,
  * el tipo, la cantidad y el coste de la receta zenkai:ki_infusion que casa. Fondo de tools/gen_ki_infuser_screen.py (geometría == ese script y
  * KiInfuserMenu). El estado se deduce aquí con las MISMAS reglas que KiInfuserBlockEntity.state, a partir de lo que el
- * menú sincroniza. Cifras por ZenkaiNumbers (regla de CLAUDE.md).
+ * menú sincroniza. Cifras por ZenkaiNumbers (Guía: gui/gui.md, «Cifras de las screens»).
  */
 public class KiInfuserScreen extends KiMachineScreen<KiInfuserMenu> {
 

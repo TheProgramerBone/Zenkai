@@ -9,7 +9,7 @@
 // Perfil: 0 llama, 1 ancha e irregular, 2 columna, 3 cúpula. Movimiento: 0 puntas, 1 ondas, 2 bocanadas, 3 quebradas.
 //   Colors = (rgb capa 1, rgb capa 2): 0 = los de la forma (exterior / interior).
 // "blanco" > 0 aclara el interior; < 0 lo oscurece (auras malignas).
-// Maqueta: .claude/banco/activo/auras-anime-2026-12/maqueta/niveles.py. Salida premultiplicada.
+// Maqueta: Notas: banco/activo/auras-anime-2026-12/maqueta/niveles.py. Salida premultiplicada.
 
 in vec2 vP;
 in float vFront;

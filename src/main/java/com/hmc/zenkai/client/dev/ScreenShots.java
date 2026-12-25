@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client.dev;
 
+import com.hmc.zenkai.util.DevPaths;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.gui.screens.*;
 import com.hmc.zenkai.client.gui.screens.skilltree.SkillTreeScreen;
@@ -297,7 +298,8 @@ public final class ScreenShots {
         views.put("hall", new float[][]{{9.5f, 1.2f, 16.5f, 180, -15}, {9.5f, 3.2f, 5.6f, 0, 20}, {13f, 3f, 14f, 135, 12}});
         final BlockPos[] at = new BlockPos[1];
         int slot = 0;
-        for (String[] version : new String[][]{{"antes", "../.claude/banco/activo/aldea-interiores/antes/village/namek/"},
+        for (String[] version : new String[][]{{"antes", DevPaths.banco(mc.gameDirectory.toPath().toAbsolutePath().normalize().getParent())
+                        .resolve("activo/aldea-interiores/antes/village/namek").toAbsolutePath() + "/"},
                 {"ahora", "../src/main/resources/data/zenkai/structure/village/namek/"}}) {
             for (var house : views.entrySet()) {
                 final java.nio.file.Path file = mc.gameDirectory.toPath().resolve(version[1] + house.getKey() + ".nbt");

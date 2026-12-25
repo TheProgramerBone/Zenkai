@@ -18,7 +18,7 @@ import java.util.Set;
 /**
  * Registro de FAMILIAS de aura. Cada una dice qué PROGRAMA dibuja el cuerpo, cómo se moldea sobre la
  * llama calibrada y qué componentes lleva por defecto. Referencias de cada una en
- * .claude/referencias/imagenes/aura vfx/ (ver también .claude/docs/combate/auras.md).
+ * Notas: referencias/imagenes/aura vfx/ (Guía: combate/auras.md).
  * <p>
  * Crear una familia nueva: una entrada aquí (y, si su geometría no la da ninguno de los programas
  * existentes, un {@link AuraBodyKind} con su shader). Crear una VARIANTE de una familia existente

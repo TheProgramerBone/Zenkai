@@ -53,7 +53,7 @@ public final class ModStructures {
             PIECES.register("piece_village", () -> (StructurePieceType.StructureTemplateType) PieceVillagePiece::new);
 
     // Landmark del Blood Pond, Fase 6 del rework del HFIL (ver
-    // .claude/docs/mundo/worldgen.md). BloodPondPiece NO es un
+    // Guía: mundo/worldgen.md). BloodPondPiece NO es un
     // StructureTemplateType (no lee NBT, ver su javadoc) — usa el StructurePieceType genérico.
     public static final DeferredHolder<StructureType<?>, StructureType<BloodPondStructure>> BLOOD_POND =
             TYPES.register("blood_pond", () -> () -> BloodPondStructure.CODEC);

@@ -62,7 +62,7 @@ public final class ZenkaiTechPalette {
 
     // ── Tipos de ki (0.7.0, Fase 1) ──────────────────────────────────────────
     // Los mismos tonos que los sprites de fluido (tools/gen_ki_fluids.py) y que las familias
-    // de ki de la skill zenkai-tech-textures (regla R8): solo donde se VE ki (tanque, ventana
+    // de ki de la regla R8 (Guía: zenkai-tech-textures): solo donde se VE ki (tanque, ventana
     // de la máquina, texto del tipo), nunca como LED de estado. El azul de Base es propio y
     // distinto del CYAN de interfaz, para que un tanque de ki Base no se confunda con una
     // pantalla encendida. La Divina es carmesí (~350°), separada del rojo de alerta.

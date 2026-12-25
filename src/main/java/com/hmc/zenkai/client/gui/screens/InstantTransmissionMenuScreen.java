@@ -359,7 +359,7 @@ public class InstantTransmissionMenuScreen extends Screen {
 
     // ── Render — VARIANTE A: renderBackground pinta el marco, render() dibuja encima.
     // Nunca llamar this.renderBackground(...) a mano dentro de render(), nunca super.render()
-    // más de una vez (ver CLAUDE.md / la skill add-gui-screen: esto causó una regresión real
+    // más de una vez (Guía: add-gui-screen: esto causó una regresión real
     // en MasterScreen). ──
 
     @Override

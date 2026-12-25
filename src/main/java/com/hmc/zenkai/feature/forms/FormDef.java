@@ -49,7 +49,7 @@ import java.util.Map;
  *
  * wheelSelectable (default true): si es false, WheelSelectPacket.selectForm() rechaza esta forma
  * aunque un cliente modificado la pida por id — server-authoritative, igual que el candado de
- * tipo de técnica documentado en CLAUDE.md. Pensado para formas "cadena" (kind divine, parent
+ * tipo de técnica (Guía: general/config-y-red.md). Pensado para formas "cadena" (kind divine, parent
  * null) que no viven en la cadena mortal del árbol y se activan por su propio sistema en
  * vez de por la rueda/tecla H (hoy: oozaru/super_oozaru, ver OozaruSystem). Sin este candado, la
  * rueda ya no las enseña (FormRegistry.chainFor no las alcanza), pero nada impedía a un cliente
@@ -92,7 +92,7 @@ import java.util.Map;
  * ojo), solo su tinte — mismo espíritu que hairRgb tiñendo el mismo modelo de pelo base.
  *
  * Rutas de endgame universales (0.3.0, Destroyer/Angels/Mystic Path — ver
- * {@code .claude/docs/jugador/jugador-razas-formas.md}): NO son mutuamente
+ * Guía: jugador/jugador-razas-formas.md): NO son mutuamente
  * excluyentes (decisión explícita del usuario) — son caminos de progresión independientes,
  * cada uno una cadena normal de {@code FormDef} más colgada de {@code parent: null} (mismo caso
  * que {@code oozaru}/{@code potential_unlock}: fuera de la cadena de la raza, la rueda las
@@ -140,7 +140,7 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
 
     /**
      * Rango de balance de una forma (campo "tier" del JSON, default NONE), con significado fijo
-     * desde F8 del skill tree (.claude/archivo/2026-10-22-pendientes-0.6.0-previo/skill-tree-balance-formas.md §3.1): NONE = peldaño mortal de la
+     * desde F8 del skill tree (Notas: archivo/2026-10-22-pendientes-0.6.0-previo/skill-tree-balance-formas.md §3.1): NONE = peldaño mortal de la
      * cadena; GOD = primer escalón divino (exige God Ki); EVOLUTION = segundo escalón divino o
      * evolución mortal paralela; ULTRA = pináculo. SIN lógica de juego (la de EVOLUTION que abría
      * el endgame se quitó en F8): solo lo leen el balance y los efectos del árbol (marcos que

@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
  * entra (energía por el oeste, fluido de Ki por el este).
  *
  * El id de scene.title(...) es el mismo que el del registro y decide TODAS las claves de lang
- * (zenkai.ponder.<id>.header/text_N, en orden de llamada .text); ver la skill add-ponder-scene.
+ * (zenkai.ponder.<id>.header/text_N, en orden de llamada .text); Guía: add-ponder-scene.
  */
 public final class WorkshopPonderScenes {
     private WorkshopPonderScenes() {}

@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * Tooltip de los atributos imbuidos ({@code zenkai:imbued}). Va por evento y no en appendHoverText porque el componente
  * vale en cualquier pieza, también vanilla o de otro mod, que no son clases nuestras. Las cifras pasan por ZenkaiNumbers
- * (regla de CLAUDE.md); compactas desde 20 000 y el exacto entre paréntesis, que en un tooltip no hay otro tooltip.
+ * (Guía: gui/gui.md, «Cifras de las screens»); compactas desde 20 000 y el exacto entre paréntesis, que en un tooltip no hay otro tooltip.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)
 public final class ImbuedTooltip {

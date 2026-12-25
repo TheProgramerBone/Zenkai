@@ -22,7 +22,7 @@ public record AuraSignatureSyncPacket(List<Entry> entries) implements CustomPack
      *  valores en uso hoy miden 4-8 caracteres; 64 da margen amplio para cualquier aura_type
      *  futuro de un addon sin acercarse al límite — dimensionado para el peor caso que este
      *  mod NO controla (lo elige quien escriba el datapack), no para el caso típico de hoy;
-     *  ver el incidente de PartySyncPacket documentado en CLAUDE.md. */
+     *  ver el incidente de PartySyncPacket (Guía: general/config-y-red.md). */
     public static final int MAX_TYPE_LEN = 64;
 
     /**

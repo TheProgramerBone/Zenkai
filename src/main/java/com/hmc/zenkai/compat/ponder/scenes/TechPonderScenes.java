@@ -18,7 +18,7 @@ import net.neoforged.fml.ModList;
  * porque en el mundo de Ponder no corre el tick del servidor que lo calcula.
  *
  * El id de scene.title(...) decide TODAS las claves de lang (zenkai.ponder.<id>.header/text_N, en orden
- * de llamada); ver la skill add-ponder-scene. Las dos de transporte se registran en la subcarpeta
+ * de llamada); Guía: add-ponder-scene. Las dos de transporte se registran en la subcarpeta
  * transport/ (el .nbt) pero su title va sin barra, como scouter_bench_energy_link.
  */
 public final class TechPonderScenes {

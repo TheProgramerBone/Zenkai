@@ -238,7 +238,7 @@ public final class FormAccess {
     /**
      * ¿Puede este saiyan controlar la mutación Oozaru -> Super Oozaru (ver
      * OozaruSystem/PlayerFormAttachment)? Basta con tener SSJ1 (decisión del usuario,
-     * 2026-10-21; diseño §3 de .claude/archivo/2026-10-22-pendientes-0.6.0-previo/skill-tree-transformaciones.md). Antes pedía super_forms al nivel
+     * 2026-10-21; diseño §3 de Notas: archivo/2026-10-22-pendientes-0.6.0-previo/skill-tree-transformaciones.md). Antes pedía super_forms al nivel
      * MÁXIMO, SSJ4 incluido: había que comprar SSJ4 a ciegas para poder hacer el ritual que lo
      * revela, y por eso el árbol no podía esconder SSJ4.
      */

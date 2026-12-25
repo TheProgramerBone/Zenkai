@@ -22,7 +22,7 @@ import java.util.Set;
 
 /**
  * LÁMINAS VERTICALES de llama (2026-10-26, rework de las auras divinas,
- * .claude/archivo/2026-11-02-auras-cerradas/aura-divinas-plan.md). En los fotogramas de SSG (ReferenciaAuraGokuGod2,
+ * Notas: archivo/2026-11-02-auras-cerradas/aura-divinas-plan.md). En los fotogramas de SSG (ReferenciaAuraGokuGod2,
  * VideoSinRecortarGokuGOD2) el aura no es un volumen con contorno: es una pared de lenguas verticales
  * que suben muy por encima de la cabeza, con núcleos casi blancos y sombras rojas entre ellas. Una
  * cáscara cerrada no puede dar eso (siempre se lee "huevo"); esto son quads planos orientados a

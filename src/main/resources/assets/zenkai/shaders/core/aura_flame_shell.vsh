@@ -1,7 +1,7 @@
 #version 150
 
 // LLAMA EXTERIOR del sistema de aura nuevo (estilo dbrebirth-0.3). Port de la fórmula de
-// .claude/mods de referencia/dbrebirth-0.3/assets/dbrebirth/shaders/core/aura.vsh sobre una malla
+// Notas: referencias/mods/dbrebirth-0.3/assets/dbrebirth/shaders/core/aura.vsh sobre una malla
 // PROPIA (AuraFlameShellMesh: esfera unitaria), no sobre el modelo del jugador — ver el javadoc de
 // esa clase para el porqué (cubos del PlayerModel = caras separadas, confirmado en juego).
 //

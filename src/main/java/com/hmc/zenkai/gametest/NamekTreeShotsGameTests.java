@@ -1,5 +1,6 @@
 package com.hmc.zenkai.gametest;
 
+import com.hmc.zenkai.util.DevPaths;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.registry.ModBlocks;
 import com.hmc.zenkai.registry.ModConfiguredFeatures;
@@ -41,7 +42,7 @@ import java.util.Map;
 /**
  * Capturas de los árboles de Namek SIN abrir el juego (herramienta interna, 2026-12-15): coloca cada árbol 3 veces sobre una
  * plataforma y dibuja su proyección frontal (tronco marrón, hojas por profundidad) en
- * {@code .claude/banco/activo/maqueta-namek-1b/arboles_real.png}, con alto, ancho y nº de hojas en el log. Solo lo lanza
+ * {@code activo/maqueta-namek-1b/arboles_real.png} del banco, con alto, ancho y nº de hojas en el log. Solo lo lanza
  * {@code ./gradlew runDimensionMaps} (namespace {@code zenkai_maps}).
  */
 @GameTestHolder("zenkai_maps")
@@ -71,8 +72,8 @@ public final class NamekTreeShotsGameTests {
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, id))));
         }
 
-        Path out = FMLPaths.GAMEDIR.get().toAbsolutePath().normalize().getParent()
-                .resolve(".claude/banco/activo/maqueta-namek-1b");
+        Path out = DevPaths.banco(FMLPaths.GAMEDIR.get().toAbsolutePath().normalize().getParent())
+                .resolve("activo/maqueta-namek-1b");
         Files.createDirectories(out);
         int base = helper.absolutePos(BlockPos.ZERO).getY() + 5;
         int ox = helper.absolutePos(BlockPos.ZERO).getX() + 200, oz = helper.absolutePos(BlockPos.ZERO).getZ();

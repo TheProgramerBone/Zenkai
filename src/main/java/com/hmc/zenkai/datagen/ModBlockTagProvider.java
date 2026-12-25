@@ -391,7 +391,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         // ROCKY_BLOCK). Los ores vanilla del HFIL (BiomeDefaultFeatures.addDefaultOres) Y el
         // Katchin propio (KATCHIN_ORE_HFIL, ver ModConfiguredFeatures) buscan bloque objetivo
         // vía este mismo tag — sin esta entrada, NINGÚN ore del HFIL encontraría dónde
-        // generarse, exactamente el bug ya documentado en CLAUDE.md (ronda 6, ahí fue solo
+        // generarse, exactamente el bug ya documentado (Guía: mundo/worldgen.md; ronda 6, ahí fue solo
         // Katchin porque el default_block seguía siendo minecraft:stone; aquí sería TODOS).
         tag(BlockTags.STONE_ORE_REPLACEABLES).add(
                 ModBlocks.HFIL_SCORCHED_STONE.get()

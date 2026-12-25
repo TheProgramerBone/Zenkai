@@ -15,10 +15,10 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Ogro del HFIL (oni) — propuesta I de .claude/docs/mundo/worldgen.md. Canon desde Dragon
+ * Ogro del HFIL (oni) — propuesta I de Guía: mundo/worldgen.md. Canon desde Dragon
  * Ball original: los ogros trabajan para el Rey Yemma en el Otro Mundo (Goz y Mez, el rojo y el
  * azul, son los guardias del HFIL). Dos tipos de entidad (red_ogre / blue_ogre) con esta misma
- * clase; solo cambia la textura (skins del usuario, en .claude/referencias/imagenes/entidades).
+ * clase; solo cambia la textura (skins del usuario, en Notas: referencias/imagenes/entidades).
  *
  * NEUTRAL: no busca pelea. Es un trabajador del infierno, no un monstruo — como el piglin
  * zombificado: si le pegas, te persigue él y avisa a los ogros cercanos (HurtByTargetGoal con
@@ -31,7 +31,7 @@ import org.jetbrains.annotations.NotNull;
  *
  * Humanoide GeckoLib con rig de jugador (geo/entity/ogre.geo.json, UV de skin estándar 64x64 con segunda
  * capa) para reusar las animaciones de combate de zenkai_animations, como pide
- * .claude/docs/combate/npcs-de-combate.md. Kit de combate en el JSON de zenkai_entities (cuerpo a cuerpo,
+ * Guía: combate/npcs-de-combate.md. Kit de combate en el JSON de zenkai_entities (cuerpo a cuerpo,
  * técnicas físicas y guardia; sin ki: los ogros pegan, no lanzan energía), con la IA universal de
  * ZenkaiDefaultMob.registerCombatGoals.
  */

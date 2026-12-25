@@ -89,7 +89,7 @@ public class ServerConfig {
     // ── Minijuegos de Training (Meditation/Ki Target Practice): opción de baja
     // frecuencia (.get() directo, sin caché volátil) — se leen UNA VEZ al final de cada
     // sesión, no en hot-path, a diferencia del resto de training.* (ver Config pattern en
-    // CLAUDE.md sobre por qué esta sección concreta NO copia el patrón RAW+volátil de sus
+    // Guía: general/config-y-red.md sobre por qué esta sección concreta NO copia el patrón RAW+volátil de sus
     // vecinos aunque comparta el mismo "training" temático). El cliente reporta desempeño
     // CRUDO (notas/combo/orbes + duración), nunca un TP ya calculado — estos valores son el
     // tope/tarifa que el SERVIDOR aplica sobre ese desempeño (ver TrainingHooks.grantFromMeditation/

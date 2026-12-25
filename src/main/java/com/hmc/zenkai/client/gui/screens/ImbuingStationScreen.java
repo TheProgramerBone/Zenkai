@@ -35,7 +35,7 @@ import java.util.List;
  *             tendrá.
  * Fondos armor_fabricator_attributes/_infuse.png (tools/gen_armor_fabricator_screen.py; reutilizados tal cual); geometría
  * == ese script e ImbuingStationMenu. El coste se calcula aquí con la MISMA función que el servidor
- * (ImbuingStationBlockEntity.preview) y la config sincronizada. Cifras por ZenkaiNumbers (regla de CLAUDE.md).
+ * (ImbuingStationBlockEntity.preview) y la config sincronizada. Cifras por ZenkaiNumbers (Guía: gui/gui.md, «Cifras de las screens»).
  *
  * El panel oscuro de Atributos solo tiene {@link #INFO_W} px de texto: cada línea se parte (font.split) o se recorta, y
  * en las filas «etiqueta … cifra» la etiqueta cede ante la cifra. Antes «Imbued in the piece» y «Insert a piece and a

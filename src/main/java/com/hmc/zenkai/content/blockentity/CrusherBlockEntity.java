@@ -30,7 +30,7 @@ import java.util.Optional;
  * pendientes-0.7.0 «Triturador»). Primera máquina hecha desde cero sobre {@link KiMachineBlockEntity}: una entrada, cuatro
  * salidas (la principal y los extras con probabilidad de {@link CrushingRecipe}), FE repartida en el tiempo de la receta.
  *
- * Fluido de Ki = TURBO opcional, igual que la Fabricadora (decisión de Claude por coherencia: el usuario dejó abierto si el
+ * Fluido de Ki = TURBO opcional, igual que la Fabricadora (decisión de diseño por coherencia: el usuario dejó abierto si el
  * Triturador usa fluido): con un tipo tolerado en el tanque avanza el doble y gasta {@link #TURBO_MB_PER_TICK}. Sin fluido
  * trabaja igual. Mejoras de velocidad, almacenamiento, tolerancia y batería: las de la base.
  *

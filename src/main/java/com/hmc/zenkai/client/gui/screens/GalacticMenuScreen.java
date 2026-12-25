@@ -29,7 +29,7 @@ import java.util.List;
  * ki.
  * Tabla estática de {@link SpacePodDestination} (Tierra/Namek), sin el aparato de
  * descubrimiento/protectorKey/scroll de InstantTransmissionMenuScreen — decisión ya tomada en
- * .claude/trabajo/pendientes/nave-espacial-menu-galactico.md: con 2-3 filas fijas no hace falta nada de
+ * Notas: trabajo/pendientes/nave-espacial-menu-galactico.md: con 2-3 filas fijas no hace falta nada de
  * eso. Yardrat es una fila fija "próximamente" sin SpacePodDestination real detrás.
  *
  * Íconos: 2026-09-11 se fusionó el atlas propio icons_galactic_menu.png dentro de
@@ -140,7 +140,7 @@ public class GalacticMenuScreen extends Screen {
 
     // ── Render — VARIANTE A: renderBackground pinta el marco, render() dibuja encima. Nunca
     // llamar this.renderBackground(...) a mano dentro de render(), nunca super.render() más de
-    // una vez (ver CLAUDE.md / la skill add-gui-screen). ──
+    // una vez (Guía: add-gui-screen). ──
 
     @Override
     public void renderBackground(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {

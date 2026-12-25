@@ -208,7 +208,7 @@ void main() {
     float flameOutline = ridgedFieldSoft(vField, t, 0.65, 0.65);
 
     // RAMPA DE CUATRO CAPAS (pasada de dirección de arte 2026-09-24, contra las referencias de
-    // FighterZ/Xenoverse en .claude/imagenes/). Antes eran tres: contorno → tinte → tinte lavado a
+    // FighterZ/Xenoverse en Notas: referencias/imagenes/). Antes eran tres: contorno → tinte → tinte lavado a
     // blanco. Mezclar un color con blanco en línea recta lo DESATURA a medio camino — el paso
     // intermedio era un pastel, y el centro de cualquier técnica se leía como "objeto blanco con
     // transparencia de color alrededor". En kamehameha_1-3 el orden es azul profundo → CIAN →

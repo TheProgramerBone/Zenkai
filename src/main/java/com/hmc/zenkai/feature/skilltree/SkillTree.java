@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Fachada del skill tree de transformaciones (diseño:
- * {@code .claude/trabajo/pendientes/skill-tree-transformaciones.md}). Quien quiera saber si el jugador
+ * Notas: trabajo/pendientes/skill-tree-transformaciones.md). Quien quiera saber si el jugador
  * POSEE un nodo (comprado) pregunta aquí; si puede USAR una forma sigue siendo
  * FormAccess.unlocked(), que además mira las condiciones (alineamiento, maestría, ritual…).
  * Es seguro leer desde el cliente: el attachment viaja en el sync de stats.

@@ -73,7 +73,7 @@ public final class ZenkaiFirstPersonArmHooks {
     // pose (offset + rotación de 3 ejes, calibrada a ojo SOLO para el brazo derecho con
     // /zenkaiarmright) sale mal en el izquierdo, porque un offset/rotación no se copia igual
     // entre dos huesos que son espejo geométrico el uno del otro.
-    // Verificado contra ".claude/referencias/mods/firstperson.geo.json" (un rig de mano en
+    // Verificado contra "Notas: referencias/mods/firstperson.geo.json" (un rig de mano en
     // 1ª persona de otro mod, ajeno a este): sus huesos "rightarm"/"leftarm" SÍ son el mismo
     // espejo que bipedRightArm/bipedLeftArm de aquí (pivot X negado, Y/Z de pivot iguales;
     // rotation X igual, Y/Z negados) — mismo patrón que un espejo respecto al plano X=0.

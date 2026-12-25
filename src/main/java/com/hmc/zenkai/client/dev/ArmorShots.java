@@ -27,7 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * HERRAMIENTA DE DESARROLLO (2026-11-25, skill armor-from-reference): viste al jugador con cada set de
+ * HERRAMIENTA DE DESARROLLO (2026-11-25, Guía: armor-from-reference): viste al jugador con cada set de
  * {@link ArmorSets#ALL} y lo fotografía en 3ª persona de frente y de espalda sobre varios cuerpos (Saiyan ♂, Humano ♀,
  * Namekiano), para ver la armadura GeckoLib PUESTA sobre el cuerpo de raza real y no solo en el render de la skill.
  * Mismo patrón que FurShots: solo se activa si existe {@code <run>/zenkai_armorshots.txt} (primera línea = carpeta de una

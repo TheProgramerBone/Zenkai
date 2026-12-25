@@ -41,7 +41,7 @@ public final class AuraDebug {
     public static @Nullable String compareType;
     /**
      * Prueba de DIRECCIÓN DE ARTE (2026-10-26, {@code /zenkaiaura look}, ver
-     * .claude/archivo/2026-11-02-auras-cerradas/aura-direccion-de-arte.md): a diferencia del resto, vale para CUALQUIER aura
+     * Notas: archivo/2026-11-02-auras-cerradas/aura-direccion-de-arte.md): a diferencia del resto, vale para CUALQUIER aura
      * compuesta, no solo la propia (es un uniform global de los cuatro programas de cuerpo).
      * {@code lookFps} = fotogramas por segundo del movimiento a saltos (0 = continuo);
      * {@code lookBands3} = tres bandas duras (borde, cuerpo, núcleo); {@code lookWhiteCap} = blanco

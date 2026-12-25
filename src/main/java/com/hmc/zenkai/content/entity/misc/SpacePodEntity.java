@@ -107,7 +107,7 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     // -------------------------
     /** 3 segundos — el número que ve el jugador en la action bar (3, 2, 1) coincide con el
      *  diseño pedido ("cuenta atrás 3...2...1"), ver
-     *  .claude/trabajo/pendientes/nave-espacial-menu-galactico.md. */
+     *  Notas: trabajo/pendientes/nave-espacial-menu-galactico.md. */
     private static final int LAUNCH_COUNTDOWN_TICKS = 60;
 
     /** Server-authoritative por completo: el cliente solo ve los mensajes de action bar y la fase,
@@ -238,7 +238,7 @@ public class SpacePodEntity extends Animal implements com.hmc.zenkai.content.ent
     public @NotNull InteractionResult mobInteract(Player player, @NotNull InteractionHand hand) {
         // Ya montado en ESTA nave: el mismo click derecho que antes solo montaba ahora abre el
         // menú galáctico (pedido explícito del usuario, ver
-        // .claude/trabajo/pendientes/nave-espacial-menu-galactico.md). mobInteract SIGUE llamándose con
+        // Notas: trabajo/pendientes/nave-espacial-menu-galactico.md). mobInteract SIGUE llamándose con
         // el jugador ya encima — igual que un caballo abre su inventario con el jinete montado
         // — así que no hace falta un input nuevo ni una tecla dedicada.
         if (player.getVehicle() == this) {

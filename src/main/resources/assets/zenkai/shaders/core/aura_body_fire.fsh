@@ -6,7 +6,7 @@
 // colores de la forma, 4 lenguas con los colores de la forma, 5 campo oscuro (negro con borde vivo).
 // Golden y Blue pasan a los colores de la forma con ZenkaiFire.y = 1 (Kaioken).
 // Salida PREMULTIPLICADA, como el resto de cuerpos. La maqueta de la que salen los números está en
-// .claude/banco/activo/auras-anime-2026-12/maqueta/campo_de_fuego.py.
+// Notas: banco/activo/auras-anime-2026-12/maqueta/campo_de_fuego.py.
 
 in vec2 vP;
 in float vFront;

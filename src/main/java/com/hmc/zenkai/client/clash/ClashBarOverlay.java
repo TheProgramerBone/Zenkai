@@ -29,7 +29,7 @@ import static com.hmc.zenkai.client.overlay.SkillBar.*;
 /**
  * HUD del choque de haces: EMPUJAS TU HAZ HASTA EL RIVAL. La barra es tu haz, con el color de tu ki; a un extremo tu equipo,
  * al otro el contrario, y pegada a él la zona perfecta (950 o más). Diseño A de la maqueta del 2026-12-22
- * ({@code .claude/banco/cerrado/2026-12-choque-ki/maqueta-hud-choque}); las piezas comunes con el agarre están en SkillBar.
+ * (Notas: banco/cerrado/2026-12-choque-ki/maqueta-hud-choque); las piezas comunes con el agarre están en SkillBar.
  *
  * Durante una ronda nada depende del valor del rival: solo se ve SI pulsó (la marca de su ficha), nunca dónde. La posición del
  * cursor sale de ClashRules.cursor, la MISMA función con la que el servidor juzga.

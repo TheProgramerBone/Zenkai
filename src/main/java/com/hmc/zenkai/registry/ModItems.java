@@ -928,7 +928,7 @@ public class ModItems {
     // no hay ninguna que reuse el cuerpo de arcosian_first_form_player. second/third/final ya
     // tienen geo y textura en geo/races + textures/models/races (capas con
     // tools/gen_arcosian_form_layers.py); golden/black/fifth siguen registradas sin
-    // .geo.json/textura (rutas geo/forms), ver .claude/trabajo/pendientes/arte-y-modelos.md — el sistema
+    // .geo.json/textura (rutas geo/forms), Notas: trabajo/pendientes/arte-y-modelos.md — el sistema
     // de RaceSkinSlots.backedOrEmpty evita que crashee o se vea nada raro mientras tanto.
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_SECOND_FORM_HELMET =
             ITEMS.register("arcosian_second_form_helmet", () ->
@@ -1147,12 +1147,12 @@ public class ModItems {
                 animated ? "animations/races/oozaru.animation.json" : "");
     }
 
-    // Fifth Form Path (0.3.0, .claude/docs/jugador/jugador-razas-formas.md): dos
+    // Fifth Form Path (0.3.0, Guía: jugador/jugador-razas-formas.md): dos
     // formas nuevas tras black_form — golden_fifth_form (extensión mortal) y black_fifth_form
     // (primera forma divina del Arcosiano). Mismo patrón exacto que las 5 formas Arcosian ya
     // existentes: sin .geo.json/textura todavía, cae limpio al cuerpo de black_form vía el
     // mismo fallback (RaceSkinSlots.backedOrEmpty) — no crashea, ver
-    // .claude/trabajo/pendientes/arte-y-modelos.md.
+    // Notas: trabajo/pendientes/arte-y-modelos.md.
     public static final Supplier<GeoLayerArmorItem> ARCOSIAN_GOLDEN_FIFTH_FORM_HELMET =
             ITEMS.register("arcosian_golden_fifth_form_helmet", () ->
                     new GeoLayerArmorItem(ModArmorMaterials.RACE_ARMOR_MATERIAL, ArmorItem.Type.HELMET,

@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Teletransporte seguro. NO existía ninguna utilidad de este tipo en el mod antes de la
- * Transmisión Instantánea (ver CLAUDE.md — OtherworldManager/HtcTravel solo usan coordenadas
+ * Transmisión Instantánea (Guía: mundo/teletransporte.md — OtherworldManager/HtcTravel solo usan coordenadas
  * fijas hardcodeadas sin comprobar nada), así que esto es de uso general para cualquier
  * teletransporte futuro que necesite evitar asfixiar al jugador dentro de un bloque sólido,
  * no solo la Fase 1 de Instant Transmission.

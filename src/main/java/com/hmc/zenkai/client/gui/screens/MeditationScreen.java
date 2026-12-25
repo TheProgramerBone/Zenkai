@@ -91,7 +91,7 @@ import java.util.Random;
  * (CommonPanel, la misma textura y política de encogido que ZenkaiMenuScreen/ZenkaiPanelScreen)
  * para OVERVIEW/SONG_LIST/RESULTS, sin heredar de ella — la fase PLAYING necesita la pantalla ENTERA para los
  * carriles, cosa que ZenkaiMenuScreen (con su barra de pestañas fija) no puede dar. Sigue el
- * convenio de orden de render de CLAUDE.md: renderBackground() pinta DEBAJO de super.render(), el
+ * convenio de orden de render (Guía: gui/gui.md): renderBackground() pinta DEBAJO de super.render(), el
  * contenido va DESPUÉS.
  */
 public class MeditationScreen extends Screen implements TrainingMinigameScreen {

@@ -51,7 +51,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Pestaña HABILIDADES: el árbol de skills POR MAESTRO (diseño cerrado: {@code .claude/archivo/2026-10-25-skill-tree-cerrado/skill-tree.md} §5; guía: docs/gui/gui-skill-trees.md).
+ * Pestaña HABILIDADES: el árbol de skills POR MAESTRO (diseño cerrado: Notas: archivo/2026-10-25-skill-tree-cerrado/skill-tree.md §5; Guía: gui/gui-skill-trees.md).
  * Sustituye a la lista de texto con «+» (SkillsScreen) y NO comparte código con
  * {@link SkillTreeScreen}: aquella pantalla está atada a formas, God Ki y secretos y el usuario
  * aprobó su aspecto, así que aquí solo se copia lo genérico (pan/zoom en escalones, tooltip,

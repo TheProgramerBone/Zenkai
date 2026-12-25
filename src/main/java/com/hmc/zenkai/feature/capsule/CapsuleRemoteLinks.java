@@ -25,7 +25,7 @@ import java.util.UUID;
  */
 public record CapsuleRemoteLinks(Optional<UUID> owner, List<Link> links, int selected) {
 
-    /** Máximo de cápsulas por control (decisión de Claude; la rueda las recorre en orden). */
+    /** Máximo de cápsulas por control (decisión de diseño; la rueda las recorre en orden). */
     public static final int MAX_LINKS = 8;
 
     public static final CapsuleRemoteLinks EMPTY = new CapsuleRemoteLinks(Optional.empty(), List.of(), 0);

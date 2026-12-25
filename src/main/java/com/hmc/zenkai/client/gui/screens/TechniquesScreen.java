@@ -377,7 +377,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
         // "Nueva técnica" como icono y no como botón ancho: el botón de PanelButton lleva su
         // propio marco naranja, el MISMO anillo que ya enmarca el panel, y dentro del panel se
         // lee como un segundo contorno compitiendo con el primero (mismo motivo por el que
-        // PartyScreen pasó sus acciones a iconos, ver CLAUDE.md). Además liberó los 12 px que
+        // PartyScreen pasó sus acciones a iconos, Guía: gui/gui.md). Además liberó los 12 px que
         // hacían que ki enseñara una fila menos que las otras categorías.
         if (category == Category.KI
                 && att.techniques().customSlotCount() < ServerConfig.techniqueMaxSlots()) {
