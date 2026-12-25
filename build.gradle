@@ -259,3 +259,16 @@ idea {
         downloadJavadoc = true
     }
 }
+// El servidor de pruebas deja chunks nuevos en run/world en cada pasada y llegó a pesar 17 GB: se borra antes de lanzarlo.
+// Solo si el mundo es el de pruebas («Test Level»), para no tocar uno creado con runServer en la misma carpeta.
+def cleanTestWorld = tasks.register('cleanTestWorld', Delete) {
+    def world = file('run/world')
+    onlyIf {
+        def level = new File(world, 'level.dat')
+        level.exists() && new java.util.zip.GZIPInputStream(new ByteArrayInputStream(level.bytes)).getText('ISO-8859-1').contains('Test Level')
+    }
+    delete world
+}
+tasks.matching { it.name in ['runGameTestServer', 'runDimensionMaps'] }.configureEach {
+    dependsOn cleanTestWorld
+}
