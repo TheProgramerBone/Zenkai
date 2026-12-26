@@ -28,8 +28,7 @@ import java.util.List;
 /**
  * El caramelo y el chocolate del Rayo de caramelo: comida para cualquiera; a quien lo hizo (si es Majin) le da además el premio entero de la presa (PreySweet), como si la absorbiera en ese momento.
  *
- * APILADO: los datos de la presa se quitan en cuanto no sirven (otro jugador, o la especie ya cobrada y sin ser
- * Legendario), así el dulce vuelve a ser uno cualquiera y se junta de 16 en 16.
+ * APILADO: los datos de la presa se quitan en cuanto no sirven (otro jugador, o la especie ya cobrada), así el dulce vuelve a ser uno cualquiera y se junta de 16 en 16.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID)
 public class MajinCandyItem extends Item {
@@ -38,14 +37,12 @@ public class MajinCandyItem extends Item {
         super(properties);
     }
 
-    /** ¿En manos de {@code p} este dulce todavía paga más que una pila de masa? */
+    /** ¿En manos de {@code p} este dulce todavía paga algo más que comida? */
     public static boolean worthKeeping(Player p, PreySweet sweet) {
         if (!p.getUUID().equals(sweet.maker())) return false;
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
         if (att.getRace() != Race.MAJIN) return false;
-        // El Legendario (Devorador) roba poder con cualquier presa, también de especie ya cobrada.
-        return att.isLegendary()
-                || !att.flags().getAbsorbedTypes().contains(MajinCatalog.key(sweet.type(), sweet.race()));
+        return !att.flags().getAbsorbedTypes().contains(MajinCatalog.key(sweet.type(), sweet.race()));
     }
 
     private static void strip(Player p, ItemStack stack) {
@@ -89,7 +86,7 @@ public class MajinCandyItem extends Item {
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context, @NotNull List<Component> lines,
                                 @NotNull TooltipFlag flag) {
-        lines.add(Component.translatable("item.zenkai.majin_candy.mass").withStyle(ChatFormatting.LIGHT_PURPLE));
+        lines.add(Component.translatable("item.zenkai.majin_candy.food").withStyle(ChatFormatting.GRAY));
         if (stack.has(ModDataComponents.PREY_SWEET.get())) {
             lines.add(Component.translatable("item.zenkai.majin_candy.prey").withStyle(ChatFormatting.GOLD));
         }

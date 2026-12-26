@@ -131,7 +131,6 @@ public sealed interface SkillTreeRequirement {
             case "immortal" -> att.isImmortal();
             case "god_ki_audience" -> att.hasGodKiAudience();
             case "tail" -> att.hasTail();
-            case "satiety_next" -> com.hmc.zenkai.feature.race.MajinSatiety.ready(p);
             case "namek_orange_hinted" -> att.flags().isNamekOrangeHinted();
             default -> false;
         };

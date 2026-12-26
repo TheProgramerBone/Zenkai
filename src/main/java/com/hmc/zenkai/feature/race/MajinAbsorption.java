@@ -60,8 +60,8 @@ import org.joml.Vector3f;
  * REGLA de absorber (en ServerConfig, {@code majin.*}), con el PL del Majin frente al del objetivo:
  *  - DOMINADO (solo criaturas): el Majin tiene {@code absorb_dominant_pl_ratio} veces el PL del objetivo o más -> se
  *    absorbe aunque esté sano. A un jugador, derribado o bajo el umbral de vida de la regla siguiente.
- *  - Si no, el objetivo debe estar por debajo de {@code absorb_max_health_percent} de su vida Y su PL no puede pasar de
- *    {@code absorb_max_pl_ratio} veces el del Majin.
+ *  - Si no, el objetivo debe estar por debajo de {@code absorb_max_health_percent} de su vida (un jefe, de {@link #BOSS_MAX_HEALTH}).
+ *    Da igual lo fuerte que sea: el tope de ×1,5 se quitó a petición del usuario (2026-12-25), porque quien ya lo dejó así ganó la pelea.
  * Mobs siempre; jugadores solo con {@code majin.absorb_pvp}.
  *
  * El golpe no es instantáneo (2026-12-14): la masa envuelve a la presa, que se puede soltar, y el premio llega cuando
@@ -69,8 +69,8 @@ import org.joml.Vector3f;
  *
  * SIMPLIFICADO (2026-12-20): tragar es INSTANTÁNEO. Sin huecos, sin digestión, sin pilas de masa ni rasgos permanentes. La presa
  * paga al momento: (1) puntos de atributo del catálogo la PRIMERA vez por tipo ({@link MajinCatalog}), (2) la barra de
- * Saciedad, también solo por tipos nuevos ({@link MajinSatiety#fillForPoints}), y (3) la técnica física que supiera, copiada
- * para siempre ({@link PreyPowers#keepNow}). Repetir un tipo es solo una muerte más: ni barra ni puntos.
+ * Saciedad, una décima parte si repite tipo ({@link MajinSatiety#fillForPoints}), y (3) la técnica física que supiera, copiada
+ * para siempre ({@link PreyPowers#keepNow}). Repetir un tipo no vuelve a dar puntos.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID)
 public final class MajinAbsorption {
@@ -123,7 +123,7 @@ public final class MajinAbsorption {
      */
     public static boolean tryReform(ServerPlayer sp) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        if (att.getRace() != Race.MAJIN || MajinSatiety.grade(sp) < 3) return false;
+        if (att.getRace() != Race.MAJIN || MajinSatiety.activeGrade(sp) < 3) return false;
         PlayerStateFlags f = att.flags();
         long now = sp.level().getGameTime();
         if (f.isDowned() || now < f.getMajinReformReadyAt()) return false;
@@ -197,8 +197,10 @@ public final class MajinAbsorption {
 
     // ── Impacto, capullo y premio ────────────────────────────────────────────
 
-    /** A un jefe solo se le puede tragar cuando agoniza, le saques el PL que le saques. */
-    public static final double BOSS_MAX_HEALTH = 0.10;
+    /**
+     * A un jefe solo se le puede tragar cuando agoniza, le saques el PL que le saques (decisión del usuario, 2026-12-25: 25 %; antes
+     * 10 %).     */
+    public static final double BOSS_MAX_HEALTH = 0.25;
 
     /** Lo que queda de una presa ya muerta, para pagar el premio cuando la masa vuelve. */
     public record Prey(EntityType<?> type, Component name, long powerLevel, Race race, String victim, String techs) {
@@ -243,7 +245,6 @@ public final class MajinAbsorption {
         // DOMINADO: el Majin le saca suficiente ventaja y se lo traga aunque esté sano. Solo criaturas: a un jefe nunca, y
         // a un jugador tampoco, porque tragarlo es muerte directa y con el PvP encendido de fábrica mataba a un sano sin aviso.
         if (!boss && !player && myPl >= theirPl * ServerConfig.majinAbsorbDominantPlRatio()) return null;
-        if (theirPl > myPl * ServerConfig.majinAbsorbMaxPlRatio()) return "messages.zenkai.absorb.too_strong";
         double maxHealth = boss ? BOSS_MAX_HEALTH : ServerConfig.majinAbsorbMaxHealthPct() / 100.0;
         return healthRatio(target) > maxHealth ? "messages.zenkai.absorb.too_healthy" : null;
     }
@@ -266,7 +267,11 @@ public final class MajinAbsorption {
             refused = "messages.zenkai.absorb.dodged";
         }
         if (refused != null) {
-            owner.displayClientMessage(Component.translatable(refused), true);
+            double limit = MajinCatalog.isBoss(target.getType()) ? BOSS_MAX_HEALTH : ServerConfig.majinAbsorbMaxHealthPct() / 100.0;
+            owner.displayClientMessage(refused.endsWith("too_healthy")
+                    ? Component.translatable(refused, com.hmc.zenkai.util.ZenkaiNumbers.percent(limit),
+                            com.hmc.zenkai.util.ZenkaiNumbers.percent(healthRatio(target)))
+                    : Component.translatable(refused), true);
             impactFx(owner.serverLevel(), target, massColor(owner), false);
             return false;
         }
@@ -299,9 +304,22 @@ public final class MajinAbsorption {
         target.getPersistentData().putBoolean(SWALLOWED, true);
         target.hurt(cause, Float.MAX_VALUE);
         if (target.isAlive()) target.kill();
+        // Jefes de otros mods con tope de daño por golpe o fases de «no muero todavía»: hurt y kill no bastan.
+        if (target.isAlive()) {
+            target.setHealth(0f);
+            target.die(cause);
+        }
         if (!target.isAlive()) return prey;
         target.getPersistentData().remove(SWALLOWED);
         return null;
+    }
+
+    /**
+     * Tragar alimenta, también al repetir presa: de 6 a 14 puntos según lo que dé su tipo; un jefe llena la barra. Aparte de
+     * {@link #reward} porque el dulce del Rayo ya trae su propia comida y alimentaría dos veces a quien lo hizo.
+     */
+    public static void feed(ServerPlayer owner, Prey prey) {
+        owner.getFoodData().eat(MajinCatalog.isBoss(prey.type()) ? 20 : Math.min(14, 6 + MajinCatalog.pointsOf(prey.type())), 0.6f);
     }
 
     /** La masa volvió al Majin: la presa paga AL INSTANTE (catálogo, barra y técnica). */
@@ -309,9 +327,9 @@ public final class MajinAbsorption {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(owner);
         if (att.getRace() != Race.MAJIN) return;
         boolean isNew = !att.flags().getAbsorbedTypes().contains(MajinCatalog.key(prey.type(), prey.race()));
+        double fill = MajinSatiety.fillForPoints(MajinCatalog.pointsOf(prey.type()));
+        MajinSatiety.add(att, isNew ? fill : fill * MajinSatiety.REPEAT_FRACTION);
         if (isNew) {
-            int points = MajinCatalog.pointsOf(prey.type());
-            MajinSatiety.add(att, MajinSatiety.fillForPoints(points));
             MajinCatalog.record(owner, prey.type(), prey.race());
             owner.displayClientMessage(newTypeMessage(prey), true);
         } else {

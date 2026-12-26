@@ -149,6 +149,9 @@ public final class TechniqueCommands {
                 if (TechniquePacket.grant(att, t)) n++;
             }
             for (PhysicalTechnique t : phys) {
+                // Sin su nodo del árbol, InnateTechniques.ensure la retiraba enseguida; las de otra raza no se dan.
+                if (!InnateTechniques.availableTo(t, att.getRace())) continue;
+                InnateTechniques.grantNode(att, t);
                 if (!att.techniques().isUnlocked(t)) { att.techniques().unlock(t); n++; }
             }
             if (n > 0) PlayerLifeCycle.sync(sp);

@@ -30,6 +30,22 @@ public final class InnateTechniques {
         return (owner.isEmpty() || mine.equals(owner)) && (required.isEmpty() || mine.equals(required));
     }
 
+    /**
+     * ¿Se puede olvidar para recuperar su TP? No las que da un nodo del árbol de transformaciones ni las innatas: ese árbol no
+     * tiene reembolso (decisión del usuario, 2026-12-25; solo se reembolsa lo del árbol de skills), y ensure las devolvería igual.
+     */
+    public static boolean refundable(PhysicalTechnique t) {
+        return t.innateRace().isEmpty() && SkillTreeData.forTechnique(t.id()) == null;
+    }
+
+    /** Regala (comandos) el nodo del árbol que enseña {@code t}, si es de su raza y no lo tiene. Sin nodo, ensure la retiraría. */
+    public static boolean grantNode(PlayerStatsAttachment att, PhysicalTechnique t) {
+        SkillTreeData node = SkillTreeData.forTechnique(t.id());
+        if (node == null || !t.enabled() || !att.isRaceChosen() || !availableTo(t, att.getRace()) || att.skillTree().owns(node.node())) return false;
+        com.hmc.zenkai.feature.skilltree.SkillTree.grantNode(att, node.node(), true);
+        return true;
+    }
+
     public static void ensure(ServerPlayer sp, PlayerStatsAttachment att) {
         if (!att.isRaceChosen()) return;
         boolean changed = false;

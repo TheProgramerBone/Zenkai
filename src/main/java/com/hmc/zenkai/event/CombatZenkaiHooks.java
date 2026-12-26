@@ -424,7 +424,7 @@ public class CombatZenkaiHooks {
         double infuseBonus = KiInfusion.spendForMelee(attacker, atkStats, chargeF);
         double bonus = fistBonus + infuseBonus;
 
-        int staminaCost = (int) Math.ceil(strDamage * chargeF
+        int staminaCost = (int) Math.ceil(strDamage / atkStats.formFactor() * chargeF
                 * ServerConfig.meleeStaminaPerHit() * atkStats.staminaCostMult());
         // El golpe rinde según la estamina que puede pagar (antes, con 1 punto salía entero), nunca por debajo del de vanilla.
         double paid = staminaPower(atkStats.getStamina(), staminaCost);

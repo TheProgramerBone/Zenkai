@@ -79,11 +79,14 @@ public final class MajinPassiveGameTests {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         att.skills().setLevel(MajinSatiety.SKILL, 0);
         att.flags().setSatiety(0);
-        helper.assertTrue(!MajinSatiety.ready(sp), "sin barra no se compra el grado I");
+        var def = com.hmc.zenkai.feature.skills.SkillDef.get(MajinSatiety.SKILL);
+        helper.assertTrue(com.hmc.zenkai.feature.skills.FormDrivenSkills.tpCostForLevel(def, sp, 1) == 10_000, "sin barra, el grado I cuesta el doble");
+        att.flags().setSatiety(10);
+        helper.assertTrue(com.hmc.zenkai.feature.skills.FormDrivenSkills.tpCostForLevel(def, sp, 1) == 7_500, "a medias, x1.5");
         att.flags().setSatiety(20);
-        helper.assertTrue(MajinSatiety.ready(sp), "con la barra al umbral se puede comprar el grado I");
+        helper.assertTrue(com.hmc.zenkai.feature.skills.FormDrivenSkills.tpCostForLevel(def, sp, 1) == 5_000, "con la barra en su umbral, precio normal");
         att.skills().setLevel(MajinSatiety.SKILL, 1);
-        helper.assertTrue(!MajinSatiety.ready(sp), "el grado II pide más barra");
+        helper.assertTrue(com.hmc.zenkai.feature.skills.FormDrivenSkills.tpCostForLevel(def, sp, 2) == 30_000, "el grado II empieza su propio tramo");
         helper.assertTrue(MajinSatiety.bonus(sp) == 1.5, "I = ×2,5");
         att.skills().setLevel(MajinSatiety.SKILL, 2);
         helper.assertTrue(MajinSatiety.bonus(sp) == 3.0, "II = ×4");
@@ -108,6 +111,41 @@ public final class MajinPassiveGameTests {
         MajinAbsorption.reward(sp, new MajinAbsorption.Prey(net.minecraft.world.entity.EntityType.ZOMBIE,
                 net.minecraft.network.chat.Component.literal("z"), 1L));
         helper.assertTrue(att.flags().getSatiety() == MajinSatiety.fillForPoints(2), "un zombi (2 CON) llena 2 puntos de catálogo: " + att.flags().getSatiety());
+        MajinAbsorption.reward(sp, new MajinAbsorption.Prey(net.minecraft.world.entity.EntityType.ZOMBIE,
+                net.minecraft.network.chat.Component.literal("z"), 1L));
+        helper.assertTrue(Math.abs(att.flags().getSatiety() - MajinSatiety.fillForPoints(2) * 1.1) < 1e-9, "repetir especie da una décima parte");
+        att.skills().raise(MajinSatiety.SKILL, 3);
+        int bought = att.skills().level(MajinSatiety.SKILL);
+        double shown = MajinSatiety.bonus(sp);
+        helper.assertTrue(shown > 0 && com.hmc.zenkai.feature.skills.SkillToggles.flip(sp, MajinSatiety.SKILL)
+                && MajinSatiety.bonus(sp) == 0.0 && MajinSatiety.activeGrade(sp) == 0 && MajinSatiety.grade(sp) == bought, "escondida: sin poder, pero sigue comprada");
+        com.hmc.zenkai.feature.skills.SkillToggles.flip(sp, MajinSatiety.SKILL);
+        helper.assertTrue(MajinSatiety.bonus(sp) == shown, "y vuelve al mostrarla");
+        int tp = att.getTP();
+        ZenkaiGameTestHelpers.invokeHandler(() -> com.hmc.zenkai.feature.skills.ForgetSkillPacket.handle(
+                new com.hmc.zenkai.feature.skills.ForgetSkillPacket(MajinSatiety.SKILL), ZenkaiGameTestHelpers.fakeCtx(sp)));
+        helper.assertTrue(att.skills().level(MajinSatiety.SKILL) == bought && att.getTP() == tp, "un grado no se olvida ni se reembolsa");
+        var absorb = com.hmc.zenkai.feature.technique.PhysicalTechnique.ABSORB;
+        var passive = com.hmc.zenkai.feature.skilltree.SkillTreeNodes.passiveNode(Race.MAJIN);
+        att.skillTree().setOwned(passive, 1);
+        com.hmc.zenkai.feature.technique.InnateTechniques.grantNode(att, absorb);
+        att.techniques().unlock(absorb);
+        ZenkaiGameTestHelpers.invokeHandler(() -> com.hmc.zenkai.feature.technique.PhysicalTechniquePacket.handle(
+                com.hmc.zenkai.feature.technique.PhysicalTechniquePacket.forget(absorb), ZenkaiGameTestHelpers.fakeCtx(sp)));
+        helper.assertTrue(att.techniques().isUnlocked(absorb) && att.getTP() == tp, "una técnica del árbol de transformaciones tampoco");
+        var kiai = com.hmc.zenkai.feature.technique.PhysicalTechnique.KIAI;
+        att.techniques().unlock(kiai);
+        att.flags().copiedTechs().add(kiai.id());
+        ZenkaiGameTestHelpers.invokeHandler(() -> com.hmc.zenkai.feature.technique.PhysicalTechniquePacket.handle(
+                com.hmc.zenkai.feature.technique.PhysicalTechniquePacket.forget(kiai), ZenkaiGameTestHelpers.fakeCtx(sp)));
+        helper.assertTrue(!att.techniques().isUnlocked(kiai) && att.getTP() == tp, "una copiada se olvida, pero no devuelve TP");
+        att.respec();
+        helper.assertTrue(att.skillTree().ownedLevel(passive) == 1 && att.techniques().isUnlocked(absorb)
+                && att.skills().level(MajinSatiety.SKILL) == bought, "ni con el respec general, y la pasiva se queda");
+        var mystic = com.hmc.zenkai.feature.skilltree.SkillTreeNodes.find(Race.MAJIN, com.hmc.zenkai.feature.skilltree.SkillTreeMigration.NODE_POTENTIAL_UNLOCK);
+        helper.assertTrue(mystic != null && !com.hmc.zenkai.feature.skilltree.SkillTreeNodes.revealed(sp, mystic), "Potencial Desatado no se ve sin la skill");
+        att.skills().grantAdmin("potential_unlock", 1);
+        helper.assertTrue(com.hmc.zenkai.feature.skilltree.SkillTreeNodes.revealed(sp, mystic), "y aparece al aprenderla");
         helper.assertTrue(MajinSatiety.fillForPoints(0) == 0.0, "sin puntos no llena");
         att.flags().setSatiety(0);
         att.flags().clearAbsorbedTypes();

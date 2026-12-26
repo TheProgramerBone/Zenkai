@@ -102,6 +102,7 @@ public final class SkillCommands {
             att.skills().grantAdmin(def.id(), max);   // solo protege el nivel 1, ver javadoc
             granted++;
         }
+        granted += grantTreeExtras(sp, att);
         PlayerLifeCycle.sync(sp);
         final int g = granted, c = capped;
         ctx.getSource().sendSuccess(() -> (c > 0 ? Component.translatable("command.zenkai.skill.maxed_na", g, sp.getGameProfile().getName(), c) : Component.translatable("command.zenkai.skill.maxed", g, sp.getGameProfile().getName())), true);
@@ -245,6 +246,25 @@ public final class SkillCommands {
                 .filter(d -> !com.hmc.zenkai.feature.skilltree.FormAccess.unlocked(sp, d.id())).count();
         ctx.getSource().sendSuccess(() -> (skipped > 0 ? Component.translatable("command.zenkai.forms.all.skipped", sp.getGameProfile().getName(), granted.size(), skipped) : Component.translatable("command.zenkai.forms.all.done", sp.getGameProfile().getName(), granted.size())), true);
         return 1;
+    }
+
+    /** Pasiva de la raza al máximo y técnicas que enseña su árbol, sin cobrar MIND. Las formas van con {@code forms unlock all}. */
+    private static int grantTreeExtras(ServerPlayer sp, PlayerStatsAttachment att) {
+        if (!att.isRaceChosen() || att.getRace() == null) return 0;
+        int granted = 0;
+        var passive = com.hmc.zenkai.feature.skilltree.SkillTreeNodes.passiveNode(att.getRace());
+        var data = com.hmc.zenkai.feature.skilltree.SkillTreeData.get(passive);
+        int max = data == null ? 0 : data.tpCost().size();
+        if (max > 0 && att.skillTree().level(passive) < max) {
+            att.skillTree().setOwned(passive, max);
+            att.skillTree().setMindWaived(passive, true);
+            granted++;
+        }
+        for (var t : com.hmc.zenkai.feature.technique.PhysicalTechnique.values()) {
+            if (com.hmc.zenkai.feature.technique.InnateTechniques.grantNode(att, t)) granted++;
+        }
+        com.hmc.zenkai.feature.technique.InnateTechniques.ensure(sp, att);
+        return granted;
     }
 
     /** Lista las habilidades del datapack con el nivel actual del jugador. */

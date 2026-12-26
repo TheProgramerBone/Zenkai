@@ -26,7 +26,13 @@ public final class FormDrivenSkills {
     }
 
     public static int tpCostForLevel(SkillDef def, Player p, int level) {
-        return (int) def.value("tp_by_level", level, def.tpCost());
+        double base = def.value("tp_by_level", level, def.tpCost());
+        // Majin: la barra de Saciedad abarata el siguiente grado.
+        if (com.hmc.zenkai.feature.race.MajinSatiety.SKILL.equals(def.id())
+                && level == com.hmc.zenkai.feature.race.MajinSatiety.grade(p) + 1) {
+            base *= com.hmc.zenkai.feature.race.MajinSatiety.priceFactor(p);
+        }
+        return (int) Math.round(base);
     }
 
     public static int tpCostForLevel(SkillDef def, Race race, int level) {

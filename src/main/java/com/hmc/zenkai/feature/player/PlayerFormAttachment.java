@@ -80,7 +80,7 @@ public class PlayerFormAttachment {
     public boolean refreshPotentialCeiling(Player p) {
         this.puCeiling = PotentialUnlock.referenceCeiling(p);
         boolean leg = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(p).isLegendary();
-        int grade = com.hmc.zenkai.feature.race.MajinSatiety.grade(p);
+        int grade = com.hmc.zenkai.feature.race.MajinSatiety.activeGrade(p);
         boolean changed = leg != this.legendaryState || grade != this.satietyGrade;
         this.legendaryState = leg;
         this.satietyGrade = grade;

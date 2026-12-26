@@ -86,6 +86,13 @@ public final class MajinCatalog {
         return out;
     }
 
+    /** Vida base de una especie, antes de fichas y escalados. */
+    @SuppressWarnings("unchecked")
+    public static double baseHealth(EntityType<?> type) {
+        return DefaultAttributes.hasSupplier(type)
+                ? value(DefaultAttributes.getSupplier((EntityType<? extends LivingEntity>) type), Attributes.MAX_HEALTH) : 0.0;
+    }
+
     /** Total de puntos de atributo que paga un tipo (para llenar la barra de Saciedad). */
     public static int pointsOf(EntityType<?> type) {
         int sum = 0;

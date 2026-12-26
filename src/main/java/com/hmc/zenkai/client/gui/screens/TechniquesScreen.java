@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client.gui.screens;
 
+import com.hmc.zenkai.client.gui.TechniqueTips;
 import com.hmc.zenkai.feature.technique.InnateTechniques;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.PhysicalIcons;
@@ -625,11 +626,13 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
                 addRow(bucket, iconButton(xUnassign(), TEX_X, TEX_X_HL, ICON_BTN,
                         "screen.zenkai.technique.unassign", () -> unbindPhys(t)), DY_MID, true);
             }
+            // Las del árbol de transformaciones no se reembolsan: sin papelera.
+            if (!com.hmc.zenkai.feature.technique.InnateTechniques.refundable(t)) return;
             // Olvidar una física DEVUELVE el TP (PhysicalTechniquePacket.forget), a diferencia
             // de borrar una instancia de ki, que solo la destruye: el tipo de ki ya se pagó
             // aparte y no se pierde al borrar una de sus instancias.
             addRow(bucket, trashButton(
-                    Component.translatable("screen.zenkai.physical.forget", t.tpCost()),
+                    Component.translatable("screen.zenkai.physical.forget", att.flags().copiedTechs().contains(t.id()) ? 0 : t.tpCost()),
                     Component.translatable("screen.zenkai.physical.forget_confirm"),
                     () -> forgetPhys(t)), DY_TRASH, true);
         }
@@ -1052,7 +1055,7 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
         if (barTip != null) {
             com.hmc.zenkai.client.gui.TooltipText.render(g, this.font, barTip, mouseX, mouseY);
         } else if (!drawHoverTips(g, mouseX, mouseY)) {
-            if (rowTooltip != null) g.renderComponentTooltip(this.font, rowTooltip, mouseX, mouseY);
+            if (rowTooltip != null) com.hmc.zenkai.client.gui.TooltipText.render(g, this.font, rowTooltip, mouseX, mouseY);
             else if (hovered != null) g.renderTooltip(this.font, hovered, mouseX, mouseY);
         }
 
@@ -1465,27 +1468,13 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
         return null;
     }
 
-    /** Ancho (px) al que se parte una descripción larga dentro de un tooltip. */
-    private static final int TIP_WRAP_W = 190;
-
-    /** Parte un texto largo en líneas del ancho dado, en gris, para un tooltip de varias líneas. */
-    private List<Component> wrapped(Component text, int width) {
-        List<Component> out = new ArrayList<>();
-        for (net.minecraft.network.chat.FormattedText part
-                : this.font.getSplitter().splitLines(text, width, net.minecraft.network.chat.Style.EMPTY)) {
-            out.add(Component.literal(part.getString()).withStyle(ChatFormatting.GRAY));
-        }
-        return out;
-    }
-
     /** Tooltip de una fila de ki: lo que ya no cabe en la sub-línea. El efecto va con SU color
      *  (TechniqueEffect.panelRgb, la variante legible sobre el beige) porque el color es su
      *  identidad — el mismo criterio con el que el editor pinta esa fila. */
     private List<Component> kiRowTooltip(KiTechnique t) {
         List<Component> lines = new ArrayList<>();
-        lines.add(t.displayName());
-        // Qué ES esta técnica (la descripción de su tipo): antes el tooltip solo traía números.
-        lines.addAll(wrapped(Component.translatable(t.type().descKey()), TIP_WRAP_W));
+        lines.add(TechniqueTips.title(t.displayName()));
+        lines.addAll(TechniqueTips.body(t.type().nameKey(), t.type().descKey()));
         lines.add(Component.translatable("screen.zenkai.technique.tip_size", t.size())
                 .withStyle(ChatFormatting.GRAY));
         if (t.effect() != TechniqueEffect.NONE) {
@@ -1521,10 +1510,12 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
      *  salía limpio y daba "250%" — dos formatos en la misma columna. */
     private List<Component> physRowTooltip(PhysicalTechnique t) {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable(t.nameKey()));
-        lines.addAll(wrapped(Component.translatable(t.descKey()), TIP_WRAP_W));
-        lines.add(Component.translatable("screen.zenkai.technique.tip_phys",
-                        fmt(t.dmgMult()), fmt(t.cooldownTicks() / 20.0), fmt(t.range()))
+        lines.add(TechniqueTips.title(Component.translatable(t.nameKey())));
+        lines.addAll(TechniqueTips.body(t.nameKey(), t.descKey()));
+        // Sin daño (Absorción, Evasiva) no se escribe «x0 de daño».
+        lines.add((t.dmgMult() > 0
+                ? Component.translatable("screen.zenkai.technique.tip_phys", fmt(t.dmgMult()), fmt(t.cooldownTicks() / 20.0), fmt(t.range()))
+                : Component.translatable("screen.zenkai.technique.tip_phys_no_damage", fmt(t.cooldownTicks() / 20.0), fmt(t.range())))
                 .withStyle(ChatFormatting.GRAY));
         int hits = PhysicalCombatServer.hitsPerUse(t);
         if (hits > 1) {

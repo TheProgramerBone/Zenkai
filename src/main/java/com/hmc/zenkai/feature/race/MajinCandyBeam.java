@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -43,8 +44,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Rayo de caramelo del Majin ({@code PhysicalTechnique.CANDY_BEAM}, nodo del árbol tras la Absorción). Es un rayo
  * instantáneo. A quien cumple la regla de la Absorción ({@link MajinAbsorption#refusal}, mismos vetos; jefes nunca) lo
- * paraliza {@link #TURN_TICKS} ticks mientras se vuelve dulce y después muere dejando chocolate (presa de al menos
- * {@link #CHOCOLATE_RATIO} del PL del Majin) o caramelo. A los demás solo les hace daño de ki, sin parálisis.
+ * paraliza {@link #TURN_TICKS} ticks mientras se vuelve dulce y después muere dejando de 1 a 4 dulces ({@link #sweetsFrom}):
+ * chocolate si su especie es fuerte ({@link #isChocolate}) o caramelo. Depende de la ESPECIE y no del poder del Majin: antes, al
+ * hacerse fuerte, casi cualquier presa daba solo un caramelo. A los demás solo les hace daño de ki, sin parálisis.
  *
  * La conversión se corta si al Majin lo golpean, lo aturden o lo derriban, o si la presa se zafa (Evasiva).
  */
@@ -57,23 +59,33 @@ public final class MajinCandyBeam {
     private static final int CHOCOLATE = 0x8A5028;
     /** Cuánto dura la conversión (el cliente encoge y tiñe en el mismo plazo, CandyTurnPacket). */
     public static final int TURN_TICKS = 20;
-    public static final double CHOCOLATE_RATIO = 0.50;
+    /** Puntos de catálogo desde los que una especie da chocolate (husk, enderman, gólem; no un zombi ni una vaca). */
+    private static final int CHOCOLATE_POINTS = 3;
+
+    /** ¿Esta especie se vuelve chocolate (la mejor comida)? */
+    public static boolean isChocolate(EntityType<?> type) {
+        return MajinCatalog.pointsOf(type) >= CHOCOLATE_POINTS;
+    }
+
+    /** Dulces que deja una especie según su vida base: gallina 1, vaca o zombi 2, enderman 3, devastador 4. */
+    public static int sweetsFrom(EntityType<?> type) {
+        double health = MajinCatalog.baseHealth(type);
+        return health >= 100 ? 4 : health >= 30 ? 3 : health >= 10 ? 2 : 1;
+    }
     /** Fracción del Body que, perdida de un tick a otro, cuenta como «golpearon al Majin». */
     private static final double BREAK_HIT = 0.01;
 
     private static final class Turn {
         final ServerPlayer caster;
         final LivingEntity victim;
-        final boolean chocolate;
         /** Un jugador con stun.affect_players apagado no queda sujeto: ahí no se puede leer «se zafó» del aturdimiento. */
         final boolean held;
         int left = TURN_TICKS;
         int lastBody;
 
-        Turn(ServerPlayer caster, LivingEntity victim, boolean chocolate, boolean held) {
+        Turn(ServerPlayer caster, LivingEntity victim, boolean held) {
             this.caster = caster;
             this.victim = victim;
-            this.chocolate = chocolate;
             this.held = held;
             this.lastBody = PlayerStatsAttachment.get(caster).getBody();
         }
@@ -151,10 +163,8 @@ public final class MajinCandyBeam {
             PhysicalCombatServer.techniqueHit(sp, target, damage, PhysicalTechnique.CANDY_BEAM, ModDamageTypes.CANDY_BEAM);
             return false;
         }
-        long myPl = Math.max(1L, PlayerStatsAttachment.get(sp).getPowerLevel());
-        boolean chocolate = MajinAbsorption.powerLevelOf(target) >= myPl * CHOCOLATE_RATIO;
         StunState.hold(target, TURN_TICKS + 2);
-        TURNS.put(target.getUUID(), new Turn(sp, target, chocolate, StunState.isStunned(target)));
+        TURNS.put(target.getUUID(), new Turn(sp, target, StunState.isStunned(target)));
         show(target, TURN_TICKS);
         sp.serverLevel().playSound(null, target.blockPosition(), SoundEvents.HONEY_BLOCK_PLACE, SoundSource.PLAYERS, 1.0f, 0.8f);
         return true;
@@ -206,7 +216,8 @@ public final class MajinCandyBeam {
         // Sin cadáver que se desplome: lo que queda de una criatura es el dulce.
         if (!(t.victim instanceof Player)) t.victim.discard();
 
-        ItemStack sweet = new ItemStack(t.chocolate ? ModItems.MAJIN_CHOCOLATE.get() : ModItems.MAJIN_CANDY.get());
+        ItemStack sweet = new ItemStack(isChocolate(prey.type()) ? ModItems.MAJIN_CHOCOLATE.get() : ModItems.MAJIN_CANDY.get(),
+                sweetsFrom(prey.type()));
         PreySweet data = new PreySweet(prey.type(), prey.powerLevel(), t.caster.getUUID(), prey.race());
         if (MajinCandyItem.worthKeeping(t.caster, data)) sweet.set(ModDataComponents.PREY_SWEET.get(), data);
         ItemEntity drop = new ItemEntity(level, at.x, at.y, at.z, sweet);

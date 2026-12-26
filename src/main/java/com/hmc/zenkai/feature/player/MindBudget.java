@@ -25,9 +25,9 @@ import com.hmc.zenkai.feature.technique.PhysicalTechnique;
 public final class MindBudget {
     private MindBudget() {}
 
-    /** MIND total del jugador. */
+    /** MIND total del jugador: la comprada con TP más la ganada con hitos (primeras victorias contra jefes...). */
     public static int total(PlayerStatsAttachment att) {
-        return att.getAttribute(ZenkaiAttributes.MIND);
+        return att.getAttribute(ZenkaiAttributes.MIND) + att.flags().getEarnedMind();
     }
 
     /** MIND ocupada por habilidades + tipos de ki + técnicas físicas + nodos propios del árbol. */

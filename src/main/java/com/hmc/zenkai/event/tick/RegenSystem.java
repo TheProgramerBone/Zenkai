@@ -88,7 +88,9 @@ public final class RegenSystem {
         }
 
         if (!p.isCreative()) {
-            if (didBody)    food.addExhaustion((float) (ServerConfig.regenBodyExhaustion() * bodyNetFraction));
+            if (didBody)    food.addExhaustion((float) (ServerConfig.regenBodyExhaustion() * bodyNetFraction
+                    // En combate se cura a la mitad de ritmo: que cobre la mitad (antes, curarse peleando costaba el doble de comida).
+                    * CombatRegen.bodyMult(p)));
             if (didStamina) food.addExhaustion((float) ServerConfig.regenStaminaExhaustion());
         }
     }

@@ -58,7 +58,7 @@ public final class KiInfusion {
     public static int kiCost(ZenkaiCombatStats st, double bonus) {
         if (bonus <= 0.0) return 0;
         return (int) Math.max(1, Math.ceil(
-                bonus * ServerConfig.kiPerBonusDamage() * st.kiCostMult()));
+                bonus / st.formFactor() * ServerConfig.kiPerBonusDamage() * st.kiCostMult()));
     }
 
     /**

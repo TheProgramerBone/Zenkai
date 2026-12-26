@@ -308,7 +308,7 @@ public final class PhysicalCombatServer {
      * cuesta" — de ahí que sus valores estén en el rango 1.9-3.1 y no en 0.15-0.25.
      */
     public static int staminaCost(PlayerStatsAttachment att, PhysicalTechnique t) {
-        double raw = att.computeMeleeFinal() * ServerConfig.meleeStaminaPerHit()
+        double raw = att.computeMeleeFinal() / att.formFactor() * ServerConfig.meleeStaminaPerHit()
                 * att.staminaCostMult()
                 * t.staminaPct() * MasteryEffects.techCostFactor(att, t.name());
         return (int) Math.max(1, Math.ceil(
@@ -821,7 +821,7 @@ public final class PhysicalCombatServer {
                         a.dir.z * DASH_SPEED);
                 sp.hurtMarked = true;
                 if (damageEnabled(sp)) {
-                    hitAll(sp, a, sp.getBoundingBox().inflate(1.2), a.str * a.tech.dmgMult());
+                    hitAll(sp, a, sp.getBoundingBox().inflate(1.6), a.str * a.tech.dmgMult());
                 }
                 if (sp.horizontalCollision) a.ticksLeft = 0; // pared: fin del trayecto
             }
@@ -848,7 +848,7 @@ public final class PhysicalCombatServer {
                         a.dir.z * speed);
                 sp.hurtMarked = true;
                 if (damageEnabled(sp)) {
-                    hitAll(sp, a, sp.getBoundingBox().inflate(1.0), a.str * a.tech.dmgMult());
+                    hitAll(sp, a, sp.getBoundingBox().inflate(1.4), a.str * a.tech.dmgMult());
                 }
                 if (sp.horizontalCollision) a.ticksLeft = 0;
             }
@@ -960,7 +960,7 @@ public final class PhysicalCombatServer {
             if (held != null && sp.serverLevel().getEntity(held) instanceof LivingEntity le && le.isAlive()
                     && le.distanceTo(sp) < 6.0) forced = le;
         }
-        LivingEntity target = forced != null ? forced : firstInRay(sp, t.range(), 1.0);
+        LivingEntity target = forced != null ? forced : firstInRay(sp, reach(t), 1.0);
 
         Vec3 c;
         net.minecraft.core.BlockPos struck = null;   // el bloque golpeado cuando no hay nadie delante
@@ -969,7 +969,7 @@ public final class PhysicalCombatServer {
         } else {
             // Punto de impacto: el bloque en la mirada, o el aire a rango máximo.
             Vec3 eye = sp.getEyePosition();
-            Vec3 end = eye.add(look.scale(t.range()));
+            Vec3 end = eye.add(look.scale(reach(t)));
             var clip = sp.level().clip(new net.minecraft.world.level.ClipContext(
                     eye, end,
                     net.minecraft.world.level.ClipContext.Block.COLLIDER,
@@ -1049,7 +1049,7 @@ public final class PhysicalCombatServer {
     /** Tajo giratorio: círculo completo alrededor del jugador, empuje radial. */
     private static void spinSlash(ServerPlayer sp, double str, PhysicalTechnique t) {
         swingFx(sp, 0.9f, t, 0);
-        List<LivingEntity> targets = inCone(sp, t.range(), -1.1);
+        List<LivingEntity> targets = inCone(sp, reach(t), -1.1);
         double dmg = str * t.dmgMult();
         if (damageEnabled(sp)) {
             withBridge(t.dmgMult(), () -> { for (LivingEntity e : targets) hit(sp, e, dmg, t); });
@@ -1066,7 +1066,7 @@ public final class PhysicalCombatServer {
     /** Un tajo en cono frontal. Resetea i-frames como el pulso del barrage: dos tajos seguidos del
      *  mismo uso tienen que conectar los dos, no quedar tapados por la invulnerabilidad vanilla. */
     private static List<LivingEntity> slashCone(ServerPlayer sp, double dmg, PhysicalTechnique t, double minDot) {
-        List<LivingEntity> targets = inCone(sp, t.range(), minDot);
+        List<LivingEntity> targets = inCone(sp, reach(t), minDot);
         if (!damageEnabled(sp)) return targets;
         withBridge(t.dmgMult(), () -> {
             for (LivingEntity e : targets) {
@@ -1123,7 +1123,7 @@ public final class PhysicalCombatServer {
         // Control de zona: por defecto en CÍRCULO COMPLETO (para cuando te rodean) y no solo el
         // cono frontal. minDot -1 admite cualquier dirección; 0.4 es el cono de siempre.
         boolean omni = ServerConfig.kiaiOmnidirectional();
-        List<LivingEntity> targets = inCone(sp, t.range(), omni ? -1.1 : 0.4);
+        List<LivingEntity> targets = inCone(sp, reach(t), omni ? -1.1 : 0.4);
 
         // RUPTURA DE GUARDIA, ANTES del daño: el golpe del propio kiai ya no se mitiga con una
         // guardia que acaba de romper. Es lo que el parry no hace (el parry defiende).
@@ -1190,7 +1190,7 @@ public final class PhysicalCombatServer {
      *  ritmo (6 golpes/0.6 s), no la ventana de invulnerabilidad vanilla. */
     private static void pulse(ServerPlayer sp, double dmgPerHit, PhysicalTechnique t) {
         withBridge(t.dmgMult(), () -> {
-            for (LivingEntity e : inCone(sp, t.range(), 0.5)) {
+            for (LivingEntity e : inCone(sp, reach(t), 0.5)) {
                 e.invulnerableTime = 0;
                 hit(sp, e, dmgPerHit, t);
             }
@@ -1986,18 +1986,24 @@ public final class PhysicalCombatServer {
         return sp.getServer() == null || ModGameRules.enableRaceBoosts(sp.getServer());
     }
 
+    /** Alcance de una física de contacto: el del JSON más lo que alarga el modo combate a los golpes normales. */
+    private static double reach(PhysicalTechnique t) {
+        return t.range() + com.hmc.zenkai.feature.combat.CombatModeServerState.EXTRA_REACH;
+    }
+
     /** Primer LivingEntity dentro del cilindro (radio width) a lo largo de la mirada. */
     private static LivingEntity firstInRay(ServerPlayer sp, double range, double width) {
         Vec3 eye = sp.getEyePosition();
         Vec3 look = sp.getLookAngle();
         LivingEntity best = null;
         double bestDist = Double.MAX_VALUE;
-        AABB box = sp.getBoundingBox().expandTowards(look.scale(range)).inflate(width);
+        AABB box = sp.getBoundingBox().expandTowards(look.scale(range + 1.0)).inflate(width);
         for (LivingEntity e : sp.serverLevel().getEntitiesOfClass(LivingEntity.class, box,
                 x -> x != sp && x.isAlive())) {
             Vec3 to = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(eye);
             double along = to.dot(look);
-            if (along < 0 || along > range) continue;
+            // Hasta su superficie, no hasta el centro: a un jefe ancho se le tocaba el cuerpo y el golpe no contaba.
+            if (along < 0 || along - e.getBbWidth() * 0.5 > range) continue;
             double off = to.subtract(look.scale(along)).length();
             if (off > width + e.getBbWidth() * 0.5) continue;
             if (along < bestDist) { bestDist = along; best = e; }
@@ -2014,7 +2020,7 @@ public final class PhysicalCombatServer {
                 e -> {
                     if (e == sp || !e.isAlive()) return false;
                     Vec3 to = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(eye);
-                    if (to.length() > range) return false;
+                    if (to.length() - e.getBbWidth() * 0.5 > range) return false;
                     return to.normalize().dot(look) > minDot;
                 });
     }

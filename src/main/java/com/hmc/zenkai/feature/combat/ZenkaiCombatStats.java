@@ -24,6 +24,13 @@ public interface ZenkaiCombatStats {
     /** ¿Participa del combate Zenkai? Jugador: raza elegida. Entidad: stats resueltos. */
     boolean isCombatActive();
 
+    /**
+     * Cuánto multiplica la forma el ataque (1 = sin forma). Los costes de estamina y de ki de un GOLPE se dividen entre esto
+     * (decisión del usuario, 2026-12-25): el coste salía del ataque transformado y las barras no crecen con la forma, así que
+     * un Majin pasaba de 18 golpes por barra a 3 en grado III, y en Blue quedaban 1 o 2.
+     */
+    default double formFactor() { return 1.0; }
+
     // ── Pool de vida real (body). La vida vanilla queda cosmética. ───────────
     int  getBody();
     int  getBodyMax();

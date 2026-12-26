@@ -470,7 +470,8 @@ public class SkillTreeScreen extends TreeCanvasScreen {
     }
 
     private Frame frameOf(Node n) {
-        if (SkillTreeNodes.secret(n)) return Frame.SECRET;
+        // Potencial Desatado es secreto pero universal: conserva el marco de su ruta.
+        if (SkillTreeNodes.secret(n) && raceTree.contains(n.id())) return Frame.SECRET;
         // La rama de Ultra Ego (doctrina y sus formas) lleva marco morado propio.
         if (SkillTreeMigration.NODE_ULTRA_EGO.equals(doctrineOf.get(n.id()))) return Frame.ULTRA_EGO;
         return raceTree.contains(n.id()) ? SkillTreeArt.frameOf(att.getRace()) : Frame.UNIVERSAL;
@@ -1470,10 +1471,11 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         if (n.kind() == Kind.TECHNIQUE) {
             PhysicalTechnique t = PhysicalTechnique.byName(n.skill());
             if (t != null) {
-                for (var seq : this.font.split(Component.translatable(t.descKey()), TIP_WRAP)) {
-                    lines.add(new TipLine(seqToComponent(seq).copy().withStyle(net.minecraft.ChatFormatting.RESET), TIP_BODY));
-                }
+                for (Component c : com.hmc.zenkai.client.gui.TechniqueTips.body(t.nameKey(), t.descKey())) lines.add(new TipLine(c, TIP_BODY));
             }
+        }
+        if (SkillTreeMigration.NODE_SATIETY.equals(n.id()) && mc.player != null) {
+            for (Component c : com.hmc.zenkai.client.gui.TechniqueTips.satiety(mc.player)) lines.add(new TipLine(c, TIP_BODY));
         }
         if (SkillTreeMigration.NODE_ARCOSIAN_POWER.equals(n.id()) && e.level() > 0) addPowerPointLines(lines);
 

@@ -1,6 +1,7 @@
 package com.hmc.zenkai.client.overlay;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.client.ComboClientState;
 import com.hmc.zenkai.client.LockOnClientState;
 import com.hmc.zenkai.client.LockTargetInfoClientState;
 import com.hmc.zenkai.feature.combat.DefenseCurve;
@@ -44,6 +45,8 @@ public final class TargetReadingOverlay {
     private static final int LABEL_W = 26;
     /** Aire entre el anillo del fijado y el panel. */
     private static final int RING_GAP = 6;
+    /** Fila del combo y su separación del panel. */
+    private static final int COMBO_H = 14, COMBO_GAP = 2;
 
     private static final int C_BG = 0xD9000000 | SenseKiOverlayRenderer.C_INK;
     private static final int C_TEXT = 0xFF000000 | SenseKiOverlayRenderer.C_CORE;
@@ -80,11 +83,56 @@ public final class TargetReadingOverlay {
     public static void onRenderGui(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui || mc.screen != null) return;
-        if (SenseKiClientState.level() < 2) return;
-
         int id = LockOnClientState.targetId();
-        SenseKiDataPacket.Entry en = id < 0 ? null : SenseKiClientState.entry(id);
-        if (en == null || en.has(SenseKiDataPacket.FLAG_DIVINE_UNKNOWN) || !en.hasHealth()) return;
+        if (id < 0 || !(mc.level.getEntity(id) instanceof LivingEntity le)) return;
+        GuiGraphics g = e.getGuiGraphics();
+        float partial = e.getPartialTick().getGameTimeDeltaPartialTick(true);
+        float chain = ComboClientState.left(partial);
+        int below = chain > 0f ? COMBO_GAP + COMBO_H : 0;
+        int[] at = panel(mc, g, le, id, partial, below);
+        if (chain <= 0f) return;
+        // Sin lectura (Ki Sense bajo) la fila del combo ocupa el sitio del panel.
+        if (at == null) at = place(mc, g, le, id, partial, COMBO_H, 0);
+        else at[1] += COMBO_GAP;
+        if (at != null) combo(g, mc.font, at[0], at[1], chain);
+    }
+
+    /** Fila «COMBO ▬▬ x7»: la barra es el tiempo que queda para el siguiente golpe. */
+    private static void combo(GuiGraphics g, Font font, int x, int y, float left) {
+        g.fill(x, y, x + W, y + COMBO_H, C_BG);
+        g.fill(x, y, x + STRIPE, y + COMBO_H, 0xFF000000 | SenseKiOverlayRenderer.C_GOLD);
+        int tx = x + STRIPE + PAD, right = x + W - PAD;
+        Component word = Component.translatable("hud.zenkai.combo.label");
+        String count = "x" + ZenkaiNumbers.screen((long) ComboClientState.hits());
+        g.drawString(font, word, tx, y + 3, C_DIM, false);
+        g.drawString(font, count, right - font.width(count), y + 3, 0xFF000000 | SenseKiOverlayRenderer.C_GOLD, false);
+        int x0 = tx + font.width(word) + 5, x1 = right - Math.max(font.width("x99"), font.width(count)) - 5;
+        g.fill(x0, y + 5, x1, y + 5 + BAR_H, C_TRACK);
+        g.fill(x0, y + 5, x0 + Math.round((x1 - x0) * Mth.clamp(left, 0f, 1f)), y + 5 + BAR_H, 0xFF000000 | SenseKiOverlayRenderer.C_GOLD);
+    }
+
+    /** Esquina de un cuadro de alto {@code h} junto al anillo del rival, dejando {@code below} píxeles libres debajo. */
+    private static int[] place(Minecraft mc, GuiGraphics g, LivingEntity le, int id, float partial, int h, int below) {
+        float[] ring = LockOnMarkerRenderer.ringOnScreen(mc, le, partial, g.guiWidth(), g.guiHeight());
+        if (ring == null) return null;
+        // A la derecha del rival, por fuera del anillo; si no cabe, a la izquierda.
+        int gap = Math.max(48, Math.round(ring[2]) + RING_GAP);
+        side = Math.round(ring[0]) + gap + W > g.guiWidth() - 4 ? -1 : 1;
+        int x = Math.round(ring[0]) + (side > 0 ? gap : -gap - W);
+        x = Mth.clamp(x, 4, Math.max(4, g.guiWidth() - W - 4));
+        int y = Math.round(ring[1]) - h / 2;
+        // De lejos el rival es pequeño y la fila de la llama y sus iconos cae a la altura del panel: este baja.
+        float[] head = SenseKiClientState.flameHeightOver(id) > 0 ? HeadStack.base(le, partial, g.guiWidth(), g.guiHeight()) : null;
+        if (head != null) y = Math.max(y, HeadStack.floor(id, head[1]) + 2);
+        y = Mth.clamp(y, 4, Math.max(4, g.guiHeight() - h - below - 4));
+        return new int[]{x, y};
+    }
+
+    /** Pinta la lectura. Devuelve {x, borde inferior}, o null si no hay nada que leer de este rival. */
+    private static int[] panel(Minecraft mc, GuiGraphics g, LivingEntity le, int id, float partial, int below) {
+        if (SenseKiClientState.level() < 2) return null;
+        SenseKiDataPacket.Entry en = SenseKiClientState.entry(id);
+        if (en == null || en.has(SenseKiDataPacket.FLAG_DIVINE_UNKNOWN) || !en.hasHealth()) return null;
 
         SenseKiDataPacket.TargetReading r = SenseKiClientState.reading();
         boolean exact = r != null && r.entityId() == id;
@@ -96,22 +144,10 @@ public final class TargetReadingOverlay {
         DefenseCurve.Verdict[] verdicts = verdicts(mc, id);
         if (verdicts != null) h += VERDICT_H;
 
-        GuiGraphics g = e.getGuiGraphics();
-        if (!(mc.level.getEntity(id) instanceof LivingEntity le)) return;
-        float partial = e.getPartialTick().getGameTimeDeltaPartialTick(true);
-        float[] ring = LockOnMarkerRenderer.ringOnScreen(mc, le, partial, g.guiWidth(), g.guiHeight());
-        if (ring == null) return;
-        // A la derecha del rival, por fuera del anillo; si no cabe, a la izquierda.
-        int gap = Math.max(48, Math.round(ring[2]) + RING_GAP);
-        side = Math.round(ring[0]) + gap + W > g.guiWidth() - 4 ? -1 : 1;
-        int x = Math.round(ring[0]) + (side > 0 ? gap : -gap - W);
-        x = Mth.clamp(x, 4, Math.max(4, g.guiWidth() - W - 4));
-        int y = Math.round(ring[1]) - h / 2;
-        // De lejos el rival es pequeño y la fila de la llama y sus iconos cae a la altura del panel: este baja.
-        float[] head = SenseKiClientState.flameHeightOver(id) > 0 ? HeadStack.base(le, partial, g.guiWidth(), g.guiHeight()) : null;
-        if (head != null) y = Math.max(y, HeadStack.floor(id, head[1]) + 2);
-        y = Mth.clamp(y, 4, Math.max(4, g.guiHeight() - h - 4));
-        draw(g, mc.font, x, y, h, en.strength(), health, ki, stamina, exact, verdicts);
+        int[] at = place(mc, g, le, id, partial, h, below);
+        if (at == null) return null;
+        draw(g, mc.font, at[0], at[1], h, en.strength(), health, ki, stamina, exact, verdicts);
+        return new int[]{at[0], at[1] + h};
     }
 
     /** {puño, ki} contra el fijado, o null si aún no llegó su defensa o el jugador no tiene raza. */

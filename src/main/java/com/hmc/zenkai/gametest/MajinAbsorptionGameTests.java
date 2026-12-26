@@ -94,6 +94,29 @@ public final class MajinAbsorptionGameTests {
         helper.succeed();
     }
 
+    /** Sin tope de poder: lo que manda es la vida (30 %, jefes 25 %). Y tragar mata también a un jefe, y alimenta. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void weakenedStrongerPreyCanBeSwallowed(GameTestHelper helper) {
+        ServerPlayer sp = strongMajin(helper);
+        for (ZenkaiAttributes a : ZenkaiAttributes.values()) PlayerStatsAttachment.get(sp).setAttribute(a, 1);
+        LivingEntity boss = helper.spawn(EntityType.WARDEN, 1, 2, 1);
+        long mine = PlayerStatsAttachment.get(sp).getPowerLevel();
+        helper.assertTrue(MajinAbsorption.powerLevelOf(boss) > mine * 1.5, "la prueba pide una presa mucho más fuerte");
+        boss.setHealth(boss.getMaxHealth() * 0.28f);
+        helper.assertTrue(MajinAbsorption.refusal(sp, boss) != null, "un jefe al 28 % aún no");
+        boss.setHealth(boss.getMaxHealth() * 0.24f);
+        helper.assertTrue(MajinAbsorption.refusal(sp, boss) == null, "un jefe al 24 % sí, por fuerte que sea");
+        MajinAbsorption.Prey prey = MajinAbsorption.consume(sp, boss);
+        helper.assertTrue(prey != null && !boss.isAlive(), "tragarlo debe matarlo");
+        sp.getFoodData().setFoodLevel(2);
+        MajinAbsorption.reward(sp, prey);
+        helper.assertTrue(sp.getFoodData().getFoodLevel() == 2, "el premio solo no alimenta (el dulce ya trae su comida)");
+        MajinAbsorption.feed(sp, prey);
+        helper.assertTrue(sp.getFoodData().getFoodLevel() == 20, "un jefe llena la barra de comida: " + sp.getFoodData().getFoodLevel());
+        sp.discard();
+        helper.succeed();
+    }
+
     /** A los jugadores se les cuenta por raza: cada una paga una vez. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void playersPayOncePerRace(GameTestHelper helper) {
@@ -153,7 +176,7 @@ public final class MajinAbsorptionGameTests {
         double first = att.flags().getSatiety();
         helper.assertTrue(first > 0, "un tipo nuevo llena la barra: " + first);
         MajinAbsorption.reward(sp, zombie);
-        helper.assertTrue(att.flags().getSatiety() == first, "repetir el tipo no la llena");
+        helper.assertTrue(Math.abs(att.flags().getSatiety() - first * 1.1) < 1e-9, "repetir el tipo da una décima parte");
         att.flags().setSatiety(0);
         sp.discard();
         helper.succeed();
@@ -371,10 +394,10 @@ public final class MajinAbsorptionGameTests {
         helper.assertTrue(SkillTreeNodes.evaluate(sp, beamNode).state() == SkillTreeNodes.State.LOCKED, "el rayo pide la Absorción");
         helper.assertTrue(SkillTreeNodes.evaluate(sp, absorbNode).purchasable(), "la Absorción se puede comprar");
         att.skillTree().setOwned(absorbNode.id(), 1);
-        helper.assertTrue(SkillTreeNodes.evaluate(sp, beamNode).state() == SkillTreeNodes.State.NEED_REQS, "el rayo pide además la Saciedad I");
-        att.skills().setLevel(com.hmc.zenkai.feature.race.MajinSatiety.SKILL, 1);
-        helper.assertTrue(SkillTreeNodes.evaluate(sp, beamNode).purchasable(), "y entonces el rayo");
-        att.skills().setLevel(com.hmc.zenkai.feature.race.MajinSatiety.SKILL, 0);
+        helper.assertTrue(SkillTreeNodes.evaluate(sp, beamNode).purchasable(), "y con ella basta para el rayo");
+        helper.assertTrue(MajinCandyBeam.sweetsFrom(EntityType.CHICKEN) == 1 && MajinCandyBeam.sweetsFrom(EntityType.COW) == 2
+                && MajinCandyBeam.sweetsFrom(EntityType.RAVAGER) == 4, "dulces por tamaño");
+        helper.assertTrue(MajinCandyBeam.isChocolate(EntityType.ENDERMAN) && !MajinCandyBeam.isChocolate(EntityType.COW), "chocolate por especie");
         att.skillTree().setOwned(beamNode.id(), 1);
         InnateTechniques.ensure(sp, att);
         helper.assertTrue(att.techniques().isUnlocked(absorb) && att.techniques().isUnlocked(beam), "comprados, se tienen");

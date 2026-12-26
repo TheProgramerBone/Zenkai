@@ -240,7 +240,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
     private void layoutRefundButtons() {
         if (att == null) return;
         for (int i = 0; i < minusButtons.size() && i < ORDER.size(); i++) {
-            minusButtons.get(i).active = att.raceStats().canRefund(ORDER.get(i));
+            minusButtons.get(i).active = att.refundable(ORDER.get(i)) > 0;
         }
     }
 
@@ -391,6 +391,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
             int raw = att.getAttribute(a);
             // Puntos que no se compran: armadura imbuida y catálogo de presas del Majin.
             int arm = att.getArmorBonus(a) + att.getAbsorbBonus(a);
+            int earned = a == ZenkaiAttributes.MIND ? att.flags().getEarnedMind() : 0;
             int eff = att.getEffectiveAttribute(a);
             // La forma se nota cuando el efectivo no es propios + armadura; sin forma, el bono de la armadura ya va en
             // el «+N» verde y repetir «150 (100) +50» solo metería ruido.
@@ -413,8 +414,9 @@ public class StatsScreen extends ZenkaiMenuScreen {
             int lineW = font.width(line);
             // Bono de las armaduras imbuidas (Fase 5a): aparte y en verde, porque no son puntos comprados (no cuentan
             // en el coste de TP ni en el respec) y el jugador tiene que distinguirlos de un vistazo.
-            if (arm > 0) {
-                String bonus = " +" + attrText(arm);
+            // La mente ganada con hitos sale igual: tampoco se compra.
+            if (arm + earned > 0) {
+                String bonus = " +" + attrText(arm + earned);
                 g.drawString(font, bonus, ax + lineW, ay, ZenkaiPalette.OK_ON_PANEL, false);
                 lineW += font.width(bonus);
             }
@@ -977,10 +979,15 @@ public class StatsScreen extends ZenkaiMenuScreen {
             double gauge = com.hmc.zenkai.feature.race.MajinSatiety.gauge(mc.player);
             out.add(Row.header(K + "section.satiety", ZenkaiPalette.SECTION_RACE));
             MutableComponent tip = StatsTips.title(Component.translatable(K + "satiety.label"), ZenkaiPalette.SECTION_RACE);
-            StatsTips.body(tip, Component.translatable(K + "satiety.desc"));
-            out.add(new Row(Kind.TEXT, Component.translatable("screen.zenkai.prey.grade." + grade),
-                    Component.literal(ZenkaiNumbers.fmt2(gauge) + "/" + ZenkaiNumbers.fmt2(100.0)),
-                    ZenkaiPalette.SECTION_RACE, (float) (gauge / 100.0), ZenkaiPalette.SECTION_RACE, 0, tip));
+            for (Component line : com.hmc.zenkai.client.gui.TechniqueTips.satiety(mc.player)) StatsTips.line(tip, line);
+            Component gradeName = Component.translatable("screen.zenkai.prey.grade." + grade);
+            if (grade > 0 && !com.hmc.zenkai.feature.skills.SkillToggles.isOn(mc.player, com.hmc.zenkai.feature.race.MajinSatiety.SKILL)) {
+                gradeName = Component.translatable(K + "satiety.hidden", gradeName);
+            }
+            out.add(new Row(Kind.TEXT, gradeName,
+                    Component.literal(ZenkaiNumbers.fmt2(gauge) + "/"
+                            + ZenkaiNumbers.fmt2(com.hmc.zenkai.feature.race.MajinSatiety.nextThreshold(mc.player))),
+                    ZenkaiPalette.SECTION_RACE, (float) Math.min(100.0, gauge * 100.0 / com.hmc.zenkai.feature.race.MajinSatiety.nextThreshold(mc.player)), ZenkaiPalette.SECTION_RACE, 0, tip));
         }
 
         // Alineamiento: el nombre lleva el color del estado y debajo va la escala.
@@ -1214,6 +1221,9 @@ public class StatsScreen extends ZenkaiMenuScreen {
                 out.add(effectLine("tooltip.zenkai.attr.mnd.regen",
                         gold(ZenkaiNumbers.screen(StatSynergy.KI_REGEN_PER_MND * 100.0)),
                         gold(ZenkaiNumbers.screen(Math.round(StatSynergy.KI_REGEN_MND_CAP * 100.0)))));
+                int earned = att.flags().getEarnedMind();
+                if (earned > 0) out.add(Component.translatable("tooltip.zenkai.attr.mnd.earned", ZenkaiNumbers.screen((long) earned))
+                        .withStyle(ChatFormatting.GREEN));
                 int free = att.mindFree();
                 out.add(Component.translatable("tooltip.zenkai.attr.mnd.free", ZenkaiNumbers.screen((long) free))
                         .withStyle(free < 0 ? ChatFormatting.RED : ChatFormatting.GRAY));

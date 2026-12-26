@@ -4,9 +4,9 @@
   "technique": "absorb",
   "max_level": 1,
   "tp_cost": [
-    1500
+    500
   ],
   "mind_req": [
-    8
+    4
   ]
 }

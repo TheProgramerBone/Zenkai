@@ -44,6 +44,19 @@ public final class CombatModeServerState {
     private static final ResourceLocation COMBAT_ATTACK_SPEED_ID =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "combat_attack_speed");
 
+    private static final ResourceLocation COMBAT_REACH_ID =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "combat_reach");
+    /** Bloques de más que alcanzan los golpes en modo combate (3 → 4,5): a los NPC que vuelan casi no se les acertaba. */
+    public static final double EXTRA_REACH = 1.5;
+
+    /** El atributo se sincroniza solo, así que la mira del cliente alcanza lo mismo. Solo criaturas: los bloques, como siempre. */
+    private static void applyReach(ServerPlayer sp, boolean active) {
+        AttributeInstance attr = sp.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
+        if (attr == null) return;
+        attr.removeModifier(COMBAT_REACH_ID);
+        if (active) attr.addTransientModifier(new AttributeModifier(COMBAT_REACH_ID, EXTRA_REACH, AttributeModifier.Operation.ADD_VALUE));
+    }
+
     public static void update(ServerPlayer sp, boolean active) {
         byte style = (byte) PlayerStatsAttachment.get(sp).getStyle().ordinal();
         if (active) {
@@ -56,6 +69,7 @@ public final class CombatModeServerState {
         }
         if (!active) KiCombatServer.applyBlocking(sp, false);
         applyAttackSpeed(sp, active);
+        applyReach(sp, active);
         if (active) LAST_MAINHAND.put(sp.getUUID(), sp.getMainHandItem().getItem());
             else        LAST_MAINHAND.remove(sp.getUUID());
         PacketDistributor.sendToPlayersTrackingEntity(sp,
@@ -126,6 +140,7 @@ public final class CombatModeServerState {
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (e.getEntity() instanceof ServerPlayer sp && isActive(sp.getUUID())) {
             applyAttackSpeed(sp, true);
+            applyReach(sp, true);
         }
     }
 

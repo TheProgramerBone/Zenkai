@@ -119,6 +119,15 @@ public final class HandShots {
             oozaruGrow(mc);
             return;
         }
+        if (mode.equals("combat")) {
+            combatHands(mc);
+            return;
+        }
+        if (mode.equals("combo")) {
+            comboRow(mc, "combo_con_lectura", 5);
+            comboRow(mc, "combo_sin_lectura", 0);
+            return;
+        }
         if (mode.equals("item")) {
             itemScene(mc, "saiyan_base", "zenkai:base");
             itemScene(mc, "saiyan_oozaru", "zenkai:oozaru");
@@ -131,6 +140,63 @@ public final class HandShots {
         scene(mc, "namek_orange", Race.NAMEKIAN, "zenkai:namek_orange", false);
         scene(mc, "namek_giant", Race.NAMEKIAN, "zenkai:base", true);
         scene(mc, "namek_giant_orange", Race.NAMEKIAN, "zenkai:namek_orange", true);
+    }
+
+    /** Modo "combo" (2026-12-25): la fila del combo bajo el panel del objetivo fijado, y sola cuando no hay Ki Sense. */
+    private static void comboRow(Minecraft mc, String tag, int sense) {
+        scene(mc, tag, Race.HUMAN, "zenkai:base", false);
+        PLAN.add(() -> {
+            var server = mc.getSingleplayerServer();
+            if (server == null) return;
+            server.execute(() -> {
+                var sp = server.getPlayerList().getPlayers().get(0);
+                PlayerStatsAttachment.get(sp).skills().setLevel(SkillEffects.KI_SENSE, sense);
+                PlayerLifeCycle.sync(sp);
+                sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                        sp.getBoundingBox().inflate(32)).forEach(net.minecraft.world.entity.Entity::discard);
+                var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(sp.serverLevel());
+                z.setNoAi(true);
+                z.setPos(sp.position().add(0, 0, 5));
+                sp.serverLevel().addFreshEntity(z);
+            });
+            wait = 40;
+        });
+        PLAN.add(() -> {
+            mc.player.setXRot(0F); mc.player.xRotO = 0F;
+            if (!com.hmc.zenkai.client.CombatModeClientState.isActive()) com.hmc.zenkai.client.CombatModeClientState.toggle(mc);
+            wait = 10;
+        });
+        PLAN.add(() -> {
+            mc.player.getAbilities().flying = false;
+            Zenkai.LOGGER.info("HandShots: fijar, motivo de rechazo = {}", SkillEffects.lockOnBlockReason(mc.player));
+            com.hmc.zenkai.client.LockOnClientState.press(mc);
+            Zenkai.LOGGER.info("HandShots: objetivo = {}", com.hmc.zenkai.client.LockOnClientState.target(mc));
+            wait = 60;
+        });
+        PLAN.add(() -> { com.hmc.zenkai.client.ComboClientState.accept(7); wait = 10; });
+        PLAN.add(() -> capture(mc, tag));
+        PLAN.add(() -> { com.hmc.zenkai.client.LockOnClientState.clear(); wait = 5; });
+    }
+
+    /** Modo "combat" (2026-12-25): los dos brazos en 1ª persona al entrar en modo combate, quieto y a mitad de golpe, y uno al salir. */
+    private static void combatHands(Minecraft mc) {
+        for (Object[] who : new Object[][]{{"human", Race.HUMAN, "zenkai:base"}, {"majin", Race.MAJIN, "zenkai:base"},
+                {"namek_orange", Race.NAMEKIAN, "zenkai:namek_orange"}, {"oozaru", Race.SAIYAN, "zenkai:oozaru"}}) {
+            String tag = "combat_" + who[0];
+            scene(mc, tag + "_off", (Race) who[1], (String) who[2], false);
+            PLAN.add(() -> {
+                if (!com.hmc.zenkai.client.CombatModeClientState.isActive()) com.hmc.zenkai.client.CombatModeClientState.toggle(mc);
+                mc.player.getInventory().selected = 8;
+                wait = 30;
+            });
+            PLAN.add(() -> capture(mc, tag + "_on"));
+            PLAN.add(() -> { mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND); wait = 1; });
+            PLAN.add(() -> capture(mc, tag + "_swing"));
+            PLAN.add(() -> {
+                if (com.hmc.zenkai.client.CombatModeClientState.isActive()) com.hmc.zenkai.client.CombatModeClientState.toggle(mc);
+                wait = 20;
+            });
+        }
     }
 
     private static void scene(Minecraft mc, String tag, Race race, String form, boolean giant) {

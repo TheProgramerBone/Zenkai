@@ -5,16 +5,9 @@
   "parent": "zenkai:node/tech_absorb",
   "max_level": 1,
   "tp_cost": [
-    6000
+    1000
   ],
   "mind_req": [
-    14
-  ],
-  "requirements": [
-    {
-      "type": "skill",
-      "skill": "satiety",
-      "level": 1
-    }
+    6
   ]
 }

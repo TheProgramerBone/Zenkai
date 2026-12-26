@@ -1,0 +1,11 @@
+{
+  "node": "zenkai:node/potential_unlock",
+  "secret": true,
+  "reveal": [
+    {
+      "type": "skill",
+      "skill": "potential_unlock",
+      "level": 1
+    }
+  ]
+}

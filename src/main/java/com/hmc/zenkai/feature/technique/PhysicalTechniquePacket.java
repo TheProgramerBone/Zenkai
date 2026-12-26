@@ -103,9 +103,10 @@ public record PhysicalTechniquePacket(int op, int tech, int position, String mas
             } else if (pkt.op() == 2) {
                 // Olvidar: reembolso íntegro y liberación de MIND. Ver handleForget en
                 // TechniquePacket para el porqué de no penalizar.
-                if (!att.techniques().isUnlocked(t)) return;
+                if (!att.techniques().isUnlocked(t) || !InnateTechniques.refundable(t)) return;
                 att.techniques().forget(t);
-                att.addTP(t.tpCost());
+                // Copiada de una presa (Majin): no costó TP, así que no lo devuelve; si no, tragar y olvidar en bucle daba TP gratis.
+                if (!att.flags().copiedTechs().remove(t.id())) att.addTP(t.tpCost());
             } else {
                 return;
             }

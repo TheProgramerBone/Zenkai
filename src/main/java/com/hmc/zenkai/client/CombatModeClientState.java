@@ -207,6 +207,10 @@ public final class CombatModeClientState {
         if (mc.player == null) return;
         tickDash(mc);
 
+        // Fuera del modo combate su contexto está inactivo y NeoForge no le avisa de que se SOLTÓ el botón: se quedaba pulsado y,
+        // al volver al modo combate, el jugador bloqueaba solo. Igual con las casillas y el parry.
+        if (!active) releaseCombatKeys();
+
         boolean blockDown = KeyBindings.BLOCK != null && KeyBindings.BLOCK.isDown();
         boolean handsFree = GuardHands.handsFree(mc.player);
         boolean inGame = mc.screen == null && mc.getConnection() != null;
@@ -444,6 +448,12 @@ public final class CombatModeClientState {
             while (mc.options.keyAttack.consumeClick()) { /* descartado */ }
             mc.options.keyAttack.setDown(false);
         }
+    }
+
+    private static void releaseCombatKeys() {
+        if (KeyBindings.BLOCK != null) KeyBindings.BLOCK.setDown(false);
+        if (KeyBindings.PARRY != null) KeyBindings.PARRY.setDown(false);
+        for (var slot : KeyBindings.COMBAT_SLOTS) if (slot != null) slot.setDown(false);
     }
 
     /** Casilla del Agarre que sigue pulsada (-1 = ninguna). */

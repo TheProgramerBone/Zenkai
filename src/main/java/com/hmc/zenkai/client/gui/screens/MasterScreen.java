@@ -145,6 +145,8 @@ public class MasterScreen extends Screen {
     private abstract static class Row {
         abstract Component name();
         abstract Component description();
+        /** Secciones del tooltip (técnicas): a quién, qué ganas, uso y límites. */
+        List<Component> details() { return List.of(); }
         /** Ya es tuya: ni cuesta ni se pulsa. */
         boolean owned(LocalPlayer p) { return false; }
         /** Qué te falta para tomarla, o null si puedes. */
@@ -215,6 +217,7 @@ public class MasterScreen extends Screen {
 
         @Override Component name() { return Component.translatable(type.nameKey()); }
         @Override Component description() { return Component.translatable(type.descKey()); }
+        @Override List<Component> details() { return com.hmc.zenkai.client.gui.TechniqueTips.sections(type.nameKey()); }
         @Override boolean owned(LocalPlayer p) { return PlayerStatsAttachment.get(p).techniques().isUnlocked(type); }
         @Override Component cost(LocalPlayer p) { return costText(type.tpCost(), type.mindReq()); }
 
@@ -234,7 +237,8 @@ public class MasterScreen extends Screen {
         PhysicalRow(PhysicalTechnique type) { this.type = type; }
 
         @Override Component name() { return Component.translatable(type.nameKey()); }
-        /** Las físicas no tienen descripción propia: su ficha técnica, con el formato de TechniquesScreen. */
+        @Override List<Component> details() { return com.hmc.zenkai.client.gui.TechniqueTips.body(type.nameKey(), type.descKey()); }
+        /** En el panel, su ficha técnica; qué hace va en el tooltip, con el formato de TechniquesScreen. */
         @Override Component description() {
             return Component.translatable("screen.zenkai.physical.stats", ZenkaiNumbers.fmt2(type.dmgMult()),
                     ZenkaiNumbers.fmt2(type.staminaPct() * 100.0), ZenkaiNumbers.fmt2(type.cooldownTicks() / 20.0),
@@ -487,8 +491,9 @@ public class MasterScreen extends Screen {
         }
         // Lo que no cabe entero se lee completo al pasar el ratón por el panel.
         boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + DETAIL_H;
-        if (over && (desc.size() > room || why != null && PanelText.overflows(font, why, tw))) {
+        if (over && (!row.details().isEmpty() || desc.size() > room || why != null && PanelText.overflows(font, why, tw))) {
             List<FormattedCharSequence> tip = new ArrayList<>(font.split(row.description(), TOOLTIP_W));
+            for (Component d : row.details()) tip.addAll(font.split(d, TOOLTIP_W));
             if (why != null) tip.addAll(font.split(why.copy().withStyle(net.minecraft.ChatFormatting.RED), TOOLTIP_W));
             g.renderTooltip(font, tip, mouseX, mouseY);
         }

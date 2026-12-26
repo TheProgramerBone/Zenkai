@@ -14,6 +14,7 @@ import com.hmc.zenkai.feature.player.PlayerFormAttachment;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.player.PlayerVisualAttachment;
 import com.hmc.zenkai.feature.pose.CombatPose;
+import com.hmc.zenkai.feature.race.MajinSatiety;
 import com.hmc.zenkai.feature.skills.EndgamePaths;
 import com.hmc.zenkai.feature.skills.SkillEffects;
 import com.hmc.zenkai.feature.skills.SkillToggles;
@@ -256,7 +257,7 @@ public final class WheelMenu {
 
     /**
      * El hueco de la raza. Saiyan con cola y sin forma que permita descender: estilo de la cola (capricho cosmético sin coste; si tiene cola o no lo
-     * decide Kami). El resto: "Descender", que vuelve a Base desde una forma de CONTENCIÓN (FormDef.descendable());
+     * decide Kami). Majin con algún grado: esconder su Saciedad. El resto: "Descender", que vuelve a Base desde una forma de CONTENCIÓN (FormDef.descendable());
      * Golden/Black no lo son a propósito. Su icono es la cara del propio personaje.
      */
     private static WheelNode raceSlot(Player p) {
@@ -271,6 +272,11 @@ public final class WheelMenu {
                     tr(waist ? "wheel.zenkai.tail.waist" : "wheel.zenkai.tail.loose"), ZenkaiPalette.GOLD, true, false,
                     WheelIcon.texture(waist ? "tail_waist" : "tail_loose"), null);
         }
+        // Majin: esconder o mostrar su grado de Saciedad, a un solo gesto.
+        if (!can) {
+            WheelNode satiety = toggleNode(p, MajinSatiety.SKILL, nodeIcon("majin_super"));
+            if (satiety != null) return satiety;
+        }
         return WheelNode.leaf(WheelNode.Kind.DESCEND, "", tr("wheel.zenkai.descend"),
                 tr(can ? "wheel.zenkai.base" : "wheel.zenkai.none.descend"), ZenkaiPalette.DENIED, can, false,
                 WheelIcon.face(), null);
@@ -282,7 +288,9 @@ public final class WheelMenu {
         List<WheelNode> kids = new ArrayList<>();
         kids.add(stepNode(p));
         for (SkillToggles.Toggle t : SkillToggles.all()) {
-            if (SkillToggles.CAT_KI_WEAPONS.equals(t.category()) || SkillEffects.QUICK_STEP.equals(t.id())) continue;
+            // La Saciedad va en el hueco de la raza.
+            if (SkillToggles.CAT_KI_WEAPONS.equals(t.category()) || SkillEffects.QUICK_STEP.equals(t.id())
+                    || MajinSatiety.SKILL.equals(t.id())) continue;
             WheelIcon icon;
             if (SkillEffects.ULTRA_INSTINCT.equals(t.id())) icon = nodeIcon("node_ultra_instinct");
             else if (SkillEffects.ULTRA_EGO.equals(t.id())) icon = nodeIcon("node_ultra_ego");

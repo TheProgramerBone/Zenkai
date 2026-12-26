@@ -54,6 +54,7 @@ public final class SkillTreeShots {
     private static boolean majinOnly;
     private static boolean opened;
     private static boolean castOnly;
+    private static boolean tipsOnly;
     private static int ticks, step, wait;
     private static final List<Runnable> PLAN = new ArrayList<>();
 
@@ -74,6 +75,7 @@ public final class SkillTreeShots {
                     mastersOnly = lines.size() > 1 && lines.get(1).trim().equals("masters"); // solo los retratos de los maestros
                     addonsOnly = lines.size() > 1 && lines.get(1).trim().equals("addons"); // packs integrados de ejemplo: ramas hermanas de dos autores
                     majinOnly = lines.size() > 1 && lines.get(1).trim().equals("majin"); // árbol de transformaciones del Majin (centrado de iconos)
+                    tipsOnly = lines.size() > 1 && lines.get(1).trim().equals("majintips"); // tooltips por secciones: técnicas y Saciedad
                     castOnly = lines.size() > 1 && lines.get(1).trim().equals("majincast"); // apéndice y pose del Majin, de perfil
                     iconsOnly = lines.size() > 1 && lines.get(1).trim().equals("icons"); // pasivas de cada raza + icono de la técnica Absorción
                     perfOnly = lines.size() > 1 && lines.get(1).trim().equals("perf"); // tiempos de fotograma de SkillsTreeScreen
@@ -292,6 +294,93 @@ public final class SkillTreeShots {
             });
         }
         PLAN.add(() -> capture(mc, "technique_absorb_majin"));
+    }
+
+    /** Escribe el cursor en píxeles de ventana (mover el del sistema no cuenta sin foco). */
+    private static void cursor(Minecraft mc, double x, double y) {
+        try {
+            for (String n : new String[]{"xpos", "ypos"}) {
+                var f = net.minecraft.client.MouseHandler.class.getDeclaredField(n);
+                f.setAccessible(true);
+                f.setDouble(mc.mouseHandler, n.equals("xpos") ? x : y);
+            }
+        } catch (Exception ex) { Zenkai.LOGGER.warn("SkillTreeShots: cursor", ex); }
+    }
+
+    private static boolean hasTip(Object screen, String field) {
+        try {
+            var f = screen.getClass().getDeclaredField(field);
+            f.setAccessible(true);
+            return f.get(screen) != null;
+        } catch (Exception ex) { return false; }
+    }
+
+    /** Baja el cursor por la columna {@code x} y captura cada tooltip distinto (uno cada {@code gap} píxeles, hasta {@code max}). */
+    private static void sweep(Minecraft mc, String name, String field, int x, int from, int to, int gap, int max) {
+        int[] state = {0, -1000};
+        for (int py = from; py <= to; py += 10) {
+            final int y = py;
+            PLAN.add(() -> { if (state[0] < max && y - state[1] >= gap) { cursor(mc, x, y); wait = 4; } });
+            PLAN.add(() -> {
+                if (state[0] >= max || y - state[1] < gap || mc.screen == null || !hasTip(mc.screen, field)) return;
+                capture(mc, name + "_" + ++state[0]);
+                state[1] = y;
+            });
+        }
+    }
+
+    /** Tooltips por secciones: Majin con la barra a medias, en el árbol, en Técnicas (físicas y especiales) y en Stats. */
+    private static void tipsPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.MAJIN, 1, false, false, false, sp -> {
+            var att = PlayerStatsAttachment.get(sp);
+            att.flags().setSatiety(10);
+            att.skillTree().setOwned(com.hmc.zenkai.feature.skilltree.SkillTreeData.forTechnique("absorb").node(), 1);
+            att.skillTree().setOwned(com.hmc.zenkai.feature.skilltree.SkillTreeData.forTechnique("candy_beam").node(), 1);
+            for (var t : com.hmc.zenkai.feature.technique.PhysicalTechnique.values()) if (!t.special()) att.techniques().unlock(t);
+            com.hmc.zenkai.feature.technique.InnateTechniques.ensure(sp, att);
+        }); wait = WAIT; });
+        PLAN.add(() -> { forgetTutorial(); mc.setScreen(new SkillTreeScreen()); wait = 30; });
+        PLAN.add(() -> { if (mc.screen != null) mc.screen.keyPressed(256, 0, 0); mc.setScreen(new SkillTreeScreen()); wait = 10; });
+        for (String node : new String[]{"tech_absorb", "tech_candy_beam", "satiety"}) {
+            PLAN.add(() -> {
+                if (mc.screen instanceof SkillTreeScreen s) {
+                    int[] p = s.devFocus(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "node/" + node));
+                    SkillTreeScreen.devMouse = p == null ? null : new int[]{p[0] + 3, p[1] + 3};
+                }
+                wait = 40;
+            });
+            PLAN.add(() -> capture(mc, "arbol_" + node));
+        }
+        PLAN.add(() -> { SkillTreeScreen.devMouse = null; mc.setScreen(new com.hmc.zenkai.client.gui.screens.TechniquesScreen()); wait = 30; });
+        Runnable next = () -> {
+            double g = mc.getWindow().getGuiScale();
+            if (mc.screen != null) { mc.screen.mouseClicked(923 / g, 328 / g, 0); mc.screen.mouseReleased(923 / g, 328 / g, 0); }
+            wait = 15;
+        };
+        PLAN.add(next);
+        sweep(mc, "tecnicas_fisicas", "rowTooltip", 760, 350, 620, 30, 6);
+        PLAN.add(next);
+        PLAN.add(next);
+        sweep(mc, "tecnicas_especiales", "rowTooltip", 760, 350, 620, 30, 3);
+        PLAN.add(() -> {
+            try {
+                var f = com.hmc.zenkai.client.gui.screens.StatsScreen.class.getDeclaredField("showStats");
+                f.setAccessible(true);
+                f.setBoolean(null, true);
+            } catch (Exception ex) { Zenkai.LOGGER.warn("SkillTreeShots: popup", ex); }
+            mc.setScreen(new com.hmc.zenkai.client.gui.screens.StatsScreen());
+            wait = 20;
+        });
+        PLAN.add(() -> {
+            double g = mc.getWindow().getGuiScale();
+            if (mc.screen != null) { mc.screen.mouseClicked(980 / g, 540 / g, 0); mc.screen.mouseReleased(980 / g, 540 / g, 0); }
+            wait = 15;
+        });
+        sweep(mc, "stats", "pendingTip", 340, 200, 700, 14, 20);
+        PLAN.add(() -> { setup(mc, Race.MAJIN, 1, false, false, false, sp ->
+                PlayerStatsAttachment.get(sp).skills().setLevel(com.hmc.zenkai.feature.race.MajinSatiety.SKILL, 2)); wait = WAIT; });
+        PLAN.add(() -> { mc.setScreen(new com.hmc.zenkai.client.gui.wheel.WheelScreen(com.hmc.zenkai.client.gui.wheel.WheelMenu.build(mc.player))); wait = 20; });
+        PLAN.add(() -> capture(mc, "rueda_majin"));
     }
 
     /** Árbol del Majin: vista general y un zoom por forma, para comprobar que cada icono queda centrado en su marco. */
@@ -514,6 +603,7 @@ public final class SkillTreeShots {
     private static void buildPlan(Minecraft mc) {
         if (majinOnly) { majinPlan(mc); return; }
         if (castOnly) { castPlan(mc); return; }
+        if (tipsOnly) { tipsPlan(mc); return; }
         if (iconsOnly) { iconsPlan(mc); return; }
         if (fadeOnly) { fadePlan(mc); return; }
         if (skillsOnly) { skillsPlan(mc); return; }

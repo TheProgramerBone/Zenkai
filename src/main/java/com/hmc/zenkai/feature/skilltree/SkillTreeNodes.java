@@ -115,7 +115,7 @@ public final class SkillTreeNodes {
     private static final Set<String> TREE_SKILLS = Set.of(
             DivineForms.SKILL, ArcosianPowerSystem.SKILL,
             SkillEffects.ULTRA_INSTINCT, SkillEffects.ULTRA_EGO, SkillEffects.POTENTIAL_UNLOCK,
-            SkillEffects.NAMEK_GIANT);
+            SkillEffects.NAMEK_GIANT, com.hmc.zenkai.feature.race.MajinSatiety.SKILL);   // la Saciedad: su precio cambia con la barra, así que no se reembolsa
 
     /** ¿Se compra en el árbol? Esas skills salen de SkillsScreen, no se olvidan (sin reembolso)
      *  y el respec general no las toca. El maestro sigue pudiendo enseñar su nivel 1. */
@@ -295,7 +295,8 @@ public final class SkillTreeNodes {
      * revela, y mientras tanto no se puede comprar. Desde F3 lo decide el JSON del nodo
      * ({@code "secret"} + {@code "reveal"}): Súper Oozaru se revela la primera vez que el jugador
      * llega a él (o con el ritual de SSJ4) y SSJ4 con el ritual. SSJ4 es un camino OCULTO que no
-     * condiciona el avance: God Ki y lo divino cuelgan de SSJ3 (ssj_god.json).
+     * condiciona el avance: God Ki y lo divino cuelgan de SSJ3 (ssj_god.json). Potencial Desatado (y Bestia, que cuelga de él) no se
+     * ve hasta que su maestro enseña la skill (pedido del usuario, 2026-12-25).
      */
     public static boolean secret(Node n) {
         SkillTreeData d = SkillTreeData.get(n.id());
@@ -441,7 +442,7 @@ public final class SkillTreeNodes {
     private static Eval purchase(Player p, PlayerStatsAttachment att, SkillDef def, int level,
                                  int target, int max) {
         if (target > max) return info(State.LOCKED, level, max);
-        int cost = FormDrivenSkills.tpCostForLevel(def, att.getRace(), target);
+        int cost = FormDrivenSkills.tpCostForLevel(def, p, target);
         int mindDelta = def.mindReqFor(target) - def.mindReqFor(level);
         State s;
         if (level <= 0 && def.hasMaster()) s = State.NEED_MASTER;

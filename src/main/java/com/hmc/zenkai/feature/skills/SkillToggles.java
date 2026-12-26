@@ -107,6 +107,10 @@ public final class SkillToggles {
         // Convive con cualquier forma (Piccolo se hace gigante también con el naranja).
         register(new Toggle(SkillEffects.NAMEK_GIANT, true, Set.of(), Set.of(), null, true));
 
+        // Saciedad del Majin: ENCENDIDA por defecto. Apagarla esconde el grado entero (poder, PL visible, aspecto y Reforma) sin
+        // perderlo; pedido del usuario, 2026-12-25: quien quiera pasar desapercibido. La lee MajinSatiety.activeGrade.
+        register(new Toggle(com.hmc.zenkai.feature.race.MajinSatiety.SKILL, true, Set.of(), Set.of(), null, true, true));
+
         // Paso rápido: ENCENDIDO por defecto (defaultOn). Quien ya lo tenía comprado conserva el
         // comportamiento de siempre (el doble toque es Paso rápido); apagarlo en la rueda devuelve
         // el dash normal. Lo lee DashServer.tryDash.
@@ -131,6 +135,8 @@ public final class SkillToggles {
         // en la rueda y ganaba tamaño y stats. Este es el único lector (isOn/flip/rueda), así que basta aquí.
         if (SkillEffects.NAMEK_GIANT.equals(id)
                 && PlayerStatsAttachment.get(p).getRace() != com.hmc.zenkai.feature.Race.NAMEKIAN) return false;
+        if (com.hmc.zenkai.feature.race.MajinSatiety.SKILL.equals(id)
+                && PlayerStatsAttachment.get(p).getRace() != com.hmc.zenkai.feature.Race.MAJIN) return false;
         for (String req : t.requires()) {
             if (SkillEffects.level(p, req) <= 0) return false;
         }

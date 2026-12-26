@@ -165,14 +165,24 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
         return ok;
     }
 
+    /**
+     * ¿Cuántos puntos de este atributo se pueden devolver? De MIND, solo la que está LIBRE: antes se podía vender la mente
+     * que ya ocupaban las técnicas, quedarse en negativo y gastar ese TP en otro atributo sin perder nada.
+     */
+    public int refundable(ZenkaiAttributes attr) {
+        int invested = raceStats.investedIn(attr);
+        return attr == ZenkaiAttributes.MIND ? Math.max(0, Math.min(invested, mindFree())) : invested;
+    }
+
     public int refundPoint(ZenkaiAttributes attr) {
+        if (refundable(attr) <= 0) return -1;
         int given = raceStats.refundPoint(attr);
         if (given >= 0) applyRecalc();
         return given;
     }
 
     public int refundPoints(ZenkaiAttributes attr, int points) {
-        int given = raceStats.refundPoints(attr, points);
+        int given = raceStats.refundPoints(attr, Math.min(points, refundable(attr)));
         if (given > 0) applyRecalc();
         return given;
     }
@@ -199,8 +209,12 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
             skillRefund += def.tpCost() * bought;
         }
         skills.clearBought(com.hmc.zenkai.feature.skilltree.SkillTreeNodes::isTreeSkill);
+        int mindBefore = raceStats.investedIn(ZenkaiAttributes.MIND);
         raceStats.respec();
         raceStats.addTP(skillRefund);
+        // Las técnicas y el árbol no se devuelven: la mente que ocupan se vuelve a invertir, o quedaría en negativo.
+        int keep = Math.min(mindBefore, -mindFree());
+        while (keep > 0 && !raceStats.spendTP(ZenkaiAttributes.MIND, keep)) keep--;
         applyRecalc();
     }
 
@@ -211,6 +225,7 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
     // y lo defensivo, no el pool ni el body.
     public double getMeleeBonus()       { return raceStats.getMeleeBonus(); }
 
+    @Override public double formFactor() { return Math.max(1.0, statMultiplier); }
     public double computeMeleeUnweighted()   { return raceStats.computeMeleeFinal()   * powerFraction() * statMultiplier; }
     public double computeDefenseUnweighted() { return raceStats.computeDefenseFinal() * powerFraction() * statMultiplier; }
     public double computeKiPowerUnweighted() { return raceStats.computeKiPowerFinal() * powerFraction() * statMultiplier; }

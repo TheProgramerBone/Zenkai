@@ -13,6 +13,7 @@
     "client.CameraShakeMixin",
     "client.CinematicCameraMixin",
     "client.ItemInHandGlowMixin",
+    "client.CombatHandsMixin",
     "client.ItemInHandFormAnchorMixin",
     "client.DamageEventMarkMixin",
     "client.SyncHurtFlashMixin",

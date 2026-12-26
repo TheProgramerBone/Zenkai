@@ -584,6 +584,10 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.sense.LockTargetInfoPacket.TYPE,
                 com.hmc.zenkai.feature.sense.LockTargetInfoPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.sense.LockTargetInfoPacket::handle);
+        registrar.playToClient(
+                com.hmc.zenkai.feature.combat.ComboPacket.TYPE,
+                com.hmc.zenkai.feature.combat.ComboPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.combat.ComboPacket::handle);
 
         registrar.playToClient(
                 FormSyncPacket.TYPE,

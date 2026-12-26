@@ -168,5 +168,59 @@ public final class MindWaivedGameTests {
         }
         helper.succeed();
     }
-}
 
+    /** Vender MIND ocupada para comprar otro atributo dejaba la mente en negativo sin perder nada. Tampoco el reinicio la deja así. */
+    @GameTest(templateNamespace = com.hmc.zenkai.Zenkai.MOD_ID, template = "empty")
+    public static void mindInUseCannotBeRefunded(net.minecraft.gametest.framework.GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+        var mind = com.hmc.zenkai.feature.ZenkaiAttributes.MIND;
+        att.addTP(5_000_000);
+        helper.assertTrue(att.spendTP(mind, 200), "no pudo comprar MIND");
+        att.techniques().unlock(com.hmc.zenkai.feature.technique.KiTechniqueType.WAVE);
+        int used = com.hmc.zenkai.feature.player.MindBudget.used(att);
+        helper.assertTrue(used > 0, "la técnica debe ocupar MIND");
+        att.refundPoints(mind, 1000);
+        helper.assertTrue(att.mindFree() == 0, "devolver debe parar en 0 libres: " + att.mindFree());
+        helper.assertTrue(att.refundPoint(mind) < 0, "sin MIND libre no se devuelve nada");
+        att.respec();
+        helper.assertTrue(att.mindFree() >= 0, "el reinicio deja la mente en negativo: " + att.mindFree());
+        int free = att.mindFree();
+        att.flags().addEarnedMind(10);
+        helper.assertTrue(att.mindFree() == free + 10, "la MIND de hitos cuenta como libre");
+        helper.succeed();
+    }
+
+    /** La forma multiplica el golpe, no lo que cansa: el ki de un golpe con el mismo bonus base cuesta lo mismo. */
+    @GameTest(templateNamespace = com.hmc.zenkai.Zenkai.MOD_ID, template = "empty")
+    public static void formsDoNotRaiseStrikeCosts(net.minecraft.gametest.framework.GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+        double old = att.getStatMultiplier();
+        try {
+            att.setStatMultiplier(1.0);
+            double plain = att.computeMeleeFinal() / att.formFactor();
+            att.setStatMultiplier(7.0);
+            double formed = att.computeMeleeFinal() / att.formFactor();
+            helper.assertTrue(Math.abs(plain - formed) <= plain * 0.02 + 1, "coste base " + plain + " contra " + formed);
+        } finally {
+            att.setStatMultiplier(old);
+        }
+        helper.succeed();
+    }
+
+    /** `/zenkai skill giveall` y `technique unlock all` deben dar también la pasiva y las técnicas del árbol de la raza. */
+    @GameTest(templateNamespace = com.hmc.zenkai.Zenkai.MOD_ID, template = "empty")
+    public static void raceTechniquesSurviveWhenGrantedByCommand(net.minecraft.gametest.framework.GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+        att.setRace(com.hmc.zenkai.feature.Race.MAJIN);
+        var absorb = com.hmc.zenkai.feature.technique.PhysicalTechnique.ABSORB;
+        int free = att.mindFree();
+        helper.assertTrue(com.hmc.zenkai.feature.technique.InnateTechniques.grantNode(att, absorb), "no concedió el nodo");
+        com.hmc.zenkai.feature.technique.InnateTechniques.ensure(sp, att);
+        helper.assertTrue(att.techniques().isUnlocked(absorb), "la técnica de raza debe quedar aprendida");
+        helper.assertTrue(att.mindFree() == free, "un regalo por comando no ocupa MIND");
+        helper.succeed();
+    }
+}

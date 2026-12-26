@@ -389,8 +389,10 @@ public class AbsorbMassEntity extends Entity implements GeoEntity {
         target.teleportTo(owner.getX(), owner.getY(), owner.getZ());
         release(false);
         MajinAbsorption.Prey prey = MajinAbsorption.consume(owner, target);
-        if (prey != null) MajinAbsorption.reward(owner, prey);
-        else if (target.isAlive()) target.teleportTo(origin.x, origin.y, origin.z);   // un addon o un tótem la salvó
+        if (prey != null) {
+            MajinAbsorption.feed(owner, prey);
+            MajinAbsorption.reward(owner, prey);
+        } else if (target.isAlive()) target.teleportTo(origin.x, origin.y, origin.z);   // un addon o un tótem la salvó
     }
 
     private static void shrink(LivingEntity e, double amount) {

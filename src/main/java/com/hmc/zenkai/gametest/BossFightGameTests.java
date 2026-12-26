@@ -80,7 +80,7 @@ public final class BossFightGameTests {
         helper.succeed();
     }
 
-    /** Transformarse a media pelea sube al jefe sin tocar su % de vida ni el TP; volver a base no lo baja. */
+    /** Transformarse a media pelea sube al jefe sin tocar su % de vida, y algo el TP; al volver a base baja despacio. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void bossRisesWithTheHighestFormUsed(GameTestHelper helper) {
         LivingEntity warden = boss(helper);
@@ -93,9 +93,20 @@ public final class BossFightGameTests {
         st.fight().join(warden, who, base * 2, base * 30);
         helper.assertTrue(near(st.getPowerLevel(), base * 30, base * 0.3), "no igualó la forma: " + st.getPowerLevel() / base);
         helper.assertTrue(near(st.getBody() / (double) st.getBodyMax(), 0.75, 0.01), "el % de vida saltó");
-        helper.assertTrue(near(com.hmc.zenkai.feature.combat.entity.BossRewards.pot(warden, st), pot, pot * 0.01), "la forma no debe subir el TP");
+        helper.assertTrue(near(com.hmc.zenkai.feature.combat.entity.BossRewards.pot(warden, st), pot * (1 + BossFight.FORM_REWARD * Math.log(15) / Math.log(2)),
+                pot * 0.02), "plus de TP por la forma");
         st.fight().join(warden, who, base * 2, base * 2);
-        helper.assertTrue(near(st.getPowerLevel(), base * 30, base * 0.3), "volver a base no debe bajarlo");
+        helper.assertTrue(near(st.getPowerLevel(), base * 30, base * 0.3), "volver a base no debe bajarlo en el acto");
+        long now = warden.level().getGameTime();
+        st.fight().fade(who, base * 2, now);
+        helper.assertTrue(!st.fight().fade(who, base * 2, now + BossFight.FADE_AFTER - 1), "baja antes de tiempo");
+        helper.assertTrue(st.fight().fade(who, base * 2, now + BossFight.FADE_AFTER), "no empieza a bajar");
+        st.fight().settle(st);
+        helper.assertTrue(st.getPowerLevel() < base * 29 && st.getPowerLevel() > base * 25, "debe bajar poco a poco: " + st.getPowerLevel() / base);
+        for (int i = 0; i < 60; i++) st.fight().fade(who, base * 2, now + BossFight.FADE_AFTER + i);
+        st.fight().settle(st);
+        helper.assertTrue(near(st.getPowerLevel(), base * 2, base * 0.03), "debe acabar en su fuerza actual: " + st.getPowerLevel() / base);
+        helper.assertTrue(near(st.getBody() / (double) st.getBodyMax(), 0.75, 0.01), "el % de vida saltó al bajar");
         helper.succeed();
     }
 
@@ -176,7 +187,9 @@ public final class BossFightGameTests {
         helper.assertTrue(first.first() == 3000, "primera vez = 3 bolsas: " + first.first());
         var again = TrainingHooks.grantFromBoss(sp, TYPE, 1000, 0.5);
         helper.assertTrue(again.first() == 0, "el premio es una sola vez");
-        helper.assertTrue(near(again.normal(), first.normal() * 0.25, 2), "repetir al momento paga el 25 %: " + again.normal());
+        helper.assertTrue(first.mind() == TrainingHooks.BOSS_FIRST_MIND && again.mind() == 0
+                && att.flags().getEarnedMind() == TrainingHooks.BOSS_FIRST_MIND, "la MIND del hito es una sola vez");
+        helper.assertTrue(near(again.normal(), first.normal() * 0.60, 2), "repetir al momento paga el 60 %: " + again.normal());
         helper.assertTrue(att.getTP() - before == graze.normal() + first.normal() + 3000 + again.normal(), "el TP entregado no cuadra");
         helper.assertTrue(td.getFatigue(com.hmc.zenkai.feature.training.TrainingCategory.COMBAT) == fatigue, "un jefe no cansa");
 
@@ -184,8 +197,8 @@ public final class BossFightGameTests {
         loaded.load(td.save());
         helper.assertTrue(loaded.hasBossFirstWin(TYPE.toString())
                 && loaded.getBossLastWin(TYPE.toString()) == td.getBossLastWin(TYPE.toString()), "no se guarda la victoria");
-        helper.assertTrue(near(TrainingHooks.bossRecharge(TrainingHooks.BOSS_RECHARGE_TICKS / 2), 0.625, 1e-9)
-                && TrainingHooks.bossRecharge(TrainingHooks.BOSS_RECHARGE_TICKS) == 1.0, "la recuperación no es lineal hasta 60 min");
+        helper.assertTrue(near(TrainingHooks.bossRecharge(TrainingHooks.BOSS_RECHARGE_TICKS / 2), 0.8, 1e-9)
+                && TrainingHooks.bossRecharge(TrainingHooks.BOSS_RECHARGE_TICKS) == 1.0, "la recuperación no es lineal hasta 20 min");
         helper.succeed();
     }
 

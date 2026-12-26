@@ -27,7 +27,7 @@ import java.util.UUID;
 public final class BossRewards {
     private BossRewards() {}
 
-    /** Bolsa = fuerza del jefe, escalada sin contar formas, × esto. */
+    /** Bolsa = fuerza del jefe, escalada sin contar formas, × el plus por la forma, × esto. */
     public static final double POT_PER_STRENGTH = 1.5;
 
     /** Bolsa del jefe. Una ficha con {@code rewards.tp} en número manda sobre la automática. */
@@ -62,9 +62,9 @@ public final class BossRewards {
                     ? here : boss.getServer().getPlayerList().getPlayer(share.getKey());
             if (sp == null) continue;
             TrainingHooks.BossGrant got = TrainingHooks.grantFromBoss(sp, type, pot, share.getValue());
-            if (got.first() > 0) {
+            if (got.first() + got.mind() > 0) {
                 sp.sendSystemMessage(Component.translatable("messages.zenkai.boss_first", boss.getType().getDescription(),
-                        ZenkaiNumbers.screen((long) got.first())).withStyle(ChatFormatting.GOLD));
+                        ZenkaiNumbers.screen((long) got.first()), ZenkaiNumbers.screen((long) got.mind())).withStyle(ChatFormatting.GOLD));
             }
             if (got.normal() > 0) {
                 sp.displayClientMessage(Component.translatable("messages.zenkai.boss_reward",

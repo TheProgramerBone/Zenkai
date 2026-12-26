@@ -108,12 +108,14 @@ public final class TrainingHooks {
     // ── Jefes (BossRewards) ──────────────────────────────────────────────────
     /** Premio de la primera victoria contra cada tipo de jefe: múltiplo de la bolsa entera, y daño mínimo para cobrarlo. */
     public static final double BOSS_FIRST_MULT = 3.0, BOSS_FIRST_MIN_SHARE = 0.10;
-    /** Repetir el mismo tipo paga desde esta parte y se recupera en {@link #BOSS_RECHARGE_TICKS} (60 min de juego). */
-    public static final double BOSS_REPEAT_FLOOR = 0.25;
-    public static final long BOSS_RECHARGE_TICKS = 72_000L;
+    /** Repetir el mismo tipo paga desde esta parte y se recupera en {@link #BOSS_RECHARGE_TICKS} (20 min de juego). */
+    public static final double BOSS_REPEAT_FLOOR = 0.60;
+    public static final long BOSS_RECHARGE_TICKS = 24_000L;
+    /** MIND permanente por la primera victoria contra cada tipo (hito: la mente es lo que más frena a cualquiera). */
+    public static final int BOSS_FIRST_MIND = 10;
 
     /** TP entero concedido por un jefe: el normal y el de primera vez. */
-    public record BossGrant(int normal, int first) {}
+    public record BossGrant(int normal, int first, int mind) {}
 
     /** Parte de la bolsa que paga un tipo de jefe {@code elapsed} ticks después de la última victoria (negativo = nunca). */
     public static double bossRecharge(long elapsed) {
@@ -128,7 +130,7 @@ public final class TrainingHooks {
      */
     public static BossGrant grantFromBoss(ServerPlayer sp, net.minecraft.resources.ResourceLocation type, double pot, double share) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        if (!att.isRaceChosen() || pot <= 0.0 || share <= 0.0) return new BossGrant(0, 0);
+        if (!att.isRaceChosen() || pot <= 0.0 || share <= 0.0) return new BossGrant(0, 0, 0);
         TrainingData td = sp.getData(ZenkaiDataAttachments.TRAINING.get());
         String key = type.toString();
         long now = sp.level().getGameTime();
@@ -142,17 +144,20 @@ public final class TrainingHooks {
         td.setBossLastWin(key, now);
 
         double first = 0.0;
+        int mind = 0;
         if (share >= BOSS_FIRST_MIN_SHARE && !td.hasBossFirstWin(key)) {
             td.addBossFirstWin(key);
             first = pot * BOSS_FIRST_MULT;
+            mind = BOSS_FIRST_MIND;
+            att.flags().addEarnedMind(mind);
         }
         int normalTp = award(sp, att, (int) Math.round(granted));
         int firstTp = award(sp, att, (int) Math.round(first));
-        if (normalTp + firstTp > 0) {
+        if (normalTp + firstTp + mind > 0) {
             PlayerLifeCycle.syncIfServer(sp);
             feats(sp);
         }
-        return new BossGrant(normalTp, firstTp);
+        return new BossGrant(normalTp, firstTp, mind);
     }
 
     /** Entrega TP pasando por el gancho de addons (TPGainedEvent), que puede cambiarlo o anularlo. */

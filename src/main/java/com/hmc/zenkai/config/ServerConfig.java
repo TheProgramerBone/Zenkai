@@ -899,7 +899,7 @@ public class ServerConfig {
 
     private static final ModConfigSpec.DoubleValue REGEN_BODY_EXHAUSTION_RAW =
             BUILDER.comment("Exhaustion per second while body is regenerating. Reference: 4.0 exhaustion = 1 food point, and sprinting costs about 0.56/s. The old hardcoded 2.4 meant a full body heal cost 40 food points - the whole bar plus saturation - against 30 for a full heal in vanilla.")
-                    .defineInRange("regen.food.body_exhaustion", 1.2D, 0.0D, 20.0D);
+                    .defineInRange("regen.food.body_exhaustion", 0.6D, 0.0D, 20.0D);
 
     private static final ModConfigSpec.DoubleValue REGEN_STAMINA_EXHAUSTION_RAW =
             BUILDER.comment("Exhaustion per second while stamina is regenerating. Kept low on purpose: stamina is spent by every swing, so in combat this charge never stops - unlike body regen, which only runs while you are hurt.")
@@ -1656,7 +1656,7 @@ public class ServerConfig {
     private static volatile double ATTRIBUTE_BASE_COST = 1.0D;
     private static volatile double TRAINING_PL_RATIO_FLOOR = 0.05D;
     private static volatile double TRAINING_PL_RATIO_FULL = 0.5D;
-    private static volatile double REGEN_BODY_EXHAUSTION = 1.2D;
+    private static volatile double REGEN_BODY_EXHAUSTION = 0.6D;
     private static volatile double REGEN_STAMINA_EXHAUSTION = 0.15D;
     private static volatile int    REGEN_MIN_FOOD = 6;
     private static volatile int    PARTY_MAX_SIZE_CEILING = 32;
@@ -1751,7 +1751,6 @@ public class ServerConfig {
     private static volatile boolean MAJIN_ABSORB_ENABLED = true;
     private static final double MAJIN_ABSORB_DOMINANT_PL_RATIO = 1.5D;
     private static final double MAJIN_ABSORB_MAX_HEALTH_PCT = 30.0D;
-    private static final double MAJIN_ABSORB_MAX_PL_RATIO = 1.5D;
     private static final double MAJIN_ABSORB_KI_COST_PCT = 15.0D;
     private static volatile boolean MAJIN_ABSORB_PVP = true;
     private static volatile int MAJIN_REFORM_COOLDOWN = 300;
@@ -2356,7 +2355,6 @@ public class ServerConfig {
     public static boolean majinAbsorbEnabled() { return MAJIN_ABSORB_ENABLED; }
     public static double majinAbsorbDominantPlRatio() { return MAJIN_ABSORB_DOMINANT_PL_RATIO; }
     public static double majinAbsorbMaxHealthPct() { return MAJIN_ABSORB_MAX_HEALTH_PCT; }
-    public static double majinAbsorbMaxPlRatio() { return MAJIN_ABSORB_MAX_PL_RATIO; }
     public static double majinAbsorbKiCostPct() { return MAJIN_ABSORB_KI_COST_PCT; }
     public static boolean majinAbsorbPvp() { return MAJIN_ABSORB_PVP; }
     public static int majinReformCooldownSeconds() { return MAJIN_REFORM_COOLDOWN; }

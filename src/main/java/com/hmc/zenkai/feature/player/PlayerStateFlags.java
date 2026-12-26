@@ -134,6 +134,11 @@ public class PlayerStateFlags {
     /** Técnicas físicas copiadas de una presa al tragarla: se quedan para siempre. */
     private final java.util.LinkedHashSet<String> copiedTechs = new java.util.LinkedHashSet<>();
     public java.util.Set<String> copiedTechs() { return copiedTechs; }
+    /** MIND ganada con hitos: no cuesta TP, no se devuelve y no encarece los siguientes puntos. Ver MindBudget.total. */
+    private int earnedMind = 0;
+    public int getEarnedMind() { return earnedMind; }
+    public void addEarnedMind(int v) { this.earnedMind = Math.max(0, earnedMind + v); }
+
     /** Barra de Saciedad del Majin, 0-100 (ver MajinSatiety). */
     private double satiety = 0.0;
     public double getSatiety() { return satiety; }
@@ -369,6 +374,7 @@ public class PlayerStateFlags {
         for (String id : copiedTechs) copied.add(net.minecraft.nbt.StringTag.valueOf(id));
         tag.put("copiedTechs", copied);
         tag.putDouble("satiety", satiety);
+        tag.putInt("earnedMind", earnedMind);
         net.minecraft.nbt.ListTag absorbed = new net.minecraft.nbt.ListTag();
         for (String id : absorbedTypes) absorbed.add(net.minecraft.nbt.StringTag.valueOf(id));
         tag.put("absorbedTypes", absorbed);
@@ -417,6 +423,7 @@ public class PlayerStateFlags {
         copiedTechs.clear();
         for (net.minecraft.nbt.Tag id : tag.getList("copiedTechs", net.minecraft.nbt.Tag.TAG_STRING)) copiedTechs.add(id.getAsString());
         this.satiety = tag.getDouble("satiety");
+        this.earnedMind = Math.max(0, tag.getInt("earnedMind"));
         this.absorbedTypes.clear();
         for (net.minecraft.nbt.Tag id : tag.getList("absorbedTypes", net.minecraft.nbt.Tag.TAG_STRING)) {
             this.absorbedTypes.add(id.getAsString());

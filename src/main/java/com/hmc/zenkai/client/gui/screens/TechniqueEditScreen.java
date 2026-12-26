@@ -298,7 +298,7 @@ public class TechniqueEditScreen extends Screen {
         Component typeLabel = Component.translatable(type.nameKey())
                 .withStyle(s -> s.withBold(true)
                         .withColor(TextColor.fromRgb(ZenkaiPalette.VALUE_ON_PANEL & 0xFFFFFF)));
-        Component typeTooltip = Component.translatable(type.descKey());
+        Component typeTooltip = com.hmc.zenkai.client.gui.TechniqueTips.joined(type.nameKey(), type.descKey());
         if (slot >= 0) {
             // Editando una técnica ya creada: el tipo NO se puede tocar aquí. Decide daño,
             // coste, animación y qué efectos admite, así que reasignarlo a mitad de vida es más

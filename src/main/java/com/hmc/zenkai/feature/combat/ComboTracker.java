@@ -2,12 +2,12 @@ package com.hmc.zenkai.feature.combat;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.config.ServerConfig;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -46,7 +46,7 @@ public final class ComboTracker {
         CHAINS.put(sp.getUUID(), new Chain(now, hits));
 
         if (hits >= SHOW_FROM) {
-            sp.displayClientMessage(Component.translatable("hud.zenkai.combo", hits), true);
+            PacketDistributor.sendToPlayer(sp, new ComboPacket(hits));
         }
         int counted = Math.min(hits, ServerConfig.comboMaxHits());
         return 1.0 + (counted - 1) * ServerConfig.comboDamagePerHit();
@@ -141,6 +141,13 @@ public final class ComboTracker {
         e.setStrength((float) (e.getStrength() * LIGHT_HIT_KNOCKBACK));
     }
 
+    /** Rompe la cadena de un jugador conectado y le borra el contador. */
+    private static void breakChain(ServerPlayer sp) {
+        Chain c = CHAINS.get(sp.getUUID());
+        if (c != null && c.hits() >= SHOW_FROM) PacketDistributor.sendToPlayer(sp, new ComboPacket(0));
+        reset(sp.getUUID());
+    }
+
     /** Rompe la cadena (recibir daño, morir, desconectar). */
     public static void reset(UUID id) {
         CHAINS.remove(id);
@@ -149,7 +156,7 @@ public final class ComboTracker {
 
     @SubscribeEvent
     public static void onDamaged(LivingDamageEvent.Post e) {
-        if (e.getEntity() instanceof ServerPlayer sp && e.getNewDamage() > 0f) reset(sp.getUUID());
+        if (e.getEntity() instanceof ServerPlayer sp && e.getNewDamage() > 0f) breakChain(sp);
     }
 
     @SubscribeEvent
