@@ -1,0 +1,33 @@
+{
+  "parent": "zenkai:bills_delighted",
+  "criteria": {
+    "foods": {
+      "conditions": {
+        "kind": "bills_palate"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.bills_palate.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "minecraft:golden_carrot"
+    },
+    "title": {
+      "translate": "advancements.zenkai.bills_palate.title"
+    }
+  },
+  "requirements": [
+    [
+      "foods"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  },
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,40 @@
+{
+  "parent": "zenkai:choose_race",
+  "criteria": {
+    "mark": {
+      "conditions": {
+        "kind": "majin_mark"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "water": {
+      "conditions": {
+        "kind": "divine_water"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.water_and_mark.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "count": 1,
+      "id": "minecraft:decorated_pot"
+    },
+    "title": {
+      "translate": "advancements.zenkai.water_and_mark.title"
+    }
+  },
+  "requirements": [
+    [
+      "water"
+    ],
+    [
+      "mark"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "zenkai:choose_race",
+  "criteria": {
+    "delight": {
+      "conditions": {
+        "kind": "bills_delighted"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.bills_delighted.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:cake"
+    },
+    "title": {
+      "translate": "advancements.zenkai.bills_delighted.title"
+    }
+  },
+  "requirements": [
+    [
+      "delight"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

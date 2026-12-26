@@ -1,0 +1,38 @@
+{
+  "parent": "zenkai:namek",
+  "criteria": {
+    "kill": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "zenkai:namek_crab_mother"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.crab_mother.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "zenkai:namek_crab_shell"
+    },
+    "title": {
+      "translate": "advancements.zenkai.crab_mother.title"
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "zenkai:choose_race",
+  "criteria": {
+    "saved": {
+      "conditions": {
+        "kind": "whis_saved"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.whis_saved.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:clock"
+    },
+    "title": {
+      "translate": "advancements.zenkai.whis_saved.title"
+    }
+  },
+  "requirements": [
+    [
+      "saved"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

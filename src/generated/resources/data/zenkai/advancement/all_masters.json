@@ -1,0 +1,132 @@
+{
+  "parent": "zenkai:choose_race",
+  "criteria": {
+    "babidi": {
+      "conditions": {
+        "kind": "service_babidi"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "bills": {
+      "conditions": {
+        "kind": "service_bills"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "freezer": {
+      "conditions": {
+        "kind": "service_freezer"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "goku": {
+      "conditions": {
+        "kind": "service_goku"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "guru": {
+      "conditions": {
+        "kind": "service_guru"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "kaio": {
+      "conditions": {
+        "kind": "service_kaio"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "kami": {
+      "conditions": {
+        "kind": "service_kami"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "korin": {
+      "conditions": {
+        "kind": "service_korin"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "roshi": {
+      "conditions": {
+        "kind": "service_roshi"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "toribot": {
+      "conditions": {
+        "kind": "service_toribot"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "vegeta": {
+      "conditions": {
+        "kind": "service_vegeta"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "whis": {
+      "conditions": {
+        "kind": "service_whis"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.all_masters.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "minecraft:writable_book"
+    },
+    "title": {
+      "translate": "advancements.zenkai.all_masters.title"
+    }
+  },
+  "requirements": [
+    [
+      "babidi"
+    ],
+    [
+      "bills"
+    ],
+    [
+      "freezer"
+    ],
+    [
+      "goku"
+    ],
+    [
+      "guru"
+    ],
+    [
+      "kaio"
+    ],
+    [
+      "kami"
+    ],
+    [
+      "korin"
+    ],
+    [
+      "roshi"
+    ],
+    [
+      "toribot"
+    ],
+    [
+      "vegeta"
+    ],
+    [
+      "whis"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  },
+  "sends_telemetry_event": true
+}

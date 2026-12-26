@@ -1,0 +1,29 @@
+{
+  "parent": "zenkai:choose_race",
+  "criteria": {
+    "fly": {
+      "conditions": {
+        "kind": "kintoun_flight"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.kintoun_flight.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "zenkai:kintoun_item"
+    },
+    "title": {
+      "translate": "advancements.zenkai.kintoun_flight.title"
+    }
+  },
+  "requirements": [
+    [
+      "fly"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

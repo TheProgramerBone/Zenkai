@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "tag": "c:storage_blocks/iron"
+    },
+    "L": {
+      "tag": "c:leathers"
+    },
+    "S": {
+      "item": "minecraft:turtle_scute"
+    }
+  },
+  "pattern": [
+    "LSL",
+    "SIS",
+    "LSL"
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:weighted_turtle_shell"
+  }
+}

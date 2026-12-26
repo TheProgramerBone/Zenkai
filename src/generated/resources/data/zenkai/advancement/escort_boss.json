@@ -1,0 +1,31 @@
+{
+  "parent": "zenkai:choose_race",
+  "criteria": {
+    "boss": {
+      "conditions": {
+        "kind": "escort_boss"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.escort_boss.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "count": 1,
+      "id": "zenkai:scouter"
+    },
+    "title": {
+      "translate": "advancements.zenkai.escort_boss.title"
+    }
+  },
+  "requirements": [
+    [
+      "boss"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,38 @@
+{
+  "parent": "zenkai:choose_race",
+  "criteria": {
+    "placed": {
+      "conditions": {
+        "kind": "capsule_placed"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "stored": {
+      "conditions": {
+        "kind": "capsule_stored"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.capsule_house.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "zenkai:capsule_copper"
+    },
+    "title": {
+      "translate": "advancements.zenkai.capsule_house.title"
+    }
+  },
+  "requirements": [
+    [
+      "stored"
+    ],
+    [
+      "placed"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,48 @@
+{
+  "parent": "zenkai:weights",
+  "criteria": {
+    "weighted_cape": {
+      "conditions": {
+        "kind": "trained_with_weighted_cape"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "weighted_straps": {
+      "conditions": {
+        "kind": "trained_with_weighted_straps"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "weighted_turtle_shell": {
+      "conditions": {
+        "kind": "trained_with_weighted_turtle_shell"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.all_weights.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "zenkai:weighted_turtle_shell"
+    },
+    "title": {
+      "translate": "advancements.zenkai.all_weights.title"
+    }
+  },
+  "requirements": [
+    [
+      "weighted_turtle_shell"
+    ],
+    [
+      "weighted_straps"
+    ],
+    [
+      "weighted_cape"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

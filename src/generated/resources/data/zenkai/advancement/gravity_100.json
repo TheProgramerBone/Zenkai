@@ -1,0 +1,30 @@
+{
+  "parent": "zenkai:weights",
+  "criteria": {
+    "train": {
+      "conditions": {
+        "kind": "gravity_100"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.gravity_100.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "zenkai:gravity_chamber"
+    },
+    "title": {
+      "translate": "advancements.zenkai.gravity_100.title"
+    }
+  },
+  "requirements": [
+    [
+      "train"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

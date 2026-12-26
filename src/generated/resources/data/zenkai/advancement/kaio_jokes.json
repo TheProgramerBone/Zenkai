@@ -1,0 +1,57 @@
+{
+  "parent": "zenkai:choose_race",
+  "criteria": {
+    "joke_0": {
+      "conditions": {
+        "kind": "kaio_joke_0"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "joke_1": {
+      "conditions": {
+        "kind": "kaio_joke_1"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "joke_2": {
+      "conditions": {
+        "kind": "kaio_joke_2"
+      },
+      "trigger": "zenkai:milestone"
+    },
+    "joke_3": {
+      "conditions": {
+        "kind": "kaio_joke_3"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.kaio_jokes.description"
+    },
+    "hidden": true,
+    "icon": {
+      "count": 1,
+      "id": "zenkai:kaio_note"
+    },
+    "title": {
+      "translate": "advancements.zenkai.kaio_jokes.title"
+    }
+  },
+  "requirements": [
+    [
+      "joke_0"
+    ],
+    [
+      "joke_1"
+    ],
+    [
+      "joke_2"
+    ],
+    [
+      "joke_3"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
