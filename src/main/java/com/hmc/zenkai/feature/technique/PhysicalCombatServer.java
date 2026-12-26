@@ -1522,6 +1522,7 @@ public final class PhysicalCombatServer {
             Long blocked = REGRAB_BLOCK.get(e.getUUID());
             if (blocked != null && blocked > sp.level().getGameTime()) continue;   // acaba de zafarse
             if (isHeld(e)) continue;
+            if (e instanceof com.hmc.zenkai.content.entity.ZenkaiMasterEntity m && m.isActing()) continue;   // a media escena
             if (com.hmc.zenkai.feature.technique.clash.ClashManager.isLocked(e.getUUID())
                     || com.hmc.zenkai.feature.technique.clash.ClashManager.isPlanted(e.getUUID())) continue;
             if (e instanceof ServerPlayer other && other.isSpectator()) continue;

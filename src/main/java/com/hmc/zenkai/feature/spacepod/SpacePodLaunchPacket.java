@@ -33,7 +33,7 @@ public record SpacePodLaunchPacket(String destinationId) implements CustomPacket
     public static void handle(SpacePodLaunchPacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
-            if (!(sp.getVehicle() instanceof SpacePodEntity pod) || pod.isLoaned()) return;
+            if (!(sp.getVehicle() instanceof SpacePodEntity pod)) return;
 
             SpacePodDestination dest = SpacePodDestination.byId(pkt.destinationId());
             if (dest == null) return;

@@ -45,11 +45,15 @@ public record MasterServicePacket(String masterId, int entityId, String serviceI
             if (!(e instanceof ZenkaiMasterEntity master) || !pkt.masterId().equals(master.masterId())) return;
 
             if (!MasterManager.check(sp, pkt.masterId(), master).ok()) return;
+            if (master.refuseWhileActing(sp)) return;
 
             MasterService service = master.service(pkt.serviceId());
             if (service == null || !com.hmc.zenkai.feature.master.MasterServiceRules.enabled(sp, pkt.masterId(), service.id())) return;
 
-            var reply = com.hmc.zenkai.feature.master.MasterReply.capture(() -> service.claim(sp));
+            boolean[] scene = new boolean[1];
+            var reply = com.hmc.zenkai.feature.master.MasterReply.capture(
+                    () -> scene[0] = com.hmc.zenkai.feature.master.scene.MasterScenes.claim(master, sp, service));
+            if (scene[0]) return;   // la pantalla ya se cerró: contestará al terminar
 
             // Refresca la pantalla (contador de Korin, etiqueta de Kami/Kaio) sin reabrirla —
             // reenviar OpenMasterPayload entero perdería la pestaña y el scroll.

@@ -17,11 +17,11 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /** Kaiosama. Enseña kaioken, ki_control, meditation y la Genki Dama. Vive en el Otherworld, así que su PL requerido puede
- *  ser alto: llegar hasta él ya es la mitad del filtro. Da la capa con pesas UNA vez por jugador (los tirantes son de Roshi),
+ *  ser alto: llegar hasta él ya es la mitad del filtro. Da las muñequeras con peso UNA vez por jugador,
  *  localiza una estructura por semana y cuenta chistes. */
 public class KaioEntity extends ZenkaiMasterEntity {
 
-    private static final int JOKES = 4;
+    public static final int JOKES = 4;
 
     public KaioEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -32,20 +32,24 @@ public class KaioEntity extends ZenkaiMasterEntity {
 
     @Override
     protected List<MasterService> services() {
-        return List.of(SimpleMasterService.once(masterId(), "cape",
-                // Antes daba tirantes y capa juntos: quien los tiene de entonces ya la recibió.
+        return List.of(SimpleMasterService.once(masterId(), "wristbands",
+                // Antes daba muñequeras y capa juntas: quien las tiene de entonces ya las recibió. La capa espera a su maestro, Piccolo.
                 sp -> PlayerStatsAttachment.get(sp).hasReceivedKaioWeights()
                         ? Component.translatable("master.zenkai.service.already") : null,
                 sp -> {
-                    SimpleMasterService.give(sp, ModItems.WEIGHTED_CAPE.get().getDefaultInstance());
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.kaio.cape").withStyle(ChatFormatting.GREEN));
+                    SimpleMasterService.give(sp, ModItems.WEIGHTED_STRAPS.get().getDefaultInstance());
+                    MasterReply.say(sp, Component.translatable("messages.zenkai.kaio.wristbands").withStyle(ChatFormatting.GREEN));
                 }), new SimpleMasterService(masterId(), KaioStructures.SERVICE, KaioStructures::lock,
                         sp -> { KaioStructures.open(sp, this.getId()); }),
                 // Repasar lo ya pedido: sin coste ni plazo.
                 new SimpleMasterService(masterId(), KaioStructures.RECALL, KaioStructures::recallLock,
                         sp -> { KaioStructures.openRecall(sp, this.getId()); }),
-                new SimpleMasterService(masterId(), "joke", sp -> null, sp -> { DialogueService.open(sp, this, List.of(
-                        Component.translatable("dialogue.zenkai.master.kaio.joke." + this.random.nextInt(JOKES)),
+                new SimpleMasterService(masterId(), "joke", sp -> null, sp -> {
+                        int joke = this.random.nextInt(JOKES);
+                        com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp,
+                                com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.KAIO_JOKE_ + joke);
+                        DialogueService.open(sp, this, List.of(
+                        Component.translatable("dialogue.zenkai.master.kaio.joke." + joke),
                         Component.translatable("dialogue.zenkai.master.kaio.joke.end")), List.of(DialogueService.leave())); }));
     }
 }

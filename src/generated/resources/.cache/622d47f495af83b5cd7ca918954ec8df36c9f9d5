@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-23T17:03:26.2352651	Tags for minecraft:item mod id zenkai
+// 1.21.1	2026-12-25T18:16:05.4728047	Tags for minecraft:item mod id zenkai
 6e61aa80667ff185bfdbf13e9a6f50a5d047a030 data/c/tags/item/dusts.json
 94ed4157fe76b0bf0e1c6d0004ad67b6909ea553 data/c/tags/item/dusts/energy_crystal.json
 32cebea10c170d859c7c63eb98de18caa0674710 data/c/tags/item/dusts/katchin.json
@@ -52,6 +52,6 @@ f92363748e9f74d98bdada11943d2db1722efbc9 data/minecraft/tags/item/wooden_trapdoo
 f60c62fefe7fbe198353b6562777193f8656fa7a data/zenkai/tags/item/katchin_threads.json
 7e8e5828d5b375ff0378394c79ec37f3b7b458b3 data/zenkai/tags/item/keeps_hair.json
 85f45f8ff67b28b6df8d9dc7974f9cbc2813a5fe data/zenkai/tags/item/mire_logs.json
-a59997ea70b29f62b497e9cb8f9f35ed31c0df7e data/zenkai/tags/item/no_armor_swap.json
+9b8ed6600fae4a2e96237d754ad3bea9316ffde2 data/zenkai/tags/item/no_armor_swap.json
 4ba39d954c2755d85b1a4c5b975c5a2079e9a12d data/zenkai/tags/item/wish_banned.json
 e3cf37fbd4109eb5b7e8ea41ea0216697f3e4bc8 data/zenkai/tags/item/worldgen_debris.json

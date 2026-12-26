@@ -104,8 +104,18 @@ public final class CapsuleCapture {
         notifyBorder(level, removed);
         effects(level, min, radius);
 
+        feat(actor, n, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.CAPSULE_STORED);
         int mobs = scan.mobs();
         return new Result(Outcome.OK, new CapsuleContent(id, n, mobs, radius), scan.skipped());
+    }
+
+    /** Desde cuántos bloques es una construcción y cuenta para el logro. */
+    private static final int FEAT_BLOCKS = 16;
+
+    static void feat(Player actor, int blocks, String kind) {
+        if (blocks >= FEAT_BLOCKS && actor instanceof net.minecraft.server.level.ServerPlayer sp) {
+            com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, kind);
+        }
     }
 
     /** Avisa a los bloques de FUERA que tocan lo quitado (agua que fluye, antorchas pegadas a una pared que se fue…). */

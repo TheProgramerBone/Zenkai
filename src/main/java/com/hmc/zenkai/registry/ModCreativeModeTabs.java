@@ -66,6 +66,7 @@ public class ModCreativeModeTabs {
     private static Set<Item> visibleRaceArmor() {
         return Set.of(
                 ModItems.HALO.get(),
+                ModItems.WEIGHTED_TURTLE_SHELL.get(),
                 ModItems.WEIGHTED_STRAPS.get(),
                 ModItems.WEIGHTED_CAPE.get());
     }

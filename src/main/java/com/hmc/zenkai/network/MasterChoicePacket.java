@@ -56,7 +56,11 @@ public record MasterChoicePacket(String masterId, int entityId, String serviceId
                         ? MasterFavors.tasted(sp) : java.util.List.of()));
                 return;
             }
-            var reply = MasterReply.capture(() -> service.use(sp, pkt.slot(), pkt.curio()));
+            if (master.refuseWhileActing(sp)) return;
+            boolean[] scene = new boolean[1];
+            var reply = MasterReply.capture(() -> scene[0] = com.hmc.zenkai.feature.master.scene.MasterScenes.use(
+                    master, sp, service, pkt.slot(), pkt.curio()));
+            if (scene[0]) return;   // la pantalla ya se cerró: contestará al terminar
             PacketDistributor.sendToPlayer(sp, new MasterServicesUpdatePayload(master.serviceEntries(sp), reply));
         });
     }

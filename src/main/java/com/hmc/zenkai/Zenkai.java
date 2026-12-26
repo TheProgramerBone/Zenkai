@@ -609,30 +609,30 @@ public class Zenkai {
                     ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("yemma"), 4f));
 
             EntityRenderers.register(ModEntities.GURU.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.<com.hmc.zenkai.content.entity.namek.GuruEntity>blinking("guru"), 2f)
+                    ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(new GenericGeoRenderer<>(ctx, GenericGeoModel.<com.hmc.zenkai.content.entity.namek.GuruEntity>blinking("guru"), 2f))
                             .withScale(com.hmc.zenkai.content.entity.namek.GuruEntity.MODEL_SCALE));
 
             EntityRenderers.register(ModEntities.URANAI_BABA.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("uranai_baba"), 0.5f));
 
             EntityRenderers.register(ModEntities.KAMI.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("kami"), 0.5f));
+                    ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(new GenericGeoRenderer<>(ctx, GenericGeoModel.<com.hmc.zenkai.content.entity.master.KamiEntity>blinking("kami"), 0.5f)));
 
             EntityRenderers.register(ModEntities.KAIO.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("kaio", true), 0.5f));
+                    ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.master.KaioEntity>("kaio", true), 0.5f)));
 
             EntityRenderers.register(ModEntities.KORIN.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("korin"), 0.5f));
+                    ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(new GenericGeoRenderer<>(ctx, GenericGeoModel.<com.hmc.zenkai.content.entity.master.KorinEntity>blinking("korin"), 0.5f)));
 
             EntityRenderers.register(ModEntities.TORIBOT.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("toribot", true), 0.5f));
+                    ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.master.ToriBotEntity>("toribot", true), 0.5f)));
 
             EntityRenderers.register(ModEntities.BILLS.get(),
-                    ctx -> NpcFaceLayer.renderer(ctx, "bills",
-                            new NpcFaceLayer.Face("feline", null, 0xF0C420, 0x26162E, 0x85618D)));
+                    ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(NpcFaceLayer.<com.hmc.zenkai.content.entity.master.BillsEntity>renderer(ctx, "bills",
+                            new NpcFaceLayer.Face("feline", null, 0xF0C420, 0x26162E, 0x85618D, "bills"))));
             // Maestros sencillos: comparten la animación maestro (respiración, capas y cola).
-            EntityRenderers.register(ModEntities.ROSHI.get(), ctx -> new GenericGeoRenderer<>(ctx,
-                    new GenericGeoModel<>("roshi", "roshi", "maestro", true, false), 0.5f));
+            EntityRenderers.register(ModEntities.ROSHI.get(), ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(new GenericGeoRenderer<>(ctx,
+                    new GenericGeoModel<com.hmc.zenkai.content.entity.master.RoshiEntity>("roshi", "roshi", "maestro", true, false), 0.5f)));
             // Goku, Vegeta y Freezer SON el cuerpo del jugador (raza, ropa, pelo y cara), sin modelo propio.
             EntityRenderers.register(ModEntities.GOKU.get(), ctx -> new PlayerLookRenderer<>(ctx, new PlayerLookRenderer.Look(
                     Race.HUMAN, null, "zenkai_dmz:goku", 0x0A0A0C, ArmorSets.GOKU_GI, "alert", "smile", 0x101010, -1)));
@@ -643,11 +643,11 @@ public class Zenkai {
             // Cell y Babidi: calcados de su hoja (tools/gen_cell.py y gen_babidi.py), con la cara pintada en la textura.
             EntityRenderers.register(ModEntities.CELL.get(), ctx -> new GenericGeoRenderer<>(ctx,
                     new GenericGeoModel<>("cell", "cell", "maestro", true, false), 0.5f));
-            EntityRenderers.register(ModEntities.BABIDI.get(), ctx -> new GenericGeoRenderer<>(ctx,
-                    new GenericGeoModel<>("babidi", "babidi", "maestro", true, false), 0.5f));
+            EntityRenderers.register(ModEntities.BABIDI.get(), ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(new GenericGeoRenderer<>(ctx,
+                    new GenericGeoModel<com.hmc.zenkai.content.entity.master.BabidiEntity>("babidi", "babidi", "maestro", true, false), 0.5f)));
             EntityRenderers.register(ModEntities.WHIS.get(),
-                    ctx -> NpcFaceLayer.renderer(ctx, "whis",
-                            new NpcFaceLayer.Face("serene", "smile", 0x8A2C6A, 0xE4E6EA, 0x7698C8)));
+                    ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(NpcFaceLayer.<com.hmc.zenkai.content.entity.master.WhisEntity>renderer(ctx, "whis",
+                            new NpcFaceLayer.Face("serene", "smile", 0x8A2C6A, 0xE4E6EA, 0x7698C8))));
 
             com.hmc.zenkai.content.entity.ZenkaiDefaultMob.clientReaction = com.hmc.zenkai.client.combat.GrabBodyFx::reactionOf;
             EntityRenderers.register(ModEntities.SHADOW_CLONE.get(),

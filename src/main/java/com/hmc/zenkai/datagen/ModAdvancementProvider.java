@@ -102,11 +102,90 @@ public class ModAdvancementProvider extends AdvancementProvider {
             // ── ENTRENAMIENTO ───────────────────────────────────────────────
             AdvancementHolder weights = child(saver, efh, chooseRace, "weights",
                     ModItems.WEIGHTED_STRAPS.get(), AdvancementType.TASK, false,
-                    "equip", hasItems(ModItems.WEIGHTED_STRAPS.get()));
+                    "equip", net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance.hasItems(
+                            net.minecraft.advancements.critereon.ItemPredicate.Builder.item()
+                            .of(ModItems.WEIGHTED_TURTLE_SHELL.get(), ModItems.WEIGHTED_STRAPS.get())));
 
             child(saver, efh, weights, "max_load",
                     ModItems.WEIGHTED_CAPE.get(), AdvancementType.GOAL, false,
                     "load", weightLoad(1.0));
+
+            // ── MAESTROS ────────────────────────────────────────────────────
+            Advancement.Builder.advancement().parent(chooseRace)
+                    .display(Items.WRITABLE_BOOK, title("all_masters"), desc("all_masters"),
+                            null, AdvancementType.CHALLENGE, true, true, false)
+                    .rewards(AdvancementRewards.Builder.experience(100))
+                    .addCriterion("babidi", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "babidi"))
+                    .addCriterion("bills", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "bills"))
+                    .addCriterion("freezer", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "freezer"))
+                    .addCriterion("goku", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "goku"))
+                    .addCriterion("guru", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "guru"))
+                    .addCriterion("kaio", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "kaio"))
+                    .addCriterion("kami", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "kami"))
+                    .addCriterion("korin", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "korin"))
+                    .addCriterion("roshi", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "roshi"))
+                    .addCriterion("toribot", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "toribot"))
+                    .addCriterion("vegeta", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "vegeta"))
+                    .addCriterion("whis", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "whis"))
+                    .save(saver, id("all_masters"), efh);
+
+            AdvancementHolder critic = child(saver, efh, chooseRace, "bills_delighted",
+                    Items.CAKE, AdvancementType.TASK, false,
+                    "delight", milestone(ZenkaiTriggers.Kinds.BILLS_DELIGHTED));
+
+            Advancement.Builder.advancement().parent(critic)
+                    .display(Items.GOLDEN_CARROT, title("bills_palate"), desc("bills_palate"),
+                            null, AdvancementType.CHALLENGE, true, true, false)
+                    .rewards(AdvancementRewards.Builder.experience(100))
+                    .addCriterion("foods", milestone(ZenkaiTriggers.Kinds.BILLS_PALATE))
+                    .save(saver, id("bills_palate"), efh);
+
+            child(saver, efh, chooseRace, "whis_saved",
+                    Items.CLOCK, AdvancementType.TASK, false,
+                    "saved", milestone(ZenkaiTriggers.Kinds.WHIS_SAVED));
+
+            Advancement.Builder.advancement().parent(chooseRace)
+                    .display(ModItems.KAIO_NOTE.get(), title("kaio_jokes"), desc("kaio_jokes"),
+                            null, AdvancementType.TASK, true, true, true)
+                    .addCriterion("joke_0", milestone(ZenkaiTriggers.Kinds.KAIO_JOKE_ + 0))
+                    .addCriterion("joke_1", milestone(ZenkaiTriggers.Kinds.KAIO_JOKE_ + 1))
+                    .addCriterion("joke_2", milestone(ZenkaiTriggers.Kinds.KAIO_JOKE_ + 2))
+                    .addCriterion("joke_3", milestone(ZenkaiTriggers.Kinds.KAIO_JOKE_ + 3))
+                    .save(saver, id("kaio_jokes"), efh);
+
+            Advancement.Builder.advancement().parent(chooseRace)
+                    .display(Items.DECORATED_POT, title("water_and_mark"), desc("water_and_mark"),
+                            null, AdvancementType.GOAL, true, true, true)
+                    .addCriterion("water", milestone(ZenkaiTriggers.Kinds.DIVINE_WATER))
+                    .addCriterion("mark", milestone(ZenkaiTriggers.Kinds.MAJIN_MARK))
+                    .save(saver, id("water_and_mark"), efh);
+
+            child(saver, efh, chooseRace, "escort_boss",
+                    ModItems.SCOUTER.get(), AdvancementType.GOAL, true,
+                    "boss", milestone(ZenkaiTriggers.Kinds.ESCORT_BOSS));
+
+            Advancement.Builder.advancement().parent(weights)
+                    .display(ModItems.WEIGHTED_TURTLE_SHELL.get(), title("all_weights"), desc("all_weights"),
+                            null, AdvancementType.GOAL, true, true, false)
+                    .addCriterion("weighted_turtle_shell", milestone(ZenkaiTriggers.Kinds.TRAINED_WITH_ + "weighted_turtle_shell"))
+                    .addCriterion("weighted_straps", milestone(ZenkaiTriggers.Kinds.TRAINED_WITH_ + "weighted_straps"))
+                    .addCriterion("weighted_cape", milestone(ZenkaiTriggers.Kinds.TRAINED_WITH_ + "weighted_cape"))
+                    .save(saver, id("all_weights"), efh);
+
+            child(saver, efh, weights, "gravity_100",
+                    ModBlocks.GRAVITY_CHAMBER.get(), AdvancementType.GOAL, false,
+                    "train", milestone(ZenkaiTriggers.Kinds.GRAVITY_100));
+
+            child(saver, efh, chooseRace, "kintoun_flight",
+                    ModItems.KINTOUN_ITEM.get(), AdvancementType.TASK, false,
+                    "fly", milestone(ZenkaiTriggers.Kinds.KINTOUN_FLIGHT));
+
+            Advancement.Builder.advancement().parent(chooseRace)
+                    .display(ModItems.CAPSULE_COPPER.get(), title("capsule_house"), desc("capsule_house"),
+                            null, AdvancementType.TASK, true, true, false)
+                    .addCriterion("stored", milestone(ZenkaiTriggers.Kinds.CAPSULE_STORED))
+                    .addCriterion("placed", milestone(ZenkaiTriggers.Kinds.CAPSULE_PLACED))
+                    .save(saver, id("capsule_house"), efh);
 
             // ── MINIJUEGOS DE ENTRENAMIENTO ─────────────────────────────────
             // Cada uno se completa al TERMINAR una sesión (no al abrirla). La descripción dice
@@ -378,9 +457,15 @@ public class ModAdvancementProvider extends AdvancementProvider {
                     .save(saver, id("all_wishes"), efh);
 
             // ── LUGARES ─────────────────────────────────────────────────────
-            child(saver, efh, chooseRace, "namek",
+            AdvancementHolder namek = child(saver, efh, chooseRace, "namek",
                     ModBlocks.NAMEKIAN_GRASS_BLOCK.get(), AdvancementType.TASK, false,
                     "go", ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(ModDimensions.NAMEK_LEVEL));
+
+            child(saver, efh, namek, "crab_mother",
+                    ModItems.NAMEK_CRAB_SHELL.get(), AdvancementType.GOAL, false,
+                    "kill", net.minecraft.advancements.critereon.KilledTrigger.TriggerInstance.playerKilledEntity(
+                            net.minecraft.advancements.critereon.EntityPredicate.Builder.entity()
+                                    .of(com.hmc.zenkai.registry.ModEntities.NAMEK_CRAB_MOTHER.get())));
 
             child(saver, efh, chooseRace, "htc",
                     ModBlocks.HTC_BLOCK.get(), AdvancementType.TASK, false,

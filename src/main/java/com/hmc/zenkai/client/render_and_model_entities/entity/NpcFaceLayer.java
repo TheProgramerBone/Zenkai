@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoRenderer;
@@ -32,8 +33,16 @@ import java.util.List;
  */
 public class NpcFaceLayer<T extends Entity & GeoAnimatable> extends GeoRenderLayer<T> {
 
-    /** Rasgos (ids del catálogo sin namespace; null = ninguno) y tintes del personaje. */
-    public record Face(String eyes, String mouth, int irisRgb, int hairRgb, int skinRgb) {}
+    /**
+     * Rasgos (ids del catálogo sin namespace; null = ninguno) y tintes del personaje. {@code ownEyes}: nombre de la entidad si sus
+     * ojos en escena son texturas propias ya coloreadas ({@code <entidad>_eyes_<rasgo>.png}); los del catálogo llevan la
+     * esclerótica blanca. {@code closed} no la tiene y sale siempre del catálogo.
+     */
+    public record Face(String eyes, String mouth, int irisRgb, int hairRgb, int skinRgb, @Nullable String ownEyes) {
+        public Face(String eyes, String mouth, int irisRgb, int hairRgb, int skinRgb) {
+            this(eyes, mouth, irisRgb, hairRgb, skinRgb, null);
+        }
+    }
 
     private final Face face;
 
@@ -68,11 +77,22 @@ public class NpcFaceLayer<T extends Entity & GeoAnimatable> extends GeoRenderLay
         if (category == null || animatable.isInvisible()) return;
         String name = category == FaceCategory.EYES ? face.eyes() : face.mouth();
         if (name == null) return;
+        // En una escena de servicio, el gesto que toca (MasterFaces) en vez del rasgo de siempre.
+        var gesture = com.hmc.zenkai.client.face.MasterFaces.now(animatable);
+        String acted = gesture == null ? null : category == FaceCategory.EYES ? gesture.eyes() : gesture.mouth();
+        if (acted != null && category == FaceCategory.EYES && face.ownEyes() != null && !acted.equals("closed")) {
+            RenderType rt = RaceRenderTypes.viewOffset(ResourceLocation.fromNamespaceAndPath(
+                    Zenkai.MOD_ID, "textures/entity/" + face.ownEyes() + "_eyes_" + acted + ".png"));
+            getRenderer().renderCubesOfBone(poseStack, bone, bufferSource.getBuffer(rt), packedLight, packedOverlay, 0xFFFFFFFF);
+            bufferSource.getBuffer(renderType);
+            return;
+        }
+        if (acted != null) name = acted;
         FacePartDef part = FaceCatalog.get(ResourceLocation.fromNamespaceAndPath(
                 Zenkai.MOD_ID, category.key() + "/" + name));
         if (part == null) return;
 
-        boolean shut = category == FaceCategory.EYES && ClientConfig.faceExpressions()
+        boolean shut = category == FaceCategory.EYES && acted == null && ClientConfig.faceExpressions()
                 && FaceExpression.blinking(animatable.getId(), partialTick);
         // La raza solo elige variantes dibujadas por raza, y estos personajes no tienen ninguna.
         List<FaceLayer> layers = FaceExpression.layersFor(shut

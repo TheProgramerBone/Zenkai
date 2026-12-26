@@ -96,6 +96,7 @@ public final class CapsuleRelease {
         CapsuleCapture.effects(level, min, data.radius);
         // Escaneo por capas en los clientes cercanos (P6.6): solo presentación, el pegado de arriba no depende de esto.
         CapsuleReveal.send(level, min, data);
+        CapsuleCapture.feat(actor, data.blockCount(), com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.CAPSULE_PLACED);
         return Outcome.OK;
     }
 

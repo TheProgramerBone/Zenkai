@@ -5,7 +5,10 @@
       "conditions": {
         "items": [
           {
-            "items": "zenkai:weighted_straps"
+            "items": [
+              "zenkai:weighted_turtle_shell",
+              "zenkai:weighted_straps"
+            ]
           }
         ]
       },

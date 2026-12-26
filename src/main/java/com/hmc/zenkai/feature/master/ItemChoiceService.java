@@ -43,14 +43,19 @@ public record ItemChoiceService(String master, String id, String view, IntSuppli
         return Component.translatable(key() + ".desc", MasterServiceRules.descriptionArgs(master, id));
     }
 
-    private @Nullable Component lock(ServerPlayer sp) {
+    /** El plazo y la condición propia, sin mirar lo que lleva encima. */
+    private @Nullable Component blocked(ServerPlayer sp) {
         int wait = days.getAsInt();
         if (wait > 0) {
             Component left = SimpleMasterService.waiting(sp, SimpleMasterService.favor(master, id), wait,
                     "master.zenkai.service.wait");
             if (left != null) return left;
         }
-        Component why = extra.apply(sp);
+        return extra.apply(sp);
+    }
+
+    private @Nullable Component lock(ServerPlayer sp) {
+        Component why = blocked(sp);
         if (why != null) return why;
         return choices(sp).isEmpty() ? Component.translatable(nothing) : null;
     }
@@ -89,11 +94,27 @@ public record ItemChoiceService(String master, String id, String view, IntSuppli
 
     /** Lo que eligió el jugador. Llega de un cliente: se revalida el plazo y que ese hueco siga valiendo. */
     public boolean use(ServerPlayer sp, int slot, String curio) {
-        if (lock(sp) != null) return false;
-        Choice pick = choices(sp).stream().filter(c -> c.slot() == slot && c.curio().equals(curio)).findFirst().orElse(null);
-        if (pick == null) return false;
+        return useHeld(sp, peek(sp, slot, curio));
+    }
+
+    /** El stack vivo de ese hueco, o EMPTY si no vale o hoy no toca. */
+    public ItemStack peek(ServerPlayer sp, int slot, String curio) {
+        if (lock(sp) != null) return ItemStack.EMPTY;
+        return choices(sp).stream().filter(c -> c.slot() == slot && c.curio().equals(curio)).findFirst()
+                .map(Choice::stack).orElse(ItemStack.EMPTY);
+    }
+
+    /** Saca del jugador lo elegido: una unidad si es comida, el montón entero si no. */
+    public ItemStack take(ServerPlayer sp, int slot, String curio) {
+        ItemStack live = peek(sp, slot, curio);
+        return live.split(VIEW_FOOD.equals(view) ? 1 : live.getCount());
+    }
+
+    /** Cumple el servicio sobre {@code stack}, que puede ya no estar en el inventario. Revalida y solo entonces gasta el plazo. */
+    public boolean useHeld(ServerPlayer sp, ItemStack stack) {
+        if (stack.isEmpty() || blocked(sp) != null || !accepts.test(sp, stack)) return false;
         if (days.getAsInt() > 0) MasterFavors.mark(sp, SimpleMasterService.favor(master, id));
-        apply.accept(sp, pick.stack());
+        apply.accept(sp, stack);
         return true;
     }
 }

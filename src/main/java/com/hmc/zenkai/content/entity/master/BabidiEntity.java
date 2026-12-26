@@ -34,6 +34,7 @@ public class BabidiEntity extends ZenkaiMasterEntity {
                                 ? Component.translatable("master.zenkai.babidi.service.mark.not_evil") : null,
                 sp -> {
                     MajinEffect.setMark(sp, true);
+                    com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.MAJIN_MARK);
                     MasterReply.say(sp, Component.translatable("messages.zenkai.babidi.mark").withStyle(ChatFormatting.LIGHT_PURPLE));
                 }));
     }

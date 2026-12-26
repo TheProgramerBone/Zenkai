@@ -20,6 +20,9 @@ import java.util.List;
  *  De momento no tiene lugar en el mundo: solo sale con su huevo (su planeta es una fase propia). */
 public class WhisEntity extends ZenkaiMasterEntity {
 
+    /** Días entre dos salvaguardas. Cada una dura uno: con el mismo plazo sería un tótem gratis permanente. */
+    private static final int WARD_DAYS = 3;
+
     public WhisEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
     }
@@ -34,9 +37,10 @@ public class WhisEntity extends ZenkaiMasterEntity {
     @Override
     protected List<MasterService> services() {
         List<MasterService> all = new ArrayList<>(GodKi.services(masterId()));
-        all.add(SimpleMasterService.daily(masterId(), "ward", sp -> null, sp -> {
+        all.add(SimpleMasterService.every(masterId(), "ward", WARD_DAYS, "master.zenkai.service.wait", sp -> null, sp -> {
             WhisWard.grant(sp);
             MasterReply.say(sp, Component.translatable("messages.zenkai.whis.ward").withStyle(ChatFormatting.GREEN));
+            return true;
         }));
         return all;
     }

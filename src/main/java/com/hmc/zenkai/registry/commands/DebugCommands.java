@@ -465,6 +465,20 @@ public final class DebugCommands {
         return 1;
     }
 
+    public static int debugScene(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c, String clip)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var sp = c.getSource().getPlayerOrException();
+        var scene = com.hmc.zenkai.feature.master.scene.MasterScene.byClip(clip);
+        var master = sp.serverLevel().getEntitiesOfClass(com.hmc.zenkai.content.entity.ZenkaiMasterEntity.class, sp.getBoundingBox().inflate(12))
+                .stream().min(java.util.Comparator.comparingDouble(sp::distanceToSqr)).orElse(null);
+        if (scene == null || master == null) {
+            c.getSource().sendFailure(net.minecraft.network.chat.Component.translatable("command.zenkai.debug.scene.none"));
+            return 0;
+        }
+        com.hmc.zenkai.feature.master.scene.MasterScenes.play(master, sp, scene, sp.getMainHandItem().copyWithCount(1), p -> {}, p -> {});
+        return 1;
+    }
+
     public static int debugClearDummies(CommandContext<CommandSourceStack> ctx)
             throws CommandSyntaxException {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();

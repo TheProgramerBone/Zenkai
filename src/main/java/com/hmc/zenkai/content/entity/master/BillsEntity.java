@@ -26,6 +26,9 @@ import java.util.List;
  *  De momento no tiene lugar en el mundo: solo sale con su huevo (su planeta es una fase propia). */
 public class BillsEntity extends ZenkaiMasterEntity {
 
+    /** Comidas distintas para el logro «Paladar de dioses». */
+    public static final int PALATE_FOODS = 30;
+
     public BillsEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
     }
@@ -52,6 +55,12 @@ public class BillsEntity extends ZenkaiMasterEntity {
         if (food == null) return;
         boolean first = MasterFavors.taste(sp, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         int points = MasterGifts.foodPoints(food) * (first ? 2 : 1);
+        if (first && MasterGifts.foodPoints(food) >= com.hmc.zenkai.config.ServerConfig.billsMaxFoodPoints()) {
+            com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.BILLS_DELIGHTED);
+        }
+        if (MasterFavors.tasted(sp).size() >= PALATE_FOODS) {
+            com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.BILLS_PALATE);
+        }
         // El cuenco o la botella vuelven a su dueño.
         ItemStack container = food.usingConvertsTo().map(ItemStack::copy).orElseGet(stack::getCraftingRemainingItem);
         stack.shrink(1);

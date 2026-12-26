@@ -708,6 +708,14 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
         stonecut(recipeOutput, ModBlocks.KATCHIN_BLOCK.get(), ModBlocks.KATCHIN_PILLAR.get(), 4);
 
         // Las pesas: el lastre es katchin. Es lo que le da su primer uso al material.
+        // El caparazón es la primera, antes de tener katchin: se lastra con hierro.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.WEIGHTED_TURTLE_SHELL.get(), 1)
+                .pattern("LSL").pattern("SIS").pattern("LSL")
+                .define('S', Items.TURTLE_SCUTE)
+                .define('I', Tags.Items.STORAGE_BLOCKS_IRON)
+                .define('L', Tags.Items.LEATHERS)
+                .unlockedBy("has_turtle_scute", has(Items.TURTLE_SCUTE)).save(recipeOutput);
+
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.WEIGHTED_STRAPS.get(), 1)
                 .pattern("LKL").pattern("K K").pattern("LKL")
                 .define('K', ModItems.KATCHIN_INGOT.get())

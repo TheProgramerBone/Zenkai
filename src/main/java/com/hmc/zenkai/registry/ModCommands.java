@@ -609,6 +609,14 @@ public class ModCommands {
                                 .executes(c -> DebugCommands.debugUiWeight(c, null))
                                 .then(Commands.argument("value", BoolArgumentType.bool())
                                         .executes(c -> DebugCommands.debugUiWeight(c, BoolArgumentType.getBool(c, "value")))))
+                        // ── /zenkai debug scene ───────────────────────────────────────
+                        // El maestro más cercano hace la escena con lo que lleves en la mano: sin premio ni plazo.
+                        .then(Commands.literal("scene")
+                                .then(Commands.argument("clip", StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                java.util.Arrays.stream(com.hmc.zenkai.feature.master.scene.MasterScene.values())
+                                                        .map(com.hmc.zenkai.feature.master.scene.MasterScene::clip), b))
+                                        .executes(c -> DebugCommands.debugScene(c, StringArgumentType.getString(c, "clip")))))
                         // ── /zenkai debug dummy ───────────────────────────────────────
                         // Muñeco de pruebas: una Sombra con guion que hace UNA sola cosa
                         // (spamear ki, quedarse quieta, guardia...), para probar el choque de

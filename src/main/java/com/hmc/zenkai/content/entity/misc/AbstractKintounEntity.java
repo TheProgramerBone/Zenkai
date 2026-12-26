@@ -172,7 +172,7 @@ public abstract class AbstractKintounEntity extends Animal
     @Override
     protected boolean canAddPassenger(@NotNull Entity passenger) {
         // 2 puestos y como mucho un mob: siempre queda sitio para quien pilote.
-        return this.getPassengers().size() < 2
+        return !acting && this.getPassengers().size() < 2
                 && (passenger instanceof Player || (passenger instanceof LivingEntity && !hasMob()));
     }
 
@@ -276,6 +276,7 @@ public abstract class AbstractKintounEntity extends Animal
     public @NotNull InteractionResult mobInteract(Player player, @NotNull InteractionHand hand) {
         // Solo decide el servidor: el cliente no monta por su cuenta a quien la nube va a rechazar.
         if (this.level().isClientSide()) return InteractionResult.sidedSuccess(true);
+        if (acting) return InteractionResult.CONSUME;
         // Con la rienda (subir un animal atado o bajar a un mob) no intenta montar: no cuenta como intento.
         boolean leading = hasRoomForMob() && KintounPassengers.leashedBy(player) != null
                 || hasMob() && player.getItemInHand(hand).is(Items.LEAD);
@@ -458,6 +459,18 @@ public abstract class AbstractKintounEntity extends Animal
     // Invocación
     // -------------------------
 
+    /** La mueve la escena de un maestro: no se monta, no se recoge, no se rompe y no se guarda. */
+    private boolean acting;
+
+    public void actInScene() {
+        this.acting = true;
+        this.noPhysics = true;
+        this.setInvulnerable(true);
+    }
+
+    @Override
+    public boolean shouldBeSaved() { return !acting && super.shouldBeSaved(); }
+
     /** Viene volando desde donde está hasta {@code target}, atravesando lo que haya en medio. */
     public void flyTo(Vec3 target) {
         this.summonTarget = target;
@@ -486,14 +499,19 @@ public abstract class AbstractKintounEntity extends Animal
     public void tick() {
         super.tick();
 
-        this.setNoGravity(this.isVehicle() || summonTarget != null);
+        this.setNoGravity(this.isVehicle() || summonTarget != null || acting);
 
         if (this.level().isClientSide()) {
             tickGestures();
         } else {
-            if (summonTarget != null) tickSummon();
+            if (acting) this.setDeltaMovement(Vec3.ZERO);
+            else if (summonTarget != null) tickSummon();
             else if (this.getControllingPassenger() == null) tickUnpiloted();
             tickRidePoses();
+            if (this.tickCount % 20 == 0 && this instanceof KintounEntity
+                    && this.getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer sp && !nearGround()) {
+                com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.KINTOUN_FLIGHT);
+            }
             for (Entity p : this.getPassengers()) p.resetFallDistance();
         }
 

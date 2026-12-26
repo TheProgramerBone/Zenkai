@@ -53,6 +53,7 @@ public final class WhisWard {
         sp.serverLevel().sendParticles(ParticleTypes.REVERSE_PORTAL, sp.getX(), sp.getY() + 1.0, sp.getZ(), 60, 0.4, 0.8, 0.4, 0.15);
         sp.displayClientMessage(Component.translatable("messages.zenkai.whis.ward_used"), true);
         PlayerLifeCycle.sync(sp);
+        com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.WHIS_SAVED);
         return true;
     }
 

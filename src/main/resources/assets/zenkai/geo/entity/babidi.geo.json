@@ -14,7 +14,7 @@
      0
     ]
    },
-   "bones": [
+   "bones": [{"name": "scene_item", "pivot": [0, 0, 0]}, {"name": "scene_prop", "pivot": [0, 0, 0]}, 
     {
      "name": "head",
      "pivot": [

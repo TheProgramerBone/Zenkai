@@ -7,6 +7,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 
@@ -32,6 +33,7 @@ public class MasterFavors extends SavedData {
     private static final String TASTED = "tasted";
     private static final String REVEALED = "revealed";
     private static final String NAMES = "revealed_names";
+    private static final String HELD = "held";
 
     private final Map<UUID, Map<String, Long>> used = new HashMap<>();
     /** Comidas (ids de ítem) que cada jugador ya le ofreció a Bills. */
@@ -42,6 +44,26 @@ public class MasterFavors extends SavedData {
 
     /** Nombre de cada jugador con algo apuntado: se enseña aunque esté desconectado. */
     private final Map<UUID, String> names = new HashMap<>();
+
+    /** Lo que un maestro tiene en la mano durante su escena. Aquí y no en la entidad: así vuelve a su dueño pase lo que pase. */
+    private final Map<UUID, ItemStack> held = new HashMap<>();
+
+    public static boolean isHolding(ServerPlayer sp) { return get(sp.server).held.containsKey(sp.getUUID()); }
+
+    public static void hold(ServerPlayer sp, ItemStack stack) {
+        MasterFavors data = get(sp.server);
+        data.held.put(sp.getUUID(), stack);
+        data.setDirty();
+    }
+
+    /** Lo que se le guardaba, que deja de estar guardado; EMPTY si nada. */
+    public static ItemStack release(ServerPlayer sp) {
+        MasterFavors data = get(sp.server);
+        ItemStack stack = data.held.remove(sp.getUUID());
+        if (stack == null) return ItemStack.EMPTY;
+        data.setDirty();
+        return stack;
+    }
 
     /** Posiciones ({@code BlockPos#asLong}) ya apuntadas a CUALQUIER jugador con esa clave: una ubicación se entrega una vez. */
     public static Set<Long> revealed(ServerPlayer sp, String key) {
@@ -156,8 +178,16 @@ public class MasterFavors extends SavedData {
                 // UUID corrupto: se descarta esa entrada.
             }
         }
+        CompoundTag kept = tag.getCompound(HELD);
+        for (String key : kept.getAllKeys()) {
+            try {
+                ItemStack.parse(registries, kept.getCompound(key)).ifPresent(s -> d.held.put(UUID.fromString(key), s));
+            } catch (IllegalArgumentException ignored) {
+                // UUID corrupto: se descarta esa entrada.
+            }
+        }
         for (String key : tag.getAllKeys()) {
-            if (TASTED.equals(key) || REVEALED.equals(key) || NAMES.equals(key)) continue;
+            if (HELD.equals(key) || TASTED.equals(key) || REVEALED.equals(key) || NAMES.equals(key)) continue;
             try {
                 UUID id = UUID.fromString(key);
                 CompoundTag favors = tag.getCompound(key);
@@ -195,6 +225,9 @@ public class MasterFavors extends SavedData {
         CompoundTag named = new CompoundTag();
         names.forEach((id, name) -> named.putString(id.toString(), name));
         tag.put(NAMES, named);
+        CompoundTag kept = new CompoundTag();
+        held.forEach((id, stack) -> kept.put(id.toString(), stack.save(reg)));
+        tag.put(HELD, kept);
         return tag;
     }
 }

@@ -3,7 +3,6 @@ package com.hmc.zenkai.content.entity.master;
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.master.SimpleMasterService;
-import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -31,13 +30,9 @@ public class RoshiEntity extends ZenkaiMasterEntity {
 
     @Override
     protected List<MasterService> services() {
-        return List.of(SimpleMasterService.once(masterId(), "straps",
-                // Kaiosama entregaba antes tirantes y capa juntos: quien los tiene de entonces no recibe otros.
-                sp -> PlayerStatsAttachment.get(sp).hasReceivedKaioWeights()
-                        ? Component.translatable("master.zenkai.service.already") : null,
-                sp -> {
-                    SimpleMasterService.give(sp, ModItems.WEIGHTED_STRAPS.get().getDefaultInstance());
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.roshi.straps").withStyle(ChatFormatting.GREEN));
+        return List.of(SimpleMasterService.once(masterId(), "shell", sp -> null, sp -> {
+                    SimpleMasterService.give(sp, ModItems.WEIGHTED_TURTLE_SHELL.get().getDefaultInstance());
+                    MasterReply.say(sp, Component.translatable("messages.zenkai.roshi.shell").withStyle(ChatFormatting.GREEN));
                 }), SimpleMasterService.daily(masterId(), "milk", sp -> null, sp -> {
                     SimpleMasterService.give(sp, ModItems.TURTLE_MILK.get().getDefaultInstance());
                     MasterReply.say(sp, Component.translatable("messages.zenkai.roshi.milk").withStyle(ChatFormatting.GREEN));

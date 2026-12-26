@@ -40,10 +40,14 @@ public final class FalseMoon {
 
     /** Ejecución de la técnica (PhysicalCombatServer.execute, case FALSE_MOON): arroja la esfera y la deja subir y flotar. */
     public static void cast(ServerPlayer sp) {
+        cast(sp, sp.getEyePosition().add(sp.getLookAngle().scale(0.8)));
+    }
+
+    /** Igual, pero la esfera sale de {@code start}: la mano de Vegeta cuando la lanza él. Flota donde mira el jugador. */
+    public static void cast(ServerPlayer sp, Vec3 start) {
         Vec3 look = sp.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0, look.z);
         flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
-        Vec3 start = sp.getEyePosition().add(look.scale(0.8));
         Vec3 hover = sp.position().add(flat.scale(HOVER_AHEAD)).add(0, HOVER_HEIGHT, 0);
         FalseMoonEntity moon = new FalseMoonEntity(ModEntities.FALSE_MOON.get(), sp.level());
         moon.configure(hover, FalseMoonEntity.DEFAULT_LIFE_TICKS);

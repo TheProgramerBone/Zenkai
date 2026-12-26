@@ -16,7 +16,18 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import com.hmc.zenkai.feature.master.scene.MasterScene;
+import com.hmc.zenkai.feature.master.scene.MasterScenes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 
@@ -38,6 +49,19 @@ import java.util.List;
  * MasterManager por {@link #masterId()}.
  */
 public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements DialogueSpeaker {
+
+    // Escena en marcha (feature/master/scene): el cliente solo necesita el clip y lo que lleva en las manos.
+    private static final EntityDataAccessor<String> DATA_SCENE =
+            SynchedEntityData.defineId(ZenkaiMasterEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<ItemStack> DATA_SCENE_ITEM =
+            SynchedEntityData.defineId(ZenkaiMasterEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> DATA_SCENE_PROP =
+            SynchedEntityData.defineId(ZenkaiMasterEntity.class, EntityDataSerializers.ITEM_STACK);
+    private @Nullable MasterScenes.Running scene;
+    /** Cliente: último clip que arrancó, para reiniciarlo si se repite. */
+    private String shownScene = "";
+    /** Cliente: tick en que empezó la escena que se ve. */
+    private int sceneSince;
 
     /** Rango en el que mira al jugador. Independiente del rango de interacción. */
     protected static final float LOOK_RANGE = 8.0f;
@@ -65,6 +89,119 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     /** Hacia dónde mira en reposo. Sobrescribible por maestro. */
     protected float restYaw() { return 180.0f; }
 
+    // ── Escenas ──────────────────────────────────────────────────────────────
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_SCENE, "");
+        builder.define(DATA_SCENE_ITEM, ItemStack.EMPTY);
+        builder.define(DATA_SCENE_PROP, ItemStack.EMPTY);
+    }
+
+    /** Clip de la escena en marcha, o vacío. Vale en los dos lados. */
+    public String sceneClip()    { return this.entityData.get(DATA_SCENE); }
+    /** Cliente: ticks que lleva la escena que se ve. */
+    public int sceneAge() { return this.tickCount - sceneSince; }
+
+    @Override
+    public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_SCENE.equals(key)) sceneSince = this.tickCount;
+    }
+
+    /** Lo que sostiene en la escena. */
+    public ItemStack sceneItem() { return this.entityData.get(DATA_SCENE_ITEM); }
+    /** El segundo objeto de la escena (la pluma, la vasija). */
+    public ItemStack sceneProp() { return this.entityData.get(DATA_SCENE_PROP); }
+
+    public void setSceneItem(ItemStack stack) { this.entityData.set(DATA_SCENE_ITEM, stack); }
+    public void setSceneProp(ItemStack stack) { this.entityData.set(DATA_SCENE_PROP, stack); }
+
+    public @Nullable MasterScenes.Running scene() { return scene; }
+
+    public void startScene(MasterScenes.Running run, ItemStack shown) {
+        endScene();
+        scene = run;
+        setSceneItem(shown);
+        this.entityData.set(DATA_SCENE, run.scene.clip());
+    }
+
+    /** Corta la escena. Si aún no había cumplido, devuelve lo suyo al jugador. */
+    public void endScene() {
+        MasterScenes.Running run = scene;
+        scene = null;
+        if (run != null) {
+            MasterScenes.leave(run);
+            com.hmc.zenkai.feature.master.scene.MasterSceneFx.clear(this, run);
+        }
+        this.entityData.set(DATA_SCENE, "");
+        setSceneItem(ItemStack.EMPTY);
+        setSceneProp(ItemStack.EMPTY);
+    }
+
+    /** ¿Está en plena escena? Vale en los dos lados. */
+    public boolean isActing() { return !sceneClip().isEmpty(); }
+
+    // Mientras actúa nadie lo toca: ni golpes (clic izquierdo, que así ni llega a ser un ataque), ni riendas, ni subirlo a nada.
+    // El clic derecho lo corta refuseWhileActing.
+    @Override
+    public boolean skipAttackInteraction(@NotNull net.minecraft.world.entity.Entity attacker) {
+        return isActing() || super.skipAttackInteraction(attacker);
+    }
+
+    @Override
+    public boolean isAttackable() { return !isActing() && super.isAttackable(); }
+
+    @Override
+    public boolean canBeLeashed() { return !isActing() && super.canBeLeashed(); }
+
+    @Override
+    public boolean startRiding(@NotNull net.minecraft.world.entity.Entity vehicle, boolean force) {
+        return !isActing() && super.startRiding(vehicle, force);
+    }
+
+    /** ¿Está a mitad de una escena? Entonces se lo dice al jugador y no atiende a nadie. */
+    public boolean refuseWhileActing(ServerPlayer sp) {
+        if (scene == null) return false;
+        sp.displayClientMessage(MasterScenes.busy(this), true);
+        return true;
+    }
+
+    @Override
+    public void remove(@NotNull RemovalReason reason) {
+        if (!this.level().isClientSide && scene != null) endScene();
+        super.remove(reason);
+    }
+
+    /** Tras los goals y antes del control de la mirada: en escena mira a quien atiende, haya quien haya más cerca. */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (scene != null) this.getLookControl().setLookAt(scene.player, 30.0f, 30.0f);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        super.registerControllers(controllers);
+        // Después del reposo: en los huesos que comparten manda el último. Sin fundido porque los clips salen del reposo y vuelven a él.
+        controllers.add(new AnimationController<>(this, "Scene", 0, state -> {
+            String clip = sceneClip();
+            if (clip.isEmpty()) {
+                shownScene = "";
+                return PlayState.STOP;
+            }
+            if (!clip.equals(shownScene)) {
+                shownScene = clip;
+                state.getController().forceAnimationReset();
+            }
+            MasterScene def = MasterScene.byClip(clip);
+            String name = "scene." + clip;
+            return state.setAndContinue(def != null && def.ticks == 0 ? RawAnimation.begin().thenPlay(name + "_start").thenLoop(name)
+                    : RawAnimation.begin().thenPlayAndHold(name));
+        }));
+    }
+
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, LOOK_RANGE));
@@ -80,6 +217,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     protected @NotNull InteractionResult mobInteract(@NotNull Player player, @NotNull InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;   // una sola réplica por clic
         if (!this.level().isClientSide && player instanceof ServerPlayer sp) {
+            if (refuseWhileActing(sp)) return InteractionResult.sidedSuccess(false);
             boolean firstMeeting = MasterManager.meet(sp, masterId());
             MasterManager.Result r = MasterManager.check(sp, masterId(), this);
             if (r == MasterManager.Result.TOO_FAR) return InteractionResult.sidedSuccess(this.level().isClientSide);
@@ -178,6 +316,10 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide) return;
+        if (scene != null) {
+            if (MasterScenes.tick(this, scene)) endScene();
+            return;
+        }
 
         if (this.level().getNearestPlayer(this, LOOK_RANGE) == null) {
             float yaw = restYaw();

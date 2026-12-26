@@ -98,9 +98,9 @@ public class MasterRosterGameTests {
     public static void oneTimeServiceLocksAfterUse(GameTestHelper helper) {
         var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
         var roshi = ModEntities.ROSHI.get().create(helper.getLevel());
-        MasterService straps = ((ZenkaiMasterEntity) roshi).service("straps");
-        helper.assertTrue(straps.available(sp) && straps.claim(sp), "La primera vez debería darlos");
-        helper.assertTrue(!straps.available(sp) && !straps.claim(sp), "La segunda no");
+        MasterService shell = ((ZenkaiMasterEntity) roshi).service("shell");
+        helper.assertTrue(shell.available(sp) && shell.claim(sp), "La primera vez debería darlo");
+        helper.assertTrue(!shell.available(sp) && !shell.claim(sp), "La segunda no");
         helper.succeed();
     }
 

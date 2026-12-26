@@ -99,6 +99,21 @@ public final class ZenkaiTriggers {
         public static final String GENES_VACCINATED = "genes_vaccinated";
         public static final String GENES_CURED      = "genes_cured";
         public static final String GENES_ANIMAL     = "genes_animal";
+        // Maestros (0.8.0). SERVICE_ y KAIO_JOKE_ son prefijos: les sigue el id del maestro o el número del chiste
+        public static final String SERVICE_        = "service_";
+        public static final String KAIO_JOKE_      = "kaio_joke_";
+        public static final String BILLS_DELIGHTED = "bills_delighted";
+        public static final String BILLS_PALATE    = "bills_palate";
+        public static final String WHIS_SAVED      = "whis_saved";
+        public static final String DIVINE_WATER    = "divine_water";
+        public static final String MAJIN_MARK      = "majin_mark";
+        public static final String ESCORT_BOSS     = "escort_boss";
+        // Entrenar con cada pesa puesta: les sigue el id del ítem
+        public static final String TRAINED_WITH_   = "trained_with_";
+        public static final String GRAVITY_100     = "gravity_100";
+        public static final String KINTOUN_FLIGHT  = "kintoun_flight";
+        public static final String CAPSULE_STORED  = "capsule_stored";
+        public static final String CAPSULE_PLACED  = "capsule_placed";
     }
 
     // =====================================================================

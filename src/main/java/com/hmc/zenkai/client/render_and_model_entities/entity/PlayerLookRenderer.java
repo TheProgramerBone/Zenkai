@@ -7,7 +7,13 @@ import com.hmc.zenkai.feature.player.PlayerVisualAttachment;
 import com.hmc.zenkai.feature.race.face.FaceCategory;
 import com.hmc.zenkai.registry.ModItems;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
+import com.hmc.zenkai.client.ZenkaiTransitions;
+import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
+import com.hmc.zenkai.event.ZenkaiPalLayers;
 import com.mojang.authlib.GameProfile;
+import com.zigythebird.playeranim.accessors.IAnimatedPlayer;
+import com.zigythebird.playeranim.animation.PlayerAnimationController;
+import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
@@ -48,6 +54,12 @@ public class PlayerLookRenderer<T extends LivingEntity> extends EntityRenderer<T
                        String eyes, String mouth, int irisRgb, int skin) {}
 
     private static final class Doll extends RemotePlayer {
+        /** Clip de escena que está haciendo y último tick en que avanzó PAL. */
+        String scene = "";
+        /** Gesto que lleva puesto; null = su cara de siempre. */
+        @Nullable com.hmc.zenkai.client.face.MasterFaces.Gesture gesture;
+        int palTick = -1;
+
         Doll(ClientLevel level, GameProfile profile) { super(level, profile); }
     }
 
@@ -74,8 +86,7 @@ public class PlayerLookRenderer<T extends LivingEntity> extends EntityRenderer<T
         v.setHairStyle(look.hair().equals(PlayerVisualAttachment.HAIR_NONE) ? null : ResourceLocation.parse(look.hair()));
         v.setHairColorRgb(look.hairRgb());
         v.setEyeColorRgb(look.irisRgb());
-        v.setFacePart(FaceCategory.EYES, zenkai("eyes/" + look.eyes()));
-        v.setFacePart(FaceCategory.MOUTH, zenkai("mouth/" + look.mouth()));
+        face(d, null);
         v.setSkinColorRgb(look.skin() >= 0 ? look.skin() : PlayerVisualAttachment.defaultSkinColorFor(look.race()));
         v.setCustomSkinColor(look.skin() >= 0);
         if (look.form() != null) d.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).setFormId(zenkai(look.form()));
@@ -95,6 +106,7 @@ public class PlayerLookRenderer<T extends LivingEntity> extends EntityRenderer<T
 
     @Override
     public void render(@NotNull T npc, float yaw, float partialTick, @NotNull PoseStack ps, @NotNull MultiBufferSource buffers, int light) {
+        if (npc.isInvisible()) return;   // Goku mientras acompaña al jugador
         Doll d = dolls.get(npc);
         if (d == null || d.level() != npc.level()) dolls.put(npc, d = dress(npc));
         d.tickCount = npc.tickCount;
@@ -106,8 +118,36 @@ public class PlayerLookRenderer<T extends LivingEntity> extends EntityRenderer<T
         d.yBodyRot = npc.yBodyRot; d.yBodyRotO = npc.yBodyRotO;
         d.yHeadRot = npc.yHeadRot; d.yHeadRotO = npc.yHeadRotO;
         d.setOnGround(true);
+        if (npc instanceof ZenkaiMasterEntity master) act(d, master);
         entityRenderDispatcher.getRenderer(d).render(d, yaw, partialTick, ps, buffers, light);
         super.render(npc, yaw, partialTick, ps, buffers, light);
+    }
+
+    /** Ojos y boca del gesto, o los suyos donde el gesto no diga nada. */
+    private void face(Doll d, @Nullable com.hmc.zenkai.client.face.MasterFaces.Gesture g) {
+        d.gesture = g;
+        PlayerVisualAttachment v = PlayerVisualAttachment.get(d);
+        v.setFacePart(FaceCategory.EYES, zenkai("eyes/" + (g != null && g.eyes() != null ? g.eyes() : look.eyes())));
+        v.setFacePart(FaceCategory.MOUTH, zenkai("mouth/" + (g != null && g.mouth() != null ? g.mouth() : look.mouth())));
+    }
+
+    /** La escena del maestro, con los clips del jugador ({@code zenkai.master_<escena>}). El muñeco no está en el mundo: PAL avanza aquí. */
+    private void act(Doll d, ZenkaiMasterEntity master) {
+        String clip = master.sceneClip();
+        var gesture = com.hmc.zenkai.client.face.MasterFaces.now(master);
+        if (gesture != d.gesture) face(d, gesture);
+        if (clip.isEmpty() && d.scene.isEmpty()) return;
+        if (!clip.equals(d.scene)) {
+            d.scene = clip;
+            var layer = (PlayerAnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(d, ZenkaiPalLayers.PHYS_LAYER);
+            if (clip.isEmpty()) ZenkaiTransitions.stop(layer, 0);
+            else ZenkaiTransitions.play(layer, zenkai("zenkai.master_" + clip), ZenkaiTransitions.COMBAT);
+        }
+        d.setItemSlot(EquipmentSlot.MAINHAND, master.sceneItem());
+        if (d.palTick != d.tickCount) {
+            d.palTick = d.tickCount;
+            ((IAnimatedPlayer) (Object) d).playerAnimLib$getAnimProcessor().handleAnimations(0, true);
+        }
     }
 
     @Override

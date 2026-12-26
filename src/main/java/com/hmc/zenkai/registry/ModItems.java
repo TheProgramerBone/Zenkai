@@ -607,6 +607,13 @@ public class ModItems {
     // ── Pesas de entrenamiento ───────────────────────────────────────────────
     // Los rangos son los que definen la escalera: el máximo de las de Goku es el mínimo de
     // las de Piccolo, así que llevar las dos a tope da 2100 t y no hay hueco entre tramos.
+    // El caparazón es el primer escalón: lo da Roshi, mucho antes que Kaio-sama sus muñequeras.
+    public static final DeferredItem<WeightArmorItem> WEIGHTED_TURTLE_SHELL =
+            ITEMS.register("weighted_turtle_shell", () -> new WeightArmorItem(
+                    "geo/item/weighted_turtle_shell.geo.json",
+                    "textures/models/armor/weighted_turtle_shell.png",
+                    1.0, 20.0));
+
     public static final DeferredItem<WeightArmorItem> WEIGHTED_STRAPS =
             ITEMS.register("weighted_straps", () -> new WeightArmorItem(
                     "geo/item/weighted_straps.geo.json",

@@ -238,8 +238,25 @@ public final class TrainingHooks {
         if (whole > 0) {
             att.addTP(whole);
             PlayerLifeCycle.syncIfServer(sp);
+            feats(sp);
         }
         return whole;
+    }
+
+    /** Desde esta g cuenta el logro de la cámara de gravedad. */
+    private static final double FEAT_G = 100.0;
+
+    /** Logros por entrenar cargado: con cada pesa y a ×100 en la cámara sin quedar aplastado. */
+    private static void feats(ServerPlayer sp) {
+        var milestone = com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get();
+        for (var weight : WeightSystem.equippedWeights(sp)) {
+            milestone.trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.TRAINED_WITH_
+                    + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(weight.getItem()).getPath());
+        }
+        if (com.hmc.zenkai.feature.gravity.GravityFields.chamberG(sp) >= FEAT_G
+                && !WeightSystem.isOverloaded(WeightSystem.computeLoad(sp))) {
+            milestone.trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.GRAVITY_100);
+        }
     }
 
     /**

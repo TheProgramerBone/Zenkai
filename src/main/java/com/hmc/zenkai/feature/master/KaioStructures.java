@@ -4,7 +4,8 @@ import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
 import com.hmc.zenkai.feature.teleport.InstantTransmissionAttachment;
-import com.hmc.zenkai.network.MasterServicesUpdatePayload;
+import com.hmc.zenkai.feature.master.scene.MasterScene;
+import com.hmc.zenkai.feature.master.scene.MasterScenes;
 import com.hmc.zenkai.registry.ModDataComponents;
 import com.hmc.zenkai.registry.ModItems;
 import com.hmc.zenkai.registry.ModTags;
@@ -42,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Kaio-sama escucha el universo y te apunta dónde queda la estructura que elijas, de vanilla o de cualquier mod. Una por
@@ -63,6 +65,7 @@ public final class KaioStructures {
      */
     private static final long BUDGET_NANOS = 15_000_000L;
     private static final int MAX_TICKS = 1200;
+    private static final int MIN_LISTEN_TICKS = 60;
     /**
      * Trabajo real máximo por petición. Una sola posición no se puede partir y puede pasarse del presupuesto (medido 0,75 s en
      * Namek): después de una cara se descansa en proporción, y al llegar a este total Kaio se rinde sin cobrar.
@@ -208,7 +211,9 @@ public final class KaioStructures {
         Search search = entry.getValue();
         if (sp == null) { it.remove(); return; }
         try {
-            if (!search.advance()) return;
+            if (!search.done && !search.advance()) return;
+            search.done = true;
+            if (stillListening(sp, search)) return;
         } catch (RuntimeException ex) {
             // Una estructura rota de otro mod no puede tumbar el servidor por preguntarle a Kaio.
             Zenkai.LOGGER.error("Kaio-sama: falló la búsqueda de {} en {}", search.id, search.level.dimension().location(), ex);
@@ -216,6 +221,18 @@ public final class KaioStructures {
         }
         it.remove();
         finish(sp, search);
+    }
+
+    /** Kaio escuchando para este jugador, o null si se fue o la petición vino por otro camino. */
+    private static @Nullable ZenkaiMasterEntity listener(ServerPlayer sp, Search search) {
+        return sp.level().getEntity(search.entityId) instanceof ZenkaiMasterEntity master && master.scene() != null
+                && master.scene().player == sp && master.scene().scene == MasterScene.KAIO_LISTEN ? master : null;
+    }
+
+    /** La búsqueda suele durar un par de ticks: sin este mínimo el gesto ni se vería. */
+    private static boolean stillListening(ServerPlayer sp, Search search) {
+        ZenkaiMasterEntity master = listener(sp, search);
+        return master != null && master.scene().tick < MIN_LISTEN_TICKS;
     }
 
     private static void finish(ServerPlayer sp, Search search) {
@@ -226,20 +243,24 @@ public final class KaioStructures {
             SEARCHES.put(sp.getUUID(), again);
             return;
         }
-        Component reply = notFound(search.id);
-        if (search.found != null) {
+        ZenkaiMasterEntity master = listener(sp, search);
+        if (search.found == null) {
+            sp.sendSystemMessage(notFound(search.id));
+            if (master != null) master.endScene();
+        } else {
             KaioNote note = new KaioNote(search.id, search.level.dimension().location(), search.found.getX(), search.found.getZ(),
                     sp.getGameProfile().getName());
-            giveNote(sp, note);
+            // Se apunta ya, aunque la nota llegue al final del gesto: nadie más puede llevarse esta ubicación.
             MasterFavors.mark(sp, FAVOR);
             MasterFavors.reveal(sp, revealKey(search.level, search.id), search.found.asLong());
-            reply = Component.translatable("messages.zenkai.kaio.locate", KaioNote.structureName(search.id), note.coords())
-                    .withStyle(ChatFormatting.GREEN);
-        }
-        // Puede haber cerrado la pantalla mientras tanto: siempre al chat, y además a la pantalla por si sigue ahí.
-        sp.sendSystemMessage(reply);
-        if (sp.level().getEntity(search.entityId) instanceof ZenkaiMasterEntity master) {
-            PacketDistributor.sendToPlayer(sp, new MasterServicesUpdatePayload(master.serviceEntries(sp), reply));
+            Consumer<ServerPlayer> deliver = p -> {
+                giveNote(p, note);
+                p.sendSystemMessage(Component.translatable("messages.zenkai.kaio.locate", KaioNote.structureName(search.id), note.coords())
+                        .withStyle(ChatFormatting.GREEN));
+            };
+            // Si se aleja, la nota le llega igual: la semana ya está gastada.
+            if (master != null) MasterScenes.play(master, sp, MasterScene.KAIO_FOUND, ItemStack.EMPTY, deliver, deliver);
+            else deliver.accept(sp);
         }
     }
 
@@ -251,7 +272,7 @@ public final class KaioStructures {
         private final ResourceLocation id;
         private final int entityId;
         private final List<RandomSpreadStructurePlacement> spreads = new ArrayList<>();
-        private boolean started;
+        private boolean started, done;
         private int ring, placement, step, ticks, rest;
         private long worked;
         private @Nullable BlockPos found;

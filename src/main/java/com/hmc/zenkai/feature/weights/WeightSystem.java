@@ -60,6 +60,12 @@ public final class WeightSystem {
         return t;
     }
 
+    /** Las pesas que lleva puestas, sin huecos vacíos. */
+    public static java.util.List<ItemStack> equippedWeights(Player p) {
+        return java.util.stream.Stream.of(p.getItemBySlot(EquipmentSlot.CHEST), CuriosCompat.findEquipped(p, CURIOS_SLOT))
+                .filter(s -> s.getItem() instanceof WeightArmorItem).toList();
+    }
+
     private static double tonsOf(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return 0.0;
         if (!(stack.getItem() instanceof WeightArmorItem w)) return 0.0;

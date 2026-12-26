@@ -1,7 +1,7 @@
 package com.hmc.zenkai.content.entity.master;
 
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
-import com.hmc.zenkai.content.entity.misc.SpacePodEntity;
+import com.hmc.zenkai.content.entity.namek.FriezaForceEntity;
 import com.hmc.zenkai.feature.master.ItemFavors;
 import com.hmc.zenkai.feature.master.MasterFavors;
 import com.hmc.zenkai.feature.master.MasterReply;
@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /** Freezer: Rayo Mortal, Bola de la Muerte y Supernova. Jurarle lealtad mete en su ejército (y la primera vez da un scouter) a cambio de alineamiento; se puede renunciar.
- *  A los suyos les repara el scouter y les presta una nave. */
+ *  A los suyos les repara el scouter y les presta una escolta. */
 public class FreezerEntity extends ZenkaiMasterEntity {
 
     public FreezerEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -79,16 +79,15 @@ public class FreezerEntity extends ZenkaiMasterEntity {
                             ItemFavors.repair(stack);
                             MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.scouter_repair").withStyle(ChatFormatting.GREEN));
                         }),
-                SimpleMasterService.daily(masterId(), "ship",
+                SimpleMasterService.daily(masterId(), "escort",
                         sp -> {
                             Component no = notMember(sp);
                             return no != null ? no : PlayerStatsAttachment.get(sp).isInOtherworld()
-                                    ? Component.translatable("master.zenkai.freezer.service.ship.dead") : null;
+                                    ? Component.translatable("master.zenkai.freezer.service.escort.dead") : null;
                         },
                         sp -> {
-                            var dest = SpacePodEntity.lend(sp);
-                            MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.ship",
-                                    Component.translatable(dest.nameKey())).withStyle(ChatFormatting.GREEN));
+                            FriezaForceEntity.sendEscort(sp);
+                            MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.escort").withStyle(ChatFormatting.GREEN));
                         }));
     }
 }

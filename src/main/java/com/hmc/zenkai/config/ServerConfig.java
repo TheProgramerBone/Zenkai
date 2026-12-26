@@ -304,9 +304,9 @@ public class ServerConfig {
         BUILDER.pop();
         masterServices("guru", "unleash", "harvest");
         GURU_UNLEASH_DAYS_RAW = BUILDER.comment("In-game days between two potential unleashings.")
-                .defineInRange("unleash_cooldown_days", 7, 1, 365);
+                .defineInRange("unleash_cooldown_days", 3, 1, 365);
         BUILDER.pop();
-        masterServices("kaio", "cape", "locations", "joke");
+        masterServices("kaio", "wristbands", "locations", "joke");
         KAIO_LOCATION_DAYS_RAW = BUILDER.comment("In-game days between two new locations. Asking again for a known one is always free.")
                 .defineInRange("location_cooldown_days", 7, 1, 365);
         BUILDER.pop();
@@ -317,11 +317,11 @@ public class ServerConfig {
         DIVINE_WATER_POINTS_RAW = BUILDER.comment("TP points granted by the Ultra Divine Water.")
                 .defineInRange("divine_water_points", 50, 1, 1000);
         BUILDER.pop();
-        masterServices("roshi", "straps", "milk");
+        masterServices("roshi", "shell", "milk");
         BUILDER.pop();
         masterServices("toribot", "redraw", "god_ki");
         TORIBOT_REDRAW_DAYS_RAW = BUILDER.comment("In-game days between two repairs.")
-                .defineInRange("redraw_cooldown_days", 7, 1, 365);
+                .defineInRange("redraw_cooldown_days", 3, 1, 365);
         BUILDER.pop();
         masterServices("vegeta", "moon", "pride");
         BUILDER.pop();

@@ -99,6 +99,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
         tag(ModTags.Items.NO_ARMOR_SWAP).add(
                 ModItems.SCOUTER.get(),
                 ModItems.HALO.get(),
+                ModItems.WEIGHTED_TURTLE_SHELL.get(),
                 ModItems.WEIGHTED_STRAPS.get(),
                 ModItems.WEIGHTED_CAPE.get()
         ).addOptional(CREATE_GOGGLES);

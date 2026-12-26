@@ -6,7 +6,10 @@ import com.hmc.zenkai.config.ClientConfig;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
 import software.bernie.geckolib.animatable.GeoAnimatable;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 
 /**
@@ -70,6 +73,23 @@ public class GenericGeoModel<T extends Entity & GeoAnimatable> extends Defaulted
         return texture.withPath(path -> path.replace(".png", "_blink.png"));
     }
 
+    /**
+     * El giro hacia el jugador PISA el de la cabeza del clip. En una escena se suman: olisquear o apartar la cara es parte del gesto.
+     */
+    @Override
+    public void setCustomAnimations(T animatable, long instanceId, AnimationState<T> state) {
+        GeoBone head = animatable instanceof ZenkaiMasterEntity master && master.isActing()
+                ? getAnimationProcessor().getBone("head") : null;
+        if (head == null) {
+            super.setCustomAnimations(animatable, instanceId, state);
+            return;
+        }
+        float x = head.getRotX(), y = head.getRotY();
+        super.setCustomAnimations(animatable, instanceId, state);
+        head.setRotX(head.getRotX() + x);
+        head.setRotY(head.getRotY() + y);
+    }
+
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, path);
     }
@@ -81,6 +101,10 @@ public class GenericGeoModel<T extends Entity & GeoAnimatable> extends Defaulted
 
     @Override
     public ResourceLocation getTextureResource(T animatable) {
+        var gesture = com.hmc.zenkai.client.face.MasterFaces.now(animatable);
+        if (gesture != null && gesture.painted() != null) {
+            return textureRes.withPath(path -> path.replace(".png", "_face_" + gesture.painted() + ".png"));
+        }
         return blinks ? withBlink(animatable, textureRes) : textureRes;
     }
 

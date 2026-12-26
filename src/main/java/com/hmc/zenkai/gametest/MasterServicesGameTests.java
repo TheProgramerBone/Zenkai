@@ -5,14 +5,17 @@ import com.hmc.zenkai.content.block.AjisaFlowerBlock;
 import com.hmc.zenkai.content.effect.SaiyanPrideEffect;
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
 import com.hmc.zenkai.content.entity.master.KorinEntity;
-import com.hmc.zenkai.content.entity.misc.SpacePodEntity;
+import com.hmc.zenkai.content.entity.namek.FriezaForceEntity;
 import com.hmc.zenkai.event.tick.DownedSystem;
+import com.hmc.zenkai.feature.master.ItemChoiceService;
 import com.hmc.zenkai.feature.master.ItemFavors;
 import com.hmc.zenkai.feature.master.KaioStructures;
 import com.hmc.zenkai.feature.master.LastDeath;
 import com.hmc.zenkai.feature.master.MasterFavors;
 import com.hmc.zenkai.feature.master.MasterGifts;
 import com.hmc.zenkai.feature.master.WhisWard;
+import com.hmc.zenkai.feature.master.scene.MasterScene;
+import com.hmc.zenkai.feature.master.scene.MasterScenes;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.sense.ScouterStacks;
 import com.hmc.zenkai.feature.training.TrainingCategory;
@@ -196,7 +199,7 @@ public class MasterServicesGameTests {
         helper.succeed();
     }
 
-    /** Freezer: nada para quien no es de los suyos; al miembro le arregla el scouter y le presta una nave que se guarda bien. */
+    /** Freezer: nada para quien no es de los suyos; al miembro le arregla el scouter y le presta una escolta que se guarda bien. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void friezaServesHisArmy(GameTestHelper helper) {
         var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
@@ -207,19 +210,164 @@ public class MasterServicesGameTests {
         scouter.set(com.hmc.zenkai.registry.ModDataComponents.SCOUTER_BROKEN.get(), true);
         hold(sp, scouter);
         helper.assertTrue(ScouterStacks.isBroken(scouter), "El de la prueba debe estar roto");
-        helper.assertTrue(!freezer.service("scouter_repair").claim(sp) && !freezer.service("ship").claim(sp), "Solo para los suyos");
+        helper.assertTrue(!freezer.service("scouter_repair").claim(sp) && !freezer.service("escort").claim(sp), "Solo para los suyos");
         PlayerStatsAttachment.get(sp).setFriezaForce(true);
         helper.assertTrue(freezer.service("scouter_repair").claim(sp) && !ScouterStacks.isBroken(scouter), "Debería arreglarlo");
         helper.assertTrue(!freezer.service("scouter_repair").claim(sp), "Sin avería no");
-        helper.assertTrue(freezer.service("ship").claim(sp) && !freezer.service("ship").claim(sp), "Una nave al día");
-        var pods = helper.getLevel().getEntitiesOfClass(SpacePodEntity.class, sp.getBoundingBox().inflate(12), SpacePodEntity::isLoaned);
-        helper.assertTrue(pods.size() == 1, "Naves: " + pods.size());
-        CompoundTag tag = pods.getFirst().saveWithoutId(new CompoundTag());
-        SpacePodEntity copy = com.hmc.zenkai.registry.ModEntities.SPACE_POD.get().create(helper.getLevel());
-        copy.load(tag);
-        helper.assertTrue(copy.isLoaned() && "namek".equals(tag.getString("LoanDestination")), "El préstamo debe viajar en el NBT");
-        pods.forEach(SpacePodEntity::discard);
+        helper.assertTrue(freezer.service("escort").claim(sp) && !freezer.service("escort").claim(sp), "Una escolta al día");
+        var escort = helper.getLevel().getEntitiesOfClass(FriezaForceEntity.class, sp.getBoundingBox().inflate(12), FriezaForceEntity::isEscort);
+        helper.assertTrue(escort.size() == 2, "Soldados: " + escort.size());
+        FriezaForceEntity soldier = escort.getFirst();
+        helper.assertTrue(!soldier.canAttack(sp) && !soldier.hurt(sp.damageSources().playerAttack(sp), 5f), "Ni atacan a su protegido ni él a ellos");
+        CompoundTag tag = soldier.saveWithoutId(new CompoundTag());
+        helper.assertTrue(tag.hasUUID("EscortOf") && tag.getLong("EscortUntil") > helper.getLevel().getGameTime(), "La escolta se guarda");
+        escort.forEach(FriezaForceEntity::discard);
         helper.succeed();
+    }
+
+    /** Maestro en el mundo con el jugador delante, listo para una escena. */
+    private static ZenkaiMasterEntity onStage(GameTestHelper helper, ServerPlayer sp, Supplier<? extends EntityType<?>> type) {
+        var at = helper.absolutePos(new BlockPos(1, 2, 1));
+        sp.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5);
+        var m = master(helper, type);
+        m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        helper.getLevel().addFreshEntity(m);
+        return m;
+    }
+
+    private static ItemChoiceService offering(ZenkaiMasterEntity bills) { return (ItemChoiceService) bills.service("offering"); }
+
+    /** El premio llega al acabar la escena, no antes; mientras tanto nadie toca al maestro y la comida no está duplicada. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 200)
+    public static void sceneRewardsAtTheEnd(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var bills = onStage(helper, sp, com.hmc.zenkai.registry.ModEntities.BILLS);
+        var att = PlayerStatsAttachment.get(sp);
+        int before = att.getTP();
+        sp.getInventory().setItem(3, new ItemStack(Items.COOKED_BEEF, 2));
+        helper.assertTrue(MasterScenes.use(bills, sp, offering(bills), 3, ""), "Debe empezar la escena");
+        helper.assertTrue(sp.getInventory().countItem(Items.COOKED_BEEF) == 1 && att.getTP() == before, "Entrega una y aún no cobra");
+        helper.assertTrue(bills.refuseWhileActing(sp) && bills.skipAttackInteraction(sp) && !bills.isAttackable() && !bills.canBeLeashed(),
+                "Ocupado: ni clic derecho ni izquierdo");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!bills.isActing(), "Sigue actuando");
+            helper.assertTrue(att.getTP() > before && sp.getInventory().countItem(Items.COOKED_BEEF) == 1, "Cobra al terminar");
+            helper.assertTrue(!MasterFavors.isHolding(sp), "Nada guardado");
+            bills.discard();
+        });
+    }
+
+    /** Los regalos de una sola vez también esperan a su escena, y no se repiten. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 200)
+    public static void onceGiftArrivesAfterTheScene(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var roshi = onStage(helper, sp, com.hmc.zenkai.registry.ModEntities.ROSHI);
+        var shell = com.hmc.zenkai.registry.ModItems.WEIGHTED_TURTLE_SHELL.get();
+        helper.assertTrue(MasterScenes.claim(roshi, sp, roshi.service("shell")) && roshi.isActing(), "Debe empezar la escena");
+        helper.assertTrue(sp.getInventory().countItem(shell) == 0 && roshi.service("shell").available(sp), "Aún no lo da ni lo gasta");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!roshi.isActing(), "Sigue actuando");
+            helper.assertTrue(sp.getInventory().countItem(shell) == 1 && !roshi.service("shell").available(sp), "Lo da una vez");
+            roshi.discard();
+        });
+    }
+
+    private static boolean feat(ServerPlayer sp, String advancement, String criterion) {
+        var holder = sp.server.getAdvancements().get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, advancement));
+        if (holder == null) throw new IllegalStateException("Falta el logro " + advancement);
+        var progress = sp.getAdvancements().getOrStartProgress(holder).getCriterion(criterion);
+        if (progress == null) throw new IllegalStateException("Falta el criterio " + criterion + " de " + advancement);
+        return progress.isDone();
+    }
+
+    /** Cada maestro con servicios cuenta para «De todos se aprende»; entrenar con una pesa, solo esa pesa. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void masterFeats(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var babidi = onStage(helper, sp, com.hmc.zenkai.registry.ModEntities.BABIDI);
+        PlayerStatsAttachment.get(sp).setAlignment(-100);
+        MasterScenes.claim(babidi, sp, babidi.service("mark"));
+        helper.assertTrue(!feat(sp, "all_masters", "babidi"), "Aún no: la escena no ha llegado al conjuro");
+        for (int i = 0; i < 70 && babidi.scene() != null; i++) MasterScenes.tick(babidi, babidi.scene());
+        helper.assertTrue(feat(sp, "all_masters", "babidi") && feat(sp, "water_and_mark", "mark") && !feat(sp, "water_and_mark", "water"),
+                "La marca cuenta para los dos logros");
+        babidi.discard();
+        sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(com.hmc.zenkai.registry.ModItems.WEIGHTED_TURTLE_SHELL.get()));
+        com.hmc.zenkai.feature.training.TrainingHooks.grantFromAddon(sp, 1000);
+        helper.assertTrue(feat(sp, "all_weights", "weighted_turtle_shell") && !feat(sp, "all_weights", "weighted_cape"), "Solo la pesa puesta");
+        helper.assertTrue(!feat(sp, "gravity_100", "train"), "Sin cámara no hay ×100");
+        helper.succeed();
+    }
+
+    /** El jefe cae con la escolta al lado: cuenta; sin ella, no. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void escortBossFeat(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        for (boolean escorted : new boolean[]{false, true}) {
+            if (escorted) com.hmc.zenkai.content.entity.namek.FriezaForceEntity.sendEscort(sp);
+            var boss = net.minecraft.world.entity.EntityType.ELDER_GUARDIAN.create(helper.getLevel());
+            boss.moveTo(sp.position());
+            helper.getLevel().addFreshEntity(boss);
+            boss.setLastHurtByPlayer(sp);
+            boss.die(helper.getLevel().damageSources().playerAttack(sp));
+            boss.discard();
+            helper.assertTrue(feat(sp, "escort_boss", "boss") == escorted, "Con escolta: " + escorted);
+        }
+        helper.getLevel().getEntitiesOfClass(com.hmc.zenkai.content.entity.namek.FriezaForceEntity.class,
+                sp.getBoundingBox().inflate(32)).forEach(net.minecraft.world.entity.Entity::discard);
+        helper.succeed();
+    }
+
+    /** Irse, o que el maestro desaparezca, devuelve lo entregado y no gasta el día. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void sceneLeftRefunds(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var bills = onStage(helper, sp, com.hmc.zenkai.registry.ModEntities.BILLS);
+        sp.getInventory().setItem(3, new ItemStack(Items.BREAD));
+        MasterScenes.use(bills, sp, offering(bills), 3, "");
+        bills.discard();
+        helper.assertTrue(sp.getInventory().getItem(3).is(Items.BREAD) && !MasterFavors.isHolding(sp), "El pan vuelve a su hueco");
+        var again = onStage(helper, sp, com.hmc.zenkai.registry.ModEntities.BILLS);
+        MasterScenes.use(again, sp, offering(again), 3, "");
+        sp.moveTo(sp.getX() + 40, sp.getY(), sp.getZ());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!again.isActing() && sp.getInventory().countItem(Items.BREAD) == 1, "Al alejarse también");
+            helper.assertTrue(offering(again).available(sp), "Y no gasta el día");
+            again.discard();
+        });
+    }
+
+    /** El clic de la pantalla: empieza la escena, un segundo jugador no puede colarse y el plazo se gasta una sola vez. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 200)
+    public static void sceneFromThePacket(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var other = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var guru = onStage(helper, sp, com.hmc.zenkai.registry.ModEntities.GURU);
+        other.moveTo(sp.getX() + 1, sp.getY(), sp.getZ());
+        var click = new com.hmc.zenkai.network.MasterServicePacket(guru.masterId(), guru.getId(), "harvest");
+        for (var player : java.util.List.of(sp, other, sp)) {
+            var ctx = ZenkaiGameTestHelpers.fakeCtx(player);
+            ZenkaiGameTestHelpers.invokeHandler(() -> com.hmc.zenkai.network.MasterServicePacket.handle(click, ctx));
+        }
+        helper.assertTrue(guru.isActing() && guru.scene().player == sp, "Atiende al primero");
+        helper.assertTrue(guru.service("harvest").available(sp), "El plazo no se gasta al empezar");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!guru.isActing(), "Sigue actuando");
+            helper.assertTrue(!guru.service("harvest").available(sp) && guru.service("harvest").available(other), "Solo cobró el primero");
+            guru.discard();
+        });
+    }
+
+    /** Un error a media escena la corta: ni se queda ocupado ni tumba el servidor. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 150)
+    public static void brokenSceneEnds(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var whis = onStage(helper, sp, com.hmc.zenkai.registry.ModEntities.WHIS);
+        MasterScenes.play(whis, sp, MasterScene.WHIS_WARD, ItemStack.EMPTY, p -> { throw new IllegalStateException("a propósito"); }, p -> {});
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!whis.isActing(), "Sigue ocupado");
+            whis.discard();
+        });
     }
 
     /** En este mundo no hay aldeas que encontrar (la búsqueda de vanilla lo paraba 53 s): Kaio se rinde solo y sin nota. */

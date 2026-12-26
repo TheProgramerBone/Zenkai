@@ -33,7 +33,9 @@ public class VegetaEntity extends ZenkaiMasterEntity {
         return List.of(SimpleMasterService.daily(masterId(), "moon",
                 sp -> FalseMoon.canCast(sp) ? null : Component.translatable("master.zenkai.vegeta.service.moon.locked"),
                 sp -> {
-                    FalseMoon.cast(sp);
+                    // De su mano alzada; por un camino sin él delante, de la vista del jugador.
+                    if (this.distanceToSqr(sp) < 256) FalseMoon.cast(sp, this.position().add(0, 2.3, 0));
+                    else FalseMoon.cast(sp);
                     MasterReply.say(sp, Component.translatable("messages.zenkai.vegeta.moon").withStyle(ChatFormatting.GREEN));
                 }), SimpleMasterService.daily(masterId(), "pride", sp -> null, sp -> {
                     SimpleMasterService.give(sp, com.hmc.zenkai.registry.ModItems.PRIDE_FLASK.get().getDefaultInstance());

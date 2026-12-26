@@ -47,7 +47,8 @@ public class KorinEntity extends ZenkaiMasterEntity {
     @Override
     protected boolean offerFavor(ServerPlayer sp) {
         if (!com.hmc.zenkai.feature.master.MasterServiceRules.enabled(sp, masterId(), "senzu")) return false;
-        claimSenzu(sp);
+        // El atajo es el mismo servicio: también con su escena.
+        com.hmc.zenkai.feature.master.scene.MasterScenes.claim(this, sp, service("senzu"));
         return true;
     }
 
@@ -105,6 +106,7 @@ public class KorinEntity extends ZenkaiMasterEntity {
                     // Veneno para casi cualquiera; a quien aguanta le saca la fuerza que llevaba dentro.
                     st.setBody(Math.max(1, st.getBodyMax() / 20));
                     int tp = MasterGifts.grantPoints(sp, ServerConfig.divineWaterPoints());
+                    com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.DIVINE_WATER);
                     MasterReply.say(sp, Component.translatable("messages.zenkai.korin.divine_water",
                             ZenkaiNumbers.screen((long) tp)).withStyle(ChatFormatting.GREEN));
                 }));
