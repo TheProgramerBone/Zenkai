@@ -173,6 +173,7 @@ public class NpcMarkerBlockEntity extends BlockEntity {
             }
             mob.setYBodyRot(yaw);
             mob.setYHeadRot(yaw);
+            if (mob instanceof com.hmc.zenkai.content.entity.ZenkaiMasterEntity master) master.setRestYaw(yaw);
             mob.setPersistenceRequired();
             mob.restrictTo(worldPosition, Math.max(12, radius + 6));
             net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, server,

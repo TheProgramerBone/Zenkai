@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-23T19:10:53.5509356	Item Models: zenkai
+// 1.21.1	2026-12-26T01:04:46.449712	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -334,6 +334,7 @@ d6b2050fcd359987485430a291e141acdf5649bb assets/zenkai/models/item/polished_hfil
 225803ef861e83026d9156f3f42284f5cdfa9d38 assets/zenkai/models/item/polished_sacred_stone_slab.json
 9ae932bb2ddc11cb7be4cc6f97f8af866d320233 assets/zenkai/models/item/polished_sacred_stone_stairs.json
 5673d5500732c4955a66d1f41a9e4d0fada544e6 assets/zenkai/models/item/polished_sacred_stone_wall.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/popo_spawn_egg.json
 371aa5c7475779e6bce70b52d5b42c92d7e481a8 assets/zenkai/models/item/pride_flask.json
 9a07a0efd4facf2ab66b132a4758d68e05ae6423 assets/zenkai/models/item/purple_concrete_slab.json
 458c3dec5aca9719b2e14f1ebfe807583cae71a4 assets/zenkai/models/item/purple_concrete_stairs.json

@@ -591,6 +591,8 @@ public class ModItems {
     public static final DeferredItem<Item> WHIS_SPAWN_EGG = ITEMS.register("whis_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.WHIS, 0x9CC4DA, 0x68182F, new Item.Properties()));
 
+    public static final DeferredItem<Item> POPO_SPAWN_EGG = ITEMS.register("popo_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.POPO, 0x26232B, 0xD4D9E0, new Item.Properties()));
     public static final DeferredItem<Item> ROSHI_SPAWN_EGG = ITEMS.register("roshi_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.ROSHI, 0xF28C34, 0x49772B, new Item.Properties()));
     public static final DeferredItem<Item> GOKU_SPAWN_EGG = ITEMS.register("goku_spawn_egg",

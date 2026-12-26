@@ -97,7 +97,7 @@ public final class BossFight {
      * Con forma; sin pesas ni supresión, que no deben servir para abaratar al jefe. El Kaioken NO cuenta (decisión del usuario,
      * 2026-12-25): es de alto riesgo y alta recompensa, y si el jefe subiera con él se quedaría solo con el riesgo.
      */
-    private static double currentStrength(Player p) {
+    public static double currentStrength(Player p) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
         if (!att.isRaceChosen()) return 0.0;
         return att.getPowerLevelWithStatMultiplier(Math.max(1.0,

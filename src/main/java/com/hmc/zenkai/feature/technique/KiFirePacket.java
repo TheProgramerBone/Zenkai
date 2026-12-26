@@ -104,6 +104,7 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
         var kiEvent = new KiConsumedEvent(sp, cost);
         NeoForge.EVENT_BUS.post(kiEvent);
         if (!kiEvent.isCanceled()) att.addEnergy(-kiEvent.amount());
+        com.hmc.zenkai.feature.training.TargetPractice.onKiPaid(sp, kiEvent.isCanceled() ? 0 : kiEvent.amount());
         att.addTechniqueMastery(type.name(), (float) ServerConfig.techMasteryPerUse());
 
         double kiPower = att.computeKiPowerFinal();
@@ -158,6 +159,7 @@ public record KiFirePacket(int slot, int chargeTicks, @Nullable Vec3 originHint)
         var kiEvent = new KiConsumedEvent(sp, cost);
         NeoForge.EVENT_BUS.post(kiEvent);
         if (!kiEvent.isCanceled()) att.addEnergy(-kiEvent.amount());
+        com.hmc.zenkai.feature.training.TargetPractice.onKiPaid(sp, kiEvent.isCanceled() ? 0 : kiEvent.amount());
         if (countsAsUse) att.addTechniqueMastery(type.name(), (float) ServerConfig.techMasteryPerUse());
 
         Vec3 from = TechniqueAnimSet.positionOf(handSet).origin(sp).add(sp.getLookAngle().scale(0.45));

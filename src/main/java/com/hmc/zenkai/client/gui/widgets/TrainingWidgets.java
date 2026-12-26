@@ -15,8 +15,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Supplier;
 
 /**
- * Piezas comunes de la plantilla de los minijuegos de Training (Shadow, Target Practice,
- * Meditation y sus resultados): la FICHA de opción y la INSIGNIA de pie. Viven aquí para no copiar
+ * Piezas comunes de la plantilla de los minijuegos de Training (Shadow, Target Practice y
+ * Meditation): la FICHA de opción y la INSIGNIA de pie. Viven aquí para no copiar
  * el dibujo en cuatro pantallas. El texto entero va sobre la placa oscura, así que solo usa colores
  * TEXT*, nunca los *_ON_PANEL.
  */
@@ -27,9 +27,6 @@ public final class TrainingWidgets {
     /** Geometría de la plantilla (px de GUI, relativos al panel). */
     public static final int CHIP_X = 24, CHIP_W = 208, CHIP_H = 18, CHIP_GAP = 6;
     public static final int BADGE_W = CHIP_W, BADGE_H = 16, BADGE_STEP = 22;
-    /** Insignia suelta de los resultados: más corta y centrada. */
-    public static final int BADGE_SOLO_W = 140, BADGE_SOLO_X = 58;
-
     /** Glifos de hud.png (16 texeles pintados a 8 px): pesa dorada = TP (la misma de la cabecera de Técnicas), orbe de Ki = récord. */
     public static final int GLYPH_TP_U = 184, GLYPH_TP_V = 48, GLYPH_RECORD_U = 232, GLYPH_RECORD_V = 32;
 
@@ -120,39 +117,6 @@ public final class TrainingWidgets {
         PanelText.rightOnDark(g, font, value, x + w - 4, y + 4, valueColor);
     }
 
-    /**
-     * Cuerpo común de las pantallas de resultado (Target, Meditation): «TP earned», «+N TP» a
-     * escala 3, una línea de detalle opcional, placa «New record!» solo si hay récord y la
-     * insignia «Record» centrada abajo. {@code earned} o {@code record} null = el servidor aún no
-     * respondió (se enseña «…» y no se afirma récord).
-     */
-    public static void result(GuiGraphics g, Font font, int panelLeft, int panelTop, int panelW, int panelH,
-                              @Nullable Integer earned, @Nullable Integer record, @Nullable Component detail) {
-        int cx = panelLeft + panelW / 2;
-        PanelText.centeredOnPanel(g, font, Component.translatable("screen.zenkai.training.earned"),
-                cx, panelTop + 44, ZenkaiPalette.MUTED_ON_PANEL);
-        Component gained = earned == null ? Component.literal("…")
-                : Component.translatable("screen.zenkai.training.gained", earned);
-        g.pose().pushPose();
-        g.pose().translate(cx, panelTop + 58, 0);
-        g.pose().scale(3, 3, 1);
-        g.drawString(font, gained, -font.width(gained) / 2, 0, ZenkaiPalette.OK_ON_PANEL, false);
-        g.pose().popPose();
-        if (detail != null) {
-            PanelText.centeredOnPanel(g, font, detail, cx, panelTop + 86, ZenkaiPalette.LABEL_ON_PANEL);
-        }
-        if (earned != null && earned > 0 && earned.equals(record)) {
-            int w = 128, y = panelTop + 100;
-            NineSlice.plateFrame(g, cx - w / 2, y, w, 16);
-            PanelText.centeredOnDark(g, font, Component.translatable("screen.zenkai.training_hub.new_record"),
-                    cx, y + 4, ZenkaiPalette.VALUE);
-        }
-        badge(g, font, panelLeft + BADGE_SOLO_X, panelTop + panelH - 62, BADGE_SOLO_W, GLYPH_RECORD_U, GLYPH_RECORD_V,
-                Component.translatable("screen.zenkai.training.record"),
-                record == null ? Component.literal("…") : Component.translatable("screen.zenkai.training.tp", ZenkaiNumbers.screen(record)),
-                ZenkaiPalette.TEXT);
-    }
-
     /** Ficha de solo lectura (sin flechas ni clic): una canción trae su dificultad y duración fijas. */
     public static void staticChip(GuiGraphics g, Font font, int x, int y, Component label, Component value) {
         NineSlice.plateFrame(g, x, y, CHIP_W, CHIP_H);
@@ -172,7 +136,7 @@ public final class TrainingWidgets {
         int yRecord = panelTop + panelH - 62;
         badge(g, font, x, yRecord - BADGE_STEP, BADGE_W, GLYPH_TP_U, GLYPH_TP_V,
                 Component.translatable("screen.zenkai.training.potential"),
-                Component.translatable("screen.zenkai.training.tp", potential != null ? potential : "…"),
+                Component.translatable("screen.zenkai.training.tp", potential != null ? ZenkaiNumbers.screen(potential) : "…"),
                 ZenkaiPalette.VALUE);
         badge(g, font, x, yRecord, BADGE_W, GLYPH_RECORD_U, GLYPH_RECORD_V,
                 Component.translatable("screen.zenkai.training.record"),

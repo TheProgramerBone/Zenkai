@@ -37,12 +37,45 @@ public final class HtcTravel {
 
         // Asegurar que la estructura de la HTC exista (idempotente, una sola vez por mundo).
         ZenkaiStructurePlacement.ensureHtcStructure(htc);
+        renewChests(htc);
 
         // "htc_spawn" (marcador de datos, ver StructureAnchors) si ya existe; si no, la
         // constante fija de siempre como respaldo (mundo con piezas viejas sin el marcador).
         BlockPos anchor = StructureAnchors.get(server, "htc_spawn");
         BlockPos e = (anchor != null) ? anchor : ModStructureSegments.HTC_ENTRANCE;
         player.teleportTo(htc, e.getX() + 0.5, e.getY(), e.getZ() + 0.5, player.getYRot(), player.getXRot());
+    }
+
+    /** Los cofres de la casa, relativos a su base. */
+    private static final int[][] CHESTS = {{22, 2, 24}, {23, 2, 24}, {26, 2, 24}, {27, 2, 24}, {22, 2, 28}, {23, 2, 28}, {26, 2, 28}, {27, 2, 28}};
+
+    /**
+     * Mundos de antes del 2026-12-26: los cofres normales de la casa pasan a ser los que se rellenan solos. Uno con cosas dentro
+     * no se toca: se cambiará cuando su dueño lo vacíe.
+     */
+    private static void renewChests(ServerLevel htc) {
+        // Se leen los ocho estados antes de cambiar ninguno: si no, al ir uno a uno la otra mitad se queda suelta.
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> old = new java.util.LinkedHashMap<>();
+        for (int[] c : CHESTS) {
+            BlockPos pos = ModStructureSegments.HTC_BASE.offset(c[0], c[1], c[2]);
+            var state = htc.getBlockState(pos);
+            if (state.is(net.minecraft.world.level.block.Blocks.CHEST)
+                    && htc.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity be
+                    && (be.getLootTable() != null || be.isEmpty())) old.put(pos, state);
+        }
+        var whole = java.util.Set.copyOf(old.keySet());
+        old.forEach((pos, state) -> {
+            boolean single = state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) == net.minecraft.world.level.block.state.properties.ChestType.SINGLE;
+            if (!single && !whole.contains(pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state)))) return;
+            if (htc.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity be) be.setLootTable(null);
+            htc.setBlock(pos, com.hmc.zenkai.registry.ModBlocks.REFILL_CHEST.get().withPropertiesOf(state),
+                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+            // Como los de la casa nueva: la comida es aparte para cada jugador.
+            if (htc.getBlockEntity(pos) instanceof com.hmc.zenkai.content.blockentity.RefillChestBlockEntity chest) {
+                chest.configure(com.hmc.zenkai.content.blockentity.RefillChestBlockEntity.FOOD,
+                        com.hmc.zenkai.content.blockentity.RefillChestBlockEntity.REFILL_TICKS, true, false);
+            }
+        });
     }
 
     public static void exitHtc(ServerPlayer player) {

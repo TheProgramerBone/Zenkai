@@ -647,6 +647,13 @@ public final class ClientConfig {
                     "GLFW key code for lane 4 (rightmost) of the Meditation rhythm minigame",
                     GLFW.GLFW_KEY_RIGHT, 0, GLFW.GLFW_KEY_LAST);
 
+    /** Desfase del audio en milisegundos: positivo si la canción se oye tarde (auriculares sin cable). Se ajusta en Meditación. */
+    public static final int MEDITATION_OFFSET_MAX = 300;
+    private static final ModConfigSpec.IntValue MEDITATION_AUDIO_OFFSET =
+            defineHiddenInt("meditation.audio_offset_ms",
+                    "Meditation songs: milliseconds the notes wait for the sound (raise it if you hear the song late)",
+                    0, -MEDITATION_OFFSET_MAX, MEDITATION_OFFSET_MAX);
+
     private static final ModConfigSpec.EnumValue<com.hmc.zenkai.client.gui.wheel.WheelSize> WHEEL_SIZE =
             defineEnum("wheel.size", "wheel_size",
                     "Size of the Power Wheel (hold X). A size that does not fit the window falls back to a smaller one",
@@ -860,15 +867,18 @@ public final class ClientConfig {
         };
     }
 
-    /** Guarda las 4 teclas de carril DE UNA VEZ — mismo criterio que setHudPlacement(): un solo
+    public static int meditationAudioOffset() { return MEDITATION_AUDIO_OFFSET.get(); }
+
+    /** Guarda las 4 teclas de carril y el desfase DE UNA VEZ — mismo criterio que setHudPlacement(): un solo
      *  punto de escritura para un conjunto de valores relacionados, para que no pueda quedar
      *  uno desincronizado de los otros tres. El llamador (MeditationScreen) ya valida que las 4
      *  sean distintas entre sí antes de llegar aquí. */
-    public static void setMeditationLaneKeys(int lane0, int lane1, int lane2, int lane3) {
+    public static void setMeditation(int lane0, int lane1, int lane2, int lane3, int audioOffsetMs) {
         MEDITATION_LANE_KEY_0.set(lane0);
         MEDITATION_LANE_KEY_1.set(lane1);
         MEDITATION_LANE_KEY_2.set(lane2);
         MEDITATION_LANE_KEY_3.set(lane3);
+        MEDITATION_AUDIO_OFFSET.set(audioOffsetMs);
         SPEC.save();
     }
 }

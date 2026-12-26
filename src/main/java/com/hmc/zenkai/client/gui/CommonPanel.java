@@ -8,9 +8,8 @@ import net.minecraft.resources.ResourceLocation;
  * Textura y tamaño compartidos del panel beige "common_screen.png". La usan tanto las dos
  * jerarquías base (ZenkaiPanelScreen, ZenkaiMenuScreen) como las pantallas que la reblittean a
  * mano porque no pueden extender ninguna de las dos (MeditationScreen/TargetPracticeScreen
- * implementan TrainingMinigameScreen con su propia máquina de estados; ShadowResultScreen se
- * abre sobre el mundo a mitad de partida). Antes cada una declaraba su propia copia de
- * BG_TEX/BG_W/BG_H; unificarlo aquí es lo que permite que las cinco cambien de tamaño sin
+ * implementan TrainingMinigameScreen con su propia máquina de estados). Antes cada una declaraba su propia copia de
+ * BG_TEX/BG_W/BG_H; unificarlo aquí es lo que permite que cambien de tamaño sin
  * desincronizarse entre ellas.
  *
  * El panel era un blit fijo de 256x256 centrado con (this.width-BG_W)/2 — con GUI Scale alto

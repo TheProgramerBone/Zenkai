@@ -43,8 +43,8 @@ public enum CreativeSection {
             "ki_motor", "gravity_chamber", "gravity_chamber_port", "wrench", "energy_battery",
             "turret_module");
 
-    /** Bloques de montaje: no se usan jugando. */
-    private static final Set<String> DEV_IDS = Set.of("npc_marker", "piece_connector", "invisible_ladder", "htc_portal");
+    /** Herramientas para servidores y mapas: no se usan jugando. Cada una es un {@code ServerToolItem}, con su explicación. */
+    private static final Set<String> DEV_IDS = Set.of("npc_marker", "piece_connector", "invisible_ladder", "htc_portal", "refill_chest");
 
     /** Aunque sean de la cadena de Saibaman, se usan jugando: no son huevos de criatura. */
     private static final Set<String> SAIBAMAN = Set.of("saibaman_seed", "saibaman_nest");

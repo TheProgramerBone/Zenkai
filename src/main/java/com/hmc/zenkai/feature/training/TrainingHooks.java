@@ -41,59 +41,11 @@ import net.minecraft.server.level.ServerPlayer;
 public final class TrainingHooks {
     private TrainingHooks() {}
 
-    /** Duración de referencia (ticks) contra la que se expresan meditationSessionTpCap()/
-     *  targetPracticeSessionTpCap() de ServerConfig (30s) — un minijuego con sesión más larga
-     *  escala su techo proporcionalmente en vez de quedarse plano al número pensado para 30s.
-     *  Compartida entre MeditationSessionPacket, TargetPracticeSessionPacket y
-     *  TrainingInfoRequestPacket (el "TP potencial: hasta X" de INTRO debe usar la MISMA
-     *  fórmula que el handler que de verdad concede el TP, o el número que ve el jugador antes
-     *  de jugar dejaría de coincidir con lo que puede ganar de verdad). */
-    public static final double SESSION_CAP_BASELINE_TICKS = 600.0; // 30s
-
-    /**
-     * TP crudo (rawTp, ANTES de fatiga/HTC/pesas) de la MEJOR sesión de Práctica Libre
-     * físicamente posible con esta dificultad/duración — pedido explícito del usuario tras
-     * notar que "TP potential: up to X" no cuadraba con el TP que de verdad se podía conseguir
-     * jugando. Bug real encontrado revisando la fórmula: `estimatePotential()` usaba SOLO
-     * `meditationSessionTpCap()` (un techo plano de ServerConfig, 500 por defecto) como techo de
-     * la "mejor sesión posible", pero con `meditation.tp_per_combo` en 0.5 ni la sesión más larga
-     * (120s) a la dificultad más alta llega a acercarse a 500 notas acertadas — el número
-     * mostrado prometía un TP que NINGUNA sesión, por perfecta que fuera, podía llegar a dar.
-     * Aquí se calcula el segundo techo real (cuántas notas caben de verdad en la duración
-     * elegida, a la densidad que marca la dificultad) para que el caller haga
-     * `Math.min(sessionCap, estoOtro)` — los dos techos son independientes y el más bajo manda.
-     * DUPLICA a propósito las constantes de MeditationScreen.applyDifficulty()
-     * (BASE_SPAWN_INTERVAL_MS=450, clamp 220..900) — esa clase es cliente-only y esto necesita
-     * calcularlo en servidor; si esa fórmula cambia, hay que revisar también aquí.
-     */
-    public static double meditationAchievableRawTp(double difficultyFraction, int durationTicks) {
-        double frac = Math.max(0.01, difficultyFraction);
-        long spawnIntervalMs = (long) Math.max(220, Math.min(900, Math.round(450.0 / frac)));
-        long durationMs = durationTicks * 50L;
-        long maxNotes = durationMs / spawnIntervalMs;
-        return maxNotes * ServerConfig.meditationTpPerCombo(); // precisión 100% (SICK) asumida
-    }
-
-    /**
-     * Mismo principio que meditationAchievableRawTp(), para Ki Target Practice: cuántos orbes
-     * caben de verdad en la duración/dificultad elegidas, asumiendo el mejor caso (ningún
-     * spawn resulta ser una bomba — igual de optimista que asumir precisión 100% en Meditation).
-     * DUPLICA las constantes de TargetPracticeScreen.applyDifficulty() (BASE_SPAWN_INTERVAL_MS=
-     * 600, clamp 300..1100) por el mismo motivo (clase cliente-only).
-     */
-    public static double targetPracticeAchievableRawTp(double difficultyFraction, int durationTicks) {
-        double frac = Math.max(0.01, difficultyFraction);
-        long spawnIntervalMs = (long) Math.max(300, Math.min(1100, Math.round(600.0 / frac)));
-        long durationMs = durationTicks * 50L;
-        long maxOrbs = durationMs / spawnIntervalMs;
-        return maxOrbs * ServerConfig.targetPracticeTpPerOrb();
-    }
-
     /** TP por daño efectivo infligido a otra entidad. Llamar SOLO en servidor.
      *  @param victimPl PL de la víctima, para el factor de diferencia de poder. */
-    public static void grantFromDamage(ServerPlayer sp, double effectiveDamage, long victimPl) {
-        if (effectiveDamage <= 0) return;
-        grant(sp, effectiveDamage * ServerConfig.trainingDamageTpFactor(), victimPl, TrainingCategory.COMBAT);
+    public static int grantFromDamage(ServerPlayer sp, double effectiveDamage, long victimPl) {
+        if (effectiveDamage <= 0) return 0;
+        return grant(sp, effectiveDamage * ServerConfig.trainingDamageTpFactor(), victimPl, TrainingCategory.COMBAT);
     }
 
     /** TP por matar una entidad. El reward ya viene resuelto por EntityDeathRewardHandler.
@@ -191,12 +143,7 @@ public final class TrainingHooks {
                 TrainingCategory.COMBAT);
     }
 
-    /** TP de un minijuego de Training (Meditation/Ki Target Practice). `rawTp` ya viene
-     *  calculado/capado por el propio packet (ver MeditationSessionPacket/
-     *  TargetPracticeSessionPacket) a partir de desempeño CRUDO reportado por el cliente —
-     *  aquí solo se alimenta al núcleo compartido, igual que grantFromSwing (victimPl 0 = sin
-     *  rival que comparar). Devuelve el TP entero realmente concedido (ver grant()) para que el
-     *  packet se lo mande de vuelta al cliente como reward de la sesión (TrainingSessionRewardPacket). */
+    /** TP de un minijuego: {@code rawTp} sale de {@link MinigameRewards}. Devuelve el entero concedido. */
     public static int grantFromMeditation(ServerPlayer sp, double rawTp) {
         return grant(sp, rawTp, 0L, TrainingCategory.MEDITATION);
     }
@@ -211,32 +158,41 @@ public final class TrainingHooks {
         return grant(sp, rawTp, 0L, TrainingCategory.GRAVITY);
     }
 
+    /**
+     * Una oleada superada. {@code efficiency} es la que había al EMPEZAR la prueba: con la del momento, las primeras oleadas
+     * cansaban tanto que las difíciles, al final, pagaban menos.
+     */
+    public static int grantFromWave(ServerPlayer sp, double rawTp, double efficiency) {
+        return grant(sp, rawTp, 0L, TrainingCategory.WAVES, efficiency, true);
+    }
+
     public static int grantFromTargetPractice(ServerPlayer sp, double rawTp) {
         return grant(sp, rawTp, 0L, TrainingCategory.TARGET_PRACTICE);
     }
 
-    /** "TP potencial: hasta X" de la pantalla INTRO de Meditation/Ki Target Practice — una
-     *  simulación de SOLO LECTURA de grant() con victimPl=0 (mismo caso que esos dos minijuegos,
-     *  ver arriba) y `rawTp = rawTpCap` (el techo de sesión de ServerConfig, la mejor sesión
-     *  posible). NO muta fatiga/carry/TP: es una lectura del estado ACTUAL de fatiga, así que el
-     *  número baja si el jugador ya viene fatigado de entrenar, igual que le pasaría de verdad.
-     *  Duplica a propósito el tramo de grant() en vez de reusarlo (grant() muta estado y no debe
-     *  poder "no mutar" con un flag) — si grant() cambia su fórmula, revisar también aquí. */
-    public static int estimatePotential(ServerPlayer sp, double rawTpCap, TrainingCategory cat) {
-        if (rawTpCap <= 0) return 0;
-        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        if (!att.isRaceChosen()) return 0;
+    /** Lo que multiplica al final, tras la fatiga y la diferencia de poder: HTC, pesas, raza y Potential Unlock. La comparten el
+     *  pago y las estimaciones de pantalla, que antes la copiaban y se desajustaban. */
+    private static double multipliers(ServerPlayer sp, TrainingCategory cat) {
+        return (sp.level().dimension() == ModDimensions.HTC_LEVEL ? ServerConfig.trainingHtcMultiplier() : 1.0)
+                * WeightSystem.tpFactor(sp)
+                // Potencial del Humano (RacePassives): más TP por lo mismo, sin tocar la fatiga.
+                * com.hmc.zenkai.feature.race.RacePassives.tpGainMult(sp, cat)
+                // Potential Unlock: estás USANDO tu potencial, no entrenándolo. Cuenta la forma ACTIVA, nunca tenerla comprada;
+                // y no toca la fatiga: quemas lo mismo y te llevas la mitad.
+                * (potentialUnlockBonusApplies(sp) ? ServerConfig.potentialUnlockTpMult() : 1.0);
+    }
 
-        double granted = rawTpCap * currentEfficiency(sp, cat); // plFactor = 1.0 (victimPl 0, igual que grantFromMeditation/TargetPractice)
-        boolean inHtc = sp.level().dimension() == ModDimensions.HTC_LEVEL;
-        if (inHtc) granted *= ServerConfig.trainingHtcMultiplier();
-        granted *= WeightSystem.tpFactor(sp);
-        granted *= com.hmc.zenkai.feature.race.RacePassives.tpGainMult(sp, cat);
+    /** El PL del jugador y el de un mob no están en la misma escala (el suyo es 31-65 % pool de ki, el del mob un 10 %): un combate
+     *  igualado da ~0,25 y no 1. Sin el divisor, un zombi calibrado para matarte en 8 golpes contaba como chusma. */
+    private static double plFactor(long victimPl, long pl) {
+        if (victimPl <= 0) return 1.0;
+        return Math.max(ServerConfig.trainingPlRatioFloor(), Math.min(1.0, victimPl / (double) pl / ServerConfig.trainingPlRatioFull()));
+    }
 
-        if (potentialUnlockBonusApplies(sp)) {
-            granted *= ServerConfig.potentialUnlockTpMult();
-        }
-        return (int) Math.floor(granted);
+    /** Lo que se ganaría AHORA con {@code rawTp} en un minijuego, sin tocar fatiga ni TP. */
+    public static int estimatePotential(ServerPlayer sp, double rawTp, TrainingCategory cat) {
+        if (rawTp <= 0 || !PlayerStatsAttachment.get(sp).isRaceChosen()) return 0;
+        return (int) Math.floor(rawTp * currentEfficiency(sp, cat) * multipliers(sp, cat));
     }
 
     /** Núcleo: decay de fatiga, eficiencia, diferencia de poder, HTC, pesas, carry y sync.
@@ -245,6 +201,23 @@ public final class TrainingHooks {
      *  minijuegos de Training lo reportan al cliente.
      *  @param cat qué fatiga/carry usar — cada categoría es independiente, ver TrainingCategory. */
     private static int grant(ServerPlayer sp, double rawTp, long victimPl, TrainingCategory cat) {
+        return grant(sp, rawTp, victimPl, cat, -1.0, true);
+    }
+
+    /** Un premio: se cobra entero, sin mirar la fatiga ni subirla. */
+    public static int grantRested(ServerPlayer sp, double rawTp, TrainingCategory cat) {
+        return grant(sp, rawTp, 0L, cat, 1.0, false);
+    }
+
+    /** Lo que daría {@link #grantRested}, sin darlo. */
+    public static int estimateRested(ServerPlayer sp, double rawTp, TrainingCategory cat) {
+        if (rawTp <= 0 || !PlayerStatsAttachment.get(sp).isRaceChosen()) return 0;
+        return (int) Math.floor(rawTp * multipliers(sp, cat));
+    }
+
+    /** @param fixedEfficiency eficiencia impuesta, o negativa para la de la fatiga actual; {@code tires} = suma fatiga. */
+    private static int grant(ServerPlayer sp, double rawTp, long victimPl, TrainingCategory cat, double fixedEfficiency,
+                             boolean tires) {
         if (rawTp <= 0) return 0;
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen()) return 0;
@@ -261,39 +234,17 @@ public final class TrainingHooks {
         td.setLastDecayTime(cat, now);
 
         double h = ServerConfig.trainingFatigueHalfLife();
-        double m = Math.max(ServerConfig.trainingMinEfficiency(), h / (h + td.getFatigue(cat)));
+        double m = fixedEfficiency >= 0.0 ? fixedEfficiency
+                : Math.max(ServerConfig.trainingMinEfficiency(), h / (h + td.getFatigue(cat)));
 
-        // Diferencia de poder. El divisor NO es 1.0: el PL del jugador y el de un mob no están
-        // en la misma escala (el suyo es 31-65% pool de ki, el del mob un 10%), así que un
-        // combate igualado da ratio ~0.25 y no 1. Sin el divisor, un zombi calibrado para
-        // matarte en 8 golpes contaba como chusma desde el minuto uno.
-        double plFactor = 1.0;
-        if (victimPl > 0) {
-            double ratio = (victimPl / (double) pl) / ServerConfig.trainingPlRatioFull();
-            plFactor = Math.max(ServerConfig.trainingPlRatioFloor(), Math.min(1.0, ratio));
-        }
-
-        double base = rawTp * m * plFactor;
-        boolean inHtc = sp.level().dimension() == ModDimensions.HTC_LEVEL;
-        double granted = base
-                * (inHtc ? ServerConfig.trainingHtcMultiplier() : 1.0)
-                * WeightSystem.tpFactor(sp)
-                // Potencial del Humano (RacePassives): más TP por lo mismo, sin tocar la fatiga.
-                * com.hmc.zenkai.feature.race.RacePassives.tpGainMult(sp, cat);
-
-        // Potential Unlock: estás USANDO tu potencial, no entrenándolo. Se comprueba contra
-        // la forma ACTIVA, nunca contra tener la habilidad: llevarla comprada no debe costar
-        // nada. Se aplica sobre lo concedido y no sobre rawTp para que la fatiga siga
-        // acumulándose igual — quemas lo mismo y te llevas la mitad.
-        if (potentialUnlockBonusApplies(sp)) {
-            granted *= ServerConfig.potentialUnlockTpMult();
-        }
+        double base = rawTp * m * plFactor(victimPl, pl);
+        double granted = base * multipliers(sp, cat);
 
         double total = granted + td.getCarry(cat);
         int whole = (int) Math.floor(total);
         td.setCarry(cat, total - whole);
         // Fatiga sobre la cantidad BASE. Con el Descanso de la Tortuga (leche de Roshi) no se acumula.
-        if (!sp.hasEffect(com.hmc.zenkai.registry.ModEffects.TURTLE_REST)) td.setFatigue(cat, td.getFatigue(cat) + base / pl);
+        if (tires && !sp.hasEffect(com.hmc.zenkai.registry.ModEffects.TURTLE_REST)) td.setFatigue(cat, td.getFatigue(cat) + base / pl);
 
         if (whole > 0) {
             // Gancho de addons (TPGainedEvent): puede bonificar, recortar o anular; fatiga y carry ya van con el valor original.
@@ -325,56 +276,21 @@ public final class TrainingHooks {
         }
     }
 
-    /**
-     * "TP potential: up to X" del selector de ShadowTrainingScreen (dificultad + forma
-     * simulada) — pedido explícito del usuario tras añadir el selector "Opponent form": antes
-     * solo se enseñaba un multiplicador (x_) porque Shadow no tiene techo de sesión fijo, pero
-     * eso no respondía "¿cuánto TP me da esto?" al cambiar de forma. A diferencia de
-     * estimatePotential() (Meditation/Target Practice, victimPl SIEMPRE 0 porque son minijuegos
-     * sin rival), esto SÍ necesita el plFactor real — es la estimación de "cuánto concedería
-     * matar a la sombra AHORA MISMO con esta dificultad/forma", `rawTp` ya resuelto por el
-     * llamador con la MISMA fórmula "auto" que EntityStats.resolveReward() usa para el reward de
-     * cualquier entidad con stats (round(victimPl * tpPerPl())) — duplicado ahí a propósito
-     * porque esa clase vive en combat.entity y no debe depender de Training.
-     * Duplica el tramo relevante de grant() (fatiga -> plFactor -> HTC -> pesas -> Potential
-     * Unlock) por el mismo motivo que estimatePotential(): grant() MUTA estado y una consulta de
-     * UI nunca debe poder mutarlo solo por mirar una pantalla. Si grant() cambia su fórmula, hay
-     * que revisar los TRES (aquí, estimatePotential() y grant()) a mano.
-     */
+    /** Lo que daría matar AHORA a una sombra de {@code victimPl} (selector de ShadowTrainingScreen), sin tocar nada. */
     public static int estimateCombatKillReward(ServerPlayer sp, double rawTp, long victimPl) {
-        if (rawTp <= 0) return 0;
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        if (!att.isRaceChosen()) return 0;
-        long pl = Math.max(1, att.getPowerLevelRaw());
-
-        double m = currentEfficiency(sp, TrainingCategory.COMBAT);
-        double plFactor = 1.0;
-        if (victimPl > 0) {
-            double ratio = (victimPl / (double) pl) / ServerConfig.trainingPlRatioFull();
-            plFactor = Math.max(ServerConfig.trainingPlRatioFloor(), Math.min(1.0, ratio));
-        }
-
-        double granted = rawTp * m * plFactor;
-        boolean inHtc = sp.level().dimension() == ModDimensions.HTC_LEVEL;
-        if (inHtc) granted *= ServerConfig.trainingHtcMultiplier();
-        granted *= WeightSystem.tpFactor(sp);
-        granted *= com.hmc.zenkai.feature.race.RacePassives.tpGainMult(sp, TrainingCategory.COMBAT);
-
-        if (potentialUnlockBonusApplies(sp)) granted *= ServerConfig.potentialUnlockTpMult();
-        return (int) Math.floor(granted);
+        if (rawTp <= 0 || !att.isRaceChosen()) return 0;
+        return (int) Math.floor(rawTp * currentEfficiency(sp, TrainingCategory.COMBAT)
+                * plFactor(victimPl, Math.max(1, att.getPowerLevelRaw())) * multipliers(sp, TrainingCategory.COMBAT));
     }
 
-    /** Multiplicador de eficiencia por fatiga ACTUAL de una categoría — lee `TrainingData.
-     *  fatigue(cat)` tal cual está guardada, SIN aplicar el lazy-decay que sí corre dentro de
-     *  grant() (esto es una consulta de solo lectura para UI, ej. el panel "TP Modifiers" del
-     *  hub vía TrainingFatiguePacket; aplicar decay aquí mutaría estado del jugador solo por
-     *  abrir una pantalla). Puede quedar un poco desactualizado hasta el próximo grant() real de
-     *  esa categoría — aceptable para un indicador, no para el cálculo real de TP. Reusado por
-     *  estimatePotential() de arriba. */
+    /** Eficiencia por la fatiga de AHORA MISMO, con lo ya descansado pero sin guardarlo: es una consulta y no debe tocar nada. */
     public static double currentEfficiency(ServerPlayer sp, TrainingCategory cat) {
         TrainingData td = sp.getData(ZenkaiDataAttachments.TRAINING.get());
-        double h = ServerConfig.trainingFatigueHalfLife();
-        return Math.max(ServerConfig.trainingMinEfficiency(), h / (h + td.getFatigue(cat)));
+        double h = ServerConfig.trainingFatigueHalfLife(), fatigue = td.getFatigue(cat);
+        long last = td.getLastDecayTime(cat), now = sp.level().getGameTime();
+        if (last > 0 && now > last) fatigue = Math.max(0.0, fatigue - ServerConfig.trainingFatigueDecayPerMinute() * (now - last) / 1200.0);
+        return Math.max(ServerConfig.trainingMinEfficiency(), h / (h + fatigue));
     }
 
     /**

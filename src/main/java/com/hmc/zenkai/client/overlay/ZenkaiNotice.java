@@ -3,14 +3,18 @@ package com.hmc.zenkai.client.overlay;
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.client.gui.NineSlice;
 import com.hmc.zenkai.client.gui.ScreenTitle;
+import com.hmc.zenkai.client.gui.widgets.TrainingWidgets;
+import com.hmc.zenkai.feature.notice.TpGainPacket;
 import com.hmc.zenkai.util.ZenkaiNumbers;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -41,7 +45,10 @@ import java.util.List;
  *   <li>Con pantalla abierta se pinta DESPUÉS de ella ({@link ScreenEvent.Render.Post}); sin pantalla, como capa de GUI encima
  *       de cualquier otra. Si taparía el título de la pantalla ({@link ScreenTitle#titleY}), baja al pie de la ventana.</li>
  * </ul>
- * Desde el servidor: {@code Notices.send}. En el cliente: {@link #show(Component)}.
+ * TP ganado ({@link #gain}, 2026-12-26): misma placa con franja y pesa doradas. Las muertes seguidas suman en UNA línea; una
+ * sesión entera (minijuego, sombra, jefe…) lleva su nombre. No echa a los errores ni ellos a él.
+ *
+ * <p>Desde el servidor: {@code NoticePacket.send} y {@code TpGainPacket}. En el cliente: {@link #show(Component)}.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)
 public final class ZenkaiNotice {
@@ -57,14 +64,25 @@ public final class ZenkaiNotice {
     private static final int PAD_L = 18, PAD_R = 7, TOP = 4, LINE = 9, GAP = 2, MARGIN = 4;
     private static final int INNER = 0xFF1C1824, STRIPE = 0xFFC83232, TEXT = 0xFFFFFF, COUNT = 0xFFC840;
 
+    private static final long SHOW_SESSION_MS = 5000;
+    private static final int STRIPE_GAIN = 0xFFFFC840;
+    private static final String KILL_KEY = "tp_kill";
+    /** Pesa dorada de hud.png: la misma que marca el TP en el resto del mod. */
+    private static final int GLYPH = 16, HUD_W = 256, HUD_H = 128;
+
     private static final class Entry {
         final String key;
+        final boolean gain;
+        long showMs = SHOW_MS;
+        /** TP acumulado de las muertes seguidas. */
+        long tp;
         Component msg;
         int count = 1;
         long shownAt;
         final long bornAt;
 
-        Entry(String key, Component msg, long now) {
+        Entry(String key, Component msg, long now, boolean gain) {
+            this.gain = gain;
             this.key = key;
             this.msg = msg;
             this.shownAt = now;
@@ -90,8 +108,47 @@ public final class ZenkaiNotice {
                 return;
             }
         }
-        ENTRIES.add(0, new Entry(key, msg, now));
-        while (ENTRIES.size() > MAX) ENTRIES.remove(ENTRIES.size() - 1);
+        add(new Entry(key, msg, now, false));
+    }
+
+    /** Entra arriba; con más de {@link #MAX} de su clase se va el más viejo. */
+    private static void add(Entry fresh) {
+        ENTRIES.add(0, fresh);
+        if (ENTRIES.stream().filter(e -> e.gain == fresh.gain).count() <= MAX) return;
+        for (int i = ENTRIES.size() - 1; i >= 0; i--) {
+            if (ENTRIES.get(i).gain == fresh.gain) {
+                ENTRIES.remove(i);
+                return;
+            }
+        }
+    }
+
+    /** TP recién ganado. */
+    public static void gain(TpGainPacket pkt) {
+        long now = Util.getMillis();
+        if (pkt.source().isEmpty()) {
+            for (Entry e : ENTRIES) {
+                if (!e.key.equals(KILL_KEY)) continue;
+                e.tp += pkt.tp();
+                e.msg = tpText(e.tp);
+                e.shownAt = now;
+                return;
+            }
+            Entry e = new Entry(KILL_KEY, tpText(pkt.tp()), now, true);
+            e.tp = pkt.tp();
+            add(e);
+            return;
+        }
+        MutableComponent msg = Component.translatable("messages.zenkai.tp_gain.source", pkt.source().get(), tpText(pkt.tp()));
+        if (pkt.record()) msg.append("\n").append(Component.translatable("messages.zenkai.tp_gain.record"));
+        if (pkt.mind() > 0) msg.append("\n").append(Component.translatable("messages.zenkai.tp_gain.mind", ZenkaiNumbers.screen(pkt.mind())));
+        Entry e = new Entry("tp_session", msg, now, true);
+        e.showMs = SHOW_SESSION_MS;
+        add(e);
+    }
+
+    private static Component tpText(long tp) {
+        return Component.translatable("messages.zenkai.tp_gain", ZenkaiNumbers.screen(tp)).withStyle(ChatFormatting.GOLD);
     }
 
     private static String keyOf(Component c) {
@@ -123,7 +180,7 @@ public final class ZenkaiNotice {
 
     private static void render(GuiGraphics g) {
         long now = Util.getMillis();
-        ENTRIES.removeIf(en -> now - en.shownAt > SHOW_MS + FADE_MS);
+        ENTRIES.removeIf(en -> now - en.shownAt > en.showMs + FADE_MS);
         if (ENTRIES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
@@ -141,9 +198,10 @@ public final class ZenkaiNotice {
             counts.add(cnt);
             total += height(ls.size()) + GAP;
         }
-        int y = MARGIN;
+        // Con el panel de una prueba en marcha, debajo de él.
+        int y = mc.screen == null ? Math.max(MARGIN, TrainingHud.bottom() + GAP) : MARGIN;
         int titleY = ScreenTitle.titleY(mc.screen);
-        if (titleY >= 0 && MARGIN + total > titleY - 1) y = sh - MARGIN - total + GAP;
+        if (titleY >= 0 && y + total > titleY - 1) y = sh - MARGIN - total + GAP;
 
         for (int i = 0; i < ENTRIES.size(); i++) {
             Entry en = ENTRIES.get(i);
@@ -152,12 +210,12 @@ public final class ZenkaiNotice {
             int h = height(ls.size());
             float a = 1f;
             long age = now - en.shownAt;
-            if (age > SHOW_MS) a = 1f - (age - SHOW_MS) / (float) FADE_MS;
+            if (age > en.showMs) a = 1f - (age - en.showMs) / (float) FADE_MS;
             float slide = Mth.clamp((now - en.bornAt) / (float) SLIDE_MS, 0f, 1f);
             a *= slide;
             if (a > 0.03f) {
                 int dy = y - Math.round((1f - slide) * 6f);
-                draw(g, font, ls, cnt, sw / 2, dy, h, a);
+                draw(g, font, ls, cnt, sw / 2, dy, h, a, en.gain);
             }
             y += h + GAP;
         }
@@ -168,7 +226,7 @@ public final class ZenkaiNotice {
     }
 
     private static void draw(GuiGraphics g, Font font, List<FormattedCharSequence> ls, String cnt, int cx, int y, int h,
-                             float a) {
+                             float a, boolean gain) {
         int textW = 0;
         for (FormattedCharSequence l : ls) textW = Math.max(textW, font.width(l));
         int lastW = ls.isEmpty() ? 0 : font.width(ls.get(ls.size() - 1));
@@ -181,9 +239,11 @@ public final class ZenkaiNotice {
         g.fill(x + 2, y + 2, x + w - 2, y + h - 2, (INNER & 0xFFFFFF) | alpha);
         g.setColor(1f, 1f, 1f, a);
         NineSlice.plateBorder(g, x, y, w, h);
-        g.blit(ICON, x + 6, y + TOP, 0, 0, 9, 8, 9, 8);
+        if (gain) g.blit(NineSlice.PLATE_TEX, x + 7, y + TOP, 8, 8, (float) TrainingWidgets.GLYPH_TP_U, (float) TrainingWidgets.GLYPH_TP_V,
+                GLYPH, GLYPH, HUD_W, HUD_H);
+        else g.blit(ICON, x + 6, y + TOP, 0, 0, 9, 8, 9, 8);
         g.setColor(1f, 1f, 1f, 1f);
-        g.fill(x + 2, y + 2, x + 3, y + h - 2, (STRIPE & 0xFFFFFF) | alpha);
+        g.fill(x + 2, y + 2, x + 3, y + h - 2, ((gain ? STRIPE_GAIN : STRIPE) & 0xFFFFFF) | alpha);
         int ty = y + TOP;
         for (FormattedCharSequence l : ls) {
             g.drawString(font, l, x + PAD_L, ty, TEXT | alpha, true);

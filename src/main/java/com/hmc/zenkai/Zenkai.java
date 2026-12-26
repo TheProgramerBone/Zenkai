@@ -413,6 +413,9 @@ public class Zenkai {
             BlockEntityRenderers.register(ModBlockEntities.KI_TURRET.get(),
                     com.hmc.zenkai.client.render_and_model_entities.blockentity.KiTurretRenderer::new);
 
+            BlockEntityRenderers.register(ModBlockEntities.REFILL_CHEST.get(),
+                    com.hmc.zenkai.client.render_and_model_entities.blockentity.RefillChestRenderer::new);
+
             BlockEntityRenderers.register(
                     ModBlockEntities.KI_CONTAINMENT_CHAMBER.get(),
                     com.hmc.zenkai.client.render_and_model_entities.blockentity.KiChamberRenderer::new
@@ -425,6 +428,8 @@ public class Zenkai {
                     net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
             EntityRenderers.register(ModEntities.TRAINING_DUMMY.get(),
                     com.hmc.zenkai.client.render_and_model_entities.entity.TrainingDummyRenderer::new);
+            EntityRenderers.register(ModEntities.PRACTICE_TARGET.get(),
+                    com.hmc.zenkai.client.render_and_model_entities.entity.PracticeTargetRenderer::new);
             EntityRenderers.register(ModEntities.TRAINING_DRONE.get(),
                     com.hmc.zenkai.client.render_and_model_entities.entity.TrainingDroneRenderer::new);
 
@@ -631,6 +636,7 @@ public class Zenkai {
                     ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(NpcFaceLayer.<com.hmc.zenkai.content.entity.master.BillsEntity>renderer(ctx, "bills",
                             new NpcFaceLayer.Face("feline", null, 0xF0C420, 0x26162E, 0x85618D, "bills"))));
             // Maestros sencillos: comparten la animación maestro (respiración, capas y cola).
+            EntityRenderers.register(ModEntities.POPO.get(), ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("popo", "popo", "maestro", true, false), 0.6f));
             EntityRenderers.register(ModEntities.ROSHI.get(), ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(new GenericGeoRenderer<>(ctx,
                     new GenericGeoModel<com.hmc.zenkai.content.entity.master.RoshiEntity>("roshi", "roshi", "maestro", true, false), 0.5f)));
             // Goku, Vegeta y Freezer SON el cuerpo del jugador (raza, ropa, pelo y cara), sin modelo propio.

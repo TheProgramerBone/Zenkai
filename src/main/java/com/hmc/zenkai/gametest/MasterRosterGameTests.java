@@ -43,7 +43,10 @@ public class MasterRosterGameTests {
         }
         helper.assertTrue(SkillDef.get("fly").masters().contains("kami"), "Kami debería enseñar a volar");
         helper.assertTrue(!SkillDef.get("fly").masters().contains("korin"), "Korin da la nube, no el vuelo");
-        for (String god : List.of("bills", "whis")) {
+        for (String id : List.of("ki_sense", "meditation", "quick_step")) {
+            helper.assertTrue(SkillDef.get(id).masters().contains("popo"), "Popo debería enseñar " + id);
+        }
+        for (String god : List.of("bills", "whis", "popo")) {
             helper.assertTrue(admits(god, -100) && admits(god, 100), god + " es neutral: admite cualquier alineamiento");
         }
         helper.succeed();
@@ -54,7 +57,7 @@ public class MasterRosterGameTests {
         Set<String> real = new HashSet<>();
         for (var type : List.of(ModEntities.KAMI, ModEntities.KORIN, ModEntities.KAIO, ModEntities.TORIBOT, ModEntities.BILLS,
                 ModEntities.WHIS, ModEntities.ROSHI, ModEntities.GOKU, ModEntities.VEGETA, ModEntities.FREEZER, ModEntities.CELL,
-                ModEntities.BABIDI)) {
+                ModEntities.BABIDI, ModEntities.POPO)) {
             Entity e = type.get().create(helper.getLevel());
             helper.assertTrue(e instanceof ZenkaiMasterEntity, "No es un maestro: " + type.get());
             real.add(((ZenkaiMasterEntity) e).masterId());

@@ -23,6 +23,9 @@ import com.hmc.zenkai.feature.training.MeditationSessionPacket;
 import com.hmc.zenkai.feature.training.TrainingInfoRequestPacket;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
+import com.hmc.zenkai.util.ZenkaiNumbers;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
@@ -60,7 +63,7 @@ import java.util.Random;
  *    disco) — la sesión dura lo que dura la canción, que suena de verdad ({@link SoundEvents}
  *    MUSIC_DISC_*) mientras se juega. La dificultad ES la canción elegida (Pigstep = difícil).
  *
- * Cuatro estados, SIEMPRE en el mismo orden (OVERVIEW -> SONG_LIST -> PLAYING -> RESULTS) —
+ * Tres estados (OVERVIEW -> SONG_LIST -> PLAYING) —
  * SEGUNDO rediseño 2026-09-09, pedido explícito del usuario tras ver el primero en capturas: el
  * rediseño anterior metía la lista de canciones Y los steppers de dificultad/duración Y el TP
  * potencial en la MISMA pantalla (SONG_SELECT), lo que no escala a "bastantes discos" — con más
@@ -74,29 +77,22 @@ import java.util.Random;
  *    ScrollBar) para que quepan tantos discos como se añadan sin reventar el layout — pulsar
  *    una fila selecciona Y VUELVE a OVERVIEW en el mismo clic (selectRow()), no hace falta un
  *    segundo botón de confirmar. Back aquí vuelve a OVERVIEW sin tocar la selección.
- * PLAYING es el minijuego a pantalla completa, con un único botón "Finish" (esquina superior
- * izquierda) — Escape hace LO MISMO (ver onClose()/finishSessionEarly()): terminar YA y pasar a
- * RESULTS con el reward real, SIN PERDER lo ganado hasta ese punto. Antes Escape saltaba directo
- * al hub sin enseñar nada (queja explícita del usuario: "se salen y no terminan mostrando el TP
- * conseguido"), lo que hacía indistinguible salir con TP concedido de no haber jugado nada.
- * RESULTS enseña el reward REAL (no una estimación del cliente) + récord + Retry/Back.
+ * PLAYING es el minijuego a pantalla completa, con un único botón "Finish" (esquina superior izquierda); Escape hace lo mismo:
+ * se paga lo jugado y se vuelve a OVERVIEW. El TP REAL lo enseña el aviso de arriba (TpGainPacket).
  *
- * ANTI-TRAMPA: la sesión entera se reporta como desempeño CRUDO (notas acertadas + racha máxima
- * + duración), nunca como un TP ya calculado — el servidor decide cuánto vale eso
- * (MeditationSessionPacket) y responde con el TP REAL vía TrainingSessionRewardPacket
- * (ver TrainingMinigameScreen/ClientPayloadHandlers.onTrainingReward), que es lo que RESULTS
- * enseña — nunca una cifra adivinada en el cliente.
+ * ANTI-TRAMPA: la sesión se reporta como desempeño CRUDO (juicios + duración), nunca como un TP ya calculado: cuánto vale lo
+ * decide el servidor (MeditationSessionPacket).
  *
  * `extends Screen` directamente (canvas propio) pero reusa el fondo/tamaño de panel compartido
  * (CommonPanel, la misma textura y política de encogido que ZenkaiMenuScreen/ZenkaiPanelScreen)
- * para OVERVIEW/SONG_LIST/RESULTS, sin heredar de ella — la fase PLAYING necesita la pantalla ENTERA para los
+ * para OVERVIEW/SONG_LIST, sin heredar de ella — la fase PLAYING necesita la pantalla ENTERA para los
  * carriles, cosa que ZenkaiMenuScreen (con su barra de pestañas fija) no puede dar. Sigue el
  * convenio de orden de render (Guía: gui/gui.md): renderBackground() pinta DEBAJO de super.render(), el
  * contenido va DESPUÉS.
  */
 public class MeditationScreen extends Screen implements TrainingMinigameScreen {
 
-    private enum State { OVERVIEW, SONG_LIST, PLAYING, RESULTS }
+    private enum State { OVERVIEW, SONG_LIST, PLAYING }
 
     private static final int LANES = 4;
     /** Códigos de tecla GLFW por carril — YA NO son una constante fija: pedido explícito del
@@ -147,17 +143,16 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     private static final int[] DURATION_STEPS_SEC = {15, 30, 45, 60, 90, 120};
     private int durationIndex = 1; // arranca en 30s, la duración fija que tenía antes
 
-    private static final int LANE_W = 40;
-    private static final int LANE_GAP = 8;
-    /** Nota = cuadrado plano (fill + borde), no un sprite estirado — el sprite de corchea
-     *  (ver tools/gen_training_gameplay_icons.py, fila v=120) se dibujaba deliberadamente ANCHO/
-     *  BAJO (36x14 sobre una celda cuadrada de 20x20) y esa deformación se veía "achatada"
-     *  (queja explícita del usuario con captura). Un cuadrado sin textura no tiene proporción
-     *  que deformar, así que vuelve a la solución de fill() plano que ya usaban orbe/bomba de
-     *  Ki Target Practice ANTES de que existieran esos sprites. */
-    private static final int NOTE_SIZE = 22;
-    private static final int NOTE_OUTLINE = 0xFF8C6014; // ámbar oscuro, mismo tono que el borde del sprite retirado
-    private static final int HIT_ZONE_Y_OFFSET = 60; // desde el borde inferior
+    private static final int LANE_W = 34;
+    private static final int LANE_GAP = 4;
+    /** Flechas de tools/gen_meditation_arrows.py: una columna por carril; fila 0 la nota, fila 1 el receptor. */
+    private static final ResourceLocation ARROWS_TEX =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/meditation_arrows.png");
+    private static final int NOTE_SIZE = 22, ARROWS_W = NOTE_SIZE * LANES, ARROWS_H = NOTE_SIZE * 2;
+    private static final int LANE_TOP = 36, LANE_BOTTOM_GAP = 26;
+    /** Del borde inferior al CENTRO del receptor. */
+    private static final int HIT_ZONE_Y_OFFSET = 70;
+    private static final int STATUS_W = 104, STATUS_H = 74, STATUS_GAP = 16;
 
     /** Colchón mínimo entre dos notas seguidas del MISMO carril en modo Canción — defensa contra
      *  charts demasiado densos (tools/gen_meditation_chart.py es detección automática de onsets
@@ -229,8 +224,10 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     private int okCount = 0;
     private int missCount = 0;
     private boolean reported = false;
-    private Integer resultReward = null;
-    private Integer resultRecord = null;
+    /** Teclas de carril bajadas: Minecraft repite la pulsación mientras se mantiene, y manteniéndola se acertaba sola. */
+    private final boolean[] laneHeld = new boolean[LANES];
+    /** Desfase de audio en uso y su copia en el popup de teclas. */
+    private int audioOffset, pendingOffset;
 
     /** Récord/potencial mostrados en OVERVIEW (TrainingInfoPacket), null hasta que responde el
      *  servidor — ver requestInfo(). A diferencia del primer rediseño, esto SÍ se recalcula al
@@ -258,7 +255,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     private Map<String, MeditationChart> songCharts;
     private List<CuratedSong> songRows;
 
-    private record Judgment(int lane, String text, int color, long shownAtMs) {}
+    private record Judgment(int lane, Component text, int color, long shownAtMs) {}
     private final List<Judgment> judgments = new ArrayList<>();
     private static final long JUDGMENT_LIFETIME_MS = 500;
 
@@ -327,6 +324,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         panelTop = h.pos();
 
         for (int i = 0; i < LANES; i++) keys[i] = ClientConfig.meditationLaneKey(i);
+        audioOffset = ClientConfig.meditationAudioOffset();
 
         songCharts = MeditationChartLoader.loadAll();
         // Ordenado por dificultad (EASY -> MEDIUM -> HARD, el orden de declaración del enum
@@ -361,17 +359,28 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         int durationTicks;
         float difficultyFraction;
         if (selectedSong != null && songCharts.containsKey(selectedSong.discId)) {
-            durationTicks = (int) (songCharts.get(selectedSong.discId).durationMs() / 50);
-            // -1 = modo Canción: sin chart en servidor, no hay segundo techo que calcular ahí
-            // (ver el javadoc de TrainingInfoRequestPacket) — el plano ya escalado por la
-            // duración real de la canción es la mejor aproximación disponible.
-            difficultyFraction = -1f;
+            MeditationChart chart = songCharts.get(selectedSong.discId);
+            durationTicks = (int) (chart.durationMs() / 50);
+            difficultyFraction = playableNotes(chart) * BASE_SPAWN_INTERVAL_MS / (float) Math.max(1L, chart.durationMs());
         } else {
             durationTicks = DURATION_STEPS_SEC[durationIndex] * 20;
             difficultyFraction = STEPS_PCT[stepIndex] / 100f;
         }
         PacketDistributor.sendToServer(
                 new TrainingInfoRequestPacket(TrainingInfoRequestPacket.MEDITATION, durationTicks, difficultyFraction));
+    }
+
+    /** Notas que de verdad caen (sin las que descarta {@link #MIN_LANE_GAP_MS}). */
+    private static int playableNotes(MeditationChart chart) {
+        long[] last = new long[LANES];
+        Arrays.fill(last, Long.MIN_VALUE / 2);
+        int n = 0;
+        for (var note : chart.notes()) {
+            if (note.timeMs() - last[note.lane()] < MIN_LANE_GAP_MS) continue;
+            last[note.lane()] = note.timeMs();
+            n++;
+        }
+        return n;
     }
 
     /** OVERVIEW: Back/Start siempre presentes, más los steppers de dificultad/duración SOLO si
@@ -431,6 +440,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         if (keybindPopupOpen) {
             awaitingLane = -1;
             System.arraycopy(keys, 0, pendingKeys, 0, LANES);
+            pendingOffset = audioOffset;
         }
         buildOverviewWidgets();
     }
@@ -440,7 +450,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     // popupTop() son la ÚNICA fuente de esta posición, compartida por el builder de widgets, el
     // render del fondo, el del contenido y el hit-test de "clic fuera cierra". ─────────────────
     private static final int KEYBIND_POPUP_W = 140;
-    private static final int KEYBIND_POPUP_H = 132;
+    private static final int KEYBIND_POPUP_H = 152;
     private static final int KEYBIND_POPUP_GAP = 8;
     private static final int KEYBIND_ROW_H = 16;
 
@@ -467,15 +477,28 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         cancel.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.gui.cancel")));
         addRenderableWidget(cancel);
 
+        addRenderableWidget(new TrainingWidgets.OptionChip(keybindPopupLeft() + 6, keybindRowTop(LANES) + 2, KEYBIND_POPUP_W - 12, 14,
+                Component.translatable("screen.zenkai.meditation.offset"),
+                () -> Component.translatable("screen.zenkai.meditation.offset_value", ZenkaiNumbers.screen(pendingOffset)),
+                () -> shiftOffset(-OFFSET_STEP), () -> shiftOffset(OFFSET_STEP), 4))
+                .setTooltip(Tooltip.create(Component.translatable("screen.zenkai.meditation.offset.tooltip")));
+
         AcceptIconButton confirm = new AcceptIconButton(cx + 10, py + KEYBIND_POPUP_H - 26, 20,
                 () -> {
                     System.arraycopy(pendingKeys, 0, keys, 0, LANES);
-                    ClientConfig.setMeditationLaneKeys(keys[0], keys[1], keys[2], keys[3]);
+                    audioOffset = pendingOffset;
+                    ClientConfig.setMeditation(keys[0], keys[1], keys[2], keys[3], audioOffset);
                     keybindPopupOpen = false;
                     buildOverviewWidgets();
                 });
         confirm.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.gui.confirm")));
         addRenderableWidget(confirm);
+    }
+
+    private static final int OFFSET_STEP = 10;
+
+    private void shiftOffset(int by) {
+        pendingOffset = Mth.clamp(pendingOffset + by, -ClientConfig.MEDITATION_OFFSET_MAX, ClientConfig.MEDITATION_OFFSET_MAX);
     }
 
     private void decreaseDifficulty() { stepIndex = Math.max(0, stepIndex - 1); requestInfo(); }
@@ -520,19 +543,6 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     private void beginSelected() {
         if (selectedSong == null) startFreePractice();
         else startSongSession(selectedSong);
-    }
-
-    private void buildResultsWidgets() {
-        this.clearWidgets();
-        int y = panelTop + panelH - 12 - PanelButton.H;
-        addRenderableWidget(PanelButton.secondary(panelLeft + IN_X1, y,
-                Component.translatable("screen.zenkai.back"), this::onClose));
-        // Retry repite el MISMO modo que se acaba de jugar — si fue modo Canción, reintentar no
-        // debe caer silenciosamente en Práctica libre (activeSong sigue apuntando a la canción
-        // hasta la próxima startFreePractice/startSongSession).
-        Runnable retry = activeSong != null ? () -> startSongSession(activeSong) : this::startFreePractice;
-        addRenderableWidget(PanelButton.primary(panelLeft + IN_X2 - PanelButton.W, y,
-                Component.translatable("screen.zenkai.meditation.retry"), retry));
     }
 
     private void startFreePractice() {
@@ -592,8 +602,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         // descartaría). /2 deja margen de sobra sin arriesgar el desbordamiento.
         Arrays.fill(lastLaneNoteMs, Long.MIN_VALUE / 2);
         reported = false;
-        resultReward = null;
-        resultRecord = null;
+        Arrays.fill(laneHeld, false);
         // No arranca el cronómetro/las notas/la canción todavía — ver actuallyStart(), disparado
         // por la primera tecla que pulse el jugador (keyPressed()).
         waitingForStart = true;
@@ -611,7 +620,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
      *  cuando elapsed cruza 0 (ver ahí el porqué). */
     private void actuallyStart() {
         waitingForStart = false;
-        sessionStartMs = System.currentTimeMillis() + LEAD_IN_MS;
+        sessionStartMs = Util.getMillis() + LEAD_IN_MS;
         lastSpawnMs = sessionStartMs;
         if (activeChart != null) muteVanillaMusic();
 
@@ -623,21 +632,21 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         // izquierda: lanesLeft() deja ese hueco libre de sobra en cualquier resolución razonable
         // (ver su fórmula), combo/accuracy se dibujan pegados a la izquierda de los carriles, no
         // del borde de la pantalla.
-        BackIconButton finishBtn = new BackIconButton(8, 8, 20, this::finishSessionEarly);
+        BackIconButton finishBtn = new BackIconButton(8, 8, 20, this::finishSession);
         finishBtn.setTooltip(Tooltip.create(Component.translatable("screen.zenkai.training_hub.finish")));
         addRenderableWidget(finishBtn);
     }
 
-    /** Termina la sesión YA (botón Finish o Escape, ver onClose()) y pasa a RESULTS con el reward
-     *  REAL — mismo camino que una sesión completada por completo (tick() al agotar la duración),
-     *  nunca el "silencio" que antes solo devolvía al hub sin enseñar nada. Único sitio que sabe
-     *  terminar una sesión a medias, para que los dos disparadores no diverjan. */
-    private void finishSessionEarly() {
+    /**
+     * Termina la sesión (tiempo agotado, botón Finish o Escape): reporta lo jugado y vuelve al resumen, con el récord ya puesto al
+     * día. El TP ganado lo dice el aviso de arriba ({@code TpGainPacket}); antes había una pantalla de resultado.
+     */
+    private void finishSession() {
         if (state != State.PLAYING || waitingForStart) return;
         stopSongIfAny();
         sendSessionReport();
-        state = State.RESULTS;
-        buildResultsWidgets();
+        buildOverviewWidgets();
+        requestInfo();
     }
 
     private void stopSongIfAny() {
@@ -655,12 +664,20 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     @Override
     public void tick() {
         super.tick();
+        advance();
+    }
+
+    /**
+     * Avanza la partida. Corre en cada fotograma además de en cada tick: a 20 veces por segundo las notas de práctica nacían, y
+     * el disco arrancaba, con hasta 50 ms de error.
+     */
+    private void advance() {
         if (state != State.PLAYING || waitingForStart) return;
-        long now = System.currentTimeMillis();
+        long now = Util.getMillis();
         long elapsed = now - sessionStartMs;
 
         if (elapsed >= sessionDurationMs()) {
-            finishSessionEarly();
+            finishSession();
             return;
         }
 
@@ -678,27 +695,27 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
             // llegue a la zona de impacto exactamente cuando suena — mismo mecanismo de
             // carriles/tiempo de viaje que Práctica libre, solo cambia CUÁNDO se decide spawnear.
             while (chartCursor < chartNotes.size()
-                    && chartNotes.get(chartCursor).timeMs() - TRAVEL_MS <= elapsed) {
+                    && chartNotes.get(chartCursor).timeMs() + audioOffset - TRAVEL_MS <= elapsed) {
                 var n = chartNotes.get(chartCursor);
                 // Filtro anti-amontonamiento: si el chart mete dos notas del MISMO carril más
                 // juntas de lo humanamente jugable (ver MIN_LANE_GAP_MS), la segunda simplemente
                 // no se spawnea — nunca penaliza al jugador, ninguna nota "perdida" cuenta como
                 // fallo porque nunca llegó a existir.
                 if (n.timeMs() - lastLaneNoteMs[n.lane()] >= MIN_LANE_GAP_MS) {
-                    notes.add(new Note(n.lane(), sessionStartMs + n.timeMs() - TRAVEL_MS));
+                    notes.add(new Note(n.lane(), sessionStartMs + n.timeMs() + audioOffset - TRAVEL_MS));
                     lastLaneNoteMs[n.lane()] = n.timeMs();
                 }
                 chartCursor++;
             }
-        } else if (now - lastSpawnMs >= spawnIntervalMs) {
-            lastSpawnMs = now;
-            int lane = random.nextInt(LANES);
-            // Ver FREE_PRACTICE_MIN_LANE_GAP_MS: descarta el spawn si caería con la ventana de
-            // acierto solapada a la última nota de ESTE carril (nunca penaliza — una nota que no
-            // aparece no puede fallarse).
-            if (now - lastLaneNoteMs[lane] >= FREE_PRACTICE_MIN_LANE_GAP_MS) {
-                notes.add(new Note(lane, now));
-                lastLaneNoteMs[lane] = now;
+        } else {
+            // Al ritmo exacto, sin arrastrar el retraso del fotograma, y sin huecos: se sortea entre los carriles cuya última
+            // nota ya no compite con esta (antes se sorteaba primero y la nota se perdía). Las últimas se callan: no llegarían.
+            while (now - lastSpawnMs >= spawnIntervalMs) {
+                lastSpawnMs += spawnIntervalMs;
+                if (lastSpawnMs - sessionStartMs + TRAVEL_MS > sessionDurationMs()) continue;
+                int lane = freeLane(lastSpawnMs);
+                notes.add(new Note(lane, lastSpawnMs));
+                lastLaneNoteMs[lane] = lastSpawnMs;
             }
         }
 
@@ -715,7 +732,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
                 // de que se apague el anterior), se sustituye en vez de apilarse ilegible encima
                 // (bug real visto en captura: dos "MISS" superpuestas en el mismo carril).
                 judgments.removeIf(j -> j.lane() == n.lane());
-                judgments.add(new Judgment(n.lane(), "MISS", ZenkaiPalette.ERROR, now));
+                judgments.add(new Judgment(n.lane(), Component.translatable("screen.zenkai.meditation.judge.miss"), ZenkaiPalette.ERROR, now));
                 laneBadUntil[n.lane()] = now + 150;
                 combo = 0;
                 missCount++;
@@ -726,19 +743,23 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         judgments.removeIf(j -> now - j.shownAtMs() > JUDGMENT_LIFETIME_MS);
     }
 
+    private int freeLane(long at) {
+        int pick = random.nextInt(LANES), oldest = pick;
+        for (int i = 0; i < LANES; i++) {
+            int lane = (pick + i) % LANES;
+            if (at - lastLaneNoteMs[lane] >= FREE_PRACTICE_MIN_LANE_GAP_MS) return lane;
+            if (lastLaneNoteMs[lane] < lastLaneNoteMs[oldest]) oldest = lane;
+        }
+        return oldest;
+    }
+
     private void sendSessionReport() {
         if (reported) return;
         reported = true;
         long durationTicks = Math.max(1, Math.round(
-                (System.currentTimeMillis() - sessionStartMs) / 50.0));
+                (Util.getMillis() - sessionStartMs) / 50.0));
         PacketDistributor.sendToServer(new MeditationSessionPacket(
-                sickCount, goodCount, okCount, missCount, maxCombo, (int) durationTicks));
-    }
-
-    @Override
-    public void onRewardReceived(int tpGranted, int record) {
-        resultReward = tpGranted;
-        resultRecord = record;
+                sickCount, goodCount, okCount, missCount, (int) durationTicks));
     }
 
     @Override
@@ -749,14 +770,9 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
 
     @Override
     public void onClose() {
-        // Escape a mitad de partida ahora pasa por RESULTS igual que el botón Finish (pedido
-        // explícito del usuario: "cuando se pulsa ESC se salen y no terminan mostrando el TP
-        // conseguido... para evitar confusiones") — antes reportaba lo hecho pero saltaba directo
-        // al hub SIN enseñar el reward, así que salir con ESC se sentía indistinguible de "no
-        // pasó nada" aunque sí se hubiera concedido TP de verdad. waitingForStart (aún en "PRESS
-        // ANY KEY TO START") sigue saliendo directo: no hay nada que reportar todavía.
+        // Escape a mitad de partida paga lo jugado, igual que el botón Finish.
         if (state == State.PLAYING && !waitingForStart) {
-            finishSessionEarly();
+            finishSession();
             return;
         }
         Minecraft.getInstance().setScreen(new TrainingHubScreen());
@@ -813,12 +829,19 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
             }
             for (int lane = 0; lane < LANES; lane++) {
                 if (keyCode == keys[lane]) {
-                    tryHit(lane);
+                    if (!laneHeld[lane]) tryHit(lane);
+                    laneHeld[lane] = true;
                     return true;
                 }
             }
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        for (int lane = 0; lane < LANES; lane++) if (keyCode == keys[lane]) laneHeld[lane] = false;
+        return super.keyReleased(keyCode, scanCode, modifiers);
     }
 
     /** Nombre legible de una tecla física (p.ej. "A", "Space", "F5") — mismo mecanismo que usa
@@ -839,7 +862,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     }
 
     private void tryHit(int lane) {
-        long now = System.currentTimeMillis();
+        long now = Util.getMillis();
         Note best = null;
         double bestDelta = Double.MAX_VALUE;
         for (Note n : notes) {
@@ -870,25 +893,25 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
      *  usuario ("no hay marcadores tipo good, sick, etc. por tecla"). Los umbrales son fracciones
      *  de HIT_WINDOW, no valores absolutos, así que escalan solos si esa ventana cambia. */
     private void addHitJudgment(int lane, double delta) {
-        String text;
+        String tier;
         int color;
         if (delta <= HIT_WINDOW * 0.35) {
-            text = "SICK!";
+            tier = "sick";
             color = ZenkaiPalette.VALUE;
             sickCount++;
         } else if (delta <= HIT_WINDOW * 0.7) {
-            text = "GOOD";
+            tier = "good";
             color = ZenkaiPalette.OK;
             goodCount++;
         } else {
-            text = "OK";
+            tier = "ok";
             color = ZenkaiPalette.TEXT;
             okCount++;
         }
         // Un solo judgment vivo por carril — ver el mismo comentario en la rama de MISS de tick().
         judgments.removeIf(j -> j.lane() == lane);
-        judgments.add(new Judgment(lane, text, color, System.currentTimeMillis()));
-        laneGoodUntil[lane] = System.currentTimeMillis() + 150;
+        judgments.add(new Judgment(lane, Component.translatable("screen.zenkai.meditation.judge." + tier), color, Util.getMillis()));
+        laneGoodUntil[lane] = Util.getMillis() + 150;
     }
 
     /** % de precisión estilo FNF (SICK = perfecto) — pedido explícito del usuario, y factor real
@@ -897,12 +920,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
      *  aquí coincide exactamente con el factor que aplicó el servidor; solo puede divergir si el
      *  servidor tuvo que recortar un reporte imposible (cliente modificado). */
     private int accuracyPercent() {
-        int judged = sickCount + goodCount + okCount + missCount;
-        if (judged == 0) return 100;
-        double weighted = sickCount * MeditationSessionPacket.WEIGHT_SICK
-                + goodCount * MeditationSessionPacket.WEIGHT_GOOD
-                + okCount * MeditationSessionPacket.WEIGHT_OK;
-        return (int) Math.round(weighted / judged * 100);
+        return (int) Math.round(MeditationSessionPacket.accuracy(sickCount, goodCount, okCount, missCount) * 100);
     }
 
     /** Notas musicales de Minecraft como feedback de Práctica libre (pedido explícito del
@@ -945,13 +963,13 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
 
     @Override
     public void render(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        advance();
         super.render(g, mouseX, mouseY, partialTick);
 
         switch (state) {
             case OVERVIEW -> renderOverview(g, mouseX, mouseY);
             case SONG_LIST -> renderSongList(g, mouseX, mouseY);
             case PLAYING -> renderPlaying(g);
-            case RESULTS -> renderResults(g);
         }
         if (state == State.OVERVIEW && keybindPopupOpen) renderKeybindPopup(g, mouseX, mouseY);
     }
@@ -988,6 +1006,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
                     waiting ? ZenkaiPalette.GOLD : ZenkaiPalette.VALUE);
         }
 
+        // La pista, bajo las filas y el desfase.
         PanelText.centeredOnDark(g, this.font,
                 Component.translatable("screen.zenkai.meditation.keybinds.hint"),
                 cx, py + KEYBIND_POPUP_H - 42, ZenkaiPalette.TEXT_DIM); // 2 px más arriba: los iconos miden 20 y quedaban pegados
@@ -1230,94 +1249,97 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         return false;
     }
 
-    private void renderPlaying(GuiGraphics g) {
-        int left = lanesLeft();
-        int hitY = hitZoneY();
-        long now = System.currentTimeMillis();
+    private int laneX(int lane) { return lanesLeft() + lane * (LANE_W + LANE_GAP); }
 
+    /** Una flecha de 22 px; {@code y} admite fracciones de píxel: con enteros las notas bajaban a saltos. */
+    private static void arrow(GuiGraphics g, int lane, boolean note, float x, float y) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.blit(ARROWS_TEX, 0, 0, lane * NOTE_SIZE, note ? 0 : NOTE_SIZE, NOTE_SIZE, NOTE_SIZE, ARROWS_W, ARROWS_H);
+        g.pose().popPose();
+    }
+
+    private void renderPlaying(GuiGraphics g) {
+        int left = lanesLeft(), lanesW = LANES * LANE_W + (LANES - 1) * LANE_GAP;
+        int hitY = hitZoneY(), bottom = this.height - LANE_BOTTOM_GAP;
+        long now = Util.getMillis();
+
+        NineSlice.plateFrame(g, left - 4, LANE_TOP - 2, lanesW + 8, bottom - LANE_TOP + 4);
+        RenderSystem.enableBlend();
         for (int lane = 0; lane < LANES; lane++) {
-            int x = left + lane * (LANE_W + LANE_GAP);
-            g.fill(x, 20, x + LANE_W, this.height - 20, ZenkaiPalette.POPUP_BG);
-            // Flash breve de carril al acertar/fallar (pedido explícito del usuario: "no hay
-            // marcadores... tampoco hay un efecto para cuando te equivocas") — mismo color que
-            // el judgment de texto, pero MUY translúcido para no tapar las notas que caen. Solo
-            // en una banda pegada a la línea de acierto (no la columna entera): pintar el
-            // carril era demasiado ruido visual justo encima de las notas que aún hay que leer
-            // (feedback real de captura de juego).
-            int flash = 0;
-            if (now < laneGoodUntil[lane]) flash = (ZenkaiPalette.OK & 0x00FFFFFF) | 0x50000000;
-            else if (now < laneBadUntil[lane]) flash = (ZenkaiPalette.ERROR & 0x00FFFFFF) | 0x50000000;
-            if (flash != 0) g.fill(x, Math.max(20, hitY - 50), x + LANE_W, this.height - 20, flash);
-            g.fill(x, hitY, x + LANE_W, hitY + 4, ZenkaiPalette.OK);
-            // font.width(), no un offset fijo de "-3": una tecla reasignada puede tener un
-            // nombre más largo que una sola letra (p.ej. "Space"), y un offset pensado para
-            // "A"/"S"/"D"/"F" la descentraría.
-            Component label = keyLabel(keys[lane]);
-            PanelText.onDark(g, this.font, label,
-                    x + LANE_W / 2 - this.font.width(label) / 2, hitY + 8, ZenkaiPalette.TEXT);
+            int x = laneX(lane), inset = (LANE_W - NOTE_SIZE) / 2;
+            g.fill(x, LANE_TOP, x + LANE_W, bottom, LANE_TINT[lane]);
+            // Acierto o fallo: solo una banda en el receptor, para no tapar lo que falta por leer.
+            int flash = now < laneGoodUntil[lane] ? ZenkaiPalette.OK : now < laneBadUntil[lane] ? ZenkaiPalette.ERROR : 0;
+            if (flash != 0) g.fill(x, hitY - 13, x + LANE_W, hitY + 13, (flash & 0x00FFFFFF) | 0x50000000);
+            else if (laneHeld[lane]) g.fill(x, hitY - 13, x + LANE_W, hitY + 13, 0x28FFFFFF);
+            arrow(g, lane, false, x + inset, hitY - NOTE_SIZE / 2f);
+            // La flecha ya dice la tecla de fábrica; con otra asignada se escribe debajo.
+            if (keys[lane] != DEFAULT_KEYS[lane]) {
+                Component label = PanelText.fit(this.font, keyLabel(keys[lane]), LANE_W);
+                PanelText.centeredOnDark(g, this.font, label, x + LANE_W / 2, hitY + 16, ZenkaiPalette.TEXT_DIM);
+            }
         }
 
         if (waitingForStart) {
-            // Pedido explícito del usuario: ni la canción ni las notas arrancan hasta la
-            // primera tecla — este prompt es la única señal de que la sesión ya está "abierta".
-            g.fill(0, this.height / 2 - 14, this.width, this.height / 2 + 14, ZenkaiPalette.POPUP_BG);
-            PanelText.centeredOnDark(g, this.font,
-                    Component.translatable("screen.zenkai.meditation.press_to_start")
-                            .copy().withStyle(ChatFormatting.BOLD),
-                    this.width / 2, this.height / 2 - 4, ZenkaiPalette.TEXT);
+            Component prompt = Component.translatable("screen.zenkai.meditation.press_to_start");
+            int w = this.font.width(prompt) + 24;
+            NineSlice.plateFrame(g, (this.width - w) / 2, this.height / 2 - 12, w, 24);
+            PanelText.centeredOnDark(g, this.font, prompt, this.width / 2, this.height / 2 - 4, ZenkaiPalette.TEXT);
             return;
         }
 
+        // El CENTRO de la nota llega al centro del receptor en su instante exacto (antes llegaba el borde de arriba, y dibujaba
+        // la nota hasta 81 ms adelantada respecto a cuando contaba).
         for (Note n : notes) {
-            double ratio = (now - n.spawnMs()) / (double) TRAVEL_MS;
-            int top = (int) (20 + ratio * (hitY - 20));
-            int x = left + n.lane() * (LANE_W + LANE_GAP) + (LANE_W - NOTE_SIZE) / 2;
-            g.fill(x, top, x + NOTE_SIZE, top + NOTE_SIZE, ZenkaiPalette.VALUE);
-            g.fill(x, top, x + NOTE_SIZE, top + 1, NOTE_OUTLINE); // borde arriba
-            g.fill(x, top + NOTE_SIZE - 1, x + NOTE_SIZE, top + NOTE_SIZE, NOTE_OUTLINE); // abajo
-            g.fill(x, top, x + 1, top + NOTE_SIZE, NOTE_OUTLINE); // izquierda
-            g.fill(x + NOTE_SIZE - 1, top, x + NOTE_SIZE, top + NOTE_SIZE, NOTE_OUTLINE); // derecha
+            float ratio = (now - n.spawnMs()) / (float) TRAVEL_MS;
+            float y = LANE_TOP + NOTE_SIZE / 2f + ratio * (hitY - LANE_TOP - NOTE_SIZE / 2f);
+            arrow(g, n.lane(), true, laneX(n.lane()) + (LANE_W - NOTE_SIZE) / 2f, y - NOTE_SIZE / 2f);
         }
 
-        // Judgments flotantes (SICK!/GOOD/OK/MISS) — suben y se desvanecen sobre su carril.
         for (Judgment j : judgments) {
-            long age = now - j.shownAtMs();
-            float t = Math.min(1f, age / (float) JUDGMENT_LIFETIME_MS);
-            int alpha = Math.max(0, (int) (255 * (1f - t)));
-            int color = (j.color() & 0x00FFFFFF) | (alpha << 24);
-            int x = left + j.lane() * (LANE_W + LANE_GAP) + LANE_W / 2;
-            int y = hitY - 20 - (int) (t * 12);
-            PanelText.centeredOnDark(g, this.font, Component.literal(j.text()), x, y, color);
+            float t = Math.min(1f, (now - j.shownAtMs()) / (float) JUDGMENT_LIFETIME_MS);
+            int alpha = (int) (255 * (1f - t));
+            if (alpha < 8) continue;   // por debajo, la fuente lo dibuja opaco
+            PanelText.centeredOnDark(g, this.font, j.text(), laneX(j.lane()) + LANE_W / 2, hitY - 26 - (int) (t * 12),
+                    (j.color() & 0x00FFFFFF) | (alpha << 24));
         }
 
         long elapsed = now - sessionStartMs;
         if (elapsed < 0) {
-            // Colchón de LEAD_IN_MS (ver su javadoc): las notas ya caen normal debajo, pero
-            // Combo/tiempo restante saldrían con números sin sentido (elapsed negativo) — un
-            // aviso de cuenta atrás en su lugar, sin tapar la vista de los carriles.
-            int secondsToGo = (int) Math.ceil(-elapsed / 1000.0);
-            PanelText.centeredOnDark(g, this.font,
-                    Component.translatable("screen.zenkai.meditation.get_ready", secondsToGo)
-                            .copy().withStyle(ChatFormatting.BOLD),
-                    this.width / 2, 8, ZenkaiPalette.TEXT);
+            PanelText.centeredOnDark(g, this.font, Component.translatable("screen.zenkai.meditation.get_ready",
+                    ZenkaiNumbers.screen((long) Math.ceil(-elapsed / 1000.0))), this.width / 2, 12, ZenkaiPalette.GOLD);
             return;
         }
-        int secondsLeft = (int) Math.max(0, (sessionDurationMs() - elapsed) / 1000);
-        PanelText.onDark(g, this.font,
-                Component.translatable("screen.zenkai.meditation.combo", combo),
-                left, 8, ZenkaiPalette.TEXT);
-        PanelText.onDark(g, this.font,
-                Component.translatable("screen.zenkai.meditation.accuracy", accuracyPercent()),
-                left, 18, ZenkaiPalette.TEXT);
-        PanelText.rightOnDark(g, this.font,
-                Component.translatable("screen.zenkai.meditation.time_left", secondsLeft),
-                left + LANES * (LANE_W + LANE_GAP) - LANE_GAP, 8, ZenkaiPalette.TEXT);
+        long leftMs = Math.max(0, sessionDurationMs() - elapsed), secs = (leftMs + 999) / 1000;
+        Component name = activeSong != null ? Component.translatable(activeSong.nameKey())
+                : Component.translatable("screen.zenkai.meditation.free_practice");
+        PanelText.centeredOnDark(g, this.font, Component.translatable("screen.zenkai.meditation.header", name,
+                String.format(java.util.Locale.ROOT, "%d:%02d", secs / 60, secs % 60)), this.width / 2, 10, ZenkaiPalette.TEXT);
+        bar(g, left, 23, lanesW, leftMs / (float) Math.max(1L, sessionDurationMs()), ZenkaiPalette.GOLD);
+
+        int sx = left + lanesW + STATUS_GAP, sy = this.height / 2 - STATUS_H;
+        NineSlice.plateFrame(g, sx, sy, STATUS_W, STATUS_H);
+        PanelText.onDark(g, this.font, Component.translatable("screen.zenkai.meditation.combo_label"), sx + 6, sy + 7, ZenkaiPalette.TEXT_DIM);
+        g.pose().pushPose();
+        g.pose().translate(sx + 6, sy + 18, 0);
+        g.pose().scale(3, 3, 1);
+        g.drawString(this.font, ZenkaiNumbers.screen(combo), 0, 0, ZenkaiPalette.VALUE, true);
+        g.pose().popPose();
+        int acc = accuracyPercent();
+        PanelText.onDark(g, this.font, Component.translatable("screen.zenkai.meditation.accuracy_label"), sx + 6, sy + 48, ZenkaiPalette.TEXT_DIM);
+        PanelText.rightOnDark(g, this.font, Component.literal(ZenkaiNumbers.screen(acc) + "%"), sx + STATUS_W - 6, sy + 48, ZenkaiPalette.TEXT);
+        bar(g, sx + 7, sy + 62, STATUS_W - 14, acc / 100f, ZenkaiPalette.OK);
     }
 
-    private void renderResults(GuiGraphics g) {
-        ScreenTitle.drawAbovePanel(g, this.font, this.title, panelLeft + panelW / 2, panelTop);
-        Component detail = Component.translatable("screen.zenkai.meditation.result.notes_hit", notesHit, maxCombo);
-        TrainingWidgets.result(g, this.font, panelLeft, panelTop, panelW, panelH, resultReward, resultRecord, detail);
+    /** Velo de cada carril con el color de su flecha, y las teclas que esas flechas ya representan. */
+    private static final int[] LANE_TINT = {0x105CAAFF, 0x10BE6EF5, 0x10FFCE4A, 0x10F45C54};
+    private static final int[] DEFAULT_KEYS = {GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_RIGHT};
+
+    private static void bar(GuiGraphics g, int x, int y, int w, float t, int color) {
+        g.fill(x - 1, y - 1, x + w + 1, y + 5, 0xFF1C1620);
+        g.fill(x, y, x + w, y + 4, 0xFF3A3442);
+        g.fill(x, y, x + Math.round(w * Mth.clamp(t, 0f, 1f)), y + 4, color);
     }
 
     @Override public boolean isPauseScreen() { return false; }

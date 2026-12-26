@@ -120,6 +120,15 @@ public class MasterScreen extends Screen {
     }
 
     /** Servicios al día tras usar uno, sin mover la pestaña ni el scroll, y lo que contestó el maestro. */
+    /** Solo para las capturas de desarrollo: el submenú de las oleadas, como lo abre su fila. */
+    public void openWavesForShots() {
+        for (OpenMasterPayload.ServiceEntry entry : services) {
+            if (MasterServiceRules.VIEW_WAVES.equals(entry.view()) && minecraft != null) {
+                minecraft.setScreen(new WavesChoiceScreen(this, masterId, entityId, entry));
+            }
+        }
+    }
+
     public void updateServices(List<OpenMasterPayload.ServiceEntry> services, Component reply) {
         this.services = List.copyOf(services);
         if (!reply.getString().isEmpty()) {
@@ -273,6 +282,9 @@ public class MasterScreen extends Screen {
             switch (entry.view()) {
                 case MasterServiceRules.VIEW_CONFIRM -> {
                     if (minecraft != null) minecraft.setScreen(new ServiceConfirmScreen(MasterScreen.this, masterId, entityId, entry));
+                }
+                case MasterServiceRules.VIEW_WAVES -> {
+                    if (minecraft != null) minecraft.setScreen(new WavesChoiceScreen(MasterScreen.this, masterId, entityId, entry));
                 }
                 case ItemChoiceService.VIEW_ITEMS, ItemChoiceService.VIEW_FOOD -> PacketDistributor.sendToServer(
                         new MasterChoicePacket(masterId, entityId, entry.id(), MasterChoicePacket.OPEN, ""));

@@ -127,7 +127,8 @@ public class CombatZenkaiHooks {
         // daño: el golpe parreado no «duele». Los proyectiles de ki se desvían en
         // KiProjectileEntity.onHitEntity, antes de llegar a hacer daño.
         if (ParryServer.tryParry(sp, e.getSource())) { e.setCanceled(true); return; }
-        if (OverlayMetersSystem.tryDodge(sp, e.getSource(), e.getAmount())) e.setCanceled(true);
+        if (OverlayMetersSystem.tryDodge(sp, e.getSource(), e.getAmount())) { e.setCanceled(true); return; }
+        if (e.getSource().getEntity() instanceof LivingEntity foe && foe != sp) com.hmc.zenkai.feature.training.TargetPractice.onHurtByEnemy(sp);
     }
 
     @SubscribeEvent
@@ -864,7 +865,13 @@ public class CombatZenkaiHooks {
             }
             // Contra un jugador el daño va el doble que antes (sin escala PvP) pero su vida también: el TP se deja igual.
             if (e.getEntity() instanceof Player) amount /= PlayerRaceStats.PLAYER_BODY_FACTOR;
-            TrainingHooks.grantFromDamage(trainer, amount, victimPowerLevel(e.getEntity()));
+            // Las sombras de una oleada pagan al superarla (ShadowWaves), no golpe a golpe.
+            if (e.getEntity().getTags().contains(com.hmc.zenkai.feature.training.ShadowWaves.TAG)) return;
+            int tp = TrainingHooks.grantFromDamage(trainer, amount, victimPowerLevel(e.getEntity()));
+            if (tp <= 0) return;
+            var training = trainer.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.TRAINING.get());
+            if (e.getEntity() instanceof com.hmc.zenkai.content.entity.misc.ShadowCloneEntity) training.setShadowSessionTp(training.getShadowSessionTp() + tp);
+            else training.addFightTp(tp, trainer.level().getGameTime());
         }
     }
 
@@ -925,6 +932,7 @@ public class CombatZenkaiHooks {
      * DownedSystem.handleDowned para el timeout del derribado.
      */
     private static void markImmortalOutrightKill(ServerPlayer sp) {
+        if (com.hmc.zenkai.feature.training.ShadowWaves.knockedOut(sp)) return;
         playKnockout(sp);
         DownedSystem.markOutrightKill(sp);
     }
@@ -949,6 +957,7 @@ public class CombatZenkaiHooks {
         if (!(victim instanceof ServerPlayer sp)) return;
 
         if (att.flags().isDowned()) return; // ya está derribado
+        if (com.hmc.zenkai.feature.training.ShadowWaves.knockedOut(sp)) return;   // en las oleadas de Popo no se cae
 
         playKnockout(sp);
         att.flags().setDowned(true);

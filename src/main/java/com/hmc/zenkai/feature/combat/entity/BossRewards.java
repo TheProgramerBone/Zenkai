@@ -67,8 +67,8 @@ public final class BossRewards {
                         ZenkaiNumbers.screen((long) got.first()), ZenkaiNumbers.screen((long) got.mind())).withStyle(ChatFormatting.GOLD));
             }
             if (got.normal() > 0) {
-                sp.displayClientMessage(Component.translatable("messages.zenkai.boss_reward",
-                        ZenkaiNumbers.screen((long) got.normal()), ZenkaiNumbers.percent(share.getValue())), true);
+                com.hmc.zenkai.feature.notice.TpGainPacket.session(sp, Component.translatable("messages.zenkai.tp_source.boss",
+                        ZenkaiNumbers.percent(share.getValue())), got.normal(), 0, false);
             }
         }
     }

@@ -16,8 +16,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import com.hmc.zenkai.feature.combat.entity.EntityKiAttack;
 import com.hmc.zenkai.feature.combat.entity.EntityPhysicalAttack;
@@ -86,8 +84,6 @@ import java.util.UUID;
  * tenerlo y de aquí salió el diseño.
  */
 public class ShadowCloneEntity extends ZenkaiDefaultMob {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-ShadowAI");
 
     // Bloqueo y reparto ki/físicas por distancia: ya NO viven aquí — se subieron a
     // ZenkaiDefaultMob (2026-10-02, IA de combate universal). La Sombra los activa por su ficha
@@ -164,8 +160,6 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob {
 
         double infuse = Math.max(SkillEffects.kiFistFactor(owner), SkillEffects.kiInfuseFactor(owner));
         setTraitOverride(NpcTraitDef.NONE.withInfuseAndParry(infuse, true), color >= 0 ? color : 0x552266);
-        LOGGER.info("[Zenkai] Sombra de {} copia su kit: ki={} físicas={} ki infuse={}", owner.getName().getString(),
-                ki.stream().map(a -> a.type().name()).toList(), mirroredPhysical, infuse);
     }
 
     @Override
@@ -209,6 +203,14 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob {
         addTag(DEBUG_DUMMY_TAG);
         if (mode != ShadowDebugMode.BLOCK) setBlocking(false);
         getNavigation().stop();
+    }
+
+    /** Espera su turno en una oleada (ShadowWaves): mira a su dueño y no ataca. */
+    private boolean holding;
+
+    public void setHolding(boolean holding) {
+        if (holding && !this.holding) getNavigation().stop();
+        this.holding = holding;
     }
 
     public ShadowDebugMode debugMode() { return debugMode; }
@@ -262,6 +264,7 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob {
      *  físicas en PHYSICAL, y el resto lo lleva ShadowScriptGoal. */
     @Override
     public boolean combatGoalAllowed(String kind) {
+        if (holding) return false;
         if (debugMode == null) return true;
         return switch (debugMode) {
             case MELEE -> GOAL_MELEE.equals(kind);
@@ -279,15 +282,6 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob {
             LivingEntity t = getTarget();
             if (t == null || !t.isAlive()) setTarget(debugTarget());
         }
-    }
-
-    /** Log de diagnóstico: cuándo y a quién apunta la Sombra. Si nunca aparece "target -> null"
-     *  tras el primer golpe, el objetivo no se está perdiendo — el problema está en los goals
-     *  de ataque, no en HurtByTargetGoal. */
-    @Override
-    public void setTarget(@Nullable LivingEntity target) {
-        super.setTarget(target);
-        LOGGER.info("[Zenkai] Sombra {} target -> {}", this.getId(), target);
     }
 
     @Override
@@ -310,7 +304,7 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob {
 
     public void setOwner(Player owner) {
         this.ownerId = owner.getUUID();
-        Component name = Component.literal(owner.getName().getString() + "'s Shadow");
+        Component name = Component.translatable("entity.zenkai.shadow_clone.of", owner.getName());
         setCustomName(name);
         setCustomNameVisible(true);
     }

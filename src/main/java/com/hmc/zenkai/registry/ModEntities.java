@@ -195,6 +195,18 @@ public class ModEntities {
                     .noSave()
                     .build("training_drone"));
 
+    /** Diana del Tiro al blanco (feature/training/TargetPractice): nunca se guarda. */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.misc.PracticeTargetEntity>> PRACTICE_TARGET =
+            ENTITY_TYPES.register("practice_target", () -> EntityType.Builder
+                    .<com.hmc.zenkai.content.entity.misc.PracticeTargetEntity>of(
+                            com.hmc.zenkai.content.entity.misc.PracticeTargetEntity::new, MobCategory.MISC)
+                    .sized(1.1f, 1.0f)
+                    .clientTrackingRange(6)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+                    .build("practice_target"));
+
     /** Muñeco de entrenamiento colocable: herramienta para probar el daño. Se guarda con el mundo. */
     public static final Supplier<EntityType<com.hmc.zenkai.content.entity.misc.TrainingDummyEntity>> TRAINING_DUMMY =
             ENTITY_TYPES.register("training_dummy", () -> EntityType.Builder
@@ -247,6 +259,10 @@ public class ModEntities {
                     .sized(0.7f, 2.2f).build("whis"));
 
     // Maestros sencillos (tools/gen_maestros.py). No aparecen solos: solo desde un marcador de NPC en una estructura o con huevo.
+    /** Mr. Popo (tools/gen_popo.py): cuida la Habitación del Tiempo; da servicios y enseña lo básico. */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.master.PopoEntity>> POPO =
+            ENTITY_TYPES.register("popo", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.PopoEntity::new, MobCategory.MISC)
+                    .sized(0.8f, 2.0f).build("popo"));
     public static final Supplier<EntityType<com.hmc.zenkai.content.entity.master.RoshiEntity>> ROSHI =
             ENTITY_TYPES.register("roshi", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.RoshiEntity::new, MobCategory.MISC)
                     .sized(0.6f, 1.6f).build("roshi"));

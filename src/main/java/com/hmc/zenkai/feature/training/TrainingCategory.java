@@ -15,7 +15,7 @@ package com.hmc.zenkai.feature.training;
  *    comparten fatiga — separarlas más no tendría un motivo real, ninguna es un minijuego
  *    distinto con su propia GUI.
  *  - MEDITATION: solo `MeditationSessionPacket` (el minijuego de ritmo).
- *  - TARGET_PRACTICE: solo `TargetPracticeSessionPacket` (el minijuego de orbes).
+ *  - TARGET_PRACTICE: solo {@link TargetPractice} (dianas voladoras).
  *  - GRAVITY: solo las rondas de drones de la cámara de gravedad (Fase 4 de la 0.7.0,
  *    `GravityDroneRound`). La gravedad ambiental de la cámara NO entra aquí: esa multiplica el TP
  *    de cualquier categoría por {@code WeightSystem.tpFactor}, como las pesas.
@@ -35,4 +35,6 @@ public enum TrainingCategory {
     ADDON,
     /** Rondas de drones de la cámara de gravedad: fatiga propia (decisión del usuario, 2026-11-16). */
     GRAVITY,
+    /** Oleadas de sombras de Mr. Popo ({@link ShadowWaves}). */
+    WAVES,
 }

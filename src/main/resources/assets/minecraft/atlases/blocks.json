@@ -22,6 +22,10 @@
         "minecraft:block/red_stained_glass",
         "minecraft:block/black_stained_glass"
       ]
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "zenkai:entity/chest/refill_chest_full"
     }
   ]
 }

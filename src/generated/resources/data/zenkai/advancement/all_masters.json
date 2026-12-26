@@ -49,6 +49,12 @@
       },
       "trigger": "zenkai:milestone"
     },
+    "popo": {
+      "conditions": {
+        "kind": "service_popo"
+      },
+      "trigger": "zenkai:milestone"
+    },
     "roshi": {
       "conditions": {
         "kind": "service_roshi"
@@ -111,6 +117,9 @@
     ],
     [
       "korin"
+    ],
+    [
+      "popo"
     ],
     [
       "roshi"

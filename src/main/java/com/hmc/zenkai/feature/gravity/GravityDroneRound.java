@@ -261,14 +261,12 @@ public final class GravityDroneRound {
         if (result == RESULT_DEFEATED && sp != null) {
             int destroyed = doneCount();
             granted = destroyed > 0 ? TrainingHooks.grantFromGravityDrones(sp, rawTp(minG, destroyed, aggressive, difficulty)) : 0;
-            sp.displayClientMessage(Component.translatable("messages.zenkai.drones.defeated",
-                    ZenkaiNumbers.screen((long) destroyed), ZenkaiNumbers.screen((long) drones.size()),
-                    ZenkaiNumbers.screen((long) granted)).withStyle(ChatFormatting.GOLD), true);
+            com.hmc.zenkai.feature.notice.TpGainPacket.session(sp, Component.translatable("messages.zenkai.tp_source.drones_defeated",
+                    ZenkaiNumbers.screen((long) destroyed), ZenkaiNumbers.screen((long) drones.size())), granted, 0, false);
             level.playSound(null, be.getBlockPos(), SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8f, 1.0f);
         } else if (result == RESULT_SUCCESS && sp != null) {
             granted = TrainingHooks.grantFromGravityDrones(sp, rawTp(minG, drones.size(), aggressive, difficulty));
-            sp.displayClientMessage(Component.translatable("messages.zenkai.drones.success",
-                    ZenkaiNumbers.screen((long) granted)).withStyle(ChatFormatting.GREEN), true);
+            com.hmc.zenkai.feature.notice.TpGainPacket.session(sp, Component.translatable("messages.zenkai.tp_source.drones"), granted, 0, false);
             level.playSound(null, be.getBlockPos(), SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.7f, 1.2f);
         } else if (sp != null && messageKey != null) {
             sp.displayClientMessage(Component.translatable(messageKey).withStyle(ChatFormatting.RED), true);

@@ -13,6 +13,7 @@ public final class MasterServiceRules {
     private static String group(String master, String id) {
         if ("kaio".equals(master) && (KaioStructures.SERVICE.equals(id) || KaioStructures.RECALL.equals(id))) return "locations";
         if ("freezer".equals(master)) return "army";
+        if (id.startsWith(ShadowWavesService.ID)) return ShadowWavesService.ID;
         return id;
     }
 
@@ -25,6 +26,7 @@ public final class MasterServiceRules {
     /** Lo que pesa lo bastante para pedir un «¿seguro?» antes. */
     public static String view(String master, MasterService service) {
         if (service instanceof ItemChoiceService choice) return choice.view();
+        if (service instanceof ShadowWavesService) return VIEW_WAVES;
         return switch (master + "/" + service.id()) {
             case "babidi/mark", "freezer/oath", "korin/divine_water" -> VIEW_CONFIRM;
             default -> "";
@@ -32,6 +34,8 @@ public final class MasterServiceRules {
     }
 
     public static final String VIEW_CONFIRM = "confirm";
+    /** Elegir el nivel de las oleadas de Popo. */
+    public static final String VIEW_WAVES = "waves";
 
     /** Los números que cita la descripción de un servicio ({@code %s} de su clave {@code .desc}). */
     static Object[] descriptionArgs(String master, String id) {

@@ -2299,8 +2299,6 @@ public final class ScreenShots {
         shot(mc, "30_training_shadow", ShadowTrainingScreen::new);
         shot(mc, "31_training_meditation", MeditationScreen::new);
         shot(mc, "32_training_target", TargetPracticeScreen::new);
-        shot(mc, "33_training_shadow_result", () -> new ShadowResultScreen(120, 340));
-        shot(mc, "34_training_shadow_result_record", () -> new ShadowResultScreen(120, 120));
     }
 
     /**
@@ -3491,6 +3489,81 @@ public final class ScreenShots {
         PLAN.add(() -> { capture(mc, "J11_day_cont_back_bar"); mc.options.hideGui = false; wait = 3; });
     }
 
+    /**
+     * Habitación del Tiempo (modo «htc», con mundo «new:»): despensas llena y vacía, Mr. Popo, sus servicios y el submenú de las
+     * oleadas, y las dos pruebas en marcha con su panel de arriba. Prefijo H. El log dice por qué no empezó una si no empieza.
+     */
+    private static void htcPlan(Minecraft mc) {
+        final net.minecraft.world.entity.Entity[] popo = new net.minecraft.world.entity.Entity[1];
+        final BlockPos base = com.hmc.zenkai.registry.ModStructureSegments.HTC_BASE;
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            sp.server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+            var att = PlayerStatsAttachment.get(sp);
+            for (var a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) att.setAttribute(a, 5000);
+            att.setBody(att.getBodyMax());
+            att.addEnergy(att.getEnergyMax());
+            var type = com.hmc.zenkai.feature.technique.KiTechniqueType.valueOf("BLAST");
+            att.techniques().unlock(type);
+            att.techniques().addSlot(new com.hmc.zenkai.feature.technique.KiTechnique("", type, 0x66CCFF, 1, com.hmc.zenkai.feature.technique.TechniqueEffect.values()[0]));
+            PlayerLifeCycle.sync(sp);
+            com.hmc.zenkai.worldgen.HtcTravel.enterHtc(sp);
+        }); wait = 120; });
+        PLAN.add(() -> { capture(mc, "H0_entrada"); onServer(mc, sp -> {
+            BlockPos chest = base.offset(23, 2, 24);
+            if (sp.level().getBlockEntity(chest) instanceof com.hmc.zenkai.content.blockentity.RefillChestBlockEntity c) c.clearContent();
+            Zenkai.LOGGER.info("[htc] cofre {} suelo {}", sp.level().getBlockState(chest), sp.level().getHeight(
+                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 39, 74));
+            lookAt(sp, base.offset(23, 2, 24), 0.5, 0.2, 2.4);
+        }); wait = 40; });
+        PLAN.add(() -> { mc.options.hideGui = true; wait = 3; });
+        PLAN.add(() -> { capture(mc, "H1_despensas"); mc.options.hideGui = false; onServer(mc, sp -> {
+            var e = com.hmc.zenkai.registry.ModEntities.POPO.get().create(sp.serverLevel());
+            if (e == null) return;
+            BlockPos at = com.hmc.zenkai.registry.ModStructureSegments.HTC_ENTRANCE;
+            e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0f, 0f);
+            sp.serverLevel().addFreshEntity(e);
+            popo[0] = e;
+            lookAt(sp, e.blockPosition(), 0, 0, 3);
+        }); wait = 40; });
+        PLAN.add(() -> { capture(mc, "H2_popo"); onServer(mc, sp -> {
+            var m = (com.hmc.zenkai.content.entity.ZenkaiMasterEntity) popo[0];
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                    new com.hmc.zenkai.network.OpenMasterPayload(m.masterId(), m.getId(), m.serviceEntries(sp)));
+        }); wait = 30; });
+        PLAN.add(() -> { if (mc.screen instanceof MasterScreen ms) { ms.selectTab(2); ms.selectTab(1); ms.selectTab(2); } wait = 5; });
+        PLAN.add(() -> {
+            capture(mc, "H3_servicios");
+            if (mc.screen instanceof MasterScreen ms) ms.openWavesForShots();
+            wait = 25;
+        });
+        PLAN.add(() -> { capture(mc, "H4_oleadas"); mc.setScreen(null); onServer(mc, sp -> {
+            var why = com.hmc.zenkai.feature.training.ShadowWaves.whyNot(sp);
+            boolean ok = com.hmc.zenkai.feature.training.ShadowWaves.start(sp, com.hmc.zenkai.feature.training.ShadowWaves.Level.SOFT);
+            Zenkai.LOGGER.info("[htc] oleadas empieza={} motivo={} en {}", ok, why, sp.position());
+        }); wait = 75; });
+        PLAN.add(() -> { capture(mc, "H5_cuenta_atras"); wait = 65; });
+        // El borde de la zona: de lejos, de cerca por dentro y ya fuera con la cuenta atrás.
+        PLAN.add(() -> { capture(mc, "H6_oleada_1"); onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), 39.5 + 40, sp.getY(), 134.5, -90f, 5f)); wait = 15; });
+        PLAN.add(() -> { capture(mc, "H6b_borde_cerca"); onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), 39.5 + 57, sp.getY(), 134.5, 90f, 5f)); wait = 50; });
+        PLAN.add(() -> { capture(mc, "H6c_fuera"); onServer(mc, sp ->
+                com.hmc.zenkai.feature.training.ShadowWaves.finish(sp, com.hmc.zenkai.feature.training.ShadowWaves.Outcome.WON)); wait = 15; });
+        PLAN.add(() -> { capture(mc, "H7_premio"); onServer(mc, sp -> {
+            sp.teleportTo(sp.serverLevel(), 39.5, sp.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 39, 74), 74.5, 0f, -15f);
+        }); wait = 120; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            var why = com.hmc.zenkai.feature.training.TargetPractice.whyNot(sp);
+            Zenkai.LOGGER.info("[htc] tiro empieza={} motivo={}", com.hmc.zenkai.feature.training.TargetPractice.start(sp, 30, 1.0), why);
+        }); wait = 175; });
+        PLAN.add(() -> { capture(mc, "H8_tiro"); onServer(mc, sp -> sp.teleportTo(sp.serverLevel(), sp.getX(), sp.getY(), sp.getZ(), 80f, 0f)); wait = 12; });
+        PLAN.add(() -> { capture(mc, "H9_tiro_flechas"); onServer(mc, sp -> com.hmc.zenkai.feature.training.TargetPractice.finish(sp, null)); wait = 10; });
+        shot(mc, "HA_pantalla_tiro", TargetPracticeScreen::new);
+        shot(mc, "HA2_editor_cofre", () -> new com.hmc.zenkai.client.gui.screens.RefillChestScreen(BlockPos.ZERO, "zenkai:chests/htc", 24_000L, false));
+        PLAN.add(() -> { onServer(mc, sp -> sp.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModBlocks.REFILL_CHEST.get()))); wait = 10; });
+        PLAN.add(() -> { onServer(mc, sp -> sp.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.POPO_SPAWN_EGG.get()))); wait = 10; });
+        PLAN.add(() -> { capture(mc, "HB_items"); wait = 3; });
+    }
+
     private static void buildPlan(Minecraft mc) {
         if (world.startsWith("new:")) {
             if ("chamber".equals(mode)) chamberPlan(mc);
@@ -3522,6 +3595,7 @@ public final class ScreenShots {
             else if ("capsule".equals(mode)) capsulePlan(mc);
             else if ("scouterbench".equals(mode)) scouterBenchPlan(mc);
             else if ("basescreens".equals(mode)) baseScreensPlan(mc);
+            else if ("htc".equals(mode)) htcPlan(mc);
             else containersPlan(mc);
             return;
         }
@@ -3547,7 +3621,6 @@ public final class ScreenShots {
         shot(mc, "30_training_shadow", ShadowTrainingScreen::new);
         shot(mc, "31_training_meditation", MeditationScreen::new);
         shot(mc, "32_training_target", TargetPracticeScreen::new);
-        shot(mc, "33_training_shadow_result", () -> new ShadowResultScreen(120, 340));
         // Creación de personaje.
         shot(mc, "40_race_selection", RaceSelectionScreen::new);
         shot(mc, "41_appearance", () -> new AppearanceScreen(null, null, null));

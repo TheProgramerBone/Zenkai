@@ -7,7 +7,6 @@ import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.training.TrainingHooks;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,6 +32,7 @@ public final class EntityDeathRewardHandler {
         // Muñeco de "/zenkai debug dummy": herramienta de pruebas, no da TP ni cuenta como kill.
         if (dead.getTags().contains(ShadowCloneEntity.DEBUG_DUMMY_TAG)) return;
 
+        if (dead.getTags().contains(com.hmc.zenkai.feature.training.ShadowWaves.TAG)) return;   // se pagan al superar la oleada
         if (BossFight.isBoss(dead)) return;   // los jefes pagan por reparto (BossRewards)
 
         Player killer = resolveKiller(event.getSource());
@@ -59,15 +59,11 @@ public final class EntityDeathRewardHandler {
         if (killer instanceof ServerPlayer sp) {
             int granted = TrainingHooks.grantFromKill(sp, reward, victimPowerLevel(dead));
 
-            // "Train with your shadow": aviso explícito de cuánto TP dejó el clon al caer,
-            // pedido por el usuario — sin esto el jugador solo veía subir el número de TP en
-            // el HUD, sin saber a qué golpe atribuirlo. Solo esta entidad concreta lo dispara;
-            // el resto de kills (mobs normales) no ganan un mensaje nuevo, mismo criterio que
-            // ya evita ruido de chat por cada zombi.
-            if (dead instanceof ShadowCloneEntity && granted > 0) {
-                sp.displayClientMessage(
-                        Component.translatable("messages.zenkai.shadow_defeated", granted), true);
-            }
+            // La sombra enseña el total de su pelea al acabar (ShadowTrainingManager); el resto, lo que dejaron los golpes y la
+            // muerte juntos, en el aviso de arriba.
+            var training = sp.getData(ZenkaiDataAttachments.TRAINING.get());
+            if (dead instanceof ShadowCloneEntity) training.setShadowSessionTp(training.getShadowSessionTp() + granted);
+            else com.hmc.zenkai.feature.notice.TpGainPacket.kill(sp, granted + training.takeFightTp(sp.level().getGameTime()));
         }
     }
 

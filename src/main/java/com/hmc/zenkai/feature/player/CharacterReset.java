@@ -94,8 +94,8 @@ public final class CharacterReset {
         sp.setData(ZenkaiDataAttachments.PLAYER_FORM.get(), new PlayerFormAttachment());
         sp.setData(ZenkaiDataAttachments.INSTANT_TRANSMISSION.get(), new InstantTransmissionAttachment());
 
-        // Training se conserva entero salvo la foto de TP de una pelea de Sombra a medias, que no tendría sentido con TP 0.
-        sp.getData(ZenkaiDataAttachments.TRAINING.get()).setShadowSessionStartTp(0);
+        // Training se conserva entero salvo la cuenta de TP de una pelea de Sombra a medias.
+        sp.getData(ZenkaiDataAttachments.TRAINING.get()).setShadowSessionTp(0);
     }
 
     /**

@@ -23,7 +23,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -77,23 +76,35 @@ public final class ShadowTrainingManager {
         // Ya tiene una sombra activa DE VERDAD (no una entrada colgada de una que ya
         // desapareció sin pasar por onDeath, p. ej. un /kill de admin).
         if (ACTIVE.containsKey(sp.getUUID())) {
-            if (stillTracked(sp, level)) return null;
-            ACTIVE.remove(sp.getUUID());
+            if (!stillTracked(sp)) ACTIVE.remove(sp.getUUID());
+        }
+        // Ni con otra prueba en marcha ni sin raza, y diciendo por qué.
+        var why = TrainingSessions.blocked(sp);
+        if (why != null) {
+            com.hmc.zenkai.feature.notice.NoticePacket.send(sp, why);
+            return null;
         }
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        if (!att.isRaceChosen()) return null;
 
         long shadowPl = Math.max(1, Math.round(simulatedPowerLevel(sp, att, simulatedFormId) * frac));
 
-        ShadowCloneEntity shadow = ModEntities.SHADOW_CLONE.get().create(level);
+        // +1 en Y: delante de una cuesta la sombra podía nacer dentro del bloque de tierra; así cae sobre el suelo real.
+        Vec3 pos = sp.position().add(sp.getLookAngle().normalize().scale(3.0)).add(0, 1.0, 0);
+        ShadowCloneEntity shadow = create(sp, pos, sp.getYRot() + 180f, shadowPl);
+        if (shadow == null) return null;
+        level.addFreshEntity(shadow);
+        ACTIVE.put(sp.getUUID(), shadow.getUUID());
+
+        sp.getData(ZenkaiDataAttachments.TRAINING.get()).setShadowSessionTp(0);
+        return shadow;
+    }
+
+    /** Una sombra de {@code sp} con esa fuerza, con su kit y sus límites puestos, sin añadir al mundo. */
+    static ShadowCloneEntity create(ServerPlayer sp, Vec3 pos, float yaw, long strength) {
+        ShadowCloneEntity shadow = ModEntities.SHADOW_CLONE.get().create(sp.serverLevel());
         if (shadow == null) return null;
 
-        // +1 bloque en Y: sin este margen, delante de una cuesta/escalón la sombra podía
-        // spawnear a media altura dentro de un bloque de tierra en vez de encima. Con +1 cae
-        // por gravedad al suelo real de todos modos si el terreno estaba llano, así que no
-        // introduce el problema contrario (flotar).
-        Vec3 pos = sp.position().add(sp.getLookAngle().normalize().scale(3.0)).add(0, 1.0, 0);
-        shadow.moveTo(pos.x, pos.y, pos.z, sp.getYRot() + 180f, 0f);
+        shadow.moveTo(pos.x, pos.y, pos.z, yaw, 0f);
         shadow.setOwner(sp);
         // El vuelo estilo Vex es solo la CAPACIDAD (shadow_clone.json can_fly:true) — el gate
         // real por-instancia es que el DUEÑO tenga la skill fly desbloqueada, pedido explícito
@@ -106,7 +117,7 @@ public final class ShadowTrainingManager {
         // EntitySpawnStatsHandler ve isInitialized()=true y no los pisa (ver su propio onJoin).
         EntityStatDef def = new EntityStatDef(
                 BuiltInRegistries.ENTITY_TYPE.getKey(ModEntities.SHADOW_CLONE.get()),
-                com.hmc.zenkai.feature.combat.PowerLevel.shownFromStrength(shadowPl),
+                com.hmc.zenkai.feature.combat.PowerLevel.shownFromStrength(strength),
                 false,
                 "balanced",
                 0,
@@ -123,34 +134,43 @@ public final class ShadowTrainingManager {
         stats.applyDef(def, shadow);
         shadow.setData(ZenkaiDataAttachments.ENTITY_STATS.get(), stats);
 
-        level.addFreshEntity(shadow);
-        ACTIVE.put(sp.getUUID(), shadow.getUUID());
-
-        // Snapshot para poder calcular "TP ganado ESTA pelea" al morir el clon — ver
-        // TrainingData.shadowSessionStartTp y onShadowDeath() más abajo.
-        sp.getData(ZenkaiDataAttachments.TRAINING.get()).setShadowSessionStartTp(att.getTP());
         return shadow;
     }
 
     /** ¿Tiene una sombra activa ahora mismo? (La prueba de God Ki no deja empezar otra.) */
     public static boolean hasActive(ServerPlayer sp) {
-        return ACTIVE.containsKey(sp.getUUID()) && stillTracked(sp, sp.serverLevel());
+        return ACTIVE.containsKey(sp.getUUID()) && stillTracked(sp);
     }
 
     /** Prueba de God Ki (GodKi.TRIAL_TAG): caer derribado a mitad de ella es perderla. */
     public static void checkTrialDowned(ServerPlayer sp) {
         UUID shadowId = ACTIVE.get(sp.getUUID());
         if (shadowId == null || !PlayerStatsAttachment.get(sp).flags().isDowned()) return;
-        Entity e = sp.serverLevel().getEntity(shadowId);
+        Entity e = find(sp, shadowId);
         if (e != null && e.getTags().contains(com.hmc.zenkai.feature.skilltree.GodKi.TRIAL_TAG)) despawnFor(sp);
     }
 
     /** ¿Sigue vivo el mob que rastreamos para este jugador? Si desapareció sin pasar por
      *  onDeath (chunk descargado y la entidad se limpió, /kill de un admin...) no dejamos la
      *  entrada colgada bloqueando una sesión nueva para siempre. */
-    private static boolean stillTracked(ServerPlayer sp, ServerLevel level) {
-        UUID shadowId = ACTIVE.get(sp.getUUID());
-        return shadowId != null && level.getEntity(shadowId) != null;
+    private static boolean stillTracked(ServerPlayer sp) {
+        return find(sp, ACTIVE.get(sp.getUUID())) != null;
+    }
+
+    /** En cualquier dimensión: quien cambia de mundo la deja atrás, y buscarla solo en el suyo la dejaba huérfana. */
+    @org.jetbrains.annotations.Nullable
+    private static Entity find(ServerPlayer sp, @org.jetbrains.annotations.Nullable UUID id) {
+        if (id == null) return null;
+        for (ServerLevel level : sp.server.getAllLevels()) {
+            Entity e = level.getEntity(id);
+            if (e != null) return e;
+        }
+        return null;
+    }
+
+    @SubscribeEvent
+    public static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) despawnFor(sp);
     }
 
     /**
@@ -191,21 +211,18 @@ public final class ShadowTrainingManager {
         }
     }
 
-    @SubscribeEvent
+    /** Después de EntityDeathRewardHandler: el total tiene que llevar ya el TP de la muerte. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOW)
     public static void onShadowDeath(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof ShadowCloneEntity shadow)) return;
         // Muñeco de "/zenkai debug dummy": no es una sesión de Shadow Training, así que ni toca
         // ACTIVE ni actualiza el récord ni manda la pantalla de resultado.
         if (shadow.getTags().contains(ShadowCloneEntity.DEBUG_DUMMY_TAG)) return;
+        if (shadow.getTags().contains(ShadowWaves.TAG)) return;
         UUID ownerId = shadow.getOwnerId();
         if (ownerId == null) return;
         ACTIVE.remove(ownerId, shadow.getUUID());
 
-        // Resumen de la pelea (TP potencial/récord/obtenido, pedido explícito del usuario — ver
-        // Pista G del plan de pulido de Training): Shadow no tiene pantalla propia durante el
-        // combate, así que esto es lo único que dispara un aviso al terminar. Si el dueño se
-        // desconectó a mitad de la pelea, getPlayer() da null y simplemente no hay a quién
-        // avisar — nada que limpiar, despawnFor() ya corrió en onLogout.
         if (!(shadow.level() instanceof ServerLevel level)) return;
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(ownerId);
         if (owner == null) return;
@@ -216,13 +233,12 @@ public final class ShadowTrainingManager {
             return;
         }
         com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(owner, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.SHADOW_TRAINING_DONE);
-        PlayerStatsAttachment att = PlayerStatsAttachment.get(owner);
         TrainingData td = owner.getData(ZenkaiDataAttachments.TRAINING.get());
-        int earned = Math.max(0, att.getTP() - td.getShadowSessionStartTp());
-        if (earned > td.getBestShadowTp()) td.setBestShadowTp(earned);
-
-        PacketDistributor.sendToPlayer(owner,
-                new ShadowSessionResultPacket(earned, td.getBestShadowTp()));
+        int earned = td.getShadowSessionTp();
+        boolean record = earned > td.getBestShadowTp();
+        if (record) td.setBestShadowTp(earned);
+        com.hmc.zenkai.feature.notice.TpGainPacket.session(owner,
+                net.minecraft.network.chat.Component.translatable("messages.zenkai.tp_source.shadow"), earned, 0, record);
     }
 
     /** Morir a mitad de sesión despawnea la sombra en vez de dejarla abandonada peleando
@@ -245,7 +261,7 @@ public final class ShadowTrainingManager {
     private static void despawnFor(ServerPlayer sp) {
         UUID shadowId = ACTIVE.remove(sp.getUUID());
         if (shadowId == null) return;
-        Entity e = sp.serverLevel().getEntity(shadowId);
+        Entity e = find(sp, shadowId);
         if (e != null && e.getTags().contains(com.hmc.zenkai.feature.skilltree.GodKi.TRIAL_TAG)) {
             com.hmc.zenkai.feature.skilltree.GodKi.onTrialLost(sp);
         }

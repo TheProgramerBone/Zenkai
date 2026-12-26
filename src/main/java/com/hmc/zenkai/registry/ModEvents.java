@@ -68,6 +68,7 @@ public class ModEvents {
         event.put(ModEntities.TORIBOT.get(), com.hmc.zenkai.content.entity.master.ToriBotEntity.createAttributes().build());
         event.put(ModEntities.BILLS.get(), com.hmc.zenkai.content.entity.ZenkaiMasterEntity.createAttributes().build());
         event.put(ModEntities.WHIS.get(), com.hmc.zenkai.content.entity.ZenkaiMasterEntity.createAttributes().build());
+        event.put(ModEntities.POPO.get(), ZenkaiMasterEntity.createAttributes().build());
         event.put(ModEntities.ROSHI.get(), ZenkaiMasterEntity.createAttributes().build());
         event.put(ModEntities.GOKU.get(), ZenkaiMasterEntity.createAttributes().build());
         event.put(ModEntities.VEGETA.get(), ZenkaiMasterEntity.createAttributes().build());

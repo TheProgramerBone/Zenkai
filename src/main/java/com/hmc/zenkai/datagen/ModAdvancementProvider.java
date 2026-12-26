@@ -123,6 +123,7 @@ public class ModAdvancementProvider extends AdvancementProvider {
                     .addCriterion("kaio", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "kaio"))
                     .addCriterion("kami", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "kami"))
                     .addCriterion("korin", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "korin"))
+                    .addCriterion("popo", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "popo"))
                     .addCriterion("roshi", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "roshi"))
                     .addCriterion("toribot", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "toribot"))
                     .addCriterion("vegeta", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "vegeta"))

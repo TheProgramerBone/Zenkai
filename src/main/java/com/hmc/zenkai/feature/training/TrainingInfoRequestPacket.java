@@ -27,17 +27,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * NÚMERO INFORMATIVO de solo lectura (nunca concede TP), así que el clamp aquí es generoso, no
  * el mismo anti-trampa estricto de MeditationSessionPacket/TargetPracticeSessionPacket.
  *
- * `difficultyFraction` (añadido tras un reporte real del usuario: "siento que hay una
- * discrepancia" entre "TP potential: up to X" y el TP que de verdad se consigue jugando) fija el
- * SEGUNDO techo de la estimación — cuántas notas/orbes caben de verdad en la duración elegida a
- * esta densidad (ver TrainingHooks.meditationAchievableRawTp/targetPracticeAchievableRawTp).
- * Antes "up to X" solo miraba el techo PLANO de ServerConfig (meditation.session_tp_cap=500 por
- * defecto), que con meditation.tp_per_combo=0.5 no lo alcanza NINGUNA sesión real por perfecta
- * que sea — el número prometía más TP del que existe físicamente. Para TARGET_PRACTICE siempre
- * es la dificultad real elegida; para MEDITATION es -1 cuando hay una canción seleccionada (su
- * chart real no vive en el servidor — ver MeditationChartLoader, solo lee `assets/`, dominio de
- * cliente — así que ese segundo techo se omite y se confía en el techo plano ya escalado por la
- * duración REAL de la canción, aproximación ya existente y razonable para ese caso).
+ * `difficultyFraction`: la dificultad elegida; con una canción, su densidad de notas medida por el cliente (el chart no vive en
+ * el servidor). Solo alimenta un número informativo.
  */
 public record TrainingInfoRequestPacket(int minigame, int sessionDurationTicks, float difficultyFraction)
         implements CustomPacketPayload {
@@ -45,6 +36,8 @@ public record TrainingInfoRequestPacket(int minigame, int sessionDurationTicks, 
     public static final int MEDITATION = 0;
     public static final int TARGET_PRACTICE = 1;
     public static final int SHADOW = 2;
+    /** Oleadas de Popo: {@code durationTicks} lleva el nivel. */
+    public static final int WAVES = 3;
 
     /** Techo generoso para el clamp de sessionDurationTicks (20 min) — muy por encima de
      *  cualquier stepper real de los dos minijuegos, solo para que un cliente modificado no
@@ -81,23 +74,18 @@ public record TrainingInfoRequestPacket(int minigame, int sessionDurationTicks, 
             switch (pkt.minigame()) {
                 case MEDITATION -> {
                     record = td.getBestMeditationTp();
-                    double cap = com.hmc.zenkai.config.ServerConfig.meditationSessionTpCap()
-                            * (durationTicks / TrainingHooks.SESSION_CAP_BASELINE_TICKS);
-                    // difficultyFraction <= 0 = modo Canción (ver javadoc de clase): sin chart en
-                    // servidor, no se puede calcular el segundo techo, se confía en el plano.
-                    if (pkt.difficultyFraction() > 0f) {
-                        cap = Math.min(cap, TrainingHooks.meditationAchievableRawTp(
-                                pkt.difficultyFraction(), durationTicks));
-                    }
-                    potential = TrainingHooks.estimatePotential(sp, cap, TrainingCategory.MEDITATION);
+                    potential = TrainingHooks.estimatePotential(sp, MinigameRewards.bestRawTp(sp, durationTicks,
+                            pkt.difficultyFraction()), TrainingCategory.MEDITATION);
                 }
                 case TARGET_PRACTICE -> {
                     record = td.getBestTargetPracticeTp();
-                    double cap = com.hmc.zenkai.config.ServerConfig.targetPracticeSessionTpCap()
-                            * (durationTicks / TrainingHooks.SESSION_CAP_BASELINE_TICKS);
-                    cap = Math.min(cap, TrainingHooks.targetPracticeAchievableRawTp(
-                            pkt.difficultyFraction(), durationTicks));
-                    potential = TrainingHooks.estimatePotential(sp, cap, TrainingCategory.TARGET_PRACTICE);
+                    potential = TrainingHooks.estimatePotential(sp, MinigameRewards.bestRawTp(sp, durationTicks,
+                            pkt.difficultyFraction()), TrainingCategory.TARGET_PRACTICE);
+                }
+                case WAVES -> {
+                    var levels = ShadowWaves.Level.values();
+                    record = td.getBestWavesTp();
+                    potential = ShadowWaves.potential(sp, levels[Math.max(0, Math.min(levels.length - 1, pkt.sessionDurationTicks()))]);
                 }
                 default -> {
                     // SHADOW: no hay techo de sesión discreto (el TP sale de golpes/kills

@@ -13,16 +13,12 @@ import net.minecraft.nbt.CompoundTag;
  *    de esa categoría (a PL bajo un golpe da &lt;1 TP; sin carry se perdería).
  *  - lastSwingTime: gameTime del último golpe al aire contado (rate-limit servidor) — no es
  *    "por categoría" porque solo existe una fuente de golpes al aire (siempre COMBAT).
- *  - bestMeditationTp / bestTargetPracticeTp / bestShadowTp: récord personal (mayor TP
+ *  - bestMeditationTp / bestTargetPracticeTp / bestWavesTp / bestShadowTp: récord personal (mayor TP
  *    concedido en una sola sesión) de cada minijuego de Training — ver TrainingInfoPacket
  *    (mostrado en INTRO junto al TP potencial) y TrainingSessionRewardPacket/
  *    ShadowSessionResultPacket (mostrado en RESULTS junto al TP recién ganado).
- *  - shadowSessionStartTp: snapshot de PlayerStatsAttachment.getTP() tomado al arrancar una
- *    sesión de "Train with your shadow" (ShadowTrainingManager.start()) — al morir el clon,
- *    (TP actual - este snapshot) es el TP "de esta pelea", aproximación deliberada: más simple
- *    que enganchar TrainingHooks.grant() para etiquetar cada golpe como "contra tu sombra", a
- *    costa de contar de más si el jugador gana TP de otra fuente a mitad de la pelea (poco
- *    probable en el rato corto que dura un sparring).
+ *  - shadowSessionTp: TP que ha dado la Sombra suelta en la pelea en curso, sumado golpe a golpe. Antes era una resta contra
+ *    el TP que se tenía al empezar, y gastar TP a mitad o ganarlo de otra fuente falseaba el resultado.
  * Persiste en NBT y se copia al morir (evita el exploit de resetear la fatiga muriendo).
  */
 public final class TrainingData {
@@ -38,10 +34,14 @@ public final class TrainingData {
     private final java.util.Map<String, Long> bossLastWin = new java.util.HashMap<>();
     private final java.util.Set<String> bossFirstWins = new java.util.HashSet<>();
 
+    /** Hitos de Mente de los minijuegos y las oleadas que ya se cobraron ({@link MinigameRewards#once}). */
+    private final java.util.Set<String> milestones = new java.util.HashSet<>();
+
     private int bestMeditationTp = 0;
     private int bestTargetPracticeTp = 0;
+    private int bestWavesTp = 0;
     private int bestShadowTp = 0;
-    private int shadowSessionStartTp = 0;
+    private int shadowSessionTp = 0;
 
     public double getFatigue(TrainingCategory cat)         { return fatigue[cat.ordinal()]; }
     public void setFatigue(TrainingCategory cat, double f) { fatigue[cat.ordinal()] = Math.max(0.0, f); }
@@ -59,19 +59,42 @@ public final class TrainingData {
     public void setBestMeditationTp(int v)  { bestMeditationTp = Math.max(0, v); }
 
     public int getBestTargetPracticeTp()       { return bestTargetPracticeTp; }
+    public int getBestWavesTp()       { return bestWavesTp; }
     public void setBestTargetPracticeTp(int v) { bestTargetPracticeTp = Math.max(0, v); }
+    public void setBestWavesTp(int v) { bestWavesTp = Math.max(0, v); }
 
     public int getBestShadowTp()      { return bestShadowTp; }
     public void setBestShadowTp(int v){ bestShadowTp = Math.max(0, v); }
 
-    public int getShadowSessionStartTp()       { return shadowSessionStartTp; }
-    public void setShadowSessionStartTp(int v) { shadowSessionStartTp = v; }
+    public int getShadowSessionTp()       { return shadowSessionTp; }
+    public void setShadowSessionTp(int v) { shadowSessionTp = v; }
 
     /** Cuándo cobró por última vez este tipo de jefe, o -1. */
     public long getBossLastWin(String type)            { return bossLastWin.getOrDefault(type, -1L); }
     public void setBossLastWin(String type, long time) { bossLastWin.put(type, time); }
     public boolean hasBossFirstWin(String type)        { return bossFirstWins.contains(type); }
     public void addBossFirstWin(String type)           { bossFirstWins.add(type); }
+
+    /** TP de los golpes de la pelea en curso: se enseña junto con el de la muerte. No se guarda. */
+    private int fightTp;
+    private long fightTime = Long.MIN_VALUE / 2;
+    private static final int FIGHT_GAP_TICKS = 300;
+
+    public void addFightTp(int tp, long now) {
+        if (now - fightTime > FIGHT_GAP_TICKS) fightTp = 0;
+        fightTp += tp;
+        fightTime = now;
+    }
+
+    public int takeFightTp(long now) {
+        int tp = now - fightTime > FIGHT_GAP_TICKS ? 0 : fightTp;
+        fightTp = 0;
+        return tp;
+    }
+
+    /** true solo la primera vez. */
+    public boolean addMilestone(String key)            { return milestones.add(key); }
+    public boolean hasMilestone(String key)            { return milestones.contains(key); }
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
@@ -84,8 +107,12 @@ public final class TrainingData {
         tag.putLong("lastSwing", lastSwingTime);
         tag.putInt("bestMeditationTp", bestMeditationTp);
         tag.putInt("bestTargetPracticeTp", bestTargetPracticeTp);
+        tag.putInt("bestWavesTp", bestWavesTp);
         tag.putInt("bestShadowTp", bestShadowTp);
-        tag.putInt("shadowSessionStartTp", shadowSessionStartTp);
+        tag.putInt("shadowSessionTp", shadowSessionTp);
+        CompoundTag done = new CompoundTag();
+        milestones.forEach(key -> done.putBoolean(key, true));
+        tag.put("milestones", done);
         CompoundTag wins = new CompoundTag();
         bossLastWin.forEach(wins::putLong);
         tag.put("bossLastWin", wins);
@@ -117,8 +144,11 @@ public final class TrainingData {
         lastSwingTime = tag.getLong("lastSwing");
         bestMeditationTp = tag.getInt("bestMeditationTp");
         bestTargetPracticeTp = tag.getInt("bestTargetPracticeTp");
+        bestWavesTp = tag.getInt("bestWavesTp");
         bestShadowTp = tag.getInt("bestShadowTp");
-        shadowSessionStartTp = tag.getInt("shadowSessionStartTp");
+        shadowSessionTp = tag.getInt("shadowSessionTp");
+        milestones.clear();
+        milestones.addAll(tag.getCompound("milestones").getAllKeys());
         bossLastWin.clear();
         CompoundTag wins = tag.getCompound("bossLastWin");
         for (String type : wins.getAllKeys()) bossLastWin.put(type, wins.getLong(type));

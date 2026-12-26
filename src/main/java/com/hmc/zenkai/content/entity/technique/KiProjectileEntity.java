@@ -605,6 +605,12 @@ public class KiProjectileEntity extends Projectile {
     protected void onHitEntity(@NotNull EntityHitResult hit) {
         super.onHitEntity(hit);
         if (level().isClientSide) return;
+        // Tiro al blanco: una diana por disparo, atraviese o no.
+        if (hit.getEntity() instanceof com.hmc.zenkai.content.entity.misc.PracticeTargetEntity target) {
+            com.hmc.zenkai.feature.training.TargetPractice.onHit(this, target);
+            discard();
+            return;
+        }
         // Parry: si el golpeado está en su ventana, el proyectil se desvía y vuelve a su dueño en
         // vez de hacer daño. Sigue volando (no detona ni se descarta).
         if (hit.getEntity() instanceof ServerPlayer parrier
@@ -715,6 +721,7 @@ public class KiProjectileEntity extends Projectile {
 
     private void detonate(Vec3 center, Entity directHit) {
         if (!(level() instanceof ServerLevel sl)) return;
+        if (com.hmc.zenkai.feature.training.TargetPractice.isPracticeShot(this)) return;   // entrenando no se daña ni se rompe nada
 
         double radius = techniqueType().explosionRadius(size()) * machineAreaMult;
         if (radius <= 0.0) return;
@@ -938,6 +945,10 @@ public class KiProjectileEntity extends Projectile {
 
     @Override
     protected boolean canHitEntity(@NotNull Entity e) {
+        // Las dianas solo las ve el disparo de su dueño, y ese disparo no ve nada más.
+        boolean target = e instanceof com.hmc.zenkai.content.entity.misc.PracticeTargetEntity t && t.isOwnedBy(getOwner());
+        if (com.hmc.zenkai.feature.training.TargetPractice.isPracticeShot(this)) return target;
+        if (e instanceof com.hmc.zenkai.content.entity.misc.PracticeTargetEntity) return false;
         return super.canHitEntity(e) && e != getOwner() && !pierced.contains(e.getId()) && (!machineShot || machineMayHit(e));
     }
 

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-25T20:53:00.2796957	Zenkai Entity Stats
+// 1.21.1	2026-12-26T01:04:46.4420064	Zenkai Entity Stats
 0231742c77e5cea90d9d5382c0752a7231bfad73 data/zenkai/zenkai_entities/allay.json
 8438a090d53da979554895b62b11b317d9383aef data/zenkai/zenkai_entities/angel.json
 d31b2e7376eda0952485b68104d3f11833d07041 data/zenkai/zenkai_entities/armadillo.json
@@ -71,7 +71,7 @@ b7d6f1e19414636cabcf0637875700f4453dba1a data/zenkai/zenkai_entities/ravager.jso
 9fc1345ea09353dc3ce22f64f6c3f7eecb80bd52 data/zenkai/zenkai_entities/red_ogre.json
 1f1dc3489bad162b998c0de06966b879b746f20e data/zenkai/zenkai_entities/saibaman.json
 4f7882868a72673bc68c160063f13031239ff597 data/zenkai/zenkai_entities/salmon.json
-1ddce5e38b693840647645681fe36cf982e1e9b7 data/zenkai/zenkai_entities/shadow_clone.json
+ee7b94e995cd0c8b3a33cc8a17678a0379b51724 data/zenkai/zenkai_entities/shadow_clone.json
 fc6a3821ede2abe09e1ed231079e1f53d65abfd3 data/zenkai/zenkai_entities/sheep.json
 7eeb6189431a7cb63c1c9083b821ece5ea3bc4a3 data/zenkai/zenkai_entities/shulker.json
 9287e60cdf691d3188672238ef0d77ace1c70093 data/zenkai/zenkai_entities/silverfish.json

@@ -86,20 +86,8 @@ public class ServerConfig {
     public static final ModConfigSpec.BooleanValue INSTANT_TRANSMISSION_ENABLED;
     public static final ModConfigSpec.BooleanValue INSTANT_TRANSMISSION_MENU_ENABLED;
 
-    // ── Minijuegos de Training (Meditation/Ki Target Practice): opción de baja
-    // frecuencia (.get() directo, sin caché volátil) — se leen UNA VEZ al final de cada
-    // sesión, no en hot-path, a diferencia del resto de training.* (ver Config pattern en
-    // Guía: general/config-y-red.md sobre por qué esta sección concreta NO copia el patrón RAW+volátil de sus
-    // vecinos aunque comparta el mismo "training" temático). El cliente reporta desempeño
-    // CRUDO (notas/combo/orbes + duración), nunca un TP ya calculado — estos valores son el
-    // tope/tarifa que el SERVIDOR aplica sobre ese desempeño (ver TrainingHooks.grantFromMeditation/
-    // grantFromTargetPractice), mismo principio anti-trampa que training.air_tp_factor.
-    public static final ModConfigSpec.DoubleValue MEDITATION_TP_PER_COMBO;
-    public static final ModConfigSpec.IntValue MEDITATION_SESSION_TP_CAP;
-    public static final ModConfigSpec.IntValue MEDITATION_MIN_COOLDOWN_TICKS;
-    public static final ModConfigSpec.DoubleValue TARGET_PRACTICE_TP_PER_ORB;
-    public static final ModConfigSpec.IntValue TARGET_PRACTICE_SESSION_TP_CAP;
-    public static final ModConfigSpec.IntValue TARGET_PRACTICE_MIN_COOLDOWN_TICKS;
+    // Minijuegos de Training: se lee al acabar una sesión, sin caché. El cliente reporta aciertos, nunca un TP.
+    public static final ModConfigSpec.DoubleValue MINIGAME_TP_PER_MINUTE;
 
     static {
         BUILDER.comment("Enables or disables each Shenlong wish individually.")
@@ -211,24 +199,10 @@ public class ServerConfig {
         BUILDER.pop();
 
         BUILDER.push("training_minigames");
-        MEDITATION_TP_PER_COMBO = BUILDER
-                .comment("Meditation: TP per streak (combo) point when a session's performance is reported.")
-                .defineInRange("meditation.tp_per_combo", 0.5D, 0.0D, 1000.0D);
-        MEDITATION_SESSION_TP_CAP = BUILDER
-                .comment("Meditation: cap on the TP that ONE single session can grant, regardless of the reported combo.")
-                .defineInRange("meditation.session_tp_cap", 500, 0, Integer.MAX_VALUE);
-        MEDITATION_MIN_COOLDOWN_TICKS = BUILDER
-                .comment("Meditation: minimum ticks between two session reports from the same player.")
-                .defineInRange("meditation.min_cooldown_ticks", 200, 0, 72000);
-        TARGET_PRACTICE_TP_PER_ORB = BUILDER
-                .comment("Ki Target Practice: TP per popped orb when a session's performance is reported.")
-                .defineInRange("target_practice.tp_per_orb", 2.0D, 0.0D, 1000.0D);
-        TARGET_PRACTICE_SESSION_TP_CAP = BUILDER
-                .comment("Ki Target Practice: cap on the TP that ONE single session can grant.")
-                .defineInRange("target_practice.session_tp_cap", 500, 0, Integer.MAX_VALUE);
-        TARGET_PRACTICE_MIN_COOLDOWN_TICKS = BUILDER
-                .comment("Ki Target Practice: minimum ticks between two session reports from the same player.")
-                .defineInRange("target_practice.min_cooldown_ticks", 200, 0, 72000);
+        MINIGAME_TP_PER_MINUTE = BUILDER
+                .comment("Meditation and Ki Target Practice: TP per minute of a perfect session at 100% difficulty,",
+                         "as a share of your own power level (before fatigue, weights, gravity and the Time Chamber).")
+                .defineInRange("tp_per_minute", 0.25D, 0.0D, 1000.0D);
         BUILDER.pop();
     }
 
@@ -316,6 +290,8 @@ public class ServerConfig {
         SENZU_PER_DAY_RAW = BUILDER.comment("Senzu beans per player and in-game day.").defineInRange("senzu_per_day", 5, 1, 64);
         DIVINE_WATER_POINTS_RAW = BUILDER.comment("TP points granted by the Ultra Divine Water.")
                 .defineInRange("divine_water_points", 50, 1, 1000);
+        BUILDER.pop();
+        masterServices("popo", "waves", "meal");
         BUILDER.pop();
         masterServices("roshi", "shell", "milk");
         BUILDER.pop();
@@ -2111,12 +2087,7 @@ public class ServerConfig {
     public static boolean instantTransmissionEnabled()     { return INSTANT_TRANSMISSION_ENABLED.get(); }
     public static boolean instantTransmissionMenuEnabled() { return INSTANT_TRANSMISSION_MENU_ENABLED.get(); }
 
-    public static double meditationTpPerCombo()          { return MEDITATION_TP_PER_COMBO.get(); }
-    public static int meditationSessionTpCap()           { return MEDITATION_SESSION_TP_CAP.get(); }
-    public static int meditationMinCooldownTicks()        { return MEDITATION_MIN_COOLDOWN_TICKS.get(); }
-    public static double targetPracticeTpPerOrb()        { return TARGET_PRACTICE_TP_PER_ORB.get(); }
-    public static int targetPracticeSessionTpCap()        { return TARGET_PRACTICE_SESSION_TP_CAP.get(); }
-    public static int targetPracticeMinCooldownTicks()    { return TARGET_PRACTICE_MIN_COOLDOWN_TICKS.get(); }
+    public static double minigameTpPerMinute()           { return MINIGAME_TP_PER_MINUTE.get(); }
 
     // =====================================================================
     // GETTERS hot-path (migrados desde CommonConfig) — leen SOLO la copia

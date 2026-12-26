@@ -42,6 +42,15 @@ public class ModBlocks {
         ModItems.ITEMS.register(name,()->new BlockItem(block.get(),new Item.Properties()));
     }
 
+    /** Cofre que se rellena solo: ni se rompe ni suelta nada. */
+    public static final DeferredBlock<com.hmc.zenkai.content.blockentity.RefillChestBlock> REFILL_CHEST = registerBlock("refill_chest",
+            () -> new com.hmc.zenkai.content.blockentity.RefillChestBlock(BlockBehaviour.Properties.of()
+                    .strength(-1.0f, 3600000.0f)
+                    .noLootTable()
+                    .sound(SoundType.WOOD)
+                    .mapColor(MapColor.QUARTZ)),
+            b -> new com.hmc.zenkai.content.item.ServerToolItem(b.get(), new Item.Properties()));
+
     public static final DeferredBlock<Block> DRAGON_BALL_STONE = registerBlock("dragon_ball_stone",
             ()-> new DragonBalls(BlockBehaviour.Properties.of()
                     .noOcclusion()
@@ -1308,15 +1317,18 @@ public class ModBlocks {
                     .sound(SoundType.WOOD)
                     .noLootTable()
                     .lightLevel(s -> 10)
-                    .noOcclusion()));
+                    .noOcclusion()),
+            b -> new com.hmc.zenkai.content.item.ServerToolItem(b.get(), new Item.Properties()));
 
     public static final DeferredBlock<Block> NPC_MARKER = registerBlock("npc_marker",
-            () -> new NpcMarkerBlock(NpcMarkerBlock.markerProperties()));
+            () -> new NpcMarkerBlock(NpcMarkerBlock.markerProperties()),
+            b -> new com.hmc.zenkai.content.item.ServerToolItem(b.get(), new Item.Properties()));
 
     /** Escalera invisible para estructuras (ver InvisibleLadderBlock); va en el tag minecraft:climbable. */
     public static final DeferredBlock<Block> INVISIBLE_LADDER = registerBlock("invisible_ladder",
             () -> new com.hmc.zenkai.content.block.InvisibleLadderBlock(
-                    com.hmc.zenkai.content.block.InvisibleLadderBlock.ladderProperties()));
+                    com.hmc.zenkai.content.block.InvisibleLadderBlock.ladderProperties()),
+            b -> new com.hmc.zenkai.content.item.ServerToolItem(b.get(), new Item.Properties()));
 
     /** Lámina imitadora: lámina de 1 px que copia la textura de un bloque (ver CopycatSheetBlock). */
     public static final DeferredBlock<CopycatSheetBlock> COPYCAT_SHEET = registerBlock("copycat_sheet",
@@ -1325,7 +1337,8 @@ public class ModBlocks {
 
     /** El "jigsaw" propio — ver el javadoc de PieceConnectorBlock y worldgen.piecegraph. */
     public static final DeferredBlock<Block> PIECE_CONNECTOR = registerBlock("piece_connector",
-            () -> new PieceConnectorBlock(PieceConnectorBlock.connectorProperties()));
+            () -> new PieceConnectorBlock(PieceConnectorBlock.connectorProperties()),
+            b -> new com.hmc.zenkai.content.item.ServerToolItem(b.get(), new Item.Properties()));
 
     /** Agua curativa. Se registra SIN item de bloque, igual que NAMEKIAN_HERB_CROP: un
      *  fluido no se coloca desde el inventario como bloque, solo desde su cubo. Tipado como
@@ -1371,6 +1384,12 @@ public class ModBlocks {
     public static void register(IEventBus eventBus) {
         // Escaleras y losas de lana/terracota/concreto vanilla: viven en su propia clase.
         VanillaColoredVariants.init();
+        // Id de los primeros días de desarrollo: sin esto, un mundo de montaje perdería sus cofres al cargar y al volver a guardar la casa.
+        var old = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "htc_chest");
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "refill_chest");
+        MOD_BLOCKS.addAlias(old, id);
+        ModItems.ITEMS.addAlias(old, id);
+        ModBlockEntities.BLOCK_ENTITIES.addAlias(old, id);
         MOD_BLOCKS.register(eventBus);
     }
 

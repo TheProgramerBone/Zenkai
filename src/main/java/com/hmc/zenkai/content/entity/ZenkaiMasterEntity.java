@@ -86,8 +86,24 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     /** Texto de la opción que abre su pantalla. */
     protected String openKey() { return "dialogue.zenkai.choice.learn"; }
 
-    /** Hacia dónde mira en reposo. Sobrescribible por maestro. */
-    protected float restYaw() { return 180.0f; }
+    /** Hacia dónde mira en reposo: donde diga el marcador que lo puso, o al norte si salió de un huevo o de antes de guardarlo. */
+    private float restYaw = 180.0f;
+
+    protected float restYaw() { return restYaw; }
+
+    public void setRestYaw(float yaw) { restYaw = yaw; }
+
+    @Override
+    public void addAdditionalSaveData(@NotNull net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat("RestYaw", restYaw);
+    }
+
+    @Override
+    public void readAdditionalSaveData(@NotNull net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("RestYaw")) restYaw = tag.getFloat("RestYaw");
+    }
 
     // ── Escenas ──────────────────────────────────────────────────────────────
 

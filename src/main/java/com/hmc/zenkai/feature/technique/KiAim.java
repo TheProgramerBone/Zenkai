@@ -27,7 +27,7 @@ public final class KiAim {
         Vec3 eye = sp.getEyePosition(), look = sp.getLookAngle(), end = eye.add(look.scale(Math.min(range, MAX_RANGE)));
         end = sp.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp)).getLocation();
         var hit = ProjectileUtil.getEntityHitResult(sp, eye, end, sp.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1.0),
-                e -> e instanceof LivingEntity && e.isPickable() && !e.isSpectator(), eye.distanceToSqr(end));
+                e -> (e instanceof LivingEntity || e instanceof com.hmc.zenkai.content.entity.misc.PracticeTargetEntity) && e.isPickable() && !e.isSpectator(), eye.distanceToSqr(end));
         Vec3 to = (hit != null ? hit.getLocation() : end).subtract(from);
         // Algo pegado a la cara queda por detrás de la mano: ahí vale la mirada.
         return to.dot(look) < 1.0 ? look : to.normalize();

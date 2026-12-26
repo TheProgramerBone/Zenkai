@@ -67,4 +67,28 @@ public final class NamekUsesGameTests {
         helper.assertTrue(drops.size() == 1 && drops.getFirst().is(ModItems.NAMEK_FROGSPAWN.get()), "Con toque de seda no caen los huevos");
         helper.succeed();
     }
+
+    /** Harina de hueso en el césped de Namek: gasta una, da flora de Namek y no actúa con el bloque tapado. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void boneMealGrowsNamekGrass(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        var grass = ModBlocks.NAMEKIAN_GRASS_BLOCK.get().defaultBlockState();
+        level.setBlockAndUpdate(at, grass);
+
+        level.setBlockAndUpdate(at.above(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        var meal = new ItemStack(Items.BONE_MEAL, 2);
+        helper.assertTrue(!net.minecraft.world.item.BoneMealItem.applyBonemeal(meal, level, at, null) && meal.getCount() == 2,
+                "Con un bloque encima no debe gastarse");
+
+        level.setBlockAndUpdate(at.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        helper.assertTrue(net.minecraft.world.item.BoneMealItem.applyBonemeal(meal, level, at, null) && meal.getCount() == 1,
+                "La harina de hueso no actúa sobre el césped de Namek");
+        var plant = level.getBlockState(at.above());
+        helper.assertTrue(plant.is(ModBlocks.NAMEK_DEW_TUFT.get()) || plant.is(ModBlocks.NAMEK_CYAN_STALK.get())
+                || plant.is(net.minecraft.world.level.block.Blocks.SHORT_GRASS)
+                || plant.is(net.minecraft.world.level.block.Blocks.TALL_GRASS)
+                || plant.is(net.minecraft.tags.BlockTags.FLOWERS), "No creció nada: " + plant);
+        helper.succeed();
+    }
 }

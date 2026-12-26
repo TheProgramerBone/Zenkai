@@ -30,14 +30,12 @@ import com.hmc.zenkai.feature.stats.*;
 import com.hmc.zenkai.feature.technique.*;
 import com.hmc.zenkai.feature.training.MeditationSessionPacket;
 import com.hmc.zenkai.feature.training.ShadowPotentialRequestPacket;
-import com.hmc.zenkai.feature.training.ShadowSessionResultPacket;
 import com.hmc.zenkai.feature.training.StartShadowTrainingPacket;
-import com.hmc.zenkai.feature.training.TargetPracticeSessionPacket;
+import com.hmc.zenkai.feature.training.StartTargetPracticePacket;
 import com.hmc.zenkai.feature.training.TrainingFatiguePacket;
 import com.hmc.zenkai.feature.training.TrainingFatigueRequestPacket;
 import com.hmc.zenkai.feature.training.TrainingInfoPacket;
 import com.hmc.zenkai.feature.training.TrainingInfoRequestPacket;
-import com.hmc.zenkai.feature.training.TrainingSessionRewardPacket;
 import com.hmc.zenkai.feature.training.TrainingSwingPacket;
 import com.hmc.zenkai.feature.weights.SetWeightPacket;
 import com.hmc.zenkai.feature.wheel.WheelSelectPacket;
@@ -166,6 +164,18 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.notice.NoticePacket.TYPE,
                 com.hmc.zenkai.feature.notice.NoticePacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.notice.NoticePacket::handle
+        );
+
+        registrar.playToClient(
+                com.hmc.zenkai.feature.training.TrainingHudPacket.TYPE,
+                com.hmc.zenkai.feature.training.TrainingHudPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.training.TrainingHudPacket::handle
+        );
+
+        registrar.playToClient(
+                com.hmc.zenkai.feature.notice.TpGainPacket.TYPE,
+                com.hmc.zenkai.feature.notice.TpGainPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.notice.TpGainPacket::handle
         );
 
         // Sonido con tono por encima de 2,0 (pitido de la carga del Heavy Blow, P2.5).
@@ -366,18 +376,12 @@ public class ModNetworking {
                 MeditationSessionPacket::handle);
 
         registrar.playToServer(
-                TargetPracticeSessionPacket.TYPE,
-                TargetPracticeSessionPacket.STREAM_CODEC,
-                TargetPracticeSessionPacket::handle);
+                StartTargetPracticePacket.TYPE,
+                StartTargetPracticePacket.STREAM_CODEC,
+                StartTargetPracticePacket::handle);
 
         // Delegado a ClientPayloadHandlers, no inline (ver el javadoc de ese archivo): toca
         // Minecraft.getInstance().screen, una clase de cliente.
-        registrar.playToClient(
-                TrainingSessionRewardPacket.TYPE,
-                TrainingSessionRewardPacket.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(
-                        () -> ClientPayloadHandlers.onTrainingReward(payload.tpGranted(), payload.record())));
-
         registrar.playToServer(
                 TrainingInfoRequestPacket.TYPE,
                 TrainingInfoRequestPacket.STREAM_CODEC,
@@ -389,12 +393,6 @@ public class ModNetworking {
                 (payload, context) -> context.enqueueWork(
                         () -> ClientPayloadHandlers.onTrainingInfo(
                                 payload.minigame(), payload.record(), payload.potentialTp())));
-
-        registrar.playToClient(
-                ShadowSessionResultPacket.TYPE,
-                ShadowSessionResultPacket.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(
-                        () -> ClientPayloadHandlers.onShadowSessionResult(payload.earnedTp(), payload.record())));
 
         registrar.playToServer(
                 TrainingFatigueRequestPacket.TYPE,
@@ -722,6 +720,27 @@ public class ModNetworking {
                     be.applyFrom(payload.npcType(), payload.yaw(), payload.offX(), payload.offY(), payload.offZ(),
                             payload.respawnSeconds(), payload.count(), payload.radius(), payload.activation());
                     if (payload.respawn()) be.forceRespawn();
+                }));
+
+        registrar.playToClient(OpenRefillChestPayload.TYPE, OpenRefillChestPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openRefillChest(payload)));
+
+        registrar.playToServer(SaveRefillChestPayload.TYPE, SaveRefillChestPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> {
+                    if (!(ctx.player() instanceof ServerPlayer sp)) return;
+                    if (!sp.canUseGameMasterBlocks()) return;                 // creativo + permiso 2
+                    if (!sp.level().isLoaded(payload.pos())) return;
+                    if (sp.distanceToSqr(payload.pos().getCenter()) > 64 * 64) return;
+                    if (!(sp.level().getBlockEntity(payload.pos()) instanceof com.hmc.zenkai.content.blockentity.RefillChestBlockEntity be)) return;
+
+                    ResourceLocation id = ResourceLocation.tryParse(payload.table());
+                    var key = id == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
+                    // Una tabla que no existe dejaría el cofre vacío para siempre sin decir por qué.
+                    if (key == null || sp.server.reloadableRegistries().getLootTable(key) == net.minecraft.world.level.storage.loot.LootTable.EMPTY) {
+                        com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable("messages.zenkai.refill_chest.bad_table", payload.table()));
+                        return;
+                    }
+                    be.configure(key, payload.ticks(), payload.perPlayer(), payload.now());
                 }));
 
         registrar.playToClient(OpenPieceConnectorPayload.TYPE, OpenPieceConnectorPayload.STREAM_CODEC,
