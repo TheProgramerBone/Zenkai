@@ -113,6 +113,10 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+
+            // Qué pruebas corren (GameTestSelection): -Ppruebas=completas|rapidas|pesadas y -Pzona=majin,clash
+            systemProperty 'zenkai.gametest.pruebas', providers.gradleProperty('pruebas').getOrElse('')
+            systemProperty 'zenkai.gametest.zona', providers.gradleProperty('zona').getOrElse('')
         }
 
         // Mapas PNG de las dimensiones propias (activo/mapas/ del banco, ver DevPaths): corre SOLO el gametest de mapas.

@@ -48,6 +48,7 @@ public final class TemplateTilesGameTests {
     private static final String[] GIANTS = {"kami", "otherworld_palace", "kaiosama"};
 
     /** Cada estructura gigante del mod cabe en el tope de guardado; si no, no se podría editar y volver a guardar. */
+    @HeavyTest
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void giantTemplatesCanBeSavedAgain(GameTestHelper h) {
         for (String name : GIANTS) {

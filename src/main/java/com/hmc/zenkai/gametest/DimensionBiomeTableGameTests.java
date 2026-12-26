@@ -41,6 +41,7 @@ public final class DimensionBiomeTableGameTests {
         helper.succeed();
     }
 
+    @HeavyTest
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 400)
     public static void probeCustomDimensions(GameTestHelper helper) {
         var access = helper.getLevel().getServer();

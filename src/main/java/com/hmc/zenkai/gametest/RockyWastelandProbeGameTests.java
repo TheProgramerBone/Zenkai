@@ -52,6 +52,7 @@ public final class RockyWastelandProbeGameTests {
     /** Alturas de la mena KATCHIN_ORE_ROCKY (Y -64 a 32) donde se comprueba que el bioma sigue abajo. */
     private static final int[] ORE_YS = {32, 0, -24, -56};
 
+    @HeavyTest
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 400)
     public static void rockyWastelandNeverOnWater(GameTestHelper helper) {
         RegistryAccess access = helper.getLevel().registryAccess();

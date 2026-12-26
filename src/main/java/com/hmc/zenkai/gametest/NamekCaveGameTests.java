@@ -98,6 +98,7 @@ public final class NamekCaveGameTests {
      * Cada plantilla propia: sus bloques existen (uno mal escrito se carga como aire, sin aviso) y cada cofre con
      * botín apunta a una tabla que carga.
      */
+    @HeavyTest
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void structureBlocksAndLootTablesExist(GameTestHelper helper) {
         var server = helper.getLevel().getServer();

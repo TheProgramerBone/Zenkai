@@ -51,7 +51,11 @@ public final class NamekCrabGameTests {
             for (BlockPos p : NamekNest.burrowSpots(ch)) {
                 helper.assertTrue(level.getBlockState(p.above()).isAir(), "El punto de salida no está dentro de una madriguera: " + p);
             }
-            int out = NamekNestSystem.fill(level, ch, NamekNestSystem.MAX_CRABS);
+            // Cada salida prueba sitios al azar y puede no encontrar hueco; el nido reintenta en la siguiente ronda, y aquí igual.
+            int out = 0;
+            for (int round = 0; round < 5 && out < NamekNestSystem.MAX_CRABS; round++) {
+                out += NamekNestSystem.fill(level, ch, NamekNestSystem.MAX_CRABS - out);
+            }
             helper.assertTrue(out == NamekNestSystem.MAX_CRABS, "Salieron " + out + " cangrejos y debían salir " + NamekNestSystem.MAX_CRABS);
             helper.assertTrue(NamekNestSystem.fill(level, ch, 3) == 0, "El nido pasó de su tope");
         } finally {

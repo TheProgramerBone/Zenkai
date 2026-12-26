@@ -86,6 +86,7 @@ public final class NamekWorldgenGameTests {
      * bioma de arriba: es lo que garantiza que una mancha no se parta en dos cuevas. De paso comprueba el cableado entero
      * (codec, seed y filas), porque compara lo que responde el generador cargado con las manchas calculadas aparte.
      */
+    @HeavyTest
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 400)
     public static void namekCavesOnlyReplaceTheirOwnUnderground(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -130,6 +131,7 @@ public final class NamekWorldgenGameTests {
     }
 
     /** Sobre el terreno real de Namek: casi cada nido tiene que encontrar una cueva a la que salir. */
+    @HeavyTest
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 2400)
     public static void namekNestsConnectToCaves(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -325,6 +327,7 @@ public final class NamekWorldgenGameTests {
      * La casa del Gurú sobre el generador REAL de Namek: encuentra sitio en las agujas y el pie (radio 11, enterrado 10) no
      * cuelga por ningún lado. Escribe la medida en el log con {@code [CasaGuru]}.
      */
+    @HeavyTest
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 2400)
     public static void namekGuruHouseStandsOnGround(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -336,32 +339,36 @@ public final class NamekWorldgenGameTests {
         var structure = access.registryOrThrow(Registries.STRUCTURE).getOrThrow(
                 net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, rl("namek_guru_house")));
         var floorType = net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG;
-        int inBiome = 0, placed = 0, hanging = 0;
+        var inBiomeCount = new java.util.concurrent.atomic.AtomicInteger();
+        var placedCount = new java.util.concurrent.atomic.AtomicInteger();
+        var hangingCount = new java.util.concurrent.atomic.AtomicInteger();
+        // Cada celda es independiente y la generación ya corre en hilos en el juego: en serie, esta prueba sola tardaba un minuto.
+        int side = 31;
         for (long seed : new long[]{1L, 20261222L}) {
             var random = net.minecraft.world.level.levelgen.RandomState.create(gen.generatorSettings().value(),
                     access.lookupOrThrow(Registries.NOISE), seed);
-            for (int cx = -300; cx <= 300; cx += 20) {
-                for (int cz = -300; cz <= 300; cz += 20) {
-                    int x = cx * 16 + 8, z = cz * 16 + 8;
-                    int y = gen.getBaseHeight(x, z, floorType, height, random);
-                    var biome = gen.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, random.sampler());
-                    if (!structure.biomes().contains(biome)) continue;
-                    inBiome++;
-                    var start = structure.generate(access, gen, gen.getBiomeSource(), random, level.getStructureManager(), seed,
-                            new net.minecraft.world.level.ChunkPos(cx, cz), 0, height, structure.biomes()::contains);
-                    if (!start.isValid()) continue;
-                    placed++;
-                    var box = start.getBoundingBox();
-                    int mx = box.getCenter().getX(), mz = box.getCenter().getZ();
-                    boolean gap = false;
-                    for (int a = 0; a < 16; a++) {
-                        int px = mx + (int) Math.round(11 * Math.cos(a * Math.PI / 8)), pz = mz + (int) Math.round(11 * Math.sin(a * Math.PI / 8));
-                        gap |= gen.getBaseHeight(px, pz, floorType, height, random) < box.minY();
-                    }
-                    if (gap) hanging++;
+            java.util.stream.IntStream.range(0, side * side).parallel().forEach(cell -> {
+                int cx = -300 + 20 * (cell / side), cz = -300 + 20 * (cell % side);
+                int x = cx * 16 + 8, z = cz * 16 + 8;
+                int y = gen.getBaseHeight(x, z, floorType, height, random);
+                var biome = gen.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, random.sampler());
+                if (!structure.biomes().contains(biome)) return;
+                inBiomeCount.incrementAndGet();
+                var start = structure.generate(access, gen, gen.getBiomeSource(), random, level.getStructureManager(), seed,
+                        new net.minecraft.world.level.ChunkPos(cx, cz), 0, height, structure.biomes()::contains);
+                if (!start.isValid()) return;
+                placedCount.incrementAndGet();
+                var box = start.getBoundingBox();
+                int mx = box.getCenter().getX(), mz = box.getCenter().getZ();
+                boolean gap = false;
+                for (int a = 0; a < 16; a++) {
+                    int px = mx + (int) Math.round(11 * Math.cos(a * Math.PI / 8)), pz = mz + (int) Math.round(11 * Math.sin(a * Math.PI / 8));
+                    gap |= gen.getBaseHeight(px, pz, floorType, height, random) < box.minY();
                 }
-            }
+                if (gap) hangingCount.incrementAndGet();
+            });
         }
+        int inBiome = inBiomeCount.get(), placed = placedCount.get(), hanging = hangingCount.get();
         Zenkai.LOGGER.info("[CasaGuru] {} chunks de agujas, {} con sitio, {} con el pie colgando", inBiome, placed, hanging);
         helper.assertTrue(placed > 0, "La casa del Gurú no encuentra sitio en ninguno de " + inBiome + " chunks de agujas");
         helper.assertTrue(hanging == 0, hanging + " de " + placed + " casas del Gurú tienen el pie en el aire");
@@ -451,6 +458,7 @@ public final class NamekWorldgenGameTests {
     }
 
     /** Algunas agujas llevan racimos de cristal y algunas una veta de oro, a la vista y sobre su cara exterior. */
+    @HeavyTest
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 400)
     public static void namekSpiresCarryCrystalsAndGold(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
