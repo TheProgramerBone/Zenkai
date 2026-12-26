@@ -10,6 +10,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
@@ -35,6 +37,20 @@ public final class EntityStats implements ZenkaiCombatStats {
     private int energy,  energyMax;
     private int tpReward = 0;
     private boolean initialized = false;
+    /** Suelo de fuerza (mobs sin ataque); sale de la vida y no se guarda: se recalcula en recalc(). */
+    private double minStrength = 0.0;
+
+    // Ficha automática: cuánto vale en stats del mod cada punto vanilla.
+    private static final double ATTACK_FACTOR = 21.0, HEALTH_FACTOR = 3.0, ARMOR_FACTOR = 18.0;
+    private static final double HOSTILE_MIN_ATTACK = 3.0, RANGED_MIN_ATTACK = 4.0;
+    // Jefe: mucha vida y ataque contenido. Con el reparto anterior (2 / 3,5 / 1,7) el PL era el mismo, pero la pelea duraba
+    // siete golpes y el jugador caía en dos. Lo que declara su mod cuenta entre el mínimo y el máximo.
+    private static final double BOSS_MIN_HP = 120.0, BOSS_CON_PER_HP = 25.0,
+            BOSS_ATTACK_MIN = 0.7, BOSS_ATTACK_MAX = 1.0, BOSS_DEFENSE_MIN = 1.0, BOSS_DEFENSE_MAX = 1.5;
+
+    /** Pelea en curso y escala que impone (ver {@link BossFight}). Los atributos guardados son siempre los de la ficha. */
+    private final BossFight fight = new BossFight();
+    private double attackScale = 1.0, guardScale = 1.0, lifeScale = 1.0;
     /** Fases de transformación ya hechas (0 = base; EntityStatDef.transformations). Cada fase, una sola vez. */
     private int stage = 0;
 
@@ -47,7 +63,8 @@ public final class EntityStats implements ZenkaiCombatStats {
     /** Resuelve los stats desde el plano JSON (spawn). */
     public void applyDef(EntityStatDef def, LivingEntity le) {
         EntityArchetype arch = EntityArchetype.get(def.archetype());
-        EnumMap<ZenkaiAttributes, Integer> solved = PowerLevel.solveAttributes(def.powerLevel(), arch);
+        EnumMap<ZenkaiAttributes, Integer> solved = PowerLevel.solveAttributes(
+                PowerLevel.strengthFromShown(def.powerLevel()), arch, arch.bodyMult() * def.bodyMultOverride());
 
         // Overrides de atributos (absolutos o en %).
         for (var e : def.attributeOverrides().entrySet()) {
@@ -99,8 +116,10 @@ public final class EntityStats implements ZenkaiCombatStats {
         float ratio = bodyMax <= 0 ? 1f : body / (float) bodyMax;
 
         EntityArchetype arch = EntityArchetype.get(def.archetype());
-        EnumMap<ZenkaiAttributes, Integer> solved =
-                PowerLevel.solveAttributes(Math.round(def.powerLevel() * t.powerMult()), arch);
+        // El multiplicador de la fase va sobre la FUERZA: sobre el PL la curva lo dejaría en casi nada.
+        EnumMap<ZenkaiAttributes, Integer> solved = PowerLevel.solveAttributes(
+                PowerLevel.strengthFromShown(def.powerLevel()) * t.powerMult(), arch,
+                arch.bodyMult() * def.bodyMultOverride());
         for (var e : def.attributeOverrides().entrySet()) {
             EntityStatDef.AttrOverride ov = e.getValue();
             int base = solved.getOrDefault(e.getKey(), 0);
@@ -139,7 +158,7 @@ public final class EntityStats implements ZenkaiCombatStats {
         int auto = (int) Math.max(1, Math.round(pl * ServerConfig.tpPerPl()));
         if (raw == null || raw.equalsIgnoreCase("auto")) return auto;
         if (raw.equalsIgnoreCase("animal")) {
-            return (int) Math.max(1, Math.round(le.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor() * ServerConfig.tpPerPl()));
+            return (int) Math.max(1, Math.round(le.getMaxHealth() * ServerConfig.tpPerPl()));
         }
         try { return Math.max(0, Integer.parseInt(raw.trim())); }
         catch (Exception ex) { return auto; }
@@ -151,9 +170,11 @@ public final class EntityStats implements ZenkaiCombatStats {
         double con = getAttr(ZenkaiAttributes.CONSTITUTION);
         double dex = getAttr(ZenkaiAttributes.DEXTERITY);
         double spi = getAttr(ZenkaiAttributes.SPIRIT);
-        this.bodyMax    = (int) Math.max(1, Math.round(10 + con * bodyMult * ServerConfig.bodyScale()));
+        this.bodyMax    = (int) Math.max(1, Math.round((10 + con * bodyMult * ServerConfig.bodyScale()) * guardScale * lifeScale));
         this.staminaMax = (int) Math.max(1, Math.round(90 + com.hmc.zenkai.feature.StatSynergy.stamina((int) dex, (int) con, 1.0) * ServerConfig.staminaScale()));
         this.energyMax  = (int) Math.max(1, Math.round(90 + spi * kiMult * ServerConfig.energyScale()));
+        this.minStrength = getAttr(ZenkaiAttributes.STRENGTH) > 0 || getAttr(ZenkaiAttributes.WILLPOWER) > 0 ? 0.0
+                : PowerLevel.strengthFromShown(this.bodyMax * 0.25 / 3.0);
     }
 
     /** Espejo de un jugador (muñeco de «/zenkai debug dummy»): ataque, defensa y ki como números finales y SU cuerpo máximo
@@ -182,12 +203,44 @@ public final class EntityStats implements ZenkaiCombatStats {
     public boolean isTransformed()       { return stage > 0; }
     public int getStage()                { return stage; }
     public int getTpReward()             { return tpReward; }
+    public BossFight fight()             { return fight; }
+    public boolean isScaled()            { return attackScale != 1.0 || guardScale != 1.0 || lifeScale != 1.0; }
+
+    /** Fuerza de la ficha, sin la escala de la pelea. */
+    public double baseStrength() {
+        return Math.max(minStrength, strengthAt(1.0, 1.0, 1.0));
+    }
+
+    /** Fuerza que tendría con esa escala, sin aplicarla. */
+    double strengthAt(double attack, double guard, double life) {
+        double sheetBody = bodyMax / (guardScale * lifeScale);
+        return PowerLevel.npcStrength(getAttr(ZenkaiAttributes.STRENGTH) * attack, getAttr(ZenkaiAttributes.WILLPOWER) * attack,
+                getAttr(ZenkaiAttributes.DEXTERITY) * guard, sheetBody * guard * life);
+    }
+
+    /** Escala de la pelea. Conserva el % de vida, así que la barra no se mueve. */
+    void setScales(double attack, double guard, double life) {
+        if (attack == attackScale && guard == guardScale && life == lifeScale) return;
+        double ratio = bodyMax <= 0 ? 1.0 : body / (double) bodyMax;
+        attackScale = attack;
+        guardScale = guard;
+        lifeScale = life;
+        recalc();
+        if (body > 0) body = MathUtil.clamp((int) Math.round(bodyMax * ratio), 1, bodyMax);
+    }
+
+    /** Vuelve a leer la ficha automática. Quien tiene ficha JSON con poder propio no cambia. */
+    void refreshAutomatic(LivingEntity le) {
+        if (!EntitySpawnStatsHandler.isAutomatic(le)) return;
+        setScales(1.0, 1.0, 1.0);
+        applyVanilla(le);
+    }
 
     // ── ZenkaiCombatStats ─────────────────────────────────────────────────────
     @Override public boolean isCombatActive()     { return initialized; }
-    @Override public double computeMeleeFinal()   { return getAttr(ZenkaiAttributes.STRENGTH); }
-    @Override public double computeDefenseFinal() { return getAttr(ZenkaiAttributes.DEXTERITY); }
-    @Override public double computeKiPowerFinal() { return getAttr(ZenkaiAttributes.WILLPOWER); }
+    @Override public double computeMeleeFinal()   { return getAttr(ZenkaiAttributes.STRENGTH) * attackScale; }
+    @Override public double computeDefenseFinal() { return getAttr(ZenkaiAttributes.DEXTERITY) * guardScale; }
+    @Override public double computeKiPowerFinal() { return getAttr(ZenkaiAttributes.WILLPOWER) * attackScale; }
     @Override public double computeKiPoolFinal()  { return getAttr(ZenkaiAttributes.SPIRIT); }
     @Override public double computeConFinal()     { return getAttr(ZenkaiAttributes.CONSTITUTION); }
 
@@ -215,6 +268,13 @@ public final class EntityStats implements ZenkaiCombatStats {
         t.putInt("stamina", stamina);
         t.putInt("energy",  energy);
         t.putInt("tpReward", tpReward);
+        if (isScaled()) {
+            t.putDouble("attackScale", attackScale);
+            t.putDouble("guardScale", guardScale);
+            t.putDouble("lifeScale", lifeScale);
+        }
+        CompoundTag dealt = fight.saveDamage();
+        if (!dealt.isEmpty()) t.put("bossDamage", dealt);
         return t;
     }
 
@@ -227,6 +287,11 @@ public final class EntityStats implements ZenkaiCombatStats {
         this.bodyMult = t.contains("bodyMult") ? t.getDouble("bodyMult") : 1.0;
         this.kiMult   = t.contains("kiMult")   ? t.getDouble("kiMult")   : 1.0;
         this.tpReward = t.getInt("tpReward");
+        // Antes de recalc(): el cuerpo guardado es el escalado y con el máximo de la ficha se recortaría.
+        this.attackScale = t.contains("attackScale") ? t.getDouble("attackScale") : 1.0;
+        this.guardScale  = t.contains("guardScale")  ? t.getDouble("guardScale")  : 1.0;
+        this.lifeScale   = t.contains("lifeScale")   ? t.getDouble("lifeScale")   : 1.0;
+        fight.loadDamage(t.getCompound("bossDamage"));
         recalc();
         this.body    = MathUtil.clamp(t.getInt("body"),    0, bodyMax);
         this.stamina = MathUtil.clamp(t.getInt("stamina"), 0, staminaMax);
@@ -234,60 +299,61 @@ public final class EntityStats implements ZenkaiCombatStats {
     }
 
     /**
-     * Fallback para mobs SIN JSON: traduce sus atributos vanilla a la escala del mod.
-     * Sin esto, cualquier mob no listado queda fuera del pipeline y el PvE se vuelve
-     * irrelevante (un jugador nuevo pega 113 efectivos contra 20 de vida).
-     * Vida y daño usan factores DISTINTOS a propósito: con el mismo, las explosiones y el
-     * warden pasaban a matar de un golpe.
+     * Ficha automática de cualquier mob sin JSON (vanilla o de otro mod): sale de su vida, ataque y armadura.
+     * Es jefe quien su mod marca como tal (tag {@code zenkai:bosses}, que incluye el común {@code c:bosses}): sus stats
+     * salen sobre todo de la vida, porque muchos declaran poco ataque y nada de armadura (o pegan por código, con ataque 1).
      */
     public void applyVanilla(LivingEntity le) {
-        double f     = categoryFactor(le);
         double hp    = le.getMaxHealth();
-        double atk   = attrOr(le, Attributes.ATTACK_DAMAGE, 1.0);
+        double atk   = attrOr(le, Attributes.ATTACK_DAMAGE, 0.0);
         double armor = attrOr(le, Attributes.ARMOR, 0.0);
-        double dmgF  = f * ServerConfig.vanillaDamageRatio();
+        boolean ranged = le instanceof RangedAttackMob;
+        if (ranged) atk = Math.max(atk, RANGED_MIN_ATTACK);
+        else if (le instanceof Enemy) atk = Math.max(atk, HOSTILE_MIN_ATTACK);
+
+        double str = atk * ATTACK_FACTOR, con = hp * HEALTH_FACTOR, dex = armor * ARMOR_FACTOR;
+        if (le.getType().is(ModTags.EntityTypes.BOSSES)) {
+            double size = Math.max(hp, BOSS_MIN_HP);
+            str = Math.max(size * BOSS_ATTACK_MIN, Math.min(str, size * BOSS_ATTACK_MAX));
+            con = size * BOSS_CON_PER_HP;
+            dex = Math.max(size * BOSS_DEFENSE_MIN, Math.min(dex, size * BOSS_DEFENSE_MAX));
+        }
 
         attr.clear();
-        attr.put(ZenkaiAttributes.CONSTITUTION, (int) Math.max(1, Math.round(hp * f)));
-        attr.put(ZenkaiAttributes.STRENGTH,     (int) Math.max(0, Math.round(atk * dmgF)));
-        attr.put(ZenkaiAttributes.DEXTERITY,    (int) Math.max(0, Math.round(armor * dmgF)));
-        attr.put(ZenkaiAttributes.WILLPOWER, 0);
-        attr.put(ZenkaiAttributes.SPIRIT, 0);
-        attr.put(ZenkaiAttributes.MIND, 0);
+        for (ZenkaiAttributes a : ZenkaiAttributes.values()) attr.put(a, 0);
+        attr.put(ZenkaiAttributes.CONSTITUTION, (int) Math.max(1, Math.round(con)));
+        attr.put(ZenkaiAttributes.STRENGTH,     (int) Math.max(0, Math.round(str)));
+        attr.put(ZenkaiAttributes.DEXTERITY,    (int) Math.max(0, Math.round(dex)));
 
         bodyMult = 1.0;
         kiMult   = 1.0;
         recalc();
-        // Mismo criterio que applyDef: el pool arranca EN PROPORCIÓN a la vida vanilla actual,
-        // no siempre lleno. En un spawn normal la entidad viene entera y esto da body = bodyMax.
-        // Donde importa es en las entidades que YA estaban en el mundo y entran aquí sin
-        // inicializar: mundo anterior al mod, tipo que no tenía JSON hasta ahora, o el fallback
-        // recién encendido. Con `body = bodyMax` a secas, un zombi que dejaste a dos corazones
-        // estrenaba pool COMPLETO con la barra a dos corazones.
+        // Mismo criterio que applyDef: el pool arranca EN PROPORCIÓN a la vida vanilla actual, no siempre lleno: un mob
+        // que ya estaba herido (mundo anterior al mod, fallback recién encendido) no debe estrenar pool completo.
         float maxHp = (float) hp;
         float hpRatio = maxHp > 0f ? Math.min(1.0f, le.getHealth() / maxHp) : 1.0f;
         body    = Math.max(1, Math.round(bodyMax * hpRatio));
         stamina = staminaMax;
         energy  = energyMax;
 
-        // Un animal sin ficha (de otro mod, p. ej.) paga por vida igual que la vaca; el hoglin es Animal pero es un monstruo.
+        // Un animal paga por vida (una granja no debe pagar por PL); el hoglin es Animal pero es un monstruo.
         tpReward = le instanceof net.minecraft.world.entity.animal.Animal && le.getType().getCategory() != MobCategory.MONSTER
                 ? resolveReward("animal", getPowerLevel(), le)
-                : (int) Math.max(0, Math.round(getPowerLevel() * ServerConfig.tpPerPl() * ServerConfig.vanillaTpRewardFactor()));
+                : resolveReward("auto", getPowerLevel(), le);
         initialized = true;
         mirrorToVanilla(le);
     }
 
-    /**
-     * Un aldeano y un warden no pueden compartir factor: con uno global, el aldeano salía
-     * con PL 330 (en DBZ un humano corriente marca 5). La categoría lo resuelve sin listar
-     * mobs uno a uno, y zenkai_entities/*.json sigue mandando por encima de esto.
-     */
-    private static double categoryFactor(LivingEntity le) {
-        if (le.getType().is(ModTags.EntityTypes.BOSSES)) return ServerConfig.vanillaBossFactor();
-        return le.getType().getCategory() == MobCategory.MONSTER
-                ? ServerConfig.vanillaHostileFactor()
-                : ServerConfig.vanillaPassiveFactor();
+    /** Un mob sin ataque (vaca, aldeano) tiene ataque 0 y la fórmula daría 0: marca al menos un cuarto de su vida. */
+    @Override
+    public long getPowerLevel() {
+        double strength = PowerLevel.npcStrength(computeMeleeFinal(), computeKiPowerFinal(), computeDefenseFinal(), bodyMax);
+        return Math.round(Math.max(strength, minStrength));
+    }
+
+    @Override
+    public long getPhysicalPower() {
+        return Math.round(Math.max(PowerLevel.npcPhysical(computeMeleeFinal(), bodyMax), minStrength));
     }
 
     private static double attrOr(LivingEntity le, Holder<Attribute> a, double fallback) {

@@ -44,6 +44,11 @@ public interface ZenkaiCombatStats {
         return PowerLevel.compute(this);
     }
 
+    /** Fuerza física (STR y CON): agarre, lanzamientos y pesas. Ver {@link PowerLevel#physical}. */
+    default long getPhysicalPower() {
+        return Math.round(PowerLevel.physical(computeMeleeFinal(), PowerLevel.playerBody(computeConFinal())));
+    }
+
     /**
      * PL APARENTE: lo que otros LEEN de ti (scouter, sentir el ki, "el más fuerte en rango").
      * Por defecto es el real — las entidades no saben esconder su ki. Solo el jugador lo
@@ -51,6 +56,16 @@ public interface ZenkaiCombatStats {
      */
     default long getApparentPowerLevel() {
         return getPowerLevel();
+    }
+
+    /** PL VISIBLE real (ver {@link PowerLevel}): lo que se dibuja, nunca para decidir mecánicas. */
+    default long getShownPowerLevel() {
+        return PowerLevel.shownFromStrength(getPowerLevel());
+    }
+
+    /** PL visible que leen los demás (con la supresión del jugador). */
+    default long getShownApparentPowerLevel() {
+        return getShownPowerLevel();
     }
 
     // ── Multiplicadores de coste por raza/estilo ──────────────────────────────

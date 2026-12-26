@@ -44,7 +44,7 @@ public sealed interface SkillTreeRequirement {
     Component describe();
 
     record Pl(long min) implements SkillTreeRequirement {
-        public boolean test(Player p) { return PlayerStatsAttachment.get(p).getReleasablePowerLevel() >= min; }
+        public boolean test(Player p) { return PlayerStatsAttachment.get(p).getShownReleasablePowerLevel() >= min; }
         public Component describe() {
             return Component.translatable("skill_tree.zenkai.req.pl", ZenkaiNumbers.format(min));
         }

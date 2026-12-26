@@ -61,6 +61,7 @@ public final class EntityHealthSync {
         if (st == null) return;
 
         st.reconcile(le);
+        st.fight().tick(le, st);
     }
 
     /**

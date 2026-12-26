@@ -58,7 +58,7 @@ public class ToriBotEntity extends ZenkaiMasterEntity {
                 (sp, stack) -> ItemFavors.needsRepair(stack), "master.zenkai.toribot.service.redraw.nothing",
                 (sp, stack) -> {
                     ItemFavors.repair(stack);
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.toribot.redraw", stack.getHoverName())
+                    MasterReply.say(sp, "toribot", Component.translatable("messages.zenkai.toribot.redraw", stack.getHoverName())
                             .withStyle(ChatFormatting.GREEN));
                 }));
         return all;

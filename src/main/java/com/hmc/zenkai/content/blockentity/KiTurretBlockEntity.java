@@ -13,7 +13,6 @@ import com.hmc.zenkai.feature.kichamber.KiEnergyType;
 import com.hmc.zenkai.feature.machine.HostileTargets;
 import com.hmc.zenkai.feature.technique.KiTechniqueType;
 import com.hmc.zenkai.feature.technique.TechniqueEffect;
-import com.hmc.zenkai.feature.combat.PowerLevel;
 import com.hmc.zenkai.feature.party.PartyManager;
 import com.hmc.zenkai.registry.ModBlockEntities;
 import com.hmc.zenkai.registry.ModItems;
@@ -451,7 +450,7 @@ public class KiTurretBlockEntity extends KiMachineBlockEntity {
     /** «El más fuerte»: su PL si tiene stats de Zenkai; si no, el que sale de su vida máxima (como la recompensa de TP). */
     private static double strength(LivingEntity e) {
         var stats = ZenkaiStats.of(e);
-        return stats != null ? PowerLevel.compute(stats) : e.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor();
+        return stats != null ? stats.getPowerLevel() : e.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor();
     }
 
     /** El primer objetivo a tiro según la prioridad, o null. */

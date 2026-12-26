@@ -43,7 +43,7 @@ public enum ScouterUpgrade {
      * que lea el tope recuerde el caso especial. 1T no se alcanza y no rompe nada.
      */
     private static final long[] PL_CAP_BY_LEVEL = {
-            1_500L, 9_000L, 50_000L, 350_000L, 3_000_000L, 1_000_000_000_000L
+            1_500L, 9_000L, 50_000L, 350_000L, 3_000_000L, Long.MAX_VALUE
     };
 
     /** Índice = nivel. 0 = sin radar; el 4 cubre la dimensión entera (un número grande, no un centinela: ver PL_CAP). */

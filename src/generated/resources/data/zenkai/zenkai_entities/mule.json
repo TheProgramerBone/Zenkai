@@ -1,6 +1,5 @@
 {
   "alignment": 35,
-  "display_only": true,
   "entity": "minecraft:mule",
-  "power_level": 28
+  "power_level": 0
 }

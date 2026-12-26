@@ -22,6 +22,12 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 public final class EntitySpawnStatsHandler {
     private EntitySpawnStatsHandler() {}
 
+    /** ¿Saca sus stats de los atributos vanilla? (sin ficha JSON, o con una que solo pone la alineación). */
+    static boolean isAutomatic(LivingEntity le) {
+        EntityStatDef def = EntityStatsManager.get(BuiltInRegistries.ENTITY_TYPE.getKey(le.getType()));
+        return ServerConfig.vanillaStatsFallback() && (def == null || (!def.displayOnly() && def.powerLevel() <= 0));
+    }
+
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
@@ -32,9 +38,9 @@ public final class EntitySpawnStatsHandler {
         EntityStats stats = le.getData(ZenkaiDataAttachments.ENTITY_STATS.get());
         if (stats.isInitialized()) return;
 
-        if (def != null && !def.displayOnly()) {
+        if (def != null && !def.displayOnly() && def.powerLevel() > 0) {
             stats.applyDef(def, le);
-        } else if (def == null && ServerConfig.vanillaStatsFallback()) {
+        } else if ((def == null || !def.displayOnly()) && ServerConfig.vanillaStatsFallback()) {
             // Sin JSON: se derivan de sus atributos vanilla. Los display_only se quedan
             // fuera a propósito (PL para el scouter, sin stats de combate).
             stats.applyVanilla(le);

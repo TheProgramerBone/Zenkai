@@ -36,10 +36,10 @@ public class VegetaEntity extends ZenkaiMasterEntity {
                     // De su mano alzada; por un camino sin él delante, de la vista del jugador.
                     if (this.distanceToSqr(sp) < 256) FalseMoon.cast(sp, this.position().add(0, 2.3, 0));
                     else FalseMoon.cast(sp);
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.vegeta.moon").withStyle(ChatFormatting.GREEN));
+                    MasterReply.say(sp, "vegeta", Component.translatable("messages.zenkai.vegeta.moon").withStyle(ChatFormatting.GREEN));
                 }), SimpleMasterService.daily(masterId(), "pride", sp -> null, sp -> {
                     SimpleMasterService.give(sp, com.hmc.zenkai.registry.ModItems.PRIDE_FLASK.get().getDefaultInstance());
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.vegeta.pride").withStyle(ChatFormatting.GREEN));
+                    MasterReply.say(sp, "vegeta", Component.translatable("messages.zenkai.vegeta.pride").withStyle(ChatFormatting.GREEN));
                 }));
     }
 }

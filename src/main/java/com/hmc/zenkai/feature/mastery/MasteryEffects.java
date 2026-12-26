@@ -130,9 +130,17 @@ public final class MasteryEffects {
     }
 
     /** (1 + lo que suma) por cada factor. */
-    public static double formStatFactor(Player p) {
+    public static double formStatFactor(Player p) { return statFactor(p, null); }
+
+    /** Parte del multiplicador que queda al quitar el Kaioken (1 si no lo lleva). La usa el escalado de los jefes. */
+    public static double shareWithoutKaioken(Player p) {
+        return statFactor(p, Source.KAIOKEN) / Math.max(1.0e-6, statFactor(p, null));
+    }
+
+    private static double statFactor(Player p, @org.jetbrains.annotations.Nullable Source skip) {
         double sum = 1.0, mult = 1.0;
         for (StatBonus b : formBonuses(p)) {
+            if (b.source() == skip) continue;
             if (b.multiplies()) mult *= b.value();
             else sum += b.value();
         }

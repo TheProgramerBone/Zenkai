@@ -73,7 +73,7 @@ public class KamiEntity extends ZenkaiMasterEntity {
                 boolean had = stats.hasTail();
                 stats.setHasTail(!had);
                 PlayerLifeCycle.sync(sp);
-                MasterReply.say(sp, Component.translatable(had
+                MasterReply.say(sp, "kami", Component.translatable(had
                                 ? "messages.zenkai.kami.tail_removed"
                                 : "messages.zenkai.kami.tail_grown")
                         .withStyle(ChatFormatting.GREEN));
@@ -86,7 +86,7 @@ public class KamiEntity extends ZenkaiMasterEntity {
                     ItemFavors.purify(stack);
                     PlayerStatsAttachment.get(sp).addAlignment(PURIFY_ALIGNMENT);
                     PlayerLifeCycle.sync(sp);
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.kami.purify", stack.getHoverName())
+                    MasterReply.say(sp, "kami", Component.translatable("messages.zenkai.kami.purify", stack.getHoverName())
                             .withStyle(ChatFormatting.GREEN));
                 }));
     }

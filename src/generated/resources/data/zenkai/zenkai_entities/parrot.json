@@ -1,6 +1,5 @@
 {
   "alignment": 40,
-  "display_only": true,
   "entity": "minecraft:parrot",
-  "power_level": 10
+  "power_level": 0
 }

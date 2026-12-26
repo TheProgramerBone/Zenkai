@@ -493,8 +493,8 @@ public class StatsScreen extends ZenkaiMenuScreen {
     // ── Bloque de poder ──────────────────────────────────────────────────────
 
     private void renderPowerBlock(GuiGraphics g, Font font, int left, int right) {
-        long releasable = att.getReleasablePowerLevel();
-        long apparent   = att.getApparentPowerLevel();
+        long releasable = att.getShownReleasablePowerLevel();
+        long apparent   = att.getShownApparentPowerLevel();
         int y = panelTop + PL_Y;
 
         Component label = Component.translatable("screen.zenkai.stats_screen.power_level");
@@ -1069,11 +1069,11 @@ public class StatsScreen extends ZenkaiMenuScreen {
 
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable("screen.zenkai.stats_screen.pl.raw",
-                ZenkaiNumbers.exact((long) att.getPowerLevelRaw())));
+                ZenkaiNumbers.exact(att.getShownPowerLevelRaw())));
         lines.add(Component.translatable("screen.zenkai.stats_screen.pl.releasable",
-                ZenkaiNumbers.exact((long) att.getReleasablePowerLevel())));
+                ZenkaiNumbers.exact(att.getShownReleasablePowerLevel())));
         lines.add(Component.translatable("screen.zenkai.stats_screen.pl.apparent",
-                ZenkaiNumbers.exact((long) att.getApparentPowerLevel())));
+                ZenkaiNumbers.exact(att.getShownApparentPowerLevel())));
         g.renderComponentTooltip(this.font, lines, mouseX, mouseY);
     }
 

@@ -34,6 +34,10 @@ public final class TrainingData {
     private final long[] lastDecayTime = new long[N];
     private long lastSwingTime = 0L;
 
+    /** Jefes: última victoria pagada por tipo (gameTime) y tipos cuyo premio de primera vez ya se cobró. */
+    private final java.util.Map<String, Long> bossLastWin = new java.util.HashMap<>();
+    private final java.util.Set<String> bossFirstWins = new java.util.HashSet<>();
+
     private int bestMeditationTp = 0;
     private int bestTargetPracticeTp = 0;
     private int bestShadowTp = 0;
@@ -63,6 +67,12 @@ public final class TrainingData {
     public int getShadowSessionStartTp()       { return shadowSessionStartTp; }
     public void setShadowSessionStartTp(int v) { shadowSessionStartTp = v; }
 
+    /** Cuándo cobró por última vez este tipo de jefe, o -1. */
+    public long getBossLastWin(String type)            { return bossLastWin.getOrDefault(type, -1L); }
+    public void setBossLastWin(String type, long time) { bossLastWin.put(type, time); }
+    public boolean hasBossFirstWin(String type)        { return bossFirstWins.contains(type); }
+    public void addBossFirstWin(String type)           { bossFirstWins.add(type); }
+
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         for (TrainingCategory cat : TrainingCategory.values()) {
@@ -76,6 +86,12 @@ public final class TrainingData {
         tag.putInt("bestTargetPracticeTp", bestTargetPracticeTp);
         tag.putInt("bestShadowTp", bestShadowTp);
         tag.putInt("shadowSessionStartTp", shadowSessionStartTp);
+        CompoundTag wins = new CompoundTag();
+        bossLastWin.forEach(wins::putLong);
+        tag.put("bossLastWin", wins);
+        CompoundTag firsts = new CompoundTag();
+        bossFirstWins.forEach(type -> firsts.putBoolean(type, true));
+        tag.put("bossFirstWins", firsts);
         return tag;
     }
 
@@ -103,5 +119,10 @@ public final class TrainingData {
         bestTargetPracticeTp = tag.getInt("bestTargetPracticeTp");
         bestShadowTp = tag.getInt("bestShadowTp");
         shadowSessionStartTp = tag.getInt("shadowSessionStartTp");
+        bossLastWin.clear();
+        CompoundTag wins = tag.getCompound("bossLastWin");
+        for (String type : wins.getAllKeys()) bossLastWin.put(type, wins.getLong(type));
+        bossFirstWins.clear();
+        bossFirstWins.addAll(tag.getCompound("bossFirstWins").getAllKeys());
     }
 }

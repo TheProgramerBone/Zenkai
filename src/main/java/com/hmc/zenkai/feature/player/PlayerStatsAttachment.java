@@ -567,6 +567,17 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
                 kiPowerUnsuppressed(), computeKiPoolFinal());
     }
 
+    /** Física real: tampoco la baja esconder el ki. */
+    @Override
+    public long getPhysicalPower() {
+        return Math.round(PowerLevel.physical(meleeUnsuppressed(), PowerLevel.playerBody(computeConFinal())));
+    }
+
+    /** Física en base (sin forma, pesas ni supresión): la capacidad de carga. */
+    public long getBasePhysicalPower() {
+        return Math.round(PowerLevel.physical(raceStats.computeMeleeFinal(), PowerLevel.playerBody(computeConFinal())));
+    }
+
     /** PL APARENTE: el real por el % de Ki Control, con suelo. Es lo único que ven los demás. */
     @Override
     public long getApparentPowerLevel() {
@@ -587,5 +598,31 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
     public long getReleasablePowerLevel() {
         int cap = Math.min(100, SkillEffects.maxPowerPercent(this));
         return Math.round(getPowerLevelRaw() * (cap / 100.0));
+    }
+
+    // ── PL visible: los mismos tres (real, aparente, liberable) sobre la curva ──
+    @Override
+    public long getShownPowerLevel() {
+        return PowerLevel.shown(meleeUnsuppressed(), computeConFinal(), defenseUnsuppressed(),
+                kiPowerUnsuppressed(), computeKiPoolFinal());
+    }
+
+    @Override
+    public long getShownApparentPowerLevel() {
+        return PowerLevel.suppress(getShownPowerLevel(), powerFraction());
+    }
+
+    /** Sin pesas ni supresión, como {@link #getPowerLevelRaw()}. */
+    public long getShownPowerLevelRaw() {
+        return PowerLevel.shown(raceStats.computeMeleeFinal() * statMultiplier, computeConFinal(),
+                raceStats.computeDefenseFinal() * statMultiplier, raceStats.computeKiPowerFinal() * statMultiplier,
+                computeKiPoolFinal());
+    }
+
+    /** Lo que ven maestros, logros y requisitos del árbol: sus cifras son PL visible. */
+    public long getShownReleasablePowerLevel() {
+        double full = Math.max(1, getShownPowerLevelRaw());
+        double part = (double) getReleasablePowerLevel() / Math.max(1L, getPowerLevelRaw());
+        return Math.round(full * part);
     }
 }

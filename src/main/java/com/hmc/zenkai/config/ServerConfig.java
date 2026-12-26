@@ -362,8 +362,8 @@ public class ServerConfig {
                     .defineInRange("training.pl_ratio_floor", 0.05D, 0.0D, 1.0D);
 
     private static final ModConfigSpec.DoubleValue TRAINING_PL_RATIO_FULL_RAW =
-            BUILDER.comment("Power ratio (victimPL / yourPL) at which a kill is worth FULL TP. Not 1.0: a player's PL is 31-65% ki pool because ki_reserves coefficients are 40-78 per point, while a mob splits its PL over a flat 100-point archetype shape. Measured against the actual curve, an even fight sits near 0.25 and stays there as both sides grow. Below this, TP decays linearly to training.pl_ratio_floor.")
-                    .defineInRange("training.pl_ratio_full", 0.25D, 0.01D, 1.0D);
+            BUILDER.comment("Strength ratio (victim / you) at which a kill is worth FULL TP. Below this, TP decays linearly to training.pl_ratio_floor.")
+                    .defineInRange("training.pl_ratio_full", 0.5D, 0.01D, 1.0D);
 
     // =====================================================================
     // SPEC — Movimiento y vuelo
@@ -1655,7 +1655,7 @@ public class ServerConfig {
     private static volatile int    SCOUTER_RANGE = 64;
     private static volatile double ATTRIBUTE_BASE_COST = 1.0D;
     private static volatile double TRAINING_PL_RATIO_FLOOR = 0.05D;
-    private static volatile double TRAINING_PL_RATIO_FULL = 0.25D;
+    private static volatile double TRAINING_PL_RATIO_FULL = 0.5D;
     private static volatile double REGEN_BODY_EXHAUSTION = 1.2D;
     private static volatile double REGEN_STAMINA_EXHAUSTION = 0.15D;
     private static volatile int    REGEN_MIN_FOOD = 6;
@@ -1717,11 +1717,11 @@ public class ServerConfig {
     private static volatile double EXPLOSION_SACRIFICE_CONVERSION = 0.5;
 
     private static volatile double TRAIN_DMG_TP = 0.10D, TRAIN_AIR_TP = 0.0001D,
-            TRAIN_AIR_COST = 0.04D, TRAIN_HALF_LIFE = 0.10D, TRAIN_DECAY = 0.30D,
+            TRAIN_AIR_COST = 0.04D, TRAIN_HALF_LIFE = 0.10D, TRAIN_DECAY = 0.36D,
             TRAIN_HTC_MULT = 2.0D, TRAIN_MIN_EFF = 0.05D;
     private static volatile double TP_PER_PL = 0.25D;
     private static final int TRAIN_AIR_TICKS = 10;
-    private static final double WEIGHT_CAP_DIV = 3.4D, WEIGHT_CAP_EXP = 0.6D,
+    private static final double WEIGHT_CAP_DIV = 1.0D, WEIGHT_CAP_EXP = 0.6D,
             WEIGHT_STAT_PEN = 0.25D, WEIGHT_MOVE_PEN = 0.60D, WEIGHT_JUMP_PEN = 0.40D,
             WEIGHT_GRAVITY_JUMP_FACTOR = 0.25D,
             WEIGHT_TP_BONUS = 1.5D, WEIGHT_OVER_THRESH = 1.2D, WEIGHT_OVER_MOVE = 0.15D,

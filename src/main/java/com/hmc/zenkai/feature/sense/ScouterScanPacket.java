@@ -69,7 +69,7 @@ public record ScouterScanPacket() implements CustomPacketPayload {
                 return;
             }
 
-            long pl = ZenkaiStats.resolveDisplayPowerLevel(target);
+            long pl = ZenkaiStats.shownPowerLevel(target);
             long[] b = ZenkaiStats.resolveBreakdown(target);   // null = sin stats del mod
 
             var st = ZenkaiStats.of(target);

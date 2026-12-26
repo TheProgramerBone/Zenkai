@@ -65,6 +65,22 @@ public final class ZenkaiStats {
         return Math.round(le.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor());
     }
 
+    /** Jugador sin raza: un humano corriente marca 5 con 20 de vida, por debajo del recién creado (10). */
+    private static final double UNRACED_SHOWN_PER_HEALTH = 0.25;
+
+    /**
+     * PL VISIBLE de cualquier entidad viva (scouter). Mismas prioridades que
+     * {@link #resolveDisplayPowerLevel}, que sigue siendo la FUERZA para las mecánicas.
+     */
+    public static long shownPowerLevel(LivingEntity le) {
+        if (le.getServer() != null && ModGameRules.enableRaceBoosts(le.getServer())) {
+            ZenkaiCombatStats stats = of(le);
+            if (stats != null && stats.isCombatActive()) return stats.getShownApparentPowerLevel();
+        }
+        long plain = resolveDisplayPowerLevel(le);
+        return le instanceof Player ? Math.max(1L, Math.round(plain * UNRACED_SHOWN_PER_HEALTH)) : plain;
+    }
+
     /**
      * Desglose de combate: [melee, defensa, kiPower]. Son los tres sumandos del PL con los
      * pesos a 1.0, así que su suma ES el power level.

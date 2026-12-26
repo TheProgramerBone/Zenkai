@@ -81,7 +81,7 @@
       }
     ]
   },
-  "power_level": 1000,
+  "power_level": 150,
   "rewards": {
     "tp": "auto"
   }

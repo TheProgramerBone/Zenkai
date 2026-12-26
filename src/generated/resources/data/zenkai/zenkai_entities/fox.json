@@ -1,6 +1,5 @@
 {
   "alignment": 25,
-  "display_only": true,
   "entity": "minecraft:fox",
-  "power_level": 20
+  "power_level": 0
 }

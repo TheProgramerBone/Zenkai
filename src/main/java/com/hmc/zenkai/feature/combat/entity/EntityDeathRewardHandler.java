@@ -33,6 +33,8 @@ public final class EntityDeathRewardHandler {
         // Muñeco de "/zenkai debug dummy": herramienta de pruebas, no da TP ni cuenta como kill.
         if (dead.getTags().contains(ShadowCloneEntity.DEBUG_DUMMY_TAG)) return;
 
+        if (BossFight.isBoss(dead)) return;   // los jefes pagan por reparto (BossRewards)
+
         Player killer = resolveKiller(event.getSource());
         if (killer == null) return;
 
@@ -79,7 +81,7 @@ public final class EntityDeathRewardHandler {
         return Math.max(1L, Math.round(dead.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor()));
     }
 
-    private static Player resolveKiller(DamageSource src) {
+    static Player resolveKiller(DamageSource src) {
         if (src.getEntity() instanceof Player p) return p;
         if (src.getDirectEntity() instanceof Projectile proj && proj.getOwner() instanceof Player p) return p;
         return null;

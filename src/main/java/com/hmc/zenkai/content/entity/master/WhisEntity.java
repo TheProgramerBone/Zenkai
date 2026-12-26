@@ -39,7 +39,7 @@ public class WhisEntity extends ZenkaiMasterEntity {
         List<MasterService> all = new ArrayList<>(GodKi.services(masterId()));
         all.add(SimpleMasterService.every(masterId(), "ward", WARD_DAYS, "master.zenkai.service.wait", sp -> null, sp -> {
             WhisWard.grant(sp);
-            MasterReply.say(sp, Component.translatable("messages.zenkai.whis.ward").withStyle(ChatFormatting.GREEN));
+            MasterReply.say(sp, "whis", Component.translatable("messages.zenkai.whis.ward").withStyle(ChatFormatting.GREEN));
             return true;
         }));
         return all;

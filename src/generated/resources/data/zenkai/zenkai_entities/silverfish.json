@@ -1,12 +1,5 @@
 {
   "alignment": -25,
-  "archetype": "speedster",
   "entity": "minecraft:silverfish",
-  "moveset": {
-    "melee": true
-  },
-  "power_level": 225,
-  "rewards": {
-    "tp": "auto"
-  }
+  "power_level": 0
 }

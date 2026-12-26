@@ -1,44 +1,36 @@
 package com.hmc.zenkai.feature.combat;
 
+import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.ZenkaiAttributes;
 import com.hmc.zenkai.feature.combat.entity.EntityArchetype;
+import com.hmc.zenkai.feature.player.PlayerRaceStats;
 
 import java.util.EnumMap;
 
 /**
- * Power Level = SUMA PONDERADA LINEAL de los stats de combate (predecible; el daño NO depende
- * del PL). MIND queda fuera (es para habilidades). Una sola fórmula para jugador y entidades.
- *
- * DOS JUEGOS DE PESOS, Y NO SON EL MISMO. Antes había uno solo haciendo dos trabajos
- * incompatibles:
- *  - MEDIDOR (W_*): "cuánto poder de pelea tiene esto". Es lo que lee el scouter.
- *  - REPARTIDOR (B_*): dado un PL objetivo, reparte atributos por la forma del arquetipo.
- * Compartiéndolos, tocar el medidor rebalanceaba las 82 fichas de entidades en silencio: al
- * quitar un peso, el denominador de solveAttributes encogía, k subía y cada uno de los atributos
- * crecían. Ahora el repartidor tiene los suyos y no se entera de lo que haga el medidor.
- *
- * Arrancan con los mismos valores a propósito: este cambio no debe mover un solo mob.
+ * Poder de combate. Hay dos lecturas de un mismo dato, y la segunda sale de la primera:
+ * <ul>
+ *   <li><b>Fuerza</b> = √(ataque × aguante). Lineal en las estadísticas: la usan las mecánicas (TP, fatiga,
+ *       velocidad y cualquier comparación entre dos combatientes). Pesas, agarre y lanzamientos usan la
+ *       {@link #physical física}, que solo mira STR y CON.</li>
+ *   <li><b>PL</b> (lo que se ve) = 10 × (fuerza / referencia)^2,6. La curva es creciente, así que quien marca más PL tiene
+ *       más fuerza: no pueden contradecirse.</li>
+ * </ul>
+ * Ataque = el mayor entre melee y ki más un cuarto del otro. Aguante = un cuarto de la vida más el doble de la defensa.
+ * Los dos cuentan igual porque así el número acierta quién gana el duelo (simulado con la curva de defensa real).
  */
 public final class PowerLevel {
     private PowerLevel() {}
 
-    // ── MEDIDOR ──────────────────────────────────────────────────────────────
-    // En 1.0 => "1 punto de stat = 1 de PL": el PL es la SUMA de los stats, y como los shape
-    // de arquetipo suman 100, el reparto queda literalmente stat = PL × (shape/100).
-    // Así ningún stat supera el PL y el daño es proporcional al número de poder.
-    public static final double W_STR = 1.0; // melee
-    public static final double W_CON = 0.6; // body
-    public static final double W_DEX = 1.0; // defensa
-    public static final double W_WIL = 1.0; // ki power
-    public static final double W_SPI = 0.25; // ki pool
-
-    // ── REPARTIDOR ───────────────────────────────────────────────────────────
-    // Solo los usa solveAttributes. Cambiarlos SÍ rebalancea el bestiario; cambiar los W_* no.
-    public static final double B_STR = 1.0;
-    public static final double B_CON = 1.0;
-    public static final double B_DEX = 1.0;
-    public static final double B_WIL = 1.0;
-    public static final double B_SPI = 1.0;
+    private static final double SECOND_ATTACK = 0.25;
+    private static final double BODY_WEIGHT = 0.25;
+    private static final double DEFENSE_WEIGHT = 2.0;
+    /** Un NPC pega y aguanta el doble contra un jugador ({@link DefenseCurve#NPC_VS_PLAYER}). */
+    private static final double NPC_FACTOR = DefenseCurve.NPC_VS_PLAYER;
+    /** Fuerza de un humano artista marcial recién creado: marca {@link #SHOWN_AT_REFERENCE}. */
+    private static final double SHOWN_REFERENCE = 90.8;
+    private static final double SHOWN_AT_REFERENCE = 10.0;
+    private static final double SHOWN_EXPONENT = 2.6;
 
     /**
      * Suelo del PL aparente de alguien que está suprimiendo su ki. NO es 0 a propósito: un 0
@@ -47,22 +39,64 @@ public final class PowerLevel {
      */
     public static final long SUPPRESSED_FLOOR = 5L;
 
-    /** PL a partir de cualquier portador de stats (jugador o entidad). */
+    /** Fuerza de un portador de stats que cuenta como jugador. */
     public static long compute(ZenkaiCombatStats s) {
         return compute(s.computeMeleeFinal(), s.computeConFinal(), s.computeDefenseFinal(),
                 s.computeKiPowerFinal(), s.computeKiPoolFinal());
     }
 
-    /** Núcleo de la fórmula. Existe aparte para que el PL LIMPIO de las pesas (sin el factor
-     *  de carga) no tenga que duplicar los pesos ni dividir por el factor a posteriori. */
+    /** Fuerza de un jugador. {@code con} es la constitución final; la reserva de ki no cuenta. */
     public static long compute(double melee, double con, double defense,
                                double kiPower, double kiPool) {
-        double pl = W_STR * melee
-                + W_CON * con
-                + W_DEX * defense
-                + W_WIL * kiPower
-                + W_SPI * kiPool;
-        return Math.max(0L, Math.round(pl));
+        return Math.round(strength(melee, kiPower, defense, playerBody(con)));
+    }
+
+    /** Fuerza de un NPC, en la misma escala que la de un jugador. */
+    public static double npcStrength(double melee, double kiPower, double defense, double bodyMax) {
+        return strength(NPC_FACTOR * melee, NPC_FACTOR * kiPower, defense, NPC_FACTOR * bodyMax);
+    }
+
+    private static double strength(double melee, double kiPower, double defense, double body) {
+        double attack = Math.max(melee, kiPower) + SECOND_ATTACK * Math.min(melee, kiPower);
+        double toughness = BODY_WEIGHT * body + DEFENSE_WEIGHT * defense;
+        return Math.sqrt(Math.max(0.0, attack) * Math.max(0.0, toughness));
+    }
+
+    /** Iguala la fuerza física a la total en un humano con los puntos repartidos: pesas y agarre conservan su calibrado. */
+    private static final double PHYSICAL_SCALE = 1.38;
+
+    /**
+     * Fuerza FÍSICA: solo golpe (STR) y cuerpo (CON), en la misma escala que la total. La usan las pesas, el agarre y los
+     * lanzamientos, donde el ki no debería ayudar.
+     */
+    public static double physical(double melee, double body) {
+        return PHYSICAL_SCALE * Math.sqrt(Math.max(0.0, melee) * BODY_WEIGHT * Math.max(0.0, body));
+    }
+
+    /** Fuerza física de un NPC. */
+    public static double npcPhysical(double melee, double bodyMax) {
+        return physical(NPC_FACTOR * melee, NPC_FACTOR * bodyMax);
+    }
+
+    /** Cuerpo de un jugador con esa constitución final. */
+    public static double playerBody(double con) {
+        return PlayerRaceStats.PLAYER_BODY_FACTOR * (10 + con * ServerConfig.bodyScale());
+    }
+
+    /** PL visible de una fuerza. */
+    public static long shownFromStrength(double strength) {
+        if (strength <= 0.0) return 0L;
+        return Math.max(1L, Math.round(SHOWN_AT_REFERENCE * Math.pow(strength / SHOWN_REFERENCE, SHOWN_EXPONENT)));
+    }
+
+    /** Inversa de {@link #shownFromStrength}. */
+    public static double strengthFromShown(double shown) {
+        return shown <= 0.0 ? 0.0 : SHOWN_REFERENCE * Math.pow(shown / SHOWN_AT_REFERENCE, 1.0 / SHOWN_EXPONENT);
+    }
+
+    /** PL visible de un jugador a partir de sus stats. */
+    public static long shown(double melee, double con, double defense, double kiPower, double kiPool) {
+        return shownFromStrength(compute(melee, con, defense, kiPower, kiPool));
     }
 
     /**
@@ -107,27 +141,20 @@ public final class PowerLevel {
     }
 
     /**
-     * Reparte atributos para alcanzar {@code targetPL} siguiendo la forma del arquetipo.
-     * Como (para entidades) el stat efectivo = atributo × 1, se cumple PL = Σ B·attr, y con
-     * attr = k·shape queda k = targetPL / Σ(B·shape). Cerrado y exacto. MIND se deja en 0.
+     * Reparte atributos con la forma del arquetipo para alcanzar {@code targetStrength}. La fuerza es proporcional a
+     * los atributos (salvo los 10 de cuerpo base), así que basta medir la forma sola y escalar. MIND se deja en 0.
      */
-    public static EnumMap<ZenkaiAttributes, Integer> solveAttributes(long targetPL, EntityArchetype arch) {
-        double denom =
-                B_STR * arch.shape(ZenkaiAttributes.STRENGTH)
-                        + B_CON * arch.shape(ZenkaiAttributes.CONSTITUTION)
-                        + B_DEX * arch.shape(ZenkaiAttributes.DEXTERITY)
-                        + B_WIL * arch.shape(ZenkaiAttributes.WILLPOWER)
-                        + B_SPI * arch.shape(ZenkaiAttributes.SPIRIT);
-
-        double k = (denom <= 0) ? 0 : targetPL / denom;
+    public static EnumMap<ZenkaiAttributes, Integer> solveAttributes(double targetStrength, EntityArchetype arch,
+                                                                     double bodyMult) {
+        double unit = npcStrength(arch.shape(ZenkaiAttributes.STRENGTH), arch.shape(ZenkaiAttributes.WILLPOWER),
+                arch.shape(ZenkaiAttributes.DEXTERITY),
+                arch.shape(ZenkaiAttributes.CONSTITUTION) * bodyMult * ServerConfig.bodyScale());
+        double k = unit <= 0 ? 0 : targetStrength / unit;
 
         EnumMap<ZenkaiAttributes, Integer> out = new EnumMap<>(ZenkaiAttributes.class);
-        out.put(ZenkaiAttributes.STRENGTH,     round(k * arch.shape(ZenkaiAttributes.STRENGTH)));
-        out.put(ZenkaiAttributes.CONSTITUTION, round(k * arch.shape(ZenkaiAttributes.CONSTITUTION)));
-        out.put(ZenkaiAttributes.DEXTERITY,    round(k * arch.shape(ZenkaiAttributes.DEXTERITY)));
-        out.put(ZenkaiAttributes.WILLPOWER,    round(k * arch.shape(ZenkaiAttributes.WILLPOWER)));
-        out.put(ZenkaiAttributes.SPIRIT,       round(k * arch.shape(ZenkaiAttributes.SPIRIT)));
-        out.put(ZenkaiAttributes.MIND,         0);
+        for (ZenkaiAttributes a : ZenkaiAttributes.values()) {
+            out.put(a, a == ZenkaiAttributes.MIND ? 0 : round(k * arch.shape(a)));
+        }
         return out;
     }
 

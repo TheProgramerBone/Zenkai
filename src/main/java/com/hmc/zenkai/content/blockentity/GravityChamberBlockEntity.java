@@ -460,7 +460,7 @@ public class GravityChamberBlockEntity extends BlockEntity implements MenuProvid
                 continue;
             }
             if (!(e instanceof Mob mob) || mob.getType().is(ModTags.EntityTypes.GRAVITY_IMMUNE)) continue;
-            long pl = ZenkaiStats.resolveDisplayPowerLevel(mob);
+            long pl = com.hmc.zenkai.feature.combat.ImpactFx.physicalOf(mob);
             double load = WeightSystem.loadFor(pl, tons);
             double jumpLoad = WeightSystem.loadFor(pl, tons * ServerConfig.weightGravityJumpFactor());
             setMod(mob, Attributes.MOVEMENT_SPEED, MOVE_MOD, WeightSystem.moveFactor(load));

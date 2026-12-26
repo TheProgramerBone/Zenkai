@@ -22,7 +22,8 @@
     "client.BlockEntityDataRevealMixin",
     "client.CopycatSheetDripMixin",
     "client.CreativeModeInventoryScreenAccessor",
-    "client.CreativeItemPickerMenuMixin"
+    "client.CreativeItemPickerMenuMixin",
+    "client.ChatHeadMixin"
   ],
   "mixins": [
     "ArmorStandArmsDropMixin",

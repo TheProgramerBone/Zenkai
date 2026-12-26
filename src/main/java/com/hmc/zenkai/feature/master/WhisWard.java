@@ -51,7 +51,7 @@ public final class WhisWard {
         if (sp.getHealth() <= 0f) sp.setHealth(1f);   // el espejo de vida no toca a quien está a 0
         sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.2f, 1.6f);
         sp.serverLevel().sendParticles(ParticleTypes.REVERSE_PORTAL, sp.getX(), sp.getY() + 1.0, sp.getZ(), 60, 0.4, 0.8, 0.4, 0.15);
-        sp.displayClientMessage(Component.translatable("messages.zenkai.whis.ward_used"), true);
+        MasterChat.send(sp, "whis", Component.translatable("messages.zenkai.whis.ward_used"));
         PlayerLifeCycle.sync(sp);
         com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.WHIS_SAVED);
         return true;

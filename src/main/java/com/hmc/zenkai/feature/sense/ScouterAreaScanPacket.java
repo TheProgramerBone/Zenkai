@@ -126,10 +126,10 @@ public record ScouterAreaScanPacket(byte mode) implements CustomPacketPayload {
     private static long zenkaiPowerLevel(LivingEntity le) {
         if (le instanceof Player p) {
             PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
-            return att.isRaceChosen() ? att.getApparentPowerLevel() : -1L;
+            return att.isRaceChosen() ? att.getShownApparentPowerLevel() : -1L;
         }
         EntityStats stats = ZenkaiStats.entityStats(le);
-        if (stats != null) return stats.getApparentPowerLevel();
+        if (stats != null) return stats.getShownApparentPowerLevel();
 
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(le.getType());
         EntityStatDef def = EntityStatsManager.get(id);

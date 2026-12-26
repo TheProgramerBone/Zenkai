@@ -20,9 +20,9 @@ public final class ImpactFx {
 
     /** PL mínimo del atacante para la onda de choque (heavy blow al máximo y ki). Decisión del usuario, 2026-12-07: onda y
      *  fotograma tienen cada uno su umbral, porque a poco poder no tiene sentido ninguno. */
-    public static final long SHOCK_MIN_PL = 50_000;
+    public static final long SHOCK_MIN_PL = 15_000L;
     /** PL mínimo del atacante para el fotograma de impacto (solo heavy blow al máximo). */
-    public static final long FRAME_MIN_PL = 250_000;
+    public static final long FRAME_MIN_PL = 73_000L;
     /** Radio de efectos mínimo de un ki para llevar onda: por debajo sale ridícula por mucho poder que haya. */
     public static final double SHOCK_MIN_KI_RADIUS = 1.5;
 
@@ -44,6 +44,12 @@ public final class ImpactFx {
         if (!(attacker instanceof net.minecraft.world.entity.LivingEntity le)) return 0;
         var stats = ZenkaiStats.of(le);
         return stats != null && stats.isCombatActive() ? stats.getPowerLevel() : ZenkaiStats.resolveDisplayPowerLevel(le);
+    }
+
+    /** Fuerza física de quien agarra, lanza o es lanzado ({@link PowerLevel#physical}). */
+    public static long physicalOf(net.minecraft.world.entity.LivingEntity le) {
+        var stats = ZenkaiStats.of(le);
+        return stats != null && stats.isCombatActive() ? stats.getPhysicalPower() : ZenkaiStats.resolveDisplayPowerLevel(le);
     }
     // El fotograma de impacto ya NO sale del ki (ni detonación enorme ni fin del choque de haces): solo del HEAVY_BLOW cargado
     // al máximo (decisión del usuario, 2026-11-27). La onda de choque del ki se queda.

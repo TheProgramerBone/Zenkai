@@ -286,7 +286,7 @@ public final class ClientZenkaiHooks {
         // El % de poder en uso ya lo enseña KiChargeGaugeOverlay (el anillo sobre la hotbar) —
         // aquí solo queda el PL, en el mismo sitio de siempre (mismo textScale que las barras).
         int plY = PANEL_Y + panelH + 4;
-        drawScaledString(g, mc, "PL " + ZenkaiNumbers.format(stats.getApparentPowerLevel()),
+        drawScaledString(g, mc, "PL " + ZenkaiNumbers.format(stats.getShownApparentPowerLevel()),
                 PANEL_X, plY, textScale, 0xFFFFE066);
         int plTextH = Math.round(mc.font.lineHeight * textScale);
 
@@ -310,7 +310,7 @@ public final class ClientZenkaiHooks {
         // (y de sus etiquetas si las hay).
         int rowW = com.hmc.zenkai.client.overlay.TransformMeterIcons.rowWidth(mc);
         if (rowW > 0) {
-            int plW = Math.round(mc.font.width("PL " + ZenkaiNumbers.format(stats.getApparentPowerLevel())) * textScale);
+            int plW = Math.round(mc.font.width("PL " + ZenkaiNumbers.format(stats.getShownApparentPowerLevel())) * textScale);
             int mx = PANEL_X + (com.hmc.zenkai.client.overlay.TransformMeterIcons.count(mc) == 1 ? Math.max(0, (plW - rowW) / 2) : 0);
             com.hmc.zenkai.client.overlay.TransformMeterIcons.render(g, mc, mx, iconY + BADGE_SIZE + (anyLabel ? 12 : 4));
         }

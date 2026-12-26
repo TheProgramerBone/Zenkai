@@ -37,7 +37,7 @@ public final class NpcSpeed {
     public static double ratio(LivingEntity le) {
         EntityStats st = le.getData(ZenkaiDataAttachments.ENTITY_STATS.get());
         if (st == null || !st.isInitialized()) return 1.0;
-        return PowerLevel.speedRatio(PowerLevel.compute(st), PlayerRaceStats.freshPowerLevel(Race.HUMAN, Style.MARTIAL_ARTIST));
+        return PowerLevel.speedRatio(st.getPowerLevel(), PlayerRaceStats.freshPowerLevel(Race.HUMAN, Style.MARTIAL_ARTIST));
     }
 
     /** Factor de vuelo (≥ 1,0), con el tope de vuelo de config. */

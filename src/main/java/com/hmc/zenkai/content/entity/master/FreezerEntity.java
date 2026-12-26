@@ -61,7 +61,7 @@ public class FreezerEntity extends ZenkaiMasterEntity {
                                 MasterFavors.mark(sp, gift);
                                 SimpleMasterService.give(sp, new ItemStack(ModItems.SCOUTER.get()));
                             }
-                            MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.oath").withStyle(ChatFormatting.GREEN));
+                            MasterReply.say(sp, "freezer", Component.translatable("messages.zenkai.freezer.oath").withStyle(ChatFormatting.GREEN));
                         }),
                 new SimpleMasterService(masterId(), "resign",
                         sp -> PlayerStatsAttachment.get(sp).isFriezaForce()
@@ -69,7 +69,7 @@ public class FreezerEntity extends ZenkaiMasterEntity {
                         sp -> {
                             PlayerStatsAttachment.get(sp).setFriezaForce(false);
                             PlayerLifeCycle.sync(sp);
-                            MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.resign").withStyle(ChatFormatting.YELLOW));
+                            MasterReply.say(sp, "freezer", Component.translatable("messages.zenkai.freezer.resign").withStyle(ChatFormatting.YELLOW));
                         }),
                 new ItemChoiceService(masterId(), "scouter_repair", ItemChoiceService.VIEW_ITEMS, () -> 0,
                         FreezerEntity::notMember,
@@ -77,7 +77,7 @@ public class FreezerEntity extends ZenkaiMasterEntity {
                         "master.zenkai.freezer.service.scouter_repair.nothing",
                         (sp, stack) -> {
                             ItemFavors.repair(stack);
-                            MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.scouter_repair").withStyle(ChatFormatting.GREEN));
+                            MasterReply.say(sp, "freezer", Component.translatable("messages.zenkai.freezer.scouter_repair").withStyle(ChatFormatting.GREEN));
                         }),
                 SimpleMasterService.daily(masterId(), "escort",
                         sp -> {
@@ -87,7 +87,7 @@ public class FreezerEntity extends ZenkaiMasterEntity {
                         },
                         sp -> {
                             FriezaForceEntity.sendEscort(sp);
-                            MasterReply.say(sp, Component.translatable("messages.zenkai.freezer.escort").withStyle(ChatFormatting.GREEN));
+                            MasterReply.say(sp, "freezer", Component.translatable("messages.zenkai.freezer.escort").withStyle(ChatFormatting.GREEN));
                         }));
     }
 }

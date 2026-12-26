@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
  *    TP_raw = daño × training.damage_tp_factor.
  *  - Golpes al aire (mano vacía): cuesta stamina (% del máx) y tiene rate-limit servidor.
  *    TP_raw = PL LIMPIO × training.air_tp_factor.
+ *  - Jefes: aparte, por reparto y sin fatiga (grantFromBoss).
  *  - Matar entidades: EntityDeathRewardHandler entrega su reward aquí en vez de llamar
  *    addTP() a pelo, así los kills también rinden más con pesas y menos con fatiga.
  * Rendimiento decreciente por sesión: eficiencia m = H / (H + fatiga), fatiga = TP ganado
@@ -102,6 +103,66 @@ public final class TrainingHooks {
     public static int grantFromKill(ServerPlayer sp, int reward, long victimPl) {
         if (reward <= 0) return 0;
         return grant(sp, reward, victimPl, TrainingCategory.COMBAT);
+    }
+
+    // ── Jefes (BossRewards) ──────────────────────────────────────────────────
+    /** Premio de la primera victoria contra cada tipo de jefe: múltiplo de la bolsa entera, y daño mínimo para cobrarlo. */
+    public static final double BOSS_FIRST_MULT = 3.0, BOSS_FIRST_MIN_SHARE = 0.10;
+    /** Repetir el mismo tipo paga desde esta parte y se recupera en {@link #BOSS_RECHARGE_TICKS} (60 min de juego). */
+    public static final double BOSS_REPEAT_FLOOR = 0.25;
+    public static final long BOSS_RECHARGE_TICKS = 72_000L;
+
+    /** TP entero concedido por un jefe: el normal y el de primera vez. */
+    public record BossGrant(int normal, int first) {}
+
+    /** Parte de la bolsa que paga un tipo de jefe {@code elapsed} ticks después de la última victoria (negativo = nunca). */
+    public static double bossRecharge(long elapsed) {
+        if (elapsed < 0L || elapsed >= BOSS_RECHARGE_TICKS) return 1.0;
+        return BOSS_REPEAT_FLOOR + (1.0 - BOSS_REPEAT_FLOOR) * elapsed / BOSS_RECHARGE_TICKS;
+    }
+
+    /**
+     * TP por un jefe. No pasa por {@link #grant}: una bolsa grande dispararía la fatiga y arruinaría el entrenamiento normal,
+     * así que ni la lee ni la sube; lo que frena repetirlo es la recuperación por tipo. Pesas, gravedad, HTC, raza y Potencial
+     * multiplican la parte normal, no el premio de primera vez.
+     */
+    public static BossGrant grantFromBoss(ServerPlayer sp, net.minecraft.resources.ResourceLocation type, double pot, double share) {
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        if (!att.isRaceChosen() || pot <= 0.0 || share <= 0.0) return new BossGrant(0, 0);
+        TrainingData td = sp.getData(ZenkaiDataAttachments.TRAINING.get());
+        String key = type.toString();
+        long now = sp.level().getGameTime();
+        long last = td.getBossLastWin(key);
+
+        double granted = pot * Math.min(1.0, share) * bossRecharge(last < 0L ? -1L : now - last)
+                * WeightSystem.tpFactor(sp)
+                * com.hmc.zenkai.feature.race.RacePassives.tpGainMult(sp, TrainingCategory.COMBAT);
+        if (sp.level().dimension() == ModDimensions.HTC_LEVEL) granted *= ServerConfig.trainingHtcMultiplier();
+        if (potentialUnlockBonusApplies(sp)) granted *= ServerConfig.potentialUnlockTpMult();
+        td.setBossLastWin(key, now);
+
+        double first = 0.0;
+        if (share >= BOSS_FIRST_MIN_SHARE && !td.hasBossFirstWin(key)) {
+            td.addBossFirstWin(key);
+            first = pot * BOSS_FIRST_MULT;
+        }
+        int normalTp = award(sp, att, (int) Math.round(granted));
+        int firstTp = award(sp, att, (int) Math.round(first));
+        if (normalTp + firstTp > 0) {
+            PlayerLifeCycle.syncIfServer(sp);
+            feats(sp);
+        }
+        return new BossGrant(normalTp, firstTp);
+    }
+
+    /** Entrega TP pasando por el gancho de addons (TPGainedEvent), que puede cambiarlo o anularlo. */
+    private static int award(ServerPlayer sp, PlayerStatsAttachment att, int amount) {
+        if (amount <= 0) return 0;
+        var event = new com.hmc.zenkai.api.event.TPGainedEvent(sp, TrainingCategory.COMBAT.name().toLowerCase(java.util.Locale.ROOT), amount);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        int tp = event.isCanceled() ? 0 : Math.max(0, event.amount());
+        if (tp > 0) att.addTP(tp);
+        return tp;
     }
 
     /** Golpe al aire con mano vacía (TrainingSwingPacket). Valida cooldown + stamina. */
@@ -292,6 +353,7 @@ public final class TrainingHooks {
         boolean inHtc = sp.level().dimension() == ModDimensions.HTC_LEVEL;
         if (inHtc) granted *= ServerConfig.trainingHtcMultiplier();
         granted *= WeightSystem.tpFactor(sp);
+        granted *= com.hmc.zenkai.feature.race.RacePassives.tpGainMult(sp, TrainingCategory.COMBAT);
 
         if (potentialUnlockBonusApplies(sp)) granted *= ServerConfig.potentialUnlockTpMult();
         return (int) Math.floor(granted);

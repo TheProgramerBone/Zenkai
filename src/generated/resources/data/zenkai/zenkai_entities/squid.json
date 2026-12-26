@@ -1,6 +1,5 @@
 {
   "alignment": 10,
-  "display_only": true,
   "entity": "minecraft:squid",
-  "power_level": 10
+  "power_level": 0
 }

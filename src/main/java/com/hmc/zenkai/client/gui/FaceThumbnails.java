@@ -52,6 +52,19 @@ public final class FaceThumbnails {
     /** Lado en píxeles de GUI de una miniatura a esta escala (16 texels × escala). */
     public static int size(int scale) { return FACE_TEXELS * scale; }
 
+    /** Opacidad de la pasada en curso; el chat desvanece sus renglones. */
+    private static float alpha = 1f;
+
+    /** La cara tal cual, de 16 de lado y con esa opacidad. */
+    public static void draw(GuiGraphics g, Player player, int x, int y, float opacity) {
+        alpha = opacity;
+        try {
+            draw(g, player, null, null, x, y, 1);
+        } finally {
+            alpha = 1f;
+        }
+    }
+
     public static void draw(GuiGraphics g, Player player, @Nullable FaceCategory overrideCategory,
                             @Nullable ResourceLocation overrideId, int x, int y, int scale) {
         PlayerVisualAttachment vis = PlayerVisualAttachment.get(player);
@@ -98,11 +111,13 @@ public final class FaceThumbnails {
                                  @Nullable GeoLayerArmorItem geo, FaceRegion region, int x, int y, int scale) {
         int px = size(scale);
         if (!vis.shouldRenderRaceSkin() && player instanceof AbstractClientPlayer acp) {
+            g.setColor(1f, 1f, 1f, alpha);
             PlayerFaceRenderer.draw(g, acp.getSkin(), x, y, px);
+            g.setColor(1f, 1f, 1f, 1f);
             return;
         }
         if (geo == null) {
-            g.fill(x, y, x + px, y + px, 0xFF000000 | vis.getSkinColorRgb());
+            g.fill(x, y, x + px, y + px, (Math.round(alpha * 255) << 24) | vis.getSkinColorRgb());
             return;
         }
         // Mismo color que GeoLayerArmorRenderer.getRenderColor para el pase base.
@@ -136,7 +151,7 @@ public final class FaceThumbnails {
      */
     private static void blitFace(GuiGraphics g, ResourceLocation tex, int rgb, FaceRegion r,
                                  int x, int y, int scale) {
-        g.setColor(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
+        g.setColor(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, alpha);
         // UV normalizadas por texSize: vale para cualquier PNG del mismo aspecto (256, 512...).
         g.blit(tex, x, y, size(scale), size(scale), r.x0(), r.y0(), r.width(), r.height(), r.texSize(), r.texSize());
         g.setColor(1f, 1f, 1f, 1f);

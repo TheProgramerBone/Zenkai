@@ -62,6 +62,9 @@ public final class CombatEffectsGameTests {
         // Un zombi nuevo por golpe: los golpes seguidos agotan su pool propio y falseaban las proporciones.
         Zombie target = ZenkaiGameTestHelpers.zombie(helper, new BlockPos(3, 2, 4));
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100_000);
+        // Blanco SIN defensa: la mitigación no es lineal y aquí se miden proporciones del golpe, no la ficha del zombi.
+        var targetStats = com.hmc.zenkai.feature.combat.ZenkaiStats.entityStats(target);
+        if (targetStats != null) targetStats.mirrorPlayer(1, 0, 0, 100_000, target);
         setEffect(sp, effect, amp);
         var atk = sp.getAttribute(Attributes.ATTACK_DAMAGE);
         var swordId = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "test_sword");

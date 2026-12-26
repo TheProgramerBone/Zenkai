@@ -1,12 +1,5 @@
 {
   "alignment": -30,
-  "archetype": "brawler",
   "entity": "minecraft:hoglin",
-  "moveset": {
-    "melee": true
-  },
-  "power_level": 305,
-  "rewards": {
-    "tp": "auto"
-  }
+  "power_level": 0
 }

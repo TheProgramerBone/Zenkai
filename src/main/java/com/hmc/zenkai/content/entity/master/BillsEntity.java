@@ -66,7 +66,7 @@ public class BillsEntity extends ZenkaiMasterEntity {
         stack.shrink(1);
         if (!container.isEmpty()) SimpleMasterService.give(sp, container);
         int tp = MasterGifts.grantPoints(sp, points);
-        MasterReply.say(sp, Component.translatable(first ? "messages.zenkai.bills.offering.new" : "messages.zenkai.bills.offering",
+        MasterReply.say(sp, "bills", Component.translatable(first ? "messages.zenkai.bills.offering.new" : "messages.zenkai.bills.offering",
                 ZenkaiNumbers.screen((long) points), ZenkaiNumbers.screen((long) tp)).withStyle(ChatFormatting.GREEN));
     }
 }

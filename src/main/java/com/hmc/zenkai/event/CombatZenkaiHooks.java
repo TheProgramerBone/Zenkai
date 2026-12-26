@@ -181,6 +181,9 @@ public class CombatZenkaiHooks {
         // daño entrante. Después ya es tarde: el ratio vive en el número que sustituimos.
         double armorMult = VanillaMitigation.armorMultiplier(e);
 
+        // Jefe: entra en pelea y ajusta su escala antes de leer ataque y defensa.
+        com.hmc.zenkai.feature.combat.entity.BossFight.onHit(e.getEntity(), e.getSource().getEntity());
+
         // combatStatsOf y no ZenkaiStats.of: un jugador SIN raza entra con el perfil del Humano
         // base (UnracedBaseline) en vez de quedar fuera del pipeline como un mob vanilla.
         ZenkaiCombatStats atkStats = UnracedBaseline.combatStatsOf(e.getSource().getEntity());
@@ -330,8 +333,28 @@ public class CombatZenkaiHooks {
         // Ki infuse del NPC (NpcTraits): sus puños envueltos en ki pegan un % más mientras dura.
         double traitF = e.getSource().getEntity() instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob zm
                 ? zm.traitMeleeFactor() : 1.0;
-        return (float) (strDamage * traitF * com.hmc.zenkai.feature.combat.PotionDamageEffects.meleeFactor(
+        return (float) (strDamage * traitF * attackWeight(e) * com.hmc.zenkai.feature.combat.PotionDamageEffects.meleeFactor(
                 e.getSource().getEntity() instanceof LivingEntity le ? le : null));
+    }
+
+    /**
+     * Cuánto pega ESTE golpe frente al golpe normal del mob, para que el mazazo de un jefe no valga lo mismo que un
+     * toque. Se compara con su ATTACK_DAMAGE y con límites: un daño por porcentaje de vida no puede dispararse. La
+     * escala por dificultad que vanilla ya aplicó contra jugadores se quita antes, para no cambiar ese equilibrio.
+     */
+    private static double attackWeight(LivingDamageEvent.Pre e) {
+        if (!(e.getSource().getEntity() instanceof LivingEntity mob)) return 1.0;
+        var attack = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        if (attack == null || attack.getValue() <= 0.0) return 1.0;
+        double expected = attack.getValue();
+        if (e.getEntity() instanceof Player && e.getSource().scalesWithDifficulty()) {
+            expected = switch (e.getEntity().level().getDifficulty()) {
+                case EASY -> Math.min(expected / 2.0 + 1.0, expected);
+                case HARD -> expected * 1.5;
+                default -> expected;
+            };
+        }
+        return net.minecraft.util.Mth.clamp(VanillaMitigation.originalDamage(e) / expected, 0.5, 3.0);
     }
 
     /** Fracción del golpe que sale con {@code stamina} disponible cuando cuesta {@code cost} (0..1). */
@@ -833,6 +856,12 @@ public class CombatZenkaiHooks {
     private static void grantTraining(LivingDamageEvent.Pre e, double amount) {
         Entity source = e.getSource().getEntity();
         if (source instanceof ServerPlayer trainer && trainer != e.getEntity()) {
+            // Un jefe paga al morir, por reparto (BossRewards): aquí solo se anota la parte de su vida que le quitaste.
+            if (com.hmc.zenkai.feature.combat.entity.BossFight.isBoss(e.getEntity())) {
+                var boss = ZenkaiStats.entityStats(e.getEntity());
+                boss.fight().record(trainer.getUUID(), amount / Math.max(1, boss.getBodyMax()));
+                return;
+            }
             // Contra un jugador el daño va el doble que antes (sin escala PvP) pero su vida también: el TP se deja igual.
             if (e.getEntity() instanceof Player) amount /= PlayerRaceStats.PLAYER_BODY_FACTOR;
             TrainingHooks.grantFromDamage(trainer, amount, victimPowerLevel(e.getEntity()));
@@ -843,7 +872,7 @@ public class CombatZenkaiHooks {
      *  EntityDeathRewardHandler: sin stats zenkai se deriva de la vida máxima. */
     private static long victimPowerLevel(LivingEntity victim) {
         ZenkaiCombatStats st = ZenkaiStats.of(victim);
-        if (st != null) return PowerLevel.compute(st);
+        if (st != null) return st.getPowerLevel();
         return Math.max(1L, Math.round(victim.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor()));
     }
 

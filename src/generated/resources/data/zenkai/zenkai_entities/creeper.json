@@ -1,12 +1,5 @@
 {
   "alignment": -45,
-  "archetype": "brawler",
   "entity": "minecraft:creeper",
-  "moveset": {
-    "melee": true
-  },
-  "power_level": 445,
-  "rewards": {
-    "tp": "auto"
-  }
+  "power_level": 0
 }

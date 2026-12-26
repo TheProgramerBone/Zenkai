@@ -1,12 +1,5 @@
 {
   "alignment": -75,
-  "archetype": "tank",
   "entity": "minecraft:ravager",
-  "moveset": {
-    "melee": true
-  },
-  "power_level": 715,
-  "rewards": {
-    "tp": "auto"
-  }
+  "power_level": 0
 }

@@ -81,7 +81,7 @@ public final class HumanMeteor {
 
     /** Recorrido real: la tabla, por la carga (0-1) y por lo que no aguante la resistencia al empuje. */
     public static double launchDistance(LivingEntity attacker, LivingEntity victim, double charge) {
-        double ratio = (double) ImpactFx.powerOf(attacker) / Math.max(1L, ImpactFx.powerOf(victim));
+        double ratio = (double) ImpactFx.physicalOf(attacker) / Math.max(1L, ImpactFx.physicalOf(victim));
         double resist = victim.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
         return distanceFor(ratio) * charge * Math.max(0.0, 1.0 - resist);
     }
@@ -241,7 +241,7 @@ public final class HumanMeteor {
     }
 
     private static boolean weaker(LivingEntity other, LivingEntity thrown) {
-        return ImpactFx.powerOf(other) < ImpactFx.powerOf(thrown) * BOWL_RATIO;
+        return ImpactFx.physicalOf(other) < ImpactFx.physicalOf(thrown) * BOWL_RATIO;
     }
 
     /** El lanzado se lleva por delante a alguien más débil y sigue, con menos impulso. */

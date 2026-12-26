@@ -106,7 +106,7 @@ public final class ShadowTrainingManager {
         // EntitySpawnStatsHandler ve isInitialized()=true y no los pisa (ver su propio onJoin).
         EntityStatDef def = new EntityStatDef(
                 BuiltInRegistries.ENTITY_TYPE.getKey(ModEntities.SHADOW_CLONE.get()),
-                shadowPl,
+                com.hmc.zenkai.feature.combat.PowerLevel.shownFromStrength(shadowPl),
                 false,
                 "balanced",
                 0,

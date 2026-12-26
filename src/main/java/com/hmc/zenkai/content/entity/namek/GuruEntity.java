@@ -86,7 +86,7 @@ public class GuruEntity extends ZenkaiMasterEntity {
     protected List<MasterService> services() {
         return List.of(unleash(), SimpleMasterService.daily(masterId(), "harvest", sp -> null, sp -> {
             SimpleMasterService.give(sp, harvestPotion());
-            MasterReply.say(sp, Component.translatable("messages.zenkai.guru.harvest").withStyle(ChatFormatting.GREEN));
+            MasterReply.say(sp, "guru", Component.translatable("messages.zenkai.guru.harvest").withStyle(ChatFormatting.GREEN));
         }));
     }
 
@@ -101,7 +101,7 @@ public class GuruEntity extends ZenkaiMasterEntity {
                         : Component.translatable("master.zenkai.guru.service.unleash.no_race"),
                 sp -> {
                     int tp = MasterGifts.grantPoints(sp, ServerConfig.trainingPointsWishPoints() / UNLEASH_FRACTION);
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.guru.unleash", ZenkaiNumbers.screen((long) tp))
+                    MasterReply.say(sp, "guru", Component.translatable("messages.zenkai.guru.unleash", ZenkaiNumbers.screen((long) tp))
                             .withStyle(ChatFormatting.GREEN));
                     return true;
                 });

@@ -44,7 +44,6 @@ public record KaioLocatePacket(int entityId, ResourceLocation dimension, Resourc
                     () -> searching[0] = KaioStructures.request(sp, pkt.entityId(), pkt.dimension(), pkt.structure()));
             if (searching[0]) {   // se pone a escuchar; la nota la da KaioStructures cuando la encuentre
                 MasterScenes.play(master, sp, MasterScene.KAIO_LISTEN, ItemStack.EMPTY, p -> {}, p -> {});
-                sp.displayClientMessage(reply, true);
                 return;
             }
             PacketDistributor.sendToPlayer(sp, new MasterServicesUpdatePayload(master.serviceEntries(sp), reply));

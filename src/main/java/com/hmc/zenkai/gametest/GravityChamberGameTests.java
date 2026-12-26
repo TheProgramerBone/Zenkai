@@ -192,7 +192,7 @@ public final class GravityChamberGameTests {
             att.setStatMultiplier(2.5);
             double ssj = WeightSystem.playerCapacity(att);
             helper.assertTrue(Math.abs(ssj / base - 2.5) < 1e-6, "Con ×2,5 la capacidad debe ser ×2,5 y es ×" + ssj / base);
-            helper.assertTrue(Math.abs(base - WeightSystem.capacityTons(att.getPowerLevelWithStatMultiplier(1.0))) < 1e-9,
+            helper.assertTrue(Math.abs(base - WeightSystem.capacityTons(att.getBasePhysicalPower())) < 1e-9,
                     "En base la capacidad no cambia respecto a la fórmula de siempre");
         } finally {
             att.setStatMultiplier(old);

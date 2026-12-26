@@ -38,7 +38,7 @@ public class KaioEntity extends ZenkaiMasterEntity {
                         ? Component.translatable("master.zenkai.service.already") : null,
                 sp -> {
                     SimpleMasterService.give(sp, ModItems.WEIGHTED_STRAPS.get().getDefaultInstance());
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.kaio.wristbands").withStyle(ChatFormatting.GREEN));
+                    MasterReply.say(sp, "kaio", Component.translatable("messages.zenkai.kaio.wristbands").withStyle(ChatFormatting.GREEN));
                 }), new SimpleMasterService(masterId(), KaioStructures.SERVICE, KaioStructures::lock,
                         sp -> { KaioStructures.open(sp, this.getId()); }),
                 // Repasar lo ya pedido: sin coste ni plazo.

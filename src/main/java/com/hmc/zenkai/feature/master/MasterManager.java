@@ -125,6 +125,8 @@ public final class MasterManager {
         }
         // Aviso y no chat: se llama al comprar, con la pantalla del maestro delante.
         com.hmc.zenkai.feature.notice.NoticePacket.send(sp, Component.translatable(key, Component.translatable(def.nameKey())));
+        // La misma frase (misma variante sin raza) sin el nombre delante, para el historial del chat.
+        MasterChat.send(sp, masterId, Component.translatable("dialogue.zenkai." + key.substring("messages.zenkai.".length())));
     }
 
     /** Texto con el que el maestro rechaza (sin el nombre delante: lo pone la pantalla de diálogo), o null si no dice nada. */

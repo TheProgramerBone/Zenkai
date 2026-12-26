@@ -83,7 +83,7 @@ public final class SkillTreeDebug {
 
     public static int trial(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer sp = ctx.getSource().getPlayerOrException();
-        boolean ok = GodKi.startTrial(sp);
+        boolean ok = GodKi.startTrial(sp, "whis");
         ctx.getSource().sendSuccess(() -> (ok ? Component.translatable("command.zenkai.tree.trial.started") : Component.translatable("command.zenkai.tree.trial.failed")), false);
         return ok ? 1 : 0;
     }

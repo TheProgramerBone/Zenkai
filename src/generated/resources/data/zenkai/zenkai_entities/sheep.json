@@ -1,6 +1,5 @@
 {
   "alignment": 25,
-  "display_only": true,
   "entity": "minecraft:sheep",
-  "power_level": 12
+  "power_level": 0
 }

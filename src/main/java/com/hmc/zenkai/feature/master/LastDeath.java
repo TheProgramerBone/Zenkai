@@ -43,7 +43,7 @@ public final class LastDeath {
         ServerLevel dest = death == null ? null : sp.server.getLevel(death.dimension());
         BlockPos spot = dest == null ? null : landing(dest, death.pos());
         if (spot == null) {
-            MasterReply.say(sp, Component.translatable("messages.zenkai.goku.last_death.unsafe").withStyle(ChatFormatting.YELLOW));
+            MasterReply.say(sp, "goku", Component.translatable("messages.zenkai.goku.last_death.unsafe").withStyle(ChatFormatting.YELLOW));
             return false;
         }
         Vec3 to = TeleportUtil.footCenter(spot);
@@ -54,7 +54,7 @@ public final class LastDeath {
         sp.resetFallDistance();
         sp.setPortalCooldown();
         dest.playSound(null, spot, ModSounds.TELEPORT.get(), SoundSource.PLAYERS, 0.4f, 1f);
-        sp.sendSystemMessage(Component.translatable("messages.zenkai.goku.last_death").withStyle(ChatFormatting.GREEN));
+        MasterChat.send(sp, "goku", Component.translatable("messages.zenkai.goku.last_death").withStyle(ChatFormatting.GREEN));
         return true;
     }
 

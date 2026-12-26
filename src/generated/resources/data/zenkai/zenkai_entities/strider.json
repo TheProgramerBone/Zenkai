@@ -1,6 +1,5 @@
 {
   "alignment": 20,
-  "display_only": true,
   "entity": "minecraft:strider",
-  "power_level": 12
+  "power_level": 0
 }

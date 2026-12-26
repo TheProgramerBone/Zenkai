@@ -1,6 +1,5 @@
 {
   "alignment": 20,
-  "display_only": true,
   "entity": "minecraft:bee",
-  "power_level": 14
+  "power_level": 0
 }

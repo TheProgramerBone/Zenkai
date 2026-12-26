@@ -135,7 +135,7 @@ public final class KaioStructures {
                 .findFirst().orElse(null);
         if (note == null) return false;
         giveNote(sp, note);
-        MasterReply.say(sp, Component.translatable("messages.zenkai.kaio.recall", KaioNote.structureName(structure), note.coords())
+        MasterReply.say(sp, MASTER, Component.translatable("messages.zenkai.kaio.recall", KaioNote.structureName(structure), note.coords())
                 .withStyle(ChatFormatting.GREEN));
         return true;
     }
@@ -184,13 +184,13 @@ public final class KaioStructures {
         if (wanted == null) return false;
         // Mundo creado sin estructuras: no hay nada que encontrar.
         if (!sp.server.getWorldData().worldGenOptions().generateStructures()) {
-            MasterReply.say(sp, notFound(structure));
+            MasterReply.say(sp, MASTER, notFound(structure));
             return false;
         }
         Search search = new Search(level, wanted, origin(sp, level), structure, entityId);
         search.known.addAll(MasterFavors.revealed(sp, revealKey(level, structure)));
         SEARCHES.put(sp.getUUID(), search);
-        MasterReply.say(sp, Component.translatable("messages.zenkai.kaio.locate.busy"));
+        MasterReply.say(sp, MASTER, Component.translatable("messages.zenkai.kaio.locate.busy"));
         return true;
     }
 
@@ -245,7 +245,7 @@ public final class KaioStructures {
         }
         ZenkaiMasterEntity master = listener(sp, search);
         if (search.found == null) {
-            sp.sendSystemMessage(notFound(search.id));
+            MasterChat.send(sp, MASTER, notFound(search.id));
             if (master != null) master.endScene();
         } else {
             KaioNote note = new KaioNote(search.id, search.level.dimension().location(), search.found.getX(), search.found.getZ(),
@@ -255,7 +255,7 @@ public final class KaioStructures {
             MasterFavors.reveal(sp, revealKey(search.level, search.id), search.found.asLong());
             Consumer<ServerPlayer> deliver = p -> {
                 giveNote(p, note);
-                p.sendSystemMessage(Component.translatable("messages.zenkai.kaio.locate", KaioNote.structureName(search.id), note.coords())
+                MasterChat.send(p, MASTER, Component.translatable("messages.zenkai.kaio.locate", KaioNote.structureName(search.id), note.coords())
                         .withStyle(ChatFormatting.GREEN));
             };
             // Si se aleja, la nota le llega igual: la semana ya está gastada.

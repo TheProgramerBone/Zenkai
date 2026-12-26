@@ -1,6 +1,5 @@
 {
   "alignment": 35,
-  "display_only": true,
   "entity": "minecraft:horse",
-  "power_level": 30
+  "power_level": 0
 }

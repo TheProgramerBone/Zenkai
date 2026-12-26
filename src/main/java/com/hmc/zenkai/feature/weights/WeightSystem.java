@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
  *   carga r  = (toneladas equipadas × g + toneladas ambientales) / capacidad
  *   capacidad = (PL_LIMPIO / divisor) ^ exponente          [toneladas]
  *
- * PL_LIMPIO = con forma y kaioken, SIN el factor de pesas. Es obligatorio: la capacidad
+ * PL_LIMPIO = la fuerza FÍSICA (STR y CON; el ki no carga peso) con forma y kaioken, SIN el factor de pesas. Es obligatorio: la capacidad
  * depende del PL y el PL depende de la penalización, así que usar el PL penalizado crearía
  * un bucle que converge a cualquier cosa.
  *
@@ -199,7 +199,13 @@ public final class WeightSystem {
      */
     public static double playerCapacity(PlayerStatsAttachment att) {
         double mult = Math.max(0.1, att.getStatMultiplier());
-        return capacityTons(att.getPowerLevelWithStatMultiplier(1.0)) * mult;
+        return capacityTons(att.getBasePhysicalPower()) * mult;
+    }
+
+    /** Fuerza TOTAL en base que tendría este jugador al aguantar esas toneladas subiendo con su mismo reparto. */
+    public static double strengthForTons(PlayerStatsAttachment att, double tons) {
+        double perPhysical = att.getPowerLevelWithStatMultiplier(1.0) / (double) Math.max(1L, att.getBasePhysicalPower());
+        return plForTons(tons) * perPhysical;
     }
 
     /** r usado SOLO para el salto — igual que {@link #computeLoad} pero la parte AMBIENTAL
@@ -219,7 +225,7 @@ public final class WeightSystem {
         return tons / playerCapacity(att);
     }
 
-    /** PL BASE (sin forma) mínimo para que un peso dado quede en r = 1 (lo muestra la pantalla de ajuste). */
+    /** Fuerza FÍSICA en base (sin forma) mínima para que un peso dado quede en r = 1 (lo muestra la pantalla de ajuste). */
     public static long plForTons(double tons) {
         if (tons <= 0.0) return 0L;
         double div = Math.max(0.0001, ServerConfig.weightCapacityDivisor());

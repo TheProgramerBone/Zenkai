@@ -384,7 +384,7 @@ public class StyleSelectionScreen extends Screen {
         double kiDmg  = wil * RaceStatTable.kiDamage(race, style);
         double kiPool = spi * RaceStatTable.kiReserves(race, style);
 
-        long pl = PowerLevel.compute(melee, body, defe, kiDmg, kiPool);
+        long pl = PowerLevel.shown(melee, body, defe, kiDmg, kiPool);
 
         int y = tp + statsY();
 

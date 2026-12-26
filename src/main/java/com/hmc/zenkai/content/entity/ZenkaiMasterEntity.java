@@ -164,7 +164,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     /** ¿Está a mitad de una escena? Entonces se lo dice al jugador y no atiende a nadie. */
     public boolean refuseWhileActing(ServerPlayer sp) {
         if (scene == null) return false;
-        sp.displayClientMessage(MasterScenes.busy(this), true);
+        com.hmc.zenkai.feature.master.MasterChat.send(sp, masterId(), MasterScenes.busy(this));
         return true;
     }
 

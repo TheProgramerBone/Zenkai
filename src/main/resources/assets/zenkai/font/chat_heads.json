@@ -1,0 +1,20 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue100": 1,
+        "\ue101": 10
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "zenkai:font/master_heads.png",
+      "height": 8,
+      "ascent": 7,
+      "chars": [
+        "\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009\ue00a\ue00b\ue00c"
+      ]
+    }
+  ]
+}

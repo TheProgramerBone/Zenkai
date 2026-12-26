@@ -1,12 +1,5 @@
 {
   "alignment": -75,
-  "archetype": "balanced",
   "entity": "minecraft:illusioner",
-  "moveset": {
-    "melee": true
-  },
-  "power_level": 665,
-  "rewards": {
-    "tp": "auto"
-  }
+  "power_level": 0
 }

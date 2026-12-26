@@ -597,7 +597,7 @@ public class PartyScreen extends ZenkaiMenuScreen {
             // propia party — mismo dato que vería un scouter.
             PanelText.rightOnPanel(g, this.font,
                     Component.translatable("screen.zenkai.party.pl_format",
-                            ZenkaiNumbers.format(att.getApparentPowerLevel())),
+                            ZenkaiNumbers.format(att.getShownApparentPowerLevel())),
                     rowRight, nameY, ZenkaiPalette.VALUE_ON_PANEL);
             // Misma StatBar.row que StatsScreen usa para Body — sin etiqueta (el nombre ya
             // va en la línea de arriba) pero con marco, canal y "actual/máximo" idénticos.

@@ -1,7 +1,8 @@
 package com.hmc.zenkai.client.overlay;
 
+import com.hmc.zenkai.feature.combat.PowerLevel;
+import com.hmc.zenkai.feature.combat.ZenkaiStats;
 import com.hmc.zenkai.Zenkai;
-import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.sense.ScouterAreaDataPacket;
 import com.hmc.zenkai.feature.race.RaceTextureUtil;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
@@ -235,7 +236,9 @@ public final class ScouterOverlay {
 
     /** Etiqueta del modo PODER relativa a TU PL: débil / formidable / amenaza. */
     private static String powerLabelKey(Minecraft mc, long targetPl) {
-        long myPl = ownPowerLevel(mc);
+        // Se compara FUERZA, no el PL visible: la curva estira las proporciones y los cortes son sobre la fuerza.
+        long myPl = Math.round(PowerLevel.strengthFromShown(ownPowerLevel(mc)));
+        targetPl = Math.round(PowerLevel.strengthFromShown(targetPl));
         if (targetPl >= Math.round(myPl * THREAT_ABOVE)) return "scouter.zenkai.label.threat";
         if (targetPl >= Math.round(myPl * WEAK_BELOW)) return "scouter.zenkai.label.formidable";
         return "scouter.zenkai.label.weak";
@@ -245,8 +248,8 @@ public final class ScouterOverlay {
         assert mc.player != null;
         PlayerStatsAttachment att = mc.player.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
         return att.isRaceChosen()
-                ? att.getPowerLevel()
-                : Math.round(mc.player.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor());
+                ? att.getShownPowerLevel()
+                : ZenkaiStats.shownPowerLevel(mc.player);
     }
 
     /** Flecha de 8 direcciones hacia el objetivo cacheado, según TU yaw actual (per-frame). */

@@ -1,6 +1,5 @@
 {
   "alignment": 30,
-  "display_only": true,
   "entity": "minecraft:ocelot",
-  "power_level": 18
+  "power_level": 0
 }

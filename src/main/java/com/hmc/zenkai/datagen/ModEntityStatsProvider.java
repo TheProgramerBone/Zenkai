@@ -226,7 +226,7 @@ public class ModEntityStatsProvider implements DataProvider {
         // lentas/fuertes para un sparring, y spirit_bomb es técnica firma de Kaio). El daño ya
         // escala solo con el PL simulado (ver el comentario grande de arriba), así que no hace
         // falta variar nada por dificultad aquí.
-        put(out, "shadow_clone", Def.of("zenkai:shadow_clone", 1000, "balanced", 0)
+        put(out, "shadow_clone", Def.of("zenkai:shadow_clone", 150, "balanced", 0)
                 // Vuela estilo Vex (ver ZenkaiDefaultMob) — el propio ShadowTrainingManager la
                 // gatea encima con la skill fly REAL del dueño (ShadowCloneEntity.
                 // setFlightAllowed), esto solo marca la CAPACIDAD estructural en el JSON.
@@ -249,101 +249,88 @@ public class ModEntityStatsProvider implements DataProvider {
                 .phys("barrage", 160, 3, 0.6)
                 .phys("kiai", 100, 4, 1.0));
 
-        // --- Jefes ----------------------------------------------------------
-        put(out, "warden",         Def.of("minecraft:warden",         13000, "tank",  -60).attr("strength", "+30%"));
-        put(out, "wither",         Def.of("minecraft:wither",          9300, "boss",  -95));
-        put(out, "ender_dragon",   Def.of("minecraft:ender_dragon",    7440, "boss",  -85));
-        put(out, "elder_guardian", Def.of("minecraft:elder_guardian",  1120, "balanced", -60));
-
-        // --- Hostiles -------------------------------------------------------
-        put(out, "iron_golem",       Def.of("minecraft:iron_golem",       715, "tank",       70).attr("strength", "+25%"));
-        put(out, "ravager",          Def.of("minecraft:ravager",          715, "tank",      -75));
-        put(out, "evoker",           Def.of("minecraft:evoker",           760, "balanced",  -80));
-        put(out, "ghast",            Def.of("minecraft:ghast",            760, "balanced",  -40));
-        put(out, "blaze",            Def.of("minecraft:blaze",            665, "balanced",  -50));
-        put(out, "breeze",           Def.of("minecraft:breeze",           665, "speedster", -30));
-        put(out, "illusioner",       Def.of("minecraft:illusioner",       665, "balanced",  -75));
-        put(out, "pillager",         Def.of("minecraft:pillager",         665, "balanced",  -70));
-        put(out, "guardian",         Def.of("minecraft:guardian",         595, "balanced",  -50));
-        put(out, "witch",            Def.of("minecraft:witch",            595, "balanced",  -60));
-        put(out, "bogged",           Def.of("minecraft:bogged",           545, "balanced",  -55));
-        put(out, "shulker",          Def.of("minecraft:shulker",          545, "balanced",  -40));
-        put(out, "stray",            Def.of("minecraft:stray",            545, "balanced",  -55));
-        put(out, "enderman",         Def.of("minecraft:enderman",         540, "speedster", -10));
-        put(out, "skeleton",         Def.of("minecraft:skeleton",         500, "balanced",  -50));
-        put(out, "creeper",          Def.of("minecraft:creeper",          445, "brawler",   -45));
-        put(out, "piglin_brute",     Def.of("minecraft:piglin_brute",     445, "brawler",   -55).attr("strength", "+15%"));
-        put(out, "vindicator",       Def.of("minecraft:vindicator",       445, "brawler",   -80));
-        put(out, "vex",              Def.of("minecraft:vex",              360, "speedster", -65));
-        put(out, "wither_skeleton",  Def.of("minecraft:wither_skeleton",  360, "brawler",   -65));
-        put(out, "cave_spider",      Def.of("minecraft:cave_spider",      300, "speedster", -40));
-        put(out, "spider",           Def.of("minecraft:spider",           300, "speedster", -30));
-        put(out, "hoglin",           Def.of("minecraft:hoglin",           305, "brawler",   -30));
-        put(out, "zoglin",           Def.of("minecraft:zoglin",           305, "brawler",   -50));
-        put(out, "phantom",          Def.of("minecraft:phantom",          280, "speedster", -45));
-        put(out, "slime",            Def.of("minecraft:slime",            280, "balanced",  -10));
-        put(out, "wolf",             Def.of("minecraft:wolf",             280, "speedster",  30).animalTp());
-        put(out, "piglin",           Def.of("minecraft:piglin",           265, "brawler",   -25));
-        put(out, "polar_bear",       Def.of("minecraft:polar_bear",       265, "brawler",   -15).animalTp());
-        put(out, "zombified_piglin", Def.of("minecraft:zombified_piglin", 265, "brawler",   -20));
-        put(out, "husk",             Def.of("minecraft:husk",             240, "brawler",   -55));
-        put(out, "endermite",        Def.of("minecraft:endermite",        225, "speedster", -25));
-        put(out, "silverfish",       Def.of("minecraft:silverfish",       225, "speedster", -25));
-        put(out, "drowned",          Def.of("minecraft:drowned",          215, "brawler",   -50));
-        put(out, "magma_cube",       Def.of("minecraft:magma_cube",       215, "brawler",   -35));
-        put(out, "zombie",           Def.of("minecraft:zombie",           215, "brawler",   -50));
-        put(out, "zombie_villager",  Def.of("minecraft:zombie_villager",  215, "brawler",   -45));
-
-        // --- Pacíficos ------------------------------------------------------
-        // El gólem de nieve no persigue: lanza bolas y punto. Es el único pacífico con stats
-        // de combate, porque es el único que ataca.
-        put(out, "snow_golem", Def.of("minecraft:snow_golem", 36, "balanced", 50).noMelee());
-
-        // El resto va display_only: PL para el scouter y alineamiento para el sentido, sin
-        // stats de combate. Sin ficha caían al heurístico de hostilidad, que devuelve 0 para
-        // lo que no es Enemy — y 0 se pinta neutro. Un aldeano no es neutro.
-        put(out, "allay",            Def.displayOnly("minecraft:allay",            12,  85));
-        put(out, "villager",         Def.displayOnly("minecraft:villager",         20,  55));
-        put(out, "wandering_trader", Def.displayOnly("minecraft:wandering_trader", 22,  55));
-        put(out, "dolphin",          Def.displayOnly("minecraft:dolphin",          30,  50));
-        put(out, "sniffer",          Def.displayOnly("minecraft:sniffer",          40,  45));
-        put(out, "cat",              Def.displayOnly("minecraft:cat",              14,  45));
-        put(out, "parrot",           Def.displayOnly("minecraft:parrot",           10,  40));
-        put(out, "axolotl",          Def.displayOnly("minecraft:axolotl",          18,  35));
-        put(out, "horse",            Def.displayOnly("minecraft:horse",            30,  35));
-        put(out, "donkey",           Def.displayOnly("minecraft:donkey",           25,  35));
-        put(out, "mule",             Def.displayOnly("minecraft:mule",             28,  35));
-        put(out, "panda",            Def.displayOnly("minecraft:panda",            45,  35));
-        put(out, "ocelot",           Def.displayOnly("minecraft:ocelot",           18,  30));
-        put(out, "turtle",           Def.displayOnly("minecraft:turtle",           15,  30));
-        put(out, "camel",            Def.displayOnly("minecraft:camel",            35,  30));
-        put(out, "fox",              Def.displayOnly("minecraft:fox",              20,  25));
-        put(out, "armadillo",        Def.displayOnly("minecraft:armadillo",        18,  25));
-        put(out, "cow",              Def.displayOnly("minecraft:cow",              15,  25));
-        put(out, "mooshroom",        Def.displayOnly("minecraft:mooshroom",        15,  25));
-        put(out, "pig",              Def.displayOnly("minecraft:pig",              12,  25));
-        put(out, "sheep",            Def.displayOnly("minecraft:sheep",            12,  25));
-        put(out, "chicken",          Def.displayOnly("minecraft:chicken",           8,  25));
-        put(out, "rabbit",           Def.displayOnly("minecraft:rabbit",            8,  25));
-        put(out, "bee",              Def.displayOnly("minecraft:bee",              14,  20));
-        put(out, "llama",            Def.displayOnly("minecraft:llama",            30,  20));
-        put(out, "trader_llama",     Def.displayOnly("minecraft:trader_llama",     30,  20));
-        put(out, "strider",          Def.displayOnly("minecraft:strider",          12,  20));
-        put(out, "frog",             Def.displayOnly("minecraft:frog",             10,  15));
-        put(out, "tadpole",          Def.displayOnly("minecraft:tadpole",           3,  15));
-        put(out, "goat",             Def.displayOnly("minecraft:goat",             25,  10));
-        put(out, "squid",            Def.displayOnly("minecraft:squid",            10,  10));
-        put(out, "glow_squid",       Def.displayOnly("minecraft:glow_squid",       10,  10));
-        put(out, "cod",              Def.displayOnly("minecraft:cod",               5,  10));
-        put(out, "salmon",           Def.displayOnly("minecraft:salmon",            5,  10));
-        put(out, "tropical_fish",    Def.displayOnly("minecraft:tropical_fish",     4,  10));
-        put(out, "pufferfish",       Def.displayOnly("minecraft:pufferfish",        6,   5));
-        put(out, "bat",              Def.displayOnly("minecraft:bat",               6,   5));
-
-        // --- Solo display ---------------------------------------------------
-        // Sin stats de combate: el maniquí solo enseña un PL. Namespace ajeno a propósito
-        // (mod externo opcional): si no está instalado, la ficha simplemente no se usa.
-        put(out, "target_dummy_display", Def.displayOnly("dummmmmmy:target_dummy", 1, 0));
+        // --- Vanilla --------------------------------------------------------
+        // Solo la alineación (para el sentido): sus stats y su PL salen solos de vida, ataque y armadura, igual que
+        // los de cualquier mob de otro mod. El dragón es la excepción: es el final del juego y va con PL propio.
+        put(out, "ender_dragon",   Def.of("minecraft:ender_dragon",   80_000, "boss",  -85));
+        put(out, "warden", Def.align("minecraft:warden", -60));
+        put(out, "wither", Def.align("minecraft:wither", -95));
+        put(out, "elder_guardian", Def.align("minecraft:elder_guardian", -60));
+        put(out, "iron_golem", Def.align("minecraft:iron_golem", 70));
+        put(out, "ravager", Def.align("minecraft:ravager", -75));
+        put(out, "evoker", Def.align("minecraft:evoker", -80));
+        put(out, "ghast", Def.align("minecraft:ghast", -40));
+        put(out, "blaze", Def.align("minecraft:blaze", -50));
+        put(out, "breeze", Def.align("minecraft:breeze", -30));
+        put(out, "illusioner", Def.align("minecraft:illusioner", -75));
+        put(out, "pillager", Def.align("minecraft:pillager", -70));
+        put(out, "guardian", Def.align("minecraft:guardian", -50));
+        put(out, "witch", Def.align("minecraft:witch", -60));
+        put(out, "bogged", Def.align("minecraft:bogged", -55));
+        put(out, "shulker", Def.align("minecraft:shulker", -40));
+        put(out, "stray", Def.align("minecraft:stray", -55));
+        put(out, "enderman", Def.align("minecraft:enderman", -10));
+        put(out, "skeleton", Def.align("minecraft:skeleton", -50));
+        put(out, "creeper", Def.align("minecraft:creeper", -45));
+        put(out, "piglin_brute", Def.align("minecraft:piglin_brute", -55));
+        put(out, "vindicator", Def.align("minecraft:vindicator", -80));
+        put(out, "vex", Def.align("minecraft:vex", -65));
+        put(out, "wither_skeleton", Def.align("minecraft:wither_skeleton", -65));
+        put(out, "cave_spider", Def.align("minecraft:cave_spider", -40));
+        put(out, "spider", Def.align("minecraft:spider", -30));
+        put(out, "hoglin", Def.align("minecraft:hoglin", -30));
+        put(out, "zoglin", Def.align("minecraft:zoglin", -50));
+        put(out, "phantom", Def.align("minecraft:phantom", -45));
+        put(out, "slime", Def.align("minecraft:slime", -10));
+        put(out, "wolf", Def.align("minecraft:wolf", 30));
+        put(out, "piglin", Def.align("minecraft:piglin", -25));
+        put(out, "polar_bear", Def.align("minecraft:polar_bear", -15));
+        put(out, "zombified_piglin", Def.align("minecraft:zombified_piglin", -20));
+        put(out, "husk", Def.align("minecraft:husk", -55));
+        put(out, "endermite", Def.align("minecraft:endermite", -25));
+        put(out, "silverfish", Def.align("minecraft:silverfish", -25));
+        put(out, "drowned", Def.align("minecraft:drowned", -50));
+        put(out, "magma_cube", Def.align("minecraft:magma_cube", -35));
+        put(out, "zombie", Def.align("minecraft:zombie", -50));
+        put(out, "zombie_villager", Def.align("minecraft:zombie_villager", -45));
+        put(out, "snow_golem", Def.align("minecraft:snow_golem", 50));
+        put(out, "allay", Def.align("minecraft:allay", 85));
+        put(out, "villager", Def.align("minecraft:villager", 55));
+        put(out, "wandering_trader", Def.align("minecraft:wandering_trader", 55));
+        put(out, "dolphin", Def.align("minecraft:dolphin", 50));
+        put(out, "sniffer", Def.align("minecraft:sniffer", 45));
+        put(out, "cat", Def.align("minecraft:cat", 45));
+        put(out, "parrot", Def.align("minecraft:parrot", 40));
+        put(out, "axolotl", Def.align("minecraft:axolotl", 35));
+        put(out, "horse", Def.align("minecraft:horse", 35));
+        put(out, "donkey", Def.align("minecraft:donkey", 35));
+        put(out, "mule", Def.align("minecraft:mule", 35));
+        put(out, "panda", Def.align("minecraft:panda", 35));
+        put(out, "ocelot", Def.align("minecraft:ocelot", 30));
+        put(out, "turtle", Def.align("minecraft:turtle", 30));
+        put(out, "camel", Def.align("minecraft:camel", 30));
+        put(out, "fox", Def.align("minecraft:fox", 25));
+        put(out, "armadillo", Def.align("minecraft:armadillo", 25));
+        put(out, "cow", Def.align("minecraft:cow", 25));
+        put(out, "mooshroom", Def.align("minecraft:mooshroom", 25));
+        put(out, "pig", Def.align("minecraft:pig", 25));
+        put(out, "sheep", Def.align("minecraft:sheep", 25));
+        put(out, "chicken", Def.align("minecraft:chicken", 25));
+        put(out, "rabbit", Def.align("minecraft:rabbit", 25));
+        put(out, "bee", Def.align("minecraft:bee", 20));
+        put(out, "llama", Def.align("minecraft:llama", 20));
+        put(out, "trader_llama", Def.align("minecraft:trader_llama", 20));
+        put(out, "strider", Def.align("minecraft:strider", 20));
+        put(out, "frog", Def.align("minecraft:frog", 15));
+        put(out, "tadpole", Def.align("minecraft:tadpole", 15));
+        put(out, "goat", Def.align("minecraft:goat", 10));
+        put(out, "squid", Def.align("minecraft:squid", 10));
+        put(out, "glow_squid", Def.align("minecraft:glow_squid", 10));
+        put(out, "cod", Def.align("minecraft:cod", 10));
+        put(out, "salmon", Def.align("minecraft:salmon", 10));
+        put(out, "tropical_fish", Def.align("minecraft:tropical_fish", 10));
+        put(out, "pufferfish", Def.align("minecraft:pufferfish", 5));
+        put(out, "bat", Def.align("minecraft:bat", 5));
     }
 
     private static void put(Map<String, JsonObject> out, String name, Def def) {
@@ -378,6 +365,15 @@ public class ModEntityStatsProvider implements DataProvider {
             d.moveset = new JsonObject();
             d.moveset.addProperty("melee", true);
 
+            return d;
+        }
+
+        /** Solo alineación: {@code power_level} 0 = los stats salen solos (ver EntitySpawnStatsHandler). */
+        static Def align(String entity, int alignment) {
+            Def d = new Def();
+            d.root.addProperty("entity", entity);
+            d.root.addProperty("power_level", 0);
+            d.root.addProperty("alignment", clampAlign(alignment));
             return d;
         }
 

@@ -32,10 +32,10 @@ public class RoshiEntity extends ZenkaiMasterEntity {
     protected List<MasterService> services() {
         return List.of(SimpleMasterService.once(masterId(), "shell", sp -> null, sp -> {
                     SimpleMasterService.give(sp, ModItems.WEIGHTED_TURTLE_SHELL.get().getDefaultInstance());
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.roshi.shell").withStyle(ChatFormatting.GREEN));
+                    MasterReply.say(sp, "roshi", Component.translatable("messages.zenkai.roshi.shell").withStyle(ChatFormatting.GREEN));
                 }), SimpleMasterService.daily(masterId(), "milk", sp -> null, sp -> {
                     SimpleMasterService.give(sp, ModItems.TURTLE_MILK.get().getDefaultInstance());
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.roshi.milk").withStyle(ChatFormatting.GREEN));
+                    MasterReply.say(sp, "roshi", Component.translatable("messages.zenkai.roshi.milk").withStyle(ChatFormatting.GREEN));
                 }));
     }
 }

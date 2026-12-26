@@ -107,7 +107,7 @@ public class KorinEntity extends ZenkaiMasterEntity {
                     st.setBody(Math.max(1, st.getBodyMax() / 20));
                     int tp = MasterGifts.grantPoints(sp, ServerConfig.divineWaterPoints());
                     com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.DIVINE_WATER);
-                    MasterReply.say(sp, Component.translatable("messages.zenkai.korin.divine_water",
+                    MasterReply.say(sp, "korin", Component.translatable("messages.zenkai.korin.divine_water",
                             ZenkaiNumbers.screen((long) tp)).withStyle(ChatFormatting.GREEN));
                 }));
     }
@@ -132,7 +132,7 @@ public class KorinEntity extends ZenkaiMasterEntity {
         KorinSenzuData.get(sp.server).claimCloud(sp.server, sp.getUUID());
         ItemStack cloud = new ItemStack(ModItems.KINTOUN_ITEM.get());
         if (!sp.getInventory().add(cloud)) sp.drop(cloud, false);
-        MasterReply.say(sp, Component.translatable("messages.zenkai.korin.kintoun").withStyle(ChatFormatting.GREEN));
+        MasterReply.say(sp, "korin", Component.translatable("messages.zenkai.korin.kintoun").withStyle(ChatFormatting.GREEN));
         return true;
     }
 
@@ -142,7 +142,7 @@ public class KorinEntity extends ZenkaiMasterEntity {
         KorinSenzuData data = KorinSenzuData.get(sp.server);
         int left = data.remaining(sp.server, sp.getUUID());
         if (left <= 0) {
-            MasterReply.say(sp, Component.translatable("messages.zenkai.korin.no_senzu")
+            MasterReply.say(sp, "korin", Component.translatable("messages.zenkai.korin.no_senzu")
                     .withStyle(ChatFormatting.GRAY));
             return true;
         }
@@ -155,7 +155,7 @@ public class KorinEntity extends ZenkaiMasterEntity {
         // altura y un stack que rebota por el borde no se recupera.
         if (!sp.getInventory().add(beans)) sp.drop(beans, false);
 
-        MasterReply.say(sp, Component.translatable("messages.zenkai.korin.senzu", given)
+        MasterReply.say(sp, "korin", Component.translatable("messages.zenkai.korin.senzu", given)
                 .withStyle(ChatFormatting.GREEN));
         sp.level().playSound(null, this.blockPosition(),
                 ModSounds.SENZU_EAT.get(), SoundSource.NEUTRAL, 0.6f, 1.4f);

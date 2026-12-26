@@ -1,12 +1,5 @@
 {
   "alignment": -65,
-  "archetype": "speedster",
   "entity": "minecraft:vex",
-  "moveset": {
-    "melee": true
-  },
-  "power_level": 360,
-  "rewards": {
-    "tp": "auto"
-  }
+  "power_level": 0
 }

@@ -437,8 +437,8 @@ public final class PhysicalCombatServer {
     }
 
     private static double powerRatio(LivingEntity victim, LivingEntity grabber) {
-        return Math.max(1L, com.hmc.zenkai.feature.combat.ImpactFx.powerOf(victim))
-                / (double) Math.max(1L, com.hmc.zenkai.feature.combat.ImpactFx.powerOf(grabber));
+        return Math.max(1L, com.hmc.zenkai.feature.combat.ImpactFx.physicalOf(victim))
+                / (double) Math.max(1L, com.hmc.zenkai.feature.combat.ImpactFx.physicalOf(grabber));
     }
 
     /** ¿Juega la barra? Los jugadores y las sombras (que así sirven para practicar el agarre sin otro jugador). */

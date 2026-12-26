@@ -1,6 +1,5 @@
 {
   "alignment": 10,
-  "display_only": true,
   "entity": "minecraft:goat",
-  "power_level": 25
+  "power_level": 0
 }
