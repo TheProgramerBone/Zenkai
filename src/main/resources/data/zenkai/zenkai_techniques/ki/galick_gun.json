@@ -1,8 +1,8 @@
 {
-  "tp_cost": 4200,
-  "mind_req": 62,
+  "tp_cost": 2100,
+  "mind_req": 31,
   "master": "vegeta",
-  "damage_mult": 2.2,
+  "damage_mult": 2.5,
   "ki_cost_mult": 2.0,
   "charge_ticks": 60,
   "cooldown_ticks": 110,

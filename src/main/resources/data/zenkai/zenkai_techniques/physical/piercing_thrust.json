@@ -1,6 +1,6 @@
 {
-  "tp_cost": 700,
-  "mind_req": 14,
+  "tp_cost": 350,
+  "mind_req": 7,
   "master": "toribot",
   "weapon_requirement": "sword",
   "icon": "zenkai:textures/gui/technique_physical/piercing_thrust.png",

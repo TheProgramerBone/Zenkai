@@ -132,6 +132,8 @@ public final class MajinAbsorption {
         f.setMajinReformReadyAt(now + ServerConfig.majinReformCooldownSeconds() * 20L);
 
         impactFx(sp.serverLevel(), sp, massColor(sp), true);
+        // Charco quieto mientras se rehace (no se le puede herir: MajinReform).
+        com.hmc.zenkai.feature.combat.StunState.hold(sp, MajinReform.TICKS, false);
         sp.displayClientMessage(Component.translatable("messages.zenkai.absorb.reform"), true);
         PlayerLifeCycle.sync(sp);
         return true;

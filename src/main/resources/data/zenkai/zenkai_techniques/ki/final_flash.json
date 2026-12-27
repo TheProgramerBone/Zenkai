@@ -1,6 +1,6 @@
 {
-  "tp_cost": 4500,
-  "mind_req": 65,
+  "tp_cost": 2250,
+  "mind_req": 33,
   "master": "vegeta",
   "damage_mult": 3.0,
   "ki_cost_mult": 2.6,

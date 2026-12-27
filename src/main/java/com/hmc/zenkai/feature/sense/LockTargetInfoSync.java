@@ -27,7 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class LockTargetInfoSync {
     private LockTargetInfoSync() {}
 
-    private record Last(int id, float defense, boolean blocking, float formDivisor, boolean playerRules) {}
+    private record Last(int id, float defense, boolean blocking, float formDivisor, boolean playerRules,
+                        com.hmc.zenkai.feature.combat.KiResistance resistance) {}
     private static final Map<UUID, Last> LAST = new ConcurrentHashMap<>();
 
     @SubscribeEvent
@@ -41,9 +42,9 @@ public final class LockTargetInfoSync {
         boolean blocking = CombatZenkaiHooks.isBlockingNow(t);
         float divisor = (float) Math.max(1.0, DefenseCurve.statMultiplierOf(t));
         boolean playerRules = DefenseCurve.countsAsPlayer(t);
-        Last now = new Last(t.getId(), def, blocking, divisor, playerRules);
+        Last now = new Last(t.getId(), def, blocking, divisor, playerRules, com.hmc.zenkai.feature.combat.KiResistance.of(t));
         if (now.equals(LAST.put(sp.getUUID(), now))) return;
-        PacketDistributor.sendToPlayer(sp, new LockTargetInfoPacket(now.id(), def, blocking, divisor, playerRules));
+        PacketDistributor.sendToPlayer(sp, new LockTargetInfoPacket(now.id(), def, blocking, divisor, playerRules, now.resistance()));
     }
 
     @SubscribeEvent

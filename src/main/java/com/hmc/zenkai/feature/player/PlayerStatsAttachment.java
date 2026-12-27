@@ -615,11 +615,27 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
         return Math.round(getPowerLevelRaw() * (cap / 100.0));
     }
 
-    // ── PL visible: los mismos tres (real, aparente, liberable) sobre la curva ──
+    // ── PL visible (ver PowerLevel): atributos en curva × forma, y encima pesas y ki liberado. Lineales: ×7 se lee ×7 ──
+    /** Sin redondear: los cinco atributos de pelea, con armadura y con la forma. */
+    private double shownExact() {
+        return PowerLevel.shownFromAttributes(fightingAttributes()) * statMultiplier;
+    }
+
+    /** PL en base: sin forma, pesas ni ki liberado. */
+    public double getShownBase() { return PowerLevel.shownFromAttributes(fightingAttributes()); }
+
+    /** Suma de STR, CON, DEX, WIL y SPI, con el bono de armadura. */
+    private double fightingAttributes() {
+        double sum = 0.0;
+        for (ZenkaiAttributes a : ZenkaiAttributes.values()) {
+            if (a != ZenkaiAttributes.MIND) sum += raceStats.getAttributeWithArmor(a);
+        }
+        return sum;
+    }
+
     @Override
     public long getShownPowerLevel() {
-        return PowerLevel.shown(meleeUnsuppressed(), computeConFinal(), defenseUnsuppressed(),
-                kiPowerUnsuppressed(), computeKiPoolFinal());
+        return Math.max(1L, Math.round(shownExact() * weightFactor));
     }
 
     @Override
@@ -629,15 +645,17 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
 
     /** Sin pesas ni supresión, como {@link #getPowerLevelRaw()}. */
     public long getShownPowerLevelRaw() {
-        return PowerLevel.shown(raceStats.computeMeleeFinal() * statMultiplier, computeConFinal(),
-                raceStats.computeDefenseFinal() * statMultiplier, raceStats.computeKiPowerFinal() * statMultiplier,
-                computeKiPoolFinal());
+        return Math.max(1L, Math.round(shownExact()));
+    }
+
+    /** PL en base que marcaría al llegar a esa fuerza en base subiendo con su mismo reparto. */
+    public long shownAtStrength(double strength) {
+        double grow = strength / Math.max(1.0, getPowerLevelWithStatMultiplier(1.0));
+        return Math.max(1L, Math.round(PowerLevel.shownFromAttributes(fightingAttributes() * grow)));
     }
 
     /** Lo que ven maestros, logros y requisitos del árbol: sus cifras son PL visible. */
     public long getShownReleasablePowerLevel() {
-        double full = Math.max(1, getShownPowerLevelRaw());
-        double part = (double) getReleasablePowerLevel() / Math.max(1L, getPowerLevelRaw());
-        return Math.round(full * part);
+        return Math.round(shownExact() * Math.min(100, SkillEffects.maxPowerPercent(this)) / 100.0);
     }
 }

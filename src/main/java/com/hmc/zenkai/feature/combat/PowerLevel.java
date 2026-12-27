@@ -8,16 +8,16 @@ import com.hmc.zenkai.feature.player.PlayerRaceStats;
 import java.util.EnumMap;
 
 /**
- * Poder de combate. Hay dos lecturas de un mismo dato, y la segunda sale de la primera:
+ * Poder de combate. Dos lecturas de los mismos atributos (rediseño desde el canon, 2026-12-26):
  * <ul>
- *   <li><b>Fuerza</b> = √(ataque × aguante). Lineal en las estadísticas: la usan las mecánicas (TP, fatiga,
- *       velocidad y cualquier comparación entre dos combatientes). Pesas, agarre y lanzamientos usan la
+ *   <li><b>Fuerza</b> = √(ataque × aguante). Lineal en las estadísticas y con la forma dentro: la usan las mecánicas (TP, fatiga,
+ *       velocidad, jefes) y las etiquetas del scouter y del Ki Sense. Pesas, agarre y lanzamientos usan la
  *       {@link #physical física}, que solo mira STR y CON.</li>
- *   <li><b>PL</b> (lo que se ve) = 10 × (fuerza / referencia)^2,6. La curva es creciente, así que quien marca más PL tiene
- *       más fuerza: no pueden contradecirse.</li>
+ *   <li><b>PL</b> (lo que se ve) = 10 × (media de los cinco atributos de pelea / 5)^2,6 × forma × ki liberado × pesas × carga.
+ *       La forma multiplica DESPUÉS de la curva: ×7 se lee ×7. Es un dato, no decide mecánicas.</li>
  * </ul>
- * Ataque = el mayor entre melee y ki más un cuarto del otro. Aguante = un cuarto de la vida más el doble de la defensa.
- * Los dos cuentan igual porque así el número acierta quién gana el duelo (simulado con la curva de defensa real).
+ * A igual PL, quien llega con forma tiene más ataque y defensa que quien llega entrenando. Por eso el NPC no sigue la curva
+ * sin más: desde el PL de la primera forma sus atributos suben hasta los de un jugador típico de ese PL ({@link #npcLevel}).
  */
 public final class PowerLevel {
     private PowerLevel() {}
@@ -25,12 +25,18 @@ public final class PowerLevel {
     private static final double SECOND_ATTACK = 0.25;
     private static final double BODY_WEIGHT = 0.25;
     private static final double DEFENSE_WEIGHT = 2.0;
-    /** Un NPC pega y aguanta el doble contra un jugador ({@link DefenseCurve#NPC_VS_PLAYER}). */
-    private static final double NPC_FACTOR = DefenseCurve.NPC_VS_PLAYER;
-    /** Fuerza de un humano artista marcial recién creado: marca {@link #SHOWN_AT_REFERENCE}. */
-    private static final double SHOWN_REFERENCE = 90.8;
-    private static final double SHOWN_AT_REFERENCE = 10.0;
-    private static final double SHOWN_EXPONENT = 2.6;
+    // Lo que vale UN punto de atributo en un humano guerrero: con esto se arman y se miden los NPC.
+    static final double POINT_MELEE = 11.27, POINT_DEFENSE = 5.94, POINT_BODY = 64.0, POINT_KI = 8.0, POINT_SPIRIT = 40.0;
+    public static final double POINT_DEFENSE_VALUE = POINT_DEFENSE, POINT_BODY_VALUE = POINT_BODY;
+    /** Fuerza de alguien con un punto en cada atributo. */
+    public static final double STRENGTH_PER_POINT = strength(POINT_MELEE, POINT_KI, POINT_DEFENSE, POINT_BODY);
+
+    /** Vida de un NPC equilibrado por cada punto de fuerza. */
+    public static final double BODY_PER_STRENGTH = POINT_BODY / STRENGTH_PER_POINT;
+
+    private static final double CURVE_PL = 10.0, CURVE_POINTS = 5.0, CURVE_EXPONENT = 2.6;
+    /** Ley del NPC: igual que la del jugador hasta {@code FROM} (primera forma) y {@code A × PL^B} desde {@code TO}. */
+    private static final double NPC_FROM = 1500.0, NPC_TO = 12_000.0, NPC_A = 1.368, NPC_B = 0.515;
 
     /**
      * Suelo del PL aparente de alguien que está suprimiendo su ki. NO es 0 a propósito: un 0
@@ -51,15 +57,32 @@ public final class PowerLevel {
         return Math.round(strength(melee, kiPower, defense, playerBody(con)));
     }
 
-    /** Fuerza de un NPC, en la misma escala que la de un jugador. */
-    public static double npcStrength(double melee, double kiPower, double defense, double bodyMax) {
-        return strength(NPC_FACTOR * melee, NPC_FACTOR * kiPower, defense, NPC_FACTOR * bodyMax);
+    /**
+     * Fuerza de un NPC, en la misma escala que la de un jugador. {@code punch} es lo que se multiplica su golpe contra un
+     * jugador ({@link DefenseCurve#NPC_VS_PLAYER} en las fichas automáticas, 1 en las propias). La vida cuenta una sola vez.
+     */
+    public static double npcStrength(double melee, double kiPower, double defense, double bodyMax, double punch) {
+        return strength(punch * melee, punch * kiPower, defense, bodyMax);
     }
 
     private static double strength(double melee, double kiPower, double defense, double body) {
-        double attack = Math.max(melee, kiPower) + SECOND_ATTACK * Math.min(melee, kiPower);
+        double attack = attack(melee, kiPower);
         double toughness = BODY_WEIGHT * body + DEFENSE_WEIGHT * defense;
         return Math.sqrt(Math.max(0.0, attack) * Math.max(0.0, toughness));
+    }
+
+    private static double attack(double melee, double kiPower) {
+        return Math.max(melee, kiPower) + SECOND_ATTACK * Math.min(melee, kiPower);
+    }
+
+    /** Ataque en puntos de atributo de un humano guerrero. */
+    public static double attackLevel(double melee, double kiPower) {
+        return attack(melee, kiPower) / attack(POINT_MELEE, POINT_KI);
+    }
+
+    /** Aguante en esos mismos puntos: media geométrica de vida y defensa, para que crezca con cualquiera de las dos. */
+    public static double toughnessLevel(double defense, double body) {
+        return Math.sqrt(Math.max(0.0, defense) / POINT_DEFENSE * Math.max(0.0, body) / POINT_BODY);
     }
 
     /** Iguala la fuerza física a la total en un humano con los puntos repartidos: pesas y agarre conservan su calibrado. */
@@ -74,8 +97,8 @@ public final class PowerLevel {
     }
 
     /** Fuerza física de un NPC. */
-    public static double npcPhysical(double melee, double bodyMax) {
-        return physical(NPC_FACTOR * melee, NPC_FACTOR * bodyMax);
+    public static double npcPhysical(double melee, double bodyMax, double punch) {
+        return physical(punch * melee, bodyMax);
     }
 
     /** Cuerpo de un jugador con esa constitución final. */
@@ -83,20 +106,53 @@ public final class PowerLevel {
         return PlayerRaceStats.PLAYER_BODY_FACTOR * (10 + con * ServerConfig.bodyScale());
     }
 
-    /** PL visible de una fuerza. */
+    /** PL en base de alguien cuyos cinco atributos de pelea suman {@code sum}. MIND no cuenta. */
+    public static double shownFromAttributes(double sum) {
+        return shownFromPoints(sum / 5.0);
+    }
+
+    private static double shownFromPoints(double mean) {
+        return mean <= 0.0 ? 0.0 : CURVE_PL * Math.pow(mean / CURVE_POINTS, CURVE_EXPONENT);
+    }
+
+    /** Atributo medio de un NPC con ese PL. Creciente en todo el rango: más atributos, más PL. */
+    public static double npcLevel(double shown) {
+        if (shown <= 0.0) return 0.0;
+        double plain = CURVE_POINTS * Math.pow(shown / CURVE_PL, 1.0 / CURVE_EXPONENT);
+        if (shown <= NPC_FROM) return plain;
+        double ramp = Math.min(1.0, Math.log(shown / NPC_FROM) / Math.log(NPC_TO / NPC_FROM));
+        return plain * (1.0 + (Math.max(1.0, NPC_A * Math.pow(shown, NPC_B) / plain) - 1.0) * ramp);
+    }
+
+    /** Inversa de {@link #npcLevel}: el PL de un NPC con ese atributo medio. */
+    public static double npcShown(double level) {
+        if (level <= 0.0) return 0.0;
+        if (level <= npcLevel(NPC_FROM)) return shownFromPoints(level);
+        if (level >= npcLevel(NPC_TO)) return Math.pow(level / NPC_A, 1.0 / NPC_B);
+        double lo = NPC_FROM, hi = NPC_TO;   // en la rampa no hay fórmula cerrada
+        for (int i = 0; i < 40; i++) {
+            double mid = 0.5 * (lo + hi);
+            if (npcLevel(mid) < level) lo = mid; else hi = mid;
+        }
+        return 0.5 * (lo + hi);
+    }
+
+    /** PL de un NPC con esa fuerza, para lo que se escala por fuerza (jefes, sombras). */
     public static long shownFromStrength(double strength) {
-        if (strength <= 0.0) return 0L;
-        return Math.max(1L, Math.round(SHOWN_AT_REFERENCE * Math.pow(strength / SHOWN_REFERENCE, SHOWN_EXPONENT)));
+        return strength <= 0.0 ? 0L : Math.max(1L, Math.round(npcShown(strength / STRENGTH_PER_POINT)));
     }
 
-    /** Inversa de {@link #shownFromStrength}. */
+    /** Inversa de {@link #shownFromStrength}: la fuerza de un NPC con ese PL. */
     public static double strengthFromShown(double shown) {
-        return shown <= 0.0 ? 0.0 : SHOWN_REFERENCE * Math.pow(shown / SHOWN_AT_REFERENCE, 1.0 / SHOWN_EXPONENT);
+        return STRENGTH_PER_POINT * npcLevel(shown);
     }
 
-    /** PL visible de un jugador a partir de sus stats. */
-    public static long shown(double melee, double con, double defense, double kiPower, double kiPool) {
-        return shownFromStrength(compute(melee, con, defense, kiPower, kiPool));
+    /**
+     * Cuánto sube el PL mientras se carga una técnica de ki. En el canon, Goku pasa de 416 a 924 (×2,2) cargando el Kamehameha: se
+     * lee el multiplicador de daño de la técnica, en proporción a lo cargado. Una técnica floja no lo baja.
+     */
+    public static double chargeSurge(double techniqueDamage, double ratio) {
+        return 1.0 + Math.max(0.0, techniqueDamage - 1.0) * Math.max(0.0, ratio);
     }
 
     /**
@@ -141,21 +197,29 @@ public final class PowerLevel {
     }
 
     /**
-     * Reparte atributos con la forma del arquetipo para alcanzar {@code targetStrength}. La fuerza es proporcional a
-     * los atributos (salvo los 10 de cuerpo base), así que basta medir la forma sola y escalar. MIND se deja en 0.
+     * Atributos de un NPC de atributo medio {@code level}, repartidos con la forma del arquetipo (que suma 100: 20 = la media). Cada
+     * uno se pasa a lo que vale ese punto en un jugador. Antes se copiaba el reparto tal cual y salían con 6 a 10 veces menos
+     * vida que un jugador con su mismo ataque: de ahí las peleas de un golpe. MIND se deja en 0.
      */
-    public static EnumMap<ZenkaiAttributes, Integer> solveAttributes(double targetStrength, EntityArchetype arch,
-                                                                     double bodyMult) {
-        double unit = npcStrength(arch.shape(ZenkaiAttributes.STRENGTH), arch.shape(ZenkaiAttributes.WILLPOWER),
-                arch.shape(ZenkaiAttributes.DEXTERITY),
-                arch.shape(ZenkaiAttributes.CONSTITUTION) * bodyMult * ServerConfig.bodyScale());
-        double k = unit <= 0 ? 0 : targetStrength / unit;
-
+    public static EnumMap<ZenkaiAttributes, Integer> npcAttributes(double level, EntityArchetype arch) {
         EnumMap<ZenkaiAttributes, Integer> out = new EnumMap<>(ZenkaiAttributes.class);
         for (ZenkaiAttributes a : ZenkaiAttributes.values()) {
-            out.put(a, a == ZenkaiAttributes.MIND ? 0 : round(k * arch.shape(a)));
+            double point = switch (a) {
+                case STRENGTH -> POINT_MELEE;
+                case DEXTERITY -> POINT_DEFENSE;
+                case CONSTITUTION -> POINT_BODY;
+                case WILLPOWER -> POINT_KI;
+                case SPIRIT -> POINT_SPIRIT;
+                case MIND -> 0.0;
+            };
+            out.put(a, round(level * arch.shape(a) / 20.0 * point));
         }
         return out;
+    }
+
+    /** Atributo medio de una ficha automática, que no tiene ki: golpe, defensa y vida, en puntos de jugador. */
+    public static double automaticLevel(double melee, double defense, double body, double punch) {
+        return (punch * melee / POINT_MELEE + defense / POINT_DEFENSE + body / POINT_BODY) / 3.0;
     }
 
     private static int round(double v) {

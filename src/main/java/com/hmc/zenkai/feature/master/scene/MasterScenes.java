@@ -42,6 +42,8 @@ public final class MasterScenes {
         final Consumer<ServerPlayer> left;
         public int tick;
         boolean served;
+        /** La prueba que manda sobre esta escena (el agua de Korin), o null en las que solo se miran. */
+        public @Nullable KorinTrial trial;
         /** Lo que la escena saca al mundo (la nube de Karin); se retira con ella. */
         @Nullable Entity actor;
 
@@ -55,6 +57,10 @@ public final class MasterScenes {
 
     /** Lo usa quien reclama un servicio sin objeto: con escena la empieza, sin ella lo cumple ya. Devuelve true si hay escena. */
     public static boolean claim(ZenkaiMasterEntity master, ServerPlayer sp, MasterService service) {
+        if ("korin".equals(master.masterId()) && "divine_water".equals(service.id()) && service.available(sp)) {
+            KorinTrial.start(master, sp, service);
+            return true;
+        }
         MasterScene scene = MasterScene.of(sp, master.masterId(), service.id(), ItemStack.EMPTY);
         if (scene == null || !service.available(sp)) { fulfil(master, sp, service.claim(sp)); return false; }
         play(master, sp, scene, ItemStack.EMPTY, p -> fulfil(master, p, service.claim(p)), p -> {});
@@ -82,7 +88,7 @@ public final class MasterScenes {
     }
 
     /** Un servicio cumplido cuenta para el logro de recibir uno de cada maestro. */
-    private static void fulfil(ZenkaiMasterEntity master, ServerPlayer sp, boolean done) {
+    static void fulfil(ZenkaiMasterEntity master, ServerPlayer sp, boolean done) {
         if (done) com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp,
                 com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.SERVICE_ + master.masterId());
     }
@@ -109,9 +115,12 @@ public final class MasterScenes {
 
     private static boolean advance(ZenkaiMasterEntity master, Running run) {
         if (!run.served && gone(master, run.player)) {
+            // La pantalla del veneno no se queda abierta sin prueba detrás.
+            if (run.trial != null && !run.player.hasDisconnected()) run.player.connection.send(new ClientboundContainerClosePacket(0));
             leave(run);
             return true;
         }
+        if (run.trial != null) return run.trial.tick(master);
         MasterSceneFx.tick(master, run);
         run.tick++;
         if (run.scene.ticks == 0) return run.tick >= LOOP_LIMIT;

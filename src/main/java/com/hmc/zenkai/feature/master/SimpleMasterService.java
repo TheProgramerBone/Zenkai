@@ -84,7 +84,7 @@ public record SimpleMasterService(String master, String id, Function<ServerPlaye
         String f = favor(master, id);
         return new SimpleMasterService(master, id,
                 sp -> MasterFavors.usedEver(sp, f) ? Component.translatable("master.zenkai.service.already") : extra.apply(sp),
-                sp -> { MasterFavors.mark(sp, f); action.accept(sp); });
+                sp -> { MasterFavors.markOnce(sp, f); action.accept(sp); });
     }
 
     /** Al inventario, y al suelo solo si no cabe. */

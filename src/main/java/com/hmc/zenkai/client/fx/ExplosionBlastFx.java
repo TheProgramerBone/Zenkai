@@ -75,7 +75,7 @@ public final class ExplosionBlastFx {
 
     // ── Detonación ──────────────────────────────────────────────────────────
 
-    public static void start(double x, double y, double z, float radius, int rgb) {
+    public static void start(double x, double y, double z, float radius, float groundRadius, float density, int rgb) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || mc.player == null || radius <= 0f) return;
@@ -84,9 +84,12 @@ public final class ExplosionBlastFx {
         BLASTS.add(new Blast(new Vec3(x, y, z), radius, rgb, level.getGameTime(), g != null,
                 g == null ? y - 0.9 : g.surfaceY(), g));
         // Columna de humo pixelado (P4.9) por encima de la cúpula: el polvo y las rocas de abajo (aprobados) no se tocan.
-        KiSmoke.detonation(new Vec3(x, y, z), radius);
-        GroundWaveFx.start(new Vec3(x, y, z), radius, rgb, 0.0);
-        ScorchFx.impact(new Vec3(x, y - 0.9, z), radius, rgb);
+        // Humo, onda de polvo y marca, según lo que pega (el que no hace daño no ensucia el suelo).
+        if (groundRadius >= 1f) {
+            KiSmoke.detonation(new Vec3(x, y, z), groundRadius, density);
+            GroundWaveFx.start(new Vec3(x, y, z), groundRadius, rgb, 0.0);
+            ScorchFx.impact(new Vec3(x, y - 0.9, z), groundRadius, rgb);
+        }
         if (g == null) return;
 
         RandomSource rng = level.random;

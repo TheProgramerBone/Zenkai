@@ -124,6 +124,12 @@ public class StatsScreen extends ZenkaiMenuScreen {
     // Popups laterales
     private static final int POPUP_W = 136;
     private static final int POPUP_GAP = 8;
+    private static final int PREY_BTN_H = 13;
+    private int preyX = -1, preyY = -1;
+
+    private boolean overPrey(double mx, double my) {
+        return preyX >= 0 && mx >= preyX && mx < preyX + POPUP_W - 16 && my >= preyY && my < preyY + PREY_BTN_H;
+    }
 
     private static final int[] TP_STEPS = {1, 10, 100, 1000};
     private int tpStepIndex = 0;
@@ -309,6 +315,10 @@ public class StatsScreen extends ZenkaiMenuScreen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && showProgress && overPrey(mouseX, mouseY) && minecraft != null) {
+            minecraft.setScreen(new MajinPreyScreen(this));
+            return true;
+        }
         // Con el techo al mínimo no hay nada que elegir: la barra no se agarra siquiera, para
         // que el jugador note que el límite es suyo y no un fallo del control.
         if (button == 0 && overKiBar(mouseX, mouseY) && kiCap() > KI_MIN) {
@@ -715,6 +725,9 @@ public class StatsScreen extends ZenkaiMenuScreen {
             }
         }
         h += 8;
+        // El Majin lleva bajo «Progreso» el botón de su libreta de presas.
+        boolean preyButton = !leftSide && att.getRace() == com.hmc.zenkai.feature.Race.MAJIN;
+        if (preyButton) h += PREY_BTN_H + 4;
 
         int x = leftSide
                 ? panelLeft - POPUP_W - POPUP_GAP
@@ -724,6 +737,14 @@ public class StatsScreen extends ZenkaiMenuScreen {
 
         // Marco con la placa de TP/MND del skill tree (hud.png): misma familia visual que ese menú.
         NineSlice.plateFrame(g, x, y, POPUP_W, h);
+        if (preyButton) {
+            preyX = x + 8;
+            preyY = y + h - PREY_BTN_H - 6;
+            MasterScreen.frame(g, preyX, preyY, POPUP_W - 16, PREY_BTN_H, ZenkaiPalette.MAJIN_BORDER_MID,
+                    overPrey(mouseX, mouseY) ? ZenkaiPalette.TEXT : ZenkaiPalette.MAJIN_BORDER_OUT);
+            com.hmc.zenkai.client.gui.PanelText.centeredOnDark(g, font,
+                    Component.translatable("screen.zenkai.majin_prey.title"), x + POPUP_W / 2, preyY + 3, ZenkaiPalette.TEXT);
+        }
 
         int tx = x + 8, tr = x + POPUP_W - 8, ty = y + 6;
 
@@ -954,7 +975,7 @@ public class StatsScreen extends ZenkaiMenuScreen {
                     Component.literal(tier.label()).withStyle(ChatFormatting.BOLD), ZenkaiPalette.SECTION_KAIOKEN));
             out.add(masteryRow(form.getKaiokenMastery()));
             double hpPerSecond = KaiokenSystem.drainPerTick(att, form,
-                    SkillEffects.kaiokenDrainFactor(mc.player)) * 20.0;
+                    SkillEffects.kaiokenDrainFactor(mc.player), mc.player) * 20.0;
             out.add(drainRow(hpPerSecond, "HP/s", ZenkaiPalette.ERROR));
         }
         if (form.isStrained(mc.player.level().getGameTime())) {

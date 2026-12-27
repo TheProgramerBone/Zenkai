@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * ({@code client/fx/BlackFlashFx}) hacia {@code dir} (dirección atacante → víctima; cero si no la hay).
  */
 public record ImpactFxPacket(double x, double y, double z, float radius, byte flags, byte style,
-                             float dirX, float dirY, float dirZ) implements CustomPacketPayload {
+                             float dirX, float dirY, float dirZ, float smokeRadius, float density) implements CustomPacketPayload {
 
     public static final byte SHOCK = 1, FRAME = 2, SMOKE = 4;
     public static final byte STYLE_NORMAL = 0, STYLE_BLACK_FLASH = 1;
@@ -38,9 +38,11 @@ public record ImpactFxPacket(double x, double y, double z, float radius, byte fl
                 buf.writeFloat(p.dirX);
                 buf.writeFloat(p.dirY);
                 buf.writeFloat(p.dirZ);
+                buf.writeFloat(p.smokeRadius);
+                buf.writeFloat(p.density);
             },
             buf -> new ImpactFxPacket(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(),
-                    buf.readByte(), buf.readByte(), buf.readFloat(), buf.readFloat(), buf.readFloat()));
+                    buf.readByte(), buf.readByte(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

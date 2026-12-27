@@ -234,19 +234,25 @@ public final class KiSmoke {
      * hay suelo debajo a menos de un radio, un anillo de polvo que corre por el suelo hacia fuera.
      */
     public static void detonation(Vec3 c, float radius) {
+        detonation(c, radius, 1f);
+    }
+
+    /** {@code density} (0,2-1): cuánto del humo entero; también acorta su vida. */
+    public static void detonation(Vec3 c, float radius, float density) {
         if (!enabled()) return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
         float rad = Math.max(1f, radius);
-        int smoke = Math.min(90, 14 + Math.round(rad * 6f));
+        int smoke = Math.round(Math.min(90, 14 + Math.round(rad * 6f)) * density);
+        float lasting = 0.45f + 0.55f * density;
         for (int i = 0; i < smoke; i++) {
             Vec3 dir = randomDir().multiply(1.0, 0.6, 1.0);
             double r0 = RNG.nextDouble() * rad * 0.5;
             Vec3 p = c.add(dir.scale(r0));
             Vec3 v = dir.scale(rad * (0.8 + RNG.nextDouble() * 0.9)).add(0, 0.6 + RNG.nextDouble() * rad * 0.25, 0);
             spawn(SMOKE, p, v, 0.35f + rad * 0.09f + RNG.nextFloat() * 0.25f, 2.4f + RNG.nextFloat(),
-                    2.2f + RNG.nextFloat() * 1.6f, shade(SMOKE_RGB, 0.85f + RNG.nextFloat() * 0.3f), 0.85f, 0.25f,
+                    (2.2f + RNG.nextFloat() * 1.6f) * lasting, shade(SMOKE_RGB, 0.85f + RNG.nextFloat() * 0.3f), 0.85f, 0.25f,
                     0.9f + RNG.nextFloat() * 0.6f);
         }
         Ground g = groundBelow(level, c, rad + 1.0);

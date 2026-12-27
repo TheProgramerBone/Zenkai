@@ -392,7 +392,7 @@ public class ModNetworking {
                 TrainingInfoPacket.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> ClientPayloadHandlers.onTrainingInfo(
-                                payload.minigame(), payload.record(), payload.potentialTp())));
+                                payload.minigame(), payload.record(), payload.potentialTp(), payload.mindClaimed())));
 
         registrar.playToServer(
                 TrainingFatigueRequestPacket.TYPE,
@@ -783,6 +783,13 @@ public class ModNetworking {
         registrar.playToClient(OpenMasterPayload.TYPE, OpenMasterPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openMaster(payload)));
 
+        // La prueba del agua de Korin: abrir la pantalla del veneno (S2C) y cada pulso (C2S).
+        registrar.playToClient(com.hmc.zenkai.feature.master.scene.KorinPoisonPayload.TYPE,
+                com.hmc.zenkai.feature.master.scene.KorinPoisonPayload.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> com.hmc.zenkai.client.ClientPayloadHandlers.openKorinPoison(p)));
+        registrar.playToServer(com.hmc.zenkai.feature.master.scene.KorinPulsePacket.TYPE,
+                com.hmc.zenkai.feature.master.scene.KorinPulsePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.master.scene.KorinPulsePacket::handle);
         registrar.playToServer(MasterServicePacket.TYPE, MasterServicePacket.STREAM_CODEC,
                 MasterServicePacket::handle);
 

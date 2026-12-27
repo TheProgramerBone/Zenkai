@@ -1,6 +1,6 @@
 {
-  "tp_cost": 5200,
-  "mind_req": 78,
+  "tp_cost": 2600,
+  "mind_req": 39,
   "master": "freezer",
   "damage_mult": 3.6,
   "ki_cost_mult": 3.2,
@@ -16,7 +16,7 @@
   "release_sound": "zenkai:ki_attack_release_4",
   "projectile_size_base": 2.60,
   "projectile_size_step": 0.50,
-  "explosion_radius_mult": 3.90,
+  "explosion_radius_mult": 4.80,
   "aoe_factor": 0.95,
   "charge_shows_real_size": true,
   "breaks_blocks": true

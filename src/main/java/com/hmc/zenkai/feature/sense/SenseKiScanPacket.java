@@ -175,13 +175,14 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
         return shown;
     }
 
-    // Cortes de la fuerza relativa (PL aparente del otro / tu PL aparente).
-    private static final double FAINT_BELOW = 0.25;
-    private static final double INFERIOR_BELOW = 0.67;
-    private static final double COMPARABLE_UP_TO = 1.5;
-    private static final double SUPERIOR_BELOW = 4.0;
-    private static final double COLOSSAL_FROM = 10.0;
-    private static final double UNFATHOMABLE_FROM = 50.0;
+    // Cortes sobre la FUERZA (atributos × forma), no sobre el PL: con el doble tardas unas cuatro veces más en matarlo que él a ti;
+    // con cinco veces más, cae de un golpe quien la tiene menor. El PL puede coincidir sin que la pelea sea pareja.
+    private static final double FAINT_BELOW = 0.40;
+    private static final double INFERIOR_BELOW = 0.80;
+    private static final double COMPARABLE_UP_TO = 1.25;
+    private static final double SUPERIOR_BELOW = 2.0;
+    private static final double COLOSSAL_FROM = 3.5;
+    private static final double UNFATHOMABLE_FROM = 8.0;
 
     /** Categoría de fuerza relativa: lo único del PL que sale del servidor hacia el Ki Sense. */
     public static int strengthOf(long pl, long myPl) {
@@ -341,7 +342,7 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
         EntityStatDef def = EntityStatsManager.get(id);
         if (def != null && def.displayOnly()) {
             return new Raw(Math.round(le.getHealth()), Math.round(le.getMaxHealth()),
-                    entityAlignment(le), def.powerLevel(), false, -1f, -1f, mobFlags(le));
+                    entityAlignment(le), Math.round(com.hmc.zenkai.feature.combat.PowerLevel.strengthFromShown(def.powerLevel())), false, -1f, -1f, mobFlags(le));
         }
 
         return vanillaRaw(le, false);

@@ -3,7 +3,6 @@ package com.hmc.zenkai.feature.training;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.content.entity.misc.ShadowCloneEntity;
 import com.hmc.zenkai.feature.combat.entity.BossFight;
-import com.hmc.zenkai.feature.forms.FormRegistry;
 import com.hmc.zenkai.feature.master.MasterReply;
 import com.hmc.zenkai.feature.notice.NoticePacket;
 import com.hmc.zenkai.feature.notice.TpGainPacket;
@@ -60,6 +59,9 @@ public final class ShadowWaves {
         public String id() { return name().toLowerCase(Locale.ROOT); }
     }
 
+    /** Hito con el que se recuerda que la Mente de ese nivel ya se cobró. */
+    public static String mindKey(Level level) { return "waves_" + level.id(); }
+
     public enum Outcome { WON, KNOCKED_OUT, TIME_OUT, LEFT }
 
     private record Wave(int count, double fraction) {}
@@ -70,6 +72,8 @@ public final class ShadowWaves {
 
     private static final int REST_TICKS = 120, WAVE_TICKS = 3600;
     private static final int MAX_ATTACKERS = 2;
+    /** Vida de estas sombras frente a la de un jugador igual: son muchas y contrarreloj, y con la entera cada oleada duraría seis veces más. */
+    private static final double BODY = 0.15;
     /** Premio por completarla, en veces tu fuerza × el nivel. */
     private static final double FINAL_PRIZE = 0.5;
     /** Con cuánto cuerpo te deja Popo al levantarte. */
@@ -91,7 +95,10 @@ public final class ShadowWaves {
         /** Negativo: descanso antes de la oleada {@code wave + 1}. */
         int clock = -REST_TICKS;
         int outside, earned;
-        double strength;
+        /** Tu fuerza al 100 % (de la que sale el pago) y la que puedes liberar (lo que miden las sombras). Solo suben. */
+        double strength, fight;
+        /** La fuerza por la que se pagó la última oleada superada, y la que tenían las sombras al ajustarlas. */
+        double paid, spawned;
         final List<ShadowCloneEntity> alive = new ArrayList<>();
 
         Run(ServerPlayer sp, Level level, Vec3 center, int arena) {
@@ -194,6 +201,7 @@ public final class ShadowWaves {
         if (run.clock > WAVE_TICKS) { finish(sp, Outcome.TIME_OUT); return; }
 
         if (run.clock % 10 == 0) {
+            keepUp(sp, run);
             // Pelean de dos en dos, las más cercanas primero; las demás esperan su turno.
             run.alive.sort(Comparator.comparingDouble(s -> s.distanceToSqr(sp)));
             int fighting = 0;
@@ -209,33 +217,56 @@ public final class ShadowWaves {
 
     /** Tu fuerza de referencia: la mayor que has mostrado en la prueba, sin contar el Kaioken (igual que un jefe). */
     private static void measure(ServerPlayer sp, Run run) {
-        run.strength = Math.max(run.strength, BossFight.currentStrength(sp));
+        run.strength = Math.max(run.strength, BossFight.fullStrength(sp));
+        run.fight = Math.max(run.fight, BossFight.currentStrength(sp));
     }
 
     /** La de tu forma más fuerte, la lleves puesta o no: a esa se mide la última sombra. */
     private static double bestStrength(ServerPlayer sp) {
-        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
-        double best = 0;
-        for (var form : FormRegistry.chainFor(att.getRace())) {
-            if (FormAccess.usable(sp, form)) best = Math.max(best, ShadowTrainingManager.simulatedPowerLevel(sp, att, form));
-        }
-        return best;
+        return PlayerStatsAttachment.get(sp).getPowerLevelWithStatMultiplier(FormAccess.bestStatMultiplier(sp));
+    }
+
+    /**
+     * La fuerza que se paga, como en los jefes: tu fuerza en base con un plus moderado por la forma. Pagando la forma entera,
+     * empezar transformado daba varias veces más TP que hacerlo en base.
+     */
+    private static double payable(ServerPlayer sp, double strength) {
+        double base = Math.max(1.0, PlayerStatsAttachment.get(sp).getPowerLevelWithStatMultiplier(1.0));
+        return base * BossFight.formPay(strength / base);
+    }
+
+    private static long shadowPower(Run run) {
+        return Math.max(1, Math.round(run.fight * WAVES[run.wave].fraction * run.level.scale));
+    }
+
+    /** Transformarse (o soltar más poder) a media oleada sube también a las sombras que ya están fuera, como a un jefe. */
+    private static void keepUp(ServerPlayer sp, Run run) {
+        measure(sp, run);
+        if (run.fight <= run.spawned * 1.01) return;
+        run.spawned = run.fight;
+        long power = shadowPower(run);
+        for (ShadowCloneEntity s : run.alive) ShadowTrainingManager.setStrength(s, power, BODY);
     }
 
     private static void spawnWave(ServerPlayer sp, Run run) {
         run.wave++;
         measure(sp, run);
-        if (run.wave == WAVE_COUNT - 1) run.strength = Math.max(run.strength, bestStrength(sp));
+        if (run.wave == WAVE_COUNT - 1) {
+            run.strength = Math.max(run.strength, bestStrength(sp));
+            run.fight = Math.max(run.fight,
+                    PlayerStatsAttachment.get(sp).getPowerLevelWithStatMultiplier(FormAccess.bestStatMultiplier(sp) * BossFight.releaseShare(sp)));
+        }
+        run.spawned = run.fight;
         Wave wave = WAVES[run.wave];
         ServerLevel level = sp.serverLevel();
-        long power = Math.max(1, Math.round(run.strength * wave.fraction * run.level.scale));
+        long power = shadowPower(run);
         double turn = sp.getRandom().nextDouble() * Math.PI * 2;
         for (int i = 0; i < wave.count; i++) {
             double a = turn + Math.PI * 2 * i / wave.count;
             double x = run.center.x + Math.cos(a) * RING, z = run.center.z + Math.sin(a) * RING;
             Vec3 at = new Vec3(x, ground(level, x, z, run.center.y), z);
             float yaw = (float) Math.toDegrees(Math.atan2(sp.getZ() - z, sp.getX() - x)) - 90f;
-            ShadowCloneEntity shadow = ShadowTrainingManager.create(sp, at, yaw, power);
+            ShadowCloneEntity shadow = ShadowTrainingManager.create(sp, at, yaw, power, BODY);
             if (shadow == null) continue;
             shadow.addTag(TAG);
             shadow.setHolding(i >= MAX_ATTACKERS);
@@ -254,14 +285,18 @@ public final class ShadowWaves {
 
     /** Lo que se ganaría ahora completándola entera, para el submenú de Popo. */
     public static int potential(ServerPlayer sp, Level level) {
-        double strength = Math.max(BossFight.currentStrength(sp), bestStrength(sp)), raw = 0;
+        double strength = payable(sp, Math.max(BossFight.fullStrength(sp), bestStrength(sp))), raw = 0;
         for (Wave w : WAVES) raw += worth(w, level) * strength;
         return TrainingHooks.estimatePotential(sp, raw, TrainingCategory.WAVES)
                 + TrainingHooks.estimateRested(sp, strength * FINAL_PRIZE * level.scale, TrainingCategory.WAVES);
     }
 
     private static void waveCleared(ServerPlayer sp, Run run) {
-        run.earned += TrainingHooks.grantFromWave(sp, run.strength * worth(WAVES[run.wave], run.level), run.efficiency);
+        // Se paga con la forma en la que se termina la oleada (decisión del usuario, 2026-12-26); la última, con la mejor, se use o no.
+        double earnedWith = BossFight.fullStrength(sp);
+        if (run.wave == WAVE_COUNT - 1) earnedWith = Math.max(run.strength, Math.max(earnedWith, bestStrength(sp)));
+        run.paid = payable(sp, earnedWith);
+        run.earned += TrainingHooks.grantFromWave(sp, run.paid * worth(WAVES[run.wave], run.level), run.efficiency);
         sp.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.3f);
         if (run.wave == WAVE_COUNT - 1) {
             finish(sp, Outcome.WON);
@@ -299,8 +334,8 @@ public final class ShadowWaves {
 
         int mind = 0;
         if (outcome == Outcome.WON) {
-            run.earned += TrainingHooks.grantRested(sp, run.strength * FINAL_PRIZE * run.level.scale, TrainingCategory.WAVES);
-            mind = MinigameRewards.once(sp, "waves_" + run.level.id(), run.level.mind);
+            run.earned += TrainingHooks.grantRested(sp, run.paid * FINAL_PRIZE * run.level.scale, TrainingCategory.WAVES);
+            mind = MinigameRewards.once(sp, mindKey(run.level), run.level.mind);
         }
         int cleared = outcome == Outcome.WON ? WAVE_COUNT : Math.max(0, run.clock < 0 ? run.wave + 1 : run.wave);
         TrainingData td = sp.getData(ZenkaiDataAttachments.TRAINING.get());

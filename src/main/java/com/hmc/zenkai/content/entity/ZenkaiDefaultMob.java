@@ -234,6 +234,12 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
     @Override
     public boolean isWindingUp() { return windingUp; }
 
+    /** Lo que sube su PL por el ataque de ki que está cargando (KiAttackGoal); 1 si no carga ninguno. Solo servidor. */
+    private double chargeSurge = 1.0;
+
+    public void setChargeSurge(double surge) { this.chargeSurge = surge; }
+    public double chargeSurge() { return chargeSurge; }
+
     /** gameTime a partir de la cual se permite EMPEZAR un nuevo wind-up (ki o físico) —
      *  compartido entre KiAttackGoal y PhysicalAttackGoal para que no se turnen sin respiro
      *  apenas termina uno (pendiente real de la sesión anterior: "el ciclo ki/físicas
@@ -580,6 +586,10 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
                         ? state.setAndContinue(ZenkaiCommonAnimations.ZENKAI_BLOCK)
                         : PlayState.STOP));
 
+        // Parry: por encima de la guardia y del golpe que estuviera dando. Sin él se veían el destello y el empujón, y el NPC quieto.
+        controllers.add(new AnimationController<>(this, PARRY_CONTROLLER, 1, state -> PlayState.STOP)
+                .triggerableAnim(PARRY, RawAnimation.begin().thenPlay("zenkai.parry")));
+
         // Lo que le hacen al cuerpo (sujeto, tirón, lanzado, vencido en un choque): el último, para que mande sobre los demás.
         controllers.add(new AnimationController<>(this, "Reaction", 2, state -> {
             RawAnimation clip = clientReaction.apply(this);
@@ -613,6 +623,10 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
     public static final String MELEE_CONTROLLER = "Melee";
     /** Controlador GeckoLib de las técnicas físicas (transición de 1 tick; ver registerZenkaiControllers). */
     public static final String PHYS_CONTROLLER = "Phys";
+    private static final String PARRY_CONTROLLER = "Parry", PARRY = "parry";
+
+    /** El gesto de apartar el golpe, el mismo clip del jugador ({@code tools/sync_npc_clips.py}). */
+    public void playParry() { triggerAnim(PARRY_CONTROLLER, PARRY); }
 
     /** Golpe básico iniciado esperando su fotograma de contacto (solo servidor; no va a NBT). */
     @Nullable

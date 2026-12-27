@@ -22,15 +22,16 @@ import net.minecraft.world.entity.player.Player;
  * <p>
  * COMPENSACIÓN DE FORMA (2026-12-17): la forma multiplica ataque y defensa pero no la vida, así que dos SSJ Blue se
  * mataban de un golpe. En PvP, el daño de Zenkai que recibe un jugador se divide por el MENOR multiplicador de los dos
- * ({@link #formDivisor}): con solo el del que recibe, la forma superior protegía dos veces (defensa y división). NPC, entorno y daño vanilla quedan como estaban ({@code CombatZenkaiHooks.formDivisorOf}).
+ * ({@link #formDivisor}): con solo el del que recibe, la forma superior protegía dos veces (defensa y división). El golpe de un NPC se divide entre la forma de la víctima, sin el Kaioken; entorno y daño vanilla quedan como estaban ({@code CombatZenkaiHooks.formDivisorOf}).
  */
 public final class DefenseCurve {
     private DefenseCurve() {}
 
     /** Suelo de daño cuando quien recibe es un jugador. Constante: con el 5 % de config la curva nueva no se notaba. */
     public static final double PLAYER_MIN_DAMAGE = 0.02;
-    /** Lo que multiplica un golpe de NPC o del entorno contra un jugador: compensa que su vida va ×2
-     *  ({@code PlayerRaceStats.PLAYER_BODY_FACTOR}). Entre jugadores no se aplica nada. */
+    /** Lo que multiplica un golpe de un mob de ficha automática o del entorno contra un jugador: compensa que su vida va ×2
+     *  ({@code PlayerRaceStats.PLAYER_BODY_FACTOR}). Entre jugadores no se aplica nada, y un NPC con ficha propia tampoco lo
+     *  lleva: se arma con los puntos de un jugador ({@code EntityStats.playerPunch}). */
     public static final double NPC_VS_PLAYER = 2.0;
 
     /** Daño que atraviesa la defensa, SIN el suelo ({@link #minFraction}). */

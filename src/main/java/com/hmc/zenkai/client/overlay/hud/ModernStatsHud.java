@@ -183,7 +183,7 @@ public final class ModernStatsHud {
         g.blit(TEX, 0, 0, U_PORTRAIT_FRAME, 0, PORTRAIT, PORTRAIT, TEX_W, TEX_H);
 
         // Placa del PL: tapa izquierda + columna central estirada + tapa derecha.
-        String pl = "PL " + ZenkaiNumbers.format(stats.getShownApparentPowerLevel());
+        String pl = "PL " + ZenkaiNumbers.format(com.hmc.zenkai.client.CombatModeClientState.shownPowerLevel(mc, stats));
         int plW = Math.max(PL_MIN_W, mc.font.width(pl) + 2 * (PL_CAP + 2) + 1);
         g.blit(TEX, 0, PL_Y, U_PL, 0, PL_CAP, PL_H, TEX_W, TEX_H);
         g.blit(TEX, PL_CAP, PL_Y, plW - 2 * PL_CAP, PL_H, U_PL + PL_CAP, 0, 1, PL_H, TEX_W, TEX_H);

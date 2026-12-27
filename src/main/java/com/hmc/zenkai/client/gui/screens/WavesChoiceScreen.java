@@ -23,6 +23,8 @@ class WavesChoiceScreen extends MasterSubScreen implements TrainingMinigameScree
     private final int entityId;
     private int selected = 0;
     private int record = -1, potential = -1;
+    /** -1 hasta que responde el servidor. */
+    private int mindClaimed = -1;
 
     WavesChoiceScreen(MasterScreen parent, String masterId, int entityId, OpenMasterPayload.ServiceEntry entry) {
         super(parent, entry.label());
@@ -41,6 +43,9 @@ class WavesChoiceScreen extends MasterSubScreen implements TrainingMinigameScree
         this.record = record;
         this.potential = potentialTp;
     }
+
+    @Override
+    public void onMindClaimed(int mask) { this.mindClaimed = mask; }
 
     @Override protected Component acceptLabel() { return Component.translatable("screen.zenkai.training_hub.shadow.start"); }
 
@@ -77,8 +82,12 @@ class WavesChoiceScreen extends MasterSubScreen implements TrainingMinigameScree
                     i == selected ? ZenkaiPalette.GOLD : ZenkaiPalette.MASTER_BORDER_IN);
             if (over == i) g.fill(x - 1, y + 1, x + w - 1, y + ROW_H - 1, ZenkaiPalette.HOVER_VEIL);
             PanelText.onDark(g, font, Component.translatable("screen.zenkai.waves.level." + l.id()), x + 5, y + 6, ZenkaiPalette.TEXT);
-            PanelText.rightOnDark(g, font, Component.translatable("screen.zenkai.waves.first_time", ZenkaiNumbers.screen((long) l.mind)),
-                    x + w - 7, y + 6, ZenkaiPalette.VALUE);
+            if (mindClaimed >= 0) {
+                boolean done = (mindClaimed & 1 << l.ordinal()) != 0;
+                PanelText.rightOnDark(g, font, done ? Component.translatable("screen.zenkai.waves.claimed")
+                                : Component.translatable("screen.zenkai.waves.first_time", ZenkaiNumbers.screen((long) l.mind)),
+                        x + w - 7, y + 6, done ? ZenkaiPalette.TEXT_DIM : ZenkaiPalette.VALUE);
+            }
             PanelText.onDark(g, font, PanelText.fit(font, Component.translatable("screen.zenkai.waves.power",
                     ZenkaiNumbers.percent(l.scale)), w - 12), x + 5, y + 17, ZenkaiPalette.TEXT_DIM);
         }

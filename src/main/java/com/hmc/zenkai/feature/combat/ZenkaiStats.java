@@ -41,7 +41,7 @@ public final class ZenkaiStats {
     /**
      * PL "de display" de CUALQUIER entidad viva (scouter / sentir ki), por prioridad:
      *  1. Jugador con raza / entidad con stats -> su PL real.
-     *  2. Entidad con JSON display_only -> el PL fijo del JSON.
+     *  2. Entidad con JSON display_only -> la fuerza de su PL fijo.
      *  3. Fallback vanilla -> vida_max * factor (config power_level.vanilla_factor).
      */
     public static long resolveDisplayPowerLevel(LivingEntity le) {
@@ -60,9 +60,15 @@ public final class ZenkaiStats {
         if (!(le instanceof Player)) {
             ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(le.getType());
             EntityStatDef def = EntityStatsManager.get(id);
-            if (def != null && def.displayOnly()) return def.powerLevel();
+            if (def != null && def.displayOnly()) return Math.round(PowerLevel.strengthFromShown(def.powerLevel()));
         }
         return Math.round(le.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor());
+    }
+
+    /** Lo que sube el PL de {@code le} por el ataque de ki que está cargando ({@link PowerLevel#chargeSurge}). Solo servidor. */
+    public static double chargeSurge(LivingEntity le) {
+        if (le instanceof net.minecraft.server.level.ServerPlayer sp) return com.hmc.zenkai.feature.technique.KiCombatServer.chargeSurge(sp);
+        return le instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob mob ? mob.chargeSurge() : 1.0;
     }
 
     /** Jugador sin raza: un humano corriente marca 5 con 20 de vida, por debajo del recién creado (10). */
@@ -75,7 +81,9 @@ public final class ZenkaiStats {
     public static long shownPowerLevel(LivingEntity le) {
         if (le.getServer() != null && ModGameRules.enableRaceBoosts(le.getServer())) {
             ZenkaiCombatStats stats = of(le);
-            if (stats != null && stats.isCombatActive()) return stats.getShownApparentPowerLevel();
+            if (stats != null && stats.isCombatActive()) return Math.round(stats.getShownApparentPowerLevel() * chargeSurge(le));
+            EntityStatDef def = le instanceof Player ? null : EntityStatsManager.get(BuiltInRegistries.ENTITY_TYPE.getKey(le.getType()));
+            if (def != null && def.displayOnly()) return def.powerLevel();
         }
         long plain = resolveDisplayPowerLevel(le);
         return le instanceof Player ? Math.max(1L, Math.round(plain * UNRACED_SHOWN_PER_HEALTH)) : plain;

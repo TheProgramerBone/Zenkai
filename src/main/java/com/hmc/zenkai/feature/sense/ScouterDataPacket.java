@@ -15,12 +15,13 @@ import org.jetbrains.annotations.NotNull;
  * el gate del scouter es el propio ítem, no hace falta uno extra.
  * breakdown a 0 = la entidad no tiene stats del mod (mob vanilla sin JSON, jugador sin
  * raza): en ese caso solo hay PL de display y el modo ATTRIBUTES no tiene nada que enseñar.
+ * strength es su fuerza (atributos × forma): de ella sale la etiqueta débil / formidable / amenaza, no del PL.
  * body/bodyMax son el pool del mod si la entidad lo tiene, y la vida vanilla si no: así el
  * modo PODER siempre puede mostrar vida, tenga stats el objetivo o no.
  */
 public record ScouterDataPacket(boolean found, int entityId, long powerLevel,
                                 long melee, long defense, long kiPower,
-                                long body, long bodyMax, boolean overload) implements CustomPacketPayload {
+                                long body, long bodyMax, boolean overload, long strength) implements CustomPacketPayload {
 
     public static final Type<ScouterDataPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "scouter_data"));
@@ -37,14 +38,15 @@ public record ScouterDataPacket(boolean found, int entityId, long powerLevel,
                         buf.writeLong(pkt.body());
                         buf.writeLong(pkt.bodyMax());
                         buf.writeBoolean(pkt.overload());
+                        buf.writeLong(pkt.strength());
                     },
                     buf -> new ScouterDataPacket(buf.readBoolean(), buf.readVarInt(), buf.readLong(),
                             buf.readLong(), buf.readLong(), buf.readLong(),
-                            buf.readLong(), buf.readLong(),buf.readBoolean()));
+                            buf.readLong(), buf.readLong(), buf.readBoolean(), buf.readLong()));
 
     /** Sin objetivo en la mira. */
     public static ScouterDataPacket empty() {
-        return new ScouterDataPacket(false, -1, 0L, 0L, 0L, 0L, 0L, 0L,false);
+        return new ScouterDataPacket(false, -1, 0L, 0L, 0L, 0L, 0L, 0L, false, 0L);
     }
 
     /** ¿Trae desglose utilizable? */
@@ -59,6 +61,6 @@ public record ScouterDataPacket(boolean found, int entityId, long powerLevel,
         ctx.enqueueWork(() -> ScouterClientState.onData(
                 pkt.found(), pkt.entityId(), pkt.powerLevel(),
                 pkt.melee(), pkt.defense(), pkt.kiPower(),
-                pkt.body(), pkt.bodyMax(), pkt.overload()));
+                pkt.body(), pkt.bodyMax(), pkt.overload(), pkt.strength()));
     }
 }

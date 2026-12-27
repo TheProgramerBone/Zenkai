@@ -123,6 +123,75 @@ public class HtcTrainingGameTests {
         helper.succeed();
     }
 
+    /** Las sombras miden lo que puedes liberar (50 % sin Ki Control) y las que ya están fuera suben contigo. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void shadowsMatchReleasablePowerAndKeepUp(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        Vec3 center = helper.absoluteVec(new Vec3(1.5, 30, 1.5));
+        sp.setNoGravity(true);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        for (var a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) att.setAttribute(a, 1000);
+        att.setBody(att.getBodyMax());
+        ZenkaiGameTestHelpers.invokeHandler(() -> ShadowWaves.begin(sp, ShadowWaves.Level.HARD, center, -1));
+        run(sp, 120);
+        ShadowCloneEntity shadow = shadows(helper.getLevel(), sp).get(0);
+        var stats = shadow.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.ENTITY_STATS.get());
+        int before = stats.getBodyMax();
+        double full = com.hmc.zenkai.feature.combat.entity.BossFight.fullStrength(sp) * 0.25;
+        helper.assertTrue(stats.getPowerLevel() < full, "La sombra del 25 % no se mide contra el 100 % sin Ki Control");
+        stats.addBody(-before / 2);
+        for (var a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) att.setAttribute(a, 4000);
+        run(sp, 10);
+        helper.assertTrue(stats.getBodyMax() > before * 2, "Sube con su dueño: " + before + " -> " + stats.getBodyMax());
+        double left = stats.getBody() / (double) stats.getBodyMax();
+        helper.assertTrue(Math.abs(left - 0.5) < 0.05, "Y conserva su % de vida: " + left);
+        ZenkaiGameTestHelpers.invokeHandler(() -> ShadowWaves.finish(sp, ShadowWaves.Outcome.LEFT));
+        helper.succeed();
+    }
+
+    /** Transformado se cobra más, pero como en los jefes: ni de lejos lo que multiplica la forma. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void wavesPayTheFormLikeBosses(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        for (var a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) att.setAttribute(a, 1000);
+        int plain = ShadowWaves.potential(sp, ShadowWaves.Level.HARD);
+        double old = att.getStatMultiplier();
+        att.setStatMultiplier(16.0);
+        int formed = ShadowWaves.potential(sp, ShadowWaves.Level.HARD);
+        att.setStatMultiplier(old);
+        helper.assertTrue(formed > plain && formed <= plain * com.hmc.zenkai.feature.combat.entity.BossFight.FORM_REWARD_MAX,
+                "En base " + plain + ", con x16 " + formed);
+        helper.succeed();
+    }
+
+    /** La oleada se paga con la forma en la que se termina, aunque se empezara en base. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void wavePaysTheFinishingForm(GameTestHelper helper) {
+        int plain = firstWaveTp(helper, 1.0), formed = firstWaveTp(helper, 16.0);
+        helper.assertTrue(formed > plain, "Acabando transformado " + formed + " frente a " + plain);
+        helper.succeed();
+    }
+
+    private static int firstWaveTp(GameTestHelper helper, double finishingForm) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        sp.setNoGravity(true);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        for (var a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) att.setAttribute(a, 1000);
+        att.setBody(att.getBodyMax());
+        int before = att.getTP();
+        Vec3 center = helper.absoluteVec(new Vec3(1.5, 30, 1.5));
+        ZenkaiGameTestHelpers.invokeHandler(() -> ShadowWaves.begin(sp, ShadowWaves.Level.HARD, center, -1));
+        run(sp, 120);
+        double old = att.getStatMultiplier();
+        att.setStatMultiplier(finishingForm);
+        shadows(helper.getLevel(), sp).forEach(ShadowCloneEntity::discard);
+        run(sp, 1);
+        att.setStatMultiplier(old);
+        ZenkaiGameTestHelpers.invokeHandler(() -> ShadowWaves.finish(sp, ShadowWaves.Outcome.LEFT));
+        return att.getTP() - before;
+    }
+
     /** Salirse da tiempo a volver, subir no es salirse, y solo agotar la cuenta termina la prueba. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
     public static void leavingTheArenaGivesTimeToReturn(GameTestHelper helper) {
@@ -162,7 +231,8 @@ public class HtcTrainingGameTests {
     }
 
     private static List<ShadowCloneEntity> shadows(ServerLevel level, ServerPlayer sp) {
-        return level.getEntitiesOfClass(ShadowCloneEntity.class, new AABB(sp.blockPosition()).inflate(60),
+        // En alto sin límite: nacen sobre el terreno, y una prueba vecina puede haber construido muy arriba en esa columna.
+        return level.getEntitiesOfClass(ShadowCloneEntity.class, new AABB(sp.blockPosition()).inflate(60, 400, 60),
                 s -> s.isAlive() && s.getTags().contains(ShadowWaves.TAG) && sp.getUUID().equals(s.getOwnerId()));
     }
 
@@ -232,6 +302,8 @@ public class HtcTrainingGameTests {
                     t -> !t.isAlly() && TargetPractice.owns(sp, t)).stream().findFirst().orElse(null);
         }
         helper.assertTrue(target[0] != null, "Sale una diana");
+        // Quieta y dentro del área de la prueba: donde sale al azar (hasta unos 20 bloques) el chunk puede no procesarse y nada avanza.
+        target[0].setup(sp, false, helper.absoluteVec(new Vec3(8, 40, 8)), Vec3.ZERO, 110);
         Vec3 goal = target[0].getBoundingBox().getCenter();
         var zombie = ZenkaiGameTestHelpers.prepare(new net.minecraft.world.entity.monster.Zombie(level));
         zombie.setNoAi(true);

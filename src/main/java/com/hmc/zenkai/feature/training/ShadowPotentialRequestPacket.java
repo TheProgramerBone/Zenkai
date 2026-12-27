@@ -66,12 +66,14 @@ public record ShadowPotentialRequestPacket(float difficultyFraction, ResourceLoc
                     Math.min(ShadowTrainingManager.MAX_FRACTION, pkt.difficultyFraction()));
             long victimPl = Math.max(1,
                     Math.round(ShadowTrainingManager.simulatedPowerLevel(sp, att, pkt.simulatedFormId()) * frac));
-            double rawTp = Math.max(1, Math.round(victimPl * ServerConfig.tpPerPl()));
+            double rawTp = Math.max(1, Math.round(victimPl * ServerConfig.tpPerPl()))
+                    // Los golpes también pagan, y su vida es la de un jugador de esa fuerza.
+                    + victimPl * com.hmc.zenkai.feature.combat.PowerLevel.BODY_PER_STRENGTH * ServerConfig.trainingDamageTpFactor();
             int potential = TrainingHooks.estimateCombatKillReward(sp, rawTp, victimPl);
 
             TrainingData td = sp.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.TRAINING.get());
             PacketDistributor.sendToPlayer(sp,
-                    new TrainingInfoPacket(TrainingInfoRequestPacket.SHADOW, td.getBestShadowTp(), potential));
+                    new TrainingInfoPacket(TrainingInfoRequestPacket.SHADOW, td.getBestShadowTp(), potential, 0));
         });
     }
 }

@@ -5,6 +5,9 @@ import com.hmc.zenkai.client.ComboClientState;
 import com.hmc.zenkai.client.LockOnClientState;
 import com.hmc.zenkai.client.LockTargetInfoClientState;
 import com.hmc.zenkai.feature.combat.DefenseCurve;
+import com.hmc.zenkai.feature.combat.KiFist;
+import com.hmc.zenkai.feature.skills.SkillEffects;
+import com.hmc.zenkai.feature.skills.SkillToggles;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.technique.KiCombatServer;
 import com.hmc.zenkai.feature.sense.SenseKiDataPacket;
@@ -15,6 +18,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -61,6 +66,7 @@ public final class TargetReadingOverlay {
     private static final int ICON = 7;
     private static final String[] FIST_ICON = {".##.##.", "#..#..#", "#######", "######.", "#######", ".#####.", ".####.."};
     private static final String[] KI_ICON = {"...#...", "..###..", ".#####.", "#######", ".#####.", "..###..", "...#..."};
+    private static final String[] SHIELD_ICON = {"#######", "#..#..#", "#..#..#", "#######", "#..#..#", ".#.#.#.", "..###.."};
     private static final int[] VERDICT_COLORS = {0xFF6EE66E, 0xFFFFE066, 0xFFFFA046, 0xFFFF5A5A};
 
     private static final String[] STRENGTH_KEYS = {
@@ -142,11 +148,13 @@ public final class TargetReadingOverlay {
         int h = PAD * 2 + LINE * (2 + (ki >= 0 ? 1 : 0) + (stamina >= 0 ? 1 : 0));
 
         DefenseCurve.Verdict[] verdicts = verdicts(mc, id);
+        Component resisted = verdicts == null ? null : resisted(mc);
         if (verdicts != null) h += VERDICT_H;
+        if (resisted != null) h += VERDICT_H;
 
         int[] at = place(mc, g, le, id, partial, h, below);
         if (at == null) return null;
-        draw(g, mc.font, at[0], at[1], h, en.strength(), health, ki, stamina, exact, verdicts);
+        draw(g, mc.font, at[0], at[1], h, en.strength(), health, ki, stamina, exact, verdicts, resisted);
         return new int[]{at[0], at[1] + h};
     }
 
@@ -164,8 +172,24 @@ public final class TargetReadingOverlay {
         return new DefenseCurve.Verdict[]{DefenseCurve.Verdict.of(fist), DefenseCurve.Verdict.of(beam)};
     }
 
+    /** «Puño de Ki -50%» si el rival resiste el plus de ki que llevas puesto ahora mismo; null si no hay nada que avisar. */
+    private static Component resisted(Minecraft mc) {
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(mc.player);
+        var resist = LockTargetInfoClientState.resistance();
+        var held = mc.player.getMainHandItem();
+        boolean fist = KiFist.rawBonus(mc.player, att) > 0;
+        // El arma se mira en el ítem: ATTACK_DAMAGE no se sincroniza y KiInfusion.hasWeapon siempre daría que no en el cliente.
+        boolean armed = held.getItem() instanceof ProjectileWeaponItem || held.getAttributeModifiers().modifiers().stream()
+                .anyMatch(m -> m.attribute().equals(Attributes.ATTACK_DAMAGE));
+        boolean infuse = armed && SkillToggles.isOn(mc.player, SkillEffects.KI_INFUSE);
+        float amount = fist ? resist.fist() : infuse ? resist.infuse() : 0f;
+        if (amount <= 0f) return null;
+        return Component.translatable("hud.zenkai.ki_sense.resists",
+                Component.translatable(fist ? "skill.zenkai.ki_fist" : "skill.zenkai.ki_infuse"), ZenkaiNumbers.percent(amount));
+    }
+
     private static void draw(GuiGraphics g, Font font, int x, int y, int h, int strength, float health,
-                             int ki, int stamina, boolean percent, DefenseCurve.Verdict[] verdicts) {
+                             int ki, int stamina, boolean percent, DefenseCurve.Verdict[] verdicts, Component resisted) {
         int s = Mth.clamp(strength, 0, STRENGTH_KEYS.length - 1);
         int accent = s >= SenseKiDataPacket.STRENGTH_SUPERIOR
                 ? 0xFF000000 | SenseKiOverlayRenderer.C_CORAL : C_TEXT;
@@ -183,18 +207,23 @@ public final class TargetReadingOverlay {
 
         if (verdicts == null) return;
         // Dos columnas iguales a cada lado de un divisor de 2 px, cada veredicto centrado en la suya.
-        int vy = y + h - PAD - ICON;
+        int vy = y + h - PAD - ICON - (resisted != null ? VERDICT_H : 0);
         int half = tw / 2 - 1;
         g.fill(tx, vy - 4, tx + tw, vy - 3, C_TRACK);
         g.fill(tx + half, vy - 1, tx + half + 2, vy + 8, C_TRACK);
         verdict(g, font, tx, vy, half, FIST_ICON, verdicts[0]);
         verdict(g, font, tx + half + 2, vy, half, KI_ICON, verdicts[1]);
+        if (resisted != null) marked(g, font, tx, vy + VERDICT_H, tw, SHIELD_ICON, resisted, VERDICT_COLORS[2]);
     }
 
     private static void verdict(GuiGraphics g, Font font, int x, int y, int width, String[] icon,
                                 DefenseCurve.Verdict v) {
         Component word = Component.translatable("hud.zenkai.ki_sense.verdict." + v.name().toLowerCase(Locale.ROOT));
-        int color = VERDICT_COLORS[v.ordinal()];
+        marked(g, font, x, y, width, icon, word, VERDICT_COLORS[v.ordinal()]);
+    }
+
+    /** Icono y texto centrados juntos en ese ancho. */
+    private static void marked(GuiGraphics g, Font font, int x, int y, int width, String[] icon, Component word, int color) {
         int ix = x + Math.max(0, (width - (ICON + 3 + font.width(word) - 1)) / 2);
         for (int row = 0; row < ICON; row++) {
             for (int col = 0; col < ICON; col++) {

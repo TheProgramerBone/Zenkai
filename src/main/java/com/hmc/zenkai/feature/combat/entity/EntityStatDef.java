@@ -27,6 +27,7 @@ import java.util.List;
  *       { "type": "dash_punch", "cooldown": 60, "range": 4, "damage_mult": 1.0 }
  *     ]
  *   },
+ *   "ki_resistance": { "ki_fist": 0.5, "ki_infuse": 0.5 }, // ver KiResistance; sin ella, 0,5 si es jefe y 0 si no
  *   "rewards": { "tp": "auto" }   // o un entero, o "animal" (por vida máxima: fauna criable)
  * }
  */

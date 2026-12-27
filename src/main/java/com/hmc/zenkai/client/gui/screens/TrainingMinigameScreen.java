@@ -7,4 +7,7 @@ package com.hmc.zenkai.client.gui.screens;
  */
 public interface TrainingMinigameScreen {
     void onTrainingInfoReceived(int record, int potentialTp);
+
+    /** Solo oleadas: un bit por nivel cuya Mente de primera vez ya se cobró. */
+    default void onMindClaimed(int mask) {}
 }

@@ -15,7 +15,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * y cuando cambia (forma, bloqueo): {@link LockTargetInfoSync}. Es una ESTIMACIÓN a propósito (decisión del usuario: opción A,
  * sin consulta al servidor por tick); el golpe real lo sigue resolviendo el servidor.
  */
-public record LockTargetInfoPacket(int targetId, float defense, boolean blocking, float formDivisor, boolean playerRules) implements CustomPacketPayload {
+public record LockTargetInfoPacket(int targetId, float defense, boolean blocking, float formDivisor, boolean playerRules,
+                                  com.hmc.zenkai.feature.combat.KiResistance resistance) implements CustomPacketPayload {
 
     public static final Type<LockTargetInfoPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "lock_target_info"));
@@ -27,6 +28,7 @@ public record LockTargetInfoPacket(int targetId, float defense, boolean blocking
                     ByteBufCodecs.BOOL, LockTargetInfoPacket::blocking,
                     ByteBufCodecs.FLOAT, LockTargetInfoPacket::formDivisor,
                     ByteBufCodecs.BOOL, LockTargetInfoPacket::playerRules,
+                    com.hmc.zenkai.feature.combat.KiResistance.STREAM_CODEC, LockTargetInfoPacket::resistance,
                     LockTargetInfoPacket::new);
 
     @Override

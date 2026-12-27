@@ -495,7 +495,7 @@ public final class DevBridge {
                     net.minecraft.world.phys.Vec3 at = camPos.add(look.scale(op.get("black_flash").getAsDouble()));
                     com.hmc.zenkai.client.fx.ImpactFxClient.handle(new com.hmc.zenkai.feature.combat.ImpactFxPacket(at.x, at.y, at.z,
                             2f, (byte) 0,
-                            com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_BLACK_FLASH, (float) look.x, (float) look.y, (float) look.z));
+                            com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_BLACK_FLASH, (float) look.x, (float) look.y, (float) look.z, 2f, 1f));
                 }
                 r.addProperty("flashes", com.hmc.zenkai.config.ClientConfig.fxImpactFlashes().name());
                 r.addProperty("quality", com.hmc.zenkai.config.ClientConfig.fxQuality().name());

@@ -69,7 +69,7 @@ public final class KaiokenSystem {
         }
 
         double[] carry = PlayerTickState.carry(p.getUUID());
-        double perTick = drainPerTick(att, form, SkillEffects.kaiokenDrainFactor(p));
+        double perTick = drainPerTick(att, form, SkillEffects.kaiokenDrainFactor(p), p);
 
         // Reusa el acumulador de body [0] A PROPÓSITO: RegenSystem suma ahí una vez por
         // segundo, así que una buena constitución compensa la quema y el jugador aguanta
@@ -103,13 +103,13 @@ public final class KaiokenSystem {
 
     /** Puntos de body quemados por tick. Público y estático puro: vale para la GUI. */
     public static double drainPerTick(PlayerStatsAttachment att, PlayerFormAttachment form,
-                                      double skillFactor) {
+                                      double skillFactor, Player p) {
         KaiokenTier tier = form.getKaioken();
         if (!tier.isOn()) return 0.0;
         return tier.drainPctPerSecond() / 100.0
                 // La quema es un número fijo, no un % del cuerpo: va ×2 con la vida de jugador o el Kaioken saldría a mitad de precio.
                 * powerStat(att) * KAIOKEN_DRAIN_SCALE * com.hmc.zenkai.feature.player.PlayerRaceStats.PLAYER_BODY_FACTOR / 20.0
-                * skillFactor * masteryFactor(form) * formFactor(form, att.getRace()) * releaseFactor(att);
+                * skillFactor * masteryFactor(form) * formFactor(att, p) * releaseFactor(att);
     }
 
     /** Fracción del poder liberado (Ki Control), recortada a [0, 1]. Ver releaseFactor arriba. */
@@ -124,15 +124,12 @@ public final class KaiokenSystem {
     }
 
     /**
-     * Sobrecoste por mantener el kaioken ENCIMA de una transformación: raíz del multiplicador
-     * de la forma. Lineal sería letal (black_form da +1400 % -> x15 de coste); con raíz, ssj4
-     * cuesta ~3.2x lo que en base, así que x20 queda como ráfaga de segundos mientras x2-x4
-     * siguen siendo sostenibles. Dominar la forma la encarece un poco, porque da más stats.
-     * Usa formStatPercent() y NO totalStatPercent(): el segundo INCLUYE el % del propio
-     * kaioken, así que el drenaje se retroalimentaría (x20 multiplicaría su coste por ~20).
+     * La quema va sobre STR+WIL ENTEROS, o sea con lo que multiplican la forma y la Saciedad (decisión del usuario,
+     * 2026-12-26: con la raíz de la forma, sobre un multiplicador grande el Kaioken salía gratis). El propio Kaioken se
+     * descuenta: si entrara, x20 multiplicaría también su coste.
      */
-    private static double formFactor(PlayerFormAttachment form, com.hmc.zenkai.feature.Race race) {
-        return Math.sqrt(1.0 + Math.max(0.0, form.formStatPercent(race)));
+    private static double formFactor(PlayerStatsAttachment att, Player p) {
+        return Math.max(1.0, att.getStatMultiplier() * com.hmc.zenkai.feature.mastery.MasteryEffects.shareWithoutKaioken(p));
     }
 
     /**

@@ -1,6 +1,6 @@
 {
-  "tp_cost": 4000,
-  "mind_req": 60,
+  "tp_cost": 2000,
+  "mind_req": 30,
   "master": "roshi,goku,cell",
   "damage_mult": 2.4,
   "ki_cost_mult": 2.2,

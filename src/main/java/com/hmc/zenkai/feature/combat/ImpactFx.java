@@ -39,6 +39,16 @@ public final class ImpactFx {
         return fxRadius >= SMOKE_MIN_RADIUS;
     }
 
+    /**
+     * Cuánto de su tamaño echa en humo y marca de suelo un ataque de ki según lo que pega (0,2 con ~10 de daño, 1 con
+     * 10 000; lineal en el logaritmo). Decisión del usuario, 2026-12-26: el área dice cómo de grande es la técnica; el daño,
+     * cuánto levanta. Función pura.
+     */
+    public static double damageForce(double damage) {
+        double t = (Math.log10(Math.max(1.0, damage)) - 1.0) / 3.0;
+        return 0.2 + 0.8 * Math.max(0.0, Math.min(1.0, t));
+    }
+
     /** PL real del atacante (no el aparente: suprimir el ki no apaga los efectos); 0 si no hay quien atacara. */
     public static long powerOf(@Nullable Entity attacker) {
         if (!(attacker instanceof net.minecraft.world.entity.LivingEntity le)) return 0;
@@ -62,6 +72,17 @@ public final class ImpactFx {
      */
     public static void send(ServerLevel lvl, Vec3 pos, float radius, byte style, boolean shock, boolean frame, boolean smoke,
                             @Nullable Entity attacker, @Nullable Entity victim, Vec3 dir) {
+        send(lvl, pos, radius, radius, 1f, style, shock, frame, smoke, attacker, victim, dir);
+    }
+
+    /** Fracción del humo entero para una técnica con ese enfriamiento (0,2 a 1). Función pura. */
+    public static double smokeDensity(int cooldownTicks) {
+        return Math.max(0.2, Math.min(1.0, cooldownTicks / 100.0));
+    }
+
+    /** Como el anterior, con el tamaño y la cantidad del humo aparte de la onda. */
+    public static void send(ServerLevel lvl, Vec3 pos, float radius, float smokeRadius, float density, byte style, boolean shock, boolean frame,
+                            boolean smoke, @Nullable Entity attacker, @Nullable Entity victim, Vec3 dir) {
         boolean blackFlash = style == ImpactFxPacket.STYLE_BLACK_FLASH;
         if (!shock && !frame && !smoke && !blackFlash) return;
         double range = Math.max(64.0, radius * 6.0);
@@ -73,7 +94,7 @@ public final class ImpactFx {
             // Un tercero sin onda no necesita nada… salvo los rayos del Black Flash, que ve cualquiera cerca.
             if (flags == 0 && !blackFlash) continue;
             PacketDistributor.sendToPlayer(p, new ImpactFxPacket(pos.x, pos.y, pos.z, radius, flags, style,
-                    (float) dir.x, (float) dir.y, (float) dir.z));
+                    (float) dir.x, (float) dir.y, (float) dir.z, smokeRadius, density));
         }
     }
 

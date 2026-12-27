@@ -1,6 +1,6 @@
 {
-  "tp_cost": 900,
-  "mind_req": 18,
+  "tp_cost": 450,
+  "mind_req": 9,
   "master": "toribot",
   "weapon_requirement": "sword",
   "icon": "zenkai:textures/gui/technique_physical/light_blade.png",

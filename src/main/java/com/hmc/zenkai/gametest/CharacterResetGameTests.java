@@ -85,6 +85,8 @@ public final class CharacterResetGameTests {
         att.addTechniqueMastery("TEST_TECH", 50f);
         att.flags().addAbsorbedType("minecraft:spider");
         att.flags().addAbsorbedPoints(java.util.Map.of(ZenkaiAttributes.DEXTERITY, 40));
+        att.flags().addEarnedMind(15);
+        com.hmc.zenkai.feature.master.MasterFavors.mark(sp, "korin.divine_water_test");
 
         CharacterReset.resetData(sp);
         PlayerStatsAttachment now = PlayerStatsAttachment.get(sp);
@@ -94,6 +96,9 @@ public final class CharacterResetGameTests {
                 "Debe conservar el " + attrPct + " % de los puntos invertidos en STR, pero tiene "
                         + now.raceStats().investedIn(ZenkaiAttributes.STRENGTH));
         helper.assertTrue(now.getTP() == 0, "Se pierde todo el TP; tiene " + now.getTP());
+        helper.assertTrue(now.flags().getEarnedMind() == 15, "La Mente regalada se conserva: " + now.flags().getEarnedMind());
+        helper.assertTrue(!com.hmc.zenkai.feature.master.MasterFavors.usedEver(sp, "korin.divine_water_test"),
+                "Los maestros atienden de nuevo");
         helper.assertTrue(now.raceStats().getTpSpent() == 0, "Los puntos conservados no son reembolsables por TP");
         helper.assertTrue(!now.isRaceChosen(), "Debe volver a elegir raza (pantalla de raza)");
         helper.assertTrue(now.skills().level("ki_fist") == 0, "Las skills se olvidan");

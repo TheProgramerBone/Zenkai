@@ -1,6 +1,6 @@
 {
-  "tp_cost": 3800,
-  "mind_req": 55,
+  "tp_cost": 1900,
+  "mind_req": 28,
   "master": "freezer,cell",
   "damage_mult": 2.0,
   "ki_cost_mult": 1.5,

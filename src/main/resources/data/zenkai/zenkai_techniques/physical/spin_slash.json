@@ -1,6 +1,6 @@
 {
-  "tp_cost": 800,
-  "mind_req": 16,
+  "tp_cost": 400,
+  "mind_req": 8,
   "master": "toribot",
   "weapon_requirement": "sword",
   "icon": "zenkai:textures/gui/technique_physical/spin_slash.png",

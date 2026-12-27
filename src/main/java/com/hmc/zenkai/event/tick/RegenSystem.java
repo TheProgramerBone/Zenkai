@@ -107,7 +107,7 @@ public final class RegenSystem {
     private static double kaiokenNetFraction(TickCtx c, double regenPerSecond) {
         if (regenPerSecond <= 0.0 || !c.form().getKaioken().isOn()) return 1.0;
         double burnPerSecond = KaiokenSystem.drainPerTick(c.att(), c.form(),
-                SkillEffects.kaiokenDrainFactor(c.p())) * 20.0;
+                SkillEffects.kaiokenDrainFactor(c.p()), c.p()) * 20.0;
         return Math.max(0.0, Math.min(1.0, (regenPerSecond - burnPerSecond) / regenPerSecond));
     }
 

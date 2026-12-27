@@ -77,6 +77,11 @@ public final class CharacterReset {
         old.flags().getAbsorbedPoints().forEach((a, v) -> absorbed.put(a, (int) ((long) v * attrPct / 100L)));
         fresh.flags().addAbsorbedPoints(absorbed);
 
+        // La Mente regalada (maestros, jefes, oleadas, minijuegos) pasa entera: sus logros siguen cobrados y no vuelve a darse.
+        fresh.flags().addEarnedMind(old.flags().getEarnedMind());
+        // Los maestros atienden de nuevo al personaje nuevo, también en lo de una sola vez. Lo que ya probó Bills se recuerda.
+        com.hmc.zenkai.feature.master.MasterFavors.reset(sp, false);
+
         // Maestros ya conocidos: conocerlos es historia del jugador; que te enseñen lo decide su admisión.
         for (String m : old.getMetMasters()) fresh.markMasterMet(m);
 

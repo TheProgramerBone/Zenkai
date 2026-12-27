@@ -3,6 +3,9 @@ package com.hmc.zenkai.feature.master;
 import com.hmc.zenkai.api.event.TPGainedEvent;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.training.MinigameRewards;
+import com.hmc.zenkai.util.ZenkaiNumbers;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -53,5 +56,13 @@ public final class MasterGifts {
             value += category == MobEffectCategory.HARMFUL ? -worth : worth;
         }
         return (int) Math.max(1, Math.min(com.hmc.zenkai.config.ServerConfig.billsMaxFoodPoints(), Math.ceil(value / FOOD_VALUE_PER_POINT)));
+    }
+
+    /** Mente permanente por un logro de una sola vez con un maestro ({@code feat} no se repite), avisando en el chat. */
+    public static void grantMind(ServerPlayer sp, String feat, int mind) {
+        if (MinigameRewards.once(sp, "master_" + feat, mind) > 0) {
+            sp.sendSystemMessage(Component.translatable("messages.zenkai.master.mind", ZenkaiNumbers.screen((long) mind))
+                    .withStyle(ChatFormatting.GOLD));
+        }
     }
 }

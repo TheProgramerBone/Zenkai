@@ -221,6 +221,20 @@ public enum KiTechniqueType {
     public float damageMult() { TechniqueDef d = def(); return d == null ? 0f : (float) d.damageMult(); }
 
     /** Multiplicador de coste de ki. */
+    /**
+     * El efecto PROPIO de una técnica de maestro: viene puesto, no se cambia y no encarece el disparo. Es lo que la distingue
+     * de una propia, que pega parecido por ki y sí se puede personalizar (decisión del usuario, 2026-12-26).
+     */
+    public TechniqueEffect fixedEffect() {
+        if (master().isEmpty()) return TechniqueEffect.NONE;
+        return switch (this) {
+            case KAMEHAMEHA -> TechniqueEffect.HOMING;
+            case FINAL_FLASH, DEATH_BEAM -> TechniqueEffect.PIERCING;
+            case DEATH_BALL -> TechniqueEffect.LINGERING;
+            default -> TechniqueEffect.NONE;
+        };
+    }
+
     public float kiCostMult() { TechniqueDef d = def(); return d == null ? 0f : (float) d.kiCostMult(); }
 
     /** Proyectiles por disparo (BURST = ráfaga). */

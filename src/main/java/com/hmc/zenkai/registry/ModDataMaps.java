@@ -93,6 +93,7 @@ public final class ModDataMaps {
                     ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "absorb_yields"),
                     Registries.ENTITY_TYPE,
                     Codec.unboundedMap(ATTRIBUTE_CODEC, Codec.intRange(0, 1000)))
+                    .synced(Codec.unboundedMap(ATTRIBUTE_CODEC, Codec.intRange(0, 1000)), false)
                     .build();
 
     @SubscribeEvent

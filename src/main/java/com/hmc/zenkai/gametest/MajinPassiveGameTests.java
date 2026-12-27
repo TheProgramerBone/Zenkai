@@ -65,6 +65,8 @@ public final class MajinPassiveGameTests {
         att.skills().setLevel(com.hmc.zenkai.feature.race.MajinSatiety.SKILL, 3);
         helper.assertTrue(MajinAbsorption.tryReform(sp), "con Saciedad III debe recomponerse");
         helper.assertTrue(att.getBody() >= Math.round(att.getBodyMax() * 0.45) - 1, "devuelve el 45 % del cuerpo");
+        helper.assertTrue(com.hmc.zenkai.feature.race.MajinReform.age(sp, 0f) >= 0f
+                && com.hmc.zenkai.feature.race.MajinReform.cooldownLeft(sp) > 0, "queda recomponiéndose y en enfriamiento");
 
         att.setBody(0);
         helper.assertTrue(!MajinAbsorption.tryReform(sp), "en enfriamiento no se recompone");

@@ -57,7 +57,12 @@ public final class ParryServer {
     private static final Map<UUID, Long> READY_AT = new ConcurrentHashMap<>();
     /** UUID -> tick hasta el que dura el contraataque, y su multiplicador. */
     private static final Map<UUID, Long> COUNTER_UNTIL = new ConcurrentHashMap<>();
-    private static final Map<UUID, Double> COUNTER_MULT = new ConcurrentHashMap<>();
+    private static final Map<UUID, Counter> COUNTER_MULT = new ConcurrentHashMap<>();
+
+    /** Contraataque listo: lo que multiplica y su exponente contra alguien más fuerte ({@link SkillEdge}). */
+    public record Counter(float mult, double edge) {
+        public static final Counter NONE = new Counter(1.0f, 0.0);
+    }
 
     /** Jugadores que han elegido (ClientConfig parry.trigger) que pulsar la guardia abra el parry.
      *  Por defecto NADIE: sin la preferencia, bloquear es una guardia inmediata como siempre. */
@@ -225,6 +230,9 @@ public final class ParryServer {
         double k = speedForDistance(ServerConfig.parryKnockbackBlocks(), KNOCKBACK_LIFT);
         attacker.setDeltaMovement(away.x * k, KNOCKBACK_LIFT, away.z * k);
         attacker.hurtMarked = true;
+        // De cara a quien pega: el gesto aparta su golpe, no el aire.
+        mob.lookAt(attacker, 180f, 60f);
+        mob.playParry();
 
         if (mob.level() instanceof ServerLevel lvl) {
             Vec3 c = mob.position().add(0, mob.getBbHeight() * 0.65, 0).add(mob.getLookAngle().scale(0.6));
@@ -285,8 +293,8 @@ public final class ParryServer {
 
         // Contraataque.
         COUNTER_UNTIL.put(id, now + ServerConfig.parryCounterTicks());
-        COUNTER_MULT.put(id, ServerConfig.parryCounterMult() + SkillEffects.parryCounterBonus(defender)
-                + (perfect ? ServerConfig.parryPerfectBonus() : 0.0));
+        COUNTER_MULT.put(id, new Counter((float) (ServerConfig.parryCounterMult() + SkillEffects.parryCounterBonus(defender)
+                + (perfect ? ServerConfig.parryPerfectBonus() : 0.0)), perfect ? SkillEdge.PERFECT_COUNTER : SkillEdge.COUNTER));
 
         // El atacante sale empujado y, si es un NPC, pierde el siguiente ataque.
         if (attacker != null) {
@@ -381,22 +389,22 @@ public final class ParryServer {
     }
 
     /**
-     * Multiplicador de contraataque para el siguiente golpe de este atacante, o 1.0. Se CONSUME:
+     * Contraataque para el siguiente golpe de este atacante, o {@link Counter#NONE}. Se CONSUME:
      * solo mejora un golpe. Lo llama CombatZenkaiHooks sobre el daño saliente.
      */
-    public static float consumeCounterMult(Entity attacker) {
-        if (!(attacker instanceof ServerPlayer sp)) return 1.0f;
+    public static Counter consumeCounter(Entity attacker) {
+        if (!(attacker instanceof ServerPlayer sp)) return Counter.NONE;
         UUID id = sp.getUUID();
         Long until = COUNTER_UNTIL.get(id);
-        if (until == null) return 1.0f;
+        if (until == null) return Counter.NONE;
         if (until <= sp.level().getGameTime()) {
             COUNTER_UNTIL.remove(id);
             COUNTER_MULT.remove(id);
-            return 1.0f;
+            return Counter.NONE;
         }
         COUNTER_UNTIL.remove(id);
-        Double m = COUNTER_MULT.remove(id);
-        return m == null ? 1.0f : m.floatValue();
+        Counter m = COUNTER_MULT.remove(id);
+        return m == null ? Counter.NONE : m;
     }
 
     @SubscribeEvent

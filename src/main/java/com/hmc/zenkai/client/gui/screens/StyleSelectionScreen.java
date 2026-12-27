@@ -378,13 +378,7 @@ public class StyleSelectionScreen extends Screen {
         int wil = base[ZenkaiAttributes.WILLPOWER.ordinal()];
         int spi = base[ZenkaiAttributes.SPIRIT.ordinal()];
 
-        double melee  = str * RaceStatTable.melee(race, style);
-        double body   = con * RaceStatTable.health(race, style);
-        double defe   = dex * RaceStatTable.defense(race, style);
-        double kiDmg  = wil * RaceStatTable.kiDamage(race, style);
-        double kiPool = spi * RaceStatTable.kiReserves(race, style);
-
-        long pl = PowerLevel.shown(melee, body, defe, kiDmg, kiPool);
+        long pl = Math.round(PowerLevel.shownFromAttributes(str + con + dex + wil + spi));
 
         int y = tp + statsY();
 

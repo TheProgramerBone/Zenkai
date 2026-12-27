@@ -168,6 +168,15 @@ public final class PhysicalCombatServer {
     private static boolean firing = false;
     private static double defenseScale = 1.0;
     public static boolean isFiring()           { return firing; }
+
+    /** Parte del golpe de la última técnica física que puso Ki Fist: el daño se decide al lanzarla, sin saber aún a quién dará. */
+    private static final java.util.Map<UUID, Double> FIST_SHARE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Lo que deja pasar la resistencia del golpeado a ese plus (1 = entero). */
+    public static double fistShareAgainst(net.minecraft.world.entity.Entity attacker, net.minecraft.world.entity.Entity victim) {
+        double share = attacker instanceof ServerPlayer ? FIST_SHARE.getOrDefault(attacker.getUUID(), 0.0) : 0.0;
+        return share <= 0.0 ? 1.0 : 1.0 - share * com.hmc.zenkai.feature.combat.KiResistance.of(victim).fist();
+    }
     /** ¿Está en los i-frames de un movimiento? DASH_PUNCH no es solo un golpe: la embestida
      *  ES la esquiva, así que durante sus 8 ticks el jugador no recibe daño. */
     public static boolean hasIFrames(UUID id) {
@@ -594,6 +603,8 @@ public final class PhysicalCombatServer {
                 fistBonus = raw;
             }
         }
+
+        FIST_SHARE.put(sp.getUUID(), fistBonus > 0.0 ? fistBonus / (att.computeMeleeFinal() + fistBonus) : 0.0);
 
         // Técnicas de espada: aplican la MITAD del multiplicador del arma, 1 + (mult - 1) / 2 (Sword x1,25, Hammer
         // x1,8). Antes lo ignoraban y pegaban igual con cualquier arma (2026-10-15). Solo es seguro con la fórmula
@@ -1954,7 +1965,8 @@ public final class PhysicalCombatServer {
     /** Igual, con otro DamageType (el impacto de un lanzado es SLAM aunque la técnica sea GRAB). */
     private static boolean hit(ServerPlayer sp, LivingEntity e, double dmg, PhysicalTechnique t,
                                ResourceKey<DamageType> type) {
-        boolean hurt = damageEnabled(sp) && e.hurt(sp.damageSources().source(type, sp), (float) dmg);
+        boolean hurt = damageEnabled(sp) && e.hurt(sp.damageSources().source(type, sp),
+                (float) (dmg * fistShareAgainst(sp, e)));
         impactFx(sp, e, t);
         return hurt;
     }
@@ -2030,6 +2042,7 @@ public final class PhysicalCombatServer {
      *  al sync. */
     public static void clear(UUID id) {
         COOLDOWNS.remove(id);
+        FIST_SHARE.remove(id);
         REGRAB_BLOCK.remove(id);
         DEBUG_HOLDS.values().removeIf(h -> id.equals(h.heldUuid));
         Active gone = ACTIVE.remove(id);

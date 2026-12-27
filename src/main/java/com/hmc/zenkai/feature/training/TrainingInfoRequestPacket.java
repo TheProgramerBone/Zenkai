@@ -71,6 +71,7 @@ public record TrainingInfoRequestPacket(int minigame, int sessionDurationTicks, 
 
             int record;
             int potential;
+            int mindClaimed = 0;
             switch (pkt.minigame()) {
                 case MEDITATION -> {
                     record = td.getBestMeditationTp();
@@ -85,6 +86,9 @@ public record TrainingInfoRequestPacket(int minigame, int sessionDurationTicks, 
                 case WAVES -> {
                     var levels = ShadowWaves.Level.values();
                     record = td.getBestWavesTp();
+                    for (var l : levels) {
+                        if (td.hasMilestone(ShadowWaves.mindKey(l))) mindClaimed |= 1 << l.ordinal();
+                    }
                     potential = ShadowWaves.potential(sp, levels[Math.max(0, Math.min(levels.length - 1, pkt.sessionDurationTicks()))]);
                 }
                 default -> {
@@ -95,7 +99,7 @@ public record TrainingInfoRequestPacket(int minigame, int sessionDurationTicks, 
                     potential = -1;
                 }
             }
-            PacketDistributor.sendToPlayer(sp, new TrainingInfoPacket(pkt.minigame(), record, potential));
+            PacketDistributor.sendToPlayer(sp, new TrainingInfoPacket(pkt.minigame(), record, potential, mindClaimed));
         });
     }
 }

@@ -57,6 +57,7 @@ public class BillsEntity extends ZenkaiMasterEntity {
         int points = MasterGifts.foodPoints(food) * (first ? 2 : 1);
         if (first && MasterGifts.foodPoints(food) >= com.hmc.zenkai.config.ServerConfig.billsMaxFoodPoints()) {
             com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.BILLS_DELIGHTED);
+            MasterGifts.grantMind(sp, "bills_delight", 5);
         }
         if (MasterFavors.tasted(sp).size() >= PALATE_FOODS) {
             com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.BILLS_PALATE);

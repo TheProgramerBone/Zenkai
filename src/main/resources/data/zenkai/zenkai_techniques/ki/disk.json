@@ -1,6 +1,6 @@
 {
-  "tp_cost": 1800,
-  "mind_req": 36,
+  "tp_cost": 900,
+  "mind_req": 18,
   "damage_mult": 1.8,
   "ki_cost_mult": 1.6,
   "charge_ticks": 50,

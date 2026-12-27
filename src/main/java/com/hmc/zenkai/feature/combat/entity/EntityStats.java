@@ -2,6 +2,7 @@ package com.hmc.zenkai.feature.combat.entity;
 
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.ZenkaiAttributes;
+import com.hmc.zenkai.feature.combat.DefenseCurve;
 import com.hmc.zenkai.feature.combat.PowerLevel;
 import com.hmc.zenkai.feature.combat.ZenkaiCombatStats;
 import com.hmc.zenkai.registry.ModTags;
@@ -20,9 +21,9 @@ import java.util.EnumMap;
 /**
  * Stats de combate RESUELTOS de una entidad (runtime). Implementa el mismo contrato que el
  * jugador, así que el pipeline los trata igual. Se resuelve desde un {@link EntityStatDef}:
- * PL + arquetipo -> atributos (back-solve) -> overrides -> pools.
- * Para entidades el stat efectivo = atributo × 1 (la "forma" del arquetipo ya define la
- * personalidad); los multiplicadores de body/ki afinan cuánto aguanta/pega por encima del PL.
+ * PL -> atributo medio -> arquetipo -> atributos -> overrides -> pools.
+ * Para entidades el stat efectivo = atributo × 1 ({@link PowerLevel#npcAttributes} ya los da en
+ * daño, defensa y vida); los multiplicadores de body/ki afinan cuánto aguanta/pega por encima del PL.
  * El body es la VIDA REAL (esquiva el cap de MC). Serializable: una entidad herida conserva su
  * body tras guardar/recargar (los máximos se recalculan de atributos+mults).
  */
@@ -37,11 +38,20 @@ public final class EntityStats implements ZenkaiCombatStats {
     private int energy,  energyMax;
     private int tpReward = 0;
     private boolean initialized = false;
+    /** Atributo medio de la ficha, del que sale su PL ({@link PowerLevel#npcShown}). */
+    private double level = 0.0;
+    /** Lo que se multiplica su golpe contra un jugador: 1 en una ficha propia, que ya se arma como un jugador. */
+    private double punch = 1.0;
+    /** Guardada antes del rediseño del PL (2026-12-26): hay que volver a resolverla al cargar el mundo. */
+    private boolean outdated = false;
+
     /** Suelo de fuerza (mobs sin ataque); sale de la vida y no se guarda: se recalcula en recalc(). */
     private double minStrength = 0.0;
 
     // Ficha automática: cuánto vale en stats del mod cada punto vanilla.
     private static final double ATTACK_FACTOR = 21.0, HEALTH_FACTOR = 3.0, ARMOR_FACTOR = 18.0;
+    /** La vida de estas fichas contaba doble en la fuerza; al corregirlo pagarían un 20 % menos sin haber cambiado la pelea. */
+    private static final double AUTOMATIC_REWARD = 1.2;
     private static final double HOSTILE_MIN_ATTACK = 3.0, RANGED_MIN_ATTACK = 4.0;
     // Jefe: mucha vida y ataque contenido. Con el reparto anterior (2 / 3,5 / 1,7) el PL era el mismo, pero la pelea duraba
     // siete golpes y el jugador caía en dos. Lo que declara su mod cuenta entre el mínimo y el máximo.
@@ -51,6 +61,7 @@ public final class EntityStats implements ZenkaiCombatStats {
     /** Pelea en curso y escala que impone (ver {@link BossFight}). Los atributos guardados son siempre los de la ficha. */
     private final BossFight fight = new BossFight();
     private double attackScale = 1.0, guardScale = 1.0, lifeScale = 1.0;
+    private double matchedStrength, matchedShown;
     /** Fases de transformación ya hechas (0 = base; EntityStatDef.transformations). Cada fase, una sola vez. */
     private int stage = 0;
 
@@ -62,26 +73,12 @@ public final class EntityStats implements ZenkaiCombatStats {
 
     /** Resuelve los stats desde el plano JSON (spawn). */
     public void applyDef(EntityStatDef def, LivingEntity le) {
-        EntityArchetype arch = EntityArchetype.get(def.archetype());
-        EnumMap<ZenkaiAttributes, Integer> solved = PowerLevel.solveAttributes(
-                PowerLevel.strengthFromShown(def.powerLevel()), arch, arch.bodyMult() * def.bodyMultOverride());
+        applyLevel(def, le, PowerLevel.npcLevel(def.powerLevel()));
+    }
 
-        // Overrides de atributos (absolutos o en %).
-        for (var e : def.attributeOverrides().entrySet()) {
-            EntityStatDef.AttrOverride ov = e.getValue();
-            int base = solved.getOrDefault(e.getKey(), 0);
-            int val  = ov.percent()
-                    ? (int) Math.round(base * (1.0 + ov.value() / 100.0))
-                    : (int) Math.round(ov.value());
-            solved.put(e.getKey(), Math.max(0, val));
-        }
-
-        attr.clear();
-        attr.putAll(solved);
-        bodyMult = arch.bodyMult() * def.bodyMultOverride();
-        kiMult   = arch.kiMult()   * def.kiMultOverride();
-
-        recalc();
+    /** Como {@link #applyDef}, con el atributo medio ya decidido (sombras, que copian la fuerza de su dueño). */
+    public void applyLevel(EntityStatDef def, LivingEntity le, double level) {
+        resolve(def, level);
 
         // El pool arranca EN PROPORCIÓN a la vida vanilla actual, no siempre lleno. En un spawn
         // normal la entidad viene entera y esto da body = bodyMax, igual que antes. Donde
@@ -104,8 +101,44 @@ public final class EntityStats implements ZenkaiCombatStats {
         mirrorToVanilla(le);
     }
 
+    /** Atributos y multiplicadores de una ficha propia con ese atributo medio. No toca los pools actuales. */
+    private void resolve(EntityStatDef def, double level) {
+        EntityArchetype arch = EntityArchetype.get(def.archetype());
+        EnumMap<ZenkaiAttributes, Integer> solved = PowerLevel.npcAttributes(level, arch);
+
+        // Overrides de atributos (absolutos o en %).
+        for (var e : def.attributeOverrides().entrySet()) {
+            EntityStatDef.AttrOverride ov = e.getValue();
+            int base = solved.getOrDefault(e.getKey(), 0);
+            int val  = ov.percent()
+                    ? (int) Math.round(base * (1.0 + ov.value() / 100.0))
+                    : (int) Math.round(ov.value());
+            solved.put(e.getKey(), Math.max(0, val));
+        }
+
+        attr.clear();
+        attr.putAll(solved);
+        bodyMult = arch.bodyMult() * def.bodyMultOverride();
+        kiMult   = arch.kiMult()   * def.kiMultOverride();
+        this.level = level;
+        punch = 1.0;
+        outdated = false;
+        recalc();
+    }
+
+    /** ¿Viene de un mundo anterior al rediseño del PL? */
+    boolean isOutdated() { return outdated; }
+
+    /** La vuelve a resolver con la ley actual, en la misma fase y con el mismo % de vida. */
+    void refreshOutdated(EntityStatDef def, LivingEntity le) {
+        if (EntitySpawnStatsHandler.isAutomatic(le)) { applyVanilla(le); return; }
+        if (def == null || def.displayOnly() || def.powerLevel() <= 0) { outdated = false; return; }
+        double form = stage > 0 && stage <= def.transformations().size() ? def.transformations().get(stage - 1).powerMult() : 1.0;
+        applyLevel(def, le, PowerLevel.npcLevel(def.powerLevel() * form));
+    }
+
     /**
-     * Pasa a la fase siguiente: el PL REAL pasa a ser el PL BASE de la ficha por {@code t.powerMult()}
+     * Pasa a la fase siguiente: el PL pasa a ser el PL BASE de la ficha por {@code t.powerMult()} (como la forma de un jugador)
      * y los atributos se vuelven a resolver con el mismo arquetipo y los mismos overrides, así que vida,
      * daño, defensa y pools suben como si el mob hubiera nacido con ese PL. La vida se conserva en
      * PROPORCIÓN (sube el máximo y el body con él) y encima recupera {@code t.healPct()} % del máximo;
@@ -115,22 +148,7 @@ public final class EntityStats implements ZenkaiCombatStats {
         if (!initialized) return;
         float ratio = bodyMax <= 0 ? 1f : body / (float) bodyMax;
 
-        EntityArchetype arch = EntityArchetype.get(def.archetype());
-        // El multiplicador de la fase va sobre la FUERZA: sobre el PL la curva lo dejaría en casi nada.
-        EnumMap<ZenkaiAttributes, Integer> solved = PowerLevel.solveAttributes(
-                PowerLevel.strengthFromShown(def.powerLevel()) * t.powerMult(), arch,
-                arch.bodyMult() * def.bodyMultOverride());
-        for (var e : def.attributeOverrides().entrySet()) {
-            EntityStatDef.AttrOverride ov = e.getValue();
-            int base = solved.getOrDefault(e.getKey(), 0);
-            int val  = ov.percent()
-                    ? (int) Math.round(base * (1.0 + ov.value() / 100.0))
-                    : (int) Math.round(ov.value());
-            solved.put(e.getKey(), Math.max(0, val));
-        }
-        attr.clear();
-        attr.putAll(solved);
-        recalc();
+        resolve(def, PowerLevel.npcLevel(def.powerLevel() * t.powerMult()));
 
         body    = MathUtil.clamp(Math.round(bodyMax * ratio) + (int) Math.round(bodyMax * t.healPct() / 100.0), 1, bodyMax);
         stamina = staminaMax;
@@ -174,7 +192,12 @@ public final class EntityStats implements ZenkaiCombatStats {
         this.staminaMax = (int) Math.max(1, Math.round(90 + com.hmc.zenkai.feature.StatSynergy.stamina((int) dex, (int) con, 1.0) * ServerConfig.staminaScale()));
         this.energyMax  = (int) Math.max(1, Math.round(90 + spi * kiMult * ServerConfig.energyScale()));
         this.minStrength = getAttr(ZenkaiAttributes.STRENGTH) > 0 || getAttr(ZenkaiAttributes.WILLPOWER) > 0 ? 0.0
-                : PowerLevel.strengthFromShown(this.bodyMax * 0.25 / 3.0);
+                : PowerLevel.strengthFromShown(minShown());
+    }
+
+    /** Un mob sin ataque marca al menos un cuarto de su vida vanilla ({@link #HEALTH_FACTOR}). */
+    private double minShown() {
+        return bodyMax * 0.25 / HEALTH_FACTOR;
     }
 
     /** Espejo de un jugador (muñeco de «/zenkai debug dummy»): ataque, defensa y ki como números finales y SU cuerpo máximo
@@ -189,7 +212,10 @@ public final class EntityStats implements ZenkaiCombatStats {
         attr.put(ZenkaiAttributes.CONSTITUTION, Math.max(1, body - 10));
         bodyMult = 1.0 / Math.max(1.0e-6, ServerConfig.bodyScale()); // así recalc() da exactamente `body`
         kiMult = 1.0;
+        punch = 1.0;
+        outdated = false;
         recalc();
+        level = PowerLevel.automaticLevel(melee, defense, bodyMax, punch);
         this.body = bodyMax;
         stamina = staminaMax;
         energy = energyMax;
@@ -215,7 +241,27 @@ public final class EntityStats implements ZenkaiCombatStats {
     double strengthAt(double attack, double guard, double life) {
         double sheetBody = bodyMax / (guardScale * lifeScale);
         return PowerLevel.npcStrength(getAttr(ZenkaiAttributes.STRENGTH) * attack, getAttr(ZenkaiAttributes.WILLPOWER) * attack,
-                getAttr(ZenkaiAttributes.DEXTERITY) * guard, sheetBody * guard * life);
+                getAttr(ZenkaiAttributes.DEXTERITY) * guard, sheetBody * guard * life, punch);
+    }
+
+    /** Lo que se multiplica su golpe contra un jugador (ver {@link DefenseCurve#NPC_VS_PLAYER}). */
+    public double playerPunch() { return punch; }
+
+    /** Atributo medio de la ficha, sin la escala de la pelea. */
+    double sheetLevel() { return level; }
+
+    /** Ataque de la ficha, sin la escala de la pelea. */
+    double sheetAttack() {
+        return Math.max(1.0, Math.max(getAttr(ZenkaiAttributes.STRENGTH), getAttr(ZenkaiAttributes.WILLPOWER)));
+    }
+
+    /**
+     * Fuerza y PL del rival al que iguala; 0 = pelea con su ficha. Es lo que se lee de él: medirlo por sus atributos escalados lo
+     * traducía con la ley del NPC, y un jefe que igualaba a alguien de PL 4,8K con forma marcaba 20K.
+     */
+    void setMatched(double strength, double shown) {
+        matchedStrength = strength;
+        matchedShown = shown;
     }
 
     /** Escala de la pelea. Conserva el % de vida, así que la barra no se mueve. */
@@ -264,6 +310,10 @@ public final class EntityStats implements ZenkaiCombatStats {
         t.put("attr", a);
         t.putDouble("bodyMult", bodyMult);
         t.putDouble("kiMult",   kiMult);
+        if (!outdated) {
+            t.putDouble("level", level);
+            t.putDouble("punch", punch);
+        }
         t.putInt("body",    body);
         t.putInt("stamina", stamina);
         t.putInt("energy",  energy);
@@ -272,6 +322,8 @@ public final class EntityStats implements ZenkaiCombatStats {
             t.putDouble("attackScale", attackScale);
             t.putDouble("guardScale", guardScale);
             t.putDouble("lifeScale", lifeScale);
+            t.putDouble("matchedStrength", matchedStrength);
+            t.putDouble("matchedShown", matchedShown);
         }
         CompoundTag dealt = fight.saveDamage();
         if (!dealt.isEmpty()) t.put("bossDamage", dealt);
@@ -287,10 +339,15 @@ public final class EntityStats implements ZenkaiCombatStats {
         this.bodyMult = t.contains("bodyMult") ? t.getDouble("bodyMult") : 1.0;
         this.kiMult   = t.contains("kiMult")   ? t.getDouble("kiMult")   : 1.0;
         this.tpReward = t.getInt("tpReward");
+        this.level = t.getDouble("level");
+        this.punch = t.contains("punch") ? t.getDouble("punch") : 1.0;
+        this.outdated = initialized && !t.contains("level");
         // Antes de recalc(): el cuerpo guardado es el escalado y con el máximo de la ficha se recortaría.
         this.attackScale = t.contains("attackScale") ? t.getDouble("attackScale") : 1.0;
         this.guardScale  = t.contains("guardScale")  ? t.getDouble("guardScale")  : 1.0;
         this.lifeScale   = t.contains("lifeScale")   ? t.getDouble("lifeScale")   : 1.0;
+        this.matchedStrength = t.getDouble("matchedStrength");
+        this.matchedShown = t.getDouble("matchedShown");
         fight.loadDamage(t.getCompound("bossDamage"));
         recalc();
         this.body    = MathUtil.clamp(t.getInt("body"),    0, bodyMax);
@@ -327,7 +384,10 @@ public final class EntityStats implements ZenkaiCombatStats {
 
         bodyMult = 1.0;
         kiMult   = 1.0;
+        punch = DefenseCurve.NPC_VS_PLAYER;
+        outdated = false;
         recalc();
+        level = PowerLevel.automaticLevel(str, dex, bodyMax / (guardScale * lifeScale), punch);
         // Mismo criterio que applyDef: el pool arranca EN PROPORCIÓN a la vida vanilla actual, no siempre lleno: un mob
         // que ya estaba herido (mundo anterior al mod, fallback recién encendido) no debe estrenar pool completo.
         float maxHp = (float) hp;
@@ -339,7 +399,7 @@ public final class EntityStats implements ZenkaiCombatStats {
         // Un animal paga por vida (una granja no debe pagar por PL); el hoglin es Animal pero es un monstruo.
         tpReward = le instanceof net.minecraft.world.entity.animal.Animal && le.getType().getCategory() != MobCategory.MONSTER
                 ? resolveReward("animal", getPowerLevel(), le)
-                : resolveReward("auto", getPowerLevel(), le);
+                : resolveReward("auto", Math.round(getPowerLevel() * AUTOMATIC_REWARD), le);
         initialized = true;
         mirrorToVanilla(le);
     }
@@ -347,13 +407,21 @@ public final class EntityStats implements ZenkaiCombatStats {
     /** Un mob sin ataque (vaca, aldeano) tiene ataque 0 y la fórmula daría 0: marca al menos un cuarto de su vida. */
     @Override
     public long getPowerLevel() {
-        double strength = PowerLevel.npcStrength(computeMeleeFinal(), computeKiPowerFinal(), computeDefenseFinal(), bodyMax);
+        if (matchedStrength > 0.0) return Math.round(Math.max(matchedStrength, baseStrength()));
+        double strength = PowerLevel.npcStrength(computeMeleeFinal(), computeKiPowerFinal(), computeDefenseFinal(), bodyMax, punch);
         return Math.round(Math.max(strength, minStrength));
+    }
+
+    /** El PL de la ficha, tal cual; en una pelea de jefe, el del rival al que iguala si es mayor. */
+    @Override
+    public long getShownPowerLevel() {
+        double floor = bodyMax / (guardScale * lifeScale) * 0.25 / HEALTH_FACTOR;
+        return Math.max(1L, Math.round(Math.max(Math.max(PowerLevel.npcShown(level), matchedShown), floor)));
     }
 
     @Override
     public long getPhysicalPower() {
-        return Math.round(Math.max(PowerLevel.npcPhysical(computeMeleeFinal(), bodyMax), minStrength));
+        return Math.round(Math.max(PowerLevel.npcPhysical(computeMeleeFinal(), bodyMax, punch), minStrength));
     }
 
     private static double attrOr(LivingEntity le, Holder<Attribute> a, double fallback) {

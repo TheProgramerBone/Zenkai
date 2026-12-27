@@ -1,6 +1,6 @@
 {
-  "tp_cost": 400,
-  "mind_req": 10,
+  "tp_cost": 200,
+  "mind_req": 5,
   "damage_mult": 1.6,
   "stamina_pct": 2.5,
   "cooldown_ticks": 200,

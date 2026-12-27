@@ -225,6 +225,13 @@ public final class ZenkaiPalette {
     // más de la paleta (tech = azul/cian, alineamiento = rojo/gris/azul, menús = naranja/dorado).
     // Los roles semánticos de texto (TP_ON_DARK, OK, DENIED...) NO cambian aquí: siguen siendo
     // los mismos en cualquier pantalla, solo cambia el marco/fondo.
+    // Libreta de presas del Majin: rosa chicle sobre ciruela rojiza, aparte del violeta de los maestros.
+    public static final int MAJIN_BORDER_IN  = 0xFF6E2449;
+    public static final int MAJIN_BORDER_MID = 0xFFB04A7A;
+    public static final int MAJIN_BORDER_OUT = 0xFFFF8FC8;
+    public static final int MAJIN_PANEL      = 0xFF34152A;
+    public static final int MAJIN_SLOT       = 0xFF22101C;
+
     public static final int MASTER_BORDER_IN  = 0xFF3A1B4A;   // anillo interior: ciruela oscuro
     public static final int MASTER_BORDER_MID = 0xFF6B3A78;   // == SPECIAL_ON_PANEL, mismo "ciruela"
     public static final int MASTER_BORDER_OUT = 0xFFAF7FC4;   // anillo exterior: violeta claro

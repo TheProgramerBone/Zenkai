@@ -73,6 +73,16 @@ public final class EntityStatsManager {
     private static volatile Map<ResourceLocation, NpcTraitDef> TRAITS = Map.of();
     private static final Map<ResourceLocation, NpcTraitDef> PENDING_TRAITS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    private static volatile Map<ResourceLocation, com.hmc.zenkai.feature.combat.KiResistance> KI_RESISTANCE = Map.of();
+    private static final Map<ResourceLocation, com.hmc.zenkai.feature.combat.KiResistance> PENDING_KI_RESISTANCE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** La que declara su ficha, o null si no declara ninguna. */
+    @org.jetbrains.annotations.Nullable
+    public static com.hmc.zenkai.feature.combat.KiResistance kiResistance(ResourceLocation entityTypeId) {
+        return KI_RESISTANCE.get(entityTypeId);
+    }
+
     public static NpcTraitDef traits(ResourceLocation entityTypeId) {
         return TRAITS.getOrDefault(entityTypeId, NpcTraitDef.NONE);
     }
@@ -105,6 +115,7 @@ public final class EntityStatsManager {
             PENDING_AIR.clear();
             PENDING_COMBAT_FLYERS.clear();
             PENDING_TRAITS.clear();
+            PENDING_KI_RESISTANCE.clear();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
             for (var entry : found.entrySet()) {
                 ResourceLocation file = entry.getKey();
@@ -127,6 +138,7 @@ public final class EntityStatsManager {
             AIR = Map.copyOf(PENDING_AIR);
             COMBAT_FLYERS = java.util.Set.copyOf(PENDING_COMBAT_FLYERS);
             TRAITS = Map.copyOf(PENDING_TRAITS);
+            KI_RESISTANCE = Map.copyOf(PENDING_KI_RESISTANCE);
             LOGGER.info("[Zenkai] Stats de entidad cargados: {} definición(es).", DEFS.size());
         }
     }
@@ -162,6 +174,10 @@ public final class EntityStatsManager {
                     attrOv.put(key, parseOverride(e.getValue().getAsString()));
                 }
             }
+        }
+
+        if (o.has("ki_resistance") && o.get("ki_resistance").isJsonObject()) {
+            PENDING_KI_RESISTANCE.put(entity, com.hmc.zenkai.feature.combat.KiResistance.parse(o.getAsJsonObject("ki_resistance")));
         }
 
         // moveset

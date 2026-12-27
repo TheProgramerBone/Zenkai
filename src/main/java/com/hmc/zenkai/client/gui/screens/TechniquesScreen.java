@@ -611,9 +611,8 @@ public class TechniquesScreen extends ZenkaiMenuScreen {
         } else if (row instanceof Row.MasterKi(KiTechniqueType type, int slot)) {
             addRow(bucket, actionButton(assignLabel(armedKi == slot), () -> toggleKi(slot)),
                     DY_ACTION, true);
-            // Sin lápiz: una técnica firma no se edita (ver buildKiIcons). Y su papelera OLVIDA
-            // el tipo entero, no solo la instancia.
-            buildKiIcons(bucket, slot, tech, false, type);
+            // El lápiz solo cambia el tamaño. Y su papelera OLVIDA el tipo entero, no solo la instancia.
+            buildKiIcons(bucket, slot, tech, true, type);
 
         } else if (row instanceof Row.Phys(PhysicalTechnique t, boolean ignored)) {
             if (!tech.isUnlocked(t)) {

@@ -123,6 +123,27 @@ public class MasterFavors extends SavedData {
         data.setDirty();
     }
 
+    /** Valor que distingue lo de una sola vez de lo que vuelve con los días. */
+    private static final long ONCE = -1L;
+
+    /** Como {@link #mark}, para lo que no vuelve con los días. */
+    public static void markOnce(ServerPlayer sp, String favor) {
+        MasterFavors data = get(sp.server);
+        data.used.computeIfAbsent(sp.getUUID(), k -> new HashMap<>()).put(favor, ONCE);
+        data.setDirty();
+    }
+
+    /** Devuelve solo los de una sola vez, o solo los que tienen plazo (con las semillas y la nube de Korin). */
+    public static void reset(ServerPlayer sp, Kind kind) {
+        MasterFavors data = get(sp.server);
+        var mine = data.used.get(sp.getUUID());
+        if (mine != null) mine.values().removeIf(day -> (day == ONCE) == (kind == Kind.ONCE));
+        data.setDirty();
+        if (kind == Kind.REPEATABLE) KorinSenzuData.get(sp.server).reset(sp.getUUID());
+    }
+
+    public enum Kind { REPEATABLE, ONCE }
+
     /** Devuelve los servicios, también los de una sola vez. Las comidas que Bills ya probó, solo si {@code foods}. */
     public static void reset(ServerPlayer sp, boolean foods) {
         MasterFavors data = get(sp.server);

@@ -68,6 +68,13 @@ public class HfilTerraceFeature extends Feature<NoneFeatureConfiguration> {
         Direction down = downhill(level, origin, g0, random);
         Direction side = down.getClockWise();
         int tiers = MIN_TIERS + random.nextInt(MAX_TIERS - MIN_TIERS + 1);
+        // La terraza va CENTRADA en el origen: desde él en fila llegaba a 19 bloques y una feature solo puede escribir en los
+        // chunks vecinos (16 desde cualquier punto del suyo).
+        origin = origin.relative(down, -(tiers - 1) * TIER_SPACING / 2);
+        g0 = LocalGroundProbe.findGroundY(level, origin.getX(), g0, origin.getZ(), GROUND_SEARCH_RADIUS);
+        if (g0 == Integer.MIN_VALUE) return false;
+        stone = level.getBlockState(new BlockPos(origin.getX(), g0 - 1, origin.getZ()));
+        if (!stone.getFluidState().isEmpty()) return false;
         // Altura del escalón más alto: nunca por debajo del suelo del origen, y lo bastante alta
         // para que el más bajo quede a ras del suelo donde termina la terraza. En cuesta abajo
         // los escalones siguen la pendiente; en llano forman una colina escalonada (como la

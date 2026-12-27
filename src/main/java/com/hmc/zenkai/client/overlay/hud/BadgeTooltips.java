@@ -71,7 +71,7 @@ public final class BadgeTooltips {
             case "will", "glimpse" -> 0xFFE680;
             case "strain", "parry_failed", "overload" -> 0xFF6666;
             case "kaioken", "combat" -> 0xFF8866;
-            case "mass", "stolen" -> 0xFF8FC8;
+            case "mass", "stolen", "majin_reform" -> 0xFF8FC8;
             case "stunned" -> 0xFFE066;
             case "moon", "transmission" -> 0xAAAAFF;
             case "legendary", "meter_pp" -> 0xFFE680;

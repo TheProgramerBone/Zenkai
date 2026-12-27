@@ -11,6 +11,7 @@ public final class LockTargetInfoClientState {
     private static boolean blocking;
     private static double formDivisor = 1.0;
     private static boolean playerRules;
+    private static com.hmc.zenkai.feature.combat.KiResistance resistance = com.hmc.zenkai.feature.combat.KiResistance.NONE;
 
     public static void accept(LockTargetInfoPacket pkt) {
         id = pkt.targetId();
@@ -18,6 +19,7 @@ public final class LockTargetInfoClientState {
         blocking = pkt.blocking();
         formDivisor = pkt.formDivisor();
         playerRules = pkt.playerRules();
+        resistance = pkt.resistance();
     }
 
     /** ¿Hay lectura de ESTE objetivo? (ids distintos = lectura vieja de otro fijado). */
@@ -27,5 +29,6 @@ public final class LockTargetInfoClientState {
     public static double formDivisor() { return formDivisor; }
     /** El objetivo cuenta como jugador (lo decide el servidor: también el muñeco espejo). */
     public static boolean playerRules() { return playerRules; }
+    public static com.hmc.zenkai.feature.combat.KiResistance resistance() { return resistance; }
     public static void clear() { id = -1; }
 }

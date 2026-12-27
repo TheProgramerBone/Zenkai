@@ -15,7 +15,7 @@ import java.util.Set;
 class ServiceConfirmScreen extends MasterSubScreen {
 
     /** Los que no se deshacen. */
-    private static final Set<String> IRREVERSIBLE = Set.of("mark", "divine_water");
+    private static final Set<String> IRREVERSIBLE = Set.of("mark");
 
     private final String masterId;
     private final int entityId;

@@ -35,6 +35,9 @@ public final class BossFightGameTests {
         return helper.spawnWithNoFreeWill(EntityType.WARDEN, new Vec3(2.5, 2.0, 2.5));
     }
 
+    /** Iguala la forma entera y de lo entrenado una parte: algo menos (o, a quien va por debajo, un poco más) que el rival. */
+    private static boolean follows(double got, double want) { return got >= want * 0.6 && got <= want * 1.12; }
+
     private static boolean near(double a, double b, double tolerance) { return Math.abs(a - b) <= tolerance; }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
@@ -62,8 +65,9 @@ public final class BossFightGameTests {
         st.addBody(-body / 2);
         st.fight().join(warden, strong, base * 3, base * 3);
         helper.assertTrue(near(st.computeMeleeFinal(), attack, 1), "el ataque sigue al más débil");
-        helper.assertTrue(near(st.computeDefenseFinal(), guard * 3, 2), "la defensa sigue al más fuerte");
-        helper.assertTrue(near(st.getBodyMax(), body * 3 * 1.6, 5), "vida ×3 por fuerza y ×1,6 por el segundo: " + st.getBodyMax());
+        helper.assertTrue(follows(st.computeDefenseFinal(), guard * 3) && st.computeDefenseFinal() > guard, "la defensa sigue al más fuerte: " + st.computeDefenseFinal() / guard);
+        double rise = st.computeDefenseFinal() / guard;
+        helper.assertTrue(near(st.getBodyMax(), body * rise * 1.6, body * 0.01), "vida como la defensa y ×1,6 por el segundo: " + st.getBodyMax());
         helper.assertTrue(near(st.getBody() / (double) st.getBodyMax(), 0.5, 0.01), "conserva el % de vida");
         helper.assertTrue(near(st.baseStrength(), base, base * 0.01), "la fuerza de la ficha no cambia al escalar");
 
@@ -75,7 +79,7 @@ public final class BossFightGameTests {
         st.fight().expire(st, warden.level().getGameTime() + BossFight.LEAVE_TICKS + 1);
         helper.assertTrue(!st.isScaled() && st.getBodyMax() == body, "sin rivales vuelve a su ficha");
 
-        st.fight().join(warden, strong, base * 500, base * 500);
+        st.fight().join(warden, strong, base, base * 5000);
         helper.assertTrue(near(st.computeMeleeFinal(), attack * BossFight.MAX_SCALE, 2), "el tope es ×" + BossFight.MAX_SCALE);
         helper.succeed();
     }
@@ -89,23 +93,29 @@ public final class BossFightGameTests {
         UUID who = UUID.randomUUID();
         st.fight().join(warden, who, base * 2, base * 2);
         st.addBody(-st.getBodyMax() / 4);
-        double pot = com.hmc.zenkai.feature.combat.entity.BossRewards.pot(warden, st);
+        st.fight().record(who, 0.25);
+        double pot = com.hmc.zenkai.feature.combat.entity.BossRewards.pot(warden, st, who);
         st.fight().join(warden, who, base * 2, base * 30);
-        helper.assertTrue(near(st.getPowerLevel(), base * 30, base * 0.3), "no igualó la forma: " + st.getPowerLevel() / base);
+        helper.assertTrue(follows(st.getPowerLevel(), base * 30), "no igualó la forma: " + st.getPowerLevel() / base);
+        double peak = st.getPowerLevel();
         helper.assertTrue(near(st.getBody() / (double) st.getBodyMax(), 0.75, 0.01), "el % de vida saltó");
-        helper.assertTrue(near(com.hmc.zenkai.feature.combat.entity.BossRewards.pot(warden, st), pot * (1 + BossFight.FORM_REWARD * Math.log(15) / Math.log(2)),
-                pot * 0.02), "plus de TP por la forma");
+        helper.assertTrue(near(com.hmc.zenkai.feature.combat.entity.BossRewards.pot(warden, st, who), pot, pot * 0.02),
+                "transformarse sin pegar no debe subir el TP");
+        st.fight().record(who, 0.75);
+        double mixed = 0.25 + 0.75 * BossFight.formPay(15);
+        helper.assertTrue(near(com.hmc.zenkai.feature.combat.entity.BossRewards.pot(warden, st, who), pot * mixed, pot * 0.02),
+                "el plus va por el daño hecho en cada forma");
         st.fight().join(warden, who, base * 2, base * 2);
-        helper.assertTrue(near(st.getPowerLevel(), base * 30, base * 0.3), "volver a base no debe bajarlo en el acto");
+        helper.assertTrue(near(st.getPowerLevel(), peak, base * 0.01), "volver a base no debe bajarlo en el acto");
         long now = warden.level().getGameTime();
         st.fight().fade(who, base * 2, now);
         helper.assertTrue(!st.fight().fade(who, base * 2, now + BossFight.FADE_AFTER - 1), "baja antes de tiempo");
         helper.assertTrue(st.fight().fade(who, base * 2, now + BossFight.FADE_AFTER), "no empieza a bajar");
         st.fight().settle(st);
-        helper.assertTrue(st.getPowerLevel() < base * 29 && st.getPowerLevel() > base * 25, "debe bajar poco a poco: " + st.getPowerLevel() / base);
+        helper.assertTrue(st.getPowerLevel() < peak * 0.96 && st.getPowerLevel() > peak * 0.85, "debe bajar poco a poco: " + st.getPowerLevel() / base);
         for (int i = 0; i < 60; i++) st.fight().fade(who, base * 2, now + BossFight.FADE_AFTER + i);
         st.fight().settle(st);
-        helper.assertTrue(near(st.getPowerLevel(), base * 2, base * 0.03), "debe acabar en su fuerza actual: " + st.getPowerLevel() / base);
+        helper.assertTrue(near(st.getPowerLevel(), Math.max(base, peak / 15), base * 0.03), "debe acabar en su fuerza actual: " + st.getPowerLevel() / base);
         helper.assertTrue(near(st.getBody() / (double) st.getBodyMax(), 0.75, 0.01), "el % de vida saltó al bajar");
         helper.succeed();
     }
@@ -119,12 +129,14 @@ public final class BossFightGameTests {
         EntityStats st = ZenkaiStats.entityStats(guardian);
         double old = att.getStatMultiplier();
         try {
+            int body = st.getBodyMax();
             BossFight.onHit(guardian, sp);
             helper.assertTrue(!st.isScaled(), "un recién creado no sube al jefe");
             att.setStatMultiplier(200.0);
             BossFight.onHit(guardian, sp);
-            helper.assertTrue(st.isScaled() && near(st.getPowerLevel(), att.getPowerLevelRaw(), att.getPowerLevelRaw() * 0.02),
-                    "jefe " + st.getPowerLevel() + " contra " + att.getPowerLevelRaw());
+            double reach = BossFight.currentStrength(sp);   // sin Ki Control, la mitad de lo que es
+            helper.assertTrue(reach < att.getPowerLevelRaw() && st.isScaled() && st.getBodyMax() > body * 2
+                    && follows(st.getPowerLevel(), reach), "marca " + st.getPowerLevel() + " contra " + reach);
         } finally {
             att.setStatMultiplier(old);
         }
@@ -149,10 +161,15 @@ public final class BossFightGameTests {
             helper.assertTrue(boosted > plain * 1.05, "el Kaioken no sube al jugador: " + boosted);
             // x200 encima para superar la ficha: con el Kaioken puesto debe contar solo la parte sin él.
             att.setStatMultiplier(200.0 * boosted);
-            double expected = att.getPowerLevelWithStatMultiplier(200.0 * plain);
+            double expected = att.getPowerLevelWithStatMultiplier(200.0 * plain * BossFight.releaseShare(sp));
             BossFight.onHit(guardian, sp);
-            helper.assertTrue(near(st.getPowerLevel(), expected, expected * 0.02),
-                    "jefe " + st.getPowerLevel() + ", sin Kaioken " + expected);
+            double withKaioken = st.getBodyMax();
+            helper.assertTrue(follows(st.getPowerLevel(), expected), "jefe " + st.getPowerLevel() + ", sin Kaioken " + expected);
+            st.fight().expire(st, guardian.level().getGameTime() + BossFight.LEAVE_TICKS + 1);
+            form.setKaioken(oldTier);
+            att.setStatMultiplier(200.0 * plain);
+            BossFight.onHit(guardian, sp);
+            helper.assertTrue(near(withKaioken, st.getBodyMax(), withKaioken * 0.02), "el Kaioken endurece al jefe: " + withKaioken + " / " + st.getBodyMax());
         } finally {
             form.setKaioken(oldTier);
             att.setStatMultiplier(old);
@@ -240,7 +257,7 @@ public final class BossFightGameTests {
             helper.assertTrue(st.computeMeleeFinal() >= size * 0.7 - 1 && st.computeMeleeFinal() <= size + 1, id + ": ataque " + st.computeMeleeFinal());
             double base = st.baseStrength();
             st.fight().join(le, UUID.randomUUID(), base * 2, base * 2);
-            helper.assertTrue(near(st.getPowerLevel(), base * 2, base * 0.02), id + ": al doble de fuerza no la iguala");
+            helper.assertTrue(st.isScaled() && follows(st.getPowerLevel(), base * 2), id + ": al doble de fuerza no la iguala: " + st.getPowerLevel() / base);
             le.discard();
         }
         helper.succeed();

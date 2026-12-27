@@ -178,6 +178,10 @@ public final class HfilSpringsGameTests {
                     if (!level.getBlockState(p).is(Blocks.WATER)) continue;
                     waterCount++;
                     levels.add(p.getY());
+                    if (Math.abs(dx) > 16 || Math.abs(dz) > 16) {
+                        helper.fail("poza a más de 16 bloques del origen: escribiría fuera de sus chunks vecinos");
+                        return;
+                    }
                     for (BlockPos n : new BlockPos[]{p.below(), p.north(), p.south(), p.east(), p.west()}) {
                         if (level.getBlockState(n).isAir()) {
                             helper.fail("agua junto a aire en " + n.toShortString() + ": el escalón se derramaría");

@@ -53,6 +53,10 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     // Escena en marcha (feature/master/scene): el cliente solo necesita el clip y lo que lleva en las manos.
     private static final EntityDataAccessor<String> DATA_SCENE =
             SynchedEntityData.defineId(ZenkaiMasterEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> DATA_TRIAL_PLAYER =
+            SynchedEntityData.defineId(ZenkaiMasterEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_TRIAL_GRABS =
+            SynchedEntityData.defineId(ZenkaiMasterEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ItemStack> DATA_SCENE_ITEM =
             SynchedEntityData.defineId(ZenkaiMasterEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<ItemStack> DATA_SCENE_PROP =
@@ -111,6 +115,8 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_SCENE, "");
+        builder.define(DATA_TRIAL_PLAYER, 0);
+        builder.define(DATA_TRIAL_GRABS, 0);
         builder.define(DATA_SCENE_ITEM, ItemStack.EMPTY);
         builder.define(DATA_SCENE_PROP, ItemStack.EMPTY);
     }
@@ -143,6 +149,15 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
         this.entityData.set(DATA_SCENE, run.scene.clip());
     }
 
+    /** Id del jugador que hace una prueba con este maestro (0 = ninguna) y sus zarpazos: es lo que anima su personaje. */
+    public int trialPlayer() { return this.entityData.get(DATA_TRIAL_PLAYER); }
+    public int trialGrabs() { return this.entityData.get(DATA_TRIAL_GRABS); }
+    public void setTrialPlayer(int id) { this.entityData.set(DATA_TRIAL_PLAYER, id); }
+    public void countTrialGrab() { this.entityData.set(DATA_TRIAL_GRABS, trialGrabs() + 1); }
+
+    /** Cambia de clip sin cortar la escena (las pruebas van pasando de uno a otro). */
+    public void setSceneClip(MasterScene clip) { this.entityData.set(DATA_SCENE, clip.clip()); }
+
     /** Corta la escena. Si aún no había cumplido, devuelve lo suyo al jugador. */
     public void endScene() {
         MasterScenes.Running run = scene;
@@ -152,6 +167,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
             com.hmc.zenkai.feature.master.scene.MasterSceneFx.clear(this, run);
         }
         this.entityData.set(DATA_SCENE, "");
+        setTrialPlayer(0);
         setSceneItem(ItemStack.EMPTY);
         setSceneProp(ItemStack.EMPTY);
     }
@@ -233,6 +249,11 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     protected @NotNull InteractionResult mobInteract(@NotNull Player player, @NotNull InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;   // una sola réplica por clic
         if (!this.level().isClientSide && player instanceof ServerPlayer sp) {
+            // En la prueba de Korin el clic de quien la hace es intentar agarrar el frasco.
+            if (scene != null && scene.trial != null && scene.player == sp) {
+                scene.trial.grab(this);
+                return InteractionResult.sidedSuccess(false);
+            }
             if (refuseWhileActing(sp)) return InteractionResult.sidedSuccess(false);
             boolean firstMeeting = MasterManager.meet(sp, masterId());
             MasterManager.Result r = MasterManager.check(sp, masterId(), this);

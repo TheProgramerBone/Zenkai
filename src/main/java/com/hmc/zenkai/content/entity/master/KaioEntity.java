@@ -1,5 +1,6 @@
 package com.hmc.zenkai.content.entity.master;
 
+import com.hmc.zenkai.registry.ZenkaiDataAttachments;
 import com.hmc.zenkai.content.entity.ZenkaiMasterEntity;
 import com.hmc.zenkai.feature.dialogue.DialogueService;
 import com.hmc.zenkai.feature.master.KaioStructures;
@@ -30,6 +31,14 @@ public class KaioEntity extends ZenkaiMasterEntity {
     @Override
     public String masterId() { return "kaio"; }
 
+    /** Quien los ha oído todos se lleva algo de Mente, una vez. */
+    private static void hearJoke(net.minecraft.server.level.ServerPlayer sp, int joke) {
+        var heard = sp.getData(ZenkaiDataAttachments.TRAINING.get());
+        heard.addMilestone("kaio_joke_" + joke);
+        for (int i = 0; i < JOKES; i++) if (!heard.hasMilestone("kaio_joke_" + i)) return;
+        com.hmc.zenkai.feature.master.MasterGifts.grantMind(sp, "kaio_jokes", 5);
+    }
+
     @Override
     protected List<MasterService> services() {
         return List.of(SimpleMasterService.once(masterId(), "wristbands",
@@ -48,6 +57,7 @@ public class KaioEntity extends ZenkaiMasterEntity {
                         int joke = this.random.nextInt(JOKES);
                         com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp,
                                 com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.KAIO_JOKE_ + joke);
+                        hearJoke(sp, joke);
                         DialogueService.open(sp, this, List.of(
                         Component.translatable("dialogue.zenkai.master.kaio.joke." + joke),
                         Component.translatable("dialogue.zenkai.master.kaio.joke.end")), List.of(DialogueService.leave())); }));

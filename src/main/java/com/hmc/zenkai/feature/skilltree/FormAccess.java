@@ -114,6 +114,22 @@ public final class FormAccess {
         return unlocked(p, form) && !legendaryBlocked(p, form);
     }
 
+    /**
+     * El multiplicador de stats de la forma más fuerte que tiene, la lleve puesta o no, con su maestría real. Recorre cada
+     * forma registrada: God, Blue, Ultra Instinto, Ultra Ego o Bestia cuelgan fuera de la cadena mortal.
+     */
+    public static double bestStatMultiplier(Player p) {
+        Race race = raceOf(p);
+        PlayerFormAttachment mastery = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
+        double best = 1.0;
+        for (FormDef form : FormDef.all()) {
+            if (form.allows(race) && usable(p, form.id())) {
+                best = Math.max(best, 1.0 + FormRegistry.statPercent(form.id(), race, mastery.getFormMastery(form.id())));
+            }
+        }
+        return best;
+    }
+
     /** ¿Cumple el jugador cada maestría mínima declarada en {@code mastery_reqs} de la forma? */
     public static boolean masteryReqsMet(Player p, FormDef def) {
         if (def == null || def.masteryReqs().isEmpty()) return true;

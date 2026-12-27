@@ -138,6 +138,7 @@ public final class ClientZenkaiHooks {
     private static final IconUV ICON_STRAIN = IconUV.grid(10, 1);
     private static final IconUV ICON_MOON = IconUV.grid(6, 0);
     private static final IconUV ICON_MAJIN = IconUV.grid(4, 0);
+    private static final IconUV ICON_REFORM = IconUV.grid(6, 8);
     /** Rasgos permanentes: siempre a la vista, además de la sección «Estado» de la pantalla de estadísticas. */
     private static final IconUV ICON_DIVINE = IconUV.grid(5, 0);
     private static final IconUV ICON_IMMORTAL = IconUV.grid(11, 0);
@@ -286,7 +287,7 @@ public final class ClientZenkaiHooks {
         // El % de poder en uso ya lo enseña KiChargeGaugeOverlay (el anillo sobre la hotbar) —
         // aquí solo queda el PL, en el mismo sitio de siempre (mismo textScale que las barras).
         int plY = PANEL_Y + panelH + 4;
-        drawScaledString(g, mc, "PL " + ZenkaiNumbers.format(stats.getShownApparentPowerLevel()),
+        drawScaledString(g, mc, "PL " + ZenkaiNumbers.format(com.hmc.zenkai.client.CombatModeClientState.shownPowerLevel(mc, stats)),
                 PANEL_X, plY, textScale, 0xFFFFE066);
         int plTextH = Math.round(mc.font.lineHeight * textScale);
 
@@ -310,7 +311,7 @@ public final class ClientZenkaiHooks {
         // (y de sus etiquetas si las hay).
         int rowW = com.hmc.zenkai.client.overlay.TransformMeterIcons.rowWidth(mc);
         if (rowW > 0) {
-            int plW = Math.round(mc.font.width("PL " + ZenkaiNumbers.format(stats.getShownApparentPowerLevel())) * textScale);
+            int plW = Math.round(mc.font.width("PL " + ZenkaiNumbers.format(com.hmc.zenkai.client.CombatModeClientState.shownPowerLevel(mc, stats))) * textScale);
             int mx = PANEL_X + (com.hmc.zenkai.client.overlay.TransformMeterIcons.count(mc) == 1 ? Math.max(0, (plW - rowW) / 2) : 0);
             com.hmc.zenkai.client.overlay.TransformMeterIcons.render(g, mc, mx, iconY + BADGE_SIZE + (anyLabel ? 12 : 4));
         }
@@ -458,6 +459,12 @@ public final class ClientZenkaiHooks {
         if (InstantTransmissionClientState.onCooldown()) {
             int secondsLeft = (InstantTransmissionClientState.cooldownTicks() + 19) / 20;
             out.add(new Badge("transmission", ICON_INSTANT_TRANSMISSION, secondsLeft + "s", 0xFFAAAAFF));
+        }
+
+        // Reforma del Majin recargándose: desaparece cuando vuelve a estar lista.
+        long reform = com.hmc.zenkai.feature.race.MajinReform.cooldownLeft(mc.player);
+        if (reform > 0 && stats.getRace() == com.hmc.zenkai.feature.Race.MAJIN) {
+            out.add(new Badge("majin_reform", ICON_REFORM, ZenkaiNumbers.screen((reform + 19) / 20) + "s", 0xFFFF8FC8));
         }
 
         // Parry FALLIDO: la ventana se cerró sin parar nada (o se pulsó en cooldown). Mano tachada

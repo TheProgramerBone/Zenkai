@@ -235,7 +235,7 @@ public class WeightScreen extends Screen {
                 fmt(WeightSystem.tpFactor(r) * WeightSystem.gravityTpFactor(mc.player, r)));
 
         PanelText.centeredOnPanel(g, this.font, Component.translatable("screen.zenkai.weight.pl_needed",
-                ZenkaiNumbers.format(com.hmc.zenkai.feature.combat.PowerLevel.shownFromStrength(WeightSystem.strengthForTons(att, shownTons)))), cx, topPos + Y_PL, ZenkaiPalette.MUTED_ON_PANEL);
+                ZenkaiNumbers.format(att.shownAtStrength(WeightSystem.strengthForTons(att, shownTons)))), cx, topPos + Y_PL, ZenkaiPalette.MUTED_ON_PANEL);
 
         if (over) {
             PanelText.centeredOnPanel(g, this.font,

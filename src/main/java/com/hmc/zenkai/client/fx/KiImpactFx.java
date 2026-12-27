@@ -26,7 +26,7 @@ public final class KiImpactFx {
     }
 
     /** {@code scorch}: el golpe no rompió bloques, así que deja marca. */
-    public static void impact(Vec3 at, Vec3 dir, float radius, KiTechniqueType type, int rgb, boolean scorch) {
+    public static void impact(Vec3 at, Vec3 dir, float radius, float ground, KiTechniqueType type, int rgb, boolean scorch) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float r = Mth.clamp(radius, 1f, 9f);
@@ -41,9 +41,10 @@ public final class KiImpactFx {
             case CUT -> cut(at, fwd, r, c);
             case NONE -> { }
         }
-        if (scorch) ScorchFx.impact(at, radius, rgb);
-        if (radius >= GroundWaveFx.MIN_RADIUS) {
-            GroundWaveFx.start(at, radius, rgb, family == Family.MASS ? MASS_HOLD : 0.0);
+        // {@code ground}: lo que se nota en el terreno (0 contra una criatura o en el aire).
+        if (scorch && ground >= 0.6f) ScorchFx.impact(at, ground, rgb);
+        if (ground >= GroundWaveFx.MIN_RADIUS) {
+            GroundWaveFx.start(at, ground, rgb, family == Family.MASS ? MASS_HOLD : 0.0);
             KiBolts.burst(at, new Vec3(0, 1, 0), r, 5, rgb, rgb);
         }
     }

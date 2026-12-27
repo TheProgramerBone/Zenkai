@@ -90,7 +90,7 @@ public final class ShadowTrainingManager {
 
         // +1 en Y: delante de una cuesta la sombra podía nacer dentro del bloque de tierra; así cae sobre el suelo real.
         Vec3 pos = sp.position().add(sp.getLookAngle().normalize().scale(3.0)).add(0, 1.0, 0);
-        ShadowCloneEntity shadow = create(sp, pos, sp.getYRot() + 180f, shadowPl);
+        ShadowCloneEntity shadow = create(sp, pos, sp.getYRot() + 180f, shadowPl, 1.0);
         if (shadow == null) return null;
         level.addFreshEntity(shadow);
         ACTIVE.put(sp.getUUID(), shadow.getUUID());
@@ -100,7 +100,7 @@ public final class ShadowTrainingManager {
     }
 
     /** Una sombra de {@code sp} con esa fuerza, con su kit y sus límites puestos, sin añadir al mundo. */
-    static ShadowCloneEntity create(ServerPlayer sp, Vec3 pos, float yaw, long strength) {
+    static ShadowCloneEntity create(ServerPlayer sp, Vec3 pos, float yaw, long strength, double body) {
         ShadowCloneEntity shadow = ModEntities.SHADOW_CLONE.get().create(sp.serverLevel());
         if (shadow == null) return null;
 
@@ -115,6 +115,17 @@ public final class ShadowTrainingManager {
 
         // Stats en runtime ANTES de addFreshEntity: para cuando EntityJoinLevelEvent dispare,
         // EntitySpawnStatsHandler ve isInitialized()=true y no los pisa (ver su propio onJoin).
+        setStrength(shadow, strength, body);
+        return shadow;
+    }
+
+    /** Pone o cambia la fuerza de una sombra conservando su % de vida. {@code body}: parte de la vida que tendría un jugador así. */
+    static void setStrength(ShadowCloneEntity shadow, long strength, double body) {
+        EntityStats stats = shadow.getData(ZenkaiDataAttachments.ENTITY_STATS.get());
+        if (stats.isInitialized() && stats.getBodyMax() > 0) {
+            // applyLevel saca el % de la vida vanilla: se iguala antes al del cuerpo, que es el que manda.
+            shadow.setHealth(shadow.getMaxHealth() * stats.getBody() / stats.getBodyMax());
+        }
         EntityStatDef def = new EntityStatDef(
                 BuiltInRegistries.ENTITY_TYPE.getKey(ModEntities.SHADOW_CLONE.get()),
                 com.hmc.zenkai.feature.combat.PowerLevel.shownFromStrength(strength),
@@ -122,7 +133,7 @@ public final class ShadowTrainingManager {
                 "balanced",
                 0,
                 new EnumMap<>(ZenkaiAttributes.class),
-                1.0, 1.0,
+                body, 1.0,
                 List.of(),
                 true,
                 "auto",
@@ -130,11 +141,8 @@ public final class ShadowTrainingManager {
                 false, false); // canFly/canBlock aquí son irrelevantes: ZenkaiDefaultMob lee el vuelo del def del
                         // DATAPACK vía EntityStatsManager.get(id) (shadow_clone.json), no de este
                         // EntityStatDef local — este solo alimenta stats.applyDef (vida/daño/PL).
-        EntityStats stats = shadow.getData(ZenkaiDataAttachments.ENTITY_STATS.get());
-        stats.applyDef(def, shadow);
+        stats.applyLevel(def, shadow, strength / com.hmc.zenkai.feature.combat.PowerLevel.STRENGTH_PER_POINT);
         shadow.setData(ZenkaiDataAttachments.ENTITY_STATS.get(), stats);
-
-        return shadow;
     }
 
     /** ¿Tiene una sombra activa ahora mismo? (La prueba de God Ki no deja empezar otra.) */

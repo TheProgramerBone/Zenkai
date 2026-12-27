@@ -299,6 +299,17 @@ public final class PlayerCommands {
         return 1;
     }
 
+    /** {@code /zenkai reset services cooldown|once}: solo los que tienen plazo, o solo los de una vez. */
+    public static int resetServices(CommandContext<CommandSourceStack> ctx, ServerPlayer sp, MasterFavors.Kind kind) {
+        MasterFavors.reset(sp, kind);
+        boolean once = kind == MasterFavors.Kind.ONCE;
+        if (once) sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).setReceivedKaioWeights(false);
+        PlayerLifeCycle.sync(sp);
+        ctx.getSource().sendSuccess(() -> Component.translatable(once ? "command.zenkai.player.services_reset.once"
+                : "command.zenkai.player.services_reset.cooldown", sp.getGameProfile().getName()), true);
+        return 1;
+    }
+
     /** {@code /zenkai reset visit}: quita la espera entre visitas a la Tierra (no toca una visita en curso). */
     public static int resetVisit(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
         var flags = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).flags();

@@ -36,7 +36,10 @@ public final class EntitySpawnStatsHandler {
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(le.getType());
         EntityStatDef def = EntityStatsManager.get(id);
         EntityStats stats = le.getData(ZenkaiDataAttachments.ENTITY_STATS.get());
-        if (stats.isInitialized()) return;
+        if (stats.isInitialized()) {
+            if (stats.isOutdated() && !(le instanceof com.hmc.zenkai.content.entity.misc.ShadowCloneEntity)) stats.refreshOutdated(def, le);
+            return;
+        }
 
         if (def != null && !def.displayOnly() && def.powerLevel() > 0) {
             stats.applyDef(def, le);

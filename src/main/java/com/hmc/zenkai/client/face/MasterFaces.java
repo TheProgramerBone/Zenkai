@@ -75,7 +75,8 @@ public final class MasterFaces {
         new Track("kaio_found").paint(0, "yell").paint(10, null);
         new Track("kaio_wristbands").paint(6, "quiet").paint(13, null).paint(21, "yell").paint(30, "strain").paint(56, "yell").paint(66, "hmm").paint(74, null);
         new Track("korin_senzu").loop(12, 32, 8, null, "open", "nod").paint(32, "nod").loop(46, 71, 6, null, "laugh", null).paint(71, "laugh");
-        new Track("korin_water").loop(26, 44, 4, null, "laugh", null).loop(52, 66, 4, null, "laugh", null).paint(66, "nod").paint(78, "laugh").paint(90, null);
+        new Track("korin_away").paint(0, "laugh").paint(16, null);
+        new Track("korin_yield").paint(2, "nod").paint(14, "laugh").paint(28, null);
         new Track("korin_cloud").paint(10, "open").paint(20, null).paint(30, "laugh").paint(48, null).paint(76, "laugh");
         new Track("guru_unleash").paint(6, "rest").paint(58, "awake").paint(68, "smile");
         new Track("guru_harvest").paint(6, "rest").paint(54, "awake").paint(62, "smile");

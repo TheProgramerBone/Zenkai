@@ -735,6 +735,10 @@ public class KiProjectileEntity extends Projectile {
         double aoe = techniqueType().aoeFactor();
         double edge = techniqueType().aoeEdgeFalloff();
         LivingEntity owner = getOwner() instanceof LivingEntity le ? le : null;
+        // Humo, polvo y marca: solo si revienta contra el terreno (nunca contra una criatura) y según lo que pega.
+        boolean onGround = directHit == null
+                && sl.getBlockCollisions(null, AABB.ofSize(center, 2.0, 2.0, 2.0)).iterator().hasNext();
+        float groundRadius = onGround ? (float) (fxRadius * com.hmc.zenkai.feature.combat.ImpactFx.damageForce(damage)) : 0f;
 
         if (aoe > 0.0 && ModGameRules.enableKiDamage(sl.getServer())) {
             for (LivingEntity target : sl.getEntitiesOfClass(LivingEntity.class,
@@ -781,20 +785,21 @@ public class KiProjectileEntity extends Projectile {
         if (techniqueType() == KiTechniqueType.EXPLOSION) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(sl, null, center.x, center.y, center.z,
                     Math.max(96.0, radius * 6.0),
-                    new com.hmc.zenkai.feature.technique.KiExplosionFxPacket(center.x, center.y, center.z, (float) radius, rgb(),
+                    new com.hmc.zenkai.feature.technique.KiExplosionFxPacket(center.x, center.y, center.z, (float) radius, groundRadius, smokeDensity(), rgb(),
                             ownerPl >= com.hmc.zenkai.feature.combat.ImpactFx.SHOCK_MIN_PL));
         } else {
             boolean shock = com.hmc.zenkai.feature.combat.ImpactFx.hasShock(fxRadius, ownerPl);
-            boolean smoke = com.hmc.zenkai.feature.combat.ImpactFx.hasSmoke(fxRadius)
-                    // El chorro levanta su cortina de humo aunque cada bola sea pequeña.
-                    || techniqueType().fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM && random.nextInt(3) == 0;
+            boolean smoke = com.hmc.zenkai.feature.combat.ImpactFx.hasSmoke(groundRadius)
+                    // El chorro que pega fuerte levanta su cortina de humo aunque cada bola sea pequeña.
+                    || onGround && techniqueType().fireMode() == com.hmc.zenkai.feature.technique.KiFireMode.STREAM
+                    && com.hmc.zenkai.feature.combat.ImpactFx.damageForce(damage) >= 0.6 && random.nextInt(3) == 0;
             // Ki grande (P4.6): onda de choque para los de alrededor. SIN fotograma de impacto (decisión del usuario, 2026-11-27:
             // el fotograma queda solo para el HEAVY_BLOW cargado al máximo; en el ki sobraba).
             // EXPLOSION no pasa por aquí: su onda la lanza el cliente al recibir KiExplosionFxPacket.
             Entity ownerEntity = getOwner();
             Vec3 dir = ownerEntity != null && ownerEntity != directHit && center.distanceToSqr(ownerEntity.position()) > 1.0e-4
                     ? center.subtract(ownerEntity.position()).normalize() : Vec3.ZERO;
-            com.hmc.zenkai.feature.combat.ImpactFx.send(sl, center, (float) fxRadius,
+            com.hmc.zenkai.feature.combat.ImpactFx.send(sl, center, (float) fxRadius, groundRadius, smokeDensity(),
                     com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_NORMAL, shock, false, smoke, ownerEntity, directHit, dir);
         }
         float flashScale = Math.min(4.5f, 1.0f + (float) fxRadius * 0.18f);
@@ -812,7 +817,7 @@ public class KiProjectileEntity extends Projectile {
                 && techniqueType().fireMode() != com.hmc.zenkai.feature.technique.KiFireMode.STREAM) {
             boolean breaks = (effect == TechniqueEffect.EXPLOSIVE || techniqueType().breaksBlocks()) && ModGameRules.enableKiGriefing(sl.getServer());
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(sl, null, center.x, center.y, center.z, 96.0,
-                    new com.hmc.zenkai.feature.technique.KiImpactPacket(center, getDeltaMovement(), (float) fxRadius, techniqueType(), rgb(), !breaks));
+                    new com.hmc.zenkai.feature.technique.KiImpactPacket(center, getDeltaMovement(), (float) fxRadius, groundRadius, techniqueType(), rgb(), !breaks));
         }
         if (effect == TechniqueEffect.FRAGMENTATION) spawnFragments(center, owner);
         if (effect == TechniqueEffect.LINGERING) spawnLingeringZone(center, owner);
@@ -831,8 +836,11 @@ public class KiProjectileEntity extends Projectile {
                             Optional.empty(), Optional.empty()),
                     center.x, center.y, center.z, (float) radius, false,
                     Level.ExplosionInteraction.TNT,
-                    net.minecraft.core.particles.ParticleTypes.EXPLOSION,
-                    net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER,
+                    // Las nubes grises de vainilla, solo para un golpe fuerte contra el terreno.
+                    com.hmc.zenkai.feature.combat.ImpactFx.hasSmoke(groundRadius)
+                            ? net.minecraft.core.particles.ParticleTypes.EXPLOSION : ModParticles.spark(rgb(), 1.0f),
+                    com.hmc.zenkai.feature.combat.ImpactFx.hasSmoke(groundRadius)
+                            ? net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER : ModParticles.spark(rgb(), 1.0f),
                     net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(impactSound(fxRadius)));
             return;
         }
@@ -843,6 +851,11 @@ public class KiProjectileEntity extends Projectile {
         // los tamaños grandes.
         sl.playSound(null, center.x, center.y, center.z, impactSound(fxRadius), SoundSource.PLAYERS,
                 1.2f + 0.3f * (float) Math.min(8.0, fxRadius), 0.95f + random.nextFloat() * 0.1f);
+    }
+
+    /** Cuánto del humo entero echa esta técnica: según su enfriamiento (5 s o más, entero), para que repetir no tape la vista. */
+    private float smokeDensity() {
+        return (float) com.hmc.zenkai.feature.combat.ImpactFx.smokeDensity(techniqueType().cooldownTicks());
     }
 
     /** Impacto por TAMAÑO del estallido, no por técnica: un Blast sobrecargado suena más grande que uno normal. */

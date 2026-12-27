@@ -78,7 +78,10 @@ public final class KiTechnique {
                 ? TechniqueAnimSet.BARRIER_POSITION
                 : TechniqueAnimSet.positionOf(animSet());
     }
-    public TechniqueEffect effect()       { return effect; }
+    public TechniqueEffect effect() {
+        TechniqueEffect fixed = type.fixedEffect();
+        return fixed != TechniqueEffect.NONE ? fixed : effect;
+    }
 
     // TÉCNICA DE MAESTRO: animación y sonidos los IMPONE su datapack (anim_set, charge_sound,
     // release_sound), igual que el color — se leen aquí, al consultar, y no al crear la

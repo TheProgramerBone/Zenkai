@@ -65,7 +65,7 @@ public interface ZenkaiCombatStats {
         return getPowerLevel();
     }
 
-    /** PL VISIBLE real (ver {@link PowerLevel}): lo que se dibuja, nunca para decidir mecánicas. */
+    /** PL VISIBLE real (ver {@link PowerLevel}): lo que se dibuja, nunca para decidir mecánicas. Jugador y NPC lo sobrescriben. */
     default long getShownPowerLevel() {
         return PowerLevel.shownFromStrength(getPowerLevel());
     }

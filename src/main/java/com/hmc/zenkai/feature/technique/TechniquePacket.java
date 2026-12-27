@@ -247,16 +247,15 @@ public record TechniquePacket(byte op, int slot, String typeName, String name,
             return false;
         }
 
-        // TÉCNICA FIRMA: no se edita, punto. El maestro te la enseña ENTERA — ni nombre, ni
-        // tamaño, ni color, ni sonidos, ni animación. Antes solo se forzaba el color (su
-        // identidad visual) y el resto seguía siendo editable; desde 2026-09-06 el trato es
-        // "desbloquear o equipar, y ya", así que el editor no ofrece siquiera abrirla y esta
-        // línea es el respaldo del servidor para un cliente que lo intente igualmente.
-        // Se rechaza TAMBIÉN la creación (slot < 0): antes era como el jugador recuperaba, gratis,
-        // la instancia que borraba con la papelera, y eso era un bug — la papelera de una técnica
-        // de maestro ahora la OLVIDA (OP_FORGET) y solo el maestro puede volver a enseñarla. La
-        // instancia se crea sola al aprenderla (grant), que no pasa por aquí.
-        if (!type.master().isEmpty()) return false;
+        // TÉCNICA DE MAESTRO: solo se le cambia el TAMAÑO (2026-12-26). Ni nombre, ni color, ni sonidos, ni animación.
+        // Tampoco se crea desde aquí: la instancia sale sola al aprenderla, y la papelera OLVIDA el tipo (OP_FORGET).
+        if (!type.master().isEmpty()) {
+            KiTechnique own = att.techniques().slot(pkt.slot());
+            if (own == null || own.type() != type) return false;
+            own.set(own.name(), type, own.rgb(), KiTechnique.clampSize(pkt.size()), own.effect(),
+                    own.chargeSound(), own.releaseSound(), own.animSet());
+            return true;
+        }
 
         String name = KiTechnique.sanitizeName(pkt.name());
         int size = KiTechnique.clampSize(pkt.size());

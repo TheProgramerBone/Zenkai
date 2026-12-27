@@ -58,7 +58,7 @@ public class FreezerEntity extends ZenkaiMasterEntity {
                             // El scouter solo la primera vez: entrar y salir no puede fabricarlos.
                             String gift = SimpleMasterService.favor(masterId(), "scouter");
                             if (!MasterFavors.usedEver(sp, gift)) {
-                                MasterFavors.mark(sp, gift);
+                                MasterFavors.markOnce(sp, gift);
                                 SimpleMasterService.give(sp, new ItemStack(ModItems.SCOUTER.get()));
                             }
                             MasterReply.say(sp, "freezer", Component.translatable("messages.zenkai.freezer.oath").withStyle(ChatFormatting.GREEN));

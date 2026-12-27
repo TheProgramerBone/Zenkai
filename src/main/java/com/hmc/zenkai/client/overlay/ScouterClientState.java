@@ -54,6 +54,7 @@ public final class ScouterClientState {
     private static boolean targetFound = false;
     private static int targetEntityId = -1;
     private static long targetPl = 0L;
+    private static long targetStrength = 0L;
     private static long targetMelee = 0L;
     private static long targetDefense = 0L;
     private static long targetKiPower = 0L;
@@ -93,6 +94,8 @@ public final class ScouterClientState {
     public static boolean isOverlayOn()   { return mode != ScouterMode.OFF; }
     public static boolean hasTarget()     { return targetFound; }
     public static long targetPowerLevel() { return targetPl; }
+    /** Su fuerza (atributos × forma): solo para la etiqueta, no se dibuja. */
+    public static long targetStrength() { return targetStrength; }
 
     public static long targetMelee()   { return targetMelee; }
     public static long targetDefense() { return targetDefense; }
@@ -232,7 +235,7 @@ public final class ScouterClientState {
     /** Respuesta del servidor: raycast de la mira (modos PODER y STATS). */
     public static void onData(boolean found, int entityId, long pl,
                               long melee, long defense, long kiPower,
-                              long body, long bodyMax, boolean overloading) {
+                              long body, long bodyMax, boolean overloading, long strength) {
         targetFound = found;
         targetEntityId = entityId;
         targetPl = pl;
@@ -241,6 +244,7 @@ public final class ScouterClientState {
         targetKiPower = kiPower;
         targetBody = body;
         targetBodyMax = bodyMax;
+        targetStrength = strength;
 
         // Primer tick de sobrecarga: se baraja YA, sin esperar al contador, o el jugador vería
         // la cifra real un instante antes de que empiece el caos.

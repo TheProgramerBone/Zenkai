@@ -106,6 +106,7 @@ public class KorinEntity extends ZenkaiMasterEntity {
                     // Veneno para casi cualquiera; a quien aguanta le saca la fuerza que llevaba dentro.
                     st.setBody(Math.max(1, st.getBodyMax() / 20));
                     int tp = MasterGifts.grantPoints(sp, ServerConfig.divineWaterPoints());
+                    MasterGifts.grantMind(sp, "divine_water", 10);
                     com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.DIVINE_WATER);
                     MasterReply.say(sp, "korin", Component.translatable("messages.zenkai.korin.divine_water",
                             ZenkaiNumbers.screen((long) tp)).withStyle(ChatFormatting.GREEN));

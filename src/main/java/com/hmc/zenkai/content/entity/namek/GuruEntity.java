@@ -101,6 +101,7 @@ public class GuruEntity extends ZenkaiMasterEntity {
                         : Component.translatable("master.zenkai.guru.service.unleash.no_race"),
                 sp -> {
                     int tp = MasterGifts.grantPoints(sp, ServerConfig.trainingPointsWishPoints() / UNLEASH_FRACTION);
+                    MasterGifts.grantMind(sp, "guru_unleash", 10);
                     MasterReply.say(sp, "guru", Component.translatable("messages.zenkai.guru.unleash", ZenkaiNumbers.screen((long) tp))
                             .withStyle(ChatFormatting.GREEN));
                     return true;

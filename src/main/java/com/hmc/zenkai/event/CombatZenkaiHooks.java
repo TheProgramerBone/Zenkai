@@ -191,7 +191,9 @@ public class CombatZenkaiHooks {
         float dmg = computeAttackDamage(e, atkStats, armorMult);
         // Contraataque tras un parry: el primer golpe saliente del defensor sale reforzado.
         if (dmg > 0f && e.getSource().getEntity() != e.getEntity()) {
-            dmg *= ParryServer.consumeCounterMult(e.getSource().getEntity());
+            ParryServer.Counter counter = ParryServer.consumeCounter(e.getSource().getEntity());
+            // La defensa es lineal en el golpe, así que multiplicarlo aquí multiplica igual lo que llega al cuerpo.
+            dmg *= (float) (counter.mult() * SkillEdge.factor(e.getSource(), e.getEntity(), counter.edge()));
             dmg *= com.hmc.zenkai.content.effect.SaiyanPrideEffect.damageFactor(e.getSource().getEntity());
         }
         // Retenido en un choque de haces: entra una parte del golpe y, si es de alguien de fuera, su lado pierde terreno.
@@ -282,7 +284,8 @@ public class CombatZenkaiHooks {
             if (shot.isInfused()) {
                 double mult = KiInfusion.projectileMultiplier(VanillaMitigation.originalDamage(e));
                 float vanillaPart = armorMult > 1.0e-6 ? (float) (dmg / armorMult) : dmg;
-                return vanillaPart + (float) (shot.bonusDamage() * mult);
+                return vanillaPart + (float) (shot.bonusDamage() * mult
+                        * (1.0 - com.hmc.zenkai.feature.combat.KiResistance.of(e.getEntity()).infuse()));
             }
 
             // 2) PROYECTIL VANILLA DE UNA ENTIDAD. Esta rama devolvía `dmg` tal cual, o sea daño
@@ -421,8 +424,10 @@ public class CombatZenkaiHooks {
         // Los dos bonus se calculan POR SEPARADO porque el Black Flash se engancha SOLO a
         // Ki Fist: con el interruptor puesto pero sin energía, spendForMelee cae a 0 en
         // silencio, y sin este desglose habría procs gratis con la barra vacía.
-        double fistBonus   = KiFist.spendForMelee(attacker, atkStats, chargeF);
-        double infuseBonus = KiInfusion.spendForMelee(attacker, atkStats, chargeF);
+        // El rival puede resistir parte del plus; el ki se cobra entero.
+        var resist = com.hmc.zenkai.feature.combat.KiResistance.of(victim);
+        double fistBonus   = KiFist.spendForMelee(attacker, atkStats, chargeF) * (1.0 - resist.fist());
+        double infuseBonus = KiInfusion.spendForMelee(attacker, atkStats, chargeF) * (1.0 - resist.infuse());
         double bonus = fistBonus + infuseBonus;
 
         int staminaCost = (int) Math.ceil(strDamage / atkStats.formFactor() * chargeF
@@ -676,7 +681,9 @@ public class CombatZenkaiHooks {
             // jugadores no se toca (es lo que alarga el PvP). Lo ambiental ya va en % de la vida, así que no entra aquí.
             Entity source = e.getSource().getEntity();
             if (playerVictim && (!DefenseCurve.countsAsPlayer(source) || source == e.getEntity())) {
-                finalDamage *= DefenseCurve.NPC_VS_PLAYER;
+                // Una ficha propia ya pega como un jugador; la automática y el mundo, a escala vieja.
+                finalDamage *= source instanceof LivingEntity npc && ZenkaiStats.entityStats(npc) != null
+                        ? ZenkaiStats.entityStats(npc).playerPunch() : DefenseCurve.NPC_VS_PLAYER;
             }
         }
 
@@ -716,12 +723,18 @@ public class CombatZenkaiHooks {
         return finalDamage;
     }
 
-    /** Divisor de forma de ESTE golpe: solo de jugador a otro jugador y solo para el daño que escala con la forma del que
+    /** Divisor de forma de ESTE golpe. De un NPC con stats: la forma de la víctima (la vida no crece con ella, y sin esto un jefe
+     *  de su mismo PL la mataba de un golpe); el Kaioken no cuenta, que por algo es arriesgado. De jugador a jugador, solo para el daño que escala con la forma del que
      *  pega (ki, técnica física, golpe directo, proyectil infusionado). Flechas sin infusionar o TNT son vanilla. */
     private static double formDivisorOf(LivingDamageEvent.Pre e, ZenkaiCombatStats atkStats) {
         LivingEntity victim = e.getEntity();
         Entity source = e.getSource().getEntity();
-        if (!DefenseCurve.countsAsPlayer(victim) || !DefenseCurve.countsAsPlayer(source) || source == victim) return 1.0;
+        if (!DefenseCurve.countsAsPlayer(victim) || source == null || source == victim) return 1.0;
+        if (!DefenseCurve.countsAsPlayer(source)) {
+            if (atkStats == null || !atkStats.isCombatActive()) return 1.0;
+            return Math.max(1.0, DefenseCurve.statMultiplierOf(victim) * (victim instanceof Player p
+                    ? com.hmc.zenkai.feature.mastery.MasteryEffects.shareWithoutKaioken(p) : 1.0));
+        }
         if (atkStats == null || !atkStats.isCombatActive() || UnracedBaseline.is(atkStats)) return 1.0;
         Entity direct = e.getSource().getDirectEntity();
         boolean scales = direct == source || PhysicalCombatServer.isFiring()

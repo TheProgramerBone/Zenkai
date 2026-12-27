@@ -1,6 +1,6 @@
 {
-  "tp_cost": 1200,
-  "mind_req": 24,
+  "tp_cost": 600,
+  "mind_req": 12,
   "master": "toribot",
   "weapon_requirement": "sword",
   "icon": "zenkai:textures/gui/technique_physical/sky_cleave.png",

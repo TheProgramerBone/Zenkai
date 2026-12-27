@@ -251,7 +251,7 @@ public final class KiVfxTuningCommand {
         if (slow > 1f) com.hmc.zenkai.client.fx.PostFx.slowMotion(slow, 0.5);
         com.hmc.zenkai.client.fx.ImpactFxClient.handle(new com.hmc.zenkai.feature.combat.ImpactFxPacket(at.x, at.y, at.z,
                 2f, (byte) 0, com.hmc.zenkai.feature.combat.ImpactFxPacket.STYLE_BLACK_FLASH,
-                (float) look.x, (float) look.y, (float) look.z));
+                (float) look.x, (float) look.y, (float) look.z, 2f, 1f));
         return say(ctx, "black_flash", String.format(Locale.ROOT, "%.1f", distance), slower(slow));
     }
 

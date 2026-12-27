@@ -33,6 +33,10 @@ public final class ClientPayloadHandlers {
         Minecraft.getInstance().setScreen(new PieceConnectorScreen(p.pos(), p.socket(), p.facing()));
     }
 
+    public static void openKorinPoison(com.hmc.zenkai.feature.master.scene.KorinPoisonPayload p) {
+        Minecraft.getInstance().setScreen(new com.hmc.zenkai.client.gui.screens.KorinPoisonScreen(p.entityId(), p.seed()));
+    }
+
     public static void openMaster(OpenMasterPayload p) {
         Minecraft.getInstance().setScreen(new MasterScreen(p.masterId(), p.entityId(), p.services()));
     }
@@ -79,9 +83,12 @@ public final class ClientPayloadHandlers {
     /** Récord + TP potencial de un minijuego de Training, tras TrainingInfoRequestPacket (ver su
      *  javadoc) — empuja a la pantalla YA abierta. `minigame` no se
      *  reenvía: cada pantalla ya sabe qué minijuego es ella misma, solo le hacía falta el dato. */
-    public static void onTrainingInfo(int minigame, int record, int potentialTp) {
+    public static void onTrainingInfo(int minigame, int record, int potentialTp, int mindClaimed) {
         Screen current = Minecraft.getInstance().screen;
-        if (current instanceof TrainingMinigameScreen tms) tms.onTrainingInfoReceived(record, potentialTp);
+        if (current instanceof TrainingMinigameScreen tms) {
+            tms.onTrainingInfoReceived(record, potentialTp);
+            tms.onMindClaimed(mindClaimed);
+        }
     }
 
     /** Eficiencia de entrenamiento actual, UNA por categoría (ver TrainingFatigueRequestPacket/

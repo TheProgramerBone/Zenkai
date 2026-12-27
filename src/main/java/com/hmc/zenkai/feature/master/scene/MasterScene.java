@@ -26,9 +26,12 @@ public enum MasterScene {
     /** En bucle: dura lo que tarde la búsqueda (KaioStructures la termina). */
     KAIO_LISTEN(0), KAIO_FOUND(30),
     KORIN_SENZU(84), KORIN_CLOUD(96),
+    /** La prueba del agua ({@link KorinTrial}): en bucle, cambia de una a otra según lo que pase. */
+    KORIN_TAKE(0), KORIN_IDLE(0), KORIN_OFFER(0), KORIN_AWAY(0), KORIN_FEINT(0), KORIN_FEINT_AGAIN(0), KORIN_WATCH(0),
+    KORIN_YIELD(30),
     GURU_UNLEASH(80), GURU_HARVEST(80),
     FREEZER_ESCORT(40, 26),
-    KORIN_WATER(100), KAIO_WRISTBANDS(80), ROSHI_SHELL(80),
+    KAIO_WRISTBANDS(80), ROSHI_SHELL(80),
     BABIDI_MARK(96, 66);
 
     /** Duración en ticks; 0 = en bucle hasta que alguien la termine. */
@@ -63,7 +66,6 @@ public enum MasterScene {
             case "guru/unleash" -> GURU_UNLEASH;
             case "guru/harvest" -> GURU_HARVEST;
             case "freezer/escort" -> FREEZER_ESCORT;
-            case "korin/divine_water" -> KORIN_WATER;
             case "kaio/wristbands" -> KAIO_WRISTBANDS;
             case "roshi/shell" -> ROSHI_SHELL;
             case "babidi/mark" -> BABIDI_MARK;

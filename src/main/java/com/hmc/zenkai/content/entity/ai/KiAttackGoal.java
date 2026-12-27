@@ -232,6 +232,7 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         target = null;
         windup = 0;
         shotsLeft = 0;
+        mob.setChargeSurge(1.0);
         mob.setWindingUp(false);
     }
 
@@ -256,7 +257,12 @@ public class KiAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
             mob.getNavigation().stop();
         }
 
-        if (windup > 0 && --windup > 0) return;
+        if (windup > 0 && --windup > 0) {
+            mob.setChargeSurge(com.hmc.zenkai.feature.combat.PowerLevel.chargeSurge(
+                    chosen.type().damageMult() * chosen.damageMult(), 1.0 - windup / (double) windupFor(chosen)));
+            return;
+        }
+        mob.setChargeSurge(1.0);
         if (shotWait > 0) { shotWait--; return; }
 
         fire();

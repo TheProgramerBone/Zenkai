@@ -197,7 +197,7 @@ public final class KiCombatServer {
         return (int) Math.ceil(stats.computeKiPowerFinal() * ServerConfig.kiCostPerPower()
                 * stats.kiCostMult()
                 * type.kiCostMult() * costSizeFactor(size)
-                * (effect == null ? 1.0 : effect.costMult()));
+                * (effect == null || effect == type.fixedEffect() ? 1.0 : effect.costMult()));
     }
 
     /**
@@ -253,6 +253,21 @@ public final class KiCombatServer {
         if (ticks <= reqCharge) return ticks / (double) reqCharge;
         double over = (ticks - reqCharge) / (reqCharge * ServerConfig.overchargeTimeMult());
         return Math.min(MAX_CHARGE, 1.0 + over);
+    }
+
+    /** Lo que sube el PL de {@code sp} por la técnica de ki que está cargando AHORA; 1 si no carga ninguna. */
+    public static double chargeSurge(ServerPlayer sp) {
+        var action = com.hmc.zenkai.feature.action.ActionStateServer.get(sp);
+        if (action.chargingSlot() < 0) return 1.0;
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        KiTechnique tech = att.techniques().slot(action.chargingSlot());
+        if (tech == null) return 1.0;
+        int req = Math.max(1, (int) Math.round(chargeTicksFor(tech.type(), tech.size())
+                * com.hmc.zenkai.feature.mastery.MasteryEffects.techCastFactor(att, tech.type().name())));
+        int ticks = (int) action.elapsed(sp.level().getGameTime()) - KiChargeServer.delayOf(KiChargeServer.handsOf(sp));
+        double paid = maxAffordableRatio(computeCost(att, tech.type(), tech.size(), tech.effect())
+                * att.powerFraction() * ueImbueCostMult(sp), att.getEnergy());
+        return com.hmc.zenkai.feature.combat.PowerLevel.chargeSurge(tech.type().damageMult(), Math.min(paid, chargeRatio(ticks, req)));
     }
 
     /** Multiplicador de coste para un ratio dado. El tramo normal cuesta 1:1; SOLO lo que

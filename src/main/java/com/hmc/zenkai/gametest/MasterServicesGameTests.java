@@ -87,6 +87,55 @@ public class MasterServicesGameTests {
         helper.assertTrue(att.getTP() - before == worth, "Dio " + (att.getTP() - before) + " en vez de " + worth);
         att.setBody(att.getBodyMax());
         helper.assertTrue(!water.claim(sp), "Solo una vez");
+        helper.assertTrue(att.flags().getEarnedMind() == 10, "Mente del agua: " + att.flags().getEarnedMind());
+        var kaio = master(helper, com.hmc.zenkai.registry.ModEntities.KAIO).service("joke");
+        for (int i = 0; i < 200; i++) kaio.claim(sp);
+        helper.assertTrue(att.flags().getEarnedMind() == 15, "Los chistes dan su Mente una vez: " + att.flags().getEarnedMind());
+        helper.succeed();
+    }
+
+    /** La prueba del agua: fallar no gasta nada; atrapar el frasco y aguantar los latidos cumple el servicio. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void korinTrialNeedsBothPhases(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var att = PlayerStatsAttachment.get(sp);
+        att.setBody(att.getBodyMax());
+        var korin = master(helper, com.hmc.zenkai.registry.ModEntities.KORIN);
+        sp.moveTo(korin.getX() + 1, korin.getY(), korin.getZ());
+        var water = korin.service("divine_water");
+
+        helper.assertTrue(MasterScenes.claim(korin, sp, water) && korin.scene().trial != null, "Empieza la prueba");
+        var trial = korin.scene().trial;
+        for (int i = 0; i < 600 && korin.scene() != null; i++) MasterScenes.tick(korin, korin.scene());
+        helper.assertTrue(att.getTP() == 0 && water.available(sp), "Sin atraparla no se gasta nada");
+        korin.endScene();
+
+        att.setBody(att.getBodyMax());
+        MasterScenes.claim(korin, sp, water);
+        trial = korin.scene().trial;
+        for (int i = 0; i < 2000 && !korin.sceneClip().equals("korin_watch"); i++) {
+            MasterScenes.tick(korin, korin.scene());
+            if (korin.sceneClip().equals("korin_offer")) trial.grab(korin);
+        }
+        helper.assertTrue(korin.sceneClip().equals("korin_watch"), "Tres atrapadas y bebe: " + korin.sceneClip());
+        trial.pulse(korin, com.hmc.zenkai.feature.master.scene.KorinPulses.COUNT - 1, 2);
+        helper.assertTrue(att.getTP() == 0, "No se puede saltar al último latido");
+        for (int i = 0; i < 2000 && att.getTP() == 0; i++) {
+            MasterScenes.tick(korin, korin.scene());
+            trial.pulse(korin, trial.pulsesDone(), 2);
+        }
+        helper.assertTrue(trial.pulsesDone() == com.hmc.zenkai.feature.master.scene.KorinPulses.GOAL / 2,
+                "Los perfectos valen doble: " + trial.pulsesDone());
+        helper.assertTrue(att.getTP() > 0 && !water.available(sp), "Superada: da el TP y ya no se repite");
+        korin.endScene();
+        // Los dos reinicios no se pisan.
+        com.hmc.zenkai.feature.master.MasterFavors.mark(sp, "prueba/plazo");
+        com.hmc.zenkai.feature.master.MasterFavors.reset(sp, com.hmc.zenkai.feature.master.MasterFavors.Kind.REPEATABLE);
+        helper.assertTrue(!water.available(sp) && !com.hmc.zenkai.feature.master.MasterFavors.usedEver(sp, "prueba/plazo"), "Solo lo de plazo");
+        com.hmc.zenkai.feature.master.MasterFavors.mark(sp, "prueba/plazo");
+        com.hmc.zenkai.feature.master.MasterFavors.reset(sp, com.hmc.zenkai.feature.master.MasterFavors.Kind.ONCE);
+        att.setBody(att.getBodyMax());
+        helper.assertTrue(water.available(sp) && com.hmc.zenkai.feature.master.MasterFavors.usedEver(sp, "prueba/plazo"), "Solo lo de una vez");
         helper.succeed();
     }
 

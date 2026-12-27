@@ -262,7 +262,11 @@ public class TechniqueEditScreen extends Screen {
         int tabW = contentW / 2 - 2;
         addRenderableWidget(new TextOnlyButton(x, topPos + Y_TABS, tabW, 14,
                 tabLabel(Tab.COMBAT), () -> switchTab(Tab.COMBAT)).onPanel());
-        addRenderableWidget(new TextOnlyButton(x + tabW + 4, topPos + Y_TABS, tabW, 14,
+        // Una técnica de maestro solo cambia de tamaño: sin nombre ni pestaña de estilo.
+        boolean signature = !type.master().isEmpty();
+        nameBox.setEditable(!signature);
+        if (signature) tab = Tab.COMBAT;
+        if (!signature) addRenderableWidget(new TextOnlyButton(x + tabW + 4, topPos + Y_TABS, tabW, 14,
                 tabLabel(Tab.STYLE), () -> switchTab(Tab.STYLE)).onPanel());
 
         if (tab == Tab.COMBAT) initCombatTab(x, contentW);
@@ -344,7 +348,14 @@ public class TechniqueEditScreen extends Screen {
         // FRAGMENTATION quedan literalmente invisibles (ratio de contraste 1.0).
         int effectColor = effect == TechniqueEffect.NONE
                 ? ZenkaiPalette.VALUE_ON_PANEL : effect.panelRgb();
-        statRow(x, y, contentW,
+        if (!type.master().isEmpty()) {
+            // Efecto de fábrica: se enseña fijo, como el tipo.
+            TextOnlyButton lockedEffect = new TextOnlyButton(x + contentW / 2, y, VALUE_X - contentW / 2 - MARGIN, 14,
+                    Component.translatable(effect.langKey()).withStyle(s -> s.withBold(true)
+                            .withColor(TextColor.fromRgb(effectColor & 0xFFFFFF))), () -> {}).onPanel();
+            lockedEffect.setTooltip(Tooltip.create(Component.translatable(effect.descKey())));
+            addRenderableWidget(lockedEffect);
+        } else statRow(x, y, contentW,
                 Component.translatable(effect.langKey())
                         .withStyle(s -> s.withBold(true)
                                 .withColor(TextColor.fromRgb(effectColor & 0xFFFFFF))),

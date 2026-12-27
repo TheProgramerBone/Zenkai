@@ -1,6 +1,6 @@
 {
-  "tp_cost": 400,
-  "mind_req": 8,
+  "tp_cost": 200,
+  "mind_req": 4,
   "master": "toribot",
   "weapon_requirement": "sword",
   "icon": "zenkai:textures/gui/technique_physical/rising_slash.png",

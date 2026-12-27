@@ -108,7 +108,7 @@ public final class CombatEffectsGameTests {
     }
 
     /** Pone el ticker de ataque al máximo (golpe al 100 % de carga) con reflexión: el campo es protected. */
-    private static void fullCharge(ServerPlayer sp) {
+    static void fullCharge(ServerPlayer sp) {
         try {
             var f = LivingEntity.class.getDeclaredField("attackStrengthTicker");
             f.setAccessible(true);
@@ -119,7 +119,7 @@ public final class CombatEffectsGameTests {
     }
 
     /** Quita la invulnerabilidad de aparición (60 ticks, privada) del jugador de prueba. */
-    private static void clearSpawnProtection(ServerPlayer sp) {
+    static void clearSpawnProtection(ServerPlayer sp) {
         try {
             var f = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
             f.setAccessible(true);

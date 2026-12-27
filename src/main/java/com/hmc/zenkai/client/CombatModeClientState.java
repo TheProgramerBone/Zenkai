@@ -126,6 +126,13 @@ public final class CombatModeClientState {
         return Math.min(timeRatio, maxAffordable);
     }
 
+    /** Tu PL visible de ahora mismo, con lo que sube el ataque de ki que estás cargando. */
+    public static long shownPowerLevel(Minecraft mc, PlayerStatsAttachment att) {
+        KiTechnique t = chargingSlot < 0 ? null : att.techniques().slot(chargingSlot);
+        long pl = att.getShownApparentPowerLevel();
+        return t == null ? pl : Math.round(pl * com.hmc.zenkai.feature.combat.PowerLevel.chargeSurge(t.type().damageMult(), chargeRatio(mc)));
+    }
+
     /** Fracción de cooldown RESTANTE del slot (0 = listo), para pintar el overlay. */
     public static double cooldownFraction(Minecraft mc, int slot) {
         if (mc.level == null) return 0;

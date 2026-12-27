@@ -56,10 +56,10 @@ public final class SenseKiGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void strengthHasSevenSteps(GameTestHelper helper) {
         long mine = 1000L;
-        long[] theirs = {100, 500, 1000, 3000, 6000, 20000, 60000};
+        long[] theirs = {300, 600, 1000, 1600, 2500, 5000, 9000};
         for (int step = 0; step < theirs.length; step++) {
             int got = SenseKiScanPacket.strengthOf(theirs[step], mine);
-            helper.assertTrue(got == step, "PL " + theirs[step] + " frente a " + mine + ": esperaba " + step + ", salió " + got);
+            helper.assertTrue(got == step, "fuerza " + theirs[step] + " frente a " + mine + ": esperaba " + step + ", salió " + got);
         }
         helper.assertTrue(SenseKiScanPacket.strengthOf(0, mine) == SenseKiDataPacket.STRENGTH_COMPARABLE, "sin PL, parejo");
         helper.succeed();
@@ -78,9 +78,9 @@ public final class SenseKiGameTests {
         att.setPowerPercent(100, 100);
         helper.assertTrue(SenseKiScanPacket.strengthOf(theirs, SenseKiScanPacket.ownPowerLevel(sp))
                 == SenseKiDataPacket.STRENGTH_INFERIOR, "al 100 % el otro pasa a ser más débil");
-        att.setPowerPercent(20, 100);
+        att.setPowerPercent(30, 100);
         helper.assertTrue(SenseKiScanPacket.strengthOf(theirs, SenseKiScanPacket.ownPowerLevel(sp))
-                == SenseKiDataPacket.STRENGTH_SUPERIOR, "al 20 % el otro pasa a ser más fuerte");
+                == SenseKiDataPacket.STRENGTH_SUPERIOR, "al 30 % el otro pasa a ser más fuerte");
         helper.succeed();
     }
 

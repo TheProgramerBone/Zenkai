@@ -85,7 +85,7 @@ public record ScouterScanPacket() implements CustomPacketPayload {
 
             PacketDistributor.sendToPlayer(sp, new ScouterDataPacket(true, target.getId(), pl,
                     b == null ? 0L : b[0], b == null ? 0L : b[1], b == null ? 0L : b[2],
-                    hp, hpMax, overload));
+                    hp, hpMax, overload, ZenkaiStats.resolveDisplayPowerLevel(target)));
         });
     }
 }

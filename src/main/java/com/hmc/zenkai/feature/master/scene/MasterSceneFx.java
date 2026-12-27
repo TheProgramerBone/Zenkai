@@ -173,18 +173,6 @@ public final class MasterSceneFx {
                     puff(m, ParticleTypes.HAPPY_VILLAGER, p, 14, 0.35, 0.0);
                 }
             }
-            case KORIN_WATER -> {
-                if (t == 6) m.setSceneItem(new ItemStack(Items.DECORATED_POT));
-                if (t == 26 || t == 52) {   // se la aparta
-                    sound(m, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.5f);
-                    sound(m, SoundEvents.CAT_PURREOW, 0.8f, 1.1f);
-                }
-                if (t == 74) {
-                    sound(m, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 1.1f);
-                    puff(m, ParticleTypes.END_ROD, at(m, 3, 11, -9), 8, 0.12, 0.02);
-                }
-                if (t > 74 && t % 5 == 0) puff(m, ParticleTypes.SPLASH, at(m, 3, 14, -9), 3, 0.08, 0.0);
-            }
             case KAIO_WRISTBANDS -> {
                 if (t == 6) m.setSceneItem(new ItemStack(ModItems.WEIGHTED_STRAPS.get()));
                 if (t == 24) thud(m, at(m, -6, 1, -13));
