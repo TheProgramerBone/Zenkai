@@ -1,0 +1,29 @@
+{
+  "sort": 300,
+  "layers": [
+    {
+      "texture": "zenkai:textures/customization/face/eyes/tyrant/base.png",
+      "color": "none"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/tyrant/lash.png",
+      "color": "none"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/tyrant/iris_l.png",
+      "color": "eye_left"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/tyrant/iris_r.png",
+      "color": "eye_right"
+    }
+  ],
+  "variants": {
+    "blink": [
+      {
+        "texture": "zenkai:textures/customization/face/eyes/tyrant/blink.png",
+        "color": "none"
+      }
+    ]
+  }
+}

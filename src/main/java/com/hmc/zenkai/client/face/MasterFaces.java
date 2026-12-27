@@ -66,7 +66,7 @@ public final class MasterFaces {
         new Track("vegeta_moon").look(4, "narrow", "smirk").look(22, "wide", "yell").look(32, "fierce", "smirk");
         new Track("vegeta_flask").look(2, "closed", "stoic").look(16, "narrow", "smirk").look(30, "fierce", "shout").look(37, "narrow", "smirk");
         new Track("goku_travel").look(4, "alert", "open_smile").look(16, "closed", null).look(48, "alert", null);
-        new Track("freezer_escort").look(2, "ruthless", "smirk").look(20, "ruthless", "smirk").look(24, "ruthless", "open_smile").look(33, "narrow", "smirk");
+        new Track("freezer_escort").look(2, "tyrant", "cruel").look(20, "tyrant", "cruel").look(24, "tyrant", "open_smile").look(33, "narrow", "smirk");
         new Track("piccolo_cape").look(3, "closed", "stoic").look(26, "narrow", "smirk").look(46, "fierce", "shout").look(58, "narrow", "smirk");
         new Track("roshi_shell").paint(10, "effort").paint(26, "surprise").loop(33, 50, 3, null, "laugh", null).paint(50, "proud").paint(60, "effort").paint(75, "proud");
         new Track("roshi_milk").paint(17, "surprise").paint(29, null).paint(32, "laugh").paint(46, "proud").paint(60, "laugh").paint(68, "proud");

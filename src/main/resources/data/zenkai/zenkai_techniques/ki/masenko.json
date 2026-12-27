@@ -1,0 +1,22 @@
+{
+  "tp_cost": 1500,
+  "mind_req": 22,
+  "master": "piccolo",
+  "damage_mult": 2.0,
+  "ki_cost_mult": 1.6,
+  "charge_ticks": 40,
+  "cooldown_ticks": 80,
+  "speed": 1.0,
+  "count": 1,
+  "defensive": false,
+  "default_rgb": "0xFFD23C",
+  "anim_ticks": 20,
+  "anim_set": 7,
+  "charge_sound": "zenkai:ki_attack_charge_3",
+  "release_sound": "zenkai:ki_attack_release_3",
+  "projectile_size_base": 0.8,
+  "projectile_size_step": 0.26,
+  "explosion_radius_mult": 1.6,
+  "aoe_factor": 0.75,
+  "breaks_blocks": true
+}

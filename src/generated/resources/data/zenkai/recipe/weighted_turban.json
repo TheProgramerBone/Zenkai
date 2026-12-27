@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "K": {
+      "item": "zenkai:katchin_ingot"
+    },
+    "P": {
+      "item": "minecraft:purple_wool"
+    },
+    "W": {
+      "item": "minecraft:white_wool"
+    }
+  },
+  "pattern": [
+    "WPW",
+    "K K"
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:weighted_turban"
+  }
+}

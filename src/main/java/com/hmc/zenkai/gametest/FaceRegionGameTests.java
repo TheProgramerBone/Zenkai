@@ -32,7 +32,7 @@ public final class FaceRegionGameTests {
                 && at(c.sourceTexel(23, 20), 23, 20), "canónica = identidad");
         helper.assertTrue(c.sourceTexel(15, 16) == null && c.sourceTexel(16, 32) == null, "fuera de la región = null");
 
-        // Arcosiano: misma medida, otra esquina → traslación exacta (lo que antes hacía a mano
+        // Misma medida, otra esquina (la primera forma arcosiana anterior) → traslación exacta (lo que antes hacía a mano
         // mouth_1_arcosian.png, con la boca de (22,28) en (22,60)).
         FaceRegion arc = new FaceRegion(16, 48, 31, 63);
         helper.assertTrue(at(arc.sourceTexel(22, 60), 22, 28), "traslación (16,48): boca legacy en su sitio");
@@ -57,7 +57,7 @@ public final class FaceRegionGameTests {
         // Tabla manual: la cabeza arcosiana tiene entrada; un modelo sin entrada no.
         FaceRegion manualArc = FaceRegions.manual(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
                 "geo/races/arcosian_first_form_player.geo.json"));
-        helper.assertTrue(arc.equals(manualArc), "arcosian_first_form_player → (16,48)-(31,63)");
+        helper.assertTrue(manualArc != null && manualArc.isCanonical(), "arcosian_first_form_player → canónica");
         helper.assertTrue(FaceRegions.manual(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID,
                 "geo/races/human_player.geo.json")) == null, "human_player sin entrada (cae a la lectura del modelo)");
         helper.assertTrue(FaceRegions.manual(null) == null, "modelo null → sin entrada");

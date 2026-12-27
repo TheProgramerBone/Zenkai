@@ -1162,6 +1162,7 @@ public final class ScreenShots {
     /**
      * Forma final del Arcosiano (modo «finalform», con mundo «new:»; 2026-12-23): el jugador desde cuatro lados, sin nada, con una
      * armadura del mod y con la de diamante (los volúmenes no deben asomar), la mano en 1ª persona y la cabeza del maestro Freezer.
+     * «goldenblack» y «earlyforms» (primera, segunda y tercera) hacen lo mismo con las demás formas.
      */
     private static void finalFormPlan(Minecraft mc, String... forms) {
         PLAN.add(() -> { setup(mc, Race.ARCOSIAN); wait = WAIT * 2; });
@@ -1171,6 +1172,29 @@ public final class ScreenShots {
             return;
         }
         masterFreezerShot(mc);
+    }
+
+    /** Modo «bodies»: cuerpos de Humano, Humana, Saiyan con pelaje de SSJ4 y Majin femenina, sin ropa, con ropa del mod y con diamante; «bodies human_f», solo ese. */
+    private static void bodiesPlan(Minecraft mc) {
+        for (String b : new String[]{"human_tint_m base", "human_f base", "human_tint_f base", "saiyan_f ssj4", "majin_f base", "majin_f majin_super"}) {
+            String who = b.split(" ")[0], form = b.split(" ")[1];
+            if (mode.contains(" ") && !who.equals(mode.split(" ")[1])) continue;
+            PLAN.add(() -> {
+                setup(mc, who.startsWith("majin") ? Race.MAJIN : who.startsWith("saiyan") ? Race.SAIYAN : Race.HUMAN);
+                onServer(mc, sp -> {
+                    var vis = com.hmc.zenkai.feature.player.PlayerVisualAttachment.get(sp);
+                    vis.setGender(who.endsWith("_f") ? com.hmc.zenkai.feature.player.PlayerVisualAttachment.Gender.FEMALE
+                            : com.hmc.zenkai.feature.player.PlayerVisualAttachment.Gender.MALE);
+                    vis.setCustomSkinColor(who.contains("tint"));
+                    vis.setSkinColorRgb(who.startsWith("majin") ? 0xF2A0C4 : 0x8D5A3C);
+                    PlayerLifeCycle.syncVisual(sp);
+                    PlayerLifeCycle.sync(sp);
+                });
+                wait = WAIT * 2;
+            });
+            formBodyShots(mc, form, who + "_" + form + "_");
+        }
+        PLAN.add(() -> { mc.options.hideGui = false; wait = 2; });
     }
 
     private static void formBodyShots(Minecraft mc, String form, String prefix) {
@@ -3575,6 +3599,8 @@ public final class ScreenShots {
             else if ("interiors".equals(mode)) interiorsPlan(mc);
             else if ("finalform".equals(mode)) finalFormPlan(mc, "final_form");
             else if ("goldenblack".equals(mode)) finalFormPlan(mc, "golden_form", "black_form");
+            else if (mode.startsWith("bodies")) bodiesPlan(mc);
+            else if ("earlyforms".equals(mode)) { finalFormPlan(mc, "base", "second_form", "third_form"); masterFreezerShot(mc); }
             else if ("chambersizes".equals(mode)) chamberSizesPlan(mc);
             else if ("cupo".equals(mode)) cupoPlan(mc);
             else if ("bait".equals(mode)) baitPlan(mc);

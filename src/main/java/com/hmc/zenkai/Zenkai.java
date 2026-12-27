@@ -645,7 +645,7 @@ public class Zenkai {
             EntityRenderers.register(ModEntities.VEGETA.get(), ctx -> new PlayerLookRenderer<>(ctx, new PlayerLookRenderer.Look(
                     Race.HUMAN, null, "zenkai_dmz:vegeta", 0x0A0A0C, ArmorSets.VEGETA_NAMEK_SAGA, "fierce", "stoic", 0x101010, -1)));
             EntityRenderers.register(ModEntities.FREEZER.get(), ctx -> new PlayerLookRenderer<>(ctx, new PlayerLookRenderer.Look(
-                    Race.ARCOSIAN, null, "none", 0x0A0A0C, null, "ruthless", "neutral", 0xB01C34, -1)));
+                    Race.ARCOSIAN, null, "none", 0x0A0A0C, null, "tyrant", "tyrant", 0xD81E34, -1)));
             // La capa y el turbante no van en su aspecto: se los quita (PlayerLookRenderer.weights).
             EntityRenderers.register(ModEntities.PICCOLO.get(), ctx -> new PlayerLookRenderer<>(ctx, new PlayerLookRenderer.Look(
                     Race.NAMEKIAN, null, "none", 0x0A0A0C, ArmorSets.PICCOLO_BATTLE_GI, "fierce", "stoic", 0x101010, -1)));

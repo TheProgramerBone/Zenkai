@@ -1,0 +1,29 @@
+{
+  "sort": 290,
+  "layers": [
+    {
+      "texture": "zenkai:textures/customization/face/eyes/ruthless/base.png",
+      "color": "none"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/ruthless/lash.png",
+      "color": "#18171A"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/ruthless/iris_l.png",
+      "color": "eye_left"
+    },
+    {
+      "texture": "zenkai:textures/customization/face/eyes/ruthless/iris_r.png",
+      "color": "eye_right"
+    }
+  ],
+  "variants": {
+    "blink": [
+      {
+        "texture": "zenkai:textures/customization/face/eyes/ruthless/blink.png",
+        "color": "#18171A"
+      }
+    ]
+  }
+}

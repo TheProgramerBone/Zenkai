@@ -1,0 +1,29 @@
+{
+  "sort": 125,
+  "layers": [
+    {
+      "texture": "zenkai:textures/customization/face/mouth/tyrant/base.png",
+      "color": "none"
+    }
+  ],
+  "variants": {
+    "hurt": [
+      {
+        "texture": "zenkai:textures/customization/face/mouth/tyrant/hurt.png",
+        "color": "none"
+      }
+    ],
+    "charge": [
+      {
+        "texture": "zenkai:textures/customization/face/mouth/tyrant/charge.png",
+        "color": "none"
+      }
+    ],
+    "shout": [
+      {
+        "texture": "zenkai:textures/customization/face/mouth/tyrant/shout.png",
+        "color": "none"
+      }
+    ]
+  }
+}

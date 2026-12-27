@@ -1,0 +1,11 @@
+{
+  "tp_cost": 400,
+  "mind_req": 8,
+  "damage_mult": 0.0,
+  "stamina_pct": 8.0,
+  "cooldown_ticks": 500,
+  "range": 24.0,
+  "anim_ticks": 22,
+  "weapon_requirement": "none",
+  "master": "goku,cell"
+}

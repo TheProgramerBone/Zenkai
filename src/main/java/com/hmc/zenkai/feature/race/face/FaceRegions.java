@@ -12,8 +12,8 @@ import java.util.Map;
  * 2026-10-01: "plenamente en el código", sin datapack). Los rasgos faciales se dibujan una sola
  * vez en la cara canónica (16,16)-(31,31) y el render los recoloca a la región de la tabla.
  *
- * Motivo: la cabeza arcosiana usa uv [0,16] (su cara está en (16,48), en (16,16) está el frente
- * del casco) y cada forma de Freezer con geo propia puede volver a mover la cara. Antes había que
+ * Motivo: cada forma de Freezer con geo propia puede mover la cara (la primera la tuvo en (16,48), con el
+ * frente del casco en la canónica, hasta el modelo del 2026-12-27). Antes había que
  * redibujar cada rasgo por raza (race_layers); ahora basta una línea aquí por modelo.
  *
  * Cómo rellenar una entrada para un modelo nuevo:
@@ -42,18 +42,12 @@ public final class FaceRegions {
     private static final Map<ResourceLocation, Integer> SKIN_FEATURE_LAYER = new HashMap<>();
 
     static {
-        // Primera forma arcosiana: cabeza con uv [0,16] → cara en (16,48)-(31,63). Con el modelo
-        // actual el casco tapa las filas 0-7 de la cara (ly 48-55): un rasgo en la mitad superior
-        // queda oculto. Al rediseñar el modelo, ajustar aquí (p. ej. solo la franja visible).
-        put("geo/races/arcosian_first_form_player.geo.json", 16, 48, 31, 63);
-
-        // Segunda forma: quad NORTH de la cabeza en uv [22,16] (sobre 128) → (44,32)-(59,47) en el
-        // PNG de 256. El casco tapa las filas 0-7, como en la primera forma.
-        put("geo/races/arcosian_second_form_player.geo.json", 44, 32, 59, 47);
-
-        // Tercera forma: quad NORTH de la cabeza en uv [0,28] (sobre 128) → (0,56)-(15,71) en el
-        // PNG de 256. El casco tapa las filas 0-7.
-        put("geo/races/arcosian_third_form_player.geo.json", 0, 56, 15, 71);
+        // Formas primera, segunda y tercera del Arcosiano (modelos nuevos, 2026-12-27): el generador (tools/gen_arcosian_formas.py)
+        // pone la cabeza en la esquina del atlas, así que su cara es la canónica, y falla si se mueve. El casco tapa
+        // las filas 0-7: un rasgo en la mitad superior queda oculto.
+        put("geo/races/arcosian_first_form_player.geo.json", 16, 16, 31, 31);
+        put("geo/races/arcosian_second_form_player.geo.json", 16, 16, 31, 31);
+        put("geo/races/arcosian_third_form_player.geo.json", 16, 16, 31, 31);
 
         // Forma final (modelo nuevo, 2026-12-23): el primer cubo de "head" mide 8x7 (las dos filas de arriba son ya la cúpula,
         // en otros cubos), así que su cara ocupa 14 filas: (16,16)-(31,29) en el PNG de 256. El generador

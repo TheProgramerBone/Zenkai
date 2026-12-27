@@ -245,24 +245,29 @@ public final class FeatureMorph {
         return out;
     }
 
-    /** El mismo cubo un pelo más grande, para que la piel nueva gane a las capas de tinte que ya hay debajo. */
+    /**
+     * El mismo cubo un pelo más grande, para que la piel nueva gane a las capas de tinte que ya hay debajo. Cada cara se empuja por su
+     * propia normal (y se estira lo mismo en su plano, para no abrir las aristas): por los ejes del mundo, una pieza inclinada unos 45°
+     * no se separaba nada y asomaba la piel vieja (cuernos negros en la tercera forma, 2026-12-27).
+     */
     private static GeoCube puffed(GeoCube source, float amount) {
-        Vector3f center = new Vector3f();
-        List<Vector3f> all = points(java.util.Arrays.asList(source.quads()));
-        for (Vector3f v : all) center.add(v);
-        if (!all.isEmpty()) center.div(all.size());
+        Vector3f center = centerOf(points(java.util.Arrays.asList(source.quads())));
         GeoQuad[] quads = new GeoQuad[source.quads().length];
         for (int q = 0; q < quads.length; q++) {
             GeoQuad from = source.quads()[q];
             if (from == null) continue;
-            GeoVertex[] vertices = new GeoVertex[from.vertices().length];
+            GeoVertex[] old = from.vertices();
+            Vector3f middle = centerOf(points(List.of(from)));
+            Vector3f push = new Vector3f(old[2].position()).sub(old[0].position())
+                    .cross(new Vector3f(old[3].position()).sub(old[1].position()));
+            if (push.lengthSquared() < 1.0e-12f) push.set(from.normal());
+            push.normalize(amount);
+            if (push.dot(new Vector3f(middle).sub(center)) < 0f) push.negate();
+            GeoVertex[] vertices = new GeoVertex[old.length];
             for (int i = 0; i < vertices.length; i++) {
-                GeoVertex v = from.vertices()[i];
-                Vector3f out = new Vector3f(v.position()).sub(center);
-                out.x += Math.signum(out.x) * amount;
-                out.y += Math.signum(out.y) * amount;
-                out.z += Math.signum(out.z) * amount;
-                vertices[i] = new GeoVertex(out.add(center), v.texU(), v.texV());
+                Vector3f side = new Vector3f(old[i].position()).sub(middle);
+                if (side.lengthSquared() > 1.0e-12f) side.normalize(amount * 1.42f);
+                vertices[i] = new GeoVertex(new Vector3f(old[i].position()).add(side).add(push), old[i].texU(), old[i].texV());
             }
             quads[q] = new GeoQuad(vertices, from.normal(), from.direction());
         }

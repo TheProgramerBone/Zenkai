@@ -268,7 +268,8 @@ public final class ZenkaiFirstPersonArmHooks {
                 // Pasadas de tinte de cuerpo (detalle + líneas) para razas multicolor.
                 if (item.hasBodyTint()) {
                     for (RaceLayerDiscovery.Layer layer : RaceLayerDiscovery.layersFor(item)) {
-                        if (layer.index() == 0) continue;
+                        // Mismo filtro que el cuerpo: sin él, la piel natural sacaba manchas con el último color elegido.
+                        if (layer.index() == 0 || !layer.visibleFor(player, item)) continue;
                         passColor = layer.argb(player) & 0xFFFFFF;
                         RenderType rtL = RaceRenderTypes.viewOffset(layer.texture());
                         render(poseStack, item, buffers, rtL, buffers.getBuffer(rtL), light, OverlayTexture.NO_OVERLAY);
