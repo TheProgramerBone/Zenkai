@@ -62,6 +62,10 @@ public final class EntityStats implements ZenkaiCombatStats {
     private final BossFight fight = new BossFight();
     private double attackScale = 1.0, guardScale = 1.0, lifeScale = 1.0;
     private double matchedStrength, matchedShown;
+    /** PL que aparenta mientras esconde su poder; 0 = no lo esconde. Solo cambia lo que leen los demás. */
+    private long hiddenPl;
+    /** Fuerza prestada mientras dura el Cambio de Ginyu; 1 = la suya. No se guarda: el cambio no sobrevive a una recarga. */
+    private double borrowed = 1.0;
     /** Fases de transformación ya hechas (0 = base; EntityStatDef.transformations). Cada fase, una sola vez. */
     private int stage = 0;
 
@@ -79,6 +83,7 @@ public final class EntityStats implements ZenkaiCombatStats {
     /** Como {@link #applyDef}, con el atributo medio ya decidido (sombras, que copian la fuerza de su dueño). */
     public void applyLevel(EntityStatDef def, LivingEntity le, double level) {
         resolve(def, level);
+        hiddenPl = stage == 0 ? EntityStatsManager.hiddenPowerLevel(def.entity()) : 0L;
 
         // El pool arranca EN PROPORCIÓN a la vida vanilla actual, no siempre lleno. En un spawn
         // normal la entidad viene entera y esto da body = bodyMax, igual que antes. Donde
@@ -155,6 +160,7 @@ public final class EntityStats implements ZenkaiCombatStats {
         energy  = energyMax;
         tpReward = resolveReward(def.rewardTp(), getPowerLevel(), le);
         stage++;
+        hiddenPl = 0L;
         mirrorToVanilla(le);
     }
 
@@ -232,6 +238,9 @@ public final class EntityStats implements ZenkaiCombatStats {
     public BossFight fight()             { return fight; }
     public boolean isScaled()            { return attackScale != 1.0 || guardScale != 1.0 || lifeScale != 1.0; }
 
+    /** Solo ataque y defensa: la vida que le queda no cambia, o el cambio lo curaría. */
+    public void setBorrowed(double factor) { this.borrowed = factor; }
+
     /** Fuerza de la ficha, sin la escala de la pelea. */
     public double baseStrength() {
         return Math.max(minStrength, strengthAt(1.0, 1.0, 1.0));
@@ -284,9 +293,9 @@ public final class EntityStats implements ZenkaiCombatStats {
 
     // ── ZenkaiCombatStats ─────────────────────────────────────────────────────
     @Override public boolean isCombatActive()     { return initialized; }
-    @Override public double computeMeleeFinal()   { return getAttr(ZenkaiAttributes.STRENGTH) * attackScale; }
-    @Override public double computeDefenseFinal() { return getAttr(ZenkaiAttributes.DEXTERITY) * guardScale; }
-    @Override public double computeKiPowerFinal() { return getAttr(ZenkaiAttributes.WILLPOWER) * attackScale; }
+    @Override public double computeMeleeFinal()   { return getAttr(ZenkaiAttributes.STRENGTH) * attackScale * borrowed; }
+    @Override public double computeDefenseFinal() { return getAttr(ZenkaiAttributes.DEXTERITY) * guardScale * borrowed; }
+    @Override public double computeKiPowerFinal() { return getAttr(ZenkaiAttributes.WILLPOWER) * attackScale * borrowed; }
     @Override public double computeKiPoolFinal()  { return getAttr(ZenkaiAttributes.SPIRIT); }
     @Override public double computeConFinal()     { return getAttr(ZenkaiAttributes.CONSTITUTION); }
 
@@ -318,6 +327,7 @@ public final class EntityStats implements ZenkaiCombatStats {
         t.putInt("stamina", stamina);
         t.putInt("energy",  energy);
         t.putInt("tpReward", tpReward);
+        if (hiddenPl > 0L) t.putLong("hiddenPl", hiddenPl);
         if (isScaled()) {
             t.putDouble("attackScale", attackScale);
             t.putDouble("guardScale", guardScale);
@@ -339,6 +349,7 @@ public final class EntityStats implements ZenkaiCombatStats {
         this.bodyMult = t.contains("bodyMult") ? t.getDouble("bodyMult") : 1.0;
         this.kiMult   = t.contains("kiMult")   ? t.getDouble("kiMult")   : 1.0;
         this.tpReward = t.getInt("tpReward");
+        this.hiddenPl = t.getLong("hiddenPl");
         this.level = t.getDouble("level");
         this.punch = t.contains("punch") ? t.getDouble("punch") : 1.0;
         this.outdated = initialized && !t.contains("level");
@@ -407,7 +418,7 @@ public final class EntityStats implements ZenkaiCombatStats {
     /** Un mob sin ataque (vaca, aldeano) tiene ataque 0 y la fórmula daría 0: marca al menos un cuarto de su vida. */
     @Override
     public long getPowerLevel() {
-        if (matchedStrength > 0.0) return Math.round(Math.max(matchedStrength, baseStrength()));
+        if (matchedStrength > 0.0) return Math.round(Math.max(matchedStrength, baseStrength()) * borrowed);
         double strength = PowerLevel.npcStrength(computeMeleeFinal(), computeKiPowerFinal(), computeDefenseFinal(), bodyMax, punch);
         return Math.round(Math.max(strength, minStrength));
     }
@@ -416,7 +427,21 @@ public final class EntityStats implements ZenkaiCombatStats {
     @Override
     public long getShownPowerLevel() {
         double floor = bodyMax / (guardScale * lifeScale) * 0.25 / HEALTH_FACTOR;
-        return Math.max(1L, Math.round(Math.max(Math.max(PowerLevel.npcShown(level), matchedShown), floor)));
+        double shown = Math.max(Math.max(PowerLevel.npcShown(level), matchedShown), floor);
+        // El PL visible no es proporcional a la fuerza: se pasa por ella para que leerlo cuadre con cómo pega.
+        if (borrowed != 1.0) shown = PowerLevel.shownFromStrength(PowerLevel.strengthFromShown(shown) * borrowed);
+        return Math.max(1L, Math.round(shown));
+    }
+
+    /** Quien esconde su poder engaña al scouter y al Ki Sense; las mecánicas usan {@link #getPowerLevel}. */
+    @Override
+    public long getApparentPowerLevel() {
+        return hiddenPl > 0L ? Math.min(getPowerLevel(), Math.round(PowerLevel.strengthFromShown(hiddenPl))) : getPowerLevel();
+    }
+
+    @Override
+    public long getShownApparentPowerLevel() {
+        return hiddenPl > 0L ? Math.min(getShownPowerLevel(), hiddenPl) : getShownPowerLevel();
     }
 
     @Override

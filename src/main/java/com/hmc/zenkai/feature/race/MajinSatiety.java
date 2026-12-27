@@ -45,7 +45,10 @@ public final class MajinSatiety {
         return com.hmc.zenkai.feature.skills.SkillToggles.isOn(p, SKILL) ? grade(p) : 0;
     }
 
+    /** Con UI, UE o Beast puestas no suma: sustituyen al cuerpo del Majin, no se apilan con él (razas-y-divino, §1.1). */
     public static double bonus(Player p) {
+        if (com.hmc.zenkai.feature.forms.FormIds.isEndgame(p.getData(
+                com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId())) return 0.0;
         int g = activeGrade(p);
         return g <= 0 ? 0.0 : BONUS[g - 1];
     }

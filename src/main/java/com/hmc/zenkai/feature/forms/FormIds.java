@@ -102,6 +102,11 @@ public final class FormIds {
     public static final ResourceLocation ULTRA_INSTINCT = id("ultra_instinct");
     public static final ResourceLocation BEAST = id("beast");
 
+    /** ¿Es una de las cimas universales (UI y su Señal, Ultra Ego, Beast)? */
+    public static boolean isEndgame(ResourceLocation form) {
+        return ULTRA_EGO.equals(form) || ULTRA_INSTINCT_SIGN.equals(form) || ULTRA_INSTINCT.equals(form) || BEAST.equals(form);
+    }
+
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, path);
     }

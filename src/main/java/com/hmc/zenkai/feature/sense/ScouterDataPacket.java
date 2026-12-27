@@ -23,6 +23,9 @@ public record ScouterDataPacket(boolean found, int entityId, long powerLevel,
                                 long melee, long defense, long kiPower,
                                 long body, long bodyMax, boolean overload, long strength) implements CustomPacketPayload {
 
+    /** PL de quien tiene ki divino: no hay cifra que enseñar. */
+    public static final long UNREADABLE = -1L;
+
     public static final Type<ScouterDataPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "scouter_data"));
 

@@ -3,7 +3,7 @@
   "tp_cost": 450,
   "mind_req": [6, 12, 20, 30],
   "purchasable": true,
-  "masters": ["korin", "roshi", "vegeta", "toribot"],
+  "masters": ["korin", "roshi", "vegeta", "toribot", "piccolo"],
   "values": {
     "window_bonus": [2, 4, 6, 8],
     "ki_return": [0.0, 0.05, 0.10, 0.15],

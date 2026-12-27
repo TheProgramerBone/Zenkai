@@ -18,6 +18,14 @@ public class GeoLayerArmorModel extends GeoModel<GeoLayerArmorItem> {
      */
     static boolean wearerHasRealHeadwear = false;
 
+    /** Lo de la cabeza es de #zenkai:keeps_ears (turbante): tapa antenas y cuernos como un casco, pero no las orejas. */
+    static boolean wearerKeepsEars = false;
+
+    /** ¿Tapa lo que lleva en la cabeza este hueso? Las orejas se reconocen por su nombre ({@code oreja…}) en cada raza. */
+    static boolean underHelmet(String bone) {
+        return wearerHasRealHeadwear && !(wearerKeepsEars && bone.startsWith("oreja"));
+    }
+
     /**
      * Volúmenes que sobresalen del cuerpo (gemas, placas, puños y espinilleras de la forma final arcosiana): se ocultan bajo una
      * pieza de armadura REAL, o asomarían a través de ella. Van por nombre de hueso, sin configurar nada en el ítem: un modelo nuevo
@@ -67,13 +75,12 @@ public class GeoLayerArmorModel extends GeoModel<GeoLayerArmorItem> {
         // scouter). Cada bucle por separado se pisaba: el de casco (false con un scouter, que es keeps_hair) corría después del
         // de la oreja y la devolvía a visible (pendiente #14, medido 2026-11-02). La decisión es una sola, por hueso, y en la
         // misma forma que GeoLayerArmorRenderer.preRender: se oculta si CUALQUIERA de las dos causas aplica.
-        boolean hideHelmet = wearerHasRealHeadwear;
-        boolean hideEar = wearerHasEarGear || wearerHasRealHeadwear;
         for (String name : animatable.getHideOnHelmetBones()) {
-            boolean hide = hideHelmet || (hideEar && isEarBone(animatable, name));
+            boolean hide = underHelmet(name) || (wearerHasEarGear && isEarBone(animatable, name));
             getBone(name).ifPresent(b -> { b.setHidden(hide); b.setChildrenHidden(hide); });
         }
         for (String name : animatable.getHideOnEarGearBones()) {
+            boolean hideEar = wearerHasEarGear || underHelmet(name);
             getBone(name).ifPresent(b -> { b.setHidden(hideEar); b.setChildrenHidden(hideEar); });
         }
     }

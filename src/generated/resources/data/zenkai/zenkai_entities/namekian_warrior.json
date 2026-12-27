@@ -2,6 +2,7 @@
   "alignment": 60,
   "archetype": "brawler",
   "entity": "zenkai:namekian_warrior",
+  "hidden_power_level": 1000,
   "moveset": {
     "air_combat": {
       "aggression": 0.5,
@@ -51,7 +52,7 @@
       "at_health_pct": 40,
       "duration_ticks": 60,
       "heal_pct": 0.0,
-      "power_mult": 1.5
+      "power_mult": 1.0
     }
   ]
 }

@@ -47,7 +47,8 @@ public class WeightGeoLayer extends RenderLayer<AbstractClientPlayer, PlayerMode
 
         if (player.isInvisible()) return;
 
-        ItemStack curios = CuriosCompat.findEquipped(player, WeightSystem.CURIOS_SLOT);
+        ItemStack curios = player instanceof com.hmc.zenkai.client.render_and_model_entities.entity.PlayerLookRenderer.Mantled npc
+                ? npc.mantle() : CuriosCompat.findEquipped(player, WeightSystem.CURIOS_SLOT);
         if (!(curios.getItem() instanceof WeightArmorItem)) return;
         // Si la MISMA pesa ya va en el pecho, la capa vanilla la pinta: no duplicar.
         if (player.getItemBySlot(EquipmentSlot.CHEST).getItem() == curios.getItem()) return;

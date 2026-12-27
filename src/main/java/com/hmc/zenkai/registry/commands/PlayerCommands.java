@@ -215,7 +215,7 @@ public final class PlayerCommands {
         // Sin deseos concedidos todavía: el cooldown de Shenlong solo corre desde el primer deseo.
         // (Antes esto guardaba la DURACIÓN del cooldown como si fuera un instante: tras un reset
         // el jugador quedaba bloqueado para invocar hasta que el mundo cumpliera esos días.)
-        att.setLastSummonTick(Long.MIN_VALUE);
+        att.clearWishCooldowns();
         // Cooldown de la cámara de contención de ki: un personaje nuevo no arrastra el enfriamiento.
         sp.removeEffect(com.hmc.zenkai.registry.ModEffects.GENES_REBROTANDO);
         att.pools().setRebound(false);
@@ -279,13 +279,13 @@ public final class PlayerCommands {
     }
 
     /**
-     * Devuelve el derecho a invocar al dragón: borra el cooldown POR JUGADOR de la invocación. Ese cooldown
+     * Devuelve el derecho a invocar al dragón: borra las esperas POR JUGADOR de los dos dragones. Ese cooldown
      * ({@code summon_cooldown_ticks}) corre desde el último DESEO concedido (WishFinalizer guarda el instante en
      * {@code lastSummonTick}); {@code Long.MIN_VALUE} es "sin deseos todavía", o sea sin cooldown. No toca el
      * gamerule de invocación ni al dragón que ya esté invocado.
      */
     public static int resetSummon(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
-        sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).setLastSummonTick(Long.MIN_VALUE);
+        sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).clearWishCooldowns();
         ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.player.summon_reset", sp.getGameProfile().getName()), true);
         return 1;
     }

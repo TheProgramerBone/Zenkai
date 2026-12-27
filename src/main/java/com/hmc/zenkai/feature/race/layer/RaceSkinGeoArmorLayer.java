@@ -85,6 +85,7 @@ public class RaceSkinGeoArmorLayer extends RenderLayer<AbstractClientPlayer, Pla
         // (el tag solo lo consultaba HairGeoLayer para el pelo; ocultar huesos se añadió después sin mirarlo).
         GeoLayerArmorModel.wearerHasRealHeadwear = !oldHead.isEmpty()
                 && !oldHead.is(com.hmc.zenkai.registry.ModTags.Items.KEEPS_HAIR);
+        GeoLayerArmorModel.wearerKeepsEars = oldHead.is(com.hmc.zenkai.registry.ModTags.Items.KEEPS_EARS);
         // Scouter (en el casco o en Curios): tapa una oreja (#zenkai:covers_ear), que la raza oculta por separado.
         GeoLayerArmorModel.wearerHasEarGear = oldHead.is(com.hmc.zenkai.registry.ModTags.Items.COVERS_EAR)
                 || com.hmc.zenkai.compat.CuriosCompat.findEquipped(player, "scouter")

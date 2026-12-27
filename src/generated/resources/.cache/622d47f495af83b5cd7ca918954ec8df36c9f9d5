@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-25T18:16:05.4728047	Tags for minecraft:item mod id zenkai
+// 1.21.1	2026-12-27T11:12:18.9006309	Tags for minecraft:item mod id zenkai
 6e61aa80667ff185bfdbf13e9a6f50a5d047a030 data/c/tags/item/dusts.json
 94ed4157fe76b0bf0e1c6d0004ad67b6909ea553 data/c/tags/item/dusts/energy_crystal.json
 32cebea10c170d859c7c63eb98de18caa0674710 data/c/tags/item/dusts/katchin.json
@@ -46,12 +46,13 @@ f92363748e9f74d98bdada11943d2db1722efbc9 data/minecraft/tags/item/wooden_trapdoo
 9f343c7e578238b731c8e2ae90110c3eae28dffc data/zenkai/tags/item/ajisa_logs.json
 597965b3bad01dbd14308ae360d34ff03aba1ce4 data/zenkai/tags/item/covers_ear.json
 35a86cae77384b327c7e666ab7e608609c407cce data/zenkai/tags/item/dragon_balls_item.json
-937726c89c3dedc479518639575a053c5ed86f2b data/zenkai/tags/item/infusion_uncapped.json
+89253281c1e0c1a5a7a110694ca95940b370ab96 data/zenkai/tags/item/infusion_uncapped.json
 5bd23d25cb5af0845405e8411bc3caf1f810615c data/zenkai/tags/item/katchin_cloths.json
 14009fc14baaf2ee57b509add5974685dc44493b data/zenkai/tags/item/katchin_ingots.json
 f60c62fefe7fbe198353b6562777193f8656fa7a data/zenkai/tags/item/katchin_threads.json
+28e35d43a68d2276e9ef159b4a41c5d761d2af2f data/zenkai/tags/item/keeps_ears.json
 7e8e5828d5b375ff0378394c79ec37f3b7b458b3 data/zenkai/tags/item/keeps_hair.json
 85f45f8ff67b28b6df8d9dc7974f9cbc2813a5fe data/zenkai/tags/item/mire_logs.json
-9b8ed6600fae4a2e96237d754ad3bea9316ffde2 data/zenkai/tags/item/no_armor_swap.json
+29222d5a1127b1fa93211d258de7a9106550647f data/zenkai/tags/item/no_armor_swap.json
 4ba39d954c2755d85b1a4c5b975c5a2079e9a12d data/zenkai/tags/item/wish_banned.json
 e3cf37fbd4109eb5b7e8ea41ea0216697f3e4bc8 data/zenkai/tags/item/worldgen_debris.json

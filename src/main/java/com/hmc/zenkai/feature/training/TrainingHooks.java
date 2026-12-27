@@ -91,7 +91,7 @@ public final class TrainingHooks {
         double granted = pot * Math.min(1.0, share) * bossRecharge(last < 0L ? -1L : now - last)
                 * WeightSystem.tpFactor(sp)
                 * com.hmc.zenkai.feature.race.RacePassives.tpGainMult(sp, TrainingCategory.COMBAT);
-        if (sp.level().dimension() == ModDimensions.HTC_LEVEL) granted *= ServerConfig.trainingHtcMultiplier();
+        granted *= HtcStay.tpMult(sp);
         if (potentialUnlockBonusApplies(sp)) granted *= ServerConfig.potentialUnlockTpMult();
         td.setBossLastWin(key, now);
 
@@ -173,7 +173,7 @@ public final class TrainingHooks {
     /** Lo que multiplica al final, tras la fatiga y la diferencia de poder: HTC, pesas, raza y Potential Unlock. La comparten el
      *  pago y las estimaciones de pantalla, que antes la copiaban y se desajustaban. */
     private static double multipliers(ServerPlayer sp, TrainingCategory cat) {
-        return (sp.level().dimension() == ModDimensions.HTC_LEVEL ? ServerConfig.trainingHtcMultiplier() : 1.0)
+        return HtcStay.tpMult(sp)
                 * WeightSystem.tpFactor(sp)
                 // Potencial del Humano (RacePassives): más TP por lo mismo, sin tocar la fatiga.
                 * com.hmc.zenkai.feature.race.RacePassives.tpGainMult(sp, cat)

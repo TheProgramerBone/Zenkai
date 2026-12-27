@@ -66,6 +66,7 @@ public class ZenkaiTickHandlers {
 
         // Antes de vuelo/movimiento: ambos leen el factor que este sistema escribe.
         WeightLoadSystem.tick(c);
+        com.hmc.zenkai.feature.training.HtcStay.tick(c);
 
         boolean turboOn = p instanceof ServerPlayer sp && TurboServerState.isOn(sp);
 

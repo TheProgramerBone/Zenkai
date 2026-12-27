@@ -21,6 +21,12 @@ public final class ZenkaiNumbers {
 
     private static final String[] UNITS = {"K", "M", "B", "T", "Qa", "Qi"};
 
+    /** Ticks como minutos y segundos («4:05»), redondeando hacia arriba para no enseñar 0:00 con tiempo pendiente. */
+    public static String clock(long ticks) {
+        long s = (ticks + 19L) / 20L;
+        return String.format(java.util.Locale.ROOT, "%d:%02d", s / 60L, s % 60L);
+    }
+
     /** Compacto con sufijo (1 decimal por debajo de 100 de cada unidad). */
     public static String format(long v) {
         if (v < 0) return "-" + format(-v);

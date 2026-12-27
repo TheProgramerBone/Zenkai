@@ -351,7 +351,7 @@ public final class ScreenShots {
         final net.minecraft.world.entity.Entity[] now = new net.minecraft.world.entity.Entity[1];
         // «masters goku,nail» captura solo esos, sin el árbol del final.
         String[] only = mode.startsWith("masters ") ? mode.substring(8).trim().split(",") : null;
-        for (String id : only != null ? only : new String[]{"roshi", "goku", "vegeta", "freezer", "cell", "babidi", "kami", "korin", "kaio", "toribot",
+        for (String id : only != null ? only : new String[]{"roshi", "goku", "vegeta", "freezer", "piccolo", "cell", "babidi", "kami", "korin", "kaio", "toribot",
                 "bills", "whis", "red_ogre", "blue_ogre", "angel", "saibaman", "shadow_clone",
                 "zarbon", "zarbon_monster", "dodoria", "cui", "frieza_soldier", "frieza_scout", "guldo", "recoome", "burter", "jeice", "ginyu", "nail"}) {
             PLAN.add(() -> {
@@ -370,13 +370,14 @@ public final class ScreenShots {
                     now[0] = e;
                     if (id.endsWith("_monster")) monsterForm(e);
                     // «frieza_soldier+red»: con esa piel; type.create no pasa por finalizeSpawn y saldría siempre la primera.
+                    if (id.equals("piccolo+bare") && e instanceof com.hmc.zenkai.content.entity.master.PiccoloEntity p) p.setBare(24000);
                     if (id.contains("+") && e instanceof com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity f) f.setSkin(id.substring(id.indexOf('+') + 1));
                 });
                 wait = 30;
             });
             PLAN.add(() -> { capture(mc, "MA_" + id); wait = 2; });
             // De espaldas y de los dos perfiles los calcados de una hoja: ahí se ve si quedó pintado algo que tapaba la pieza.
-            if (java.util.Set.of("cell", "babidi", "zarbon", "zarbon_monster", "dodoria", "cui", "frieza_soldier", "frieza_scout", "guldo", "recoome", "burter", "jeice", "ginyu", "nail").contains(id.split("\\+")[0])) for (float turn : new float[]{-25f, 80f, 230f}) {
+            if (java.util.Set.of("piccolo", "freezer", "cell", "babidi", "zarbon", "zarbon_monster", "dodoria", "cui", "frieza_soldier", "frieza_scout", "guldo", "recoome", "burter", "jeice", "ginyu", "nail").contains(id.split("\\+")[0])) for (float turn : new float[]{-25f, 80f, 230f}) {
                 PLAN.add(() -> {
                     onServer(mc, sp -> {
                         if (now[0] == null) return;

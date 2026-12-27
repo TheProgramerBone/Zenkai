@@ -128,12 +128,13 @@ public record ScouterAreaScanPacket(byte mode) implements CustomPacketPayload {
             PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
             return att.isRaceChosen() ? ZenkaiStats.shownPowerLevel(p) : -1L;
         }
+        if (le.getType().is(com.hmc.zenkai.registry.ModTags.EntityTypes.DIVINE)) return -1L;   // ki divino: el aparato no lo ve
         EntityStats stats = ZenkaiStats.entityStats(le);
         if (stats != null) return ZenkaiStats.shownPowerLevel(le);
 
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(le.getType());
         EntityStatDef def = EntityStatsManager.get(id);
-        if (def != null && def.displayOnly()) return def.powerLevel();
+        if (def != null && def.displayOnly()) return ZenkaiStats.displayOnlyPl(le, def);
 
         return -1L;
     }

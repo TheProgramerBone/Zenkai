@@ -22,7 +22,7 @@ public final class ClashDetection {
     /** Haces anclados (los que se dibujan como un chorro desde las manos), no esferas. */
     public static boolean isBeam(KiTechniqueType t) {
         return switch (t) {
-            case WAVE, LAZER, SPIRAL, KAMEHAMEHA, FINAL_FLASH, GALICK_GUN, DEATH_BEAM -> true;
+            case WAVE, LAZER, SPIRAL, KAMEHAMEHA, FINAL_FLASH, GALICK_GUN, DEATH_BEAM, MAKANKOSAPPO, MASENKO -> true;
             default -> false;
         };
     }

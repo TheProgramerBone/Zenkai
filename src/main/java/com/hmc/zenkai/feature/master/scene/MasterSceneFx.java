@@ -185,6 +185,19 @@ public final class MasterSceneFx {
                 if (t == 36 || t == 44) sound(m, SoundEvents.VILLAGER_CELEBRATE, 0.7f, 0.75f);
                 if (t >= 62 && t < 74 && t % 4 == 0) puff(m, ParticleTypes.POOF, at(m, 4, 1, -11 - (t - 62)), 1, 0.1, 0.0);
             }
+            case PICCOLO_CAPE -> {
+                // Si el jugador se va a mitad, setBare caduca solo y vuelve a estar vestido.
+                if (t == 26 && m instanceof com.hmc.zenkai.content.entity.master.PiccoloEntity piccolo) {
+                    piccolo.setBare(100);
+                    m.setSceneItem(new ItemStack(ModItems.WEIGHTED_CAPE.get()));
+                    sound(m, SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0f, 0.7f);
+                }
+                if (t == 50) {
+                    toss(m, sp, m.sceneItem(), at(m, -6, 22, -10), true);
+                    toss(m, sp, new ItemStack(ModItems.WEIGHTED_TURBAN.get()), at(m, -5, 24, -10), false);
+                }
+                if (t == 62) thud(m, sp.position());
+            }
             case BABIDI_MARK -> mark(m, sp, t);
             case FREEZER_ESCORT -> {
                 if (t == 24) sound(m, SoundEvents.BAMBOO_BREAK, 1.2f, 1.8f);

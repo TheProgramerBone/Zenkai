@@ -60,9 +60,14 @@ public final class ZenkaiStats {
         if (!(le instanceof Player)) {
             ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(le.getType());
             EntityStatDef def = EntityStatsManager.get(id);
-            if (def != null && def.displayOnly()) return Math.round(PowerLevel.strengthFromShown(def.powerLevel()));
+            if (def != null && def.displayOnly()) return Math.round(PowerLevel.strengthFromShown(displayOnlyPl(le, def)));
         }
         return Math.round(le.getMaxHealth() * ServerConfig.vanillaPowerLevelFactor());
+    }
+
+    /** PL visible de quien solo lo enseña (no pelea): el de su ficha, salvo que el maestro diga otra cosa. */
+    public static long displayOnlyPl(LivingEntity le, EntityStatDef def) {
+        return le instanceof com.hmc.zenkai.content.entity.ZenkaiMasterEntity m ? m.shownPl(def.powerLevel()) : def.powerLevel();
     }
 
     /** Lo que sube el PL de {@code le} por el ataque de ki que está cargando ({@link PowerLevel#chargeSurge}). Solo servidor. */
@@ -83,7 +88,7 @@ public final class ZenkaiStats {
             ZenkaiCombatStats stats = of(le);
             if (stats != null && stats.isCombatActive()) return Math.round(stats.getShownApparentPowerLevel() * chargeSurge(le));
             EntityStatDef def = le instanceof Player ? null : EntityStatsManager.get(BuiltInRegistries.ENTITY_TYPE.getKey(le.getType()));
-            if (def != null && def.displayOnly()) return def.powerLevel();
+            if (def != null && def.displayOnly()) return displayOnlyPl(le, def);
         }
         long plain = resolveDisplayPowerLevel(le);
         return le instanceof Player ? Math.max(1L, Math.round(plain * UNRACED_SHOWN_PER_HEALTH)) : plain;

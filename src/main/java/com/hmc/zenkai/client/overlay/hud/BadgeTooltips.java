@@ -86,7 +86,7 @@ public final class BadgeTooltips {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
         PlayerFormAttachment form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         return switch (id) {
-            case "kaioken" -> new Object[]{ZenkaiNumbers.fmt2(form.getKaioken().statPercent())};
+            case "kaioken" -> new Object[]{ZenkaiNumbers.fmt2(com.hmc.zenkai.feature.mastery.MasteryEffects.kaiokenBonus(p, form.getKaioken()))};
             case "will" -> new Object[]{ZenkaiNumbers.fmt2(form.getWillBonus())};
             case "combat" -> new Object[]{mult(ServerConfig.inCombatBodyRegenMult())};
             case "glimpse" -> {

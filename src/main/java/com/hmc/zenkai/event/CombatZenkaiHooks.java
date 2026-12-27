@@ -580,6 +580,7 @@ public class CombatZenkaiHooks {
                     com.hmc.zenkai.event.tick.ArcosianPowerSystem.onCombatHit(hitter, true);
                 }
                 if (e.getEntity() instanceof ServerPlayer struck) {
+                    com.hmc.zenkai.feature.forms.TailCut.onHurt(struck, e.getSource());
                     com.hmc.zenkai.event.tick.ArcosianPowerSystem.onCombatHit(struck, false);
                 }
             }

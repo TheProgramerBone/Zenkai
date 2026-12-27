@@ -57,7 +57,7 @@ public class MasterRosterGameTests {
         Set<String> real = new HashSet<>();
         for (var type : List.of(ModEntities.KAMI, ModEntities.KORIN, ModEntities.KAIO, ModEntities.TORIBOT, ModEntities.BILLS,
                 ModEntities.WHIS, ModEntities.ROSHI, ModEntities.GOKU, ModEntities.VEGETA, ModEntities.FREEZER, ModEntities.CELL,
-                ModEntities.BABIDI, ModEntities.POPO)) {
+                ModEntities.BABIDI, ModEntities.POPO, ModEntities.PICCOLO)) {
             Entity e = type.get().create(helper.getLevel());
             helper.assertTrue(e instanceof ZenkaiMasterEntity, "No es un maestro: " + type.get());
             real.add(((ZenkaiMasterEntity) e).masterId());

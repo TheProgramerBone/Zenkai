@@ -436,6 +436,7 @@ public final class NamekFaunaGameTests {
         e.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0F, 0F);
         e.setNoAi(true);
         helper.getLevel().addFreshEntity(e);
+        e.setPersistenceRequired();   // un jugador simulado de otra prueba, a más de 128 bloques, lo haría desaparecer
         return e;
     }
 
@@ -828,6 +829,8 @@ public final class NamekFaunaGameTests {
             for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 1, z), ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
         }
         TRexEntity rex = rex(helper, true);
+        // La siesta al azar puede empezar antes de que huela la carne, y dormido no va a por ella.
+        rex.goalSelector.removeAllGoals(goal -> goal.getClass().getSimpleName().equals("NapGoal"));
         rex.setHealth(20F);
         var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(6.5, 2, 6.5));
         var meat = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), at.x, at.y, at.z,

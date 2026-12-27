@@ -8,6 +8,7 @@ import com.hmc.zenkai.feature.forms.FormDef;
 import com.hmc.zenkai.feature.rage.RageChronicle;
 import com.hmc.zenkai.feature.rage.RageChronicleClientState;
 import com.hmc.zenkai.feature.rage.RageTrigger;
+import com.hmc.zenkai.util.ZenkaiNumbers;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -144,16 +145,10 @@ final class RageChroniclePanel {
         var level = net.minecraft.client.Minecraft.getInstance().level;
         long left = level == null ? 0L : Math.max(0L, until - level.getGameTime());
         Component state = left > 0L
-                ? Component.translatable("screen.zenkai.rage.cooldown.left", clock(left), clock(duration))
-                : Component.translatable("screen.zenkai.rage.cooldown.ready", clock(duration));
+                ? Component.translatable("screen.zenkai.rage.cooldown.left", ZenkaiNumbers.clock(left), ZenkaiNumbers.clock(duration))
+                : Component.translatable("screen.zenkai.rage.cooldown.ready", ZenkaiNumbers.clock(duration));
         g.drawString(font, Component.translatable(key, state), x, y,
                 left > 0L ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_DIM, true);
-    }
-
-    /** Ticks como minutos y segundos («4:05»), redondeando hacia arriba para no enseñar 0:00 con tiempo pendiente. */
-    private static String clock(long ticks) {
-        long s = (ticks + 19L) / 20L;
-        return String.format(java.util.Locale.ROOT, "%d:%02d", s / 60L, s % 60L);
     }
 
     private Component titleText() {
@@ -219,7 +214,7 @@ final class RageChroniclePanel {
             RageTrigger t = triggerOf(e);
             int duration = t != null && t.consumesMinorCooldown()
                     ? ServerConfig.RAGE_MINOR_EVENT_COOLDOWN.get() : ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.get();
-            lines.add(Component.translatable("screen.zenkai.rage.tip.cooldown", clock(duration)));
+            lines.add(Component.translatable("screen.zenkai.rage.tip.cooldown", ZenkaiNumbers.clock(duration)));
             colors.add(ZenkaiPalette.CHRONICLE_RECORDED);
         }
         lines.add(Component.translatable("screen.zenkai.rage.tip.via", viaName(e))); colors.add(ZenkaiPalette.TEXT_DIM);

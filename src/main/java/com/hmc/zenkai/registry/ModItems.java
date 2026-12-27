@@ -606,6 +606,9 @@ public class ModItems {
     public static final DeferredItem<Item> BABIDI_SPAWN_EGG = ITEMS.register("babidi_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.BABIDI, 0xCDA832, 0xF0701E, new Item.Properties()));
 
+    public static final DeferredItem<Item> PICCOLO_SPAWN_EGG = ITEMS.register("piccolo_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.PICCOLO, 0x5A9A3C, 0x5A2A86, new Item.Properties()));
+
     // ── Pesas de entrenamiento ───────────────────────────────────────────────
     // Los rangos son los que definen la escalera: el máximo de las de Goku es el mínimo de
     // las de Piccolo, así que llevar las dos a tope da 2100 t y no hay hueco entre tramos.
@@ -627,6 +630,13 @@ public class ModItems {
                     "geo/item/weighted_cape.geo.json",
                     "textures/models/armor/weighted_cape.png",
                     100.0, 2000.0));
+
+    /** El turbante de Piccolo: la única pesa de cabeza, y se suma a la del pecho. */
+    public static final DeferredItem<WeightArmorItem> WEIGHTED_TURBAN =
+            ITEMS.register("weighted_turban", () -> new WeightArmorItem(ArmorItem.Type.HELMET,
+                    "geo/item/weighted_turban.geo.json",
+                    "textures/models/armor/weighted_turban.png",
+                    20.0, 200.0));
 
 
     //Razas

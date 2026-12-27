@@ -59,11 +59,11 @@ public enum KiMouthShape {
         if (type == null) return null;
         return switch (type) {
             case KAMEHAMEHA -> FLAMES;
-            case GALICK_GUN -> NECK;
+            case GALICK_GUN, MASENKO -> NECK;
             case WAVE -> BEAD;
             case LAZER -> DROP;
             case FINAL_FLASH -> BELL;
-            case SPIRAL -> STAR;
+            case SPIRAL, MAKANKOSAPPO -> STAR;
             case DEATH_BEAM -> NEEDLE;
             default -> null;
         };

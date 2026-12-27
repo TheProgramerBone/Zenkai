@@ -514,6 +514,11 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.combat.GrabPulsePacket::handle);
 
         registrar.playToClient(
+                com.hmc.zenkai.feature.technique.SolarFlarePacket.TYPE,
+                com.hmc.zenkai.feature.technique.SolarFlarePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.technique.SolarFlarePacket::handle);
+
+        registrar.playToClient(
                 com.hmc.zenkai.feature.combat.StunSyncPacket.TYPE,
                 com.hmc.zenkai.feature.combat.StunSyncPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.combat.StunSyncPacket::handle);

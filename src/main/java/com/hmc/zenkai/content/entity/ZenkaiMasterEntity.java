@@ -79,6 +79,9 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
      *  del archivo en data/&lt;ns&gt;/zenkai_masters/. */
     public abstract String masterId();
 
+    /** PL que marca, a partir del de su ficha. Piccolo marca menos con la capa puesta. */
+    public long shownPl(long base) { return base; }
+
     /** ¿Atiende también a quien no ha elegido raza? Solo para quien tenga servicios útiles sin ella. */
     public boolean servesRaceless() { return false; }
 

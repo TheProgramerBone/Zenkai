@@ -95,6 +95,12 @@ public final class ArmorSets {
     /** Ropa de Bills: pechera curva, brazaletes, bombachos azules y tabardo. Sale de la ENTIDAD bills, como la de Whis. */
     public static final Def BILLS_ROBE = new Def(id("bills_robe"), Clase.ROPA, SIN_CASCO);
 
+    /**
+     * Piccolo sin la capa ni el turbante: gi morado de escote en V, faja roja y botas ocres de punta curva. Calcado de la hoja
+     * del personaje ({@code tools/hoja_maniqui_gris.py} le quita la piel). Loot.
+     */
+    public static final Def PICCOLO_BATTLE_GI = new Def(id("piccolo_battle_gi"), Clase.ROPA, SIN_CASCO);
+
     /** Id del set retirado: ítems y patrones guardados con él pasan a {@link #FRIEZA_FORCE_ARMOR}. */
     public static final ResourceLocation LEGACY_SAIYAN = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "saiyan_armor");
 
@@ -124,7 +130,8 @@ public final class ArmorSets {
      * {@code models/item/armor_pattern.json} siguen valiendo.
      */
     public static final List<Def> ALL = List.of(FRIEZA_FORCE_ARMOR, PICCOLO_GI, GOKU_GI, GOKU_SUPER_GI, GOKU_EOZ_GI, GOKU_GT_GI,
-            VEGETA_SAIYAN_SAGA, VEGETA_NAMEK_SAGA, VEGETA_MAJIN_SAGA, VEGETA_SUPER, WHIS_ROBE, BILLS_ROBE);
+            VEGETA_SAIYAN_SAGA, VEGETA_NAMEK_SAGA, VEGETA_MAJIN_SAGA, VEGETA_SUPER, WHIS_ROBE, BILLS_ROBE,
+            PICCOLO_BATTLE_GI);
 
     /**
      * Los que salen por receta (papel + tintes); el resto, de loot (decisión del usuario 2026-11-25: Freezer (antes Saiyan) y Piccolo 2;

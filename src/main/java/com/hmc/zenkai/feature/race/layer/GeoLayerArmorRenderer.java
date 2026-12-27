@@ -184,15 +184,16 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
                 packedLight, packedOverlay, colour);
         boolean hide = GeoLayerArmorModel.wearerHasRealHeadwear;
         for (String name : animatable.getHideOnHelmetBones()) {
+            boolean hideBone = GeoLayerArmorModel.underHelmet(name);
             model.getBone(name).ifPresent(b -> {
-                b.setHidden(hide);
-                b.setChildrenHidden(hide);
+                b.setHidden(hideBone);
+                b.setChildrenHidden(hideBone);
             });
         }
         GeoLayerArmorModel.applyArmorVolumes(model);
         // Oreja que tapa el scouter (#zenkai:covers_ear): se oculta con el scouter o con un casco real.
-        boolean hideEar = GeoLayerArmorModel.wearerHasEarGear || hide;
         for (String name : animatable.getHideOnEarGearBones()) {
+            boolean hideEar = GeoLayerArmorModel.wearerHasEarGear || GeoLayerArmorModel.underHelmet(name);
             model.getBone(name).ifPresent(b -> {
                 b.setHidden(hideEar);
                 b.setChildrenHidden(hideEar);
@@ -227,8 +228,7 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
         }
         if (!isReRender) {
             morphFeatures(model, animatable, partialTick);
-            model.getBone(CAPE_BONE).ifPresent(b -> b.setRotX(b.getInitialSnapshot().getRotX()
-                    - (float) Math.toRadians(capeSwingDegrees(getCurrentEntity(), partialTick))));
+            poseCape(model, getCurrentEntity(), partialTick);
         }
     }
 
@@ -324,7 +324,7 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
         com.hmc.zenkai.client.longtransform.FeatureMorph.apply(model, target, progress, !GeoLayerArmorModel.wearerHasRealHeadwear);
     }
 
-    /** Hueso que se mece como la capa vanilla (hoy la capa con peso, `weighted_cape`). Sus hijos lo siguen. */
+    /** Primer tramo de la capa que se mece como la vanilla (hoy la capa con peso, `weighted_cape`); ver {@link #poseCape}. */
     static final String CAPE_BONE = "capa";
     /**
      * Fracción del vaivén de la capa vanilla (CapeLayer): la entera, ≈32° andando y ≈42° a la carrera. La capa quieta
@@ -336,6 +336,36 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
     private static final float CAPE_SWING = 1.0F;
     /** Tope en grados: volando a toda velocidad la capa vanilla subiría 75° y se metería en la espalda al girar. */
     private static final float CAPE_MAX = 45.0F;
+
+    /**
+     * Reparte el vaivén entre los tramos de la capa ({@code capa}, {@code capa2}…, cada uno hijo del anterior): el primero
+     * coge el giro que la aparta de brazos y piernas y los de abajo se abren un poco más, con una onda que baja por la tela
+     * (casi nada en reposo, más cuanto más viento lleva). Una sola pieza girando se veía tiesa (usuario, 2026-12-27). La onda
+     * solo suma hacia atrás: hacia delante metería la tela en las pantorrillas. `tools/visor_armadura.py` repite el reparto.
+     */
+    private static void poseCape(software.bernie.geckolib.cache.object.BakedGeoModel model,
+                                 @org.jetbrains.annotations.Nullable Entity entity, float pt) {
+        int n = 0;
+        while (model.getBone(capeBone(n)).isPresent()) n++;
+        if (n == 0) return;
+        float swing = capeSwingDegrees(entity, pt);
+        float time = entity == null ? 0.0F : entity.tickCount + pt;
+        float before = 0.0F;
+        for (int i = 0; i < n; i++) {
+            float u = n == 1 ? 0.0F : i / (float) (n - 1);
+            float wave = 1.0F + net.minecraft.util.Mth.sin(time * 0.11F - u * 3.2F);
+            float angle = swing * (1.0F + 0.2F * u * (2.0F - u)) + u * (2.0F + swing * 0.12F) * wave;
+            // Nunca hacia dentro: ahí la bisagra se abriría por fuera y se vería una raya entre tramos.
+            angle = Math.max(angle, before);
+            float turn = (float) Math.toRadians(angle - before);
+            before = angle;
+            model.getBone(capeBone(i)).ifPresent(b -> b.setRotX(b.getInitialSnapshot().getRotX() - turn));
+        }
+    }
+
+    private static String capeBone(int i) {
+        return i == 0 ? CAPE_BONE : CAPE_BONE + (i + 1);
+    }
 
     /**
      * Grados que la capa se va hacia atrás, con la fórmula de CapeLayer de vanilla (la capa queda rezagada de la posición

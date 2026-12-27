@@ -5,6 +5,7 @@
     "zenkai:weighted_turtle_shell",
     "zenkai:weighted_straps",
     "zenkai:weighted_cape",
+    "zenkai:weighted_turban",
     {
       "id": "create:goggles",
       "required": false

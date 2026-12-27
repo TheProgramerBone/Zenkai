@@ -39,6 +39,7 @@ public final class KaiokenCapGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void capStopsTheLadder(GameTestHelper helper) {
         ServerPlayer sp = withKaioken(helper);
+        PlayerStatsAttachment.get(sp).skills().setLevel("kaioken", 5);   // x3 pide nivel 3; con 5 queda un escalón por encima del tope
         var race = PlayerStatsAttachment.get(sp).getRace();
         send(sp, "KAIOKEN", "");
         send(sp, "KAIOKEN_CAP", Integer.toString(KaiokenTier.X3.ordinal()));

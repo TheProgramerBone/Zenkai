@@ -27,10 +27,6 @@ public final class WishFinalizer {
         player.closeContainer();
         player.playNotifySound(ModSounds.WISH_GRANTED.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
 
-        // El cooldown de invocación (summoning.cooldown_days, 7 por defecto) empieza a contar con
-        // el deseo concedido, no con la invocación: hasta el primer deseo no existe.
-        PlayerStatsAttachment.get(player).setLastSummonTick(player.level().getGameTime());
-
         // Buscar el Shenlong más cercano y consumir UN deseo del pool.
         List<ShenLongEntity> nearby = player.level().getEntitiesOfClass(
                 ShenLongEntity.class,
@@ -38,6 +34,11 @@ public final class WishFinalizer {
         );
         Optional<ShenLongEntity> opt = nearby.stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
+
+        // La espera (summoning.cooldown_days) empieza con el deseo concedido, no con la invocación, y es de ESTE dragón.
+        PlayerStatsAttachment.get(player).setLastWishTick(
+                opt.map(ShenLongEntity::getDragonKind).orElse(com.hmc.zenkai.api.wish.DragonKind.SHENLONG),
+                player.level().getGameTime());
 
         if (opt.isEmpty()) {
             // Sin dragón (no debería pasar): solo el mensaje de deseo concedido.

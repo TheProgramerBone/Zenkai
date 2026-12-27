@@ -53,14 +53,37 @@ public class PlayerLookRenderer<T extends LivingEntity> extends EntityRenderer<T
     public record Look(Race race, @Nullable String form, String hair, int hairRgb, @Nullable ArmorSets.Def armor,
                        String eyes, String mouth, int irisRgb, int skin) {}
 
-    private static final class Doll extends RemotePlayer {
+    /** Quien lleva un manto SOBRE la ropa del pecho; lo pinta {@link com.hmc.zenkai.client.WeightGeoLayer} como si fuera la pesa de Curios. */
+    public interface Mantled { ItemStack mantle(); }
+
+    private static final class Doll extends RemotePlayer implements Mantled {
+        ItemStack mantle = ItemStack.EMPTY;
         /** Clip de escena que está haciendo y último tick en que avanzó PAL. */
         String scene = "";
         /** Gesto que lleva puesto; null = su cara de siempre. */
         @Nullable com.hmc.zenkai.client.face.MasterFaces.Gesture gesture;
-        int palTick = -1;
+        int palTick = -1, cloakTick = -1;
 
         Doll(ClientLevel level, GameProfile profile) { super(level, profile); }
+
+        /** La capa persigue al NPC un 25 % por tick, como en {@code Player.moveCloak}; el muñeco no tickea y se quedaba en el origen. */
+        void dragCloak(LivingEntity npc) {
+            if (cloakTick == npc.tickCount) return;
+            boolean far = cloakTick < 0 || npc.distanceToSqr(xCloak, yCloak, zCloak) > 100;
+            int steps = far ? 1 : net.minecraft.util.Mth.clamp(npc.tickCount - cloakTick, 1, 10);
+            cloakTick = npc.tickCount;
+            for (int i = 0; i < steps; i++) {
+                xCloakO = far ? npc.getX() : xCloak;
+                yCloakO = far ? npc.getY() : yCloak;
+                zCloakO = far ? npc.getZ() : zCloak;
+                xCloak = xCloakO + (npc.getX() - xCloakO) * 0.25;
+                yCloak = yCloakO + (npc.getY() - yCloakO) * 0.25;
+                zCloak = zCloakO + (npc.getZ() - zCloakO) * 0.25;
+            }
+        }
+
+        @Override
+        public ItemStack mantle() { return mantle; }
     }
 
     private final Look look;
@@ -118,9 +141,18 @@ public class PlayerLookRenderer<T extends LivingEntity> extends EntityRenderer<T
         d.yBodyRot = npc.yBodyRot; d.yBodyRotO = npc.yBodyRotO;
         d.yHeadRot = npc.yHeadRot; d.yHeadRotO = npc.yHeadRotO;
         d.setOnGround(true);
+        d.dragCloak(npc);
+        if (npc instanceof com.hmc.zenkai.content.entity.master.PiccoloEntity piccolo) weights(d, piccolo.isWeighted());
         if (npc instanceof ZenkaiMasterEntity master) act(d, master);
         entityRenderDispatcher.getRenderer(d).render(d, yaw, partialTick, ps, buffers, light);
         super.render(npc, yaw, partialTick, ps, buffers, light);
+    }
+
+    /** La capa y el turbante de Piccolo, que se quita y se vuelve a poner. */
+    private static void weights(Doll d, boolean on) {
+        if (on != d.mantle.isEmpty()) return;
+        d.mantle = on ? new ItemStack(ModItems.WEIGHTED_CAPE.get()) : ItemStack.EMPTY;
+        d.setItemSlot(EquipmentSlot.HEAD, on ? new ItemStack(ModItems.WEIGHTED_TURBAN.get()) : ItemStack.EMPTY);
     }
 
     /** Ojos y boca del gesto, o los suyos donde el gesto no diga nada. */

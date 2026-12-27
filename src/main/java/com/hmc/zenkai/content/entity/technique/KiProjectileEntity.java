@@ -618,6 +618,14 @@ public class KiProjectileEntity extends Projectile {
             return;
         }
         LivingEntity owner = getOwner() instanceof LivingEntity le ? le : null;
+        if (bodyChange) {
+            if (owner instanceof com.hmc.zenkai.content.entity.namek.GinyuEntity ginyu && hit.getEntity() instanceof ServerPlayer sp
+                    && !com.hmc.zenkai.event.CombatZenkaiHooks.isBlockingNow(sp)) {
+                com.hmc.zenkai.feature.combat.BodySwap.start(ginyu, sp);
+            }
+            discard();
+            return;
+        }
 
         if (level().getServer() == null || ModGameRules.enableKiDamage(Objects.requireNonNull(level().getServer()))) {
             strike(hit.getEntity(),
@@ -1019,6 +1027,10 @@ public class KiProjectileEntity extends Projectile {
             target.hurtMarked = true;
         }
     }
+
+    /** El rayo del Cambio de Ginyu: no daña, cambia los cuerpos ({@code BodySwap}). */
+    private boolean bodyChange;
+    public void markBodyChange() { this.bodyChange = true; }
 
     public void markMachineShot() { this.machineShot = true; }
     public void markMachineShot(double areaMult) { this.machineShot = true; this.machineAreaMult = Math.max(0.0, areaMult); }

@@ -139,6 +139,9 @@ public final class LockOnClientState {
         PacketDistributor.sendToServer(new LockOnPacket(-1));
     }
 
+    /** El servidor ya soltó el lock (Destello Solar): solo queda olvidarlo aquí. */
+    public static void dropFromServer() { reset(); }
+
     /** Vacía el estado local SIN avisar al servidor (desconexión, respawn: él ya lo sabe). */
     private static void reset() {
         targetId = -1;

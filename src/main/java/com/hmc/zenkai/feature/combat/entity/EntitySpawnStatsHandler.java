@@ -36,6 +36,11 @@ public final class EntitySpawnStatsHandler {
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(le.getType());
         EntityStatDef def = EntityStatsManager.get(id);
         EntityStats stats = le.getData(ZenkaiDataAttachments.ENTITY_STATS.get());
+        if (stats.isInitialized() && def != null && def.displayOnly()) {
+            // Un maestro de un mundo anterior a su ficha guardaba la automática, la misma para los catorce.
+            le.removeData(ZenkaiDataAttachments.ENTITY_STATS.get());
+            return;
+        }
         if (stats.isInitialized()) {
             if (stats.isOutdated() && !(le instanceof com.hmc.zenkai.content.entity.misc.ShadowCloneEntity)) stats.refreshOutdated(def, le);
             return;

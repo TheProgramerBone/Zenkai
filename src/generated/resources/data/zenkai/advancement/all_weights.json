@@ -13,6 +13,12 @@
       },
       "trigger": "zenkai:milestone"
     },
+    "weighted_turban": {
+      "conditions": {
+        "kind": "trained_with_weighted_turban"
+      },
+      "trigger": "zenkai:milestone"
+    },
     "weighted_turtle_shell": {
       "conditions": {
         "kind": "trained_with_weighted_turtle_shell"
@@ -42,6 +48,9 @@
     ],
     [
       "weighted_cape"
+    ],
+    [
+      "weighted_turban"
     ]
   ],
   "sends_telemetry_event": true

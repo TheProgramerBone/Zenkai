@@ -68,7 +68,8 @@ public class ModCreativeModeTabs {
                 ModItems.HALO.get(),
                 ModItems.WEIGHTED_TURTLE_SHELL.get(),
                 ModItems.WEIGHTED_STRAPS.get(),
-                ModItems.WEIGHTED_CAPE.get());
+                ModItems.WEIGHTED_CAPE.get(),
+                ModItems.WEIGHTED_TURBAN.get());
     }
 
     /** Nunca se muestran: técnicos, de render, o colocados solo por estructura. */

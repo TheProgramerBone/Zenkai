@@ -119,10 +119,8 @@ public class PlayerStateFlags {
 
     /**
      * Cola de saiyan: una de las tres condiciones de Oozaru (junto con raza y luna llena, ver
-     * OozaruConditions). PENDIENTE: hoy no existe ninguna pieza de GeckoLibArmor de cola
-     * todavía, así que el valor por defecto es true (cada saiyan la tiene) para no bloquear el
-     * sistema mientras se modela; cuando exista el ítem, algo (equipar/perder la cola) deberá
-     * poder ponerlo en false. No se restringe por raza aquí: PlayerStateFlags no conoce razas,
+     * OozaruConditions). Por defecto true: cada saiyan nace con ella. La pierde si se la cortan
+     * siendo Oozaru (TailCut) y Kami se la hace crecer. No se restringe por raza aquí: PlayerStateFlags no conoce razas,
      * ese filtro vive en OozaruConditions.
      */
     private boolean hasTail = true;
@@ -137,6 +135,11 @@ public class PlayerStateFlags {
     /** MIND ganada con hitos: no cuesta TP, no se devuelve y no encarece los siguientes puntos. Ver MindBudget.total. */
     private int earnedMind = 0;
     public int getEarnedMind() { return earnedMind; }
+    /** Habitación del Tiempo: ticks de tiempo acelerado gastados y gameTime en que se rellenan. Ver HtcStay. */
+    private long htcUsed = 0L, htcRefreshAt = 0L;
+    public long getHtcUsed() { return htcUsed; }
+    public long getHtcRefreshAt() { return htcRefreshAt; }
+    public void setHtcStay(long used, long refreshAt) { this.htcUsed = used; this.htcRefreshAt = refreshAt; }
     public void addEarnedMind(int v) { this.earnedMind = Math.max(0, earnedMind + v); }
 
     /** Barra de Saciedad del Majin, 0-100 (ver MajinSatiety). */
@@ -375,6 +378,8 @@ public class PlayerStateFlags {
         tag.put("copiedTechs", copied);
         tag.putDouble("satiety", satiety);
         tag.putInt("earnedMind", earnedMind);
+        tag.putLong("htcUsed", htcUsed);
+        tag.putLong("htcRefreshAt", htcRefreshAt);
         net.minecraft.nbt.ListTag absorbed = new net.minecraft.nbt.ListTag();
         for (String id : absorbedTypes) absorbed.add(net.minecraft.nbt.StringTag.valueOf(id));
         tag.put("absorbedTypes", absorbed);
@@ -424,6 +429,8 @@ public class PlayerStateFlags {
         for (net.minecraft.nbt.Tag id : tag.getList("copiedTechs", net.minecraft.nbt.Tag.TAG_STRING)) copiedTechs.add(id.getAsString());
         this.satiety = tag.getDouble("satiety");
         this.earnedMind = Math.max(0, tag.getInt("earnedMind"));
+        this.htcUsed = tag.getLong("htcUsed");
+        this.htcRefreshAt = tag.getLong("htcRefreshAt");
         this.absorbedTypes.clear();
         for (net.minecraft.nbt.Tag id : tag.getList("absorbedTypes", net.minecraft.nbt.Tag.TAG_STRING)) {
             this.absorbedTypes.add(id.getAsString());

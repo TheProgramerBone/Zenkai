@@ -51,10 +51,11 @@ public final class WeightSystem {
 
     // ── Carga equipada ───────────────────────────────────────────────────────
 
-    /** Toneladas totales: pecho + slot de Curios. Se SUMAN (las dos pesas son acumulables). */
+    /** Toneladas totales: cabeza (turbante) + pecho + slot de Curios. Se SUMAN (las pesas son acumulables). */
     public static double equippedTons(Player p) {
         if (p == null) return 0.0;
         double t = 0.0;
+        t += tonsOf(p.getItemBySlot(EquipmentSlot.HEAD));
         t += tonsOf(p.getItemBySlot(EquipmentSlot.CHEST));
         t += tonsOf(CuriosCompat.findEquipped(p, CURIOS_SLOT));
         return t;
@@ -62,7 +63,7 @@ public final class WeightSystem {
 
     /** Las pesas que lleva puestas, sin huecos vacíos. */
     public static java.util.List<ItemStack> equippedWeights(Player p) {
-        return java.util.stream.Stream.of(p.getItemBySlot(EquipmentSlot.CHEST), CuriosCompat.findEquipped(p, CURIOS_SLOT))
+        return java.util.stream.Stream.of(p.getItemBySlot(EquipmentSlot.HEAD), p.getItemBySlot(EquipmentSlot.CHEST), CuriosCompat.findEquipped(p, CURIOS_SLOT))
                 .filter(s -> s.getItem() instanceof WeightArmorItem).toList();
     }
 

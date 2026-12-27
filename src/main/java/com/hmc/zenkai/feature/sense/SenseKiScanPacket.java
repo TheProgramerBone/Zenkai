@@ -342,7 +342,7 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
         EntityStatDef def = EntityStatsManager.get(id);
         if (def != null && def.displayOnly()) {
             return new Raw(Math.round(le.getHealth()), Math.round(le.getMaxHealth()),
-                    entityAlignment(le), Math.round(com.hmc.zenkai.feature.combat.PowerLevel.strengthFromShown(def.powerLevel())), false, -1f, -1f, mobFlags(le));
+                    entityAlignment(le), Math.round(com.hmc.zenkai.feature.combat.PowerLevel.strengthFromShown(com.hmc.zenkai.feature.combat.ZenkaiStats.displayOnlyPl(le, def))), false, -1f, -1f, mobFlags(le));
         }
 
         return vanillaRaw(le, false);

@@ -13,13 +13,14 @@ package com.hmc.zenkai.feature.combat.entity;
  * {@code atHealthPct}. Durante {@code durationTicks} se queda quieto haciendo la animación; al terminar
  * recupera {@code healPct} % de su vida máxima y su PL real pasa a ser el PL BASE de la ficha por
  * {@code powerMult} (siempre sobre el base, no encadenado: cada fase se ajusta sola).
+ * {@code powerMult} 1 vale para quien solo deja de esconder su poder ({@code hidden_power_level} de la ficha).
  * Una ficha antigua con un solo objeto "transformation" se lee como una lista de una fase.
  */
 public record EntityTransformation(double atHealthPct, double powerMult, int durationTicks, double healPct) {
     public static final int DEFAULT_DURATION_TICKS = 60;
 
     public boolean valid() {
-        return atHealthPct > 0 && atHealthPct < 100 && powerMult > 1.0 && durationTicks > 0
+        return atHealthPct > 0 && atHealthPct < 100 && powerMult >= 1.0 && durationTicks > 0
                 && healPct >= 0 && healPct <= 100;
     }
 }

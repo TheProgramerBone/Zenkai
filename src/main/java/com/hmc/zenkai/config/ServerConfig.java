@@ -78,6 +78,7 @@ public class ServerConfig {
 
     // ── Invocación: cooldown por jugador (1) + deseos por entidad (2) ───────────
     public static final ModConfigSpec.IntValue SUMMON_COOLDOWN_DAYS;
+    public static final ModConfigSpec.IntValue NAMEK_COOLDOWN_DAYS;
     public static final ModConfigSpec.IntValue SHENLONG_WISHES;
     public static final ModConfigSpec.IntValue NAMEK_DRAGON_WISHES;
     public static final ModConfigSpec.IntValue BROADCAST_RADIUS;
@@ -167,9 +168,12 @@ public class ServerConfig {
 
         BUILDER.push("summoning");
         SUMMON_COOLDOWN_DAYS = BUILDER
-                .comment("PER-PLAYER cooldown before summoning again, in game days.",
+                .comment("PER-PLAYER cooldown before summoning Shenlong again, in game days.",
                             "0 = no cooldown (useful for testing).")
                 .defineInRange("cooldown_days", 7, 0, 100000);
+        NAMEK_COOLDOWN_DAYS = BUILDER
+                .comment("Same for the Namekian Dragon Balls. Each dragon keeps its own count.")
+                .defineInRange("namek_cooldown_days", 7, 0, 100000);
         SHENLONG_WISHES = BUILDER
                 .comment("How many wishes Shenlong grants per summoning (shared pool; it runs out).")
                 .defineInRange("shenlong_wishes", 1, 1, 100);
@@ -290,6 +294,8 @@ public class ServerConfig {
         SENZU_PER_DAY_RAW = BUILDER.comment("Senzu beans per player and in-game day.").defineInRange("senzu_per_day", 5, 1, 64);
         DIVINE_WATER_POINTS_RAW = BUILDER.comment("TP points granted by the Ultra Divine Water.")
                 .defineInRange("divine_water_points", 50, 1, 1000);
+        BUILDER.pop();
+        masterServices("piccolo", "cape");
         BUILDER.pop();
         masterServices("popo", "waves", "meal");
         BUILDER.pop();
@@ -1175,6 +1181,12 @@ public class ServerConfig {
     private static final ModConfigSpec.DoubleValue TRAIN_HTC_MULT_RAW =
             BUILDER.comment("Training: TP multiplier while inside the HTC")
                     .defineInRange("training.htc_multiplier", 2.0D, 1.0D, 100.0D);
+    private static final ModConfigSpec.IntValue HTC_STAY_DAYS =
+            BUILDER.comment("Game days of extra TP per stay in the Hyperbolic Time Chamber (only time spent inside counts).")
+                    .defineInRange("training.htc_stay_days", 1, 1, 100000);
+    private static final ModConfigSpec.IntValue HTC_REST_DAYS =
+            BUILDER.comment("Game days after your last accelerated training before the stay refills. 0 = never runs out.")
+                    .defineInRange("training.htc_rest_days", 2, 0, 100000);
 
     private static final ModConfigSpec.DoubleValue TRAIN_MIN_EFF_RAW =
             BUILDER.comment("Training: efficiency floor (never drops to 0)")
@@ -2080,7 +2092,9 @@ public class ServerConfig {
     public static int trainingPointsWishPoints() { return TRAINING_POINTS_WISH_POINTS.get(); }
     public static int awakenPotentialKiControlLevels() { return AWAKEN_POTENTIAL_KI_CONTROL_LEVELS.get(); }
     public static double awakenPotentialNamekMastery() { return AWAKEN_POTENTIAL_NAMEK_MASTERY.get(); }
-    public static long summonCooldownTicks()     { return (long) SUMMON_COOLDOWN_DAYS.get() * 24000L; }
+    public static long summonCooldownTicks(com.hmc.zenkai.api.wish.DragonKind dragon) {
+        return (dragon == com.hmc.zenkai.api.wish.DragonKind.PORUNGA ? NAMEK_COOLDOWN_DAYS : SUMMON_COOLDOWN_DAYS).get() * 24000L;
+    }
     public static int shenlongWishCount()        { return SHENLONG_WISHES.get(); }
     public static int namekDragonWishCount()     { return NAMEK_DRAGON_WISHES.get(); }
     public static int broadcastRadius()          { return BROADCAST_RADIUS.get(); }
@@ -2396,6 +2410,8 @@ public class ServerConfig {
     public static int    trainingAirMinTicks()           { return TRAIN_AIR_TICKS; }
     public static double trainingFatigueHalfLife()       { return TRAIN_HALF_LIFE; }
     public static double trainingFatigueDecayPerMinute() { return TRAIN_DECAY; }
+    public static int htcStayDays()                      { return HTC_STAY_DAYS.get(); }
+    public static int htcRestDays()                      { return HTC_REST_DAYS.get(); }
     public static double trainingHtcMultiplier()         { return TRAIN_HTC_MULT; }
     public static double trainingMinEfficiency()         { return TRAIN_MIN_EFF; }
 

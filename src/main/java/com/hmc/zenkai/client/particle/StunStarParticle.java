@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Estrella de aturdimiento: orbita despacio sobre la cabeza de una entidad (como el «confundido»
  * de Cobblemon). No es una partícula libre: se ata a la entidad por id y se recoloca cada tick,
- * y muere sola cuando el aturdimiento termina o la entidad desaparece.
+ * y muere sola cuando el aturdimiento (o la ceguera del Destello Solar, en crema) termina o la entidad desaparece.
  *
  * Los tres parámetros de movimiento de la fábrica se reutilizan como datos, porque el record de
  * opciones solo lleva color y escala: xd = id de la entidad, yd = fase inicial (rad), zd = ticks
@@ -31,6 +31,8 @@ public class StunStarParticle extends TextureSheetParticle {
     private final int entityId;
     private double angle;
     private final float baseSize;
+    /** Estrella crema del Destello Solar: espera a que acabe el aturdimiento, que ya pone las suyas blancas. */
+    private final boolean flare;
 
     protected StunStarParticle(ClientLevel level, double x, double y, double z,
                                double entityId, double phase, double lifeTicks,
@@ -43,6 +45,7 @@ public class StunStarParticle extends TextureSheetParticle {
         this.lifetime = Math.max(1, (int) lifeTicks);
         this.hasPhysics = false;
         this.gravity = 0f;
+        this.flare = opts.blue() < 1f;
         this.baseSize = 0.11f * opts.scale();
         this.quadSize = baseSize;
         this.rCol = opts.red();
@@ -65,7 +68,7 @@ public class StunStarParticle extends TextureSheetParticle {
         this.xo = x;
         this.yo = y;
         this.zo = z;
-        if (age++ >= lifetime || !StunClientState.isStunned(entityId)) { remove(); return; }
+        if (age++ >= lifetime || !(StunClientState.isStunned(entityId) || com.hmc.zenkai.client.fx.SolarFlareVeil.isBlind(entityId))) { remove(); return; }
         Entity e = level.getEntity(entityId);
         if (e == null || !e.isAlive()) { remove(); return; }
         angle += SPIN;
@@ -76,7 +79,7 @@ public class StunStarParticle extends TextureSheetParticle {
         // Primera persona: las del propio jugador taparían la vista.
         var mc = Minecraft.getInstance();
         boolean hide = e == mc.player && mc.options.getCameraType() == CameraType.FIRST_PERSON;
-        this.alpha = hide ? 0f : 1f;
+        this.alpha = hide || flare && StunClientState.isStunned(entityId) ? 0f : 1f;
     }
 
     @Override

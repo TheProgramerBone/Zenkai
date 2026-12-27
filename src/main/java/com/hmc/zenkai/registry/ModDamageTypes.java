@@ -47,6 +47,8 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> KI_DEATH_BEAM = key("ki_death_beam");
     public static final ResourceKey<DamageType> KI_DEATH_BALL = key("ki_death_ball");
     public static final ResourceKey<DamageType> KI_SUPERNOVA = key("ki_supernova");
+    public static final ResourceKey<DamageType> KI_MAKANKOSAPPO = key("ki_makankosappo");
+    public static final ResourceKey<DamageType> KI_MASENKO = key("ki_masenko");
     /** Daño en área de la detonación de una técnica ki (KiProjectileEntity.detonate), con o sin
      *  destrucción de bloques — las dos ramas de detonate() usan esta misma clave, así que una
      *  explosión de ki da el mismo mensaje rompa o no bloques. */
@@ -109,6 +111,8 @@ public final class ModDamageTypes {
             case DEATH_BEAM -> KI_DEATH_BEAM;
             case DEATH_BALL -> KI_DEATH_BALL;
             case SUPERNOVA -> KI_SUPERNOVA;
+            case MAKANKOSAPPO -> KI_MAKANKOSAPPO;
+            case MASENKO -> KI_MASENKO;
             default -> KI_BLAST;
         };
     }

@@ -45,7 +45,7 @@ public final class OozaruConditions {
      * independientemente de {@code fixed_time} (que solo afecta el render del cielo, no el
      * contador interno), así que {@link Level#getMoonPhase()} coincidía con la fase real del
      * Overworld en Namek/Otherworld — de ahí que el ritual se pudiera activar ahí sin que haya
-     * luna propia en esas dimensiones. PENDIENTE: la técnica de luna falsa (técnica {@link FalseMoon},
+     * luna propia en esas dimensiones. La técnica de luna falsa (técnica {@link FalseMoon},
      * Tori-Bot) se salta esta condición por completo: ver {@link #canTrigger}. */
     public static boolean satisfied(Player p) {
         PlayerStatsAttachment stats = PlayerStatsAttachment.get(p);

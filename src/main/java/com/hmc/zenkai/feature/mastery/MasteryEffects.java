@@ -67,7 +67,7 @@ public final class MasteryEffects {
     }
 
     /**
-     * Multiplicador total de stats. ADITIVO entre capas: 1 + %forma + %kaioken
+     * Multiplicador total de stats. ADITIVO entre capas: 1 + %forma + %kaioken (que crece con la forma, ver KaiokenTier.bonus)
      * + PP arcosiano + overdrive de
      * Beast + barra de daño de Ultra Ego, con el bonus de Majin multiplicando encima.
      * YA NO se llama desde los sitios de combate: lo consume TickHandlers.tickForms, que lo
@@ -82,7 +82,7 @@ public final class MasteryEffects {
     /** Qué es cada aporte al multiplicador de stats; el nombre en minúsculas es su clave de lang. */
     public enum Source {
         FORM, KAIOKEN, ARCOSIAN_PP, OVERDRIVE, ULTRA_EGO, NAMEK_GIANT, SATIETY, WILL,
-        MAJIN, LEGENDARY, PRIDE, STRAIN
+        MAJIN, LEGENDARY, PRIDE, STRAIN, BODY_SWAP
     }
 
     /**
@@ -101,13 +101,15 @@ public final class MasteryEffects {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
         List<StatBonus> out = new ArrayList<>();
         out.add(new StatBonus(Source.FORM, form.formStatPercent(att.getRace()), false));
-        add(out, Source.KAIOKEN, form.getKaioken().statPercent());
         add(out, Source.ARCOSIAN_PP, ArcosianPowerSystem.statBonus(p));
         add(out, Source.OVERDRIVE, beastOverdriveBonus(p, form));
         add(out, Source.ULTRA_EGO, OverlayMetersSystem.ueStatBonus(p));
         add(out, Source.NAMEK_GIANT, namekGiantBonus(p));
         add(out, Source.SATIETY, com.hmc.zenkai.feature.race.MajinSatiety.bonus(p));
         add(out, Source.WILL, com.hmc.zenkai.feature.forms.HumanWill.bonus(p));
+        // Detrás de los demás sumandos porque amplifica una parte de ellos; en la lista va justo tras la forma.
+        double kaioken = form.getKaioken().bonus(additive(out));
+        if (kaioken > 1.0e-9) out.add(1, new StatBonus(Source.KAIOKEN, kaioken, false));
         if (MajinEffect.isActive(p)) {
             out.add(new StatBonus(Source.MAJIN, 1.0 + ServerConfig.majinStatBonus(), true));
         }
@@ -122,7 +124,21 @@ public final class MasteryEffects {
         // Fatiga por agotar el kaioken. Va aquí porque FormSystem vuelca este valor en
         // setStatMultiplier cada tick: así el castigo se propaga solo al PL, al daño y a la GUI.
         if (form.isStrained(p.level().getGameTime())) out.add(new StatBonus(Source.STRAIN, 0.9, true));
+        // Ginyu te cambió el cuerpo: peleas con el suyo a medio gas.
+        double swap = com.hmc.zenkai.feature.combat.BodySwap.factor(p);
+        if (swap < 1.0) out.add(new StatBonus(Source.BODY_SWAP, swap, true));
         return out;
+    }
+
+    private static double additive(List<StatBonus> bonuses) {
+        double sum = 0.0;
+        for (StatBonus b : bonuses) if (!b.multiplies() && b.source() != Source.KAIOKEN) sum += b.value();
+        return sum;
+    }
+
+    /** Lo que sumaría ese escalón del Kaioken con lo que el jugador lleva puesto ahora. */
+    public static double kaiokenBonus(Player p, com.hmc.zenkai.feature.forms.KaiokenTier tier) {
+        return tier.bonus(additive(formBonuses(p)));
     }
 
     private static void add(List<StatBonus> out, Source source, double fraction) {

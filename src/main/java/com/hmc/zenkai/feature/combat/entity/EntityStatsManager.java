@@ -77,6 +77,14 @@ public final class EntityStatsManager {
     private static final Map<ResourceLocation, com.hmc.zenkai.feature.combat.KiResistance> PENDING_KI_RESISTANCE =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** PL que marca quien esconde su poder ({@code hidden_power_level}) hasta su primera transformación; 0 = no lo esconde. */
+    private static volatile Map<ResourceLocation, Long> HIDDEN_PL = Map.of();
+    private static final Map<ResourceLocation, Long> PENDING_HIDDEN_PL = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static long hiddenPowerLevel(ResourceLocation entityTypeId) {
+        return HIDDEN_PL.getOrDefault(entityTypeId, 0L);
+    }
+
     /** La que declara su ficha, o null si no declara ninguna. */
     @org.jetbrains.annotations.Nullable
     public static com.hmc.zenkai.feature.combat.KiResistance kiResistance(ResourceLocation entityTypeId) {
@@ -116,6 +124,7 @@ public final class EntityStatsManager {
             PENDING_COMBAT_FLYERS.clear();
             PENDING_TRAITS.clear();
             PENDING_KI_RESISTANCE.clear();
+            PENDING_HIDDEN_PL.clear();
             var found = rm.listResources(FOLDER, loc -> loc.getPath().endsWith(".json"));
             for (var entry : found.entrySet()) {
                 ResourceLocation file = entry.getKey();
@@ -139,6 +148,7 @@ public final class EntityStatsManager {
             COMBAT_FLYERS = java.util.Set.copyOf(PENDING_COMBAT_FLYERS);
             TRAITS = Map.copyOf(PENDING_TRAITS);
             KI_RESISTANCE = Map.copyOf(PENDING_KI_RESISTANCE);
+            HIDDEN_PL = Map.copyOf(PENDING_HIDDEN_PL);
             LOGGER.info("[Zenkai] Stats de entidad cargados: {} definición(es).", DEFS.size());
         }
     }
@@ -179,6 +189,8 @@ public final class EntityStatsManager {
         if (o.has("ki_resistance") && o.get("ki_resistance").isJsonObject()) {
             PENDING_KI_RESISTANCE.put(entity, com.hmc.zenkai.feature.combat.KiResistance.parse(o.getAsJsonObject("ki_resistance")));
         }
+
+        if (o.has("hidden_power_level")) PENDING_HIDDEN_PL.put(entity, Math.max(1L, o.get("hidden_power_level").getAsLong()));
 
         // moveset
         List<EntityKiAttack> kiAttacks = new ArrayList<>();
@@ -245,7 +257,7 @@ public final class EntityStatsManager {
                                 : EntityTransformation.DEFAULT_DURATION_TICKS,
                         t.has("heal_pct") ? t.get("heal_pct").getAsDouble() : 0.0);
                 if (parsed.valid()) transformations.add(parsed);
-                else LOGGER.warn("[Zenkai] fase de transformación inválida en {} (at_health_pct 0..100, power_mult > 1, heal_pct 0..100)", entity);
+                else LOGGER.warn("[Zenkai] fase de transformación inválida en {} (at_health_pct 0..100, power_mult >= 1, heal_pct 0..100)", entity);
             }
             // Se dispararán en el orden de la lista: umbral de mayor a menor.
             transformations.sort(java.util.Comparator.comparingDouble(EntityTransformation::atHealthPct).reversed());

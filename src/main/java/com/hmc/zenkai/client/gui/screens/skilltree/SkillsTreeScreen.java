@@ -120,7 +120,7 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
     // ── Ramas ──
 
     private static final String[] MASTERS = {"kami", "korin", "kaio", "toribot", "bills", "whis",
-            "roshi", "goku", "vegeta", "freezer", "cell", "babidi", "popo"};
+            "roshi", "goku", "vegeta", "freezer", "cell", "babidi", "popo", "piccolo"};
     /** Maestros de los caminos divinos: lo que enseñan vive en el árbol de transformaciones, así que su rama lleva la puerta. */
     private static final Set<String> GATED = Set.of("toribot", "bills", "whis");
     /**
@@ -129,17 +129,19 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
      * acento no casa con el cielo (Korin salía marrón sobre cielo verde) y Kaio/Tori-Bot compartían casi el mismo.
      */
     private static final int[] PORTRAIT_BG = {0xFF4A74A8, 0xFF2F7D66, 0xFFB4642E, 0xFF2F6CB4, 0xFF8A3A6C, 0xFF5A4E9C,
-            0xFF3E8AA8, 0xFF3C6EB0, 0xFF9A6A34, 0xFF6A2C50, 0xFF4E6A2C, 0xFF7A2E3A, 0xFF7C8CA0};
+            0xFF3E8AA8, 0xFF3C6EB0, 0xFF9A6A34, 0xFF6A2C50, 0xFF4E6A2C, 0xFF7A2E3A, 0xFF7C8CA0, 0xFF5C4A8C};
     private static final int[] PORTRAIT_RIM = {0xFF2E4C78, 0xFF1E5545, 0xFF7A3E1C, 0xFF1A3F70, 0xFF5A2246, 0xFF38306C,
-            0xFF24586C, 0xFF22447A, 0xFF5E3E1C, 0xFF401830, 0xFF2E401A, 0xFF4A1A22, 0xFF4C5A6E};
+            0xFF24586C, 0xFF22447A, 0xFF5E3E1C, 0xFF401830, 0xFF2E401A, 0xFF4A1A22, 0xFF4C5A6E, 0xFF38285E};
     /** Centro de cada rama en el mundo y hacia dónde abre su abanico (grados; 0 = derecha, 90 = abajo). */
     private static final float[][] CENTERS = {{0, -170}, {-190, 0}, {190, 0}, {0, 170}, {-190, -190}, {190, -190},
             // Segunda corona: los buenos arriba y a los lados, los villanos abajo.
             {-400, -110}, {400, -110}, {400, 130}, {-400, 130}, {-200, 260}, {200, 260},
             // Popo, encima de Kami: sirve en su palacio.
-            {0, -370}};
+            {0, -370},
+            // Piccolo, al lado: es la otra mitad de Kami.
+            {200, -390}};
     private static final float[] OUTWARD = {-90f, 180f, 0f, 90f, -135f, -45f,
-            180f, 0f, 0f, 180f, 120f, 60f, -90f};
+            180f, 0f, 0f, 180f, 120f, 60f, -90f, -60f};
 
     /** Cielo por rama (textura sky_*.png) y colores: núcleo claro de las aristas encendidas y anillos. */
     private enum Sky {
@@ -147,7 +149,8 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
         KAIO("kaio", 0xFF98D2DC), TORIBOT("toribot", 0xFFA4E2EE),
         BILLS("bills", 0xFFF2B0C4), WHIS("whis", 0xFFD8D4F8),
         ROSHI("roshi", 0xFFA8E4F0), GOKU("goku", 0xFFB4D8F8), VEGETA("vegeta", 0xFFF4D0A0), FREEZER("freezer", 0xFFE8A8D0),
-        CELL("cell", 0xFFCCE498), BABIDI("babidi", 0xFFF0A898), POPO("popo", 0xFFE4ECF4);
+        CELL("cell", 0xFFCCE498), BABIDI("babidi", 0xFFF0A898), POPO("popo", 0xFFE4ECF4),
+        PICCOLO("piccolo", 0xFFD0B8F0);
 
         final ResourceLocation tex;
         final int accent;

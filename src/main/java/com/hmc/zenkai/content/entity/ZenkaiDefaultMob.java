@@ -76,6 +76,9 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
      */
     public int transformAuraRgb() { return 0xE8F6FF; }
 
+    /** Si ahora mismo se le ve el aura. */
+    public boolean showsAura() { return isTransforming(); }
+
     @Override
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.@NotNull Builder builder) {
         super.defineSynchedData(builder);

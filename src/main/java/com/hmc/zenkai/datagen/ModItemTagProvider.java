@@ -95,13 +95,19 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 ModItems.SCOUTER.get()
         );
 
+        // El turbante tapa pelo, antenas y cuernos, y deja las orejas por debajo.
+        tag(ModTags.Items.KEEPS_EARS).add(
+                ModItems.WEIGHTED_TURBAN.get()
+        );
+
         // «take_all» de un cuerpo nunca retira estos de quien los lleva (ver ArmorCompare).
         tag(ModTags.Items.NO_ARMOR_SWAP).add(
                 ModItems.SCOUTER.get(),
                 ModItems.HALO.get(),
                 ModItems.WEIGHTED_TURTLE_SHELL.get(),
                 ModItems.WEIGHTED_STRAPS.get(),
-                ModItems.WEIGHTED_CAPE.get()
+                ModItems.WEIGHTED_CAPE.get(),
+                ModItems.WEIGHTED_TURBAN.get()
         ).addOptional(CREATE_GOGGLES);
 
         // ==========================================

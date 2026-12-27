@@ -274,7 +274,7 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
         }
         if (!modsOpen && mc.player != null) {
             double mult = WeightSystem.tpFactor(mc.player)
-                    * (mc.player.level().dimension() == ModDimensions.HTC_LEVEL ? ServerConfig.trainingHtcMultiplier() : 1.0);
+                    * com.hmc.zenkai.feature.training.HtcStay.tpMult(mc.player);
             String txt = "x" + ZenkaiNumbers.fmt2(mult);
             g.drawString(this.font, txt, tx - 6 - this.font.width(txt), iy + 1, ZenkaiPalette.OK, true);
         }
@@ -301,10 +301,10 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
         assert player != null;
 
         double load = att.getWeightLoad();
-        boolean inHtc = player.level().dimension() == ModDimensions.HTC_LEVEL;
+        boolean inHtc = com.hmc.zenkai.feature.training.HtcStay.inside(player);
         double weightMult = WeightSystem.tpFactor(player);
-        double htcMult = ServerConfig.trainingHtcMultiplier();
-        double baseMult = weightMult * (inHtc ? htcMult : 1.0);
+        double htcMult = com.hmc.zenkai.feature.training.HtcStay.tpMult(player);
+        double baseMult = weightMult * htcMult;
 
         int ty = y;
         renderGravityRow(g, x, ty, w, player, mouseX, mouseY);
@@ -322,6 +322,14 @@ public class TrainingHubScreen extends ZenkaiMenuScreen {
             panelRow(g, x, ty, w,
                     Component.translatable("screen.zenkai.training_hub.panel.htc_mult"),
                     Component.literal("x" + ZenkaiNumbers.fmt2(htcMult)));
+            if (mouseX >= x && mouseX < x + w && mouseY >= ty && mouseY < ty + PANEL_ROW_H) {
+                long left = com.hmc.zenkai.feature.training.HtcStay.left(player);
+                Component tip = left > 0L
+                        ? Component.translatable("screen.zenkai.training_hub.panel.htc_left", ZenkaiNumbers.clock(left))
+                        : Component.translatable("screen.zenkai.training_hub.panel.htc_rest",
+                                ZenkaiNumbers.clock(com.hmc.zenkai.feature.training.HtcStay.refreshIn(player)));
+                g.renderTooltip(this.font, this.font.split(tip, 200), mouseX, mouseY);
+            }
             ty += PANEL_ROW_H;
         }
 

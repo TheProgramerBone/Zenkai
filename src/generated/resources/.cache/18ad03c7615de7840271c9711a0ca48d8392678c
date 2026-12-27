@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T01:04:46.449712	Item Models: zenkai
+// 1.21.1	2026-12-27T10:48:58.6068733	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -306,9 +306,13 @@ b18c0e2435aa27aa9ca80529714e593ff062930b assets/zenkai/models/item/oozaru_leggin
 3727b39ae4944cf3e9db3649721b58f5de7a2ffa assets/zenkai/models/item/orange_terracotta_stairs.json
 00153a17f3218ba3ae88c337142a4117b43f347e assets/zenkai/models/item/orange_wool_slab.json
 699d1823027aab78709dd2d3a3996d2ce234a0a0 assets/zenkai/models/item/orange_wool_stairs.json
+e698fd7c45ee6dfcd7b903a0a1a5a5ccd89dab0a assets/zenkai/models/item/piccolo_battle_gi_boots.json
+de6077f9d572d4c0e51f6276e220a06d229e4607 assets/zenkai/models/item/piccolo_battle_gi_chestplate.json
+19d658a01639c93789bd5555fb6791fb965277cb assets/zenkai/models/item/piccolo_battle_gi_leggings.json
 eb0b3cbc07fd9f9ef2afc50f70387360579e4678 assets/zenkai/models/item/piccolo_gi_boots.json
 eff314db14b11f61a13c7d64faf828922c7551c8 assets/zenkai/models/item/piccolo_gi_chestplate.json
 363ecc50e7513c7f541ff53cfa874108dc8c9d90 assets/zenkai/models/item/piccolo_gi_leggings.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/piccolo_spawn_egg.json
 8719619985a41abc7713eabe38a56fdc2d7844a4 assets/zenkai/models/item/piece_connector.json
 0c64b768e1a9ca3438ba76f10493a603d3cd1503 assets/zenkai/models/item/pink_concrete_slab.json
 8bdbf32f78fb90375948f17259bcedc65d7081b8 assets/zenkai/models/item/pink_concrete_stairs.json

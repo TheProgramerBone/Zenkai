@@ -728,6 +728,13 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('W', Items.WHITE_WOOL)
                 .unlockedBy("has_weighted_straps", has(ModItems.WEIGHTED_STRAPS)).save(recipeOutput);
 
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.WEIGHTED_TURBAN.get(), 1)
+                .pattern("WPW").pattern("K K")
+                .define('K', ModItems.KATCHIN_INGOT.get())
+                .define('W', Items.WHITE_WOOL)
+                .define('P', Items.PURPLE_WOOL)
+                .unlockedBy("has_weighted_straps", has(ModItems.WEIGHTED_STRAPS)).save(recipeOutput);
+
         // ── Ajisa ────────────────────────────────────────────────────────────
 
         ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.AJISA_PLANKS.get(), 4)

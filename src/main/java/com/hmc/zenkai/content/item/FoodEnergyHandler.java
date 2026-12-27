@@ -30,13 +30,31 @@ public final class FoodEnergyHandler {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
 
         ItemStack stack = event.getItem();
+        if (com.hmc.zenkai.feature.race.RacePassives.is(sp, com.hmc.zenkai.feature.Race.NAMEKIAN) && isWater(stack)) {
+            nourish(sp, WATER_NUTRITION);
+            sp.getFoodData().eat(WATER_NUTRITION, WATER_SATURATION);
+            return;
+        }
         FoodProperties food = stack.get(DataComponents.FOOD);
         if (food == null || food.nutrition() <= 0) return;
 
+        nourish(sp, food.nutrition());
+    }
+
+    /** Canon: los namekianos viven de agua. Alimenta como un pan (decisión del usuario, 2026-12-27); la comida les vale igual. */
+    private static final int WATER_NUTRITION = 5;
+    private static final float WATER_SATURATION = 0.6f;
+
+    private static boolean isWater(ItemStack stack) {
+        var potion = stack.get(DataComponents.POTION_CONTENTS);
+        return stack.is(net.minecraft.world.item.Items.POTION) && potion != null
+                && potion.is(net.minecraft.world.item.alchemy.Potions.WATER);
+    }
+
+    private static void nourish(ServerPlayer sp, int nutrition) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen()) return;
 
-        int nutrition = food.nutrition();
         int ki = (int) Math.round(att.getEnergyMax()
                 * (ServerConfig.foodKiPercentPerNutrition() / 100.0) * nutrition);
         int stamina = (int) Math.round(att.getStaminaMax()

@@ -17,6 +17,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
@@ -153,6 +155,13 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     /** Rezando en la reunión de la plaza: el cliente pone la pose ({@code NamekianGeoModel}). */
     private static final EntityDataAccessor<Boolean> DATA_PRAYING = SynchedEntityData.defineId(NamekianEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /** Trabajando ahora mismo en su puesto o en el huerto: el cliente pone el gesto de su oficio ({@code NamekianGeoModel}). */
+    private static final EntityDataAccessor<Boolean> DATA_WORKING = SynchedEntityData.defineId(NamekianEntity.class, EntityDataSerializers.BOOLEAN);
+
+    public boolean isWorking() { return this.entityData.get(DATA_WORKING); }
+
+    private void setWorking(boolean working) { this.entityData.set(DATA_WORKING, working); }
+
     public boolean isPraying() { return this.entityData.get(DATA_PRAYING); }
 
     private void setPraying(boolean praying) { this.entityData.set(DATA_PRAYING, praying); }
@@ -241,6 +250,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         super.defineSynchedData(builder);
         builder.define(DATA_JOB, 0);
         builder.define(DATA_PRAYING, false);
+        builder.define(DATA_WORKING, false);
     }
     public int getJobLevel() { return jobLevel; }
     public @Nullable BlockPos getJobSite() { return jobSite; }
@@ -343,15 +353,94 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     }
 
 
+    // ── Inventario del granjero (2026-12-27) ─────────────────────────────────────────────────────────────────
+    // Como el de vainilla: recoge del suelo semillas, cosecha y harina de hueso, planta con lo que lleva, abona y echa al
+    // compostador las semillas que le sobran. Se guarda con él y, también como en vainilla, no lo suelta al morir. Lo que NO imita
+    // es hacer pan ni repartir comida: un namekiano vive de agua.
+
+    /** Semillas de cada clase que se queda para plantar antes de compostar, y cuántas echa por visita. */
+    private static final int SEEDS_KEPT = 10, SEEDS_PER_VISIT = 20;
+
+    private static @Nullable net.minecraft.world.level.block.CropBlock cropOf(ItemStack stack) {
+        return stack.getItem() instanceof net.minecraft.world.item.BlockItem bi
+                && bi.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop ? crop : null;
+    }
+
+    /** Lo que da y lo que planta un cultivo, por el tag común de cosechas además de las semillas: vale para cultivos de otros mods. */
+    private static boolean isFarmGood(ItemStack stack) {
+        return cropOf(stack) != null || stack.is(net.minecraft.world.item.Items.BONE_MEAL)
+                || stack.is(net.minecraft.tags.ItemTags.VILLAGER_PLANTABLE_SEEDS) || stack.is(net.neoforged.neoforge.common.Tags.Items.CROPS)
+                || stack.is(ModItems.NAMEKIAN_HERB.get());
+    }
+
+    @Override
+    public boolean canPickUpLoot() { return this.job == NamekianJob.FARMER && !this.isBaby(); }
+
+    @Override
+    public boolean wantsToPickUp(@NotNull ItemStack stack) {
+        return canPickUpLoot() && isFarmGood(stack) && this.getInventory().canAddItem(stack);
+    }
+
+    @Override
+    protected void pickUpItem(@NotNull net.minecraft.world.entity.item.ItemEntity item) {
+        net.minecraft.world.entity.npc.InventoryCarrier.pickUpItem(this, this, item);
+    }
+
+    /** Una semilla suya que pueda crecer ahí ({@code preferred} primero), o vacío. */
+    private ItemStack seedFor(BlockPos pos, @Nullable net.minecraft.world.level.block.Block preferred) {
+        ItemStack any = ItemStack.EMPTY;
+        for (int i = 0; i < this.getInventory().getContainerSize(); i++) {
+            ItemStack stack = this.getInventory().getItem(i);
+            var crop = cropOf(stack);
+            if (crop == null || !crop.defaultBlockState().canSurvive(this.level(), pos)) continue;
+            if (crop == preferred) return stack;
+            if (any.isEmpty()) any = stack;
+        }
+        return any;
+    }
+
+    private boolean hasSeeds() {
+        for (int i = 0; i < this.getInventory().getContainerSize(); i++) if (cropOf(this.getInventory().getItem(i)) != null) return true;
+        return false;
+    }
+
+    /** Echa al compostador las semillas de más; lleno, saca la harina de hueso, que recoge del suelo. @return si hizo algo */
+    boolean compost(BlockPos site) {
+        if (!(this.level() instanceof ServerLevel level)) return false;
+        var state = level.getBlockState(site);
+        if (!state.is(net.minecraft.world.level.block.Blocks.COMPOSTER)) return false;
+        if (state.getValue(net.minecraft.world.level.block.ComposterBlock.LEVEL) == 8) {
+            net.minecraft.world.level.block.ComposterBlock.extractProduce(this, state, level, site);
+            return true;
+        }
+        int budget = SEEDS_PER_VISIT;
+        boolean fed = false;
+        for (int i = this.getInventory().getContainerSize() - 1; i >= 0 && budget > 0; i--) {
+            ItemStack stack = this.getInventory().getItem(i);
+            if (cropOf(stack) == null) continue;
+            int spare = Math.min(budget, stack.getCount() - SEEDS_KEPT);
+            for (int n = 0; n < spare; n++) {
+                var next = net.minecraft.world.level.block.ComposterBlock.insertItem(this, level.getBlockState(site), level, stack, site);
+                budget--;
+                fed = true;
+                if (next.getValue(net.minecraft.world.level.block.ComposterBlock.LEVEL) >= 7) return true;
+            }
+        }
+        if (fed) level.levelEvent(1500, site, 1);
+        return fed;
+    }
+
     /**
-     * El granjero cuida los cultivos de la aldea: busca un cultivo maduro cerca, va hasta él, lo cosecha (suelta su botín) y lo
-     * vuelve a plantar. Respeta la regla de griefing de mobs. Así los huertos de la aldea se ven trabajados, como los de vainilla.
+     * El granjero trabaja los cultivos de la aldea: cosecha lo maduro, planta en la tierra de cultivo vacía y abona lo que crece.
+     * Respeta la regla de griefing de mobs.
      */
-    private static class TendCropsGoal extends Goal {
+    static class TendCropsGoal extends Goal {
+        /** Un bloque: lo que suelta la cosecha tiene que quedarle a mano para recogerlo. */
+        private static final double REACH_SQR = 2.0;
+        private static final int WORK_TICKS = 14;
         private final NamekianEntity mob;
         private @Nullable BlockPos target;
-        private int giveUp;
-        private int cooldown;
+        private int giveUp, cooldown, working;
 
         TendCropsGoal(NamekianEntity mob) {
             this.mob = mob;
@@ -362,46 +451,87 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         public boolean canUse() {
             if (mob.job != NamekianJob.FARMER || mob.isTrading() || mob.isBaby() || mob.phase() == Phase.GATHER) return false;
             if (--cooldown > 0) return false;
-            cooldown = 40 + mob.getRandom().nextInt(40);
             if (!mob.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return false;
+            target = nearest(10, 3);
+            // Mientras quede faena sigue con la siguiente mata; si no, vuelve a mirar en un par de segundos.
+            cooldown = target != null ? 5 : 40 + mob.getRandom().nextInt(40);
+            return target != null;
+        }
+
+        private @Nullable BlockPos nearest(int radius, int height) {
             BlockPos origin = mob.blockPosition();
-            double best = Double.MAX_VALUE;
-            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-10, -3, -10), origin.offset(10, 3, 10))) {
-                var st = mob.level().getBlockState(pos);
-                if (st.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop && crop.isMaxAge(st)) {
-                    double d = pos.distSqr(origin);
-                    if (d < best) { best = d; target = pos.immutable(); }
-                }
+            boolean seeds = mob.hasSeeds(), meal = mob.getInventory().hasAnyMatching(s -> s.is(net.minecraft.world.item.Items.BONE_MEAL));
+            BlockPos best = null;
+            double bestDist = Double.MAX_VALUE;
+            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -height, -radius), origin.offset(radius, height, radius))) {
+                double d = pos.distSqr(origin);
+                if (d < bestDist && hasWork(pos, seeds, meal)) { best = pos.immutable(); bestDist = d; }
             }
-            return target != null && best < Double.MAX_VALUE;
+            return best;
+        }
+
+        private boolean hasWork(BlockPos pos, boolean seeds, boolean meal) {
+            var st = mob.level().getBlockState(pos);
+            if (st.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop) return meal || crop.isMaxAge(st);
+            return seeds && st.isAir() && mob.level().getBlockState(pos.below()).getBlock() instanceof net.minecraft.world.level.block.FarmBlock
+                    && !mob.seedFor(pos, null).isEmpty();
         }
 
         @Override
-        public void start() { giveUp = 300; }
+        public void start() { giveUp = 300; working = 0; }
 
         @Override
         public boolean canContinueToUse() { return target != null && giveUp > 0 && !mob.isTrading(); }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
 
         @Override
         public void tick() {
             giveUp--;
             BlockPos t = target;
             if (t == null) return;
-            var st = mob.level().getBlockState(t);
-            if (!(st.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop) || !crop.isMaxAge(st)) { target = null; return; }
-            mob.getLookControl().setLookAt(t.getX() + 0.5, t.getY() + 0.5, t.getZ() + 0.5);
-            if (t.distSqr(mob.blockPosition()) > 4) {
-                mob.getNavigation().moveTo(t.getX() + 0.5, t.getY(), t.getZ() + 0.5, 0.6D);
+            mob.getLookControl().setLookAt(t.getX() + 0.5, t.getY() + 0.2, t.getZ() + 0.5);
+            if (mob.distanceToSqr(t.getX() + 0.5, mob.getY(), t.getZ() + 0.5) > REACH_SQR) {
+                mob.setWorking(false);
+                if (giveUp % 10 == 0 || mob.getNavigation().isDone()) mob.getNavigation().moveTo(t.getX() + 0.5, t.getY(), t.getZ() + 0.5, 0, 0.6D);
                 return;
             }
-            mob.level().destroyBlock(t, true, mob);
-            mob.level().setBlock(t, crop.getStateForAge(0), 3);
-            mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            mob.getNavigation().stop();
+            mob.setWorking(true);
+            if (++working < WORK_TICKS) return;
+            work(t);
             target = null;
         }
 
+        private void work(BlockPos t) {
+            Level level = mob.level();
+            var st = level.getBlockState(t);
+            net.minecraft.world.level.block.Block harvested = null;
+            if (st.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop) {
+                if (!crop.isMaxAge(st)) {
+                    for (int i = 0; i < mob.getInventory().getContainerSize(); i++) {
+                        ItemStack stack = mob.getInventory().getItem(i);
+                        if (!stack.is(net.minecraft.world.item.Items.BONE_MEAL)) continue;
+                        if (net.minecraft.world.item.BoneMealItem.growCrop(stack, level, t)) level.levelEvent(1505, t, 15);
+                        return;
+                    }
+                    return;
+                }
+                level.destroyBlock(t, true, mob);
+                harvested = crop;
+            }
+            if (!level.getBlockState(t).isAir()) return;
+            ItemStack seed = mob.seedFor(t, harvested);
+            var crop = cropOf(seed);
+            if (crop == null) return;   // aún sin semillas: recoge las que acaban de caer y planta en la siguiente pasada
+            level.setBlockAndUpdate(t, crop.defaultBlockState());
+            level.playSound(null, t, SoundEvents.CROP_PLANTED, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 1f);
+            seed.shrink(1);
+        }
+
         @Override
-        public void stop() { target = null; mob.getNavigation().stop(); }
+        public void stop() { target = null; mob.setWorking(false); mob.getNavigation().stop(); }
     }
 
     /**
@@ -451,10 +581,32 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         public void stop() { target = null; }
     }
 
+    /** Sonido del oficio (los de vainilla) y partículas sobre su bloque; el granjero, además, composta de verdad. */
+    private void workEffects(BlockPos site) {
+        if (!(this.level() instanceof ServerLevel sl)) return;
+        if (this.job == NamekianJob.FARMER) compost(site);
+        SoundEvent sound = switch (this.job) {
+            case FARMER -> SoundEvents.VILLAGER_WORK_FARMER;
+            case BUILDER -> SoundEvents.VILLAGER_WORK_MASON;
+            case MINER -> SoundEvents.VILLAGER_WORK_WEAPONSMITH;
+            case SAGE -> SoundEvents.VILLAGER_WORK_LIBRARIAN;
+            case NONE -> null;
+        };
+        if (sound != null) this.playSound(sound, 0.7F, 1.0F);
+        net.minecraft.core.particles.ParticleOptions dust = switch (this.job) {
+            case BUILDER -> new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                    com.hmc.zenkai.registry.ModBlocks.NAMEKIAN_STONE.get().defaultBlockState());
+            case MINER -> net.minecraft.core.particles.ParticleTypes.CRIT;
+            case SAGE -> net.minecraft.core.particles.ParticleTypes.ENCHANT;
+            default -> net.minecraft.core.particles.ParticleTypes.COMPOSTER;
+        };
+        sl.sendParticles(dust, site.getX() + 0.5, site.getY() + 1.05, site.getZ() + 0.5, 8, 0.2, 0.1, 0.2, 0.05);
+    }
+
     /** En la fase de TRABAJO va a su bloque de oficio y se queda a su lado, mirándolo y trabajando con la mano. */
     private static class WorkAtSiteGoal extends Goal {
         private final NamekianEntity mob;
-        private int giveUp;
+        private int giveUp, worked;
         /** Hasta cuándo descansa: trabaja a ratos y el resto sale a pasear, o la aldea se ve vacía. */
         private long nextWork;
 
@@ -484,16 +636,19 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
             BlockPos site = mob.jobSite;
             if (site == null) return;
             if (site.distSqr(mob.blockPosition()) > 6) {
+                mob.setWorking(false);
                 mob.getNavigation().moveTo(site.getX() + 0.5, site.getY(), site.getZ() + 0.5, 0.6D);
             } else {
                 mob.getNavigation().stop();
                 mob.getLookControl().setLookAt(site.getX() + 0.5, site.getY() + 0.5, site.getZ() + 0.5);
-                if (mob.tickCount % 50 == 0) mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                mob.setWorking(true);
+                if (++worked % 50 == 0) mob.workEffects(site);
             }
         }
 
         @Override
         public void stop() {
+            mob.setWorking(false);
             mob.getNavigation().stop();
             nextWork = mob.level().getGameTime() + 400 + mob.getRandom().nextInt(300);
         }

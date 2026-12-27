@@ -293,6 +293,17 @@ public record KiVfxProfile(
                 .halo(2.0f, 0.20f).trail(0, 0f, 0f, 0f, 0f)
                 .detail(0.45f).lavaDetail().spin(0.8f).rays(6, 1.8f, 0.12f).sparks(0.25f));
 
+        // MAKANKOSAPPO: el SPIRAL de arriba con el haz algo más fino y la hélice más viva; MASENKO: entre WAVE y Kamehameha.
+        put(KiTechniqueType.MAKANKOSAPPO, b(KiVfxShape.HELIX)
+                .mesh(2.6f, 0.12f, 0.18f).anchored().column().shell(0.62f).envelope(1.5f, 0.15f).core(0.60f, 0.88f)
+                .bands(0.70f, 0.28f, 0.06f).tone(0.84f, 0.48f).edge(0.28f).wobble(0.55f)
+                .halo(0f, 0f).trail(26, 1.3f, 0.95f, 0.30f, 1.5f).helixTrail().chargeSparks(0.45f).sparks(0.75f));
+
+        put(KiTechniqueType.MASENKO, b(KiVfxShape.BEAM)
+                .mesh(3.8f, 0.23f, 0.30f).anchored().column().shell(0.66f).envelope(1.60f, 0.18f).core(0.62f, 0.86f)
+                .bands(0.72f, 0.30f, 0.05f).tone(0.90f, 0.44f).edge(0.32f).wobble(1.05f)
+                .halo(0f, 0f).sparks(0.65f));
+
         // Red de seguridad: un tipo nuevo sin entrada se dibuja como una bola estándar en vez de
         // reventar con un null.
         for (int i = 0; i < BY_TYPE.length; i++) {

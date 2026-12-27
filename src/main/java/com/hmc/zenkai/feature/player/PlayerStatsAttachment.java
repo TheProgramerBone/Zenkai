@@ -43,6 +43,8 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
 
     /** Último tick (gameTime) en que este jugador invocó a Shenlong. Cooldown por jugador. */
     private long lastSummonTick = Long.MIN_VALUE;
+    /** Lo mismo para Porunga: las esferas de Namek son otro juego y llevan su propia cuenta. */
+    private long lastPorungaTick = Long.MIN_VALUE;
 
     /** Último tick (gameTime) en que este jugador usó "Descender" en la rueda. Cooldown corto
      *  (2-3s) contra spam, mismo patrón que lastSummonTick. */
@@ -375,8 +377,15 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
 
     // ── Cooldown de invocación (por jugador) ─────────────────────────────────
     /** Long.MIN_VALUE => nunca ha invocado (sin cooldown). */
-    public long getLastSummonTick()       { return lastSummonTick; }
-    public void setLastSummonTick(long t) { this.lastSummonTick = t; }
+    /** Instante del último deseo pedido a ese dragón; {@code Long.MIN_VALUE} = ninguno, sin espera. */
+    public long getLastWishTick(com.hmc.zenkai.api.wish.DragonKind dragon) {
+        return dragon == com.hmc.zenkai.api.wish.DragonKind.PORUNGA ? lastPorungaTick : lastSummonTick;
+    }
+    public void setLastWishTick(com.hmc.zenkai.api.wish.DragonKind dragon, long t) {
+        if (dragon == com.hmc.zenkai.api.wish.DragonKind.PORUNGA) lastPorungaTick = t;
+        else lastSummonTick = t;
+    }
+    public void clearWishCooldowns() { lastSummonTick = lastPorungaTick = Long.MIN_VALUE; }
 
     // ── Cooldown de "Descender" (rueda) ──────────────────────────────────────
     public long getLastDescendTick()       { return lastDescendTick; }
@@ -482,6 +491,7 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
         tag.put("skillTree",  skillTree.save());
         tag.put("techniques", techniques.save());
         tag.putLong("lastSummonTick", lastSummonTick);
+        tag.putLong("lastPorungaTick", lastPorungaTick);
         tag.putLong("lastDescendTick", lastDescendTick);
         ListTag pets = new ListTag();
         pets.addAll(deadPets);
@@ -519,6 +529,8 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
             com.hmc.zenkai.feature.skilltree.SkillTreeMigration.migrate(this);
         }
         lastSummonTick = tag.contains("lastSummonTick") ? tag.getLong("lastSummonTick") : Long.MIN_VALUE;
+        // Sin la clave (mundo anterior) valía la misma cuenta para los dos dragones: Porunga queda libre.
+        lastPorungaTick = tag.contains("lastPorungaTick") ? tag.getLong("lastPorungaTick") : Long.MIN_VALUE;
         lastDescendTick = tag.contains("lastDescendTick") ? tag.getLong("lastDescendTick") : Long.MIN_VALUE;
         setAlignment(tag.contains("alignment") ? tag.getInt("alignment") : 0);
         techMastery.clear();

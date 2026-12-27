@@ -34,7 +34,7 @@ public final class AssetPaths {
     private static final List<Map.Entry<Pattern, String>> ITEM = List.of(
             rule("katchin", "katchin"),
             rule("^armor_pattern|_template$", "templates"),
-            rule("^(goku|vegeta|piccolo_gi|saiyan_armor|frieza_force_armor|whis_robe|bills_robe|race|weighted)_", "armor"),
+            rule("^(goku|vegeta|piccolo|saiyan_armor|frieza_force_armor|whis_robe|bills_robe|race|weighted)_", "armor"),
             rule("^capsule", "capsules"),
             rule("dragon_ball", "dragon_balls"),
             rule("_blood$", "blood"),

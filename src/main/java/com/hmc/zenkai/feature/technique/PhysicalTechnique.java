@@ -41,7 +41,9 @@ public enum PhysicalTechnique {
     FALSE_MOON,
     /** Rayo de caramelo del Majin (se aprende en el árbol; ver MajinCandyBeam). Va ÚLTIMA: el ordinal
      *  viaja en estados de acción y NBT. */
-    CANDY_BEAM;
+    CANDY_BEAM,
+    /** Destello Solar (la enseñan Goku y Cell; ver SolarFlare). Va ÚLTIMA: el ordinal viaja en estados de acción y NBT. */
+    SOLAR_FLARE;
 
     private final String id;
 
@@ -80,6 +82,11 @@ public enum PhysicalTechnique {
      */
     public boolean chargesRange() {
         return this == ABSORB || this == CANDY_BEAM;
+    }
+
+    /** No golpea: ni alimenta la cadena de combo ni cobra Ki Fist. */
+    public boolean harmless() {
+        return this == ABSORB || this == FALSE_MOON || this == CANDY_BEAM || this == SOLAR_FLARE;
     }
 
     /** Multiplicador de alcance tras {@code held} ticks de carga. */
@@ -124,7 +131,7 @@ public enum PhysicalTechnique {
      * Va en la categoría ESPECIAL de la pantalla de técnicas: no es un golpe — evasiva, agarre — o es propia de una
      * raza (absorción del Majin). Es la lista cerrada que decide la UI; no cambia nada del combate.
      */
-    public boolean special() { return this == EVADE || this == GRAB || this == FALSE_MOON || !innateRace().isEmpty(); }
+    public boolean special() { return this == EVADE || this == GRAB || this == FALSE_MOON || this == SOLAR_FLARE || !innateRace().isEmpty(); }
 
     /** Alcance en bloques (rayo/cono según la técnica). */
     public double range() { TechniqueDef d = def(); return d == null ? 0.0 : d.range(); }

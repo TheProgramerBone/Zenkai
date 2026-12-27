@@ -125,8 +125,9 @@ public class ModEntityStatsProvider implements DataProvider {
 
         put(out, "namekian_warrior", Def.of("zenkai:namekian_warrior", 3000, "brawler", 60)
                 .attr("strength", "+20%").mults(1.0, 1.0)
-                // Primer NPC con fase de transformación (prueba): al 40 % de vida, 3 s de animación y PL x1,5.
-                .transformation(40, 1.5, 60, 0)
+                // Manga, cap. 253: esconden su poder (≈ 1 000 en el scouter) y al verse apurados lo sueltan (3 000). Pelean con 3 000
+                // desde el principio: solo engañan a la lectura (decisión del usuario, 2026-12-27; antes subían a 4 500).
+                .hiddenPl(1000).transformation(40, 1.0, 60, 0)
                 // Vuelo de combate (canon: los guerreros de Namek vuelan): más pausados, combos de 3 y más gusto por el ki.
                 .combatFlight().airCombat(7, 0.5, 3, 0.45, 1.0)
                 // Canon: regeneración namekiana (una vez por pelea, quieto e interrumpible) e infusión de ki en los puños.
@@ -134,6 +135,27 @@ public class ModEntityStatsProvider implements DataProvider {
                 .kiInfuse(0.3)
                 .kiTier("wave",  3, "0x49cc5d", "weak", 20)
                 .kiTier("blast", 5, "0xFFAA00", "medium", 24));
+
+        // Maestros: no pelean, así que solo llevan el PL que marca el scouter. Con cifra en la guía de Kanzenshuu (Daizenshuu 7,
+        // Weekly Jump o capítulo): Roshi, Karin, Kami, Popo, Kaio, Goku (llegada a Namek, sin contenerse), Vegeta (tras Recoome) y
+        // Freezer (primera forma). Cell, Babidi, Gurú y Tori-Bot no tienen: son valores nuestros.
+        put(out, "roshi", Def.displayOnly("zenkai:roshi", 139, 50));
+        put(out, "korin", Def.displayOnly("zenkai:korin", 190, 70));
+        put(out, "kami", Def.displayOnly("zenkai:kami", 220, 100));
+        // 408 sin la capa; con ella marca 322 (PiccoloEntity.shownPl). Las dos lecturas de Raditz.
+        put(out, "piccolo", Def.displayOnly("zenkai:piccolo", 408, 40));
+        put(out, "popo", Def.displayOnly("zenkai:popo", 1030, 60));
+        put(out, "kaio", Def.displayOnly("zenkai:kaio", 3500, 90));
+        put(out, "goku", Def.displayOnly("zenkai:goku", 90000, 90));
+        put(out, "vegeta", Def.displayOnly("zenkai:vegeta", 30000, -20));
+        put(out, "freezer", Def.displayOnly("zenkai:freezer", 530000, -100));
+        put(out, "cell", Def.displayOnly("zenkai:cell", 900000000L, -80));
+        put(out, "babidi", Def.displayOnly("zenkai:babidi", 500, -95));
+        put(out, "guru", Def.displayOnly("zenkai:guru", 1000, 100));
+        put(out, "toribot", Def.displayOnly("zenkai:toribot", 5, 50));
+        // Ki divino: el scouter no los lee (tag zenkai:divine) y el Ki Sense solo si tienes God Ki. La cifra solo mide «quién es más fuerte».
+        put(out, "bills", Def.displayOnly("zenkai:bills", 100000000000L, 0));
+        put(out, "whis", Def.displayOnly("zenkai:whis", 200000000000L, 30));
 
         // Fuerzas de Freezer (saga de Namek). PL del canon, como el del Saibaman y el guerrero namekiano.
         // Zarbon: elegante y a distancia; al 50 % de vida pasa a su forma monstruo (23 000 -> 30 000), que es la misma entidad.
@@ -384,6 +406,12 @@ public class ModEntityStatsProvider implements DataProvider {
             d.root.addProperty("display_only", true);
             d.root.addProperty("alignment", clampAlign(alignment));
             return d;
+        }
+
+        /** PL que marca hasta su primera transformación (ver EntityStatsManager.hiddenPowerLevel). */
+        Def hiddenPl(long shown) {
+            root.addProperty("hidden_power_level", shown);
+            return this;
         }
 
         Def attr(String name, String value) {

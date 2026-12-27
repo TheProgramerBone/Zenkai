@@ -49,6 +49,12 @@
       },
       "trigger": "zenkai:milestone"
     },
+    "piccolo": {
+      "conditions": {
+        "kind": "service_piccolo"
+      },
+      "trigger": "zenkai:milestone"
+    },
     "popo": {
       "conditions": {
         "kind": "service_popo"
@@ -117,6 +123,9 @@
     ],
     [
       "korin"
+    ],
+    [
+      "piccolo"
     ],
     [
       "popo"

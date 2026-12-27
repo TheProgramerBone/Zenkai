@@ -7,12 +7,16 @@ import com.hmc.zenkai.client.aura.flame.AuraFlameParams;
 import com.hmc.zenkai.client.aura.flame.AuraSystemDispatcher;
 import com.hmc.zenkai.config.ClientConfig;
 import com.hmc.zenkai.content.entity.ZenkaiDefaultMob;
+import com.hmc.zenkai.content.entity.namek.GinyuEntity;
+import com.hmc.zenkai.feature.combat.BodySwap;
 import com.hmc.zenkai.feature.aura.AuraFormula;
 import com.hmc.zenkai.feature.aura.AuraModifier;
 import com.hmc.zenkai.feature.aura.AuraProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,6 +43,7 @@ public final class NpcAura {
     private static final class Runtime {
         final AuraFrame frame = new AuraFrame();
         float ramp;
+        int rgb;
         long lastNanos;
     }
 
@@ -59,14 +64,16 @@ public final class NpcAura {
         long now = System.nanoTime();
 
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof ZenkaiDefaultMob mob) || mob.transformAuraRgb() < 0) continue;
-            boolean active = mob.isAlive() && mob.isTransforming();
+            if (!(entity instanceof LivingEntity mob)) continue;
+            int rgb = auraRgb(mob);
+            boolean active = rgb >= 0;
             Runtime rt = RUNTIMES.get(mob.getId());
             if (rt == null) {
                 if (!active) continue;
                 rt = new Runtime();
                 RUNTIMES.put(mob.getId(), rt);
             }
+            if (active) rt.rgb = rgb;
             float dt = rt.lastNanos == 0L ? 0f : Math.min(0.1f, (now - rt.lastNanos) / 1.0e9f);
             rt.lastNanos = now;
             rt.ramp = Mth.clamp(rt.ramp + (active ? dt / 0.4f : -dt / 0.6f), 0f, 1f);
@@ -79,7 +86,18 @@ public final class NpcAura {
         RUNTIMES.keySet().removeIf(id -> mc.level.getEntity(id) == null);
     }
 
-    private static void draw(Runtime rt, ZenkaiDefaultMob mob, RenderLevelStageEvent e, Vec3 cam, float pt, float seconds) {
+    /** Color del aura que lleva ahora, o -1. También el jugador a quien Ginyu acaba de cambiar el cuerpo: brillan los dos. */
+    private static int auraRgb(LivingEntity e) {
+        if (!e.isAlive()) return -1;
+        if (e instanceof ZenkaiDefaultMob mob) return mob.showsAura() ? mob.transformAuraRgb() : -1;
+        if (!(e instanceof Player p)) return -1;
+        Minecraft mc = Minecraft.getInstance();
+        if (p == mc.player && mc.options.getCameraType().isFirstPerson()) return -1;
+        GinyuEntity ginyu = BodySwap.of(p);
+        return ginyu != null && ginyu.showsAura() ? ginyu.transformAuraRgb() : -1;
+    }
+
+    private static void draw(Runtime rt, LivingEntity mob, RenderLevelStageEvent e, Vec3 cam, float pt, float seconds) {
         AuraFrame f = rt.frame;
         Vec3 at = mob.getPosition(pt);
         f.x = at.x;
@@ -107,7 +125,7 @@ public final class NpcAura {
         body.put(AuraBodyParams.Key.FIRE_TIME, seconds * body.get(AuraBodyParams.Key.SPEED));
         f.body = body;
         f.bodyKind = style.family().body();
-        float[] tint = AuraFlameColors.saturated(mob.transformAuraRgb());
+        float[] tint = AuraFlameColors.saturated(rt.rgb);
         float white = body.get(AuraBodyParams.Key.CORE_WHITE);
         set(f.outer, tint);
         set(f.inner, tint);

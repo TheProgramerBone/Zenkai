@@ -39,7 +39,12 @@ public class WeightArmorItem extends GeoLayerArmorItem {
     private final double maxTons;
 
     public WeightArmorItem(String modelPath, String texturePath, double minTons, double maxTons) {
-        super(ModArmorMaterials.RACE_ARMOR_MATERIAL, ArmorItem.Type.CHESTPLATE,
+        this(ArmorItem.Type.CHESTPLATE, modelPath, texturePath, minTons, maxTons);
+    }
+
+    /** {@code type}: el pecho (también valen en la ranura de pesas de Curios) o la cabeza (el turbante, que solo va ahí). */
+    public WeightArmorItem(ArmorItem.Type type, String modelPath, String texturePath, double minTons, double maxTons) {
+        super(ModArmorMaterials.RACE_ARMOR_MATERIAL, type,
                 new Item.Properties(), modelPath, texturePath, "");
         this.minTons = minTons;
         this.maxTons = maxTons;

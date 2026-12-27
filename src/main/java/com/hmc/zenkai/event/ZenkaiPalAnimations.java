@@ -623,7 +623,7 @@ public final class ZenkaiPalAnimations {
     /** Pose de carga, sostenida mientras dura el hold — tanto si termina en blink (toque
      *  rápido) como si llega a los 5s que arman el menú. Nombre de archivo/clip fijado en el
      *  plan de la Fase 1 antes de que existiera el .animation.json: ver
-     *  Notas: trabajo/pendientes/instant-transmission-pendiente.md. */
+     *  Guía: mundo/teletransporte.md. */
     private static final ResourceLocation INSTANT_TRANSMISSION_CHARGE =
                 ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.instant_transmission_charge");
 

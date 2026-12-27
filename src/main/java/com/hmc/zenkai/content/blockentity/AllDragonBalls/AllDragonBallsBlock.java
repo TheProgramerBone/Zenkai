@@ -95,11 +95,11 @@ public class AllDragonBallsBlock extends BaseEntityBlock implements SimpleWaterl
                 player.displayClientMessage(Component.translatable("messages.zenkai.summon_disabled"), true);
                 return InteractionResult.SUCCESS;
             }
-            // (1) Cooldown POR JUGADOR
+            // (1) Cooldown POR JUGADOR y por dragón
             PlayerStatsAttachment stats = PlayerStatsAttachment.get(player);
             long now = serverLevel.getGameTime();
-            long cooldown = ServerConfig.summonCooldownTicks();
-            long last = stats.getLastSummonTick();
+            long cooldown = ServerConfig.summonCooldownTicks(dragonKind());
+            long last = stats.getLastWishTick(dragonKind());
             if (cooldown > 0 && last != Long.MIN_VALUE && now - last < cooldown) {
                 long remaining = cooldown - (now - last);
                 // Días que faltan, redondeando hacia arriba (mínimo 1 si aún falta algo).

@@ -109,7 +109,7 @@ final class KaiokenPopup {
         KaiokenTier eff = effectiveCap(p, cap);
         double drain = eff.drainPctPerSecond() * SkillEffects.kaiokenDrainFactor(p);
         PanelText.onDark(g, font, Component.translatable("screen.zenkai.kaioken_popup.power",
-                ZenkaiNumbers.percent(eff.statPercent())), x + PAD, y + 38, ZenkaiPalette.OK);
+                ZenkaiNumbers.percent(com.hmc.zenkai.feature.mastery.MasteryEffects.kaiokenBonus(p, eff))), x + PAD, y + 38, ZenkaiPalette.OK);
         PanelText.onDark(g, font, Component.translatable("screen.zenkai.kaioken_popup.drain",
                 ZenkaiNumbers.screen(drain)), x + PAD, y + 49, ZenkaiPalette.TEXT_DIM);
 

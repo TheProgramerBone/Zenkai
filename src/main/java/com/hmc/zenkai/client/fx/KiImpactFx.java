@@ -17,8 +17,8 @@ public final class KiImpactFx {
 
     private static Family of(KiTechniqueType t) {
         return switch (t) {
-            case LAZER, SPIRAL, DEATH_BEAM -> Family.PIERCE;
-            case WAVE, KAMEHAMEHA, FINAL_FLASH, GALICK_GUN -> Family.WAVE;
+            case LAZER, SPIRAL, DEATH_BEAM, MAKANKOSAPPO -> Family.PIERCE;
+            case WAVE, KAMEHAMEHA, FINAL_FLASH, GALICK_GUN, MASENKO -> Family.WAVE;
             case BIG_BLAST, SPIRIT_BOMB, DEATH_BALL, SUPERNOVA -> Family.MASS;
             case DISK -> Family.CUT;
             default -> Family.NONE;

@@ -91,7 +91,7 @@ public final class KeyBindings {
      *  quien solo toca la tecla). Mantener quieto 2s SÍ sigue siendo solo la tecla: arma el
      *  menú de planetas (Fase 2) y soltar lo abre sin necesitar clic derecho. Deliberadamente
      *  coexiste con el binding vanilla de la lista de jugadores (key.playerlist) en la misma
-     *  tecla física — decisión del usuario, Notas: trabajo/pendientes/instant-transmission-pendiente.md. */
+     *  tecla física — decisión del usuario, Guía: mundo/teletransporte.md. */
     public static KeyMapping INSTANT_TRANSMISSION;
     private static boolean lastInstantTransmissionSent = false;
 

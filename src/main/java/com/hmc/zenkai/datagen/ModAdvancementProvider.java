@@ -123,6 +123,7 @@ public class ModAdvancementProvider extends AdvancementProvider {
                     .addCriterion("kaio", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "kaio"))
                     .addCriterion("kami", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "kami"))
                     .addCriterion("korin", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "korin"))
+                    .addCriterion("piccolo", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "piccolo"))
                     .addCriterion("popo", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "popo"))
                     .addCriterion("roshi", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "roshi"))
                     .addCriterion("toribot", milestone(ZenkaiTriggers.Kinds.SERVICE_ + "toribot"))
@@ -171,6 +172,7 @@ public class ModAdvancementProvider extends AdvancementProvider {
                     .addCriterion("weighted_turtle_shell", milestone(ZenkaiTriggers.Kinds.TRAINED_WITH_ + "weighted_turtle_shell"))
                     .addCriterion("weighted_straps", milestone(ZenkaiTriggers.Kinds.TRAINED_WITH_ + "weighted_straps"))
                     .addCriterion("weighted_cape", milestone(ZenkaiTriggers.Kinds.TRAINED_WITH_ + "weighted_cape"))
+                    .addCriterion("weighted_turban", milestone(ZenkaiTriggers.Kinds.TRAINED_WITH_ + "weighted_turban"))
                     .save(saver, id("all_weights"), efh);
 
             child(saver, efh, weights, "gravity_100",

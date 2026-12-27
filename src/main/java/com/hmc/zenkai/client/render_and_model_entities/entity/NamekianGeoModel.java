@@ -29,6 +29,7 @@ public class NamekianGeoModel extends GenericGeoModel<NamekianEntity> {
     public void setCustomAnimations(NamekianEntity animatable, long instanceId, AnimationState<NamekianEntity> state) {
         super.setCustomAnimations(animatable, instanceId, state);
         if (animatable.isPraying()) pray(animatable);
+        else if (animatable.isWorking()) work(animatable);
         int t = animatable.headShakeTicks();
         if (t <= 0) return;
         var head = getAnimationProcessor().getBone("head");
@@ -36,6 +37,62 @@ public class NamekianGeoModel extends GenericGeoModel<NamekianEntity> {
         float partial = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         float age = 40 - (t - partial);
         head.setRotY(head.getRotY() + Mth.sin(age * 0.9f) * 0.5f * (t / 40f));
+    }
+
+    /**
+     * Gesto de cada oficio, por código como la oración. Signos de GeckoLib: brazo positivo = hacia delante; cintura negativa =
+     * inclinado hacia delante. El desfase por entidad evita que dos vecinos trabajen al compás.
+     */
+    private void work(NamekianEntity e) {
+        var bones = getAnimationProcessor();
+        var right = bones.getBone("right_arm");
+        var left = bones.getBone("left_arm");
+        var waist = bones.getBone("waist");
+        var head = bones.getBone("head");
+        if (right == null || left == null || waist == null || head == null) return;
+        float time = e.tickCount + e.getId() * 7f
+                + net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        switch (e.getSyncedJob()) {
+            case FARMER -> {   // agachado, escarda con las dos manos alternas
+                float s = Mth.sin(time * 0.35f);
+                waist.setRotX(-0.55f - 0.06f * s);
+                right.setRotX(0.95f + 0.35f * s);
+                left.setRotX(0.95f - 0.35f * s);
+                right.setRotZ(-0.15f);
+                left.setRotZ(0.15f);
+                head.setRotX(0.1f);
+            }
+            case BUILDER -> {   // empuja la piedra contra la sierra con las dos manos
+                float s = Mth.sin(time * 0.25f);
+                waist.setRotX(-0.18f - 0.1f * s);
+                right.setRotX(1.15f + 0.25f * s);
+                left.setRotX(1.15f + 0.25f * s);
+                right.setRotZ(0.22f);
+                left.setRotZ(-0.22f);
+                head.setRotX(-0.25f);
+            }
+            case MINER -> {   // sujeta con la izquierda y afila con pasadas cortas de la derecha
+                float s = Mth.sin(time * 0.7f);
+                waist.setRotX(-0.2f);
+                left.setRotX(1.05f);
+                left.setRotZ(-0.3f);
+                right.setRotX(1.2f + 0.18f * s);
+                right.setRotY(0.3f * s);
+                head.setRotX(-0.3f);
+            }
+            case SAGE -> {   // lee con el libro abierto; cada pocos segundos pasa la página
+                float page = (time % 90f) / 14f, turn = page < 1f ? Mth.sin(page * Mth.PI) : 0f;
+                waist.setRotX(-0.08f);
+                left.setRotX(1.0f);
+                left.setRotZ(-0.25f);
+                right.setRotX(1.0f + 0.25f * turn);
+                right.setRotZ(0.25f - 0.1f * turn);
+                right.setRotY(0.8f * turn);
+                head.setRotX(-0.35f);
+                head.setRotY(Mth.sin(time * 0.07f) * 0.18f);
+            }
+            case NONE -> { }
+        }
     }
 
     /**

@@ -69,7 +69,9 @@ public record ScouterScanPacket() implements CustomPacketPayload {
                 return;
             }
 
-            long pl = ZenkaiStats.shownPowerLevel(target);
+            // Un dios no da lectura ni rompe el aparato: el scouter no reconoce ese ki (pl -1 = «???»).
+            boolean divine = target.getType().is(com.hmc.zenkai.registry.ModTags.EntityTypes.DIVINE);
+            long pl = divine ? ScouterDataPacket.UNREADABLE : ZenkaiStats.shownPowerLevel(target);
             long[] b = ZenkaiStats.resolveBreakdown(target);   // null = sin stats del mod
 
             var st = ZenkaiStats.of(target);

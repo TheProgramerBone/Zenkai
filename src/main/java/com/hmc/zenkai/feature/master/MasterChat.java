@@ -24,7 +24,7 @@ public final class MasterChat {
 
     /** En el orden de los caracteres de la fuente (MASTERS de {@code tools/gen_master_heads.py}). */
     private static final List<String> HEADS = Arrays.asList("kami", "korin", "kaio", "toribot", "bills", "whis", "roshi",
-            "goku", "vegeta", "freezer", "cell", "babidi", "guru", "popo");
+            "goku", "vegeta", "freezer", "cell", "babidi", "guru", "popo", "piccolo");
 
     private record Voice(int name, Style speech) {}
 
@@ -47,6 +47,7 @@ public final class MasterChat {
             case "cell" -> new Voice(0x9BD13C, CALM);
             case "babidi" -> new Voice(0xF0D040, PLAIN);
             case "popo" -> new Voice(0x9FB4C8, CALM);
+            case "piccolo" -> new Voice(0xA98BE0, PLAIN);
             case "guru" -> new Voice(0x4FBF5B, CALM);
             default -> new Voice(0xFFFFFF, PLAIN);
         };

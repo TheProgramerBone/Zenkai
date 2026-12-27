@@ -137,6 +137,9 @@ public final class ScouterOverlay {
                         main = styled(Component.literal("PL " + ScouterClientState.scrambledPl()));
                         boolean on = (System.currentTimeMillis() / OVERLOAD_BLINK_MS) % 2 == 0;
                         sub = on ? styled(Component.translatable("scouter.zenkai.overload")) : null;
+                    } else if (pl == com.hmc.zenkai.feature.sense.ScouterDataPacket.UNREADABLE) {
+                        main = styled(Component.literal("PL ???"));
+                        sub = styled(Component.translatable("scouter.zenkai.unreadable"));
                     } else {
                         main = styled(Component.literal("PL " + ZenkaiNumbers.format(pl)));
                         // Vida + etiqueta + distancia. body/bodyMax siempre vienen (pool del mod

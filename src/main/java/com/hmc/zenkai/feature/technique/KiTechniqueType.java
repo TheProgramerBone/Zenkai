@@ -18,7 +18,7 @@ import java.util.Locale;
  * efectos admitidos) también es dato — ver el javadoc de {@link TechniqueDef}. El enum sigue
  * siendo Java cerrado a propósito: un addon puede reutilizar/reskinnear un tipo existente
  * (técnica firma) pero no crear una identidad genuinamente nueva sin recompilar Zenkai —
- * decisión explícita, Notas: trabajo/pendientes/verificar-y-deuda.md §2.
+ * decisión explícita, Notas: archivo/2026-10-22-pendientes-resto-previo/verificar-y-deuda.md §2.
  */
 public enum KiTechniqueType {
     WAVE,       // Kamehameha: lento, fuerte
@@ -32,15 +32,16 @@ public enum KiTechniqueType {
     EXPLOSION,  // autodetonación centrada en el lanzador: no viaja, no apunta
     SPIRIT_BOMB, // Genki Dama: técnica firma de Kaio (ver TechniqueDef "TÉCNICA FIRMA").
 
-    // Técnicas firma nuevas (2026-09-23), TODAS con master="kami" como placeholder — Roshi/
-    // Vegeta/Freezer no existen todavía como NPC maestro (Notas: trabajo/pendientes/contenido-futuro.md).
+    // Técnicas firma: quién enseña cada una lo dice "master" en su JSON.
     // Van DESPUÉS de SPIRIT_BOMB a propósito: ordinal() es la clave NBT/packet en algunos sitios.
     KAMEHAMEHA,   // el haz por antonomasia: núcleo blanco limpio, borde azul dentado
     FINAL_FLASH,  // beam ANCHO, núcleo extremadamente brillante, carga con arcos eléctricos
     GALICK_GUN,   // mismo perfil que Kamehameha pero denso/compacto, violeta
     DEATH_BEAM,   // finísimo y preciso, más aún que LAZER — un solo dedo
     DEATH_BALL,   // esfera enorme, oscura al centro, filo crepitante (RIM + partícula "arco")
-    SUPERNOVA;    // esfera aún mayor, material de sol sólido (detailStrength alto, no cáscara)
+    SUPERNOVA,    // esfera aún mayor, material de sol sólido (detailStrength alto, no cáscara)
+    MAKANKOSAPPO, // haz fino con dos hélices, desde dos dedos en la frente (Piccolo). SPIRAL es su versión libre
+    MASENKO;      // haz amarillo de las dos palmas (Piccolo, y Gohan por él)
 
     /** Fracción mínima de carga para poder disparar (estilo DBC). */
     public static final double MIN_CHARGE = 0.25;
@@ -229,7 +230,7 @@ public enum KiTechniqueType {
         if (master().isEmpty()) return TechniqueEffect.NONE;
         return switch (this) {
             case KAMEHAMEHA -> TechniqueEffect.HOMING;
-            case FINAL_FLASH, DEATH_BEAM -> TechniqueEffect.PIERCING;
+            case FINAL_FLASH, DEATH_BEAM, MAKANKOSAPPO -> TechniqueEffect.PIERCING;
             case DEATH_BALL -> TechniqueEffect.LINGERING;
             default -> TechniqueEffect.NONE;
         };

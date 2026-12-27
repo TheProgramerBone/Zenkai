@@ -74,7 +74,7 @@ public record EntityKiAttack(KiTechniqueType type, int size, int rgb,
      *  con un brazo quieto, Kienzan con el brazo en alto); el resto, brazo derecho al frente. */
     public static int defaultAnimSet(KiTechniqueType type) {
         return switch (type) {
-            case SPIRAL -> 9;
+            case SPIRAL, MAKANKOSAPPO -> 9;
             case WAVE -> 7;
             case LAZER -> 4;
             case DISK -> 6;

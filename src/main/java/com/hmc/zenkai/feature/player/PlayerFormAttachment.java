@@ -257,11 +257,6 @@ public class PlayerFormAttachment {
         return d == null ? 0.0 : d.statPercent(race, getFormMastery(formId));
     }
 
-    /** Fracción que suman FORMA + KAIOKEN. Modelo aditivo: total = 1 + esto. */
-    public double totalStatPercent(com.hmc.zenkai.feature.Race race) {
-        return formStatPercent(race) + getKaioken().statPercent();
-    }
-
     /** Ki drenado por tick por la forma activa (ver FormDef.kiDrainPerSecond: depende de la
      *  maestría, del poder STR+WIL, del SPI y del pool de {@code att}).
      *  {@code powerFraction} = % de poder liberado (Ki Control) / 100, recortado a [0, 1]: si
@@ -672,7 +667,9 @@ public class PlayerFormAttachment {
         int lvl = SkillEffects.level(p, "kaioken");
         KaiokenTier cur = getKaioken();
         if (kaiokenCap.isOn()) {
-            return kaiokenCap.ordinal() > cur.ordinal() && kaiokenCap.allowedAt(lvl) ? kaiokenCap : null;
+            // Un tope guardado cuando el escalón pedía menos nivel no puede dejar la tecla muerta: se usa el más alto permitido.
+            KaiokenTier cap = kaiokenCap.allowedAt(lvl) ? kaiokenCap : KaiokenTier.highestFor(lvl);
+            return cap.ordinal() > cur.ordinal() ? cap : null;
         }
         KaiokenTier[] all = KaiokenTier.values();
         for (int i = cur.ordinal() + 1; i < all.length; i++) {

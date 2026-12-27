@@ -53,6 +53,12 @@ public final class KiVfxTuningCommand {
                                         .executes(ctx -> blackFlash(ctx, FloatArgumentType.getFloat(ctx, "distance"),
                                                 FloatArgumentType.getFloat(ctx, "slow"))))))
                 // /zkvfx candybeam [distancia] [lento]: el zigzag del Rayo de caramelo delante de la cámara, sin lanzar nada.
+                // Destello Solar como lo ve quien lo recibe: a solas no hay otra forma de verlo.
+                .then(Commands.literal("solarflare").executes(ctx -> {
+                    var me = net.minecraft.client.Minecraft.getInstance().player;
+                    if (me != null) com.hmc.zenkai.client.fx.SolarFlareVeil.accept(me.getId(), java.util.List.of(me.getId()));
+                    return 1;
+                }))
                 .then(Commands.literal("candybeam")
                         .executes(ctx -> candyBeam(ctx, 8f, 1))
                         .then(Commands.argument("distance", FloatArgumentType.floatArg(2f, 16f))

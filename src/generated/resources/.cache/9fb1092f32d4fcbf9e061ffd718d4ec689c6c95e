@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-25T18:16:05.479218	Recipes
+// 1.21.1	2026-12-27T10:48:58.6371545	Recipes
 2c28b7630937de9cb1eb9e8be7946e92624dc599 data/minecraft/advancement/recipes/misc/gunpowder.json
 e4f948f390365f84ebbb5f48ea8492234d9d147b data/minecraft/recipe/gunpowder.json
 35fcf343d1718408855c2a7524fbde94ce69ec14 data/zenkai/advancement/recipes/building_blocks/ajisa_planks.json
@@ -725,6 +725,7 @@ d37bf14c21a831f0f888ec5a05fc7e8014d867be data/zenkai/advancement/recipes/misc/tu
 6253bdedf6447d60e54d75bb37bc1ec3a23bb955 data/zenkai/advancement/recipes/misc/turret_storage_upgrade.json
 8a23bd4d0a902c6be43fe64413246428c626eb44 data/zenkai/advancement/recipes/misc/weighted_cape.json
 638ab6f7c03ad4e0b7f2e03923dce5096696bcac data/zenkai/advancement/recipes/misc/weighted_straps.json
+5eabb1375f16ae99527324fe9b5041c6fa1a2f3f data/zenkai/advancement/recipes/misc/weighted_turban.json
 b5637d38fe5650ed0385068306ae13b913bfcdbe data/zenkai/advancement/recipes/misc/weighted_turtle_shell.json
 389435b5de323b1224bcb8978720f904df712120 data/zenkai/advancement/recipes/misc/yellow_dye_from_namek_star_flower.json
 80ef55087c06575a0dc37aaeea3a189006894888 data/zenkai/advancement/recipes/redstone/ajisa_button.json
@@ -1469,6 +1470,7 @@ d3283b12d328919f2bbbf519895460c1b250ef56 data/zenkai/recipe/turret_module.json
 ea82fd77bc33bcc9fd85066994feb11bfcc95761 data/zenkai/recipe/turret_storage_upgrade.json
 054dc29d36f8b85dd1b16d20128d385903e6a5bc data/zenkai/recipe/weighted_cape.json
 3c0b70b821fe399f4fd028d9c42b83b0d80a2de1 data/zenkai/recipe/weighted_straps.json
+7970a704deef32e1eb6d5912cda122730cb5ecce data/zenkai/recipe/weighted_turban.json
 762e066564fd8429940a2690dba04b4530f1d43f data/zenkai/recipe/weighted_turtle_shell.json
 8fde6b37dde0bf387862327cd308b5806b3ba89a data/zenkai/recipe/white_concrete_slab.json
 f5e11cc47a7b5acd42a142c42c04bed4f3292612 data/zenkai/recipe/white_concrete_slab_from_white_concrete_stonecutting.json

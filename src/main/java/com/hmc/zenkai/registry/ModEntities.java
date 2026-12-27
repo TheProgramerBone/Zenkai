@@ -287,6 +287,10 @@ public class ModEntities {
             ENTITY_TYPES.register("babidi", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.BabidiEntity::new, MobCategory.MISC)
                     .sized(0.6f, 1.5f).build("babidi"));
 
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.master.PiccoloEntity>> PICCOLO =
+            ENTITY_TYPES.register("piccolo", () -> EntityType.Builder.of(com.hmc.zenkai.content.entity.master.PiccoloEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 2.0f).build("piccolo"));
+
     /** "Train with your shadow" (ShadowTrainingManager): MISC = nunca spawnea sola de forma
      *  natural, solo la coloca el manager al empezar una sesión — mismo criterio que
      *  Kami/Kaio/Korin/Yemma (NPCs colocados a mano, no mobs de bioma). */
@@ -360,9 +364,9 @@ public class ModEntities {
             ENTITY_TYPES.register("frieza_scout", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity>of(
                             (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity(type, level, com.hmc.zenkai.content.entity.namek.FriezaSoldierEntity.SCOUT_SKINS, 0.5f, 0.8f), MobCategory.MONSTER)
                     .sized(0.7f, 2.0f).build("frieza_scout"));
-    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>> GULDO =
-            ENTITY_TYPES.register("guldo", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
-                            com.hmc.zenkai.content.entity.namek.FriezaForceEntity::new, MobCategory.MONSTER)
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.GuldoEntity>> GULDO =
+            ENTITY_TYPES.register("guldo", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.GuldoEntity>of(
+                            com.hmc.zenkai.content.entity.namek.GuldoEntity::new, MobCategory.MONSTER)
                     .sized(0.9f, 1.95f).build("guldo"));
     public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>> RECOOME =
             ENTITY_TYPES.register("recoome", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
@@ -376,9 +380,9 @@ public class ModEntities {
             ENTITY_TYPES.register("jeice", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
                             (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaForceEntity(type, level, 0x2E9E80, 0f), MobCategory.MONSTER)
                     .sized(0.75f, 2.0f).build("jeice"));
-    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>> GINYU =
-            ENTITY_TYPES.register("ginyu", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.FriezaForceEntity>of(
-                            (type, level) -> new com.hmc.zenkai.content.entity.namek.FriezaForceEntity(type, level, 0x2E9E80, 0f), MobCategory.MONSTER)
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.GinyuEntity>> GINYU =
+            ENTITY_TYPES.register("ginyu", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.GinyuEntity>of(
+                            (type, level) -> new com.hmc.zenkai.content.entity.namek.GinyuEntity(type, level, 0x2E9E80, 0f), MobCategory.MONSTER)
                     .sized(0.75f, 2.0f).build("ginyu"));
     public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NailEntity>> NAIL =
             ENTITY_TYPES.register("nail", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.namek.NailEntity>of(com.hmc.zenkai.content.entity.namek.NailEntity::new, MobCategory.CREATURE)

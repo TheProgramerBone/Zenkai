@@ -31,7 +31,7 @@ public enum MasterScene {
     KORIN_YIELD(30),
     GURU_UNLEASH(80), GURU_HARVEST(80),
     FREEZER_ESCORT(40, 26),
-    KAIO_WRISTBANDS(80), ROSHI_SHELL(80),
+    KAIO_WRISTBANDS(80), ROSHI_SHELL(80), PICCOLO_CAPE(70, 52),
     BABIDI_MARK(96, 66);
 
     /** Duración en ticks; 0 = en bucle hasta que alguien la termine. */
@@ -68,6 +68,7 @@ public enum MasterScene {
             case "freezer/escort" -> FREEZER_ESCORT;
             case "kaio/wristbands" -> KAIO_WRISTBANDS;
             case "roshi/shell" -> ROSHI_SHELL;
+            case "piccolo/cape" -> PICCOLO_CAPE;
             case "babidi/mark" -> BABIDI_MARK;
             default -> null;
         };

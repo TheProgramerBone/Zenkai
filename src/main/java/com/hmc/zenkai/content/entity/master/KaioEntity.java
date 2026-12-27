@@ -42,7 +42,7 @@ public class KaioEntity extends ZenkaiMasterEntity {
     @Override
     protected List<MasterService> services() {
         return List.of(SimpleMasterService.once(masterId(), "wristbands",
-                // Antes daba muñequeras y capa juntas: quien las tiene de entonces ya las recibió. La capa espera a su maestro, Piccolo.
+                // Antes daba muñequeras y capa juntas: quien las tiene de entonces ya las recibió. La capa la da Piccolo.
                 sp -> PlayerStatsAttachment.get(sp).hasReceivedKaioWeights()
                         ? Component.translatable("master.zenkai.service.already") : null,
                 sp -> {

@@ -75,6 +75,7 @@ public class ModEvents {
         event.put(ModEntities.FREEZER.get(), ZenkaiMasterEntity.createAttributes().build());
         event.put(ModEntities.CELL.get(), ZenkaiMasterEntity.createAttributes().build());
         event.put(ModEntities.BABIDI.get(), ZenkaiMasterEntity.createAttributes().build());
+        event.put(ModEntities.PICCOLO.get(), ZenkaiMasterEntity.createAttributes().build());
         event.put(ModEntities.SHADOW_CLONE.get(), ShadowCloneEntity.createAttributes().build());
         event.put(ModEntities.RED_OGRE.get(), OgreEntity.createAttributes().build());
         event.put(ModEntities.BLUE_OGRE.get(), OgreEntity.createAttributes().build());
