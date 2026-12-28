@@ -277,6 +277,47 @@ public final class ParryServer {
         return true;
     }
 
+    /** Ticks que queda descubierto quien falla contra el Ultra Instinto. */
+    private static final int AUTO_PARRY_STUN_TICKS = 12;
+
+    /**
+     * Parry automático del Ultra Instinto (OverlayMetersSystem): sin tecla ni ventana. NO devuelve daño: deja al rival clavado un
+     * instante y arma el contraataque; el golpe lo da el jugador. No responde a otro contraataque ni al daño devuelto por un parry
+     * (dos maestros del instinto se contestarían sin fin), y solo vale contra un cuerpo que pelea: los muñecos no se abren, y una
+     * torreta o cualquier disparo no llega aquí porque quien toca no es quien ataca.
+     * @return true si el rival quedó abierto.
+     */
+    public static boolean autoParry(ServerPlayer defender, DamageSource src) {
+        if (!ServerConfig.parryEnabled()) return false;
+        if (!(src.getEntity() instanceof LivingEntity attacker) || attacker == defender || src.getDirectEntity() != attacker) return false;
+        if (src.is(com.hmc.zenkai.registry.ModDamageTypes.PARRY) || src.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) return false;
+        if (attacker instanceof com.hmc.zenkai.content.entity.misc.TrainingDummyEntity || counterReady(attacker)) return false;
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new com.hmc.zenkai.api.event.PlayerParryEvent(defender, attacker, false, false)).isCanceled()) return false;
+        armCounter(defender, false);
+        StunState.apply(attacker, AUTO_PARRY_STUN_TICKS);
+        if (attacker instanceof ZenkaiDefaultMob mob) {
+            mob.getNavigation().stop();
+            mob.markActionUsed(AUTO_PARRY_STUN_TICKS);
+        }
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(defender, new ParryAnimPacket(defender.getId()));
+        parryFx(defender, false);
+        return true;
+    }
+
+    /** ¿Lleva este atacante un contraataque armado? No lo consume. */
+    public static boolean counterReady(Entity attacker) {
+        Long until = COUNTER_UNTIL.get(attacker.getUUID());
+        return until != null && until > attacker.level().getGameTime();
+    }
+
+    private static void armCounter(ServerPlayer defender, boolean perfect) {
+        UUID id = defender.getUUID();
+        COUNTER_UNTIL.put(id, defender.level().getGameTime() + ServerConfig.parryCounterTicks());
+        COUNTER_MULT.put(id, new Counter((float) (ServerConfig.parryCounterMult() + SkillEffects.parryCounterBonus(defender)
+                + (perfect ? ServerConfig.parryPerfectBonus() : 0.0)), perfect ? SkillEdge.PERFECT_COUNTER : SkillEdge.COUNTER));
+    }
+
     private static void succeed(ServerPlayer defender, LivingEntity attacker, boolean projectile) {
         com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(defender, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.PARRY_SUCCESS);
         UUID id = defender.getUUID();
@@ -291,10 +332,7 @@ public final class ParryServer {
         // El logro «devolver un proyectil» solo cuenta si de verdad volvió.
         if (projectile && perfect) com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(defender, com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.PARRY_PROJECTILE);
 
-        // Contraataque.
-        COUNTER_UNTIL.put(id, now + ServerConfig.parryCounterTicks());
-        COUNTER_MULT.put(id, new Counter((float) (ServerConfig.parryCounterMult() + SkillEffects.parryCounterBonus(defender)
-                + (perfect ? ServerConfig.parryPerfectBonus() : 0.0)), perfect ? SkillEdge.PERFECT_COUNTER : SkillEdge.COUNTER));
+        armCounter(defender, perfect);
 
         // El atacante sale empujado y, si es un NPC, pierde el siguiente ataque.
         if (attacker != null) {
@@ -326,7 +364,16 @@ public final class ParryServer {
         if (heal > 0.0) att.addBody((int) Math.round(att.getBodyMax() * heal));
         if (ki > 0.0 || heal > 0.0) PlayerLifeCycle.syncIfServer(defender);
 
-        // Presentación: destello, sonido y el clip de la mano apartando el golpe.
+        parryFx(defender, perfect);
+        if (perfect) {
+            defender.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "message.zenkai.parry_perfect"), true);
+        }
+        // (La animación del manotazo ya se reprodujo al ABRIR la ventana, ver open().)
+    }
+
+    /** Destello y sonido del golpe apartado. */
+    private static void parryFx(ServerPlayer defender, boolean perfect) {
         if (defender.level() instanceof ServerLevel lvl) {
             Vec3 c = defender.position().add(0, defender.getBbHeight() * 0.65, 0)
                     .add(defender.getLookAngle().scale(0.6));
@@ -349,11 +396,6 @@ public final class ParryServer {
             lvl.playSound(null, c.x, c.y, c.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS,
                     0.8f, 1.6f);
         }
-        if (perfect) {
-            defender.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "message.zenkai.parry_perfect"), true);
-        }
-        // (La animación del manotazo ya se reprodujo al ABRIR la ventana, ver open().)
     }
 
     /** Salto vertical del empujón: lo justo para despegar del suelo y que no se frene en seco. */

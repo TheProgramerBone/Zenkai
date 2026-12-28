@@ -47,6 +47,10 @@ public class ModItems {
             props -> new com.hmc.zenkai.content.item.MasterDrinkItem(props, sp -> sp.addEffect(
                     com.hmc.zenkai.content.effect.SaiyanPrideEffect.instance())), new Item.Properties().stacksTo(16));
 
+    /** Tarta de Fresas con Helado (receta de Tori-Bot): trae a Whis y a Bills un rato. */
+    public static final DeferredItem<Item> DIVINE_DELICACY = ITEMS.registerItem("divine_delicacy",
+            com.hmc.zenkai.content.item.DivineDelicacyItem::new, new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE));
+
     /** Nota de Kaio-sama con la estructura que le pediste (componente KAIO_NOTE). */
     public static final DeferredItem<Item> KAIO_NOTE = ITEMS.registerItem("kaio_note",
             com.hmc.zenkai.content.item.KaioNoteItem::new, new Item.Properties().stacksTo(1));

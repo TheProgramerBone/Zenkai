@@ -659,6 +659,11 @@ public class Zenkai {
                             new NpcFaceLayer.Face("serene", "smile", 0x8A2C6A, 0xE4E6EA, 0x7698C8))));
 
             com.hmc.zenkai.content.entity.ZenkaiDefaultMob.clientReaction = com.hmc.zenkai.client.combat.GrabBodyFx::reactionOf;
+            // Los mismos cuerpos con esqueleto de luchador (tools/gen_sparring_dioses.py) para el sparring.
+            EntityRenderers.register(ModEntities.BILLS_SPARRING.get(), ctx -> NpcFaceLayer.fighter(ctx, "bills_sparring", "bills",
+                    new NpcFaceLayer.Face("feline", null, 0xF0C420, 0x26162E, 0x85618D, "bills")));
+            EntityRenderers.register(ModEntities.WHIS_SPARRING.get(), ctx -> NpcFaceLayer.fighter(ctx, "whis_sparring", "whis",
+                    new NpcFaceLayer.Face("serene", "smile", 0x8A2C6A, 0xE4E6EA, 0x7698C8)));
             EntityRenderers.register(ModEntities.SHADOW_CLONE.get(),
                     ctx -> new GenericGeoRenderer<>(ctx,
                             new GenericGeoModel<>("shadow_clone",

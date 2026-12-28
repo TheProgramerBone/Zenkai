@@ -96,7 +96,9 @@ public final class MasteryEffects {
      * Es la ÚNICA lista: {@link #formStatFactor} sale de aquí y la pantalla de stats la enseña tal cual, así que no
      * pueden contar cosas distintas. La forma va siempre primero, aunque valga 0.
      */
-    public static List<StatBonus> formBonuses(Player p) {
+    public static List<StatBonus> formBonuses(Player p) { return formBonuses(p, true); }
+
+    private static List<StatBonus> formBonuses(Player p, boolean withKaioken) {
         PlayerFormAttachment form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
         List<StatBonus> out = new ArrayList<>();
@@ -108,8 +110,16 @@ public final class MasteryEffects {
         add(out, Source.SATIETY, com.hmc.zenkai.feature.race.MajinSatiety.bonus(p));
         add(out, Source.WILL, com.hmc.zenkai.feature.forms.HumanWill.bonus(p));
         // Detrás de los demás sumandos porque amplifica una parte de ellos; en la lista va justo tras la forma.
-        double kaioken = form.getKaioken().bonus(additive(out));
-        if (kaioken > 1.0e-9) out.add(1, new StatBonus(Source.KAIOKEN, kaioken, false));
+        double kaioken = withKaioken ? form.getKaioken().bonus(additive(out)) : 0.0;
+        if (kaioken > 1.0e-9) {
+            // El Kaioken y el extra de la raza (Power Points, Voluntad) no se apilan: cuenta solo el mayor de los dos.
+            double extra = 0.0;
+            for (StatBonus b : out) if (isRaceExtra(b.source())) extra += b.value();
+            if (kaioken > extra) {
+                out.removeIf(b -> isRaceExtra(b.source()));
+                out.add(1, new StatBonus(Source.KAIOKEN, kaioken, false));
+            }
+        }
         if (MajinEffect.isActive(p)) {
             out.add(new StatBonus(Source.MAJIN, 1.0 + ServerConfig.majinStatBonus(), true));
         }
@@ -130,15 +140,20 @@ public final class MasteryEffects {
         return out;
     }
 
+    /** El extra propio de una raza, que comparte hueco con el Kaioken. */
+    private static boolean isRaceExtra(Source s) { return s == Source.ARCOSIAN_PP || s == Source.WILL; }
+
+    /** Lo que el Kaioken amplifica: los sumandos menos él mismo y el extra de raza, al que sustituye. */
     private static double additive(List<StatBonus> bonuses) {
         double sum = 0.0;
-        for (StatBonus b : bonuses) if (!b.multiplies() && b.source() != Source.KAIOKEN) sum += b.value();
+        for (StatBonus b : bonuses) if (!b.multiplies() && b.source() != Source.KAIOKEN && !isRaceExtra(b.source())) sum += b.value();
         return sum;
     }
 
-    /** Lo que sumaría ese escalón del Kaioken con lo que el jugador lleva puesto ahora. */
+    /** Lo que sumaría ese escalón del Kaioken con lo que el jugador lleva puesto ahora (0 con UI, UE o Beast, que no lo admiten). */
     public static double kaiokenBonus(Player p, com.hmc.zenkai.feature.forms.KaiokenTier tier) {
-        return tier.bonus(additive(formBonuses(p)));
+        if (com.hmc.zenkai.feature.forms.FormIds.isEndgame(p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId())) return 0.0;
+        return tier.bonus(additive(formBonuses(p, false)));
     }
 
     private static void add(List<StatBonus> out, Source source, double fraction) {
@@ -146,17 +161,17 @@ public final class MasteryEffects {
     }
 
     /** (1 + lo que suma) por cada factor. */
-    public static double formStatFactor(Player p) { return statFactor(p, null); }
+    public static double formStatFactor(Player p) { return statFactor(p, true); }
 
     /** Parte del multiplicador que queda al quitar el Kaioken (1 si no lo lleva). La usa el escalado de los jefes. */
     public static double shareWithoutKaioken(Player p) {
-        return statFactor(p, Source.KAIOKEN) / Math.max(1.0e-6, statFactor(p, null));
+        // Sin él vuelve a contar el extra de raza que tapaba, así que se recalcula la lista en vez de quitarle una línea.
+        return Math.min(1.0, statFactor(p, false) / Math.max(1.0e-6, statFactor(p, true)));
     }
 
-    private static double statFactor(Player p, @org.jetbrains.annotations.Nullable Source skip) {
+    private static double statFactor(Player p, boolean withKaioken) {
         double sum = 1.0, mult = 1.0;
-        for (StatBonus b : formBonuses(p)) {
-            if (b.source() == skip) continue;
+        for (StatBonus b : formBonuses(p, withKaioken)) {
             if (b.multiplies()) mult *= b.value();
             else sum += b.value();
         }

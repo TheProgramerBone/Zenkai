@@ -4,6 +4,7 @@ import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.forms.FormIds;
 import com.hmc.zenkai.feature.player.PlayerFormAttachment;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
+import com.hmc.zenkai.feature.player.PlayerStateFlags;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.skills.SkillEffects;
 import com.hmc.zenkai.feature.skills.SkillToggles;
@@ -64,12 +65,67 @@ public final class OverlayMetersSystem {
         return isUeForm(form) || SkillToggles.isOn(p, SkillEffects.ULTRA_EGO);
     }
 
-    /** Maestría (0..1) de Ultra Instinct: la MEJOR de sus dos formas, también para la técnica
-     *  (entrenar la forma mejora el interruptor; sin forma entrenada es 0). */
-    public static double uiMastery(Player p) {
-        PlayerFormAttachment f = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
-        return Math.min(1.0, Math.max(f.getFormMastery(FormIds.ULTRA_INSTINCT_SIGN),
-                f.getFormMastery(FormIds.ULTRA_INSTINCT)) / 100.0);
+    /** Desde este Dominio el esquive es «Dominado» y puede contraatacar. */
+    public static final double DOMINION_MASTERED = 50.0;
+    /** Dominio que da esquivar un golpe de peso 1 (el puñetazo de alguien tan fuerte como tú). */
+    private static final double DOMINION_PER_DODGE = 0.04;
+    /** Parry automático: probabilidad (%) con Dominio 50 y 100, y ticks entre dos. */
+    private static final double COUNTER_CHANCE_MIN = 10.0, COUNTER_CHANCE_MAX = 35.0;
+    private static final long COUNTER_COOLDOWN_TICKS = 60L;
+    /** Ki máximo que puede costar un esquive (fracción de la reserva). */
+    private static final double DODGE_COST_CAP = 0.12;
+    private static final Map<UUID, Long> COUNTER_READY = new HashMap<>();
+
+    private static double dominion(PlayerStatsAttachment att) { return att.flags().getUiDominion() / 100.0; }
+
+    /** El ojo con Dominio se llena a la mitad de velocidad y aguanta el doble: con Dominio 100, la cuarta parte de calor. */
+    public static double eyeRelief(PlayerStatsAttachment att) {
+        double d = dominion(att);
+        return (1.0 - 0.5 * d) / (1.0 + d);
+    }
+
+    /** Probabilidad (%) de esquivar un golpe de peso 1 con esta forma puesta: de 40 a 90 según el Dominio. */
+    public static double dodgeChance(PlayerStatsAttachment att, boolean wearingForm) {
+        double base = ServerConfig.uiDodgeChance();
+        double chance = base + Math.max(0.0, ServerConfig.uiDodgeChanceMax() - base) * dominion(att);
+        // Solo el interruptor (sin la forma): techo propio, para que transformarse siga mereciendo la pena.
+        return wearingForm ? chance : Math.min(chance, TOGGLE_CHANCE_CAP);
+    }
+
+    /** Probabilidad (%) de que un esquive cuerpo a cuerpo deje al rival abierto; 0 por debajo del Dominado. */
+    public static double counterChance(PlayerStatsAttachment att) {
+        double d = att.flags().getUiDominion();
+        if (d < DOMINION_MASTERED) return 0.0;
+        return COUNTER_CHANCE_MIN + (COUNTER_CHANCE_MAX - COUNTER_CHANCE_MIN) * (d - DOMINION_MASTERED) / (100.0 - DOMINION_MASTERED);
+    }
+
+    /** ¿Enseña algo esquivar a este atacante? Jugadores y NPC de combate; ni muñecos ni mobs corrientes. */
+    private static boolean teaches(Entity attacker) {
+        if (attacker instanceof ServerPlayer) return true;
+        return attacker instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob
+                && !attacker.getTags().contains(com.hmc.zenkai.content.entity.misc.ShadowCloneEntity.DEBUG_DUMMY_TAG);
+    }
+
+    /** Suma Dominio por un golpe PESADO esquivado. Con la Señal o el interruptor se llega a la mitad; el resto pide el Dominado. */
+    public static double gainDominion(ServerPlayer sp, Entity attacker, double weight) {
+        PlayerStateFlags f = PlayerStatsAttachment.get(sp).flags();
+        double before = f.getUiDominion();
+        double cap = FormIds.ULTRA_INSTINCT.equals(formOf(sp)) ? 100.0 : DOMINION_MASTERED;
+        if (weight < 1.0 || before >= cap || !teaches(attacker)) return 0.0;
+        f.setUiDominion(Math.min(cap, before + DOMINION_PER_DODGE * weight));
+        if (before < DOMINION_MASTERED && f.getUiDominion() >= DOMINION_MASTERED) {
+            sp.displayClientMessage(Component.translatable("message.zenkai.ui_dominion"), true);
+        }
+        return f.getUiDominion() - before;
+    }
+
+    /** Tras esquivar cuerpo a cuerpo con la forma y Dominio: a veces el rival queda descubierto y tu siguiente golpe es un contraataque. */
+    private static boolean tryAutoParry(ServerPlayer sp, PlayerStatsAttachment att, net.minecraft.world.damagesource.DamageSource source, long now) {
+        if (!isUiForm(formOf(sp)) || now < COUNTER_READY.getOrDefault(sp.getUUID(), 0L)) return false;
+        if (sp.getRandom().nextDouble() * 100.0 >= counterChance(att)) return false;
+        if (!com.hmc.zenkai.feature.combat.ParryServer.autoParry(sp, source)) return false;
+        COUNTER_READY.put(sp.getUUID(), now + COUNTER_COOLDOWN_TICKS);
+        return true;
     }
 
     /** Maestría (0..1) de la forma Ultra Ego. */
@@ -137,9 +193,8 @@ public final class OverlayMetersSystem {
                 }
             } else {
                 int lvl = Math.max(1, SkillEffects.level(sp, SkillEffects.ULTRA_INSTINCT));
-                double slow = Math.max(0.1, 1.0 - ServerConfig.uiHeatSlow() * (lvl - 1))
-                        * (1.0 - ServerConfig.uiMasteryHeat() * uiMastery(sp));
-                heat += ServerConfig.uiHeatRate() * slow / 20.0;
+                double slow = Math.max(0.1, 1.0 - ServerConfig.uiHeatSlow() * (lvl - 1));
+                heat += ServerConfig.uiHeatRate() * slow * eyeRelief(att) / 20.0;
                 if (heat >= 100.0) {
                     heat = 100.0;
                     EXHAUSTED.add(sp.getUUID());
@@ -187,12 +242,8 @@ public final class OverlayMetersSystem {
             debug(sp, "burst", weight, eff, 100.0, true);
             return true;
         }
-        // No siempre esquiva: probabilidad por nivel de la skill y maestría (se sortea una vez por golpe suelto).
-        double chance = Math.min(ServerConfig.uiDodgeChanceMax(),
-                ServerConfig.uiDodgeChance() + ServerConfig.uiDodgeChanceLevel() * (lvl - 1)
-                        + ServerConfig.uiMasteryDodge() * uiMastery(sp));
-        // Solo el interruptor (sin la forma): techo propio, para que transformarse siga mereciendo la pena.
-        if (!isUiForm(form)) chance = Math.min(chance, TOGGLE_CHANCE_CAP);
+        // No siempre esquiva: la probabilidad sale del Dominio (se sortea una vez por golpe suelto).
+        double chance = dodgeChance(att, isUiForm(form));
         // Un golpe grande (haz, explosión) es más difícil de esquivar: la probabilidad baja con su peso, con un mínimo.
         if (eff > 1.0) chance = Math.max(Math.min(chance, CHANCE_FLOOR), chance / eff);
         // UI contra UI: los dos «ven» el golpe del otro, el duelo no se eterniza.
@@ -201,20 +252,22 @@ public final class OverlayMetersSystem {
         double factor = Math.max(0.1, 1.0 - ServerConfig.uiDodgeReduce() * (Math.min(lvl, 4) - 1));
         // Cada esquive gasta ki y calor en proporción a lo FUERTE que era el golpe, no a cuántos fueron: clicar sin parar
         // (jitterclick) no vacía el ojo con golpecitos, y uno enorme sí lo castiga.
-        double cost = att.getKiPool() * ServerConfig.uiDodgeCost() / 100.0 * factor * eff;
+        double cost = att.getKiPool() * Math.min(DODGE_COST_CAP, ServerConfig.uiDodgeCost() / 100.0 * factor * eff);
         if (att.getKiCurrent() < cost) { debug(sp, "no_ki", weight, eff, chance, false); return false; }
         att.addKi(-cost);
         DODGE_COOLDOWN.put(sp.getUUID(), now + DODGE_COOLDOWN_TICKS);
         // Cada esquive gasta concentración: sube el calor (la HUD lo enseña al revés, como lo que QUEDA). Al llegar al 100 %
         // pasa lo de siempre: sin esquive hasta enfriarse (tick).
-        double heatNow = Math.min(100.0, att.getUiHeat() + ServerConfig.uiHeatPerDodge() * eff);
+        double heatNow = Math.min(100.0, att.getUiHeat() + ServerConfig.uiHeatPerDodge() * eff * eyeRelief(att));
         att.setUiHeat(heatNow);
         if (heatNow >= 100.0 && isUiForm(form) && EXHAUSTED.add(sp.getUUID())) {
             sp.displayClientMessage(Component.translatable("message.zenkai.ui_overheat"), true);
         }
-        playDodge(sp, source, now);
+        gainDominion(sp, attacker, weight);
+        boolean countered = tryAutoParry(sp, att, source, now);
+        if (!countered) playDodge(sp, source, now);
         PlayerLifeCycle.syncIfServer(sp);
-        debug(sp, "dodge", weight, eff, chance, true);
+        debug(sp, countered ? "counter" : "dodge", weight, eff, chance, true);
         return true;
     }
 
@@ -244,13 +297,12 @@ public final class OverlayMetersSystem {
     /** Probabilidad mínima (%) contra un golpe enorme. */
     private static final double CHANCE_FLOOR = 25.0;
 
-    /** Golpe de referencia: uno que quita este % del cuerpo máximo pesa 1 (el calor base por esquive). */
-    private static final double HIT_REF_FRACTION = 0.10;
     private static final double HIT_WEIGHT_MIN = 0.35, HIT_WEIGHT_MAX = 3.0;
 
     /**
-     * Fuerza relativa del golpe para el ojo: daño / cuerpo máximo del que esquiva, contra la referencia, acotado. El daño es
-     * el de la técnica si es un haz de ki, y el mayor entre el aviso del evento y el cuerpo a cuerpo del atacante si no (en este
+     * Fuerza relativa del golpe para el ojo: su daño contra el puñetazo de alguien TAN FUERTE como quien esquiva (que pesa 1),
+     * acotado. Se mide contra el poder entero y no contra el cuerpo: así quien tiene poco cuerpo y mucho ataque no esquiva menos ni
+     * paga más, y las formas de los dos lados ya van dentro. El daño es el de la técnica si es un haz de ki, y el mayor entre el aviso del evento y el cuerpo a cuerpo del atacante si no (en este
      * evento aún no está la fórmula final de Zenkai, es una estimación suficiente para repartir calor).
      */
     private static double hitWeight(PlayerStatsAttachment victim, net.minecraft.world.damagesource.DamageSource source, float amount) {
@@ -262,16 +314,8 @@ public final class OverlayMetersSystem {
             var st = com.hmc.zenkai.feature.combat.UnracedBaseline.combatStatsOf(source.getEntity());
             if (st != null) raw = Math.max(raw, st.computeMeleeFinal());
         }
-        // Entre jugadores el golpe real va dividido por la forma del que recibe (DefenseCurve): el peso también.
-        var attacker = source.getEntity();
-        if (com.hmc.zenkai.feature.combat.DefenseCurve.countsAsPlayer(attacker)) {
-            double cast = direct instanceof com.hmc.zenkai.content.entity.technique.KiProjectileEntity ki
-                    && ki.casterFormMultiplier() > 0.0
-                    ? ki.casterFormMultiplier() : com.hmc.zenkai.feature.combat.DefenseCurve.statMultiplierOf(attacker);
-            raw /= com.hmc.zenkai.feature.combat.DefenseCurve.formDivisor(cast, victim.getStatMultiplier());
-        }
-        double ratio = raw * com.hmc.zenkai.feature.player.PlayerRaceStats.PLAYER_BODY_FACTOR / Math.max(1.0, victim.getBodyMax());
-        return Math.max(HIT_WEIGHT_MIN, Math.min(HIT_WEIGHT_MAX, ratio / HIT_REF_FRACTION));
+        double equal = com.hmc.zenkai.feature.combat.PowerLevel.MELEE_PER_STRENGTH * com.hmc.zenkai.feature.combat.PowerLevel.compute(victim);
+        return Math.max(HIT_WEIGHT_MIN, Math.min(HIT_WEIGHT_MAX, raw / Math.max(1.0, equal)));
     }
 
     /** El servidor elige el gesto según el golpe que llega (UiDodgeChoice) y lo manda, para que todos vean el mismo. */
@@ -292,6 +336,7 @@ public final class OverlayMetersSystem {
     }
 
     public static void forget(UUID id) {
+        COUNTER_READY.remove(id);
         DODGE_COOLDOWN.remove(id); DEBUG_WEIGHT.remove(id); EXHAUSTED.remove(id); DODGE_NEXT.remove(id); DODGE_ANIM_TICK.remove(id);
         UiDodgeChoice.forget(id);
     }

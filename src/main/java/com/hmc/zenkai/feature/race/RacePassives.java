@@ -146,10 +146,10 @@ public final class RacePassives {
         return (int) Math.ceil(cost);
     }
 
-    /** ¿Lleva puesta la forma divina del namekiano (namek_god)? */
+    /** ¿Lleva puesta la forma divina del namekiano (cualquiera de sus dos escalones)? */
     public static boolean wearingNamekGod(Player p) {
         return p != null && is(p, Race.NAMEKIAN)
-                && com.hmc.zenkai.feature.forms.FormIds.NAMEK_GOD.equals(
+                && com.hmc.zenkai.feature.forms.FormIds.isNamekDivine(
                         p.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
     }
 

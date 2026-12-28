@@ -56,14 +56,8 @@ public final class SkillTreeMigration {
     public static Boolean ownedByPurchase(PlayerSkills sk, Race race, FormDef d) {
         ResourceLocation id = d.id();
         if (FormIds.POTENTIAL_UNLOCK.equals(id)) return sk.level(SkillEffects.POTENTIAL_UNLOCK) > 0;
-        if (d.endgamePath()) {
-            if (FormIds.ULTRA_EGO.equals(id)) {
-                return sk.level(SkillEffects.ULTRA_EGO) >= OverlayMetersSystem.UE_FORM_LEVEL;
-            }
-            int uiLevel = EndgamePaths.requiredUiLevel(id);
-            if (uiLevel > 0) return sk.level(SkillEffects.ULTRA_INSTINCT) >= uiLevel;
-            return null; // Beast: Místico + furia, es una condición
-        }
+        // Rutas universales: nodos PROPIOS desde la 0.8.0 (v9). El nivel de la doctrina abre la compra, no regala la forma.
+        if (d.endgamePath()) return null;
         // Formas divinas: desde F5 son nodos PROPIOS (los compra el árbol con su tp_cost), no
         // se derivan de ninguna skill. Igual la cadena mortal desde la 0.7.0.
         if (d.divineTier()) return null;
@@ -150,6 +144,68 @@ public final class SkillTreeMigration {
         return refund;
     }
 
+    /** Lo que costaba cada escalón divino del Saiyan antes de la 0.8.0. */
+    private static final int OLD_GOD = 110_000, OLD_BLUE = 160_000, OLD_EVOLUTION = 260_000;
+
+    /**
+     * v9 (0.8.0): UI, UE, Beast y Pleno pasan a pagarse en su nodo; quien ya las tenía las conserva sin pagar TP ni MIND. La divina
+     * del Arcosiano cuelga ahora de Black: quien ya la tenía recibe Golden y Black. El Legendario deja las divinas del Saiyan y
+     * recupera su TP. Devuelve el TP reembolsado.
+     */
+    public static int migrateDivineLayer(PlayerStatsAttachment att) {
+        PlayerSkills sk = att.skills();
+        if (att.hasBeastFury()) keep(att, FormIds.BEAST);
+        if (sk.level(SkillEffects.ULTRA_EGO) >= OverlayMetersSystem.UE_FORM_LEVEL) keep(att, FormIds.ULTRA_EGO);
+        for (ResourceLocation ui : new ResourceLocation[]{FormIds.ULTRA_INSTINCT_SIGN, FormIds.ULTRA_INSTINCT}) {
+            if (sk.level(SkillEffects.ULTRA_INSTINCT) >= EndgamePaths.requiredUiLevel(ui)) keep(att, ui);
+        }
+        // El esquive sale ahora del Dominio y no del nivel: quien ya había subido la doctrina no empieza esquivando como un novato.
+        int ui = sk.level(SkillEffects.ULTRA_INSTINCT);
+        if (ui > 1) att.flags().setUiDominion(Math.min(50.0, (ui - 1) * 6.0));
+        if (att.skillTree().owns(FormIds.SSJ_GREEN_MAX)) keep(att, FormIds.SSJ_GREEN_MAX);
+        if (att.getRace() == Race.ARCOSIAN && att.skillTree().owns(FormIds.ARCOSIAN_GOD)) {
+            for (ResourceLocation f : new ResourceLocation[]{FormIds.GOLDEN_FORM, FormIds.BLACK_FORM}) {
+                if (!att.skillTree().owns(f)) keep(att, f);
+            }
+        }
+        return dropLegendaryDivine(att, OLD_GOD, OLD_BLUE, OLD_EVOLUTION);
+    }
+
+    private static void keep(PlayerStatsAttachment att, ResourceLocation form) {
+        att.skillTree().setOwned(form, 1);
+        att.skillTree().setMindWaived(form, true);
+    }
+
+    /** Al volverse Legendario con divinas ya compradas (deseo): se retiran y se devuelve lo que cuestan hoy. */
+    public static int dropLegendaryDivine(PlayerStatsAttachment att) {
+        return dropLegendaryDivine(att, price(FormIds.SSJ_GOD), price(FormIds.SSJ_BLUE), price(FormIds.SSJ_BLUE_EVOLUTION));
+    }
+
+    private static int price(ResourceLocation form) {
+        FormDef d = FormDef.get(form);
+        return d == null ? 0 : d.tpCost();
+    }
+
+    private static int dropLegendaryDivine(PlayerStatsAttachment att, int god, int blue, int evolution) {
+        if (!FormAccess.isLegendarySaiyan(att)) return 0;
+        int refund = dropStep(att, god, FormIds.SSJ_GOD)
+                + dropStep(att, blue, FormIds.SSJ_BLUE, FormIds.SSJ_ROSE)
+                + dropStep(att, evolution, FormIds.SSJ_BLUE_EVOLUTION, FormIds.SSJ_ROSE_EVOLUTION);
+        if (refund > 0) att.addTP(refund);
+        return refund;
+    }
+
+    /** Quita un peldaño (las hermanas Blue y Rosé son uno solo) y dice cuánto se devuelve: nada si fue regalado. */
+    private static int dropStep(PlayerStatsAttachment att, int cost, ResourceLocation... siblings) {
+        boolean paid = false;
+        for (ResourceLocation f : siblings) {
+            if (!att.skillTree().owns(f)) continue;
+            paid |= !att.skillTree().isMindWaived(f);
+            att.skillTree().setOwned(f, 0);
+        }
+        return paid ? cost : 0;
+    }
+
     /**
      * Migración de un guardado de versión anterior (la llama PlayerStatsAttachment.load).
      * v1 → v2 (F5, 2026-10-21): god_ki pasa a nivel máximo 1 y cada forma divina a nodo propio.
@@ -232,6 +288,7 @@ public final class SkillTreeMigration {
             dropRetiredLegendaries(att);
             if (att.isRaceChosen() && att.getRace() == Race.MAJIN) migrateMajin(att);
         }
+        if (version < 9 && att.isRaceChosen() && att.getRace() != null) migrateDivineLayer(att);
         refresh(att);
         att.skillTree().setVersion(com.hmc.zenkai.feature.player.PlayerSkillTree.VERSION);
     }

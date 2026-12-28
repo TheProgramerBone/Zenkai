@@ -31,11 +31,12 @@ public final class HumanWill {
 
     private static final Map<UUID, Allies> CACHE = new HashMap<>();
     private static final int REFRESH_TICKS = 20;
+    public static final double DIVINE_SCALE = 5.0;
 
     /** ¿Lleva puesto el grado III de Disciplina (human_indomitable_spirit) o la forma divina que cuelga de él (human_god)? */
     public static boolean wearing(Player p) {
         var id = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
-        return FormIds.HUMAN_INDOMITABLE.equals(id) || FormIds.HUMAN_GOD.equals(id);
+        return FormIds.HUMAN_INDOMITABLE.equals(id) || FormIds.isHumanDivine(id);
     }
 
     /** Bono aditivo de stats (0.25 = +25 %) de este jugador ahora mismo; 0 si no lleva la forma o no es el servidor. */
@@ -49,7 +50,9 @@ public final class HumanWill {
         double raw = allies > 0
                 ? allies * ServerConfig.humanWillBonusPerAlly()
                 : ComboTracker.currentHits(sp) * ServerConfig.humanWillBonusPerHit();
-        return Math.min(raw, ServerConfig.humanWillMaxBonus());
+        // Sobre el ki divino la misma Voluntad pesa cinco veces más (hasta +2): sobre ×17 o ×24, el +0,4 del grado III no se notaría.
+        double scale = FormIds.isHumanDivine(p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId()) ? DIVINE_SCALE : 1.0;
+        return Math.min(raw, ServerConfig.humanWillMaxBonus()) * scale;
     }
 
     /** Aliados cercanos (sin contarse a sí mismo). */

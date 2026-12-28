@@ -38,7 +38,7 @@ public final class ArcosianPowerSystem {
 
     private static final Set<ResourceLocation> FINAL_OR_HIGHER = Set.of(
             FormIds.FINAL_FORM, FormIds.FIFTH_FORM, FormIds.GOLDEN_FORM, FormIds.BLACK_FORM,
-            FormIds.GOLDEN_FIFTH_FORM, FormIds.BLACK_FIFTH_FORM, FormIds.ARCOSIAN_GOD);
+            FormIds.GOLDEN_FIFTH_FORM, FormIds.BLACK_FIFTH_FORM, FormIds.ARCOSIAN_GOD, FormIds.ARCOSIAN_GOD_EVOLUTION);
 
     /** Capacidad del tanque según el nivel de la skill (0 sin la skill). */
     public static double ppMax(Player p) {
@@ -55,7 +55,7 @@ public final class ArcosianPowerSystem {
     }
 
     private static boolean wearingGod(ResourceLocation formId) {
-        return FormIds.ARCOSIAN_GOD.equals(formId);
+        return FormIds.isArcosianDivine(formId);
     }
 
     /** Poder liberado del 100 % en adelante (el overdrive, más del 100 %, también cuenta) con una forma Final o superior. */

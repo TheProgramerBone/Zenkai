@@ -47,7 +47,7 @@ import java.util.UUID;
  *
  * La audiencia y la prueba son SERVICIOS del maestro (pestaña Servicios de MasterScreen, ver
  * MasterService): {@link #services} los da a cualquier maestro de la lista "masters" de
- * god_ki.json (Tori-Bot, Whis y Bills).
+ * god_ki.json (Whis y Bills).
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID)
 public final class GodKi {
@@ -65,6 +65,8 @@ public final class GodKi {
     public static boolean mortalChainReady(Player p) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
         if (!att.isRaceChosen()) return false;
+        // El Legendario tiene su propia cima: ni SSJ3 ni las divinas son su camino.
+        if (FormAccess.isLegendarySaiyan(att)) return legendaryPeakOwned(p, att);
         SkillTreeNodes.Node gk = SkillTreeNodes.find(att.getRace(), SkillTreeMigration.NODE_GOD_KI);
         if (gk == null) return false;
         if (gk.parent() == null || SkillTreeNodes.ROOT.equals(gk.parent())) return true;
@@ -72,9 +74,14 @@ public final class GodKi {
         return parent != null ? SkillTreeNodes.owned(p, parent) : FormAccess.unlocked(p, gk.parent());
     }
 
+    private static boolean legendaryPeakOwned(Player p, PlayerStatsAttachment att) {
+        return att.skillTree().owns(FormIds.SSJ_GREEN_MAX) || FormAccess.legacyLegendary(p, FormIds.SSJ_GREEN_MAX);
+    }
+
     /** Forma mortal de la que cuelga lo divino (la que simula la Sombra de la prueba). */
     private static ResourceLocation mortalPeak(Player p) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
+        if (FormAccess.isLegendarySaiyan(att)) return FormIds.SSJ_GREEN_MAX;
         SkillTreeNodes.Node gk = SkillTreeNodes.find(att.getRace(), SkillTreeMigration.NODE_GOD_KI);
         if (gk == null || gk.parent() == null || SkillTreeNodes.ROOT.equals(gk.parent())) return FormIds.BASE;
         return gk.parent();
@@ -329,7 +336,8 @@ public final class GodKi {
         if (first == null) return;
         // La primera forma divina queda COMPRADA de forma permanente (vía "ritual": gratis) y,
         // como consecuencia, God Ki.
-        SkillTree.grant(sp, first, 1, SkillTree.Via.RITUAL);
+        // El Legendario no puede llevarla: del ritual saca solo el God Ki (para UI y UE).
+        if (!FormAccess.legendaryBlocked(sp, first)) SkillTree.grant(sp, first, 1, SkillTree.Via.RITUAL);
         grantGodKi(sp, SkillTree.Via.RITUAL);
         PlayerFormAttachment form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         ResourceLocation resolved = com.hmc.zenkai.feature.skills.DivineForms.resolveForPlayer(sp, first);

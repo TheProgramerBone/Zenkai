@@ -104,7 +104,7 @@ public final class DownedDeathGuard {
         }
 
         e.setCanceled(true);
-        if (com.hmc.zenkai.feature.training.ShadowWaves.knockedOut(sp)) return;
+        if (com.hmc.zenkai.feature.training.TrainingSessions.knockedOut(sp)) return;
 
         // La vida vanilla TIENE que volver a >0 AQUÍ. Con 0 el jugador vuelve a morir al tick
         // siguiente y el cliente se queda en la pantalla de muerte a medias.

@@ -58,6 +58,16 @@ public final class KaiokenSystem {
         KaiokenTier tier = form.getKaioken();
         if (!tier.isOn()) return;
 
+        // UI, UE y Beast no admiten Kaioken: son otra vía, no un cuerpo que se pueda forzar más.
+        if (com.hmc.zenkai.feature.forms.FormIds.isEndgame(form.getFormId())) {
+            form.setKaioken(KaiokenTier.OFF);
+            if (p instanceof ServerPlayer sp) {
+                sp.displayClientMessage(Component.translatable("messages.zenkai.kaioken.no_endgame"), true);
+            }
+            PlayerLifeCycle.syncFormIfServer(p);
+            return;
+        }
+
         // Perdió la habilidad (respec) o el nivel ya no alcanza este escalón: se apaga.
         if (!tier.allowedAt(SkillEffects.kaiokenLevel(p))) {
             form.setKaioken(KaiokenTier.OFF);

@@ -1714,6 +1714,9 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             return Component.translatable("screen.zenkai.skill_tree.state.condition_via."
                     + data.acquisition().iterator().next());
         }
+        if (n.form() != null && FormGlimpse.viaOf(n.form(), SkillTreeData.GLIMPSE_RAGE)) {
+            return Component.translatable("screen.zenkai.skill_tree.state.condition_via.rage");
+        }
         if (FormIds.OOZARU.equals(n.form())) {
             return Component.translatable("screen.zenkai.skill_tree.state.condition_oozaru");
         }

@@ -96,6 +96,23 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     /** Hacia dónde mira en reposo: donde diga el marcador que lo puso, o al norte si salió de un huevo o de antes de guardarlo. */
     private float restYaw = 180.0f;
 
+    /** Tick de juego en que se marcha; 0 = se queda. Solo quien vino invitado ({@link com.hmc.zenkai.feature.master.DivineVisit}). */
+    private long visitUntil;
+    /** Está peleando en otro cuerpo (sparring): ni se ve ni atiende. No se guarda: tras recargar el mundo está en su sitio. */
+    private boolean away;
+
+    public void setVisitUntil(long tick) { visitUntil = tick; }
+    public long visitUntil() { return visitUntil; }
+
+    public void setAway(boolean away) {
+        this.away = away;
+        setInvisible(away);
+    }
+
+    /** Invisible no estorba: los golpes del sparring lo atraviesan. */
+    @Override
+    public boolean isPickable() { return !isInvisible() && super.isPickable(); }
+
     protected float restYaw() { return restYaw; }
 
     public void setRestYaw(float yaw) { restYaw = yaw; }
@@ -104,12 +121,14 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     public void addAdditionalSaveData(@NotNull net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("RestYaw", restYaw);
+        if (visitUntil > 0) tag.putLong("VisitUntil", visitUntil);
     }
 
     @Override
     public void readAdditionalSaveData(@NotNull net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("RestYaw")) restYaw = tag.getFloat("RestYaw");
+        visitUntil = tag.getLong("VisitUntil");
     }
 
     // ── Escenas ──────────────────────────────────────────────────────────────
@@ -198,7 +217,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
 
     /** ¿Está a mitad de una escena? Entonces se lo dice al jugador y no atiende a nadie. */
     public boolean refuseWhileActing(ServerPlayer sp) {
-        if (scene == null) return false;
+        if (scene == null && !away) return false;
         com.hmc.zenkai.feature.master.MasterChat.send(sp, masterId(), MasterScenes.busy(this));
         return true;
     }
@@ -358,6 +377,11 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
         if (this.level().isClientSide) return;
         if (scene != null) {
             if (MasterScenes.tick(this, scene)) endScene();
+            return;
+        }
+
+        if (visitUntil > 0 && !away && level().getGameTime() >= visitUntil) {
+            com.hmc.zenkai.feature.master.DivineVisit.leave(this);
             return;
         }
 

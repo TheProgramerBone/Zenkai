@@ -346,6 +346,9 @@ public final class SkillTreeNodes {
         if (n.kind() == Kind.FORM) {
             FormDef d = FormDef.get(n.form());
             if (d == null) return false;
+            // Rutas universales y Pleno: solo el nodo PAGADO. Prestadas por la furia siguen a la venta.
+            if (d.endgamePath()) return false;
+            if (FormIds.SSJ_GREEN_MAX.equals(d.id())) return FormAccess.legacyLegendary(p, d.id());
             // Forma divina: nodo propio; la hermana empatada (Blue/Rosé) comparte peldaño.
             if (d.divineTier() && !d.endgamePath()) return DivineForms.ownsDepth(p, att.getRace(), d.id());
             if (FormRegistry.isAddonBranch(d)) return false;   // rama de addon: solo la posee quien la compró (arriba, skillTree().owns)
@@ -406,9 +409,23 @@ public final class SkillTreeNodes {
         if (d == null) return info(State.LOCKED, 0, 1);
         if (owned(p, n)) return info(State.OWNED, 1, 1);
 
+        // Rutas universales (Señal, UI, UE, Beast) y Pleno del Legendario: nodo propio con su tp_cost (0.8.0). La doctrina, God Ki
+        // o la furia abren la compra; el descuento de la furia lo pone FormGlimpse.
+        if (d.endgamePath() || FormIds.SSJ_GREEN_MAX.equals(d.id())) {
+            if (d.parent() != null && !ownedParent(p, race, d.parent())) return info(State.LOCKED, 0, 1);
+            boolean open = d.endgamePath() ? EndgamePaths.conditionsMet(p, d.id()) : att.isLegendary();
+            boolean byRage = FormGlimpse.viaOf(d.id(), SkillTreeData.GLIMPSE_RAGE);
+            if (!open || byRage && !att.flags().isDiscovered(d.id().toString())) {
+                return info(byRage ? State.CONDITION : State.NEED_REQS, 0, 1);
+            }
+            if (!requirementsMet(p, data)) return info(State.NEED_REQS, 0, 1);
+            return purchaseForm(att, d.id(), d.tpCost(), data);
+        }
+
         // Forma divina de la raza: nodo PROPIO comprado con su tp_cost (F5). Pide God Ki y el
         // peldaño anterior (la forma mortal de la que cuelga, o la divina previa).
         if (d.divineTier() && !d.endgamePath()) {
+            if (FormAccess.legendaryBlocked(p, d.id())) return info(State.LOCKED, 0, 1);
             if (d.parent() != null && !ownedParent(p, race, d.parent())) return info(State.LOCKED, 0, 1);
             if (att.skills().level(DivineForms.SKILL) <= 0) return info(State.LOCKED, 0, 1);
             if (data != null && !data.purchasableWithTp()) return info(State.CONDITION, 0, 1);
@@ -510,6 +527,8 @@ public final class SkillTreeNodes {
         // Padre de COMPRA: el real de la forma (SSJ4 pide SSJ3 aunque se dibuje bajo Súper
         // Oozaru); para los nodos con niveles, el del dibujo.
         ResourceLocation parent = d != null ? d.parent() : n.parent();
+        // El Legendario llega a God Ki desde Pleno, no desde un SSJ3 que no puede usar.
+        if (SkillTreeMigration.NODE_GOD_KI.equals(n.id()) && FormAccess.isLegendarySaiyan(att)) parent = FormIds.SSJ_GREEN_MAX;
         if (parent != null && !ROOT.equals(parent) && !FormIds.BASE.equals(parent)) {
             if (SkillTreeMigration.NODE_GOD_KI.equals(parent)) {
                 out.add(new ReqLine(Component.translatable("skill_tree.zenkai.req.god_ki"),
@@ -537,6 +556,10 @@ public final class SkillTreeNodes {
                 out.add(new ReqLine(Component.translatable("skill_tree.zenkai.req.flag.beast_fury"),
                         att.hasBeastFury()));
             }
+        }
+        if (d != null && FormIds.SSJ_GREEN_MAX.equals(d.id())) {
+            out.add(new ReqLine(Component.translatable("skill_tree.zenkai.req.flag.felt_rage"),
+                    att.flags().isDiscovered(d.id().toString())));
         }
         SkillTreeData data = SkillTreeData.get(n.id());
         if (data != null) {

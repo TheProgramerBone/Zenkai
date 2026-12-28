@@ -95,7 +95,8 @@ public class CombatZenkaiHooks {
         // NPC con Kiai en su ficha o "can_parry" en sus rasgos: puede parar el golpe cuerpo a cuerpo (ParryServer.tryMobParry).
         if (e.getEntity() instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob mob) {
             if (!e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                    && ParryServer.tryMobParry(mob, e.getSource())) {
+                    && (mob instanceof com.hmc.zenkai.content.entity.misc.SparringMasterEntity master && master.tryDodge(e.getSource())
+                    || ParryServer.tryMobParry(mob, e.getSource()))) {
                 e.setCanceled(true);
             }
             return;
@@ -881,6 +882,8 @@ public class CombatZenkaiHooks {
             if (e.getEntity() instanceof Player) amount /= PlayerRaceStats.PLAYER_BODY_FACTOR;
             // Las sombras de una oleada pagan al superarla (ShadowWaves), no golpe a golpe.
             if (e.getEntity().getTags().contains(com.hmc.zenkai.feature.training.ShadowWaves.TAG)) return;
+            // El sparring con un dios paga maestría, no TP.
+            if (e.getEntity() instanceof com.hmc.zenkai.content.entity.misc.SparringMasterEntity) return;
             int tp = TrainingHooks.grantFromDamage(trainer, amount, victimPowerLevel(e.getEntity()));
             if (tp <= 0) return;
             var training = trainer.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.TRAINING.get());
@@ -946,7 +949,7 @@ public class CombatZenkaiHooks {
      * DownedSystem.handleDowned para el timeout del derribado.
      */
     private static void markImmortalOutrightKill(ServerPlayer sp) {
-        if (com.hmc.zenkai.feature.training.ShadowWaves.knockedOut(sp)) return;
+        if (com.hmc.zenkai.feature.training.TrainingSessions.knockedOut(sp)) return;
         playKnockout(sp);
         DownedSystem.markOutrightKill(sp);
     }
@@ -971,7 +974,7 @@ public class CombatZenkaiHooks {
         if (!(victim instanceof ServerPlayer sp)) return;
 
         if (att.flags().isDowned()) return; // ya está derribado
-        if (com.hmc.zenkai.feature.training.ShadowWaves.knockedOut(sp)) return;   // en las oleadas de Popo no se cae
+        if (com.hmc.zenkai.feature.training.TrainingSessions.knockedOut(sp)) return;   // en las oleadas de Popo no se cae
 
         playKnockout(sp);
         DownedSystem.enterDowned(sp, att);

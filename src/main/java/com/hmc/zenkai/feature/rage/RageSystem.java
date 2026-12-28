@@ -166,7 +166,7 @@ public final class RageSystem {
             ResourceLocation parent = parentOf(a.form());
             // Sin saltos. Una forma por descubrir exige el padre POSEÍDO: un vistazo prestado no encadena otro.
             boolean parentOk = parent == null || FormIds.BASE.equals(parent)
-                    || (FormGlimpse.viaOf(a.form(), com.hmc.zenkai.feature.skilltree.SkillTreeData.GLIMPSE_RAGE) ? FormAccess.ownsStep(sp, parent) : FormAccess.unlocked(sp, parent));
+                    || (FormGlimpse.viaOf(a.form(), com.hmc.zenkai.feature.skilltree.SkillTreeData.GLIMPSE_RAGE) ? FormAccess.ownsStep(sp, parent) || FormAccess.unlocked(sp, parent) && !FormGlimpse.active(sp, parent) : FormAccess.unlocked(sp, parent));
             if (!parentOk) continue;
 
             // Candidata: siguiente forma válida. Una entrada solo de progreso no desbloquea nada.
@@ -251,10 +251,10 @@ public final class RageSystem {
         ResourceLocation form = a.form();
         Race race = att.getRace();
         int depth = FormAccess.depthOf(race, form);
-        if (FormIds.BEAST.equals(form)) {
-            att.setBeastFury(true);                                  // Beast no es un nivel ni un nodo: es un flag
-        } else if (depth > 0 && FormGlimpse.viaOf(form, com.hmc.zenkai.feature.skilltree.SkillTreeData.GLIMPSE_RAGE)) {
-            // Forma por DESCUBRIR (SSJ1, SSJ2): la furia ya no la regala; la presta un rato y deja la compra con el descuento mayor.
+        if (FormIds.BEAST.equals(form)) att.setBeastFury(true);      // recuerda que sintió la furia: abre la compra de su nodo
+        if (FormGlimpse.viaOf(form, com.hmc.zenkai.feature.skilltree.SkillTreeData.GLIMPSE_RAGE)) {
+            // Forma por DESCUBRIR (SSJ1, SSJ2, Beast, Pleno): la furia no la regala; la presta un rato y deja la compra con el
+            // descuento mayor.
             if (!FormGlimpse.grant(sp, form, true)) return false;
         } else if (depth > 0) {
             // Cadena mortal: nodo propio sin cobrar MIND. «Sin saltos» ya está garantizado arriba (el padre es suyo); se concede solo

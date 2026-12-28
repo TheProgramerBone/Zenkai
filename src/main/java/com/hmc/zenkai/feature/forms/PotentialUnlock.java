@@ -60,6 +60,13 @@ public final class PotentialUnlock {
             FormDef d = FormDef.get(id);
             if (d != null) best = Math.max(best, d.statPercentMastered());
         }
+        // El Majin no tiene cadena de formas: su cima mortal es la Saciedad.
+        best = Math.max(best, com.hmc.zenkai.feature.race.MajinSatiety.ownedBonus(p));
+        // La línea del Legendario cuelga fuera de la cadena comprable.
+        for (ResourceLocation id : List.of(FormIds.SSJ_GREEN, FormIds.SSJ_GREEN_MAX)) {
+            FormDef d = FormDef.get(id);
+            if (d != null && com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(p).skillTree().owns(id)) best = Math.max(best, d.statPercentMastered());
+        }
         // TOPE ABSOLUTO (skills.potential_unlock_max_stat_percent): sin él, un saiyan con SSB/Rosé
         // (26) sacaba un Mystic de 22 a maestría 100, casi igualando a Beast sin entrenar (24),
         // su evolución. El tope se aplica al TECHO y no al

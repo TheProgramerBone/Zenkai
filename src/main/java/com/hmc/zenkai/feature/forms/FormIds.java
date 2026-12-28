@@ -34,6 +34,12 @@ public final class FormIds {
     /** Legendario de las DEMÁS razas (una forma por raza, mismo deseo y flag que el del Saiyan). Ver LegendaryForms. */
     /** Formas divinas con mecánica propia (pasan a ellas la regeneración del namekiano y la voluntad colectiva del humano). */
     public static final ResourceLocation HUMAN_GOD = id("human_god");
+    /** Segundo escalón de la capa divina de cada raza (el del Saiyan son Blue/Rosé y sus Evolution). */
+    public static final ResourceLocation HUMAN_GOD_EVOLUTION = id("human_god_evolution");
+    public static final ResourceLocation NAMEK_GOD_EVOLUTION = id("namek_god_evolution");
+    public static final ResourceLocation ARCOSIAN_GOD_EVOLUTION = id("arcosian_god_evolution");
+    public static final ResourceLocation MAJIN_GOD = id("majin_god");
+    public static final ResourceLocation MAJIN_GOD_EVOLUTION = id("majin_god_evolution");
     /** Disciplina: grado I (×3), II (×6) y III (×12). Los ids vienen de antes del rediseño; solo cambió la traducción. */
     public static final ResourceLocation HUMAN_DISCIPLINE_1 = id("human_super");
     public static final ResourceLocation HUMAN_DISCIPLINE_2 = id("human_ultra");
@@ -46,6 +52,12 @@ public final class FormIds {
         return HUMAN_INDOMITABLE.equals(form) ? 3 : 0;
     }
     public static final ResourceLocation NAMEK_GOD = id("namek_god");
+
+    /** Cualquiera de los dos escalones divinos de esa raza: comparten mecánica propia (Voluntad, regeneración, tanque de PP, cuerpo). */
+    public static boolean isHumanDivine(ResourceLocation f) { return HUMAN_GOD.equals(f) || HUMAN_GOD_EVOLUTION.equals(f); }
+    public static boolean isNamekDivine(ResourceLocation f) { return NAMEK_GOD.equals(f) || NAMEK_GOD_EVOLUTION.equals(f); }
+    public static boolean isArcosianDivine(ResourceLocation f) { return ARCOSIAN_GOD.equals(f) || ARCOSIAN_GOD_EVOLUTION.equals(f); }
+    public static boolean isMajinDivine(ResourceLocation f) { return MAJIN_GOD.equals(f) || MAJIN_GOD_EVOLUTION.equals(f); }
 
     public static final ResourceLocation SECOND_FORM = id("second_form");
     public static final ResourceLocation THIRD_FORM  = id("third_form");
@@ -72,6 +84,7 @@ public final class FormIds {
     /** Hermanas equivalentes de la rama divina Saiyan (mismo parent ssj_god, mismos números —
      *  ver feature.skills.DivineForms). PlayerFormAttachment compara contra estos ids para
      *  decidir si comparten maestría (ServerConfig.ssjBlueRoseShareMastery()). */
+    public static final ResourceLocation SSJ_GOD = id("ssj_god");
     public static final ResourceLocation SSJ_BLUE = id("ssj_blue");
     public static final ResourceLocation SSJ_ROSE = id("ssj_rose");
     /** Evoluciones de cada hermana (padre: Blue / Rosé). Mismo reemplazo según isDivine. */

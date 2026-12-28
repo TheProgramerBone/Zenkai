@@ -163,6 +163,7 @@ public final class SkillCommands {
                 if (lvl > 0) att.skills().grantAdmin(com.hmc.zenkai.feature.skills.SkillEffects.ULTRA_INSTINCT, lvl);
             }
             att.skills().grantAdmin(com.hmc.zenkai.feature.skills.DivineForms.SKILL, 1);
+            com.hmc.zenkai.feature.skilltree.SkillTree.grantNode(att, d.id(), true);
             granted.add(d.id().toString());
             return;
         }

@@ -1,0 +1,30 @@
+{
+  "long_scene": {
+    "pose": "serene"
+  },
+  "races": [
+    "majin"
+  ],
+  "kind": "extension",
+  "tp_cost": 315000,
+  "hold_ticks": 60,
+  "mastery_gain": 0.45,
+  "stat_percent_untrained": 11.94,
+  "stat_percent_mastered": 17.0,
+  "ki_drain_untrained": 4.83,
+  "ki_drain_mastered": 1.51,
+  "spi_req": 250,
+  "body_items": {},
+  "aura_type": "god",
+  "aura_rgb": "0xFFE8F4",
+  "aura_outer_rgb": "0xFFC24A",
+  "scale": 1.1,
+  "divine_tier": true,
+  "tier": "evolution",
+  "eye_rgb": "0xFFD24C",
+  "divine_layer": {
+    "base": "zenkai:base",
+    "step": 2
+  },
+  "parent": "zenkai:majin_god"
+}

@@ -121,6 +121,10 @@ import java.util.Map;
  * {@code universal} (Potential Unlock + las 3 rutas de endgame, compartidas por las 5). El id
  * lógico de la forma ({@code zenkai:ssj1}) NO incluye la subcarpeta — es puramente organización
  * de archivo + agrupación visual, nunca parte de la identidad de la forma.
+ *
+ * layerBase / layerStep (campo {@code "divine_layer": {"base": "zenkai:ssj3", "step": 1}}): la forma es una CAPA de ki divino
+ * sobre una cima mortal. {@code base} es a dónde se vuelve cuando la capa se apaga sin ki ({@code zenkai:base} en el Majin);
+ * {@code step}, el escalón. null/0 = no es una capa. La lectura va por {@link DivineLayer}.
  */
 public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
                       ResourceLocation parent, int tpCost, int holdTicks,
@@ -136,7 +140,8 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
                       int browRgb, Tier tier, boolean endgamePath, AlignBranch alignmentBranch,
                       Map<ResourceLocation, Double> masteryReqs, String category,
                       Map<Integer, Integer> layerColors, int furRgb, boolean noBrows, String iconDefault, String hairStyle,
-                      String longScenePose, String transformFace) {
+                      String longScenePose, String transformFace,
+                      ResourceLocation layerBase, int layerStep) {
 
     /**
      * Rango de balance de una forma (campo "tier" del JSON, default NONE), con significado fijo
@@ -431,6 +436,9 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
                 buf.writeUtf(d.hairStyle(), 128);
                 buf.writeUtf(d.longScenePose(), 128);
                 buf.writeUtf(d.transformFace(), 32);
+                buf.writeBoolean(d.layerBase() != null);
+                if (d.layerBase() != null) buf.writeResourceLocation(d.layerBase());
+                buf.writeVarInt(d.layerStep());
             },
             buf -> {
                 ResourceLocation id = buf.readResourceLocation();
@@ -455,7 +463,8 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
                         buf.readBoolean(), buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readInt(),
                         readTier(buf), buf.readBoolean(), readAlign(buf), readReqs(buf),
                         buf.readUtf(32), readLayerColors(buf), buf.readInt(), buf.readBoolean(), buf.readUtf(128), buf.readUtf(128),
-                        buf.readUtf(128), buf.readUtf(32));
+                        buf.readUtf(128), buf.readUtf(32),
+                        buf.readBoolean() ? buf.readResourceLocation() : null, buf.readVarInt());
             });
 
     private static Map<Integer, Integer> readLayerColors(FriendlyByteBuf buf) {

@@ -1,0 +1,39 @@
+{
+  "long_scene": {
+    "pose": "flex"
+  },
+  "races": [
+    "namekian"
+  ],
+  "kind": "extension",
+  "tp_cost": 270000,
+  "hold_ticks": 60,
+  "mastery_gain": 0.39,
+  "stat_percent_untrained": 17.94,
+  "stat_percent_mastered": 23.0,
+  "ki_drain_untrained": 6.14,
+  "ki_drain_mastered": 1.92,
+  "spi_req": 250,
+  "parent": "zenkai:namek_god",
+  "body_items": {
+    "head": "zenkai:namek_orange_helmet",
+    "chest": "zenkai:namek_orange_chestplate",
+    "legs": "zenkai:namek_orange_leggings",
+    "feet": "zenkai:namek_orange_boots"
+  },
+  "aura_type": "god",
+  "aura_rgb": "0xFFE0B0",
+  "aura_outer_rgb": "0xFF8A1E",
+  "scale": 1.5,
+  "divine_tier": true,
+  "tier": "evolution",
+  "eye_rgb": "0xFF5A3C",
+  "divine_layer": {
+    "base": "zenkai:namek_orange",
+    "step": 2
+  },
+  "layer_colors": {
+    "0": "0xFFFFFF",
+    "4": "0xB0561F"
+  }
+}

@@ -34,6 +34,9 @@ public final class PowerLevel {
     /** Vida de un NPC equilibrado por cada punto de fuerza. */
     public static final double BODY_PER_STRENGTH = POINT_BODY / STRENGTH_PER_POINT;
 
+    /** Puñetazo de alguien equilibrado por cada punto de fuerza. */
+    public static final double MELEE_PER_STRENGTH = POINT_MELEE / STRENGTH_PER_POINT;
+
     private static final double CURVE_PL = 10.0, CURVE_POINTS = 5.0, CURVE_EXPONENT = 2.6;
     /** Ley del NPC: igual que la del jugador hasta {@code FROM} (primera forma) y {@code A × PL^B} desde {@code TO}. */
     private static final double NPC_FROM = 1500.0, NPC_TO = 12_000.0, NPC_A = 1.368, NPC_B = 0.515;

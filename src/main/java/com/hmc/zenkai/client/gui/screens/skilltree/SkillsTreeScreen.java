@@ -122,7 +122,7 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
     private static final String[] MASTERS = {"kami", "korin", "kaio", "toribot", "bills", "whis",
             "roshi", "goku", "vegeta", "freezer", "cell", "babidi", "popo", "piccolo"};
     /** Maestros de los caminos divinos: lo que enseñan vive en el árbol de transformaciones, así que su rama lleva la puerta. */
-    private static final Set<String> GATED = Set.of("toribot", "bills", "whis");
+    private static final Set<String> GATED = Set.of("bills", "whis");
     /**
      * Fondo del retrato de cada maestro (mismo orden que MASTERS): tono medio-oscuro del matiz del cielo de su
      * rama (medido en las capturas) y aro interior más oscuro. Fijados a mano, no derivados de Sky.accent: el
@@ -405,7 +405,7 @@ public class SkillsTreeScreen extends TreeCanvasScreen {
                 float x = cx + (float) Math.cos(Math.toRadians(ang)) * RING_R;
                 float y = cy + (float) Math.sin(Math.toRadians(ang)) * RING_R;
                 if (i == gateAt) {
-                    nodes.add(new Node("toribot".equals(MASTERS[b]) ? "gate" : "gate@" + MASTERS[b], Kind.GATE, b, null, x, y));
+                    nodes.add(new Node("bills".equals(MASTERS[b]) ? "gate" : "gate@" + MASTERS[b], Kind.GATE, b, null, x, y));
                 } else {
                     String id = mine.get(k++).id();
                     nodes.add(new Node(id + "@" + MASTERS[b], Kind.SKILL, b, id, x, y));

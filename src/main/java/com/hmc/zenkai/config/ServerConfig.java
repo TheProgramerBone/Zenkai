@@ -272,7 +272,7 @@ public class ServerConfig {
     static {
         BUILDER.comment("What each master offers in the Services tab. false = the service is not offered at all.").push("master_services");
         masterServices("babidi", "mark");
-        masterServices("bills", "offering", "god_ki");
+        masterServices("bills", "offering", "god_ki", "sparring");
         BILLS_FOOD_POINTS_RAW = BUILDER.comment("Most TP points one meal can be worth (a food he never tried counts double).")
                 .defineInRange("max_food_points", 5, 1, 50);
         BUILDER.pop();
@@ -301,13 +301,13 @@ public class ServerConfig {
         BUILDER.pop();
         masterServices("roshi", "shell", "milk");
         BUILDER.pop();
-        masterServices("toribot", "redraw", "god_ki");
+        masterServices("toribot", "redraw", "delicacy");
         TORIBOT_REDRAW_DAYS_RAW = BUILDER.comment("In-game days between two repairs.")
                 .defineInRange("redraw_cooldown_days", 3, 1, 365);
         BUILDER.pop();
         masterServices("vegeta", "moon", "pride");
         BUILDER.pop();
-        masterServices("whis", "ward", "god_ki");
+        masterServices("whis", "ward", "god_ki", "sparring");
         BUILDER.pop();
         BUILDER.pop();
     }
@@ -1289,7 +1289,7 @@ public class ServerConfig {
 
 
     private static final ModConfigSpec.DoubleValue UI_DODGE_CHANCE_RAW =
-            BUILDER.comment("Chance (percent) that Ultra Instinct dodges a hit, at skill level 1.")
+            BUILDER.comment("Chance (percent) that Ultra Instinct dodges a hit with no Mastery of the instinct yet. It climbs to 90 as that bar fills.")
                     .defineInRange("ultra_instinct.dodge_chance_percent", 40.0D, 0.0D, 100.0D);
 
 
@@ -1680,7 +1680,7 @@ public class ServerConfig {
     private static final double ARC_ENV_FIRE = 0.2D;
     private static final double ARC_GOD_PP_CAP = 1.5D;
     private static final double ARC_GOD_PP_DRAIN = 0.5D;
-    private static final double ARC_GOD_PP_STAT = 1.5D;
+    private static final double ARC_GOD_PP_STAT = 1.0D;
     private static volatile double HUMAN_WILL_ALLY = 0.08D;
     private static volatile double HUMAN_WILL_HIT = 0.04D;
     private static volatile double HUMAN_WILL_MAX = 0.40D;
@@ -1755,11 +1755,8 @@ public class ServerConfig {
     private static final double UI_DODGE_COST = 8.0D;
     private static final double UI_DODGE_REDUCE = 0.1D;
     private static volatile double UI_DODGE_CHANCE = 40.0D;
-    private static final double UI_DODGE_CHANCE_LEVEL = 3.3333D;
     private static final double UI_DODGE_CHANCE_MAX = 90.0D;
     private static final double UI_HEAT_RECOVER = 50.0D;
-    private static final double UI_MASTERY_DODGE = 20.0D;
-    private static final double UI_MASTERY_HEAT = 0.4D;
     private static final double UE_MASTERY_BONUS = 0.5D;
     private static final double UE_CHARGE = 2.0D;
     private static final double UE_DECAY = 1.0D;
@@ -2356,11 +2353,8 @@ public class ServerConfig {
     public static double uiDodgeCost() { return UI_DODGE_COST; }
     public static double uiDodgeReduce() { return UI_DODGE_REDUCE; }
     public static double uiDodgeChance() { return UI_DODGE_CHANCE; }
-    public static double uiDodgeChanceLevel() { return UI_DODGE_CHANCE_LEVEL; }
     public static double uiDodgeChanceMax() { return UI_DODGE_CHANCE_MAX; }
     public static double uiHeatRecover() { return UI_HEAT_RECOVER; }
-    public static double uiMasteryDodge() { return UI_MASTERY_DODGE; }
-    public static double uiMasteryHeat() { return UI_MASTERY_HEAT; }
     public static double ueMasteryBonus() { return UE_MASTERY_BONUS; }
     public static double ueCharge() { return UE_CHARGE; }
     public static double ueDecay() { return UE_DECAY; }

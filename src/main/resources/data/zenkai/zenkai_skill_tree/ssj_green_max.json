@@ -7,5 +7,10 @@
       "flag": "legendary"
     }
   ],
-  "acquisition": ["rage"]
+  "mind_req": [
+    40
+  ],
+  "glimpse": [
+    "rage"
+  ]
 }

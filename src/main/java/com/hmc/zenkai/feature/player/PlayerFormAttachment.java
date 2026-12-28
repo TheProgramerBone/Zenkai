@@ -664,6 +664,7 @@ public class PlayerFormAttachment {
      * («Paso a paso») sube un escalón por vez, como siempre. null si no hay nada por encima que su nivel permita.
      */
     private KaiokenTier nextKaiokenTier(Player p) {
+        if (FormIds.isEndgame(formId)) return null;   // UI, UE y Beast no admiten Kaioken (KaiokenSystem lo apaga si llega puesto)
         int lvl = SkillEffects.level(p, "kaioken");
         KaiokenTier cur = getKaioken();
         if (kaiokenCap.isOn()) {

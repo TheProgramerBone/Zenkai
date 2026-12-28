@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-27T10:48:58.5963427	Zenkai Entity Stats
+// 1.21.1	2026-12-28T00:29:48.6181749	Zenkai Entity Stats
 0231742c77e5cea90d9d5382c0752a7231bfad73 data/zenkai/zenkai_entities/allay.json
 8438a090d53da979554895b62b11b317d9383aef data/zenkai/zenkai_entities/angel.json
 d31b2e7376eda0952485b68104d3f11833d07041 data/zenkai/zenkai_entities/armadillo.json
@@ -7,6 +7,7 @@ e06809255c9b2231dd66f407ed60c33e352e785c data/zenkai/zenkai_entities/babidi.json
 606c0cd963487f1a03b95bfe0cda2218d2d08361 data/zenkai/zenkai_entities/bat.json
 495e62e08952822c18be4adf1f530b285e776e5e data/zenkai/zenkai_entities/bee.json
 82c22ac08d66573220ab37ddee8bf8d8493aeb27 data/zenkai/zenkai_entities/bills.json
+566f380cb2b1fb3e3e7ee71143964426d30da530 data/zenkai/zenkai_entities/bills_sparring.json
 074233b72392422b7b2c3abb3c5d990ff3fa59d3 data/zenkai/zenkai_entities/blaze.json
 48334bdb8e99edec4d1dc475935321cd046a5d33 data/zenkai/zenkai_entities/blue_ogre.json
 7a129074a89a1a01ef7afd26a63f43caf8efb721 data/zenkai/zenkai_entities/bogged.json
@@ -108,6 +109,7 @@ b5f196f5de3efd15bfa66fb2a499a2eb132f515c data/zenkai/zenkai_entities/villager.js
 52205bc0789bf011a394a462f583167926748f2f data/zenkai/zenkai_entities/wandering_trader.json
 fb874d6e190bbac02089bed5843d9a95f806e058 data/zenkai/zenkai_entities/warden.json
 e688679844e89d6c208797878305b2b3bea6e59a data/zenkai/zenkai_entities/whis.json
+93baed0afe5000a008508fe13c360c918ab539d2 data/zenkai/zenkai_entities/whis_sparring.json
 c50ed4c418d7fc5f20d38f132b0d2a890595d7f8 data/zenkai/zenkai_entities/witch.json
 3c206a91142cc0ffe8af59748a121db6e11de710 data/zenkai/zenkai_entities/wither.json
 80452e5cba0ba3db616faa457807ec1d6e2a546e data/zenkai/zenkai_entities/wither_skeleton.json

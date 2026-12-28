@@ -65,6 +65,14 @@ public class NpcFaceLayer<T extends Entity & GeoAnimatable> extends GeoRenderLay
         return r;
     }
 
+    /** El personaje peleando: su textura sobre un cuerpo con los huesos y los clips de los luchadores. */
+    public static <T extends Entity & GeoAnimatable> GenericGeoRenderer<T> fighter(
+            EntityRendererProvider.Context ctx, String model, String texture, Face face) {
+        GenericGeoRenderer<T> r = new GenericGeoRenderer<>(ctx, new GenericGeoModel<>(model, texture, "zenkai_animations", true, false), 0.5f);
+        r.addRenderLayer(new NpcFaceLayer<>(r, face));
+        return r;
+    }
+
     @Override
     public void renderForBone(PoseStack poseStack, T animatable, GeoBone bone, RenderType renderType,
                               MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick,

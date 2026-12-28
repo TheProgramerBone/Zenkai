@@ -101,7 +101,7 @@ public final class FormGlimpse {
 
     /** ¿Hay que abrir el vistazo al completar el hold hacia {@code target}? (no la posee y no la tiene prestada ya) */
     public static boolean needsGrant(Player p, ResourceLocation target) {
-        return isGlimpseForm(target) && !FormAccess.ownsStep(p, target) && !active(p, target);
+        return isGlimpseForm(target) && !FormAccess.unlocked(p, target);
     }
 
     /**

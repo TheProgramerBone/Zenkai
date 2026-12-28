@@ -98,15 +98,32 @@ public final class FormAccess {
 
     /**
      * BLOQUEO LEGENDARIO (decisión del usuario, 2026-10-25): un Saiyan Legendario sigue la cadena de la película
-     * (Ikari -> SSJ1 -> Legendario -> Pleno) y NO puede USAR SSJ2 ni SSJ3. Solo se bloquea el USO (rueda, tecla de
+     * (Ikari -> SSJ1 -> Legendario -> Pleno) y NO puede USAR SSJ2 ni SSJ3, ni las divinas (0.8.0: Pleno es su cima, un
+     * camino propio y excluyente; God Ki le queda para UI y UE). Solo se bloquea el USO (rueda, tecla de
      * transformar, mantener la forma puesta): {@link #unlocked} sigue dando true si se compró, porque SSJ4 y los
      * dioses cuelgan de SSJ3 y el progreso no puede romperse (los peldaños se siguen comprando en el árbol aunque
      * no se puedan llevar puestos).
      */
     public static boolean legendaryBlocked(Player p, ResourceLocation form) {
-        if (!FormIds.SSJ2.equals(form) && !FormIds.SSJ3.equals(form)) return false;
-        PlayerStatsAttachment st = PlayerStatsAttachment.get(p);
+        if (!FormIds.SSJ2.equals(form) && !FormIds.SSJ3.equals(form)) {
+            FormDef d = FormDef.get(form);
+            if (d == null || !d.divineTier() || d.endgamePath()) return false;
+        }
+        return isLegendarySaiyan(PlayerStatsAttachment.get(p));
+    }
+
+    public static boolean isLegendarySaiyan(PlayerStatsAttachment st) {
         return st.getRace() == Race.SAIYAN && st.isLegendary();
+    }
+
+    /**
+     * Forma Legendaria de antes de que se ganaran por furia: su única señal es la maestría. Una descubierta por furia también
+     * sube maestría mientras está prestada, y esa NO cuenta (si no, llevarla un rato la regalaría para siempre).
+     */
+    public static boolean legacyLegendary(Player p, ResourceLocation form) {
+        return com.hmc.zenkai.feature.forms.LegendaryForms.ownerOf(form) != null
+                && !PlayerStatsAttachment.get(p).flags().isDiscovered(form.toString())
+                && p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormMastery(form) > 0f;
     }
 
     /** ¿Puede el jugador LLEVAR PUESTA esta forma ahora? = desbloqueada y no bloqueada por la sangre legendaria. */
@@ -237,8 +254,8 @@ public final class FormAccess {
             if (race != legendOwner || !PlayerStatsAttachment.get(p).isLegendary()) return false;
             // El estado Legendario solo las REVELA: se ganan por furia (decisión del usuario, 2026-12-27). Quien ya las había usado
             // cuando venían de regalo las conserva por su maestría.
-            if (!PlayerStatsAttachment.get(p).skillTree().owns(form)
-                    && p.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormMastery(form) <= 0f) return false;
+            if (!PlayerStatsAttachment.get(p).skillTree().owns(form) && !legacyLegendary(p, form)
+                    && !FormGlimpse.active(p, form)) return false;
         }
         if (!masteryReqsMet(p, def)) return false;
         if (depthOf(race, form) <= 0) {

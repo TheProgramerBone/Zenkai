@@ -623,6 +623,10 @@ public class ModCommands {
                                 .executes(c -> DebugCommands.debugUiWeight(c, null))
                                 .then(Commands.argument("value", BoolArgumentType.bool())
                                         .executes(c -> DebugCommands.debugUiWeight(c, BoolArgumentType.getBool(c, "value")))))
+                        .then(Commands.literal("sparring").executes(DebugCommands::debugSparring))
+                        .then(Commands.literal("uidominion")
+                                .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+                                        .executes(c -> DebugCommands.debugUiDominion(c, IntegerArgumentType.getInteger(c, "value")))))
                         // ── /zenkai debug scene ───────────────────────────────────────
                         // El maestro más cercano hace la escena con lo que lleves en la mano: sin premio ni plazo.
                         .then(Commands.literal("scene")

@@ -31,7 +31,7 @@ public final class MasterServiceRules {
         if (id.startsWith("pose_")) return Category.POSE;
         return switch (master + "/" + id) {
             case "kaio/wristbands", "korin/divine_water", "piccolo/cape", "roshi/shell", "babidi/mark",
-                 "whis/god_ki", "bills/god_ki", "toribot/god_ki" -> Category.ONCE;
+                 "whis/god_ki", "bills/god_ki", "toribot/delicacy" -> Category.ONCE;
             default -> Category.REPEATABLE;
         };
     }

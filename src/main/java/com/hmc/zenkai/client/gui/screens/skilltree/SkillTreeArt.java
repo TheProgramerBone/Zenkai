@@ -216,14 +216,19 @@ final class SkillTreeArt {
         } else {
             key = "unknown";
         }
-        int i = ICON_ORDER.indexOf(key);
+        int i = ICON_ORDER.indexOf(SHARED_CELL.getOrDefault(key, key));
         return i < 0 ? UNKNOWN_ICON : i;
     }
+
+    /** Las cimas divinas llevan el cuerpo de otra forma, así que también su icono. */
+    private static final java.util.Map<String, String> SHARED_CELL = java.util.Map.of(
+            "human_god_evolution", "human_god", "namek_god_evolution", "namek_orange",
+            "arcosian_god_evolution", "black_form", "majin_god_evolution", "majin_god");
 
     /** Celda del icono de una forma por su id; {@link #UNKNOWN_ICON} si no tiene. Misma lista que {@link #iconIndex}. */
     static int iconIndexOf(@org.jetbrains.annotations.Nullable ResourceLocation form) {
         if (form == null || !Zenkai.MOD_ID.equals(form.getNamespace())) return UNKNOWN_ICON;
-        int i = ICON_ORDER.indexOf(form.getPath());
+        int i = ICON_ORDER.indexOf(SHARED_CELL.getOrDefault(form.getPath(), form.getPath()));
         return i < 0 ? UNKNOWN_ICON : i;
     }
 

@@ -1,6 +1,6 @@
 {
   "max_level": 10,
-  "tp_cost": 30000,
+  "tp_cost": 10000,
   "mind_req": [
     60,
     63,
@@ -15,6 +15,6 @@
   ],
   "purchasable": true,
   "masters": [
-    "toribot", "bills"
+    "bills"
   ]
 }

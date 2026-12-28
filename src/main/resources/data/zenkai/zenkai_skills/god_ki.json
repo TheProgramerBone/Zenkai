@@ -1,7 +1,12 @@
 {
   "max_level": 1,
   "tp_cost": 0,
-  "mind_req": [50],
+  "mind_req": [
+    50
+  ],
   "purchasable": false,
-  "masters": ["toribot", "bills", "whis"]
+  "masters": [
+    "bills",
+    "whis"
+  ]
 }

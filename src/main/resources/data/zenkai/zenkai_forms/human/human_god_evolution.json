@@ -1,0 +1,31 @@
+{
+  "long_scene": {
+    "pose": "serene"
+  },
+  "races": [
+    "human"
+  ],
+  "kind": "extension",
+  "tp_cost": 270000,
+  "hold_ticks": 60,
+  "mastery_gain": 0.45,
+  "stat_percent_untrained": 17.94,
+  "stat_percent_mastered": 23.0,
+  "ki_drain_untrained": 5.47,
+  "ki_drain_mastered": 1.71,
+  "spi_req": 250,
+  "parent": "zenkai:human_god",
+  "body_items": {},
+  "aura_type": "god",
+  "aura_rgb": "0xFFF6DC",
+  "aura_outer_rgb": "0xFFC83C",
+  "scale": 1.0,
+  "hair_rgb": "0xFFFFFF",
+  "divine_tier": true,
+  "tier": "evolution",
+  "eye_rgb": "0x9FE8FF",
+  "divine_layer": {
+    "base": "zenkai:human_indomitable_spirit",
+    "step": 2
+  }
+}

@@ -8,11 +8,11 @@
   "kind": "extension",
   "tp_cost": 90000,
   "hold_ticks": 60,
-  "mastery_gain": 0.22,
-  "stat_percent_untrained": 9.4,
+  "mastery_gain": 0.55,
+  "stat_percent_untrained": 12.48,
   "stat_percent_mastered": 16.0,
-  "ki_drain_untrained": 1.66,
-  "ki_drain_mastered": 0.6,
+  "ki_drain_untrained": 3.92,
+  "ki_drain_mastered": 1.4,
   "spi_req": 150,
   "parent": "zenkai:human_indomitable_spirit",
   "body_items": {},
@@ -23,5 +23,9 @@
   "hair_rgb": "0xFFFFFF",
   "divine_tier": true,
   "tier": "god",
-  "eye_rgb": "0xFFD24C"
+  "eye_rgb": "0xFFD24C",
+  "divine_layer": {
+    "base": "zenkai:human_indomitable_spirit",
+    "step": 1
+  }
 }

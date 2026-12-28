@@ -196,6 +196,8 @@ public final class FormManager {
                     ResourceLocation parent = parentStr.isBlank()
                             ? null : ResourceLocation.parse(parentStr);
 
+                    JsonObject layer = o.has("divine_layer") ? GsonHelper.getAsJsonObject(o, "divine_layer") : null;
+
                     out.put(id, new FormDef(id,
                             readRaces(o),
                             FormDef.Kind.byName(GsonHelper.getAsString(o, "kind", "super")),
@@ -235,7 +237,9 @@ public final class FormManager {
                             GsonHelper.getAsString(o, "icon_default", ""),
                             GsonHelper.getAsString(o, "hair_style", ""),
                             longScenePose(o),
-                            GsonHelper.getAsString(o, "transform_face", "").trim()));
+                            GsonHelper.getAsString(o, "transform_face", "").trim(),
+                            layer == null ? null : ResourceLocation.parse(GsonHelper.getAsString(layer, "base")),
+                            layer == null ? 0 : Math.max(1, GsonHelper.getAsInt(layer, "step", 1))));
                 } catch (Exception ex) {
                     DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }

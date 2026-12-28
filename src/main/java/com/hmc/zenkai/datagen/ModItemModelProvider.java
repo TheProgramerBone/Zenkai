@@ -93,6 +93,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.HEALING_WATER_BOTTLE.get());
         basicItem(ModItems.TURTLE_MILK.get());
         basicItem(ModItems.PRIDE_FLASK.get());
+        basicItem(ModItems.DIVINE_DELICACY.get());
         basicItem(ModItems.KAIO_NOTE.get());
         basicItem(ModItems.HEALING_WATER_BUCKET.get());
         basicItem(ModItems.HFIL_BOILING_WATER_BUCKET.get());

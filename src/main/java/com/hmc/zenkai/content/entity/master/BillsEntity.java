@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Dios de la Destrucción. Enseña el Ultra Ego y da la audiencia del ki divino.
- *  De momento no tiene lugar en el mundo: solo sale con su huevo (su planeta es una fase propia). */
+ *  De momento no tiene lugar en el mundo: viene de visita ({@link com.hmc.zenkai.feature.master.DivineVisit}) o con su huevo. */
 public class BillsEntity extends ZenkaiMasterEntity {
 
     /** Comidas distintas para el logro «Paladar de dioses». */
@@ -43,6 +43,9 @@ public class BillsEntity extends ZenkaiMasterEntity {
     @Override
     protected List<MasterService> services() {
         List<MasterService> all = new ArrayList<>(GodKi.services(masterId()));
+        all.add(com.hmc.zenkai.feature.master.SimpleMasterService.daily(masterId(), "sparring",
+                com.hmc.zenkai.feature.training.MasterSparring::whyNot,
+                sp -> com.hmc.zenkai.feature.training.MasterSparring.start(sp, this)));
         all.add(new ItemChoiceService(masterId(), "offering", ItemChoiceService.VIEW_FOOD, () -> 1, MasterGifts::noRoom,
                 (sp, stack) -> stack.getFoodProperties(sp) != null,
                 "master.zenkai.bills.service.offering.need_food", BillsEntity::taste));

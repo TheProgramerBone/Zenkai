@@ -157,6 +157,19 @@ public class ModEntityStatsProvider implements DataProvider {
         put(out, "bills", Def.displayOnly("zenkai:bills", 100000000000L, 0));
         put(out, "whis", Def.displayOnly("zenkai:whis", 200000000000L, 30));
 
+        // Los dos en guardia (sparring): el PL lo pone MasterSparring al empezar, a tu medida. Bills encadena golpes y embiste;
+        // Whis (sin patada: la túnica la taparía) espera, esquiva y contesta.
+        put(out, "bills_sparring", Def.of("zenkai:bills_sparring", 150, "balanced", 0)
+                .combatFlight().airCombat(5, 0.9, 4, 0.2, 1.15).clashSkill(0.6)
+                .kiTier("blast", 3, "0xB040FF", "weak", 22)
+                .physTier("barrage", "medium", 3)
+                .physTier("heavy_blow", "medium", 3).launch()
+                .physTier("dash_punch", "weak", 6));
+        put(out, "whis_sparring", Def.of("zenkai:whis_sparring", 150, "balanced", 30)
+                .combatFlight().airCombat(6, 0.5, 2, 0.3, 1.1).canParry().clashSkill(0.6)
+                .kiTier("lazer", 2, "0x9FE8FF", "weak", 22)
+                .physTier("dash_punch", "weak", 6));
+
         // Fuerzas de Freezer (saga de Namek). PL del canon, como el del Saibaman y el guerrero namekiano.
         // Zarbon: elegante y a distancia; al 50 % de vida pasa a su forma monstruo (23 000 -> 30 000), que es la misma entidad.
         put(out, "zarbon", Def.of("zenkai:zarbon", 23000, "balanced", -70)

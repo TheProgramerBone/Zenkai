@@ -110,6 +110,7 @@ public class PlayerStateFlags {
         longCinematicSeen.clear();
         uiHeat = 0.0;
         ueCharge = 0.0;
+        uiDominion = 0.0;
         overdriveCharging = false;
         hasBrokenOverdriveOnce = false;
         zenkaiReadyAt = 0L;
@@ -202,6 +203,9 @@ public class PlayerStateFlags {
     private double uiHeat = 0.0;
     /** Barra de daño acumulado de Ultra Ego, 0-100. */
     private double ueCharge = 0.0;
+    /** Dominio del Ultra Instinto (0..100): cuánto sabe esquivar. 0-50 es la Señal; 50-100, el Dominado. Solo sube esquivando golpes
+     *  de verdad (OverlayMetersSystem.gainDominion). */
+    private double uiDominion = 0.0;
 
     /** Ya recibió las pesas de Kaio-sama (hoy solo la capa; los tirantes los da Roshi). Regalo de una
      *  sola vez: sin este flag, pedirlas repetidas veces sería una granja infinita de
@@ -286,6 +290,8 @@ public class PlayerStateFlags {
     public void setArcosianPp(double v) { this.arcosianPp = Math.max(0.0, v); }
     public double getUiHeat() { return uiHeat; }
     public void setUiHeat(double v) { this.uiHeat = Math.max(0.0, Math.min(100.0, v)); }
+    public double getUiDominion() { return uiDominion; }
+    public void setUiDominion(double v) { this.uiDominion = Math.max(0.0, Math.min(100.0, v)); }
     public double getUeCharge() { return ueCharge; }
     public void setUeCharge(double v) { this.ueCharge = Math.max(0.0, Math.min(100.0, v)); }
     public boolean hasSsj4Ritual() { return hasSsj4Ritual; }
@@ -423,6 +429,7 @@ public class PlayerStateFlags {
         tag.putLong("zenkaiReadyAt", zenkaiReadyAt);
         tag.putDouble("uiHeat", uiHeat);
         tag.putDouble("ueCharge", ueCharge);
+        tag.putDouble("uiDominion", uiDominion);
         tag.putBoolean("receivedKaioWeights", receivedKaioWeights);
         return tag;
     }
@@ -477,6 +484,7 @@ public class PlayerStateFlags {
         this.zenkaiReadyAt = tag.getLong("zenkaiReadyAt");
         this.uiHeat = tag.getDouble("uiHeat");
         this.ueCharge = tag.getDouble("ueCharge");
+        this.uiDominion = tag.getDouble("uiDominion");
         this.receivedKaioWeights = tag.getBoolean("receivedKaioWeights");
         this.isImmortal  = tag.getBoolean("isImmortal");
         this.isDivine    = tag.getBoolean("isDivine");

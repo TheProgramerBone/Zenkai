@@ -39,7 +39,7 @@ public final class MajinFormLook {
     private static Look look(Player p) {
         String form = formPath(p);
         if (form == null) return NONE;
-        if (form.equals("majin_god")) return GOD;
+        if (isDivine(form)) return GOD;
         return switch (grade(p)) {
             case 1 -> SUPER;
             case 2 -> CHAOS;
@@ -47,6 +47,8 @@ public final class MajinFormLook {
             default -> NONE;
         };
     }
+
+    private static boolean isDivine(String form) { return form.equals("majin_god") || form.equals("majin_god_evolution"); }
 
     private static int grade(Player p) {
         return p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getSatietyGrade();
@@ -83,9 +85,9 @@ public final class MajinFormLook {
         String body = path.contains("female") ? "majin_player_female" : "majin_player";
         List<Pass> out = new ArrayList<>(1);
         int grade = grade(p);
-        if (!form.equals("majin_god") && (grade == 1 || grade == 2)) {
+        if (!isDivine(form) && (grade == 1 || grade == 2)) {
             out.add(new Pass(texture(body + (grade == 1 ? "_majin_super" : "_majin_pure_chaos")), 0xFF000000 | skin, false));
-        } else if (form.equals("majin_god") || grade == 3) {
+        } else if (isDivine(form) || grade == 3) {
             // El núcleo brillante es UNA textura (majin_god_glow) para el grado III y para la forma divina: antes se
             // componía el nombre con la forma puesta, y en grado III sin forma (o con otra) pedía un archivo que no existe.
             out.add(new Pass(texture(body + "_majin_god_glow"), 0xFF000000 | mix(skin, 0xFFFFFF, GLOW_WHITEN), true));

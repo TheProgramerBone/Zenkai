@@ -294,6 +294,14 @@ public class ModEntities {
     /** "Train with your shadow" (ShadowTrainingManager): MISC = nunca spawnea sola de forma
      *  natural, solo la coloca el manager al empezar una sesión — mismo criterio que
      *  Kami/Kaio/Korin/Yemma (NPCs colocados a mano, no mobs de bioma). */
+    /** Bills y Whis en guardia: solo existen durante un sparring y no se guardan (feature/training/MasterSparring). */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.misc.SparringMasterEntity>> BILLS_SPARRING =
+            ENTITY_TYPES.register("bills_sparring", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.misc.SparringMasterEntity>of(
+                    com.hmc.zenkai.content.entity.misc.SparringMasterEntity::new, MobCategory.MISC).sized(0.6f, 2.0f).noSummon().build("bills_sparring"));
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.misc.SparringMasterEntity>> WHIS_SPARRING =
+            ENTITY_TYPES.register("whis_sparring", () -> EntityType.Builder.<com.hmc.zenkai.content.entity.misc.SparringMasterEntity>of(
+                    com.hmc.zenkai.content.entity.misc.SparringMasterEntity::new, MobCategory.MISC).sized(0.7f, 2.2f).noSummon().build("whis_sparring"));
+
     public static final Supplier<EntityType<ShadowCloneEntity>> SHADOW_CLONE =
             ENTITY_TYPES.register("shadow_clone", () -> EntityType.Builder.of(ShadowCloneEntity::new, MobCategory.MISC)
                     .sized(0.6f, 1.8f).build("shadow_clone"));

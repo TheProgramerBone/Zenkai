@@ -1,0 +1,48 @@
+{
+  "alignment": 0,
+  "archetype": "balanced",
+  "entity": "zenkai:bills_sparring",
+  "moveset": {
+    "air_combat": {
+      "aggression": 0.9,
+      "combo_hits": 4,
+      "ki_preference": 0.2,
+      "orbit_radius": 5.0,
+      "speed": 1.15
+    },
+    "clash_skill": 0.6,
+    "combat_flight": true,
+    "ki_attacks": [
+      {
+        "type": "blast",
+        "range": 22,
+        "rgb": "0xB040FF",
+        "size": 3,
+        "tier": "weak"
+      }
+    ],
+    "melee": true,
+    "physical_attacks": [
+      {
+        "type": "barrage",
+        "range": 3,
+        "tier": "medium"
+      },
+      {
+        "type": "heavy_blow",
+        "launch": true,
+        "range": 3,
+        "tier": "medium"
+      },
+      {
+        "type": "dash_punch",
+        "range": 6,
+        "tier": "weak"
+      }
+    ]
+  },
+  "power_level": 150,
+  "rewards": {
+    "tp": "auto"
+  }
+}

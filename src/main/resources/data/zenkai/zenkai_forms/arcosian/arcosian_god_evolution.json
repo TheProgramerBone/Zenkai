@@ -1,0 +1,39 @@
+{
+  "long_scene": {
+    "pose": "black"
+  },
+  "races": [
+    "arcosian"
+  ],
+  "kind": "extension",
+  "tp_cost": 150000,
+  "hold_ticks": 60,
+  "mastery_gain": 0.45,
+  "stat_percent_untrained": 17.94,
+  "stat_percent_mastered": 23.0,
+  "ki_drain_untrained": 5.09,
+  "ki_drain_mastered": 1.59,
+  "spi_req": 280,
+  "parent": "zenkai:arcosian_god",
+  "body_items": {
+    "head": "zenkai:arcosian_black_form_helmet",
+    "chest": "zenkai:arcosian_black_form_chestplate",
+    "legs": "zenkai:arcosian_black_form_leggings",
+    "feet": "zenkai:arcosian_black_form_boots"
+  },
+  "aura_type": "god",
+  "aura_rgb": "0x8A5CE0",
+  "aura_outer_rgb": "0x2A0E50",
+  "eye_rgb": "0xFF3C5A",
+  "scale": 1.0,
+  "divine_tier": true,
+  "tier": "evolution",
+  "divine_layer": {
+    "base": "zenkai:black_form",
+    "step": 2
+  },
+  "layer_colors": {
+    "0": "0xFFFFFF",
+    "4": "0x8F7FA6"
+  }
+}

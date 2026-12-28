@@ -5,7 +5,7 @@
     "saiyan", "human", "namekian", "arcosian", "majin"
   ],
   "kind": "divine",
-  "tp_cost": 180000,
+  "tp_cost": 150000,
   "hold_ticks": 60,
   "mastery_gain": 0.22,
   "stat_percent_untrained": 13.44,

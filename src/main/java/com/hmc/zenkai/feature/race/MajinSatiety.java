@@ -53,6 +53,12 @@ public final class MajinSatiety {
         return g <= 0 ? 0.0 : BONUS[g - 1];
     }
 
+    /** Bono del grado COMPRADO, aunque lo tenga escondido: el cuerpo del que sale su Potencial Desatado. */
+    public static double ownedBonus(Player p) {
+        int g = grade(p);
+        return g <= 0 ? 0.0 : BONUS[g - 1];
+    }
+
     public static double gauge(Player p) {
         return PlayerStatsAttachment.get(p).flags().getSatiety();
     }

@@ -1,15 +1,17 @@
 {
-  "long_scene": { "pose": "rose" },
+  "long_scene": {
+    "pose": "rose"
+  },
   "races": [
     "saiyan"
   ],
   "kind": "extension",
   "tp_cost": 160000,
   "hold_ticks": 60,
-  "mastery_gain": 0.22,
-  "stat_percent_untrained": 14.93,
+  "mastery_gain": 1.04,
+  "stat_percent_untrained": 14.95,
   "stat_percent_mastered": 19.41,
-  "ki_drain_untrained": 5.3,
+  "ki_drain_untrained": 5.28,
   "ki_drain_mastered": 1.53,
   "spi_req": 255,
   "parent": "zenkai:ssj_god",
@@ -21,5 +23,9 @@
   "divine_tier": true,
   "tier": "evolution",
   "aura_outer_rgb": "0x6A1FD8",
-  "eye_rgb": "0xFF6FD6"
+  "eye_rgb": "0xFF6FD6",
+  "divine_layer": {
+    "base": "zenkai:ssj3",
+    "step": 2
+  }
 }

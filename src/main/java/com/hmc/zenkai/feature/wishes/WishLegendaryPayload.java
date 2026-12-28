@@ -44,6 +44,12 @@ public record WishLegendaryPayload() implements CustomPacketPayload {
                     return;
                 }
                 att.setLegendary(true);
+                // Su cima pasa a ser Pleno: las divinas del Saiyan que hubiera pagado se devuelven.
+                int refund = com.hmc.zenkai.feature.skilltree.SkillTreeMigration.dropLegendaryDivine(att);
+                if (refund > 0) {
+                    player.displayClientMessage(Component.translatable("messages.zenkai.legendary_refund",
+                            com.hmc.zenkai.util.ZenkaiNumbers.format(refund)), false);
+                }
                 PlayerLifeCycle.sync(player);
                 player.displayClientMessage(Component.translatable("messages.zenkai.legendary"), false);
 

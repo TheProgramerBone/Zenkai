@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-27T10:48:58.6068733	Item Models: zenkai
+// 1.21.1	2026-12-28T00:29:48.6323328	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
 ff23aa99fcfaf31d2fd8177b966dc3709eb4ba60 assets/zenkai/models/item/ajisa_door.json
@@ -98,6 +98,7 @@ fdb332503c81e2239eea90d4338a57491c0738da assets/zenkai/models/item/cyan_wool_sta
 e6cb4e7c87141b36c8f7b4013e7cfd5b700e8eda assets/zenkai/models/item/dexterity_blood.json
 b579fbe975c91042adc04bed47049cb4493b62d6 assets/zenkai/models/item/dinosaur_meat.json
 d52a120c5deb8250a61d3ed18aac0db83aa6aefd assets/zenkai/models/item/dirty_raw_katchin.json
+a1825ae76edbf1677ea6b726fa55b674b14aa40c assets/zenkai/models/item/divine_delicacy.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/dodoria_spawn_egg.json
 a2343d58fe1bbf307df54f1b4db33c67bf9d5b1f assets/zenkai/models/item/elite_circuit.json
 37c71e1b04f3dad65bc8f4341415af9622185274 assets/zenkai/models/item/energy_battery.json

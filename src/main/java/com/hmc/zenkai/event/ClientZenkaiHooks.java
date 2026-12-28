@@ -417,7 +417,7 @@ public final class ClientZenkaiHooks {
 
         // Formas Legendarias: su icono del atlas del árbol y debajo el número que importa de cada una.
         ResourceLocation fid = form.getFormId();
-        if (com.hmc.zenkai.feature.forms.FormIds.HUMAN_GOD.equals(fid)) {
+        if (com.hmc.zenkai.feature.forms.FormIds.isHumanDivine(fid)) {
             // Voluntad colectiva (human_god): bono de stats de aliados / impulso (sincronizado desde el servidor).
             out.add(Badge.ofForm("will", fid, "+" + Math.round(form.getWillBonus() * 100.0) + "%", 0xFFFFE680));
         }

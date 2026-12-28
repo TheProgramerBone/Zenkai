@@ -53,7 +53,8 @@ public final class AuraDummies {
     public static final Map<String, List<String>> PRESETS = Map.of(
             "legendary", List.of("ikari", "ssj_green", "ssj_green_max"),
             "divine", List.of("ssj_god", "ssj_blue", "ssj_rose", "ssj_blue_evolution", "ssj_rose_evolution",
-                    "human_god", "namek_god", "arcosian_god", "majin_god", "ultra_instinct_sign", "ultra_instinct",
+                    "human_god", "human_god_evolution", "namek_god", "namek_god_evolution", "arcosian_god",
+                    "arcosian_god_evolution", "majin_god", "majin_god_evolution", "ultra_instinct_sign", "ultra_instinct",
                     "ultra_ego", "beast"),
             "ssj", List.of("ssj1", "ssj2", "ssj3", "ssj4", "oozaru", "super_oozaru"));
 

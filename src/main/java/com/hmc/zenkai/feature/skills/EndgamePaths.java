@@ -24,6 +24,7 @@ import net.minecraft.world.entity.player.Player;
  *  - Ultra Instinct y Ultra Ego: el nivel de su skill (Señal 5, pleno 9 / Ultra Ego 5) y, desde
  *    F5 del skill tree (2026-10-21), God Ki — sin ninguna evolución de raza: las 5 razas llegan
  *    igual. Las 5th forms del Arcosiano son un camino secreto aparte.
+ * Desde la 0.8.0 esto abre la COMPRA: la forma se paga en su nodo (ver {@link #conditionsMet}).
  *  - Beast (evolución de Mystic): tener la habilidad de Mystic y haber sentido la furia
  *    ({@link com.hmc.zenkai.feature.rage.RageSystem}: muerte de una mascota propia o de un
  *    miembro de la party cerca, con la maestría de Mystic al mínimo configurado).
@@ -42,6 +43,14 @@ public final class EndgamePaths {
      *  el nivel de su doctrina más God Ki, Beast por Mystic más la furia. */
     public static boolean unlocked(Player p, ResourceLocation form) {
         if (FormRegistry.get(form) == null) return false;
+        // Desde la 0.8.0 cada forma es un nodo que se PAGA en el árbol; la furia presta Beast un rato (FormGlimpse).
+        if (!PlayerStatsAttachment.get(p).skillTree().owns(form)
+                && !com.hmc.zenkai.feature.skilltree.FormGlimpse.active(p, form)) return false;
+        return conditionsMet(p, form);
+    }
+
+    /** Lo que pide cada ruta aparte de su nodo: es también la puerta de la compra en el árbol. */
+    public static boolean conditionsMet(Player p, ResourceLocation form) {
         // Ultra Instinct y Ultra Ego (decisión del usuario, 2026-09-30): SOLO piden el nivel de
         // su skill, sin ninguna evolución previa de raza — las 5 razas pueden llegar. Las
         // "5th forms" del Arcosiano son un camino secreto aparte que nada tiene que ver con esto.

@@ -1,0 +1,13 @@
+{
+  "node": "zenkai:majin_god_evolution",
+  "mind_req": [
+    32
+  ],
+  "requirements": [
+    {
+      "type": "skill",
+      "skill": "satiety",
+      "level": 3
+    }
+  ]
+}

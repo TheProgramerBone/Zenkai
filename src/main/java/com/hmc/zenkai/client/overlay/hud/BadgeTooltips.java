@@ -2,6 +2,7 @@ package com.hmc.zenkai.client.overlay.hud;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.config.ServerConfig;
+import com.hmc.zenkai.event.tick.OverlayMetersSystem;
 import com.hmc.zenkai.feature.player.PlayerFormAttachment;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.race.MajinAbsorption;
@@ -101,7 +102,8 @@ public final class BadgeTooltips {
             case "saiyan_pride" -> new Object[]{mult(com.hmc.zenkai.content.effect.SaiyanPrideEffect.STAT_MULT),
                     com.hmc.zenkai.feature.skilltree.FormGlimpse.timeLabel(com.hmc.zenkai.content.effect.SaiyanPrideEffect.ticksLeft(p))};
             case "legendary" -> new Object[]{mult(1.0 + ServerConfig.legendaryStateStatBonus())};
-            case "meter_ui" -> new Object[]{percent(1.0 - att.getUiHeat() / 100.0)};
+            case "meter_ui" -> new Object[]{percent(1.0 - att.getUiHeat() / 100.0), percent(att.flags().getUiDominion() / 100.0),
+                    percent(OverlayMetersSystem.dodgeChance(att, OverlayMetersSystem.isUiForm(form.getFormId())) / 100.0)};
             case "meter_ue" -> new Object[]{percent(att.getUeCharge() / 100.0)};
             case "meter_pp" -> new Object[]{ZenkaiNumbers.screen((long) att.getArcosianPp()),
                     ZenkaiNumbers.screen((long) com.hmc.zenkai.event.tick.ArcosianPowerSystem.ppMax(p))};

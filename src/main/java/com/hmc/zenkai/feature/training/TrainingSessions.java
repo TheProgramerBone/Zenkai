@@ -33,7 +33,7 @@ public final class TrainingSessions {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen()) return Component.translatable("messages.zenkai.training.need_race");
         if (!sp.isAlive() || sp.isSpectator() || att.flags().isDowned()) return Component.translatable("messages.zenkai.training.not_now");
-        if (ShadowTrainingManager.hasActive(sp) || TargetPractice.active(sp) || ShadowWaves.active(sp)) {
+        if (ShadowTrainingManager.hasActive(sp) || TargetPractice.active(sp) || ShadowWaves.active(sp) || MasterSparring.active(sp)) {
             return Component.translatable("messages.zenkai.training.busy");
         }
         return null;
@@ -44,12 +44,14 @@ public final class TrainingSessions {
         if (!(e.getEntity() instanceof ServerPlayer sp)) return;
         TargetPractice.tick(sp);
         ShadowWaves.tick(sp);
+        MasterSparring.tick(sp);
     }
 
     /** Cambio de dimensión, muerte o desconexión: se paga lo hecho y se recoge. */
     private static void abort(ServerPlayer sp) {
         TargetPractice.finish(sp, null);
         ShadowWaves.finish(sp, ShadowWaves.Outcome.LEFT);
+        MasterSparring.finish(sp, MasterSparring.Outcome.LEFT);
     }
 
     @SubscribeEvent
@@ -78,6 +80,12 @@ public final class TrainingSessions {
     public static void onServerStopped(ServerStoppedEvent e) {
         TargetPractice.clear();
         ShadowWaves.clear();
+        MasterSparring.clear();
+    }
+
+    /** En las oleadas de Popo y en un sparring no se cae derribado: se pierde. true = ya está resuelto. */
+    public static boolean knockedOut(ServerPlayer sp) {
+        return ShadowWaves.knockedOut(sp) || MasterSparring.knockedOut(sp);
     }
 
     static Component countdown(int ticksLeft) {

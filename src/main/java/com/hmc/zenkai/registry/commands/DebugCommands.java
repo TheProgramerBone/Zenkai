@@ -119,6 +119,34 @@ public final class DebugCommands {
         return on ? 1 : 0;
     }
 
+    /** {@code /zenkai debug sparring}: pelea ya con el Bills o Whis más cercano, sin audiencia ni turno diario. */
+    public static int debugSparring(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer sp = c.getSource().getPlayerOrException();
+        var gods = sp.serverLevel().getEntitiesOfClass(com.hmc.zenkai.content.entity.ZenkaiMasterEntity.class, sp.getBoundingBox().inflate(16),
+                m -> m.service("sparring") != null);
+        gods.sort(java.util.Comparator.comparingDouble(m -> m.distanceToSqr(sp)));
+        if (gods.isEmpty()) {
+            c.getSource().sendFailure(Component.translatable("command.zenkai.debug.sparring.none"));
+            return 0;
+        }
+        com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp).setGodKiAudience(true);
+        var why = com.hmc.zenkai.feature.training.MasterSparring.whyNot(sp);
+        if (why != null) {
+            c.getSource().sendFailure(why);
+            return 0;
+        }
+        return com.hmc.zenkai.feature.training.MasterSparring.start(sp, gods.getFirst()) ? 1 : 0;
+    }
+
+    /** {@code /zenkai debug uidominion <0-100>}: pone el Dominio del Ultra Instinto. */
+    public static int debugUiDominion(CommandContext<CommandSourceStack> c, int value) throws CommandSyntaxException {
+        ServerPlayer sp = c.getSource().getPlayerOrException();
+        com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp).flags().setUiDominion(value);
+        com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.uidominion", value), false);
+        return 1;
+    }
+
     public static int debugBodyClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         var reg = com.hmc.zenkai.feature.player.death.PlayerBodyRegistry.get(c.getSource().getServer());

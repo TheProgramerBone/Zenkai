@@ -1,0 +1,78 @@
+package com.hmc.zenkai.content.entity.misc;
+
+import com.hmc.zenkai.content.entity.ZenkaiDefaultMob;
+import com.hmc.zenkai.feature.combat.StunState;
+import com.hmc.zenkai.registry.ModEntities;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.NotNull;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+
+/**
+ * Bills o Whis en guardia, solo mientras dura un sparring ({@link com.hmc.zenkai.feature.training.MasterSparring}). Es una Sombra con
+ * otro cuerpo: de ella hereda lo que hace falta (solo pelea con su dueño y solo su dueño le hace daño) y pelea con el kit de su ficha.
+ * Bills presiona; Whis esquiva casi la mitad de los golpes cuerpo a cuerpo y contesta en cuanto lo hace.
+ */
+public class SparringMasterEntity extends ShadowCloneEntity {
+    private static final double DODGE_CHANCE = 0.45;
+    private static final int DODGE_COOLDOWN_TICKS = 12;
+    private static final String DODGE_CONTROLLER = "Dodge";
+    private static final String[] DODGES = {"ui_dodge_lean_left", "ui_dodge_lean_right", "ui_dodge_back", "ui_dodge_duck"};
+
+    private long dodgeReadyAt;
+    private int dodges, punches;
+
+    public SparringMasterEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level) { super(type, level); }
+
+    public boolean isWhis() { return getType() == ModEntities.WHIS_SPARRING.get(); }
+
+    public String masterId() { return isWhis() ? "whis" : "bills"; }
+
+    @Override
+    public void setOwner(Player owner) {
+        super.setOwner(owner);
+        setCustomName(Component.translatable("master.zenkai." + masterId()));
+    }
+
+    /** Whis solo usa los puños: la patada asomaría a través de la túnica. */
+    @Override
+    protected String meleeSwingTrigger() {
+        return isWhis() ? (punches++ % 2 == 0 ? "punch_r" : "punch_l") : null;
+    }
+
+    /** Whis aparta golpes además de esquivarlos; Bills no se molesta. */
+    @Override
+    public boolean canParry() { return isWhis(); }
+
+    /** Esquive de Whis: solo cuerpo a cuerpo, con su pausa, y nunca aturdido. true = el golpe no llega. */
+    public boolean tryDodge(DamageSource source) {
+        if (!isWhis() || source.getDirectEntity() != source.getEntity() || source.getEntity() == null) return false;
+        long now = level().getGameTime();
+        if (now < dodgeReadyAt || StunState.isStunned(this) || getRandom().nextDouble() >= DODGE_CHANCE) return false;
+        dodgeReadyAt = now + DODGE_COOLDOWN_TICKS;
+        triggerAnim(DODGE_CONTROLLER, DODGES[dodges++ % DODGES.length]);
+        markActionUsed(0);   // el hueco que deja tu golpe es suyo
+        return true;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        super.registerControllers(controllers);
+        AnimationController<SparringMasterEntity> dodge = new AnimationController<>(this, DODGE_CONTROLLER, 1, state -> PlayState.STOP);
+        for (String clip : DODGES) dodge.triggerableAnim(clip, RawAnimation.begin().thenPlay("zenkai." + clip));
+        controllers.add(dodge);
+    }
+
+    /** No sobrevive a su sesión: si el trozo se descarga o el servidor cae, no queda un dios suelto. */
+    @Override
+    public boolean shouldBeSaved() { return false; }
+
+    @Override
+    public @NotNull Component getName() { return Component.translatable("master.zenkai." + masterId()); }
+}

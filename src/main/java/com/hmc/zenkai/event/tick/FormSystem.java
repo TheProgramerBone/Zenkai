@@ -110,7 +110,14 @@ public final class FormSystem {
                 if (drain > 0.0) {
                     int before = att.getKiCurrent();
                     att.addKi(-drain);
-                    if (before > 0 && att.getKiCurrent() <= 0) {
+                    if (com.hmc.zenkai.feature.forms.DivineLayer.exhausted(def, att)) {
+                        // La capa divina se apaga antes de vaciar el ki: queda la cima mortal, con lo justo para sostenerla.
+                        ResourceLocation mortal = com.hmc.zenkai.feature.forms.DivineLayer.mortalForm(p, def);
+                        if (FormIds.BASE.equals(mortal)) form.forceBase();
+                        else form.setFormId(p, mortal);
+                        activeDef = FormRegistry.get(form.getFormId());
+                        PlayerLifeCycle.syncFormIfServer(p);
+                    } else if (before > 0 && att.getKiCurrent() <= 0) {
                         form.forceBase();
                         PlayerLifeCycle.syncFormIfServer(p);
                     }

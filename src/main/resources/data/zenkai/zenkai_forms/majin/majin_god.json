@@ -8,11 +8,11 @@
   "kind": "extension",
   "tp_cost": 90000,
   "hold_ticks": 60,
-  "mastery_gain": 0.22,
-  "stat_percent_untrained": 3.0,
-  "stat_percent_mastered": 5.5,
-  "ki_drain_untrained": 1.72,
-  "ki_drain_mastered": 0.65,
+  "mastery_gain": 0.55,
+  "stat_percent_untrained": 6.48,
+  "stat_percent_mastered": 10.0,
+  "ki_drain_untrained": 3.47,
+  "ki_drain_mastered": 1.24,
   "spi_req": 150,
   "body_items": {},
   "aura_type": "god",
@@ -21,5 +21,9 @@
   "scale": 1.1,
   "divine_tier": true,
   "tier": "god",
-  "eye_rgb": "0xFF6FC2"
+  "eye_rgb": "0xFF6FC2",
+  "divine_layer": {
+    "base": "zenkai:base",
+    "step": 1
+  }
 }
