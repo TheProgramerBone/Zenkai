@@ -253,6 +253,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         raceTree.clear();
         doctrineOf.clear();
         divine.clear();
+        discipline.clear();
         if (att == null || !att.isRaceChosen() || mc.player == null) return;
         Race race = att.getRace();
         // Un nodo secreto sin revelar no existe para la pantalla, y lo que cuelga de él en el
@@ -262,12 +263,18 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         for (Node n : SkillTreeNodes.build(race)) {
             if (SkillTreeNodes.revealed(mc.player, n)) pending.add(n);
         }
+        // Disciplina del Humano: tres formas compradas en orden, un solo nodo de tres grados en el árbol.
+        for (ResourceLocation id : DISCIPLINE) {
+            for (Node n : pending) if (n.id().equals(id)) discipline.add(n);
+        }
+        if (discipline.size() == DISCIPLINE.size()) pending.removeAll(discipline.subList(1, discipline.size()));
+        else discipline.clear();
         boolean added = true;
         while (added) {
             added = false;
             for (var it = pending.iterator(); it.hasNext(); ) {
                 Node n = it.next();
-                if (n.parent() != null && !byId.containsKey(n.parent())) continue;
+                if (drawParent(n) != null && !byId.containsKey(drawParent(n))) continue;
                 nodes.add(n);
                 byId.put(n.id(), n);
                 it.remove();
@@ -389,8 +396,8 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         Map<ResourceLocation, List<Node>> kids = new HashMap<>();
         List<Node> roots = new ArrayList<>();
         for (Node n : nodes) {
-            if (n.parent() == null || !byId.containsKey(n.parent())) roots.add(n);
-            else kids.computeIfAbsent(n.parent(), k -> new ArrayList<>()).add(n);
+            if (drawParent(n) == null || !byId.containsKey(drawParent(n))) roots.add(n);
+            else kids.computeIfAbsent(drawParent(n), k -> new ArrayList<>()).add(n);
         }
         float[] cursor = {0f};
         for (Node r : roots) {
@@ -523,6 +530,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         PlayerFormAttachment form = mc.player == null ? null
                 : mc.player.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         ResourceLocation cur = form == null ? null : form.getFormId();
+        if (cur != null && !discipline.isEmpty() && DISCIPLINE.contains(cur)) return FormIds.HUMAN_DISCIPLINE_1;
         if (cur != null && !FormIds.BASE.equals(cur) && byId.containsKey(cur)) return cur;
         if (FormIds.POTENTIAL_UNLOCK.equals(cur) && byId.containsKey(SkillTreeMigration.NODE_POTENTIAL_UNLOCK)) {
             return SkillTreeMigration.NODE_POTENTIAL_UNLOCK;
@@ -579,9 +587,16 @@ public class SkillTreeScreen extends TreeCanvasScreen {
 
     /** @return true si el nodo era una forma usable y se alternó su visibilidad en la rueda. */
     private boolean toggleWheelHidden(@Nullable ResourceLocation id) {
-        Node n = id == null ? null : byId.get(id);
+        Node shown = id == null ? null : byId.get(id);
+        Node n = shown == null ? null : held(shown);
         if (n == null || n.form() == null || mc.player == null || !FormAccess.usable(mc.player, n.form())) return false;
         boolean hidden = ClientConfig.toggleWheelFormHidden(n.form().toString());
+        if (merged(shown)) {   // un solo nodo: sus grados se ocultan o enseñan a la vez
+            for (Node g : discipline) {
+                String other = g.form().toString();
+                if (ClientConfig.wheelFormHidden(other) != hidden) ClientConfig.toggleWheelFormHidden(other);
+            }
+        }
         mc.player.displayClientMessage(Component.translatable(hidden ? "screen.zenkai.skill_tree.wheel_hidden"
                 : "screen.zenkai.skill_tree.wheel_shown", nameOf(n)), true);
         return true;
@@ -718,6 +733,39 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         return null;
     }
 
+    // ── Disciplina (un nodo, tres grados) ────────────────────────────────────
+
+    private static final List<ResourceLocation> DISCIPLINE =
+            List.of(FormIds.HUMAN_DISCIPLINE_1, FormIds.HUMAN_DISCIPLINE_2, FormIds.HUMAN_INDOMITABLE);
+    /** Los tres nodos REALES (I, II, III) cuando el árbol los funde en el primero; vacía en las demás razas. */
+    private final List<Node> discipline = new ArrayList<>();
+
+    private boolean merged(Node n) {
+        return !discipline.isEmpty() && FormIds.HUMAN_DISCIPLINE_1.equals(n.id());
+    }
+
+    /** El padre del que cuelga en el DIBUJO: lo que colgaba del grado II o III cuelga del nodo fundido. */
+    private @Nullable ResourceLocation drawParent(Node n) {
+        ResourceLocation parent = n.parent();
+        return !discipline.isEmpty() && parent != null && DISCIPLINE.contains(parent) ? FormIds.HUMAN_DISCIPLINE_1 : parent;
+    }
+
+    private int disciplineOwned() {
+        int out = 0;
+        for (Node g : discipline) if (SkillTreeNodes.owned(mc.player, g)) out++;
+        return out;
+    }
+
+    /** El nodo que se compra al pulsar: el siguiente grado (o el III si ya están). */
+    private Node next(Node n) {
+        return merged(n) ? discipline.get(Math.min(disciplineOwned(), discipline.size() - 1)) : n;
+    }
+
+    /** El grado más alto que se tiene (o el I): de él salen la maestría y el nombre. */
+    private Node held(Node n) {
+        return merged(n) ? discipline.get(Math.max(0, disciplineOwned() - 1)) : n;
+    }
+
     // ── Compra ───────────────────────────────────────────────────────────────
 
     /** Primer clic en un nodo comprable: lo arma. Segundo clic en el mismo: compra. */
@@ -727,13 +775,13 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             confirming = null;
             return;
         }
-        SkillTreeNodes.Eval ev = SkillTreeNodes.evaluate(mc.player, n);
+        SkillTreeNodes.Eval ev = SkillTreeNodes.evaluate(mc.player, next(n));
         boolean purchasable = ev.purchasable();
         long now = Util.getMillis();
         if (purchasable && id.equals(confirming)) {
             if (now - armedAt < CONFIRM_MIN_MS) return; // doble clic: no cuenta como confirmación
             confirming = null;
-            PacketDistributor.sendToServer(new SkillTreeBuyPacket(id));
+            PacketDistributor.sendToServer(new SkillTreeBuyPacket(next(n).id()));
             return;
         }
         // P6.1: el primer clic solo selecciona (para leer el panel); insistir en un nodo que no se puede comprar dice por qué.
@@ -855,8 +903,8 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         pose.translate(originX(), originY(), 0);
         pose.scale(zoom(), zoom(), 1f);
         for (Node n : nodes) {
-            if (n.parent() == null || behindChain(n.id())) continue;
-            float[] a = pos.get(n.parent()), b = pos.get(n.id());
+            if (drawParent(n) == null || behindChain(n.id())) continue;
+            float[] a = pos.get(drawParent(n)), b = pos.get(n.id());
             if (a == null || b == null) continue;
             boolean lit = SkillTreeNodes.owned(mc.player, n);
             drawEdge(g, a, b, lit ? edgeColor(n) : EDGE_OFF, lit);
@@ -1021,8 +1069,8 @@ public class SkillTreeScreen extends TreeCanvasScreen {
     private void drawNode(GuiGraphics g, Node n, boolean hovered) {
         float[] p = pos.get(n.id());
         if (p == null) return;
-        Eval e = SkillTreeNodes.evaluate(mc.player, n);
-        boolean owned = e.state() == State.OWNED || e.level() > 0;
+        Eval e = SkillTreeNodes.evaluate(mc.player, next(n));
+        boolean owned = e.state() == State.OWNED || e.level() > 0 || merged(n) && disciplineOwned() > 0;
         Frame frame = frameOf(n);
         int accent = SkillTreeArt.accent(frame);
         int size = nodeSize(n);
@@ -1122,7 +1170,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         }
 
         // Forma oculta de la rueda: una barra diagonal roja en la esquina superior derecha.
-        if (wheelHidden(n)) {
+        if (wheelHidden(held(n))) {
             for (int i = 0; i < 9; i++) {
                 int px = x + size - 11 + i, py = y + 2 + i;
                 g.fill(px - 1, py - 1, px + 2, py + 2, 0xCC000000);
@@ -1132,10 +1180,12 @@ public class SkillTreeScreen extends TreeCanvasScreen {
 
         // Progreso de un nodo con niveles (doctrinas, pasiva): barrita bajo el marco.
         int labelY = y + size + 2;
-        if ((n.kind() == Kind.LEVELED || n.kind() == Kind.PASSIVE) && e.maxLevel() > 1) {
+        boolean leveled = (n.kind() == Kind.LEVELED || n.kind() == Kind.PASSIVE) && e.maxLevel() > 1;
+        if (leveled || merged(n)) {
             int w = size - 4;
             g.fill(x + 2, labelY, x + 2 + w, labelY + 2, 0xFF000000);
-            int filled = Math.round(w * Math.min(1f, e.level() / (float) e.maxLevel()));
+            float part = merged(n) ? disciplineOwned() / (float) discipline.size() : e.level() / (float) e.maxLevel();
+            int filled = Math.round(w * Math.min(1f, part));
             if (filled > 0) g.fill(x + 2, labelY, x + 2 + filled, labelY + 2, accent);
             labelY += 3;
         }
@@ -1429,15 +1479,22 @@ public class SkillTreeScreen extends TreeCanvasScreen {
      * compra.
      */
     private void drawTooltip(GuiGraphics g, Node n, int mx, int my) {
-        Eval e = SkillTreeNodes.evaluate(mc.player, n);
+        Node next = next(n);
+        Eval e = SkillTreeNodes.evaluate(mc.player, next);
         List<TipLine> lines = new ArrayList<>();
-        Component level = (n.kind() == Kind.LEVELED || n.kind() == Kind.PASSIVE) && e.maxLevel() > 1
+        Component level = merged(n) ? Component.translatable("screen.zenkai.skill_tree.level", disciplineOwned(), discipline.size())
+                : (n.kind() == Kind.LEVELED || n.kind() == Kind.PASSIVE) && e.maxLevel() > 1
                 ? Component.translatable("screen.zenkai.skill_tree.level", e.level(), e.maxLevel())
                 : null;
-        lines.add(new TipLine((level == null ? nameOf(n).copy() : nameOf(n).copy().append("  ").append(level))
+        Component title = merged(n) ? Component.translatable("skill_tree.zenkai.node.discipline") : nameOf(n);
+        lines.add(new TipLine((level == null ? title.copy() : title.copy().append("  ").append(level))
                 .withStyle(net.minecraft.ChatFormatting.BOLD), TIP_NAME));
         lines.add(new TipLine(e.state() == State.OWNED
-                ? Component.literal("\u2714 ").append(stateLine(n, e)) : stateLine(n, e), stateColor(e.state())));
+                ? Component.literal("\u2714 ").append(stateLine(next, e)) : stateLine(next, e), stateColor(e.state())));
+        // Qué grado se compra: el estado de arriba habla de él, no del que ya se tiene.
+        if (merged(n) && e.state() != State.OWNED) {
+            lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.next_grade", nameOf(next)), TIP_MUTED));
+        }
         // Descubrimiento de formas: desconocida, prestada (con su cuenta atrás) o descubierta (con su descuento).
         if (n.form() != null && n.kind() == Kind.FORM && e.state() != State.OWNED && FormGlimpse.isGlimpseForm(n.form())) {
             int left = glimpseSecondsLeft(n);
@@ -1450,7 +1507,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
                 lines.add(new TipLine(Component.translatable(disc >= FormGlimpse.DISCOUNT_RAGE
                         ? "screen.zenkai.skill_tree.discovered_rage" : "screen.zenkai.skill_tree.discovered",
                         Math.round(disc * 100)), ZenkaiPalette.OK));
-            } else {
+            } else if (att == null || !att.flags().isDiscovered(n.form().toString())) {
                 // Solo las vías que la forma declara de verdad: SSJ1 solo por furia; SSJ3, Golden y Black solo entrenando la anterior.
                 boolean byHold = FormGlimpse.viaOf(n.form(), SkillTreeData.GLIMPSE_HOLD);
                 FormDef fd = FormDef.get(n.form());
@@ -1458,7 +1515,9 @@ public class SkillTreeScreen extends TreeCanvasScreen {
                         : Component.translatable(FormDef.nameKey(fd.parent()));
                 String key = byHold && FormGlimpse.viaOf(n.form(), SkillTreeData.GLIMPSE_RAGE) ? "both" : byHold ? "hold"
                         : FormGlimpse.viaOf(n.form(), SkillTreeData.GLIMPSE_FUSION) ? "fusion" : "rage";
-                for (var seq : this.font.split(Component.translatable("screen.zenkai.skill_tree.undiscovered_tip." + key, parentName), TIP_WRAP)) {
+                if (byHold && FormGlimpse.holdDiscount(n.form()) <= 0) key += "_full";   // entrenando: a precio completo
+                for (var seq : this.font.split(Component.translatable("screen.zenkai.skill_tree.undiscovered_tip." + key, parentName,
+                        Math.round(FormGlimpse.minMastery(n.form()))), TIP_WRAP)) {
                     lines.add(new TipLine(seqToComponent(seq), TIP_MUTED));
                 }
             }
@@ -1480,7 +1539,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         if (SkillTreeMigration.NODE_ARCOSIAN_POWER.equals(n.id()) && e.level() > 0) addPowerPointLines(lines);
 
         // Requisitos tipo advancement (F3): verde lo cumplido, rojo (con su aspa) lo que falta.
-        var reqs = SkillTreeNodes.requirementLines(mc.player, n);
+        var reqs = SkillTreeNodes.requirementLines(mc.player, next);
         if (reqs.size() > 1) lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.requires"), TIP_MUTED));
         for (SkillTreeNodes.ReqLine r : reqs) {
             int color = r.met() ? ZenkaiPalette.OK : ZenkaiPalette.ERROR;
@@ -1492,8 +1551,9 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         if (SkillTreeMigration.NODE_GOD_KI.equals(n.id()) && e.state() != State.OWNED) addGodKiLines(lines);
 
         float mastery = -1f;
-        ResourceLocation form = masteryForm(n);
-        if (form != null) mastery = addMasteryLines(lines, n, form);
+        Node held = held(n);
+        ResourceLocation form = masteryForm(held);
+        if (form != null) mastery = addMasteryLines(lines, held, form);
         int barAfter = lines.size();
 
         // Pista con humor (F3): visible desde el inicio en los nodos con candado; los secretos
@@ -1510,8 +1570,8 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         } else if (e.purchasable()) {
             lines.add(new TipLine(Component.translatable("screen.zenkai.skill_tree.buy"), ZenkaiPalette.OK));
         }
-        if (n.form() != null && mc.player != null && FormAccess.usable(mc.player, n.form())) {
-            lines.add(new TipLine(Component.translatable(wheelHidden(n) ? "screen.zenkai.skill_tree.wheel_hint_hidden"
+        if (held.form() != null && mc.player != null && FormAccess.usable(mc.player, held.form())) {
+            lines.add(new TipLine(Component.translatable(wheelHidden(held) ? "screen.zenkai.skill_tree.wheel_hint_hidden"
                     : "screen.zenkai.skill_tree.wheel_hint"), TIP_MUTED));
         }
         drawTipBox(g, lines, mastery, barAfter, TIP_WRAP, mx, my);
@@ -1679,6 +1739,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
     /** Letrero bajo el nodo: la raíz se llama "Base" a secas (el nombre largo va en el tooltip). */
     private Component shortName(Node n) {
         if (n.kind() == Kind.ROOT) return Component.translatable("form.zenkai.base");
+        if (merged(n)) return Component.translatable("skill_tree.zenkai.node.discipline");
         // En el lienzo manda el nombre corto ({@code form.<ns>.<id>.short}): «SSJ2» en vez de «Súper…».
         if (n.form() != null && !undiscovered(n)) {
             String key = FormDef.nameKey(n.form()) + ".short";
@@ -1715,7 +1776,8 @@ public class SkillTreeScreen extends TreeCanvasScreen {
                     + data.acquisition().iterator().next());
         }
         if (n.form() != null && FormGlimpse.viaOf(n.form(), SkillTreeData.GLIMPSE_RAGE)) {
-            return Component.translatable("screen.zenkai.skill_tree.state.condition_via.rage");
+            return Component.translatable("screen.zenkai.skill_tree.state.condition_via."
+                    + (FormGlimpse.viaOf(n.form(), SkillTreeData.GLIMPSE_HOLD) ? "both" : "rage"));
         }
         if (FormIds.OOZARU.equals(n.form())) {
             return Component.translatable("screen.zenkai.skill_tree.state.condition_oozaru");

@@ -41,6 +41,7 @@ public final class SkillTreeMigration {
     /** Gigante Namekiano: interruptor comprable (skill namek_giant), colgado de la Base. */
     public static final ResourceLocation NODE_NAMEK_GIANT = node("namek_giant");
     public static final ResourceLocation NODE_SATIETY = node("satiety");
+    public static final ResourceLocation NODE_NAMEK_FUSION = node("namek_fusion");
 
     /** Nodo que enseña la Luna Falsa (zenkai_skill_tree/tech_false_moon.json). */
     public static final ResourceLocation NODE_FALSE_MOON = node("tech_false_moon");

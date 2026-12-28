@@ -224,6 +224,12 @@ public final class ParryServer {
         mob.setParryReadyAt(now + ServerConfig.parryCooldownTicks());
         if (mob.getRandom().nextDouble() >= chance) return false;
 
+        mobParry(mob, attacker);
+        return true;
+    }
+
+    /** El gesto de parry de un NPC: aparta al atacante, se encara y suena. La suerte y la espera las pone quien llama. */
+    public static void mobParry(ZenkaiDefaultMob mob, LivingEntity attacker) {
         Vec3 away = attacker.position().subtract(mob.position());
         away = new Vec3(away.x, 0.0, away.z);
         away = away.lengthSqr() < 1.0e-6 ? mob.getLookAngle() : away.normalize();
@@ -241,7 +247,16 @@ public final class ParryServer {
             lvl.playSound(null, c.x, c.y, c.z, SoundEvents.ANVIL_PLACE, SoundSource.HOSTILE, 0.55f, 1.9f);
             lvl.playSound(null, c.x, c.y, c.z, SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.8f, 1.6f);
         }
-        return true;
+    }
+
+    /** Contraataque de un NPC (Whis): poco daño, una fracción de su cuerpo a cuerpo, y aparta a quien le pegó. */
+    public static void mobCounter(ZenkaiDefaultMob mob, LivingEntity attacker) {
+        var stats = ZenkaiStats.entityStats(mob);
+        if (stats != null) {
+            attacker.hurt(mob.damageSources().source(com.hmc.zenkai.registry.ModDamageTypes.PARRY, mob),
+                    (float) (stats.computeMeleeFinal() * COUNTER_MOVE_DAMAGE));
+        }
+        mobParry(mob, attacker);   // después del daño, para que su knockback no pise el empujón
     }
 
     /** ¿Cae el golpe de ahora en los primeros {@code parry.perfect_ticks} de la ventana? No la consume. */
@@ -277,23 +292,65 @@ public final class ParryServer {
         return true;
     }
 
-    /** Ticks que queda descubierto quien falla contra el Ultra Instinto. */
+    /** UUID -> tick en que esquivó o paró un golpe: en ese tick no lo mueve ningún empuje. */
+    private static final Map<UUID, Long> AVOIDED_AT = new ConcurrentHashMap<>();
+
+    /** El golpe no entró (esquive o parry): quien lo dio tampoco debe moverlo. */
+    public static void markAvoided(LivingEntity defender) {
+        AVOIDED_AT.put(defender.getUUID(), defender.level().getGameTime());
+    }
+
+    /** ¿Ha esquivado o parado un golpe en este mismo tick? Los empujes por velocidad lo consultan. */
+    public static boolean avoided(net.minecraft.world.entity.Entity e) {
+        Long at = AVOIDED_AT.get(e.getUUID());
+        return at != null && at == e.level().getGameTime();
+    }
+
+    /** Los empujes por {@code knockback()} se cortan aquí; los que escriben la velocidad preguntan a {@link #avoided}. */
+    @SubscribeEvent
+    public static void onKnockBack(net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent e) {
+        if (avoided(e.getEntity())) e.setCanceled(true);
+    }
+
+    /** Ticks que queda descubierto quien se topa con el parry automático. */
     private static final int AUTO_PARRY_STUN_TICKS = 12;
 
+    /** Lo que dura el golpe del contraataque del Ultra Instinto: en ese tiempo quien lo hace no puede atacar. */
+    public static final int COUNTER_MOVE_TICKS = 12;
+    /** Daño del contraataque: fracción del cuerpo a cuerpo. Poco a propósito: su trabajo es apartar. */
+    private static final double COUNTER_MOVE_DAMAGE = 0.25;
+    private static final double COUNTER_MOVE_PUSH = 5.0;
+    private static final Map<UUID, Long> COUNTERING_UNTIL = new ConcurrentHashMap<>();
+
+    /** ¿Está en mitad del contraataque automático? */
+    public static boolean isCountering(Entity e) {
+        Long until = COUNTERING_UNTIL.get(e.getUUID());
+        if (until == null) return false;
+        long left = until - e.level().getGameTime();
+        return left > 0 && left <= COUNTER_MOVE_TICKS;
+    }
+
     /**
-     * Parry automático del Ultra Instinto (OverlayMetersSystem): sin tecla ni ventana. NO devuelve daño: deja al rival clavado un
-     * instante y arma el contraataque; el golpe lo da el jugador. No responde a otro contraataque ni al daño devuelto por un parry
-     * (dos maestros del instinto se contestarían sin fin), y solo vale contra un cuerpo que pelea: los muñecos no se abren, y una
-     * torreta o cualquier disparo no llega aquí porque quien toca no es quien ataca.
-     * @return true si el rival quedó abierto.
+     * ¿Puede el Ultra Instinto contestar solo a este golpe? Solo cuerpo a cuerpo y contra un cuerpo que pelea (los muñecos no; una
+     * torreta o un disparo no llegan porque quien toca no es quien ataca). No se contesta a un contraataque ni al daño de parry:
+     * dos maestros del instinto se responderían sin fin.
      */
-    public static boolean autoParry(ServerPlayer defender, DamageSource src) {
+    private static boolean autoAnswers(ServerPlayer defender, DamageSource src) {
         if (!ServerConfig.parryEnabled()) return false;
         if (!(src.getEntity() instanceof LivingEntity attacker) || attacker == defender || src.getDirectEntity() != attacker) return false;
         if (src.is(com.hmc.zenkai.registry.ModDamageTypes.PARRY) || src.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) return false;
         if (attacker instanceof com.hmc.zenkai.content.entity.misc.TrainingDummyEntity || counterReady(attacker)) return false;
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
-                new com.hmc.zenkai.api.event.PlayerParryEvent(defender, attacker, false, false)).isCanceled()) return false;
+        return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new com.hmc.zenkai.api.event.PlayerParryEvent(defender, attacker, false, false)).isCanceled();
+    }
+
+    /**
+     * Parry automático del Ultra Instinto: el de la tecla sin tecla ni ventana, pero sin daño devuelto. Deja al rival clavado un
+     * instante y arma el siguiente golpe del jugador. No gasta ki, calor ni la espera del parry manual.
+     */
+    public static boolean autoParry(ServerPlayer defender, DamageSource src) {
+        if (!autoAnswers(defender, src)) return false;
+        LivingEntity attacker = (LivingEntity) src.getEntity();
         armCounter(defender, false);
         StunState.apply(attacker, AUTO_PARRY_STUN_TICKS);
         if (attacker instanceof ZenkaiDefaultMob mob) {
@@ -301,6 +358,37 @@ public final class ParryServer {
             mob.markActionUsed(AUTO_PARRY_STUN_TICKS);
         }
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(defender, new ParryAnimPacket(defender.getId()));
+        parryFx(defender, false);
+        return true;
+    }
+
+    /**
+     * Contraataque automático del Ultra Instinto: el cuerpo golpea solo (poco daño: fracción del cuerpo a cuerpo, sin Ki Fist ni
+     * Ki Infuse y sin gastar ki), aparta al rival y durante el gesto el jugador no ataca.
+     * @return true si hubo contraataque.
+     */
+    public static boolean autoCounter(ServerPlayer defender, DamageSource src) {
+        if (!autoAnswers(defender, src)) return false;
+        LivingEntity attacker = (LivingEntity) src.getEntity();
+        COUNTERING_UNTIL.put(defender.getUUID(), defender.level().getGameTime() + COUNTER_MOVE_TICKS);
+
+        // Primero el daño y DESPUÉS el empujón: hurt() aplica su propio retroceso y pisaría la velocidad.
+        com.hmc.zenkai.feature.technique.PhysicalCombatServer.bridgedHit(defender, attacker,
+                COUNTER_MOVE_DAMAGE * PlayerStatsAttachment.get(defender).computeMeleeFinal(),
+                com.hmc.zenkai.registry.ModDamageTypes.PARRY);
+        Vec3 away = attacker.position().subtract(defender.position());
+        away = new Vec3(away.x, 0.0, away.z);
+        away = away.lengthSqr() < 1.0e-6 ? defender.getLookAngle() : away.normalize();
+        double k = speedForDistance(COUNTER_MOVE_PUSH, KNOCKBACK_LIFT);
+        attacker.setDeltaMovement(away.x * k, KNOCKBACK_LIFT, away.z * k);
+        attacker.hurtMarked = true;
+        if (attacker instanceof ZenkaiDefaultMob mob) {
+            mob.getNavigation().stop();
+            mob.markActionUsed(COUNTER_MOVE_TICKS);
+        }
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(defender, new com.hmc.zenkai.feature.skills.UiDodgeAnimPacket(
+                defender.getId(), com.hmc.zenkai.feature.skills.UiDodgeChoice.pickCounter(defender, attacker,
+                defender.getRandom().nextBoolean())));
         parryFx(defender, false);
         return true;
     }
@@ -456,6 +544,7 @@ public final class ParryServer {
         OPENED_AT.remove(id);
         PENDING_BLOCK.remove(id);
         PARRY_ON_BLOCK.remove(id);
+        COUNTERING_UNTIL.remove(id);
         READY_AT.remove(id);
         COUNTER_UNTIL.remove(id);
         COUNTER_MULT.remove(id);

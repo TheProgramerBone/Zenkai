@@ -98,6 +98,7 @@ public class CombatZenkaiHooks {
                     && (mob instanceof com.hmc.zenkai.content.entity.misc.SparringMasterEntity master && master.tryDodge(e.getSource())
                     || ParryServer.tryMobParry(mob, e.getSource()))) {
                 e.setCanceled(true);
+                ParryServer.markAvoided(mob);
             }
             return;
         }
@@ -127,8 +128,8 @@ public class CombatZenkaiHooks {
         // PARRY: antes que el esquive de UI. Cancelar aquí (y no a 0 en Pre) evita la animación de
         // daño: el golpe parreado no «duele». Los proyectiles de ki se desvían en
         // KiProjectileEntity.onHitEntity, antes de llegar a hacer daño.
-        if (ParryServer.tryParry(sp, e.getSource())) { e.setCanceled(true); return; }
-        if (OverlayMetersSystem.tryDodge(sp, e.getSource(), e.getAmount())) { e.setCanceled(true); return; }
+        if (ParryServer.tryParry(sp, e.getSource())) { e.setCanceled(true); ParryServer.markAvoided(sp); return; }
+        if (OverlayMetersSystem.tryDodge(sp, e.getSource(), e.getAmount())) { e.setCanceled(true); ParryServer.markAvoided(sp); return; }
         if (e.getSource().getEntity() instanceof LivingEntity foe && foe != sp) com.hmc.zenkai.feature.training.TargetPractice.onHurtByEnemy(sp);
     }
 
@@ -1048,6 +1049,11 @@ public class CombatZenkaiHooks {
     @SubscribeEvent
     public static void onAttackWhileBlocking(AttackEntityEvent e) {
         if (e.getEntity().level().isClientSide()) return;
+        // En mitad del contraataque del Ultra Instinto no se pega.
+        if (e.getEntity() instanceof ServerPlayer countering && ParryServer.isCountering(countering)) {
+            e.setCanceled(true);
+            return;
+        }
         if (e.getEntity() instanceof ServerPlayer sp && KiCombatServer.isBlocking(sp)) {
             e.setCanceled(true);
         }

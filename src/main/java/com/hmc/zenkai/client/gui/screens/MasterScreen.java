@@ -111,6 +111,14 @@ public class MasterScreen extends Screen {
     private int focused;
     private Component reply = Component.empty();
     private int replyTicks;
+    /** Barra del panel de detalle: los textos largos (respuestas sobre todo) se leen enteros. */
+    private final ScrollBar detailBar = new ScrollBar(ScrollBar.Skin.DARK);
+    private String detailShown = "";
+    private boolean overDetail;
+    /** La fila del panel solo cambia si el ratón se para en otra: cruzarlas camino del panel no le cambia el texto. */
+    private int hoverRow = -1;
+    private long hoverSince;
+    private static final long FOCUS_DELAY_MS = 180;
 
     public MasterScreen(String masterId, int entityId, List<OpenMasterPayload.ServiceEntry> services) {
         super(Component.translatable("master.zenkai." + masterId));
@@ -133,7 +141,7 @@ public class MasterScreen extends Screen {
         this.services = List.copyOf(services);
         if (!reply.getString().isEmpty()) {
             this.reply = reply;
-            this.replyTicks = REPLY_TICKS;
+            this.replyTicks = REPLY_TICKS + reply.getString().length();   // lo largo dura más
         }
         if (tab == Tab.SERVICES) fillRows();
     }
@@ -383,7 +391,7 @@ public class MasterScreen extends Screen {
 
     @Override
     public void tick() {
-        if (replyTicks > 0) replyTicks--;
+        if (replyTicks > 0 && !overDetail) replyTicks--;   // mientras se lee no se va
     }
 
     // ── Geometría ────────────────────────────────────────────────────────────
@@ -446,7 +454,11 @@ public class MasterScreen extends Screen {
         renderTabs(g, mouseX, mouseY);
         syncScrollBar();
         int hovered = rowAt(mouseX, mouseY);
-        if (hovered >= 0 && !rows.get(hovered).header()) focused = hovered;
+        if (hovered != hoverRow) {
+            hoverRow = hovered;
+            hoverSince = System.currentTimeMillis();
+        }
+        if (hovered >= 0 && !rows.get(hovered).header() && System.currentTimeMillis() - hoverSince >= FOCUS_DELAY_MS) focused = hovered;
         for (int k = 0; k < visibleRows() && k + scrollBar.value() < rows.size(); k++) {
             int i = k + scrollBar.value();
             renderRow(g, player, rows.get(i), rowsTop() + k * ROW_H, i == focused, i == hovered);
@@ -521,40 +533,35 @@ public class MasterScreen extends Screen {
         Row row = rows.get(focused);
         int tx = x + DETAIL_PAD, tw = w - 2 * DETAIL_PAD, ty = y + DETAIL_PAD;
 
-        if (replyTicks > 0) {
-            for (FormattedCharSequence l : clip(font.split(reply, tw), DESC_LINES + 1)) {
-                g.drawString(font, l, tx, ty, ZenkaiPalette.TEXT, true);
-                ty += LINE;
-            }
-            return;
-        }
-        Component why = row.owned(p) ? null : row.lock(p);
+        overDetail = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + DETAIL_H;
+        boolean replying = replyTicks > 0;
+        Component why = replying || row.owned(p) ? null : row.lock(p);
         int room = why == null ? DESC_LINES + 1 : DESC_LINES;
-        List<FormattedCharSequence> desc = font.split(row.description(), tw);
-        for (FormattedCharSequence l : clip(desc, room)) {
-            g.drawString(font, l, tx, ty, ZenkaiPalette.TEXT, true);
+        Component text = replying ? reply : row.description();
+        List<FormattedCharSequence> lines = font.split(text, tw);
+        boolean scrolls = lines.size() > room;
+        if (scrolls) lines = font.split(text, tw - ScrollBar.W - SCROLLBAR_GAP);
+        detailBar.setBounds(x + w - ScrollBar.W - 2, y + 2, DETAIL_H - 4);
+        detailBar.setRange(lines.size(), room);
+        if (!text.getString().equals(detailShown)) {
+            detailShown = text.getString();
+            detailBar.setValue(0);   // texto nuevo: desde arriba
+        }
+        for (int i = detailBar.value(); i < Math.min(lines.size(), detailBar.value() + room); i++) {
+            g.drawString(font, lines.get(i), tx, ty, ZenkaiPalette.TEXT, true);
             ty += LINE;
         }
+        if (scrolls) detailBar.render(g, mouseX, mouseY);
         if (why != null) {
             PanelText.onDark(g, font, PanelText.fit(font, why, tw), tx, y + DETAIL_H - DETAIL_PAD - 8, ZenkaiPalette.DENIED);
         }
-        // Lo que no cabe entero se lee completo al pasar el ratón por el panel.
-        boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + DETAIL_H;
-        if (over && (!row.details().isEmpty() || desc.size() > room || why != null && PanelText.overflows(font, why, tw))) {
-            List<FormattedCharSequence> tip = new ArrayList<>(font.split(row.description(), TOOLTIP_W));
+        // Los datos de más (y el motivo recortado) se leen al pasar el ratón; la descripción larga va con la barra.
+        if (!replying && overDetail && (!row.details().isEmpty() || why != null && PanelText.overflows(font, why, tw))) {
+            List<FormattedCharSequence> tip = new ArrayList<>();
             for (Component d : row.details()) tip.addAll(font.split(d, TOOLTIP_W));
             if (why != null) tip.addAll(font.split(why.copy().withStyle(net.minecraft.ChatFormatting.RED), TOOLTIP_W));
             g.renderTooltip(font, tip, mouseX, mouseY);
         }
-    }
-
-    /** Los primeros {@code n} renglones; si sobran, el último termina en «…». */
-    private static List<FormattedCharSequence> clip(List<FormattedCharSequence> lines, int n) {
-        if (lines.size() <= n) return lines;
-        List<FormattedCharSequence> out = new ArrayList<>(lines.subList(0, n));
-        out.set(n - 1, FormattedCharSequence.composite(lines.get(n - 1),
-                FormattedCharSequence.forward("…", net.minecraft.network.chat.Style.EMPTY)));
-        return out;
     }
 
     /**
@@ -585,6 +592,7 @@ public class MasterScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         syncScrollBar();
         if (scrollBar.mouseClicked(mouseX, mouseY, button)) return true;
+        if (detailBar.mouseClicked(mouseX, mouseY, button)) return true;
         if (button == 0 && minecraft != null && minecraft.player != null) {
             int t = tabAt(mouseX, mouseY);
             if (t >= 0) {
@@ -606,17 +614,18 @@ public class MasterScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        return scrollBar.mouseDragged(mouseX, mouseY, button) || super.mouseDragged(mouseX, mouseY, button, dx, dy);
+        return scrollBar.mouseDragged(mouseX, mouseY, button) || detailBar.mouseDragged(mouseX, mouseY, button) || super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        return scrollBar.mouseReleased(button) || super.mouseReleased(mouseX, mouseY, button);
+        return scrollBar.mouseReleased(button) | detailBar.mouseReleased(button) || super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         syncScrollBar();
+        if (overDetail && detailBar.mouseScrolled(scrollY, 1)) return true;
         return scrollBar.mouseScrolled(scrollY, 1) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 

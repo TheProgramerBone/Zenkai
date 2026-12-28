@@ -90,8 +90,8 @@ public class PlayerStateFlags {
      */
     private String glimpseForm = "";
     private long glimpseUntil = 0L;
-    /** gameTime a partir del cual puede volver a recibir un vistazo (el enfriamiento corre desde que empieza el anterior). */
-    private long glimpseNextAt = 0L;
+    /** Por forma: gameTime a partir del cual puede volver a recibir SU vistazo (corre desde que empieza el anterior). */
+    private final java.util.LinkedHashMap<String, Long> glimpseCooldowns = new java.util.LinkedHashMap<>();
     /**
      * Borra lo que el personaje fue ganando y no sale de sus atributos ni de su árbol (reseteo completo de un op; lista
      * decidida por el usuario, 2026-12-27). Las posturas y los maestros conocidos NO están aquí a propósito.
@@ -104,6 +104,7 @@ public class PlayerStateFlags {
         copiedTechs.clear();
         arcosianPp = 0.0;
         fusionDonors.clear();
+        fusionReadyAt = 0L;
         rageAllyEventTick = -1L;
         rageMinorEventTick = -1L;
         rageEventIds.clear();
@@ -120,11 +121,11 @@ public class PlayerStateFlags {
         clearGlimpses();
     }
 
-    /** Borra la forma prestada, su enfriamiento y los descubrimientos (con su descuento). */
+    /** Borra la forma prestada, los enfriamientos y los descubrimientos (con su descuento). */
     public void clearGlimpses() {
         glimpseForm = "";
         glimpseUntil = 0L;
-        glimpseNextAt = 0L;
+        glimpseCooldowns.clear();
         discoveredForms.clear();
     }
     /** Fusión namekiana: ids (UUID) de los donantes con los que ya se fundió; una fusión por donante y sin tope total (como la absorción del Majin). */
@@ -316,11 +317,15 @@ public class PlayerStateFlags {
     public boolean hasFusedWith(String donor) { return fusionDonors.contains(donor); }
     public int fusionCount() { return fusionDonors.size(); }
     public void addFusionDonor(String donor) { fusionDonors.add(donor); }
+    /** Tick del Overworld desde el que se puede volver a fundir (Fusión namekiana). */
+    private long fusionReadyAt = 0L;
+    public long getFusionReadyAt() { return fusionReadyAt; }
+    public void setFusionReadyAt(long t) { this.fusionReadyAt = Math.max(0L, t); }
     public String getGlimpseForm() { return glimpseForm; }
     public long getGlimpseUntil() { return glimpseUntil; }
     public void setGlimpse(String form, long until) { this.glimpseForm = form == null ? "" : form; this.glimpseUntil = until; }
-    public long getGlimpseNextAt() { return glimpseNextAt; }
-    public void setGlimpseNextAt(long t) { this.glimpseNextAt = t; }
+    public long getGlimpseNextAt(String form) { return glimpseCooldowns.getOrDefault(form, 0L); }
+    public void setGlimpseNextAt(String form, long t) { glimpseCooldowns.put(form, t); }
     public boolean isDiscovered(String form) { return discoveredForms.containsKey(form); }
     public boolean isDiscoveredByRage(String form) { return Boolean.TRUE.equals(discoveredForms.get(form)); }
     /** Anota el descubrimiento; la furia mejora uno previo (nunca lo empeora). */
@@ -399,7 +404,9 @@ public class PlayerStateFlags {
         tag.put("fusionDonors", fused);
         tag.putString("glimpseForm", glimpseForm);
         tag.putLong("glimpseUntil", glimpseUntil);
-        tag.putLong("glimpseNextAt", glimpseNextAt);
+        CompoundTag cooldowns = new CompoundTag();
+        glimpseCooldowns.forEach(cooldowns::putLong);
+        tag.put("glimpseCooldowns", cooldowns);
         CompoundTag disc = new CompoundTag();
         discoveredForms.forEach(disc::putBoolean);
         tag.put("discoveredForms", disc);
@@ -417,6 +424,7 @@ public class PlayerStateFlags {
         for (String id : copiedTechs) copied.add(net.minecraft.nbt.StringTag.valueOf(id));
         tag.put("copiedTechs", copied);
         tag.putDouble("satiety", satiety);
+        tag.putLong("fusionReadyAt", fusionReadyAt);
         tag.putInt("earnedMind", earnedMind);
         tag.putLong("htcUsed", htcUsed);
         tag.putLong("htcRefreshAt", htcRefreshAt);
@@ -447,11 +455,14 @@ public class PlayerStateFlags {
         this.rageMinorEventTick = tag.contains("rageMinorEventTick") ? tag.getLong("rageMinorEventTick") : -1L;
         // Sin la clave = partida anterior a Rage Forms: pendiente de migrar (ver RageMigration).
         this.rageMigrated = tag.getBoolean("rageMigrated");
+        fusionReadyAt = tag.getLong("fusionReadyAt");
         fusionDonors.clear();
         for (net.minecraft.nbt.Tag d : tag.getList("fusionDonors", net.minecraft.nbt.Tag.TAG_STRING)) fusionDonors.add(d.getAsString());
         this.glimpseForm = tag.getString("glimpseForm");
         this.glimpseUntil = tag.getLong("glimpseUntil");
-        this.glimpseNextAt = tag.getLong("glimpseNextAt");
+        glimpseCooldowns.clear();
+        CompoundTag cooldowns = tag.getCompound("glimpseCooldowns");
+        for (String k : cooldowns.getAllKeys()) glimpseCooldowns.put(k, cooldowns.getLong(k));
         discoveredForms.clear();
         CompoundTag disc = tag.getCompound("discoveredForms");
         for (String k : disc.getAllKeys()) discoveredForms.put(k, disc.getBoolean(k));

@@ -199,6 +199,7 @@ public final class RageSystemGameTests {
         helper.assertTrue(fire(sp, RageTrigger.ALLY_DEATH, "base") == RageResult.AWAKENING, "SSJ1 de partida");
         att.skills().grantAdmin(SkillEffects.POTENTIAL_UNLOCK, 1);
         setMastery(sp, FormIds.POTENTIAL_UNLOCK, 10);
+        forms(sp).setFormId(FormIds.BASE);   // el despertar de SSJ1 lo dejó puesto, y la puesta manda
         RageResult low = fire(sp, RageTrigger.PET_DEATH, "perro-1");
         helper.assertTrue(low == RageResult.PROGRESS && !att.hasBeastFury(),
                 "Con Místico al 10 % la furia no se consume: suma a su maestría; r=" + low);
@@ -206,6 +207,31 @@ public final class RageSystemGameTests {
         att.flags().setRageMinorEventTick(-1L);   // la mascota anterior gastó el enfriamiento corto
         RageResult hi = fire(sp, RageTrigger.PET_DEATH, "perro-2");
         helper.assertTrue(hi == RageResult.AWAKENING && att.hasBeastFury(), "Con Místico >= 50 % despierta Beast; r=" + hi);
+        helper.succeed();
+    }
+
+    /** La forma puesta manda: con Místico puesto, la furia sube Místico y no SSJ1, y desde el 50 % despierta Beast. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void wornFormTakesTheRage(GameTestHelper helper) {
+        ServerPlayer sp = player(helper, Race.SAIYAN);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        int prev = withCooldown(0);
+        try {
+            com.hmc.zenkai.feature.skilltree.SkillTree.grantNode(att, SSJ1, true);
+            att.skills().grantAdmin(SkillEffects.POTENTIAL_UNLOCK, 1);
+            setMastery(sp, FormIds.POTENTIAL_UNLOCK, 10);
+            forms(sp).setFormId(FormIds.POTENTIAL_UNLOCK);
+            float ssj = forms(sp).getFormMastery(SSJ1);
+            float mystic = forms(sp).getFormMastery(FormIds.POTENTIAL_UNLOCK);
+            RageResult low = fire(sp, RageTrigger.ALLY_DEATH, "uno");
+            helper.assertTrue(low == RageResult.PROGRESS && forms(sp).getFormMastery(FormIds.POTENTIAL_UNLOCK) > mystic
+                    && forms(sp).getFormMastery(SSJ1) == ssj, "Suma a Místico y no a SSJ1; r=" + low);
+            setMastery(sp, FormIds.POTENTIAL_UNLOCK, 60);
+            RageResult hi = fire(sp, RageTrigger.ALLY_DEATH, "dos");
+            helper.assertTrue(hi == RageResult.AWAKENING && att.hasBeastFury(), "Desde Místico despierta Beast; r=" + hi);
+        } finally {
+            ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.set(prev);
+        }
         helper.succeed();
     }
 

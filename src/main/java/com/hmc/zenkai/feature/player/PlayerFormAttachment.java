@@ -552,7 +552,8 @@ public class PlayerFormAttachment {
             else if (FormIds.IKARI.equals(cur)) step = FormIds.SSJ1;
             else if (FormIds.SSJ1.equals(cur)) step = FormIds.SSJ_GREEN;
             else if (FormIds.SSJ_GREEN.equals(cur)) step = FormIds.SSJ_GREEN_MAX;
-            if (step != null) return FormAccess.usable(p, step) ? step : null;
+            if (step != null) return FormAccess.usable(p, step)
+                    || com.hmc.zenkai.feature.skilltree.FormGlimpse.canTry(p, step) ? step : null;
         }
 
         ResourceLocation next = FormRegistry.nextFrom(

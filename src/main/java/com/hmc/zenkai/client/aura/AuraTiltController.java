@@ -63,33 +63,14 @@ public final class AuraTiltController {
         return new Motion(vel, alpha, flying);
     }
 
-    /** Por debajo de esta velocidad (bloques/tick) no se inclina nada: en hover el aura
-     *  tiene que subir recta. */
-    private static final double TILT_MIN_SPEED = 0.08;
-    /** Velocidad a la que la inclinación es del 100%. Entre el mínimo y esta, escala. */
-    private static final double TILT_FULL_SPEED = 0.45;
-
     /**
-     * Ángulos del aura tomados del FlightController: la MISMA orientación que se aplica al
-     * cuerpo, no un cálculo paralelo.
-     * Antes esto tenía su propia tabla (15° fijos en crucero, 90+xRot/2 en boost) y, desde que
-     * el cuerpo se inclina de forma continua, ambos decían cosas distintas: avanzando despacio
-     * el aura ya se tumbaba 15° mientras el cuerpo apenas se movía.
-     * Además escala con la velocidad real: quieto en el aire no hay inclinación que valga.
-     * pitchDeg: grados desde la vertical hacia el FRENTE del cuerpo.
-     * sideDeg: grados hacia la DERECHA del cuerpo.
+     * Ángulos del aura: EXACTAMENTE los del cuerpo (FlightController), sin escalar. Antes se escalaban además por la velocidad
+     * real y el aura no casaba con el cuerpo: tumbado pero lento (chocando, arrancando, subiendo) quedaba recta o a medias.
+     * pitchDeg: grados desde la vertical hacia el FRENTE del cuerpo. sideDeg: grados hacia la DERECHA del cuerpo.
      */
-    private static float[] anglesFor(AbstractClientPlayer p, Motion mo) {
+    private static float[] anglesFor(AbstractClientPlayer p) {
         var o = com.hmc.zenkai.client.fly.FlightController.of(p.getUUID());
-
-        double speed = mo.vel().length();
-        float scale = (float) Mth.clamp(
-                (speed - TILT_MIN_SPEED) / (TILT_FULL_SPEED - TILT_MIN_SPEED), 0.0, 1.0);
-        if (scale <= 0f) return new float[]{0f, 0f};
-
-        float pitch = (float) Math.toDegrees(o.pitch()) * scale;
-        float side = (float) Math.toDegrees(o.roll()) * scale;
-        return new float[]{pitch, side};
+        return new float[]{(float) Math.toDegrees(o.pitch()), (float) Math.toDegrees(o.roll())};
     }
 
     /** Aplica la inclinación al PoseStack, ya trasladado al jugador. */
@@ -99,7 +80,7 @@ public final class AuraTiltController {
         if (debugAxis != null) {
             target.set(debugAxis).normalize();
         } else if (mo.flying() && fp.flying()) {
-            float[] ang = anglesFor(p, mo);
+            float[] ang = anglesFor(p);
             float pitch = (float) Math.toRadians(ang[0]);
             float side = (float) Math.toRadians(ang[1]);
             if (Math.abs(pitch) > 1.0e-3f || Math.abs(side) > 1.0e-3f) {

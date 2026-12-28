@@ -119,6 +119,7 @@ public final class DivineSparringGameTests {
         form.setFormId(FormIds.SSJ1);
         att.setStatMultiplier(2.5);   // lo pone el tick del jugador, que aquí no corre
         int tp = att.getTP();
+        helper.assertTrue(MasterSparring.waiting(sp), "Aún cuenta atrás");
         ticks(sp, 60 + 200);
         double risen = com.hmc.zenkai.feature.combat.PowerLevel.compute(ZenkaiStats.of(rival));
         helper.assertTrue(risen > his * 1.5, "Al transformarte sube contigo: " + his + " -> " + risen);
@@ -130,7 +131,10 @@ public final class DivineSparringGameTests {
         helper.assertTrue(minutes > 0 && form.getFormMastery(FormIds.SSJ1) > 0 && att.getTP() == tp, "Con intercambio da maestría y no TP: " + minutes);
         for (int i = 0; i < 100; i++) { for (int k = 0; k < 10; k++) blow(sp, rival); blow(rival, sp); ticks(sp, 20); }
         helper.assertTrue(MasterSparring.minutes(sp) <= MasterSparring.MAX_MINUTES + 1e-6, "Pasó del tope: " + MasterSparring.minutes(sp));
-        ZenkaiGameTestHelpers.invokeHandler(() -> MasterSparring.finish(sp, MasterSparring.Outcome.TIME_OUT));
+        float earned = form.getFormMastery(FormIds.SSJ1);
+        form.setFormId(FormIds.BASE);
+        ZenkaiGameTestHelpers.invokeHandler(() -> MasterSparring.knockedOut(sp));
+        helper.assertTrue(form.getFormMastery(FormIds.SSJ1) == earned, "Destransformarse y caer no quita lo ganado");
         helper.assertTrue(rival.isRemoved() && !bills.isInvisible() && !bills.refuseWhileActing(sp), "Al acabar vuelve a su sitio");
         bills.discard();
         helper.succeed();
@@ -145,14 +149,23 @@ public final class DivineSparringGameTests {
         var whis = master(helper, ModEntities.WHIS);
         ZenkaiGameTestHelpers.invokeHandler(() -> MasterSparring.start(sp, whis));
         helper.assertTrue(MasterSparring.active(sp), "Debe empezar");
+        ticks(sp, 400);
+        helper.assertTrue(MasterSparring.waiting(sp), "En Base no corre ni la cuenta atrás");
         ZenkaiGameTestHelpers.invokeHandler(() -> MasterSparring.knockedOut(sp));
         helper.assertTrue(!MasterSparring.active(sp) && !att.flags().isDowned() && att.getBody() > 1, "Caer solo lo termina");
         att.addBody(att.getBodyMax());
         ZenkaiGameTestHelpers.invokeHandler(() -> MasterSparring.start(sp, whis));
         var rival = MasterSparring.rival(sp);
+        float hp = rival.getHealth();
+        for (int i = 0; i < 5; i++) rival.hurt(sp.damageSources().playerAttack(sp), 5f);
+        helper.assertTrue(rival.getHealth() == hp, "A Whis no le llega ningún golpe");
+        com.hmc.zenkai.feature.combat.StunState.apply(rival, 20);
+        helper.assertTrue(!rival.tryDodge(sp.damageSources().playerAttack(sp)), "Aturdido no reacciona: ahí está el hueco");
         var death = new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(rival, sp.damageSources().playerAttack(sp));
         ZenkaiGameTestHelpers.invokeHandler(() -> NeoForge.EVENT_BUS.post(death));
-        helper.assertTrue(death.isCanceled() && !MasterSparring.active(sp) && rival.isRemoved(), "Tumbarlo gana, no lo mata");
+        helper.assertTrue(death.isCanceled() && MasterSparring.active(sp) && !rival.isRemoved() && rival.getHealth() == rival.getMaxHealth(),
+                "No se le puede vencer: se repone y la sesión sigue");
+        ZenkaiGameTestHelpers.invokeHandler(() -> MasterSparring.finish(sp, MasterSparring.Outcome.TIME_OUT));
         whis.discard();
         helper.succeed();
     }

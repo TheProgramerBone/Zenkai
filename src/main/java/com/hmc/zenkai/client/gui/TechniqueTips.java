@@ -80,7 +80,14 @@ public final class TechniqueTips {
         out.add(Component.translatable(k + "what").withStyle(ChatFormatting.WHITE));
         out.add(labeled(Component.translatable(k + "fill.label"), ZenkaiPalette.STAT_MELEE, Component.translatable(k + "fill")));
         out.add(labeled(Component.translatable(k + "grades.label"), ZenkaiPalette.OK, Component.translatable(k + "grades")));
-        if (MajinSatiety.grade(p) > 0) {
+        int grade = MajinSatiety.grade(p);
+        if (grade > 0) {
+            float mastery = MajinSatiety.bodyMastery(p, grade);
+            out.add(labeled(Component.translatable(k + "body.label"), ZenkaiPalette.STAT_KI, Component.translatable(k + "body",
+                    ZenkaiNumbers.fmt2(mastery), ZenkaiNumbers.fmt2(1 + MajinSatiety.bonusAt(grade, mastery)),
+                    ZenkaiNumbers.fmt2(1 + MajinSatiety.bonusAt(grade, 100)))));
+        }
+        if (grade > 0) {
             out.add(labeled(Component.translatable(k + "hide.label"), ZenkaiPalette.SECTION_FORM, Component.translatable(k + "hide")));
         }
         int next = MajinSatiety.grade(p) + 1;

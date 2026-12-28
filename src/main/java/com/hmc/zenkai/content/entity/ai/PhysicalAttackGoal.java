@@ -70,6 +70,9 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
     private boolean clipStarted;
     /** Golpes del BARRAGE que quedan tras el primero, y ticks hasta el siguiente. */
     private int barrageLeft, barrageWait;
+    /** Mientras se aplica un golpe, {@link #stop} se aplaza: el daño puede volver contra el mob en la misma llamada (un parry lo
+     *  aturde y {@code StunState} apaga las metas), y vaciar {@code chosen} a media función tumbaba el servidor. */
+    private boolean striking, stopPending;
 
     /** Throttle del log de diagnóstico en canUse() — ver el mismo campo en KiAttackGoal. */
     private long lastDiagLog = Long.MIN_VALUE;
@@ -217,6 +220,11 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
 
     @Override
     public void stop() {
+        if (striking) {
+            stopPending = true;
+            return;
+        }
+        stopPending = false;
         // Ver el comentario del mismo chequeo en KiAttackGoal.stop().
         if (windup > 0) {
             LOGGER.info("[Zenkai] {} (fisica) INTERRUMPIDO a mitad de carga (quedaban {} ticks)", mob, windup);
@@ -249,19 +257,30 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
             if (barrageLeft > 0 && --barrageWait <= 0) {
                 barrageLeft--;
                 barrageWait = BARRAGE_GAP;
-                if (mob.distanceTo(target) <= chosen.range() + 2.0) hit(target, strengthOf(mob), 1.0 / BARRAGE_HITS, 0.5);
+                if (mob.distanceTo(target) <= chosen.range() + 2.0) strike(() -> hit(target, strengthOf(mob), 1.0 / BARRAGE_HITS, 0.5));
+                if (stopPending) stop();
             }
             return;
         }
         if (!clipStarted && windupTotal - windup >= clipAt) startClip();
         if (--windup > 0) return;
 
-        fire();
+        strike(this::fire);
         int idx = attacks.indexOf(chosen);
         if (idx >= 0) readyAt[idx] = mob.level().getGameTime() + chosen.cooldownTicks();
         lastFired = chosen.type();
         mob.markActionUsed(ACTION_COOLDOWN_TICKS); // respiro compartido con KiAttackGoal
         windup = 0;
+        if (stopPending) stop();
+    }
+
+    private void strike(Runnable blow) {
+        striking = true;
+        try {
+            blow.run();
+        } finally {
+            striking = false;
+        }
     }
 
     /** Aplica el efecto sobre el objetivo (y alrededores, según la técnica). Solo servidor. */
@@ -376,6 +395,7 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
         for (LivingEntity e : targets) {
             e.hurt(mob.damageSources().mobAttack(mob), (float) dmg);
             // El empuje va DESPUÉS del daño para que no lo pise el knockback de hurt().
+            if (com.hmc.zenkai.feature.combat.ParryServer.avoided(e)) continue;
             double dx = e.getX() - mob.getX(), dz = e.getZ() - mob.getZ();
             double len = Math.sqrt(dx * dx + dz * dz);
             if (len < 1.0e-4) { dx = 1.0; dz = 0.0; len = 1.0; }
@@ -405,6 +425,7 @@ public class PhysicalAttackGoal<T extends ZenkaiDefaultMob> extends Goal {
                 x -> x != mob && x.isAlive() && (!excludeTarget || x != target))) {
             double dmg = PhysicalCombatServer.computeDamage(str, chosen.type(), chosen.damageMult() * 0.5);
             e.hurt(mob.damageSources().mobAttack(mob), (float) dmg);
+            if (com.hmc.zenkai.feature.combat.ParryServer.avoided(e)) continue;
             Vec3 away = e.position().subtract(center).normalize();
             e.setDeltaMovement(e.getDeltaMovement().add(away.x * 0.8, 0.3, away.z * 0.8));
             e.hurtMarked = true;

@@ -63,7 +63,11 @@ public final class MajinPassiveGameTests {
         helper.assertTrue(!MajinAbsorption.tryReform(sp), "sin Saciedad III no hay Reforma");
 
         att.skills().setLevel(com.hmc.zenkai.feature.race.MajinSatiety.SKILL, 3);
+        att.flags().setSatiety(MajinSatiety.REFORM_COST - 1);
+        helper.assertTrue(!MajinAbsorption.tryReform(sp), "sin barra bastante no hay Reforma");
+        att.flags().setSatiety(100);
         helper.assertTrue(MajinAbsorption.tryReform(sp), "con Saciedad III debe recomponerse");
+        helper.assertTrue(att.flags().getSatiety() == 100 - MajinSatiety.REFORM_COST, "la Reforma gasta barra");
         helper.assertTrue(att.getBody() >= Math.round(att.getBodyMax() * 0.45) - 1, "devuelve el 45 % del cuerpo");
         helper.assertTrue(com.hmc.zenkai.feature.race.MajinReform.age(sp, 0f) >= 0f
                 && com.hmc.zenkai.feature.race.MajinReform.cooldownLeft(sp) > 0, "queda recomponiéndose y en enfriamiento");
@@ -82,21 +86,44 @@ public final class MajinPassiveGameTests {
         att.skills().setLevel(MajinSatiety.SKILL, 0);
         att.flags().setSatiety(0);
         var def = com.hmc.zenkai.feature.skills.SkillDef.get(MajinSatiety.SKILL);
-        helper.assertTrue(com.hmc.zenkai.feature.skills.FormDrivenSkills.tpCostForLevel(def, sp, 1) == 10_000, "sin barra, el grado I cuesta el doble");
+        helper.assertTrue(com.hmc.zenkai.feature.skills.FormDrivenSkills.tpCostForLevel(def, sp, 1) == 7_500, "sin barra, el grado I cuesta x1.5");
         att.flags().setSatiety(10);
-        helper.assertTrue(com.hmc.zenkai.feature.skills.FormDrivenSkills.tpCostForLevel(def, sp, 1) == 7_500, "a medias, x1.5");
+        helper.assertTrue(com.hmc.zenkai.feature.skills.FormDrivenSkills.tpCostForLevel(def, sp, 1) == 6_250, "a medias, x1.25");
         att.flags().setSatiety(20);
         helper.assertTrue(com.hmc.zenkai.feature.skills.FormDrivenSkills.tpCostForLevel(def, sp, 1) == 5_000, "con la barra en su umbral, precio normal");
         att.skills().setLevel(MajinSatiety.SKILL, 1);
         helper.assertTrue(com.hmc.zenkai.feature.skills.FormDrivenSkills.tpCostForLevel(def, sp, 2) == 30_000, "el grado II empieza su propio tramo");
-        helper.assertTrue(MajinSatiety.bonus(sp) == 1.5, "I = ×2,5");
-        att.skills().setLevel(MajinSatiety.SKILL, 2);
-        helper.assertTrue(MajinSatiety.bonus(sp) == 3.0, "II = ×4");
-        att.skills().setLevel(MajinSatiety.SKILL, 3);
-        helper.assertTrue(MajinSatiety.bonus(sp) == 6.0, "III = ×7");
+        double[][] want = {{1.33, 2.0}, {3.69, 5.0}, {8.1, 11.0}};
+        for (int g = 1; g <= 3; g++) {
+            att.skills().setLevel(MajinSatiety.SKILL, g);
+            helper.assertTrue(Math.abs(MajinSatiety.bonus(sp) - want[g - 1][0]) < 1e-6, "grado " + g + " sin dominar");
+            sp.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).addFormMasteryPoints(MajinSatiety.bodyId(g), 100f);
+            helper.assertTrue(Math.abs(MajinSatiety.bonus(sp) - want[g - 1][1]) < 1e-6, "grado " + g + " dominado");
+        }
         att.setRace(Race.HUMAN);
         helper.assertTrue(MajinSatiety.bonus(sp) == 0.0, "solo el Majin");
         att.setRace(Race.MAJIN);
+        att.skills().setLevel(MajinSatiety.SKILL, 0);
+        sp.discard();
+        helper.succeed();
+    }
+
+    /** El cuerpo solo se domina peleando, y con el último grado cualquier presa llena al menos 5. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "majinSatiety")
+    public static void bodyMasteryNeedsCombatAndFullGradeRefills(GameTestHelper helper) {
+        helper.assertTrue(MajinSatiety.fillFor(3, 2, false) == 5.0 && Math.abs(MajinSatiety.fillFor(2, 2, false) - 0.3) < 1e-9,
+                "repetida: 5 con el grado III, la décima parte antes");
+        ServerPlayer sp = majin(helper);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        att.skills().setLevel(MajinSatiety.SKILL, 1);
+        att.setPowerPercent(50, 100);
+        com.hmc.zenkai.feature.combat.InCombatState.clear(sp);
+        com.hmc.zenkai.feature.mastery.MasteryTicker.accrueOneSecond(sp);
+        helper.assertTrue(MajinSatiety.bodyMastery(sp, 1) == 0f, "sin pelea no sube");
+        com.hmc.zenkai.feature.combat.InCombatState.mark(sp);
+        com.hmc.zenkai.feature.mastery.MasteryTicker.accrueOneSecond(sp);
+        helper.assertTrue(MajinSatiety.bodyMastery(sp, 1) > 0f, "peleando sí");
+        com.hmc.zenkai.feature.combat.InCombatState.clear(sp);
         att.skills().setLevel(MajinSatiety.SKILL, 0);
         sp.discard();
         helper.succeed();

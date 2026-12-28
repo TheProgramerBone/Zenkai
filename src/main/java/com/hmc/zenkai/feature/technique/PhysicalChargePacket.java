@@ -40,7 +40,8 @@ public record PhysicalChargePacket(boolean start, int tech) implements CustomPac
                 return;
             }
             // Mismas condiciones de fondo que el golpe: sin ellas no se arma ninguna carga.
-            if (!CombatModeServerState.isActive(sp.getUUID()) || StunState.isStunned(sp)) return;
+            if (!CombatModeServerState.isActive(sp.getUUID()) || StunState.isStunned(sp)
+                    || com.hmc.zenkai.feature.combat.ParryServer.isCountering(sp)) return;
             PhysicalTechnique t = PhysicalTechnique.byOrdinal(pkt.tech());
             if (!PlayerStatsAttachment.get(sp).techniques().isUnlocked(t)) return;
             if (t == PhysicalTechnique.HEAVY_BLOW) PhysicalCombatServer.beginCharge(sp);

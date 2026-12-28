@@ -28,7 +28,11 @@ public final class UiDodgeChoice {
 
     // El orden ES el protocolo: viaja como entero en UiDodgeAnimPacket y ZenkaiPalAnimations.UI_DODGE_ANIMS lo sigue.
     public static final int LEAN_LEFT = 0, LEAN_RIGHT = 1, BACK = 2, DUCK = 3, TURN_LEFT = 4, TURN_RIGHT = 5;
-    public static final int COUNT = 6;
+    /** Gestos del contraataque (ui_counter_*): van en la misma lista, detrás de los esquives. */
+    public static final int COUNTER_PALM = 6, COUNTER_KICK = 7, COUNTER_SIDE_LEFT = 8, COUNTER_SIDE_RIGHT = 9, COUNTER_BACK = 10;
+    public static final int COUNT = 11;
+    /** Coseno desde el que el rival cuenta como «de frente» o «detrás» (60 grados a cada lado). */
+    private static final double FACING = 0.5;
 
     /** Sin datos del golpe: ladeos, medios giros y atrás, por turnos. */
     private static final int[] SEQUENCE = {LEAN_LEFT, LEAN_RIGHT, TURN_LEFT, TURN_RIGHT, BACK};
@@ -96,6 +100,20 @@ public final class UiDodgeChoice {
         // Mob vanilla u otro mod: no se sabe con qué golpea, pero sí por dónde viene.
         double side = lateral(victim, attacker.position());
         return Math.abs(side) >= CENTERED ? away(side, false) : sequence(seq);
+    }
+
+    /** El golpe del contraataque según por dónde esté el rival; de frente alterna palmada y patada. */
+    public static int pickCounter(ServerPlayer victim, Entity attacker, boolean kick) {
+        Vec3 d = attacker.position().subtract(victim.position());
+        d = new Vec3(d.x, 0, d.z);
+        if (d.lengthSqr() < 1.0e-6) return COUNTER_PALM;
+        d = d.normalize();
+        Vec3 right = rightOf(victim);
+        // La mirada es la derecha girada un cuarto de vuelta.
+        double front = d.x * -right.z + d.z * right.x;
+        if (front >= FACING) return kick ? COUNTER_KICK : COUNTER_PALM;
+        if (front <= -FACING) return COUNTER_BACK;
+        return d.x * right.x + d.z * right.z > 0 ? COUNTER_SIDE_RIGHT : COUNTER_SIDE_LEFT;
     }
 
     private static int sequence(int seq) {

@@ -1,0 +1,10 @@
+{
+  "max_level": 3,
+  "tp_cost": 2000,
+  "mind_req": [8, 14, 22],
+  "purchasable": true,
+  "masters": [],
+  "values": {
+    "tp_by_level": [2000, 8000, 20000]
+  }
+}

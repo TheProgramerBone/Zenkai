@@ -994,6 +994,20 @@ public class StatsScreen extends ZenkaiMenuScreen {
                     Component.empty(), ZenkaiPalette.SECTION_RACE, passiveTip()));
         }
 
+        // Namekiano: la Fusión, cuántas lleva y cuándo vuelve a estar lista.
+        if (att.getRace() == com.hmc.zenkai.feature.Race.NAMEKIAN) {
+            int grade = com.hmc.zenkai.feature.race.NamekFusion.grade(mc.player);
+            long left = com.hmc.zenkai.feature.race.NamekFusion.cooldownLeft(mc.player, mc.player.level().getGameTime());
+            out.add(Row.header(K + "section.fusion", ZenkaiPalette.SECTION_RACE));
+            MutableComponent tip = StatsTips.title(Component.translatable(K + "section.fusion"), ZenkaiPalette.SECTION_RACE);
+            StatsTips.line(tip, Component.translatable(K + "fusion.tip"));
+            Component state = grade <= 0 ? Component.translatable(K + "fusion.unlearned")
+                    : left > 0 ? Component.literal(com.hmc.zenkai.feature.race.NamekFusion.clockText(left))
+                    : Component.translatable(K + "fusion.ready");
+            out.add(Row.tip(Component.translatable(K + "fusion.count", ZenkaiNumbers.screen((long) att.flags().fusionCount())),
+                    state, ZenkaiPalette.SECTION_RACE, tip));
+        }
+
         // Majin: la Saciedad es su progresión (grado comprado y barra hacia el siguiente).
         if (att.getRace() == com.hmc.zenkai.feature.Race.MAJIN) {
             int grade = com.hmc.zenkai.feature.race.MajinSatiety.grade(mc.player);

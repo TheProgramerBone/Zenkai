@@ -48,6 +48,7 @@ public final class FormGlimpseGameTests {
         helper.assertTrue(!FormGlimpse.canTry(sp, SSJ2), "Con el 49 % de maestría no debe abrirse el vistazo");
         fm.addFormMasteryPoints(SSJ1, 1f);
         helper.assertTrue(FormGlimpse.canTry(sp, SSJ2), "Con el 50 % debe abrirse");
+        helper.assertTrue(FormGlimpse.checkHint(sp) && !FormGlimpse.checkHint(sp), "El aviso sale al cumplirse, una sola vez");
         fm.forceBase();
         helper.assertTrue(!FormGlimpse.canTry(sp, SSJ2), "Fuera de la forma anterior (en Base) no se abre");
         helper.assertTrue(!FormGlimpse.canTry(sp, SSJ1), "SSJ1 no tiene vía de mantener transformar (su padre es Base)");
@@ -120,12 +121,12 @@ public final class FormGlimpseGameTests {
     public static void glimpseSurvivesSaveLoad(GameTestHelper helper) {
         PlayerStateFlags a = new PlayerStateFlags();
         a.setGlimpse("zenkai:ssj2", 1234L);
-        a.setGlimpseNextAt(5678L);
+        a.setGlimpseNextAt("zenkai:ssj2", 5678L);
         a.discover("zenkai:ssj2", true);
         a.discover("zenkai:ssj3", false);
         PlayerStateFlags b = new PlayerStateFlags();
         b.load(a.save());
-        helper.assertTrue("zenkai:ssj2".equals(b.getGlimpseForm()) && b.getGlimpseUntil() == 1234L && b.getGlimpseNextAt() == 5678L,
+        helper.assertTrue("zenkai:ssj2".equals(b.getGlimpseForm()) && b.getGlimpseUntil() == 1234L && b.getGlimpseNextAt("zenkai:ssj2") == 5678L && b.getGlimpseNextAt("zenkai:ssj3") == 0L,
                 "El préstamo y su enfriamiento deben sobrevivir");
         helper.assertTrue(b.isDiscoveredByRage("zenkai:ssj2") && b.isDiscovered("zenkai:ssj3") && !b.isDiscoveredByRage("zenkai:ssj3"),
                 "Los descubrimientos y su origen deben sobrevivir");

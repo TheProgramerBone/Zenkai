@@ -15,6 +15,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Descubrimiento de formas («vistazo temporal», Parte 1 de razas, 2026-12-20). Una forma marcada {@code "glimpse": true} en su
  * JSON del árbol NUNCA se regala: al cumplir su disparador el jugador la recibe PRESTADA unos minutos, la forma queda
@@ -49,6 +53,41 @@ public final class FormGlimpse {
 
     private static long now(Player p) { return p.level().getGameTime(); }
 
+    /** Maestría del padre que pide el mantener-transformar: 50 salvo que el nodo declare {@code glimpse_mastery}. */
+    public static float minMastery(ResourceLocation form) {
+        SkillTreeData d = SkillTreeData.get(form);
+        return d == null ? MIN_PARENT_MASTERY : d.glimpseMastery();
+    }
+
+    /** Descuento de quien la descubrió entrenando ({@code glimpse_hold_discount}; 0 = precio completo, Beast y Pleno). */
+    public static double holdDiscount(ResourceLocation form) {
+        SkillTreeData d = SkillTreeData.get(form);
+        return d == null ? DISCOUNT : d.holdDiscount();
+    }
+
+    /** UUID -> forma que ya se le anunció. Se olvida al dejar de poder abrirla, así vuelve a avisar la próxima vez. */
+    private static final Map<UUID, ResourceLocation> HINTED = new ConcurrentHashMap<>();
+    private static final int HINT_EVERY_TICKS = 10;
+
+    /**
+     * Avisa en el chat cuando la forma puesta tiene otra detrás que se descubre manteniendo transformar. Se vigila en vez de
+     * mirarlo solo al transformar: la maestría que falta suele llegar con la forma ya puesta, y el enfriamiento entre
+     * vistazos también vence así.
+     * @return true si ha avisado ahora.
+     */
+    public static boolean checkHint(ServerPlayer sp) {
+        ResourceLocation current = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
+        for (ResourceLocation child : com.hmc.zenkai.feature.forms.FormRegistry.childrenOf(current)) {
+            if (!canTry(sp, child)) continue;
+            if (child.equals(HINTED.put(sp.getUUID(), child))) return false;
+            sp.displayClientMessage(Component.translatable("message.zenkai.glimpse.hint")
+                    .withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC), false);
+            return true;
+        }
+        HINTED.remove(sp.getUUID());
+        return false;
+    }
+
     /** ¿Lleva el jugador ESTA forma prestada ahora mismo? */
     public static boolean active(Player p, ResourceLocation form) {
         PlayerStateFlags f = PlayerStatsAttachment.get(p).flags();
@@ -78,8 +117,9 @@ public final class FormGlimpse {
         return anyActive(p) ? ResourceLocation.tryParse(PlayerStatsAttachment.get(p).flags().getGlimpseForm()) : null;
     }
 
-    private static boolean cooldownReady(Player p) {
-        return now(p) >= PlayerStatsAttachment.get(p).flags().getGlimpseNextAt();
+    /** El enfriamiento es de cada forma: haber visto una no retrasa las demás. */
+    private static boolean cooldownReady(Player p, ResourceLocation form) {
+        return now(p) >= PlayerStatsAttachment.get(p).flags().getGlimpseNextAt(form.toString());
     }
 
     /**
@@ -90,13 +130,15 @@ public final class FormGlimpse {
     public static boolean canTry(Player p, ResourceLocation target) {
         if (target == null || !viaOf(target, SkillTreeData.GLIMPSE_HOLD)) return false;
         PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
-        if (!att.isRaceChosen() || att.skillTree().owns(target) || anyActive(p) || !cooldownReady(p)) return false;
+        if (!att.isRaceChosen() || att.skillTree().owns(target) || anyActive(p) || !cooldownReady(p, target)) return false;
         FormDef def = FormDef.get(target);
         if (def == null || !def.allows(att.getRace()) || def.parent() == null || FormIds.BASE.equals(def.parent())) return false;
         if (FormAccess.legendaryBlocked(p, target)) return false;
-        if (!FormAccess.ownsStep(p, def.parent())) return false;
+        // El Místico no es un nodo de la cadena: vale con tener la habilidad.
+        if (!FormAccess.ownsStep(p, def.parent())
+                && !(FormIds.POTENTIAL_UNLOCK.equals(def.parent()) && FormAccess.unlocked(p, def.parent()))) return false;
         PlayerFormAttachment fm = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
-        return def.parent().equals(fm.getFormId()) && fm.getFormMastery(def.parent()) >= MIN_PARENT_MASTERY;
+        return def.parent().equals(fm.getFormId()) && fm.getFormMastery(def.parent()) >= minMastery(target);
     }
 
     /** ¿Hay que abrir el vistazo al completar el hold hacia {@code target}? (no la posee y no la tiene prestada ya) */
@@ -117,12 +159,12 @@ public final class FormGlimpse {
         f.discover(form.toString(), byRage);
         long now = now(sp);
         f.setGlimpse(form.toString(), now + ServerConfig.FORM_GLIMPSE_SECONDS.get() * 20L);
-        f.setGlimpseNextAt(now + ServerConfig.FORM_GLIMPSE_COOLDOWN_MINUTES.get() * 60L * 20L);
-        int pct = (int) Math.round((byRage ? DISCOUNT_RAGE : DISCOUNT) * 100);
+        f.setGlimpseNextAt(form.toString(), now + ServerConfig.FORM_GLIMPSE_COOLDOWN_MINUTES.get() * 60L * 20L);
+        int pct = (int) Math.round((byRage ? DISCOUNT_RAGE : holdDiscount(form)) * 100);
         Component name = Component.translatable(FormDef.nameKey(form));
         sp.displayClientMessage(Component.translatable(first ? "message.zenkai.glimpse.start" : "message.zenkai.glimpse.again",
                 name, ServerConfig.FORM_GLIMPSE_SECONDS.get()).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
-        if (first || upgraded) {
+        if ((first || upgraded) && pct > 0) {
             sp.displayClientMessage(Component.translatable("message.zenkai.glimpse.discount", name, Math.max(pct, 0))
                     .withStyle(ChatFormatting.YELLOW, ChatFormatting.ITALIC), false);
         }
@@ -135,6 +177,7 @@ public final class FormGlimpse {
      * No transforma: FormSystem, justo después, ve la forma sin desbloquear y la manda a Base.
      */
     public static void tick(ServerPlayer sp) {
+        if (sp.tickCount % HINT_EVERY_TICKS == 0) checkHint(sp);
         PlayerStateFlags f = PlayerStatsAttachment.get(sp).flags();
         String id = f.getGlimpseForm();
         if (id.isEmpty()) return;
@@ -156,7 +199,7 @@ public final class FormGlimpse {
         if (form == null || !isGlimpseForm(form)) return 0.0;
         PlayerStateFlags f = att.flags();
         if (!f.isDiscovered(form.toString())) return 0.0;
-        return f.isDiscoveredByRage(form.toString()) ? DISCOUNT_RAGE : DISCOUNT;
+        return f.isDiscoveredByRage(form.toString()) ? DISCOUNT_RAGE : holdDiscount(form);
     }
 
     /** Precio con el descuento aplicado, redondeado y nunca por debajo de 1 si el original era positivo. */

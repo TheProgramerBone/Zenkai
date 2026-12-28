@@ -947,6 +947,11 @@ public class ModNetworking {
                 com.hmc.zenkai.feature.combat.ParryCooldownPacket::handle);
 
         registrar.playToClient(
+                com.hmc.zenkai.feature.race.NamekFusionAnimPacket.TYPE,
+                com.hmc.zenkai.feature.race.NamekFusionAnimPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.race.NamekFusionAnimPacket::handle);
+
+        registrar.playToClient(
                 com.hmc.zenkai.feature.combat.ParryAnimPacket.TYPE,
                 com.hmc.zenkai.feature.combat.ParryAnimPacket.STREAM_CODEC,
                 com.hmc.zenkai.feature.combat.ParryAnimPacket::handle);

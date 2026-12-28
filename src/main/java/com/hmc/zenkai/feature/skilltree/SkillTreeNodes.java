@@ -115,7 +115,8 @@ public final class SkillTreeNodes {
     private static final Set<String> TREE_SKILLS = Set.of(
             DivineForms.SKILL, ArcosianPowerSystem.SKILL,
             SkillEffects.ULTRA_INSTINCT, SkillEffects.ULTRA_EGO, SkillEffects.POTENTIAL_UNLOCK,
-            SkillEffects.NAMEK_GIANT, com.hmc.zenkai.feature.race.MajinSatiety.SKILL);   // la Saciedad: su precio cambia con la barra, así que no se reembolsa
+            SkillEffects.NAMEK_GIANT, com.hmc.zenkai.feature.race.MajinSatiety.SKILL,   // la Saciedad: su precio cambia con la barra, así que no se reembolsa
+            com.hmc.zenkai.feature.race.NamekFusion.SKILL);
 
     /** ¿Se compra en el árbol? Esas skills salen de SkillsScreen, no se olvidan (sin reembolso)
      *  y el respec general no las toca. El maestro sigue pudiendo enseñar su nivel 1. */
@@ -164,6 +165,12 @@ public final class SkillTreeNodes {
         if (race == Race.NAMEKIAN && SkillDef.get(SkillEffects.NAMEK_GIANT) != null) {
             put(out, new Node(SkillTreeMigration.NODE_NAMEK_GIANT, Kind.LEVELED, ROOT, null,
                     SkillEffects.NAMEK_GIANT));
+        }
+
+        // Fusión namekiana: tres grados comprables; cada uno acorta el enfriamiento.
+        if (race == Race.NAMEKIAN && SkillDef.get(com.hmc.zenkai.feature.race.NamekFusion.SKILL) != null) {
+            put(out, new Node(SkillTreeMigration.NODE_NAMEK_FUSION, Kind.LEVELED, ROOT, null,
+                    com.hmc.zenkai.feature.race.NamekFusion.SKILL));
         }
 
         // Saciedad del Majin: tres grados comprables (no son formas), colgados de la Base.
@@ -554,7 +561,7 @@ public final class SkillTreeNodes {
             }
             if (FormIds.BEAST.equals(d.id())) {
                 out.add(new ReqLine(Component.translatable("skill_tree.zenkai.req.flag.beast_fury"),
-                        att.hasBeastFury()));
+                        att.hasBeastFury() || att.flags().isDiscovered(d.id().toString())));   // o descubierta entrenando
             }
         }
         if (d != null && FormIds.SSJ_GREEN_MAX.equals(d.id())) {

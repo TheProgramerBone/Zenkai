@@ -334,6 +334,21 @@ public final class ZenkaiPalAnimations {
         if (c != null) ZenkaiTransitions.stop(c, ZenkaiTransitions.PHYS);
     }
 
+    /** Gesto sostenido de la Fusión namekiana (constantes de NamekFusionAnimPacket). */
+    public static void playFusion(AbstractClientPlayer player, int gesture) {
+        var c = (PlayerAnimationController) PlayerAnimationAccess
+                .getPlayerAnimationLayer(player, ZenkaiPalLayers.PHYS_CHARGE_LAYER);
+        if (c == null) return;
+        String clip = switch (gesture) {
+            case 1 -> "fusion_give";
+            case 2 -> "fusion_receive";
+            case 3 -> "fusion_forced";
+            default -> null;
+        };
+        if (clip == null) ZenkaiTransitions.stop(c, ZenkaiTransitions.PHYS);
+        else ZenkaiTransitions.play(c, ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + clip), 4);
+    }
+
     /** Agarre + picado: subes con el rival sujeto con los dos brazos y lo estampas de cabeza (no es la patada). */
     public static void playDiveCarry(AbstractClientPlayer player, int fromTick) {
         playPhysClip(player, "phys_dive_carry", fromTick);
@@ -465,7 +480,12 @@ public final class ZenkaiPalAnimations {
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.ui_dodge_back"),
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.ui_dodge_duck"),
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.ui_dodge_turn_left"),
-            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.ui_dodge_turn_right")};
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.ui_dodge_turn_right"),
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.ui_counter_palm"),
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.ui_counter_kick"),
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.ui_counter_side_left"),
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.ui_counter_side_right"),
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai.ui_counter_back")};
 
     public static void playUiDodge(AbstractClientPlayer player, int variant) {
         if (variant < 0 || variant >= UI_DODGE_ANIMS.length) return;

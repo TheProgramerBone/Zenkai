@@ -13,6 +13,7 @@ import com.hmc.zenkai.feature.notice.NoticePacket;
 import com.hmc.zenkai.feature.player.PlayerFormAttachment;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.feature.race.MajinSatiety;
 import com.hmc.zenkai.feature.skills.SkillEffects;
 import com.hmc.zenkai.feature.skilltree.SkillTree;
 import com.hmc.zenkai.registry.ModEntities;
@@ -40,7 +41,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Sparring con Bills o Whis. El rival iguala la forma más alta que uses en la pelea, como los jefes: se puede entrenar una forma
- * floja sin que te barra, y transformarse a mitad no lo abarata porque sube contigo. Nadie muere: él para a un golpe de caer y tú, en vez de caer derribado, pierdes.
+ * floja sin que te barra, y transformarse a mitad no lo abarata porque sube contigo. A él no se le puede vencer (decisión del usuario, 2026-12-28): se repone.
+ * La sesión dura tres minutos o hasta llenar el tope de maestría; y tú, en vez de caer derribado, pierdes.
+ *
+ * No empieza hasta que te transformas (decisión del usuario, 2026-12-28): en Base el maestro lo pide y espera quieto; salir de la zona
+ * lo cancela. Destransformarse a mitad solo deja de sumar: lo ya ganado se conserva y se cuenta al final, forma por forma.
  *
  * PAGA MAESTRÍA, NO TP: la de la forma que lleves puesta, medida en minutos de llevarla. Solo corre mientras hay intercambio (tú
  * atacas Y él te ataca), con tope por sesión y una sesión al día con cada maestro. Bills premia pegar; Whis, que no te den.
@@ -54,14 +59,14 @@ public final class MasterSparring {
     /** Ticks sin pegar, o sin que te ataquen, tras los que deja de contar. */
     private static final int EXCHANGE_TICKS = 100;
     /** Minutos de maestría por minuto peleado, y por cada golpe que premia el maestro. */
-    private static final double MINUTES_PER_MINUTE = 4.0, MINUTES_PER_FEAT = 0.05;
+    private static final double MINUTES_PER_MINUTE = 16.0, MINUTES_PER_FEAT = 0.1;
     /** Tope por sesión, en minutos de llevar la forma puesta. */
-    public static final double MAX_MINUTES = 15.0;
+    public static final double MAX_MINUTES = 60.0;
     /** Golpes que cuentan por segundo: un láser continuo no puede llenar el tope él solo. */
     private static final int MAX_FEATS_PER_SECOND = 3;
     private static final double KEEP_BODY = 0.25;
 
-    public enum Outcome { WON, KNOCKED_OUT, TIME_OUT, LEFT }
+    public enum Outcome { MASTERED, KNOCKED_OUT, TIME_OUT, LEFT }
 
     private static final class Run {
         final ServerPlayer player;
@@ -71,6 +76,8 @@ public final class MasterSparring {
         int clock = -TrainingSessions.COUNTDOWN_TICKS, outside, feats;
         int lastGiven = Integer.MIN_VALUE / 2, lastTaken = Integer.MIN_VALUE / 2;
         double minutes, mastery;
+        /** Lo ganado en cada forma: el resumen no depende de la que se lleve al acabar. */
+        final Map<ResourceLocation, Double> gained = new java.util.LinkedHashMap<>();
         long strength;
 
         Run(ServerPlayer player, ZenkaiMasterEntity master, SparringMasterEntity rival, Vec3 center) {
@@ -94,6 +101,21 @@ public final class MasterSparring {
         return run == null ? 0.0 : run.minutes;
     }
     static void clear() { ACTIVE.clear(); }
+
+    /** ¿Está el maestro esperando a que te transformes (o en la cuenta atrás)? */
+    public static boolean waiting(ServerPlayer sp) {
+        Run run = ACTIVE.get(sp.getUUID());
+        return run != null && run.clock < 0;
+    }
+
+    private static boolean inBase(ServerPlayer sp) {
+        return FormIds.BASE.equals(sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
+    }
+
+    /** ¿Nada que entrenar puesto? En Base, salvo el Majin que lleva su cuerpo (su progresión no es una forma). */
+    private static boolean idle(ServerPlayer sp) {
+        return inBase(sp) && !MajinSatiety.trainsBody(sp);
+    }
 
     /** Por qué no se puede ahora, o null. */
     public static @Nullable Component whyNot(ServerPlayer sp) {
@@ -124,6 +146,7 @@ public final class MasterSparring {
         run.strength = strength;
         ACTIVE.put(sp.getUUID(), run);
         sp.connection.send(new ClientboundContainerClosePacket(0));
+        if (idle(sp)) MasterReply.say(sp, master.masterId(), Component.translatable("messages.zenkai." + master.masterId() + ".sparring.transform"));
         return true;
     }
 
@@ -144,6 +167,13 @@ public final class MasterSparring {
         }
         if (run.rival.isRemoved() || !run.rival.isAlive()) { finish(sp, Outcome.LEFT); return; }
         if (run.clock < 0) {
+            if (idle(sp)) {   // sin transformarte la cuenta atrás no corre
+                run.clock = -TrainingSessions.COUNTDOWN_TICKS - 1;
+                if (sp.level().getGameTime() % 20 == 0) {
+                    hud(sp, run, run.rival.getName(), Component.translatable("hud.zenkai.sparring.transform"));
+                }
+                return;
+            }
             if (-run.clock % 20 == 0 || run.clock == 1 - TrainingSessions.COUNTDOWN_TICKS) {
                 sp.playNotifySound(SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.PLAYERS, 1f, 1f);
                 hud(sp, run, run.rival.getName(), TrainingSessions.countdown(-run.clock));
@@ -163,6 +193,7 @@ public final class MasterSparring {
                 ShadowTrainingManager.setStrength(run.rival, now, 1.0);   // conserva su % de vida
             }
             accrue(sp, run);
+            if (run.minutes >= MAX_MINUTES - 1.0e-6) { finish(sp, Outcome.MASTERED); return; }
             hud(sp, run);
         }
     }
@@ -173,14 +204,22 @@ public final class MasterSparring {
         if (run.clock - run.lastGiven > EXCHANGE_TICKS || run.clock - run.lastTaken > EXCHANGE_TICKS) return;
         PlayerFormAttachment form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         ResourceLocation id = form.getFormId();
-        if (FormIds.BASE.equals(id)) return;
+        boolean body = FormIds.BASE.equals(id);   // en Base solo paga el cuerpo del Majin
+        if (body) {
+            if (!MajinSatiety.trainsBody(sp)) return;
+            id = MajinSatiety.bodyId(MajinSatiety.activeGrade(sp));
+        }
         double minutes = Math.min(MAX_MINUTES - run.minutes, MINUTES_PER_MINUTE / 60.0 + feats * MINUTES_PER_FEAT)
                 * MasteryTicker.releaseFactor(PlayerStatsAttachment.get(sp));
         if (minutes <= 0.0) return;
         run.minutes += minutes;
         float before = form.getFormMastery(id);
-        form.addFormMastery(id, (float) (ServerConfig.formMasteryPerMinute() * minutes));
-        run.mastery += form.getFormMastery(id) - before;
+        double points = ServerConfig.formMasteryPerMinute() * minutes;
+        if (body) MajinSatiety.addBodyMastery(sp, points);
+        else form.addFormMastery(id, (float) points);
+        double gain = form.getFormMastery(id) - before;
+        run.mastery += gain;
+        if (gain > 0) run.gained.merge(id, gain, Double::sum);
     }
 
     /** Cuenta el intercambio. Después de cualquiera que cancele: un golpe parado o esquivado también es pelear. */
@@ -199,18 +238,14 @@ public final class MasterSparring {
         }
     }
 
-    /** El golpe que acabaría con él: para la pelea en vez de morir. */
+    /** El golpe que acabaría con él no lo tumba: se repone y la sesión sigue. Uno sin sesión (suelto) se retira. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRivalDeath(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof SparringMasterEntity rival) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         e.setCanceled(true);
-        rival.setHealth(1f);
+        rival.setHealth(rival.getMaxHealth());
         Run run = rival.getOwnerId() == null ? null : ACTIVE.get(rival.getOwnerId());
-        if (run != null && run.rival == rival) {
-            finish(run.player, Outcome.WON);
-        } else {
-            rival.discard();
-        }
+        if (run == null || run.rival != rival) rival.discard();
     }
 
     /** El golpe que te derribaría: se acaba el sparring. true = ya está resuelto, quien llama no debe derribarte. */
@@ -234,10 +269,9 @@ public final class MasterSparring {
         if (outcome == Outcome.LEFT) return;
         String id = run.master.masterId();
         MasterReply.say(sp, id, Component.translatable("messages.zenkai." + id + ".sparring." + outcome.name().toLowerCase(Locale.ROOT)));
-        ResourceLocation form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
-        sp.sendSystemMessage(run.mastery > 0
-                ? Component.translatable("messages.zenkai.sparring.mastery", ZenkaiNumbers.fmt2(run.mastery), Component.translatable(FormDef.nameKey(form)))
-                : Component.translatable("messages.zenkai.sparring.nothing"));
+        if (run.gained.isEmpty()) sp.sendSystemMessage(Component.translatable("messages.zenkai.sparring.nothing"));
+        run.gained.forEach((form, gain) -> sp.sendSystemMessage(Component.translatable("messages.zenkai.sparring.mastery",
+                ZenkaiNumbers.fmt2(gain), Component.translatable(FormDef.nameKey(form)))));
     }
 
     private static void hud(ServerPlayer sp, Run run, Component... banner) {

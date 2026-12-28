@@ -1,36 +1,40 @@
 package com.hmc.zenkai.feature.race;
 
 import com.hmc.zenkai.Zenkai;
-import com.hmc.zenkai.api.event.TPGainedEvent;
 import com.hmc.zenkai.feature.Race;
 import com.hmc.zenkai.feature.player.PlayerStateFlags;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.registry.ZenkaiDataAttachments;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 
 /**
- * Saciedad del Majin (Parte 1 de razas, fase 5): su progresión PERMANENTE, en lugar de las formas. Es una barra (0-100, en
- * {@code PlayerStateFlags.satiety}) que llenan los TIPOS NUEVOS de presa que se tragan, un poco los repetidos, y el entrenamiento;
- * y tres grados que se COMPRAN con TP (skill {@code satiety}) cuando se quiera: la barra solo ABARATA el siguiente
- * ({@link #priceFactor}, de ×2 sin comer nada a ×1 con la barra en su umbral; decisión del usuario, 2026-12-25). Los grados:
- *  - I Despierto ×2,5 (abre el Rayo de caramelo), II Voraz ×4, III Pleno ×7 (y Reforma).
- * Sin transformar ni drenar: es un estado del cuerpo. Escala calibrada contra SSJ1/2/3 (mismos TP: 5k/17-20k/45k).
+ * Saciedad del Majin: su progresión PERMANENTE mortal, en lugar de las formas. Tres grados que se COMPRAN con TP
+ * (skill {@code satiety}) y una barra (0-100, {@code PlayerStateFlags.satiety}) que solo llena COMER: tipos nuevos de presa,
+ * un poco los repetidos. La barra abarata el siguiente grado ({@link #priceFactor}, de ×1,5 vacía a ×1 en su umbral) y la
+ * Reforma la gasta.
+ *
+ * Cada grado tiene además su «maestría de cuerpo» (usuario, 2026-12-28): sin dominar ×2,33 / ×4,69 / ×9,1 y dominado
+ * ×3 / ×6 / ×12, las mismas cifras que la Disciplina del Humano. Sube peleando y en el sparring de Whis y Bills; se guarda
+ * con las maestrías de forma bajo ids propios ({@link #bodyId}). Sin transformar ni drenar: es un estado del cuerpo.
  */
-@EventBusSubscriber(modid = Zenkai.MOD_ID)
 public final class MajinSatiety {
     private MajinSatiety() {}
 
     public static final String SKILL = "satiety";
     /** Barra con la que el grado 1, 2 y 3 cuestan su precio normal. */
     static final double[] THRESHOLD = {20.0, 50.0, 100.0};
-    /** Bono de stats aditivo por grado (factor ×2,5, ×4, ×7 = 1 + bono; simulado con tools/majin_satiety_sim.py). */
-    static final double[] BONUS = {1.5, 3.0, 6.0};
-    /** Cuánto llena la barra un punto de TP ganado entrenando: 10.000, 25.000 y 50.000 TP para cada umbral, cerca de lo que cuestan los grados. */
-    static final double PER_TRAINING_TP = 0.002;
-    /** Parte que da repetir especie. */
+    /** Bono de stats aditivo por grado con el cuerpo sin dominar y dominado (factor = 1 + bono). */
+    static final double[] UNTRAINED = {1.33, 3.69, 8.1};
+    static final double[] MASTERED = {2.0, 5.0, 11.0};
+    /** Ritmo de maestría de cada grado: el de la Disciplina equivalente del Humano. */
+    private static final double[] MASTERY_GAIN = {1.0, 0.75, 0.4};
+    /** Parte que da repetir especie antes del último grado. */
     static final double REPEAT_FRACTION = 0.10;
+    /** Con el último grado, lo mínimo que llena cualquier presa: la barra ya solo sirve para la Reforma. */
+    static final double FULL_GRADE_FILL = 5.0;
+    /** Barra que gasta una Reforma. */
+    public static final double REFORM_COST = 50.0;
     /** Barra que da cada punto de atributo del catálogo de un tipo NUEVO (un zombi, 2 CON = 3). */
     static final double PER_CATALOG_POINT = 1.5;
 
@@ -45,18 +49,46 @@ public final class MajinSatiety {
         return com.hmc.zenkai.feature.skills.SkillToggles.isOn(p, SKILL) ? grade(p) : 0;
     }
 
-    /** Con UI, UE o Beast puestas no suma: sustituyen al cuerpo del Majin, no se apilan con él (razas-y-divino, §1.1). */
-    public static double bonus(Player p) {
-        if (com.hmc.zenkai.feature.forms.FormIds.isEndgame(p.getData(
-                com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId())) return 0.0;
-        int g = activeGrade(p);
-        return g <= 0 ? 0.0 : BONUS[g - 1];
+    /** Id bajo el que se guarda la maestría de cuerpo de un grado (1-3), junto a las de forma. */
+    public static ResourceLocation bodyId(int grade) {
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "satiety_" + grade);
     }
 
-    /** Bono del grado COMPRADO, aunque lo tenga escondido: el cuerpo del que sale su Potencial Desatado. */
-    public static double ownedBonus(Player p) {
-        int g = grade(p);
-        return g <= 0 ? 0.0 : BONUS[g - 1];
+    public static float bodyMastery(Player p, int grade) {
+        return p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormMastery(bodyId(grade));
+    }
+
+    /** Bono del grado {@code grade} (1-3) con esa maestría de cuerpo (0-100). */
+    public static double bonusAt(int grade, double mastery) {
+        double m = Math.max(0.0, Math.min(100.0, mastery)) / 100.0;
+        return UNTRAINED[grade - 1] + (MASTERED[grade - 1] - UNTRAINED[grade - 1]) * m;
+    }
+
+    /**
+     * Con UI, UE o Beast puestas no suma: sustituyen al cuerpo del Majin, no se apilan con él. Con el
+     * Potencial Desatado tampoco: ya la lleva dentro según el grado comprado (usuario, 2026-12-28).
+     */
+    private static boolean replaced(Player p) {
+        var form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
+        return com.hmc.zenkai.feature.forms.FormIds.isEndgame(form)
+                || com.hmc.zenkai.feature.forms.FormIds.POTENTIAL_UNLOCK.equals(form);
+    }
+
+    public static double bonus(Player p) {
+        int g = activeGrade(p);
+        return g <= 0 || replaced(p) ? 0.0 : bonusAt(g, bodyMastery(p, g));
+    }
+
+    /** ¿Está usando el cuerpo ahora, o sea, puede dominarlo? Escondida o sustituida no entrena. */
+    public static boolean trainsBody(Player p) {
+        return activeGrade(p) > 0 && !replaced(p);
+    }
+
+    /** Suma maestría (en puntos de %) al grado que lleva puesto, con su ritmo. */
+    public static void addBodyMastery(Player p, double points) {
+        int g = activeGrade(p);
+        if (g <= 0) return;
+        p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).addFormMastery(bodyId(g), (float) (points * MASTERY_GAIN[g - 1]));
     }
 
     public static double gauge(Player p) {
@@ -75,9 +107,9 @@ public final class MajinSatiety {
         return Math.max(0.0, Math.min(1.0, (gauge(p) - from) / (THRESHOLD[g] - from)));
     }
 
-    /** Por cuánto se multiplica el TP del siguiente grado: ×2 con el tramo vacío, ×1 lleno. */
+    /** Por cuánto se multiplica el TP del siguiente grado: ×1,5 con el tramo vacío, ×1 lleno. */
     public static double priceFactor(Player p) {
-        return 2.0 - progress(p);
+        return 1.5 - 0.5 * progress(p);
     }
 
     /** Lo que llena la barra tragar por primera vez un tipo que da {@code points} puntos de atributo. */
@@ -85,18 +117,16 @@ public final class MajinSatiety {
         return PER_CATALOG_POINT * Math.max(0, points);
     }
 
+    /** Lo que llena tragar una presa que da {@code points} puntos, según sea nueva y el grado comprado. */
+    public static double fillFor(int grade, int points, boolean isNew) {
+        double fill = fillForPoints(points);
+        if (grade >= 3) return isNew ? Math.max(fill, FULL_GRADE_FILL) : FULL_GRADE_FILL;
+        return isNew ? fill : fill * REPEAT_FRACTION;
+    }
+
     public static void add(PlayerStatsAttachment att, double amount) {
         if (amount <= 0 || att.getRace() != Race.MAJIN) return;
         PlayerStateFlags f = att.flags();
         f.setSatiety(Math.min(100.0, f.getSatiety() + amount));
-    }
-
-    /** Entrenar también llena la barra. Prioridad baja: que los demás oyentes ya hayan ajustado el TP. */
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onTp(TPGainedEvent e) {
-        if (e.isCanceled() || e.amount() <= 0) return;
-        if ("zenkai".equals(e.category()) || "namek_fusion".equals(e.category())
-                || com.hmc.zenkai.feature.master.MasterGifts.CATEGORY.equals(e.category())) return;
-        add(PlayerStatsAttachment.get(e.player()), e.amount() * PER_TRAINING_TP);
     }
 }

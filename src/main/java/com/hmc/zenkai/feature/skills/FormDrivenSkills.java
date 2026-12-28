@@ -22,6 +22,7 @@ public final class FormDrivenSkills {
         // (y give all) se lo daban a cualquiera, y SkillBuyPacket también lo habría vendido. Techo 0 = "N/A para su raza".
         if (SkillEffects.NAMEK_GIANT.equals(def.id()) && race != Race.NAMEKIAN) return 0;
         if (com.hmc.zenkai.feature.race.MajinSatiety.SKILL.equals(def.id()) && race != Race.MAJIN) return 0;
+        if (com.hmc.zenkai.feature.race.NamekFusion.SKILL.equals(def.id()) && race != Race.NAMEKIAN) return 0;
         return def.maxLevel();
     }
 

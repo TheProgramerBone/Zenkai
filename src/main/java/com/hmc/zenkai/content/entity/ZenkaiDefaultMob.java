@@ -560,6 +560,7 @@ public abstract class ZenkaiDefaultMob extends PathfinderMob implements GeoEntit
                 .triggerableAnim("phys_heavy_blow", ZenkaiCommonAnimations.PHYS_HEAVY_BLOW)
                 .triggerableAnim("phys_barrage",    ZenkaiCommonAnimations.PHYS_BARRAGE)
                 .triggerableAnim("phys_kiai",       ZenkaiCommonAnimations.PHYS_KIAI)
+                .triggerableAnim("fusion_receive",  RawAnimation.begin().thenPlayAndHold("zenkai.fusion_receive"))
                 .triggerableAnim(KI_STREAM, RawAnimation.begin().thenLoop("zenkai.ki_stream"))
                 .triggerableAnim(kiShootAnim(1), RawAnimation.begin().thenPlay("zenkai.ki_attack_1_release"))
                 .triggerableAnim(kiShootAnim(2), RawAnimation.begin().thenPlay("zenkai.ki_attack_2_release")));

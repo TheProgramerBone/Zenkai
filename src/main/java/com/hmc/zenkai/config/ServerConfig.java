@@ -1209,9 +1209,6 @@ public class ServerConfig {
             BUILDER.comment("TP multiplier while Potential Unlock is ACTIVE. You are using your potential, not training it.")
                     .defineInRange("training.potential_unlock_tp_mult", 0.50D, 0.0D, 1.0D);
 
-    private static final ModConfigSpec.DoubleValue PU_MAX_STAT_RAW =
-            BUILDER.comment("Mystic (Potential Unlock): ABSOLUTE ceiling of the stat bonus the form can give at 100% mastery (added, 12.0 = +1200%). Mystic scales with the best form you own, which let it overtake Beast (18-24 after the 2026-10-22 balance); this caps it below Beast's untrained value so Mystic -> Beast stays an upgrade. Mastery still spans the whole curve (the cap rescales it, it does not just clip it). Races with low-bonus chains are not affected.")
-                    .defineInRange("skills.potential_unlock_max_stat_percent", 12.0D, 0.0D, 1000.0D);
 
     private static final ModConfigSpec.IntValue PU_ALIGNMENT_REQ_RAW =
             BUILDER.comment("Minimum alignment (-100..100) required to BUY Potential Unlock. Not checked afterwards.")
@@ -1391,7 +1388,7 @@ public class ServerConfig {
                     .defineInRange("forms.glimpse_seconds", 180, 10, 3600);
 
     public static final ModConfigSpec.IntValue FORM_GLIMPSE_COOLDOWN_MINUTES =
-            BUILDER.comment("Form discovery: minutes between two glimpses of an unbought form, per player (counted from the start of the previous one, in server game time).")
+            BUILDER.comment("Form discovery: minutes between two glimpses of the SAME unbought form (each form has its own timer), per player (counted from the start of the previous one, in server game time).")
                     .defineInRange("forms.glimpse_cooldown_minutes", 30, 0, 24 * 60);
 
     // Reencarnación (renunciar a la vida muerta): lo que el alma recuerda. El TP, las skills, las formas, el God Ki, el Legendario,
@@ -1720,7 +1717,6 @@ public class ServerConfig {
             GRAVITY_TONS_PER_G = 4.44D;
     private static volatile double PU_TP_MULT = 0.50D;
     private static volatile int    PU_ALIGNMENT_REQ = 50;
-    private static volatile double PU_MAX_STAT = 12.0D;
     private static final double GODKI_TRIAL_FRACTION = 1.5D;
     private static volatile int GODKI_RITUAL_PARTICIPANTS = 5;
     private static final boolean GODKI_RITUAL_SAME_RACE = false;
@@ -1878,7 +1874,6 @@ public class ServerConfig {
 
         PU_TP_MULT       = PU_TP_MULT_RAW.get();
         PU_ALIGNMENT_REQ = PU_ALIGNMENT_REQ_RAW.get();
-        PU_MAX_STAT      = PU_MAX_STAT_RAW.get();
         GODKI_RITUAL_PARTICIPANTS = GODKI_RITUAL_PARTICIPANTS_RAW.get();
         GODKI_RITUAL_RADIUS = GODKI_RITUAL_RADIUS_RAW.get();
         BEAST_OD_STAT = BEAST_OD_STAT_RAW.get();
@@ -2318,7 +2313,6 @@ public class ServerConfig {
     public static double namekGiantStatBonus()       { return NAMEK_GIANT_STAT; }
     public static double potentialUnlockTpMult()     { return PU_TP_MULT; }
     public static int    potentialUnlockAlignmentReq() { return PU_ALIGNMENT_REQ; }
-    public static double potentialUnlockMaxStatPercent() { return PU_MAX_STAT; }
     public static double godKiTrialFraction() { return GODKI_TRIAL_FRACTION; }
     public static int godKiRitualParticipants() { return GODKI_RITUAL_PARTICIPANTS; }
     public static boolean godKiRitualSameRace() { return GODKI_RITUAL_SAME_RACE; }

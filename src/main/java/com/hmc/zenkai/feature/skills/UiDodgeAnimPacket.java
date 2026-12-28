@@ -37,6 +37,9 @@ public record UiDodgeAnimPacket(int entityId, int variant) implements CustomPack
             if (level == null) return;
             if (level.getEntity(pkt.entityId()) instanceof AbstractClientPlayer p) {
                 ZenkaiPalAnimations.playUiDodge(p, pkt.variant());
+                if (pkt.variant() >= UiDodgeChoice.COUNTER_PALM && p == Minecraft.getInstance().player) {
+                    com.hmc.zenkai.client.combat.CounterMoveLock.start();
+                }
             }
         });
     }

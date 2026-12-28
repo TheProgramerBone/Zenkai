@@ -67,14 +67,14 @@ public final class DivineLayerGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void everyRaceSharesTheSameCeiling(GameTestHelper helper) {
         for (Race race : Race.values()) {
-            double satiety = race == Race.MAJIN ? 6.0 : 0.0;
+            double raw = race == Race.MAJIN ? 8.1 : 0.0, full = race == Race.MAJIN ? 11.0 : 0.0;
             double top = 0.0, prev = 0.0;
             int steps = 0;
             for (int depth = 1; depth <= DivineForms.maxLevel(race); depth++) {
                 for (FormDef d : FormDef.all()) {
                     if (!"zenkai".equals(d.id().getNamespace()) || !d.divineTier() || !d.allows(race) || DivineForms.depthOf(race, d.id()) != depth) continue;
                     helper.assertTrue(DivineLayer.isLayered(d) && DivineLayer.stepOf(d.id()) == depth, d.id() + ": sin divine_layer o con otro escalón");
-                    double from = 1 + satiety + d.statPercent(race, 0), to = 1 + satiety + d.statPercentMastered(race);
+                    double from = 1 + raw + d.statPercent(race, 0), to = 1 + full + d.statPercentMastered(race);
                     helper.assertTrue(from >= prev - 0.05, d.id() + " sin dominar (" + from + ") rinde menos que el escalón anterior (" + prev + ")");
                     top = to;
                 }
@@ -252,12 +252,14 @@ public final class DivineLayerGameTests {
         helper.succeed();
     }
 
-    /** El Potencial Desatado del Majin sale de su Saciedad, no del suelo de quien no tiene formas. */
+    /** El Potencial Desatado del Majin sale de su grado de Saciedad y con él puesto la Saciedad no suma aparte. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void majinMysticComesFromSatiety(GameTestHelper helper) {
         ServerPlayer sp = player(helper, Race.MAJIN);
-        helper.assertTrue(Math.abs(com.hmc.zenkai.feature.forms.PotentialUnlock.referenceCeiling(sp) - 6.0) < 1e-6,
-                "Techo con Saciedad III: " + com.hmc.zenkai.feature.forms.PotentialUnlock.referenceCeiling(sp));
+        helper.assertTrue(Math.abs(com.hmc.zenkai.feature.forms.PotentialUnlock.referenceCeiling(sp) * 1.10 - 12.1) < 1e-6,
+                "Con Saciedad III, x13,1 dominado: " + com.hmc.zenkai.feature.forms.PotentialUnlock.referenceCeiling(sp));
+        sp.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).setFormId(com.hmc.zenkai.feature.forms.FormIds.POTENTIAL_UNLOCK);
+        helper.assertTrue(com.hmc.zenkai.feature.race.MajinSatiety.bonus(sp) == 0.0, "Con el Potencial Desatado la Saciedad no suma");
         helper.succeed();
     }
 }

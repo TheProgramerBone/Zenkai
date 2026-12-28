@@ -65,7 +65,8 @@ public final class EndgamePaths {
         // se haya disparado (Rage Forms, que a su vez exigió la maestría de Mystic en ese momento).
         if (FormIds.BEAST.equals(form)) {
             return SkillEffects.level(p, SkillEffects.POTENTIAL_UNLOCK) > 0
-                    && PlayerStatsAttachment.get(p).hasBeastFury();
+                    && (PlayerStatsAttachment.get(p).hasBeastFury()
+                    || PlayerStatsAttachment.get(p).flags().isDiscovered(FormIds.BEAST.toString()));   // o descubierta entrenando
         }
         // Forma de endgame de un datapack sin regla propia: cerrada. (Antes caía en
         // entryUnlocked, «alguna forma EVOLUTION de tu raza»; F8 la quitó al dar a los tiers un

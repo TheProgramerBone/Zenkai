@@ -1,9 +1,17 @@
 {
   "node": "zenkai:beast",
+  "secret": true,
+  "reveal": [{"type": "any_of", "of": [
+    {"type": "mastery", "form": "zenkai:potential_unlock", "min": 50},
+    {"type": "flag", "flag": "beast_fury"}
+  ]}],
   "mind_req": [
     40
   ],
   "glimpse": [
-    "rage"
-  ]
+    "rage",
+    "hold"
+  ],
+  "glimpse_mastery": 100,
+  "glimpse_hold_discount": 0
 }

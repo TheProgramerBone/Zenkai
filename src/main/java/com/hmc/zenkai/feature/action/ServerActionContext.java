@@ -57,6 +57,7 @@ public final class ServerActionContext {
      */
     private static boolean handsBusy(ServerPlayer sp) {
         return com.hmc.zenkai.feature.player.death.PlayerBodyCarry.restricted(sp)
+                || com.hmc.zenkai.feature.combat.ParryServer.isCountering(sp)
                 || com.hmc.zenkai.feature.kichamber.KiChamberSessions.isInside(sp)
                 || com.hmc.zenkai.feature.recovery.RecoveryTankSessions.isInside(sp);
     }

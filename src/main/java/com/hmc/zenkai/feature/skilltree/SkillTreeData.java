@@ -63,7 +63,8 @@ public record SkillTreeData(ResourceLocation node,
                             Map<String, List<Double>> values,
                             @Nullable String technique,
                             @Nullable ResourceLocation parent,
-                            Set<String> glimpseVias) {
+                            Set<String> glimpseVias,
+                            float glimpseMastery, double holdDiscount) {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Zenkai-SkillTree");
 
@@ -199,7 +200,9 @@ public record SkillTreeData(ResourceLocation node,
                 Collections.unmodifiableMap(values),
                 o.has("technique") ? GsonHelper.getAsString(o, "technique") : null,
                 o.has("parent") ? ResourceLocation.parse(GsonHelper.getAsString(o, "parent")) : null,
-                glimpseVias(o));
+                glimpseVias(o),
+                GsonHelper.getAsFloat(o, "glimpse_mastery", 50f),
+                GsonHelper.getAsDouble(o, "glimpse_hold_discount", 0.5));
     }
 
     /** {@code "glimpse": ["hold", "rage"]}: por qué vías se descubre la forma. Un {@code true} suelto vale las dos. */

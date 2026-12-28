@@ -207,6 +207,8 @@ final class SkillTreeArt {
             key = n.form().getPath();
         } else if (SkillTreeMigration.NODE_NAMEK_GIANT.equals(n.id())) {
             key = "namek_giant"; // el icono de la antigua forma
+        } else if (SkillTreeMigration.NODE_NAMEK_FUSION.equals(n.id())) {
+            key = "node_race_namekian";
         } else if (SkillTreeMigration.NODE_SATIETY.equals(n.id())) {
             key = "majin_super"; // el icono de la antigua forma
         } else if (SkillTreeMigration.NODE_POTENTIAL_UNLOCK.equals(n.id())) {
@@ -346,6 +348,7 @@ final class SkillTreeArt {
             case "arcosian_power" -> "node_arcosian_power";
             case "namek_giant", "potential_unlock" -> skillId;
             case "satiety" -> "majin_super";
+            case "namek_fusion" -> "node_race_namekian";
             default -> null;
         };
         return key == null ? -1 : ICON_ORDER.indexOf(key);

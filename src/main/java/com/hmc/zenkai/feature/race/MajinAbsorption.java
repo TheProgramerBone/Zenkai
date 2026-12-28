@@ -115,7 +115,7 @@ public final class MajinAbsorption {
     public static final double REFORM_BODY_FRACTION = 0.45;
 
     /**
-     * «Reforma»: un golpe que iba a derribar a un Majin de Saciedad III lo recompone con el 45 % del cuerpo (enfriamiento
+     * «Reforma»: un golpe que iba a derribar a un Majin de Saciedad III lo recompone con el 45 % del cuerpo gastando barra (enfriamiento
      * {@code majin.reform_cooldown_seconds}). Lo llama CombatZenkaiHooks en la rama de derribo normal; el golpe único que mata a un inmortal
      * NO pasa por aquí (regla del usuario: Majin + inmortalidad no puede ser irrompible).
      *
@@ -126,7 +126,8 @@ public final class MajinAbsorption {
         if (att.getRace() != Race.MAJIN || MajinSatiety.activeGrade(sp) < 3) return false;
         PlayerStateFlags f = att.flags();
         long now = sp.level().getGameTime();
-        if (f.isDowned() || now < f.getMajinReformReadyAt()) return false;
+        if (f.isDowned() || now < f.getMajinReformReadyAt() || f.getSatiety() < MajinSatiety.REFORM_COST) return false;
+        f.setSatiety(f.getSatiety() - MajinSatiety.REFORM_COST);
 
         att.setBody(Math.max(1, (int) Math.round(att.getBodyMax() * REFORM_BODY_FRACTION)));
         f.setMajinReformReadyAt(now + ServerConfig.majinReformCooldownSeconds() * 20L);
@@ -329,8 +330,7 @@ public final class MajinAbsorption {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(owner);
         if (att.getRace() != Race.MAJIN) return;
         boolean isNew = !att.flags().getAbsorbedTypes().contains(MajinCatalog.key(prey.type(), prey.race()));
-        double fill = MajinSatiety.fillForPoints(MajinCatalog.pointsOf(prey.type()));
-        MajinSatiety.add(att, isNew ? fill : fill * MajinSatiety.REPEAT_FRACTION);
+        MajinSatiety.add(att, MajinSatiety.fillFor(MajinSatiety.grade(owner), MajinCatalog.pointsOf(prey.type()), isNew));
         if (isNew) {
             MajinCatalog.record(owner, prey.type(), prey.race());
             owner.displayClientMessage(newTypeMessage(prey), true);

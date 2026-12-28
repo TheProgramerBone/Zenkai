@@ -40,7 +40,8 @@ public record BasicStrikePacket(int variant) implements CustomPacketPayload {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             if (pkt.variant() < 0 || pkt.variant() > 3) return;
-            if (!CombatModeServerState.isActive(sp.getUUID()) || StunState.isStunned(sp)) return;
+            if (!CombatModeServerState.isActive(sp.getUUID()) || StunState.isStunned(sp)
+                    || com.hmc.zenkai.feature.combat.ParryServer.isCountering(sp)) return;
             long now = sp.level().getGameTime();
             Long prev = LAST.put(sp.getUUID(), now);
             if (prev != null && now - prev < MIN_GAP_TICKS) return;

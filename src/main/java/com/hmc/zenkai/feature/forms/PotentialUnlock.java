@@ -11,30 +11,24 @@ import net.minecraft.world.entity.player.Player;
 import java.util.List;
 
 /**
- * Potential Unlock: el potencial dormido, sacado a la fuerza. No es un escalón más de la
- * cadena — es un estado paralelo que bloquea las demás transformaciones y no consume ki.
- * EL MULTIPLICADOR VA ACOPLADO, no fijado en el JSON. Se calcula como una fracción del techo
- * de la mejor forma que el jugador HAYA COMPRADO, evaluada a maestría 100 (su tope teórico,
- * no su maestría actual). Dos consecuencias buscadas:
- *   - Comprar SSJ4 sube tu Potential Unlock aunque nunca lo uses: es literalmente "tu
- *     potencial", así que crece con lo que tu cuerpo es capaz de alcanzar.
- *   - No hay una tabla por raza que recalibrar cada vez que se añada una forma nueva.
- * Y POR ESO HAY UN SUELO. Un humano o un namekiano sin transformaciones registradas tendría
- * un techo de 0 y su Potential Unlock no haría absolutamente nada, cuando para ellos es LA
- * transformación definitiva. El suelo es el stat_percent_mastered del propio JSON de la
- * forma, que deja de ser el valor final para pasar a ser el mínimo garantizado. En cuanto
- * esas razas tengan cadena, el acoplado la adelanta solo y el suelo deja de aplicar.
- * La maestría interpola entre el 30 % y el 85 % de ese techo. El 85 % es el "levemente
- * inferior a tu mejor forma" del diseño: dominar Potential Unlock te deja casi al nivel de tu
- * cima, pero sin drenaje de ki y sin poder subir más — a cambio de renunciar a lo demás.
+ * Potential Unlock: el potencial propio del jugador, sacado por entero. No es un escalón más de la cadena: es un estado paralelo
+ * que bloquea las demás transformaciones y no consume ki.
+ * EL MULTIPLICADOR VA ACOPLADO, no fijado en el JSON: sale de la mejor forma MORTAL que el jugador haya comprado (a su tope
+ * teórico) y, dominado, queda un poco por encima de ella, como en el canon (decisión del usuario, 2026-12-28). Beast, las
+ * doctrinas y el ki divino no cuentan: son otro camino.
+ * HAY UN SUELO (el stat_percent_mastered del JSON) para quien no tiene ninguna forma; el Majin va por su grado de Saciedad (que con
+ * esta forma puesta no suma aparte) y el Legendario un tope para no acercarse a Beast.
+ * La maestría interpola entre el 60 % y el 110 % de esa cima.
  */
 public final class PotentialUnlock {
     private PotentialUnlock() {}
 
-    /** Fracción del techo con maestría 0. */
-    public static final double MASTERY_FLOOR_FACTOR = 0.30;
-    /** Fracción del techo con maestría 100. */
-    public static final double MASTERY_CEIL_FACTOR  = 0.85;
+    /** Fracción de la cima mortal con maestría 0. */
+    public static final double MASTERY_FLOOR_FACTOR = 0.60;
+    /** Fracción de la cima mortal con maestría 100. */
+    public static final double MASTERY_CEIL_FACTOR  = 1.10;
+    /** Lo máximo que da dominado a un Legendario (×21): desde Pleno se acercaba demasiado a Beast. */
+    public static final double LEGENDARY_MAX_MASTERED = 20.0;
 
     /**
      * Techo de referencia de este jugador: la mejor forma COMPRADA de su raza, a maestría
@@ -60,20 +54,17 @@ public final class PotentialUnlock {
             FormDef d = FormDef.get(id);
             if (d != null) best = Math.max(best, d.statPercentMastered());
         }
-        // El Majin no tiene cadena de formas: su cima mortal es la Saciedad.
-        best = Math.max(best, com.hmc.zenkai.feature.race.MajinSatiety.ownedBonus(p));
         // La línea del Legendario cuelga fuera de la cadena comprable.
         for (ResourceLocation id : List.of(FormIds.SSJ_GREEN, FormIds.SSJ_GREEN_MAX)) {
             FormDef d = FormDef.get(id);
             if (d != null && com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(p).skillTree().owns(id)) best = Math.max(best, d.statPercentMastered());
         }
-        // TOPE ABSOLUTO (skills.potential_unlock_max_stat_percent): sin él, un saiyan con SSB/Rosé
-        // (26) sacaba un Mystic de 22 a maestría 100, casi igualando a Beast sin entrenar (24),
-        // su evolución. El tope se aplica al TECHO y no al
-        // resultado: así la curva de maestría sigue recorriendo de 30 % a 85 % del techo reescalado
-        // (el máximo real es exactamente el tope) en vez de aplastarse contra él a media maestría.
-        double cap = ServerConfig.potentialUnlockMaxStatPercent() * scale / MASTERY_CEIL_FACTOR;
-        return Math.max(Math.min(best, cap), Math.min(floor, cap));
+        best = Math.max(best, floor);
+        // El Majin no tiene cadena: su cima mortal comprada es el grado de Saciedad, dominado.
+        int grade = com.hmc.zenkai.feature.race.MajinSatiety.grade(p);
+        if (grade > 0) best = Math.max(best, com.hmc.zenkai.feature.race.MajinSatiety.bonusAt(grade, 100));
+        if (PlayerStatsAttachment.get(p).isLegendary()) best = Math.min(best, LEGENDARY_MAX_MASTERED / MASTERY_CEIL_FACTOR);
+        return best;
     }
 
     /**

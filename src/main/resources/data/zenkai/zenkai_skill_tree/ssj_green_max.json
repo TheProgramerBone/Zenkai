@@ -11,6 +11,9 @@
     40
   ],
   "glimpse": [
-    "rage"
-  ]
+    "rage",
+    "hold"
+  ],
+  "glimpse_mastery": 100,
+  "glimpse_hold_discount": 0
 }

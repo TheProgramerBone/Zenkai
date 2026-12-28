@@ -107,6 +107,18 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     public void setAway(boolean away) {
         this.away = away;
         setInvisible(away);
+        if (!away) settle();
+    }
+
+    /**
+     * Baja al suelo si se quedó sin él (la pelea puede volar el terreno): los NPC anulan su velocidad cada tick, así que nunca
+     * caen solos. Si no hay nada debajo, se queda donde estaba.
+     */
+    private void settle() {
+        if (level().isClientSide()) return;
+        double y = getY();
+        move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0, -32, 0));
+        if (!verticalCollisionBelow) setPos(getX(), y, getZ());
     }
 
     /** Invisible no estorba: los golpes del sparring lo atraviesan. */

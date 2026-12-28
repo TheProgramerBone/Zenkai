@@ -1020,6 +1020,7 @@ public final class PhysicalCombatServer {
                 if (dist > radius) continue;
                 double falloff = 1.0 - dist / radius;
                 hit(sp, e, dmg * aoeFrac * falloff, t);
+                if (com.hmc.zenkai.feature.combat.ParryServer.avoided(e)) continue;
                 Vec3 away = e.position().subtract(c).normalize();
                 e.setDeltaMovement(e.getDeltaMovement().add(away.x * 0.8, 0.25, away.z * 0.8));
                 e.hurtMarked = true;
@@ -1051,6 +1052,7 @@ public final class PhysicalCombatServer {
         swingFx(sp, 1.4f, t, 0);
         List<LivingEntity> targets = slashCone(sp, str * t.dmgMult(), t, 0.5);
         for (LivingEntity e : targets) {
+            if (com.hmc.zenkai.feature.combat.ParryServer.avoided(e)) continue;
             Vec3 m = e.getDeltaMovement();
             e.setDeltaMovement(m.x * 0.3, 0.85, m.z * 0.3);
             e.hurtMarked = true;
@@ -1066,6 +1068,7 @@ public final class PhysicalCombatServer {
             withBridge(t.dmgMult(), () -> { for (LivingEntity e : targets) hit(sp, e, dmg, t); });
         }
         for (LivingEntity e : targets) {
+            if (com.hmc.zenkai.feature.combat.ParryServer.avoided(e)) continue;
             double dx = e.getX() - sp.getX(), dz = e.getZ() - sp.getZ();
             double len = Math.sqrt(dx * dx + dz * dz);
             if (len < 1.0e-4) continue;
@@ -1161,6 +1164,7 @@ public final class PhysicalCombatServer {
         // Empujón: radial desde el jugador si es omnidireccional (los aparta a todos), y a lo largo
         // de la mirada si no. Se aplica DESPUÉS del daño para que no lo pise el knockback de hurt().
         for (LivingEntity e : targets) {
+            if (com.hmc.zenkai.feature.combat.ParryServer.avoided(e)) continue;
             double dx = look.x, dz = look.z;
             if (omni) {
                 dx = e.getX() - sp.getX();
@@ -1435,6 +1439,7 @@ public final class PhysicalCombatServer {
                 if (dist > radius) continue;
                 double falloff = 1.0 - 0.6 * dist / radius;
                 hit(sp, e, dmg * falloff, t);
+                if (com.hmc.zenkai.feature.combat.ParryServer.avoided(e)) continue;
                 Vec3 away = e.position().subtract(c);
                 away = new Vec3(away.x, 0, away.z);
                 away = away.lengthSqr() < 1.0e-4 ? Vec3.ZERO : away.normalize();

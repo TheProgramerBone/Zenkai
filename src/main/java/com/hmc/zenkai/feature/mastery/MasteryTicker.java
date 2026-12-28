@@ -47,7 +47,7 @@ public final class MasteryTicker {
         PlayerFormAttachment form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         KaiokenTier tier = form.getKaioken();
         boolean transformed = !FormIds.BASE.equals(form.getFormId());
-        if (!transformed && !tier.isOn()) return;   // ni forma ni kaioken: nada que acumular
+        if (!transformed && !tier.isOn() && !trainsBody(sp)) return;   // ni forma, ni kaioken, ni cuerpo de Majin
 
         long t = sp.level().getGameTime();
         if (t % ACCRUE_EVERY == 0) accrueOneSecond(sp);
@@ -70,6 +70,10 @@ public final class MasteryTicker {
             // Peldaños que despiertan por maestría (Namekiano Naranja): se miran al ritmo al que sube la maestría.
             com.hmc.zenkai.feature.skilltree.MasteryAwakening.check(sp);
         }
+        // El cuerpo del Majin no es una forma que se enciende: sin pelea subiría solo con estar conectado.
+        if (trainsBody(sp)) {
+            com.hmc.zenkai.feature.race.MajinSatiety.addBodyMastery(sp, ServerConfig.formMasteryPerMinute() / 60.0 * release);
+        }
         // Capas independientes: transformado CON kaioken entrena las dos a la vez.
         if (tier.isOn()) {
             // La maestría es general, pero el ESCALÓN decide el ritmo (impide dominar el x20
@@ -77,6 +81,10 @@ public final class MasteryTicker {
             form.addKaiokenMastery(
                     (float) (KAIOKEN_MASTERY_PER_MINUTE / 60.0 * kaiokenGainMul(tier) * release));
         }
+    }
+
+    private static boolean trainsBody(ServerPlayer sp) {
+        return com.hmc.zenkai.feature.combat.InCombatState.isInCombat(sp) && com.hmc.zenkai.feature.race.MajinSatiety.trainsBody(sp);
     }
 
     /**

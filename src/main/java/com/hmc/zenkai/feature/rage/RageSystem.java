@@ -140,8 +140,17 @@ public final class RageSystem {
 
         RageResult result = RageResult.RECORDED;
         RageAwakening lastOwned = null;
-        RageAwakening wornOwned = null;      // la forma que lleva puesta, si el hecho le vale: ella se lleva la maestría
         ResourceLocation beastPath = null;   // Potencial Desatado aún verde para Beast: recibe el hecho solo si nada más lo quiere
+        // La forma PUESTA decide (decisión del usuario, 2026-12-28): si la furia tiene algo que hacer con ella, el hecho es
+        // suyo. Suma a su maestría o despierta lo que sale de ella; la cadena de las demás formas no se lo quita.
+        ResourceLocation worn = forms.getFormId();
+        boolean wornInPlay = !FormIds.BASE.equals(worn) && FormAccess.unlocked(sp, worn)
+                && RageAwakeningManager.forRace(race).stream()
+                .anyMatch(a -> worn.equals(a.form()) || worn.equals(parentOf(a.form())));
+        boolean wornGrows = wornInPlay && forms.getFormMastery(worn) < 100f;
+        // El Legendario queda fuera: su línea tiene orden propio (Ikari, SSJ, Legendario, Pleno) y el SSJ no cuelga de Ikari.
+        boolean wornLeads = !att.isLegendary() && (wornGrows || wornInPlay && matching.stream()
+                .anyMatch(a -> a.awakens() && worn.equals(parentOf(a.form())) && !FormAccess.unlocked(sp, a.form())));
         for (RageAwakening a : matching) {
             // Sangre legendaria: SSJ2 y SSJ3 no se pueden LLEVAR puestas. Sin este salto, la muerte de un aliado le despertaba a un
             // Legendario un SSJ2 que no puede usar (o sumaba maestría a uno comprado); ahora el hecho sigue hacia su propia línea.
@@ -159,11 +168,11 @@ public final class RageSystem {
                 // bloqueando después un despertar de verdad. Ahora, sin nada que sumar, queda RECORDED y el enfriamiento intacto.
                 if (forms.getFormMastery(a.form()) < 100f) {
                     lastOwned = a;
-                    if (a.form().equals(forms.getFormId())) wornOwned = a;
                 }
                 continue;
             }
             ResourceLocation parent = parentOf(a.form());
+            if (wornLeads && !worn.equals(parent)) continue;       // con la puesta en juego, solo lo que sale de ella
             // Sin saltos. Una forma por descubrir exige el padre POSEÍDO: un vistazo prestado no encadena otro.
             boolean parentOk = parent == null || FormIds.BASE.equals(parent)
                     || (FormGlimpse.viaOf(a.form(), com.hmc.zenkai.feature.skilltree.SkillTreeData.GLIMPSE_RAGE) ? FormAccess.ownsStep(sp, parent) || FormAccess.unlocked(sp, parent) && !FormGlimpse.active(sp, parent) : FormAccess.unlocked(sp, parent));
@@ -186,8 +195,8 @@ public final class RageSystem {
                 break;
             }
         }
-        // Ninguna candidata: si ya posee alguna de las formas del acontecimiento, el hecho suma a la más alta.
-        if (wornOwned != null) lastOwned = wornOwned;
+        // Nada salió de la puesta: se lleva la maestría. Sin ella en juego, la más alta que posea de las del acontecimiento.
+        if (result == RageResult.RECORDED && wornGrows) result = progress(forms, worn, intensity, trace);
         if (result == RageResult.RECORDED && lastOwned != null) result = progress(forms, lastOwned.form(), intensity, trace);
         if (result == RageResult.RECORDED && beastPath != null) result = progress(forms, beastPath, intensity, trace);
 

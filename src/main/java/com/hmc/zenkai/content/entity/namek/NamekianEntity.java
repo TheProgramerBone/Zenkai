@@ -731,6 +731,11 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(ZenkaiCommonAnimations.genericWalkIdleController(this));
+        // Respuesta del donante en la Fusión namekiana (NamekFusion la lanza y la corta).
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "Fusion", 4,
+                state -> software.bernie.geckolib.animation.PlayState.STOP)
+                .triggerableAnim("fusion_receive",
+                        software.bernie.geckolib.animation.RawAnimation.begin().thenPlayAndHold("zenkai.fusion_receive")));
     }
 
     @Override

@@ -37,10 +37,10 @@ public final class UltraInstinctGameTests {
         helper.assertTrue(near(OverlayMetersSystem.dodgeChance(att, true), 40) && near(OverlayMetersSystem.eyeRelief(att), 1)
                 && OverlayMetersSystem.counterChance(att) == 0, "Sin Dominio: 40 %, ojo normal y sin contraataque");
         f.setUiDominion(50);
-        helper.assertTrue(near(OverlayMetersSystem.dodgeChance(att, true), 65) && near(OverlayMetersSystem.counterChance(att), 10), "Con 50");
+        helper.assertTrue(near(OverlayMetersSystem.dodgeChance(att, true), 65) && near(OverlayMetersSystem.counterChance(att), 20), "Con 50");
         f.setUiDominion(100);
         helper.assertTrue(near(OverlayMetersSystem.dodgeChance(att, true), 90) && near(OverlayMetersSystem.dodgeChance(att, false), 60)
-                && near(OverlayMetersSystem.counterChance(att), 35) && near(OverlayMetersSystem.eyeRelief(att), 0.25), "Con 100");
+                && near(OverlayMetersSystem.counterChance(att), 50) && near(OverlayMetersSystem.eyeRelief(att), 0.25), "Con 100");
         PlayerStateFlags copy = new PlayerStateFlags();
         copy.load(f.save());
         helper.assertTrue(near(copy.getUiDominion(), 100), "El Dominio no se guarda");
@@ -73,14 +73,50 @@ public final class UltraInstinctGameTests {
         var fighter = helper.spawnWithNoFreeWill(ModEntities.SAIBAMAN.get(), new BlockPos(1, 2, 1));
         var dummy = helper.spawnWithNoFreeWill(ModEntities.TRAINING_DUMMY.get(), new BlockPos(2, 2, 1));
         var sources = helper.getLevel().damageSources();
-        helper.assertTrue(!ParryServer.autoParry(a, sources.mobAttack(dummy)), "Un muñeco no se abre");
-        helper.assertTrue(!ParryServer.autoParry(a, sources.explosion(null, fighter)), "Una explosión no se contraataca");
+        helper.assertTrue(!ParryServer.autoCounter(a, sources.mobAttack(dummy)), "Un muñeco no se abre");
+        helper.assertTrue(!ParryServer.autoCounter(a, sources.explosion(null, fighter)), "Una explosión no se contraataca");
         float before = fighter.getHealth();
-        helper.assertTrue(ParryServer.autoParry(a, sources.mobAttack(fighter)), "Debe abrir al rival");
-        helper.assertTrue(StunState.isStunned(fighter) && fighter.getHealth() == before, "Aturdido y sin daño devuelto");
-        helper.assertTrue(ParryServer.counterReady(a), "El contraataque queda armado");
-        helper.assertTrue(!ParryServer.autoParry(b, sources.playerAttack(a)), "A un contraataque no se le contesta con otro");
-        helper.assertTrue(ParryServer.consumeCounter(a).mult() > 1f && !ParryServer.counterReady(a), "Vale para un solo golpe");
+        helper.assertTrue(ParryServer.autoCounter(a, sources.mobAttack(fighter)), "Debe abrir al rival");
+        helper.assertTrue(!StunState.isStunned(fighter) && fighter.getHealth() < before && fighter.getDeltaMovement().horizontalDistanceSqr() > 0,
+                "Golpea flojo y empuja, sin aturdir");
+        helper.assertTrue(ParryServer.isCountering(a), "Mientras dura el gesto no puede atacar");
+        helper.assertTrue(!ParryServer.autoCounter(b, a.damageSources().source(com.hmc.zenkai.registry.ModDamageTypes.PARRY, a)),
+                "A un contraataque no se le contesta con otro");
+        var other = helper.spawnWithNoFreeWill(ModEntities.SAIBAMAN.get(), new BlockPos(1, 2, 2));
+        float hp = other.getHealth();
+        helper.assertTrue(ParryServer.autoParry(b, sources.mobAttack(other)) && StunState.isStunned(other) && other.getHealth() == hp
+                && ParryServer.counterReady(b), "El parry automático aturde, no devuelve daño y arma el siguiente golpe");
+        helper.succeed();
+    }
+
+    /** Un aturdimiento que llega dentro del propio golpe (el parry) no puede vaciar la meta a media función: tumbaba el servidor. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void parryDuringNpcStrikeDoesNotCrash(GameTestHelper helper) {
+        var attacker = helper.spawnWithNoFreeWill(ModEntities.SAIBAMAN.get(), new BlockPos(1, 2, 1));
+        var victim = helper.spawnWithNoFreeWill(ModEntities.SAIBAMAN.get(), new BlockPos(2, 2, 1));
+        var goal = new com.hmc.zenkai.content.entity.ai.PhysicalAttackGoal<>(attacker, java.util.List.of(
+                new com.hmc.zenkai.feature.combat.entity.EntityPhysicalAttack(
+                        com.hmc.zenkai.feature.technique.PhysicalTechnique.HEAVY_BLOW, 20, 6.0, 1.0)), 1.0);
+        attacker.goalSelectorView().addGoal(1, goal);
+        var wrapped = attacker.goalSelectorView().getAvailableGoals().stream().filter(g -> g.getGoal() == goal).findFirst().orElseThrow();
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> parry = e -> {
+            if (e.getEntity() == victim) StunState.apply(attacker, 12);
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(parry);
+        try {
+            attacker.setTarget(victim);
+            helper.assertTrue(wrapped.canUse(), "La meta no arranca");
+            wrapped.start();
+            for (int i = 0; i < 100 && !StunState.isStunned(attacker); i++) wrapped.tick();
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(parry);
+        }
+        helper.assertTrue(StunState.isStunned(attacker), "El golpe no llegó a salir");
+        // Un golpe esquivado o parado tampoco empuja.
+        ParryServer.markAvoided(victim);
+        var before = victim.getDeltaMovement();
+        victim.knockback(1.0, 1.0, 0.0);
+        helper.assertTrue(victim.getDeltaMovement().equals(before), "El golpe evitado no debe empujar");
         helper.succeed();
     }
 }

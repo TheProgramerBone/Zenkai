@@ -70,8 +70,12 @@ public final class OverlayMetersSystem {
     /** Dominio que da esquivar un golpe de peso 1 (el puñetazo de alguien tan fuerte como tú). */
     private static final double DOMINION_PER_DODGE = 0.04;
     /** Parry automático: probabilidad (%) con Dominio 50 y 100, y ticks entre dos. */
-    private static final double COUNTER_CHANCE_MIN = 10.0, COUNTER_CHANCE_MAX = 35.0;
+    private static final double COUNTER_CHANCE_MIN = 20.0, COUNTER_CHANCE_MAX = 50.0;
     private static final long COUNTER_COOLDOWN_TICKS = 60L;
+    /** Parry automático: probabilidad (%) con Dominio 50 y 100, y ticks entre dos. Se sortea si no hubo contraataque. */
+    private static final double AUTO_PARRY_CHANCE_MIN = 20.0, AUTO_PARRY_CHANCE_MAX = 40.0;
+    private static final long AUTO_PARRY_COOLDOWN_TICKS = 60L;
+    private static final Map<UUID, Long> AUTO_PARRY_READY = new HashMap<>();
     /** Ki máximo que puede costar un esquive (fracción de la reserva). */
     private static final double DODGE_COST_CAP = 0.12;
     private static final Map<UUID, Long> COUNTER_READY = new HashMap<>();
@@ -92,11 +96,20 @@ public final class OverlayMetersSystem {
         return wearingForm ? chance : Math.min(chance, TOGGLE_CHANCE_CAP);
     }
 
-    /** Probabilidad (%) de que un esquive cuerpo a cuerpo deje al rival abierto; 0 por debajo del Dominado. */
+    /** Probabilidad (%) de contraatacar solo un golpe cuerpo a cuerpo; 0 por debajo del Dominado. */
     public static double counterChance(PlayerStatsAttachment att) {
+        return mastered(att, COUNTER_CHANCE_MIN, COUNTER_CHANCE_MAX);
+    }
+
+    /** Probabilidad (%) de pararlo solo si no hubo contraataque; 0 por debajo del Dominado. */
+    public static double autoParryChance(PlayerStatsAttachment att) {
+        return mastered(att, AUTO_PARRY_CHANCE_MIN, AUTO_PARRY_CHANCE_MAX);
+    }
+
+    private static double mastered(PlayerStatsAttachment att, double min, double max) {
         double d = att.flags().getUiDominion();
         if (d < DOMINION_MASTERED) return 0.0;
-        return COUNTER_CHANCE_MIN + (COUNTER_CHANCE_MAX - COUNTER_CHANCE_MIN) * (d - DOMINION_MASTERED) / (100.0 - DOMINION_MASTERED);
+        return min + (max - min) * (d - DOMINION_MASTERED) / (100.0 - DOMINION_MASTERED);
     }
 
     /** ¿Enseña algo esquivar a este atacante? Jugadores y NPC de combate; ni muñecos ni mobs corrientes. */
@@ -119,13 +132,24 @@ public final class OverlayMetersSystem {
         return f.getUiDominion() - before;
     }
 
-    /** Tras esquivar cuerpo a cuerpo con la forma y Dominio: a veces el rival queda descubierto y tu siguiente golpe es un contraataque. */
-    private static boolean tryAutoParry(ServerPlayer sp, PlayerStatsAttachment att, net.minecraft.world.damagesource.DamageSource source, long now) {
-        if (!isUiForm(formOf(sp)) || now < COUNTER_READY.getOrDefault(sp.getUUID(), 0L)) return false;
-        if (sp.getRandom().nextDouble() * 100.0 >= counterChance(att)) return false;
-        if (!com.hmc.zenkai.feature.combat.ParryServer.autoParry(sp, source)) return false;
-        COUNTER_READY.put(sp.getUUID(), now + COUNTER_COOLDOWN_TICKS);
-        return true;
+    /**
+     * Reflejos con la forma puesta, ANTES del esquive y sin gastar ki ni calor (decisión del usuario, 2026-12-28): primero el
+     * contraataque, después el parry y solo si fallan los dos, el esquive. Cada uno con su espera.
+     * @return "counter", "parry" o null.
+     */
+    private static String tryReflex(ServerPlayer sp, PlayerStatsAttachment att, net.minecraft.world.damagesource.DamageSource source, long now) {
+        if (!isUiForm(formOf(sp)) || com.hmc.zenkai.feature.combat.ParryServer.isCountering(sp)) return null;
+        if (now >= COUNTER_READY.getOrDefault(sp.getUUID(), 0L) && sp.getRandom().nextDouble() * 100.0 < counterChance(att)
+                && com.hmc.zenkai.feature.combat.ParryServer.autoCounter(sp, source)) {
+            COUNTER_READY.put(sp.getUUID(), now + COUNTER_COOLDOWN_TICKS);
+            return "counter";
+        }
+        if (now >= AUTO_PARRY_READY.getOrDefault(sp.getUUID(), 0L) && sp.getRandom().nextDouble() * 100.0 < autoParryChance(att)
+                && com.hmc.zenkai.feature.combat.ParryServer.autoParry(sp, source)) {
+            AUTO_PARRY_READY.put(sp.getUUID(), now + AUTO_PARRY_COOLDOWN_TICKS);
+            return "parry";
+        }
+        return null;
     }
 
     /** Maestría (0..1) de la forma Ultra Ego. */
@@ -233,12 +257,21 @@ public final class OverlayMetersSystem {
         // Curva suave: coste, calor y probabilidad usan la RAÍZ del peso (peso 3 -> 1,7; peso 0,35 -> 0,6). Con el peso entero un
         // golpe grande hundía al que tiene poco cuerpo (25 % y x3 de ki). La ráfaga de abajo sí mira el peso sin suavizar.
         double eff = Math.sqrt(weight);
+        String reflex = tryReflex(sp, att, source, now);
+        if (reflex != null) {
+            gainDominion(sp, attacker, weight);
+            PlayerLifeCycle.syncIfServer(sp);
+            debug(sp, reflex, weight, eff, "counter".equals(reflex) ? counterChance(att) : autoParryChance(att), true);
+            return true;
+        }
         Long until = DODGE_COOLDOWN.get(sp.getUUID());
         if (until != null && now < until && weight <= BURST_MAX_WEIGHT) {
             // Golpe en ráfaga y NO desproporcionado: cubierto por el mismo esquive (ni sorteo ni coste), pero cada golpe se esquiva a
             // la vista con su propio gesto. Un golpe MUCHO más fuerte que el que se esquivó ya no se cuela gratis: hace su sorteo.
             Long anim = DODGE_ANIM_TICK.get(sp.getUUID());
-            if (anim == null || now - anim >= DODGE_ANIM_GAP_TICKS) playDodge(sp, source, now);
+            if (!com.hmc.zenkai.feature.combat.ParryServer.isCountering(sp) && (anim == null || now - anim >= DODGE_ANIM_GAP_TICKS)) {
+                playDodge(sp, source, now);
+            }
             debug(sp, "burst", weight, eff, 100.0, true);
             return true;
         }
@@ -264,10 +297,9 @@ public final class OverlayMetersSystem {
             sp.displayClientMessage(Component.translatable("message.zenkai.ui_overheat"), true);
         }
         gainDominion(sp, attacker, weight);
-        boolean countered = tryAutoParry(sp, att, source, now);
-        if (!countered) playDodge(sp, source, now);
+        if (!com.hmc.zenkai.feature.combat.ParryServer.isCountering(sp)) playDodge(sp, source, now);
         PlayerLifeCycle.syncIfServer(sp);
-        debug(sp, countered ? "counter" : "dodge", weight, eff, chance, true);
+        debug(sp, "dodge", weight, eff, chance, true);
         return true;
     }
 
