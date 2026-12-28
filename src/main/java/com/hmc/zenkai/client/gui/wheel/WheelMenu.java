@@ -238,7 +238,7 @@ public final class WheelMenu {
         }
         return WheelNode.category(tr("wheel.zenkai.weapons"),
                 kids.isEmpty() ? tr("wheel.zenkai.none.weapons") : Component.empty(),
-                ZenkaiPalette.MAXED, WheelIcon.skill(SkillEffects.KI_SWORD), kids);
+                ZenkaiPalette.MAXED, WheelIcon.skill("weapons"), kids);
     }
 
     /** Posturas: adorno sin coste. La puesta se resalta y volver a pulsarla la quita. */
@@ -257,7 +257,7 @@ public final class WheelMenu {
                     detail, ZenkaiPalette.MAXED, known, on, null, null));
         }
         return WheelNode.category(tr("wheel.zenkai.poses"), Component.empty(), ZenkaiPalette.MAXED,
-                WheelIcon.skill("meditation"), kids);
+                WheelIcon.skill("poses"), kids);
     }
 
     /**

@@ -301,12 +301,12 @@ final class SkillTreeArt {
         return d != null && d.auraRgb() >= 0 ? d.auraRgb() : 0xFFFFFF;
     }
 
-    /** Orden de celdas de skill_icons.png (== CELLS de gen_skill_icons_atlas.py), por id de skill. */
+    /** Orden de celdas de skill_icons.png (== CELLS de gen_skill_icons_atlas.py), por id de skill; {@code poses} y {@code weapons} son solo de la rueda. */
     private static final List<String> SKILL_ICON_ORDER = List.of(
             "run", "fly", "quick_step", "instant_transmission", "ki_sense", "ki_control", "meditation", "ki_block",
             "ki_fist", "ki_infuse", "parry_mastery", "kaioken", "god_ki", "master_unknown", "zenkai_passive",
             "regen_passive", "coldblood_passive", "ki_sword", "ki_axe", "ki_mace", "ki_hammer", "ki_scythe",
-            "ki_shield", "potential_passive", "elastic_passive");
+            "ki_shield", "potential_passive", "elastic_passive", "poses", "weapons");
 
     /**
      * Celda de {@code skill_icons.png} del nodo de la pasiva de cada raza. Esas celdas no son skills de
