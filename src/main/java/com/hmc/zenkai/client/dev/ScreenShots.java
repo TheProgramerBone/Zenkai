@@ -443,7 +443,7 @@ public final class ScreenShots {
             // Cabeza de frente sobre magenta: de aquí salen los retratos de los maestros sin modelo propio (cuerpo de jugador).
             PLAN.add(() -> {
                 var found = mc.level == null || mc.player == null ? null : mc.level.getEntitiesOfClass(com.hmc.zenkai.content.entity.ZenkaiMasterEntity.class,
-                        mc.player.getBoundingBox().inflate(8)).stream().filter(m -> m.masterId().equals(id)).findFirst().orElse(null);
+                        mc.player.getBoundingBox().inflate(8)).stream().filter(m -> m.masterId().equals(id.split("\\+")[0])).findFirst().orElse(null);
                 if (found != null) mc.setScreen(new HeadShot(found));
                 wait = 6;
             });
@@ -1480,6 +1480,11 @@ public final class ScreenShots {
             states.put(o.offset(20, 0, 2), wall);
             states.put(o.offset(18, 1, 0), wall);
             states.put(o.offset(22, 0, 0), wall);
+            // Rejilla en el aire: cruces sin poste, en T y esquinas; un tramo con bloque encima (brazos altos).
+            for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+                if (x % 2 == 0 || z % 2 == 0) states.put(o.offset(17 + x, 3, 4 + z), wall);
+            }
+            for (int x = 1; x < 4; x++) states.put(o.offset(17 + x, 4, 6), wall);
             int x0 = 25;
             for (var fam : com.hmc.zenkai.registry.ModBlocks.buildingFamilies()) {
                 if (fam.block() != com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_VOID_STONE
@@ -1489,6 +1494,15 @@ public final class ScreenShots {
             }
             for (int x = 0; x < 4; x++) states.put(o.offset(25 + x, 0, 0),
                     com.hmc.zenkai.registry.ModBlocks.CUT_KATCHIN_WALL.get().defaultBlockState());
+            // 3x3 LLENO de muros (el caso del usuario): morado y azul del HFIL, al sur de la rejilla.
+            for (var fam : com.hmc.zenkai.registry.ModBlocks.buildingFamilies()) {
+                int dx = fam.block() == com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_CORRUPTED_FLESH ? 17
+                        : fam.block() == com.hmc.zenkai.registry.ModBlocks.POLISHED_HFIL_JANEMBA_BLUE_MASS ? 21 : 0;
+                if (dx == 0) continue;
+                for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) {
+                    states.put(o.offset(dx + x, 0, 14 + z), fam.wall().get().defaultBlockState());
+                }
+            }
             // Concreto estructural (x 82+): bloque, slab y escaleras de un color mezclados, y otro color pegado.
             for (var fam : com.hmc.zenkai.registry.ModBlocks.STRUCTURAL_CONCRETE_FAMILIES) {
                 boolean red = fam.name().endsWith("_red") && !fam.name().endsWith("_dark_red");
@@ -1532,13 +1546,14 @@ public final class ScreenShots {
                 { 50.5f, 1.4f, -2.2f, -35f, 35f }, { 55.5f, 1.4f, -2.2f, -35f, 35f }, { 60.5f, 1.4f, -2.2f, -35f, 35f },
                 { 65.5f, 1.4f, -2.2f, -35f, 35f }, { 70.5f, 1.4f, -2.2f, -35f, 35f }, { 75.5f, 1.4f, -2.2f, -35f, 35f },
                 { 85f, 1.6f, -3f, 0f, 25f }, { 80f, 1.8f, -2f, -55f, 28f }, { 85.5f, 3.5f, -1f, 0f, 55f },
-                { 96.2f, 0f, 0.5f, 90f, 36f } };
+                { 96.2f, 0f, 0.5f, 90f, 36f }, { 19.5f, 5f, 4.5f, 0f, 70f }, { 19.5f, 0f, 5.5f, 0f, -70f }, { 18.5f, 0.8f, 12.4f, 0f, 48f }, { 22.5f, 0.8f, 12.4f, 0f, 48f },
+                { 20.5f, 3.5f, 15.5f, 0f, 90f } };
         String[] names = { "stairs_front", "stairs_diag", "stairs_top_half", "stairs_side", "staircase",
                 "wall_front", "wall_diag", "wall_side", "wall_top", "wall_katchin", "wall_hfil_a", "wall_hfil_b",
                 "pyramid_front", "pyramid_top", "pyramid_diag", "lone_side", "lone_diag",
                 "tread_close", "tread_top_close", "lone_side_close",
                 "pyr_katchin", "pyr_pale", "pyr_scorched", "pyr_void", "pyr_flesh", "pyr_blue",
-                "concrete_front", "concrete_diag", "concrete_top", "concrete_lone" };
+                "concrete_front", "concrete_diag", "concrete_top", "concrete_lone", "wall_grid_top", "wall_grid_bottom", "wall_3x3_morado", "wall_3x3_azul", "wall_3x3_planta" };
         for (int v = 0; v < views.length; v++) {
             final float[] view = views[v];
             final String name = names[v];

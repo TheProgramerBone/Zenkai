@@ -255,7 +255,15 @@ public final class ConnectedTextureModels {
     private static void frameWall(ModelEvent.ModifyBakingResult event, String name, Block wall) {
         ResourceLocation base = baseTexture(name);
         // Sin piezas «none»: en una cara sin vecinos unidos los cuadrantes sueltos usan la base.
-        wrap(event, wall, base, pieces(base, false), (self, other) -> false, (s, d) -> false, true, true);
+        ResourceLocation[] variants = pieces(base, false);
+        int[] frame = frameWidths(name);
+        for (BlockState state : wall.getStateDefinition().getPossibleStates()) {
+            ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
+            BakedModel baked = event.getModels().get(key);
+            if (baked != null && !(baked instanceof ConnectedTextureModel)) {
+                event.getModels().put(key, new WallConnectedTextureModel(baked, base, variants, frame));
+            }
+        }
     }
 
     /** El bloque se une con el bloque; el slab con slabs del mismo tipo (y sin unirse en vertical salvo el doble). */

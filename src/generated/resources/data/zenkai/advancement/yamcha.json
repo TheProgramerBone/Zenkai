@@ -1,0 +1,30 @@
+{
+  "parent": "zenkai:choose_race",
+  "criteria": {
+    "crater": {
+      "conditions": {
+        "kind": "pose_crater"
+      },
+      "trigger": "zenkai:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.zenkai.yamcha.description"
+    },
+    "hidden": true,
+    "icon": {
+      "count": 1,
+      "id": "zenkai:saibaman_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.zenkai.yamcha.title"
+    }
+  },
+  "requirements": [
+    [
+      "crater"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

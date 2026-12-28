@@ -37,6 +37,12 @@ public final class PoseClientState {
     public static int of(int entityId) { return REMOTES.getOrDefault(entityId, -1); }
 
     public static void onSync(int entityId, int pose) {
+        LocalPlayer me = Minecraft.getInstance().player;
+        if (me != null && me.getId() == entityId) {   // la puso el servidor (lección de un maestro): no se le reenvía
+            local = pose;
+            anchor = me.position();
+            return;
+        }
         if (pose < 0) REMOTES.remove(entityId); else REMOTES.put(entityId, pose);
     }
 

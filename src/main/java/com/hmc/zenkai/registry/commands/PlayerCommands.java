@@ -211,6 +211,18 @@ public final class PlayerCommands {
         // Y el resto de servicios de maestros, con las comidas que Bills ya probó y la protección de Whis en marcha.
         MasterFavors.reset(sp, true);
         att.flags().setWhisWardUntil(0L);
+        // Lo que dejan los maestros fuera de sus plazos: el juramento a Freezer y sus
+        // bendiciones activas (pociones del Gurú, frasco de Vegeta), con los modificadores de atributos que el mod tenga puestos.
+        att.setFriezaForce(false);
+        att.flags().clearCharacterProgress();
+        att.clearDeadPets();
+        // Récords, logros de entrenamiento, fatiga y primeras victorias (sin borrarlos, la Mente regalada no volvería a ganarse),
+        // lugares de la Transmisión Instantánea y crónica de furia.
+        sp.setData(ZenkaiDataAttachments.TRAINING.get(), new TrainingData());
+        sp.setData(ZenkaiDataAttachments.INSTANT_TRANSMISSION.get(), new com.hmc.zenkai.feature.teleport.InstantTransmissionAttachment());
+        com.hmc.zenkai.feature.rage.RageChronicle.get(sp).clear();
+        sp.removeAllEffects();
+        com.hmc.zenkai.feature.player.CharacterReset.clearZenkaiModifiers(sp);
         att.setAlignment(0);
         // Sin deseos concedidos todavía: el cooldown de Shenlong solo corre desde el primer deseo.
         // (Antes esto guardaba la DURACIÓN del cooldown como si fuera un instante: tras un reset

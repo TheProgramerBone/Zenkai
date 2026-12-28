@@ -134,20 +134,33 @@ public final class RageSystem {
         // La cadena en orden: la menos profunda primero (sin profundidad, por último). Entre las que no están en la cadena (ramas,
         // Legendarios, Beast) manda el número de antepasados: así «la más alta que posee» es de verdad la última de su línea
         // (Ikari, Legendario, Pleno) y no depende del orden en que se cargaron los archivos.
-        matching.sort(Comparator.comparingInt((RageAwakening a) -> depth(race, a.form()))
+        // Ikari va DELANTE del Súper Saiyajin (Broly lo usa antes de transformarse; el usuario, 2026-12-27): Ikari, SSJ, Legendario, Pleno.
+        matching.sort(Comparator.comparingInt((RageAwakening a) -> FormIds.IKARI.equals(a.form()) ? -1 : depth(race, a.form()))
                 .thenComparingInt(a -> ancestors(a.form())));
 
         RageResult result = RageResult.RECORDED;
         RageAwakening lastOwned = null;
+        RageAwakening wornOwned = null;      // la forma que lleva puesta, si el hecho le vale: ella se lleva la maestría
+        ResourceLocation beastPath = null;   // Potencial Desatado aún verde para Beast: recibe el hecho solo si nada más lo quiere
         for (RageAwakening a : matching) {
             // Sangre legendaria: SSJ2 y SSJ3 no se pueden LLEVAR puestas. Sin este salto, la muerte de un aliado le despertaba a un
             // Legendario un SSJ2 que no puede usar (o sumaba maestría a uno comprado); ahora el hecho sigue hacia su propia línea.
             if (FormAccess.legendaryBlocked(sp, a.form())) continue;
+            // Caer derribado solo cuenta para quien LLEVA PUESTA la forma padre: es ese poder el que rompe su límite.
+            if (trigger == RageTrigger.SELF_DOWNED && !forms.getFormId().equals(parentOf(a.form()))) continue;
+            // La línea Legendaria solo existe con ese estado: sin mirarlo se concedía el nodo y luego la forma seguía cerrada.
+            if (com.hmc.zenkai.feature.forms.LegendaryForms.ownerOf(a.form()) != null && !att.isLegendary()) continue;
+            // Legendario (Broly): Ikari es el poder del Ozaru usado sin transformarse, y el pelo verde llega desde Ikari.
+            if (FormIds.IKARI.equals(a.form()) && !beenOozaru(att, forms)) continue;
+            if (FormIds.SSJ_GREEN.equals(a.form()) && !FormAccess.unlocked(sp, FormIds.IKARI)) continue;
             if (FormAccess.unlocked(sp, a.form())) {
                 // Ya la tiene: candidata a PROGRESS, salvo que su maestría esté al tope. Antes un hecho que no sumaba NADA (todas las
                 // formas del acontecimiento al 100 %) se devolvía como PROGRESS y gastaba igualmente el enfriamiento de 30 min,
                 // bloqueando después un despertar de verdad. Ahora, sin nada que sumar, queda RECORDED y el enfriamiento intacto.
-                if (forms.getFormMastery(a.form()) < 100f) lastOwned = a;
+                if (forms.getFormMastery(a.form()) < 100f) {
+                    lastOwned = a;
+                    if (a.form().equals(forms.getFormId())) wornOwned = a;
+                }
                 continue;
             }
             ResourceLocation parent = parentOf(a.form());
@@ -159,6 +172,12 @@ public final class RageSystem {
             // Candidata: siguiente forma válida. Una entrada solo de progreso no desbloquea nada.
             if (!a.awakens()) continue;
             if (parent != null && !FormIds.BASE.equals(parent) && forms.getFormMastery(parent) < minParentMastery(a)) {
+                // Beast es una rama aparte: no puede quedarse con la furia de quien tiene otra línea por delante (antes, llevando
+                // Súper Saiyajin, cada hecho se iba al Potencial Desatado). Con el Potencial PUESTO, sí.
+                if (FormIds.BEAST.equals(a.form()) && !parent.equals(forms.getFormId())) {
+                    beastPath = parent;
+                    continue;
+                }
                 result = progress(forms, parent, intensity, trace);   // falta maestría del padre: suma a la del padre
                 break;
             }
@@ -168,7 +187,9 @@ public final class RageSystem {
             }
         }
         // Ninguna candidata: si ya posee alguna de las formas del acontecimiento, el hecho suma a la más alta.
+        if (wornOwned != null) lastOwned = wornOwned;
         if (result == RageResult.RECORDED && lastOwned != null) result = progress(forms, lastOwned.form(), intensity, trace);
+        if (result == RageResult.RECORDED && beastPath != null) result = progress(forms, beastPath, intensity, trace);
 
         if (result != RageResult.RECORDED && trigger.consumesCooldown()) att.flags().setRageAllyEventTick(now);
         if (result != RageResult.RECORDED && trigger.consumesMinorCooldown()) att.flags().setRageMinorEventTick(now);
@@ -191,6 +212,11 @@ public final class RageSystem {
     private static int depth(Race race, ResourceLocation form) {
         int d = FormAccess.depthOf(race, form);
         return d <= 0 ? Integer.MAX_VALUE : d;
+    }
+
+    private static boolean beenOozaru(PlayerStatsAttachment att, PlayerFormAttachment forms) {
+        return att.hasReachedSuperOozaru() || forms.getFormMastery(FormIds.OOZARU) > 0f
+                || att.flags().hasSeenLongCinematic(FormIds.OOZARU.toString());
     }
 
     /** Cuántos antepasados tiene la forma hasta la base (desempate de las que no están en la cadena comprable). */

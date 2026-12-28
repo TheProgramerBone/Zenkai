@@ -110,6 +110,10 @@ public class ModAdvancementProvider extends AdvancementProvider {
                     ModItems.WEIGHTED_CAPE.get(), AdvancementType.GOAL, false,
                     "load", weightLoad(1.0));
 
+            child(saver, efh, chooseRace, "yamcha",
+                    ModItems.SAIBAMAN_SPAWN_EGG.get(), AdvancementType.TASK, true,
+                    "crater", milestone(ZenkaiTriggers.Kinds.POSE_ + "crater"));
+
             // ── MAESTROS ────────────────────────────────────────────────────
             Advancement.Builder.advancement().parent(chooseRace)
                     .display(Items.WRITABLE_BOOK, title("all_masters"), desc("all_masters"),

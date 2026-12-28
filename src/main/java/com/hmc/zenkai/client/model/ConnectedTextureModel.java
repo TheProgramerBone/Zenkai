@@ -162,7 +162,7 @@ public class ConnectedTextureModel extends BakedModelWrapper<BakedModel> {
         return out;
     }
 
-    private TextureAtlasSprite[] sprites() {
+    protected TextureAtlasSprite[] sprites() {
         TextureAtlasSprite[] s = sprites;
         if (s == null) {
             var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);

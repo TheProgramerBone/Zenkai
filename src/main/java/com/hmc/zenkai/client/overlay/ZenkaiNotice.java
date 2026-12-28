@@ -73,6 +73,8 @@ public final class ZenkaiNotice {
     private static final class Entry {
         final String key;
         final boolean gain;
+        /** Algo conseguido (dorado con estrella), no un rechazo. */
+        boolean good;
         long showMs = SHOW_MS;
         /** TP acumulado de las muertes seguidas. */
         long tp;
@@ -109,6 +111,14 @@ public final class ZenkaiNotice {
             }
         }
         add(new Entry(key, msg, now, false));
+    }
+
+    /** Algo desbloqueado: misma placa, en dorado y algo más de tiempo. */
+    public static void unlock(Component msg) {
+        Entry e = new Entry(msg.getString(), msg, Util.getMillis(), false);   // cada desbloqueo es el suyo: no se suman
+        e.good = true;
+        e.showMs = SHOW_SESSION_MS;
+        add(e);
     }
 
     /** Entra arriba; con más de {@link #MAX} de su clase se va el más viejo. */
@@ -215,7 +225,7 @@ public final class ZenkaiNotice {
             a *= slide;
             if (a > 0.03f) {
                 int dy = y - Math.round((1f - slide) * 6f);
-                draw(g, font, ls, cnt, sw / 2, dy, h, a, en.gain);
+                draw(g, font, ls, cnt, sw / 2, dy, h, a, en.gain, en.good);
             }
             y += h + GAP;
         }
@@ -226,7 +236,7 @@ public final class ZenkaiNotice {
     }
 
     private static void draw(GuiGraphics g, Font font, List<FormattedCharSequence> ls, String cnt, int cx, int y, int h,
-                             float a, boolean gain) {
+                             float a, boolean gain, boolean good) {
         int textW = 0;
         for (FormattedCharSequence l : ls) textW = Math.max(textW, font.width(l));
         int lastW = ls.isEmpty() ? 0 : font.width(ls.get(ls.size() - 1));
@@ -241,9 +251,10 @@ public final class ZenkaiNotice {
         NineSlice.plateBorder(g, x, y, w, h);
         if (gain) g.blit(NineSlice.PLATE_TEX, x + 7, y + TOP, 8, 8, (float) TrainingWidgets.GLYPH_TP_U, (float) TrainingWidgets.GLYPH_TP_V,
                 GLYPH, GLYPH, HUD_W, HUD_H);
-        else g.blit(ICON, x + 6, y + TOP, 0, 0, 9, 8, 9, 8);
+        else if (!good) g.blit(ICON, x + 6, y + TOP, 0, 0, 9, 8, 9, 8);
         g.setColor(1f, 1f, 1f, 1f);
-        g.fill(x + 2, y + 2, x + 3, y + h - 2, ((gain ? STRIPE_GAIN : STRIPE) & 0xFFFFFF) | alpha);
+        g.fill(x + 2, y + 2, x + 3, y + h - 2, ((gain || good ? STRIPE_GAIN : STRIPE) & 0xFFFFFF) | alpha);
+        if (good) g.drawString(font, "★", x + 7, y + TOP, COUNT | alpha, true);
         int ty = y + TOP;
         for (FormattedCharSequence l : ls) {
             g.drawString(font, l, x + PAD_L, ty, TEXT | alpha, true);

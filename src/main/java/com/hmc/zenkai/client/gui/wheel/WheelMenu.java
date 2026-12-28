@@ -248,8 +248,13 @@ public final class WheelMenu {
         for (CombatPose pose : CombatPose.values()) {
             if (me == null || !pose.allows(PlayerStatsAttachment.get(me).getRace())) continue;
             boolean on = PoseClientState.local() == pose.ordinal();
+            boolean known = pose == CombatPose.GREETING || PlayerStatsAttachment.get(me).getPoses().contains(pose.id());
+            Component detail = !known ? (pose.master() != null
+                    ? tr("wheel.zenkai.pose.master", tr("entity.zenkai." + pose.master()))
+                    : tr("wheel.zenkai.pose." + pose.id()))
+                    : on ? tr("wheel.zenkai.selected") : Component.empty();
             kids.add(WheelNode.leaf(WheelNode.Kind.POSE, Integer.toString(pose.ordinal()), tr(pose.langKey()),
-                    on ? tr("wheel.zenkai.selected") : Component.empty(), ZenkaiPalette.MAXED, true, on, null, null));
+                    detail, ZenkaiPalette.MAXED, known, on, null, null));
         }
         return WheelNode.category(tr("wheel.zenkai.poses"), Component.empty(), ZenkaiPalette.MAXED,
                 WheelIcon.skill("meditation"), kids);

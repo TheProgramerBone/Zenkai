@@ -84,6 +84,7 @@ public final class CharacterReset {
 
         // Maestros ya conocidos: conocerlos es historia del jugador; que te enseñen lo decide su admisión.
         for (String m : old.getMetMasters()) fresh.markMasterMet(m);
+        old.getPoses().forEach(fresh::learnPose);   // adorno: no se vuelve a pedir
 
         fresh.applyRaceBaseAttributes();
         fresh.refillOnRespawn();
@@ -109,7 +110,7 @@ public final class CharacterReset {
      * ACTUAL, así que borrarlos aquí no pierde nada de la vida nueva y evita que la forma anterior deje su escala o su
      * velocidad hasta que el sistema correspondiente vuelva a pasar.
      */
-    static void clearZenkaiModifiers(ServerPlayer sp) {
+    public static void clearZenkaiModifiers(ServerPlayer sp) {
         for (var holder : net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.holders().toList()) {
             var inst = sp.getAttribute(holder);
             if (inst == null) continue;

@@ -82,6 +82,8 @@ public final class ZenkaiTriggers {
         public static final String SHIELD_BLOCKED    = "shield_blocked";
         public static final String KI_SHIELD         = "ki_shield";
         // Minijuegos de Training: se dispara al TERMINAR una sesión
+        /** Postura desbloqueada: prefijo + id de CombatPose. */
+        public static final String POSE_ = "pose_";
         public static final String SHADOW_TRAINING_DONE  = "shadow_training_done";
         public static final String MEDITATION_DONE       = "meditation_done";
         public static final String TARGET_PRACTICE_DONE  = "target_practice_done";

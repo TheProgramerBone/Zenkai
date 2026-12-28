@@ -23,6 +23,19 @@ public final class MasterServiceRules {
         return "freezer".equals(master) && "resign".equals(id) && PlayerStatsAttachment.get(sp).isFriezaForce();
     }
 
+    /** Cómo se agrupan en la pestaña Servicios, en este orden. */
+    public enum Category { REPEATABLE, ONCE, POSE }
+
+    /** Sale del id, así que la pantalla la calcula sola. Los de addons cuentan como repetibles. */
+    public static Category category(String master, String id) {
+        if (id.startsWith("pose_")) return Category.POSE;
+        return switch (master + "/" + id) {
+            case "kaio/wristbands", "korin/divine_water", "piccolo/cape", "roshi/shell", "babidi/mark",
+                 "whis/god_ki", "bills/god_ki", "toribot/god_ki" -> Category.ONCE;
+            default -> Category.REPEATABLE;
+        };
+    }
+
     /** Lo que pesa lo bastante para pedir un «¿seguro?» antes. */
     public static String view(String master, MasterService service) {
         if (service instanceof ItemChoiceService choice) return choice.view();

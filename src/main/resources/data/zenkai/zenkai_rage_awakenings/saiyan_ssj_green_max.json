@@ -1,0 +1,6 @@
+{
+  "form": "zenkai:ssj_green_max",
+  "race": "saiyan",
+  "triggers": ["critical_survival", "solo_survival", "pet_death"],
+  "min_parent_mastery": 100
+}

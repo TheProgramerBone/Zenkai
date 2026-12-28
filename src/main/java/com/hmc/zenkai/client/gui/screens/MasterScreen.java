@@ -163,6 +163,8 @@ public class MasterScreen extends Screen {
         /** Texto de la derecha (coste); vacío si no cuesta nada. */
         Component cost(LocalPlayer p) { return Component.empty(); }
         boolean hasIcon() { return true; }
+        /** Rótulo de categoría: ni se apunta ni se pulsa. */
+        boolean header() { return false; }
         void icon(GuiGraphics g, int x, int y) {}
         abstract void take();
     }
@@ -267,12 +269,32 @@ public class MasterScreen extends Screen {
         @Override void take() { PacketDistributor.sendToServer(PhysicalTechniquePacket.unlock(type, masterId)); }
     }
 
+    private static final class HeaderRow extends Row {
+        private final Component title;
+        HeaderRow(Component title) { this.title = title; }
+
+        @Override Component name() { return title; }
+        @Override Component description() { return Component.empty(); }
+        @Override @Nullable Component lock(LocalPlayer p) { return null; }
+        @Override boolean header() { return true; }
+        @Override boolean hasIcon() { return false; }
+        @Override void take() {}
+    }
+
     private final class ServiceRow extends Row {
         private final OpenMasterPayload.ServiceEntry entry;
         ServiceRow(OpenMasterPayload.ServiceEntry entry) { this.entry = entry; }
 
         @Override Component name() { return entry.label(); }
-        @Override Component description() { return entry.desc(); }
+        @Override Component description() {
+            return minecraft != null && minecraft.player != null && owned(minecraft.player)
+                    ? Component.translatable("master.zenkai.pose.owned") : entry.desc();
+        }
+        /** Una postura aprendida queda en gris, como lo que ya es tuyo. */
+        @Override boolean owned(LocalPlayer p) {
+            return entry.id().startsWith("pose_")
+                    && PlayerStatsAttachment.get(p).getPoses().contains(entry.id().substring("pose_".length()));
+        }
         @Override @Nullable Component lock(LocalPlayer p) {
             // La carta se consulta siempre; lo que no se pueda ofrecer hoy lo dice ella.
             return entry.enabled() || ItemChoiceService.VIEW_FOOD.equals(entry.view()) ? null : entry.tooltip();
@@ -313,7 +335,16 @@ public class MasterScreen extends Screen {
                     }
                 }
             }
-            case SERVICES -> services.forEach(s -> out.add(new ServiceRow(s)));
+            case SERVICES -> {
+                for (MasterServiceRules.Category category : MasterServiceRules.Category.values()) {
+                    List<OpenMasterPayload.ServiceEntry> group = services.stream()
+                            .filter(s -> MasterServiceRules.category(masterId, s.id()) == category).toList();
+                    if (group.isEmpty()) continue;
+                    out.add(new HeaderRow(Component.translatable(
+                            "screen.zenkai.master.category." + category.name().toLowerCase(java.util.Locale.ROOT))));
+                    group.forEach(s -> out.add(new ServiceRow(s)));
+                }
+            }
         }
         return out;
     }
@@ -322,6 +353,7 @@ public class MasterScreen extends Screen {
         rows.clear();
         if (tab != null) rows.addAll(rowsOf(tab));
         focused = Math.max(0, Math.min(focused, rows.size() - 1));
+        if (focused + 1 < rows.size() && rows.get(focused).header()) focused++;
         syncScrollBar();
     }
 
@@ -414,7 +446,7 @@ public class MasterScreen extends Screen {
         renderTabs(g, mouseX, mouseY);
         syncScrollBar();
         int hovered = rowAt(mouseX, mouseY);
-        if (hovered >= 0) focused = hovered;
+        if (hovered >= 0 && !rows.get(hovered).header()) focused = hovered;
         for (int k = 0; k < visibleRows() && k + scrollBar.value() < rows.size(); k++) {
             int i = k + scrollBar.value();
             renderRow(g, player, rows.get(i), rowsTop() + k * ROW_H, i == focused, i == hovered);
@@ -453,6 +485,11 @@ public class MasterScreen extends Screen {
     }
 
     private void renderRow(GuiGraphics g, LocalPlayer p, Row row, int y, boolean focus, boolean hover) {
+        if (row.header()) {
+            PanelText.onDark(g, font, row.name(), listLeft(), y + ROW_H - 12, ZenkaiPalette.GOLD);
+            g.fill(listLeft() - 2, y + ROW_H - 2, listRight() + 2, y + ROW_H - 1, ZenkaiPalette.MASTER_BORDER_MID);
+            return;
+        }
         boolean owned = row.owned(p);
         boolean can = !owned && row.lock(p) == null;
         int x0 = listLeft() - 2, x1 = listRight() + 2;
@@ -557,7 +594,7 @@ public class MasterScreen extends Screen {
             int i = rowAt(mouseX, mouseY);
             if (i >= 0) {
                 Row row = rows.get(i);
-                if (row.owned(minecraft.player)) return true;
+                if (row.header() || row.owned(minecraft.player)) return true;
                 Component why = row.lock(minecraft.player);
                 if (why != null) ZenkaiNotice.show(why);
                 else row.take();

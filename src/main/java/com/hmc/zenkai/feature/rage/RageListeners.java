@@ -68,6 +68,7 @@ public final class RageListeners {
     @SubscribeEvent
     public static void onDowned(PlayerDownedEvent e) {
         String id = e.downed().getUUID() + ":" + e.downedUntil();
+        RageSystem.handle(e.downed(), RageTrigger.SELF_DOWNED, id);
         for (ServerPlayer w : e.witnesses()) RageSystem.handle(w, RageTrigger.ALLY_DOWNED, id, e.downed().getGameProfile().getName());
     }
 
@@ -92,7 +93,14 @@ public final class RageListeners {
         // Solo con un aliado caído (derribado) cerca: sobrevivir en solitario no es este acontecimiento.
         List<ServerPlayer> near = PlayerBodyManager.partyWitnesses(e.survivor());
         ServerPlayer fallen = near.stream().filter(p -> PlayerStatsAttachment.get(p).flags().isDowned()).findFirst().orElse(null);
-        if (fallen == null) return;
+        if (fallen == null) {
+            // Solo para quien tiene algo que despertar así: si no, cada apuro dejaría una línea en la crónica.
+            if (PlayerStatsAttachment.get(e.survivor()).isLegendary()) {
+                RageSystem.handle(e.survivor(), RageTrigger.SOLO_SURVIVAL,
+                        e.survivor().getUUID() + ":" + e.survivor().level().getGameTime(), null);
+            }
+            return;
+        }
         RageSystem.handle(e.survivor(), RageTrigger.CRITICAL_SURVIVAL,
                 e.survivor().getUUID() + ":" + e.survivor().level().getGameTime(), fallen.getGameProfile().getName());
     }

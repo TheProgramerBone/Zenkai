@@ -974,8 +974,7 @@ public class CombatZenkaiHooks {
         if (com.hmc.zenkai.feature.training.ShadowWaves.knockedOut(sp)) return;   // en las oleadas de Popo no se cae
 
         playKnockout(sp);
-        att.flags().setDowned(true);
-        att.flags().setDownedUntil(sp.serverLevel().getGameTime() + DOWNED_TICKS);
+        DownedSystem.enterDowned(sp, att);
         PlayerLifeCycle.sync(sp);
     }
 

@@ -1,10 +1,6 @@
 {
   "form": "zenkai:ssj_blue_evolution",
   "race": "saiyan",
-  "triggers": [
-    "critical_survival",
-    "ally_dies_while_downed"
-  ],
-  "min_intensity": "high",
+  "triggers": ["self_downed"],
   "min_parent_mastery": 50
 }

@@ -62,13 +62,16 @@ public final class LongTransformScene {
 
     /** Poses de Zenkai con rayo vanilla solo visual en el estallido (FULL): las violentas. */
     private static final java.util.Set<String> LIGHTNING_POSES = java.util.Set.of("roar", "clutch", "ssj3_long", "skyward",
-            "ultra_ego", "beast", "oozaru", "super_oozaru", "ikari");
+            "ultra_ego", "beast", "oozaru", "super_oozaru", "ikari",
+            "scene_ssj1", "scene_ssj2", "scene_beast", "scene_ikari", "scene_legendary", "scene_legendary_full");
 
     public static final int LENGTH_TICKS = 126;
     private static final String SUBTITLE_KEY = "zenkai.long_transform.subtitle.form";
     /** Cuánto vive el título después del estallido (el overlay dura más que la secuencia del aura). */
     private static final int OVERLAY_TICKS = 138;
     private static final int T_RISE = 38, T_BURST = 80;
+    /** Momento de la frase del personaje (en pie, antes de cargar). */
+    private static final int T_LINE = 44;
     /** Tick del estallido: ClientFormDelay aplica ahí la forma nueva. */
     public static final int BURST_TICKS = T_BURST;
 
@@ -86,7 +89,7 @@ public final class LongTransformScene {
         AuraSoundGroup voice;
         LongTransformMode mode;
         long start;
-        boolean heartbeat, rise, burst;
+        boolean heartbeat, rise, burst, said;
         /** Ya se avisó al servidor de que el jugador cortó la presentación (crónica «interrumpida»): una vez por escena. */
         boolean interruptedSent;
         double x, y, z;
@@ -100,6 +103,8 @@ public final class LongTransformScene {
      * ella, rugido.
      */
     public static String pick(ResourceLocation form, String trigger) {
+        String own = RageSceneFlavor.scene(form, trigger);
+        if (own != null) return own;
         String rage = RageSceneFlavor.pose(trigger);
         if (rage != null) return rage;
         FormDef def = FormDef.get(form);
@@ -172,7 +177,7 @@ public final class LongTransformScene {
             if (s.entityId != p.getId() || s.form == null) continue;
             float age = (mc.level.getGameTime() - s.start) + partialTick;
             if (age >= T_BURST) return null;
-            return new Buildup(s.form, Mth.clamp(age / T_BURST, 0f, 1f));
+            return new Buildup(s.form, RageSceneFlavor.hair(s.pose, Mth.clamp(age / T_BURST, 0f, 1f)));
         }
         return null;
     }
@@ -224,6 +229,16 @@ public final class LongTransformScene {
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(
                         new com.hmc.zenkai.feature.longtransform.LongTransformInterruptedPacket());
             }
+            if (s.mode != LongTransformMode.OFF && mc.level.getEntity(s.entityId) instanceof AbstractClientPlayer actor) {
+                RageSceneEffects.tick(mc, actor, s.pose, (int) age);
+                // A quien mira de fuera la frase le llega por el chat.
+                String said = RageSceneFlavor.line(s.pose);
+                if (said != null && !s.self && !s.said && age >= T_LINE && mc.player != null && mc.player.distanceTo(actor) < 32f) {
+                    s.said = true;
+                    mc.player.displayClientMessage(Component.translatable("chat.type.text", actor.getDisplayName(),
+                            Component.translatable(said)), false);
+                }
+            }
             if (!s.heartbeat) { s.heartbeat = true; sound(mc, s, ModSounds.RAGE_HEARTBEAT.get(), s.self ? 1.0f : 1.4f, 1.0f); }
             if (!s.rise && age >= T_RISE) { s.rise = true; sound(mc, s, s.voice.rise(), s.self ? 1.0f : 1.4f, 1.0f); }
             if (!s.burst && age >= T_BURST) { s.burst = true; burst(mc, s); }
@@ -238,7 +253,7 @@ public final class LongTransformScene {
         // El rayo lo decide la FORMA (pose declarada): con la animación de furia puesta, un SSJ2 sigue siendo violento.
         FormDef def = s.form == null ? null : FormDef.get(s.form);
         String formPose = def != null && def.hasLongScenePose() ? def.longScenePose() : s.pose;
-        if (s.mode == LongTransformMode.FULL && LIGHTNING_POSES.contains(formPose)) lightning(mc, s);
+        if (s.mode == LongTransformMode.FULL && (LIGHTNING_POSES.contains(formPose) || LIGHTNING_POSES.contains(s.pose))) lightning(mc, s);
     }
 
     private static void sound(Minecraft mc, Scene s, SoundEvent ev, float volume, float pitch) {
@@ -285,6 +300,7 @@ public final class LongTransformScene {
             if (s.self) {
                 if (age < LENGTH_TICKS) selfLayers(g, s, age, w, h);
                 title(g, mc, s, age, w, h);
+                line(g, mc, s, age, w, h);
             } else if (s.mode == LongTransformMode.FULL) {
                 observerFlash(g, mc, s, age, w, h);
             }
@@ -342,6 +358,22 @@ public final class LongTransformScene {
         int sx = -font.width(sub) / 2;
         for (int[] d : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) g.drawString(font, sub, sx + d[0], d[1], outline, false);
         g.drawString(font, sub, sx, 0, (alpha << 24) | 0xF0F0F0, false);
+        pose.popPose();
+    }
+
+    /** La frase del propio jugador, abajo y centrada, mientras la dice. */
+    private static void line(GuiGraphics g, Minecraft mc, Scene s, float age, int w, int h) {
+        String key = RageSceneFlavor.line(s.pose);
+        if (key == null || age < T_LINE || age >= T_BURST) return;
+        float a = Math.min(1f, Math.min((age - T_LINE) / 6f, (T_BURST - age) / 6f));
+        if (a <= 0.02f) return;
+        var font = mc.font;
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(w / 2f, h * 0.72f, 0f);
+        pose.scale(1.6f, 1.6f, 1f);
+        Component text = Component.translatable(key);
+        g.drawString(font, text, -font.width(text) / 2, 0, ((int) (255 * a) << 24) | 0xFFFFFF, true);
         pose.popPose();
     }
 

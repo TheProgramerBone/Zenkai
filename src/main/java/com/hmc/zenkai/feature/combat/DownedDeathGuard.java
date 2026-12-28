@@ -112,16 +112,14 @@ public final class DownedDeathGuard {
         att.setBody(0);
         sp.setHealth(1.0F);
 
-        if (!att.flags().isDowned()) {
-            att.flags().setDowned(true);
-            att.flags().setDownedUntil(
-                    sp.serverLevel().getGameTime() + CombatZenkaiHooks.DOWNED_TICKS);
-        }
+        if (!att.flags().isDowned()) com.hmc.zenkai.event.tick.DownedSystem.enterDowned(sp, att);
 
-        // Morir deshace la transformación: nadie resucita en SSJ.
-        var form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
-        form.resetAll();
-        form.clearStrain();
+        // Morir deshace la transformación: nadie resucita en SSJ. Salvo que un despertar lo haya levantado al caer.
+        if (att.flags().isDowned()) {
+            var form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
+            form.resetAll();
+            form.clearStrain();
+        }
         PlayerLifeCycle.sync(sp);
         PlayerLifeCycle.syncForm(sp);
     }

@@ -320,8 +320,8 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     /** Los propios del maestro más los que registran los addons (api/master/MasterServiceRegistry), en ese orden. */
     private List<MasterService> allServices() {
         List<MasterService> extra = com.hmc.zenkai.api.master.MasterServiceRegistry.forMaster(masterId());
-        if (extra.isEmpty()) return services();
         List<MasterService> all = new java.util.ArrayList<>(services());
+        all.addAll(com.hmc.zenkai.feature.pose.PoseLessons.services(masterId()));
         all.addAll(extra);
         return all;
     }

@@ -16,20 +16,26 @@ import org.jetbrains.annotations.NotNull;
  * S2C: aviso de error para el {@code ZenkaiNotice} del cliente (P6.1). Viaja el Component entero (traducible con sus
  * argumentos): el cliente lo traduce a su idioma y usa la clave de traducción para contar repeticiones.
  */
-public record NoticePacket(Component message) implements CustomPacketPayload {
+public record NoticePacket(Component message, boolean good) implements CustomPacketPayload {
 
     public static final Type<NoticePacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "notice"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NoticePacket> STREAM_CODEC =
-            ComponentSerialization.STREAM_CODEC.map(NoticePacket::new, NoticePacket::message);
+            StreamCodec.composite(ComponentSerialization.STREAM_CODEC, NoticePacket::message,
+                    net.minecraft.network.codec.ByteBufCodecs.BOOL, NoticePacket::good, NoticePacket::new);
 
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type() { return TYPE; }
 
     /** Lo que llama el servidor en vez de {@code displayClientMessage(msg, true)} para un rechazo. */
     public static void send(ServerPlayer sp, Component message) {
-        PacketDistributor.sendToPlayer(sp, new NoticePacket(message));
+        PacketDistributor.sendToPlayer(sp, new NoticePacket(message, false));
+    }
+
+    /** Lo mismo para algo conseguido (una postura desbloqueada): franja dorada y estrella. */
+    public static void sendGood(ServerPlayer sp, Component message) {
+        PacketDistributor.sendToPlayer(sp, new NoticePacket(message, true));
     }
 
     public static void send(ServerPlayer sp, String langKey, Object... args) {
@@ -42,6 +48,9 @@ public record NoticePacket(Component message) implements CustomPacketPayload {
     }
 
     public static void handle(NoticePacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> com.hmc.zenkai.client.overlay.ZenkaiNotice.show(pkt.message()));
+        ctx.enqueueWork(() -> {
+            if (pkt.good()) com.hmc.zenkai.client.overlay.ZenkaiNotice.unlock(pkt.message());
+            else com.hmc.zenkai.client.overlay.ZenkaiNotice.show(pkt.message());
+        });
     }
 }

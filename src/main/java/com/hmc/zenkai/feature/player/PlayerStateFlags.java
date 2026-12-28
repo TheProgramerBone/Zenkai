@@ -92,6 +92,40 @@ public class PlayerStateFlags {
     private long glimpseUntil = 0L;
     /** gameTime a partir del cual puede volver a recibir un vistazo (el enfriamiento corre desde que empieza el anterior). */
     private long glimpseNextAt = 0L;
+    /**
+     * Borra lo que el personaje fue ganando y no sale de sus atributos ni de su árbol (reseteo completo de un op; lista
+     * decidida por el usuario, 2026-12-27). Las posturas y los maestros conocidos NO están aquí a propósito.
+     */
+    public void clearCharacterProgress() {
+        earnedMind = 0;
+        satiety = 0.0;
+        absorbedTypes.clear();
+        absorbedPoints.clear();
+        copiedTechs.clear();
+        arcosianPp = 0.0;
+        fusionDonors.clear();
+        rageAllyEventTick = -1L;
+        rageMinorEventTick = -1L;
+        rageEventIds.clear();
+        longCinematicSeen.clear();
+        uiHeat = 0.0;
+        ueCharge = 0.0;
+        overdriveCharging = false;
+        hasBrokenOverdriveOnce = false;
+        zenkaiReadyAt = 0L;
+        majinReformReadyAt = 0L;
+        htcUsed = 0L;
+        htcRefreshAt = 0L;
+        clearGlimpses();
+    }
+
+    /** Borra la forma prestada, su enfriamiento y los descubrimientos (con su descuento). */
+    public void clearGlimpses() {
+        glimpseForm = "";
+        glimpseUntil = 0L;
+        glimpseNextAt = 0L;
+        discoveredForms.clear();
+    }
     /** Fusión namekiana: ids (UUID) de los donantes con los que ya se fundió; una fusión por donante y sin tope total (como la absorción del Majin). */
     private final java.util.LinkedHashSet<String> fusionDonors = new java.util.LinkedHashSet<>();
     /** Formas descubiertas (id -> true si la despertó la furia): la compra del nodo sale con descuento. Persistente. */

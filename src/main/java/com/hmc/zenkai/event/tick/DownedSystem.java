@@ -240,18 +240,27 @@ public final class DownedSystem {
         if (att.isInOtherworld()) {
             OtherworldManager.keepInOtherworld(sp);
         } else if (!com.hmc.zenkai.feature.master.WhisWard.trySave(sp)) {
-            att.flags().setDowned(true);
-            att.flags().setDownedUntil(p.level().getGameTime() + CombatZenkaiHooks.DOWNED_TICKS);
-            // Una vez por caída: handleDowned corta el tick mientras dure, así que no se repite. Fuera del
-            // Otherworld (allí no hay muerte que dar). Enganche de las rage forms (aliado derribado cerca).
-            // ANTES del sync: si un oyente toca el estado, viaja en el mismo paquete.
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new PlayerDownedEvent(sp,
-                    com.hmc.zenkai.feature.player.death.PlayerBodyManager.partyWitnesses(sp),
-                    att.flags().getDownedUntil()));
-            com.hmc.zenkai.feature.rage.CriticalSurvival.armDowned(sp);
+            enterDowned(sp, att);
             PlayerLifeCycle.syncIfServer(p);
         }
         return true;
+    }
+
+    /**
+     * Entrada ÚNICA al derribo: el golpe de combate, la muerte vanilla interceptada y el body agotado pasan por aquí. Antes cada vía
+     * ponía los flags por su cuenta y solo una avisaba, así que la furia no se enteraba de un derribo en combate (2026-12-27).
+     * El evento sale una vez por caída y ANTES de sincronizar o de tocar la forma: un despertar propio levanta dentro de él.
+     * Fuera del Otherworld, que allí no hay muerte que dar. Quien llama sincroniza.
+     */
+    public static void enterDowned(ServerPlayer sp, PlayerStatsAttachment att) {
+        att.flags().setDowned(true);
+        att.flags().setDownedUntil(sp.level().getGameTime() + CombatZenkaiHooks.DOWNED_TICKS);
+        if (att.isInOtherworld()) return;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new PlayerDownedEvent(sp,
+                com.hmc.zenkai.feature.player.death.PlayerBodyManager.partyWitnesses(sp),
+                att.flags().getDownedUntil()));
+        // Un despertar propio (Blue Evolution) lo levanta dentro del evento: entonces no hay caída que recordar.
+        if (att.flags().isDowned()) com.hmc.zenkai.feature.rage.CriticalSurvival.armDowned(sp);
     }
 
     /** Levanta a un derribado por un efecto del mod (el despertar de Rage): body de revivir y fuera del derribo. */

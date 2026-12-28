@@ -32,7 +32,12 @@ public enum MasterScene {
     GURU_UNLEASH(80), GURU_HARVEST(80),
     FREEZER_ESCORT(40, 26),
     KAIO_WRISTBANDS(80), ROSHI_SHELL(80), PICCOLO_CAPE(70, 52),
-    BABIDI_MARK(96, 66);
+    BABIDI_MARK(96, 66),
+    /** Lecciones de postura (feature/pose/PoseLessons): se aprende a mitad y se queda posando. */
+    POSE_TWO_FINGERS(100, 60), POSE_DUEL(100, 60), POSE_FINAL_FLASH(100, 60), POSE_KAMEHAMEHA(100, 60),
+    POSE_CLAW(100, 60), POSE_MAKANKOSAPPO(100, 60), POSE_CROSSED_ARMS(100, 60), POSE_SPIRIT_BOMB(100, 60),
+    POSE_PERFECT(100, 60), POSE_MAJIN(100, 60), POSE_CRANE(100, 60), POSE_ATTENDANT(100, 60),
+    POSE_HAKAI(100, 60), POSE_FRIEZA(100, 60);
 
     /** Duración en ticks; 0 = en bucle hasta que alguien la termine. */
     public final int ticks;
@@ -52,6 +57,7 @@ public enum MasterScene {
 
     /** La escena de un servicio, o null si se cumple al instante. {@code stack} = lo que el jugador le entrega. */
     public static @Nullable MasterScene of(ServerPlayer sp, String master, String service, ItemStack stack) {
+        if (service.startsWith("pose_")) return byClip(service);
         return switch (master + "/" + service) {
             case "bills/offering" -> reaction(sp, stack);
             case "whis/ward" -> WHIS_WARD;

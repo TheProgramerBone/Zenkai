@@ -183,14 +183,11 @@ public final class RageSystemGameTests {
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void otherRaceUsesItsOwnAwakenings(GameTestHelper helper) {
+    public static void humansHaveNoRageForms(GameTestHelper helper) {
         ServerPlayer human = player(helper, Race.HUMAN);
-        RageResult r = fire(human, RageTrigger.ALLY_RESCUED, "rescate");
-        helper.assertTrue(r == RageResult.AWAKENING && FormAccess.unlocked(human, ResourceLocation.parse("zenkai:human_super")),
-                "Salvar a un aliado despierta human_super; r=" + r);
-        ServerPlayer arc = player(helper, Race.ARCOSIAN);
-        helper.assertTrue(fire(arc, RageTrigger.ALLY_RESCUED, "rescate") == RageResult.RECORDED,
-                "El Arcosiano no tiene despertar por Rage: solo anotado");
+        RageResult r = fire(human, RageTrigger.ALLY_DEATH, "muerte");
+        helper.assertTrue(r == RageResult.RECORDED && !FormAccess.unlocked(human, ResourceLocation.parse("zenkai:human_super")),
+                "El Humano no tiene formas por furia; r=" + r);
         helper.succeed();
     }
 
@@ -215,7 +212,7 @@ public final class RageSystemGameTests {
     // ── Despertares añadidos el 2026-11-14 ───────────────────────────────────
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void criticalSurvivalAwakensBlueEvolution(GameTestHelper helper) {
+    public static void selfDownedAwakensBlueEvolution(GameTestHelper helper) {
         ServerPlayer sp = player(helper, Race.SAIYAN);
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         ResourceLocation god = ResourceLocation.parse("zenkai:ssj_god");
@@ -236,7 +233,9 @@ public final class RageSystemGameTests {
         try {
             setMastery(sp, blue, 50.01);
             RageResult[] r = new RageResult[1];
-            ZenkaiGameTestHelpers.invokeHandler(() -> r[0] = fire(sp, RageTrigger.CRITICAL_SURVIVAL, "limite"));
+            helper.assertTrue(fire(sp, RageTrigger.SELF_DOWNED, "sin") != RageResult.AWAKENING, "Sin llevar la forma puesta no pasa nada");
+            ZenkaiGameTestHelpers.invokeHandler(() -> forms(sp).setFormId(sp, blue));
+            ZenkaiGameTestHelpers.invokeHandler(() -> r[0] = fire(sp, RageTrigger.SELF_DOWNED, "limite"));
             helper.assertTrue(FormAccess.unlocked(sp, evo), "Romper el límite con Blue >= 50 % despierta Blue Evolution; r=" + r[0]);
             helper.assertTrue(forms(sp).getFormId().equals(evo), "Y se transforma; forma=" + forms(sp).getFormId());
         } finally {
@@ -256,6 +255,11 @@ public final class RageSystemGameTests {
             helper.assertTrue(fire(sp, RageTrigger.ALLY_DEATH, "padre") == RageResult.AWAKENING && FormAccess.unlocked(sp, SSJ1),
                     "La muerte de un aliado despierta el SSJ1 del Legendario");
             setMastery(sp, SSJ1, 60);
+            // La línea ya ganada: desde aquí el hecho solo le suma maestría.
+            com.hmc.zenkai.feature.skilltree.SkillTree.grantNode(att, ResourceLocation.parse("zenkai:ikari"), true);
+            com.hmc.zenkai.feature.skilltree.SkillTree.grantNode(att, green, true);
+            // De vuelta en base: con una forma puesta, la maestría sería para ella.
+            ZenkaiGameTestHelpers.invokeHandler(() -> forms(sp).setFormId(sp, FormIds.BASE));
             float before = forms(sp).getFormMastery(green);
             RageResult r = fire(sp, RageTrigger.ALLY_DEATH, "otro");
             helper.assertTrue(!FormAccess.unlocked(sp, SSJ2), "Un Legendario no despierta el SSJ2 que no puede llevar; r=" + r);
@@ -312,22 +316,23 @@ public final class RageSystemGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void rescueOnlyCountsBetweenPartyMembers(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        ServerPlayer rescuer = player(helper, Race.HUMAN);
-        ServerPlayer ally = player(helper, Race.HUMAN);
-        ServerPlayer stranger = player(helper, Race.HUMAN);
+        ServerPlayer rescuer = player(helper, Race.SAIYAN);
+        ServerPlayer ally = player(helper, Race.SAIYAN);
+        ServerPlayer stranger = player(helper, Race.SAIYAN);
         PartyManager pm = PartyManager.get(server);
         PartyManager.Party party = pm.createFor(rescuer.getUUID());
         party.members.add(rescuer.getUUID());
         pm.addMember(party, ally.getUUID());
+        // El Saiyan no despierta nada con un rescate: suma maestría a la forma que ya tiene.
+        FormAccess.grantChain(PlayerStatsAttachment.get(rescuer), 1, false);
+        FormAccess.grantChain(PlayerStatsAttachment.get(stranger), 1, false);
         try {
             ZenkaiGameTestHelpers.invokeHandler(() ->
                     NeoForge.EVENT_BUS.post(new PlayerRescuedEvent(rescuer, ally, PlayerRescuedEvent.Method.REVIVE, 50)));
-            helper.assertTrue(FormAccess.unlocked(rescuer, ResourceLocation.parse("zenkai:human_super")),
-                    "Salvar a un miembro de la party despierta");
+            helper.assertTrue(forms(rescuer).getFormMastery(SSJ1) > 0f, "Salvar a un miembro de la party cuenta");
             ZenkaiGameTestHelpers.invokeHandler(() ->
                     NeoForge.EVENT_BUS.post(new PlayerRescuedEvent(stranger, ally, PlayerRescuedEvent.Method.REVIVE, 50)));
-            helper.assertTrue(!FormAccess.unlocked(stranger, ResourceLocation.parse("zenkai:human_super")),
-                    "Salvar a quien no es de tu party no cuenta");
+            helper.assertTrue(forms(stranger).getFormMastery(SSJ1) <= 0f, "Salvar a quien no es de tu party no cuenta");
         } finally {
             pm.disband(party);
         }
@@ -347,31 +352,6 @@ public final class RageSystemGameTests {
         helper.assertTrue(!FormAccess.unlocked(sp, voluntad), "Con dos peldaños Disciplina III NO figura desbloqueada");
         FormAccess.grantChain(PlayerStatsAttachment.get(sp), 3, false);
         helper.assertTrue(FormAccess.unlocked(sp, voluntad), "Con tres peldaños, Disciplina III");
-        helper.succeed();
-    }
-
-    /** Voluntad Inquebrantable despierta rompiendo el límite (o viendo caer a un aliado ya derribado) con Mente de Cristal >= 50 %; Flujo no. */
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void criticalSurvivalAwakensVoluntadInquebrantable(GameTestHelper helper) {
-        ResourceLocation ultra = ResourceLocation.parse("zenkai:human_ultra");
-        ResourceLocation voluntad = ResourceLocation.parse("zenkai:human_indomitable_spirit");
-        ServerPlayer sp = player(helper, Race.HUMAN);
-        PlayerStatsAttachment.get(sp).setAttribute(com.hmc.zenkai.feature.ZenkaiAttributes.MIND, 1000);
-        FormAccess.grantChain(PlayerStatsAttachment.get(sp), 2, false);   // Mente de Cristal
-        int prev = withCooldown(0);
-        try {
-            setMastery(sp, ultra, 20);
-            RageResult[] r = new RageResult[1];
-            ZenkaiGameTestHelpers.invokeHandler(() -> r[0] = fire(sp, RageTrigger.CRITICAL_SURVIVAL, "limite-1"));
-            helper.assertTrue(!FormAccess.unlocked(sp, voluntad), "Con Mente de Cristal al 20 % no despierta; r=" + r[0]);
-            setMastery(sp, ultra, 40);   // 60 % en total
-            ZenkaiGameTestHelpers.invokeHandler(() -> r[0] = fire(sp, RageTrigger.CRITICAL_SURVIVAL, "limite-2"));
-            helper.assertTrue(r[0] == RageResult.AWAKENING, "Con Mente de Cristal >= 50 % despierta Voluntad; r=" + r[0]);
-            helper.assertTrue(FormAccess.unlocked(sp, voluntad), "Voluntad desbloqueada");
-            helper.assertTrue(forms(sp).getFormId().equals(voluntad), "Se transforma en el acto; forma=" + forms(sp).getFormId());
-        } finally {
-            ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.set(prev);
-        }
         helper.succeed();
     }
 
@@ -594,7 +574,7 @@ public final class RageSystemGameTests {
 
     /** Rosé Evolution, espejo de Blue Evolution: rompe el límite con Rosé >= 50 %. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
-    public static void criticalSurvivalAwakensRoseEvolution(GameTestHelper helper) {
+    public static void selfDownedAwakensRoseEvolution(GameTestHelper helper) {
         ServerPlayer sp = player(helper, Race.SAIYAN);
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         ResourceLocation god = ResourceLocation.parse("zenkai:ssj_god");
@@ -613,9 +593,106 @@ public final class RageSystemGameTests {
         try {
             setMastery(sp, rose, 50.01);
             RageResult[] r = new RageResult[1];
-            ZenkaiGameTestHelpers.invokeHandler(() -> r[0] = fire(sp, RageTrigger.CRITICAL_SURVIVAL, "limite"));
+            helper.assertTrue(fire(sp, RageTrigger.SELF_DOWNED, "sin") != RageResult.AWAKENING, "Sin llevar la forma puesta no pasa nada");
+            ZenkaiGameTestHelpers.invokeHandler(() -> forms(sp).setFormId(sp, rose));
+            ZenkaiGameTestHelpers.invokeHandler(() -> r[0] = fire(sp, RageTrigger.SELF_DOWNED, "limite"));
             helper.assertTrue(FormAccess.unlocked(sp, evo), "Romper el límite con Rosé >= 50 % despierta Rosé Evolution; r=" + r[0]);
             helper.assertTrue(forms(sp).getFormId().equals(evo), "Y se transforma; forma=" + forms(sp).getFormId());
+        } finally {
+            ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.set(prev);
+        }
+        helper.succeed();
+    }
+
+    /** El deseo solo revela la línea: Ikari pide haber sido Ozaru y el Legendario pide Ikari. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void legendaryLineIsEarnedByRage(GameTestHelper helper) {
+        ServerPlayer sp = player(helper, Race.SAIYAN);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        ResourceLocation ikari = ResourceLocation.parse("zenkai:ikari");
+        ResourceLocation green = ResourceLocation.parse("zenkai:ssj_green");
+        att.setLegendary(true);
+        helper.assertTrue(!FormAccess.unlocked(sp, ikari) && !FormAccess.unlocked(sp, green), "Ser Legendario no regala las formas");
+        int prev = withCooldown(0);
+        try {
+            helper.assertTrue(!FormAccess.unlocked(sp, ikari), "Sin haber sido Ozaru no hay Ikari");
+            att.setReachedSuperOozaru(true);
+            ZenkaiGameTestHelpers.invokeHandler(() -> fire(sp, RageTrigger.ALLY_DEATH, "a"));
+            helper.assertTrue(FormAccess.unlocked(sp, ikari) && !FormAccess.unlocked(sp, SSJ1), "Primero Ikari, antes del Súper Saiyajin");
+            ZenkaiGameTestHelpers.invokeHandler(() -> fire(sp, RageTrigger.ALLY_DEATH, "b"));
+            helper.assertTrue(FormAccess.unlocked(sp, SSJ1) && !FormAccess.unlocked(sp, green), "Después el Súper Saiyajin");
+            ZenkaiGameTestHelpers.invokeHandler(() -> fire(sp, RageTrigger.ALLY_DEATH, "c"));
+            helper.assertTrue(FormAccess.unlocked(sp, green), "Y la siguiente pérdida despierta al Legendario");
+        } finally {
+            ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.set(prev);
+        }
+        helper.succeed();
+    }
+
+    /** El derribo de verdad (el de cualquier golpe) avisa a la furia: llevando Blue, te levantas en su Evolution. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void realKnockdownAwakensBlueEvolution(GameTestHelper helper) {
+        ServerPlayer sp = player(helper, Race.SAIYAN);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        ResourceLocation blue = ResourceLocation.parse("zenkai:ssj_blue");
+        ResourceLocation evo = ResourceLocation.parse("zenkai:ssj_blue_evolution");
+        att.setAttribute(com.hmc.zenkai.feature.ZenkaiAttributes.MIND, 1000);
+        FormAccess.grantChain(att, Integer.MAX_VALUE, false);
+        var tree = com.hmc.zenkai.feature.skilltree.SkillTree.Via.EVENT;
+        ZenkaiGameTestHelpers.invokeHandler(() -> com.hmc.zenkai.feature.skilltree.SkillTree.grant(sp,
+                com.hmc.zenkai.feature.skilltree.SkillTreeMigration.NODE_GOD_KI, 1, com.hmc.zenkai.feature.skilltree.SkillTree.Via.MASTER_TRIAL));
+        ZenkaiGameTestHelpers.invokeHandler(() -> com.hmc.zenkai.feature.skilltree.SkillTree.grant(sp,
+                ResourceLocation.parse("zenkai:ssj_god"), 1, tree));
+        ZenkaiGameTestHelpers.invokeHandler(() -> com.hmc.zenkai.feature.skilltree.SkillTree.grant(sp, blue, 1, tree));
+        setMastery(sp, blue, 100);
+        ZenkaiGameTestHelpers.invokeHandler(() -> forms(sp).setFormId(sp, blue));
+        att.setBody(0);
+        ZenkaiGameTestHelpers.invokeHandler(() -> com.hmc.zenkai.event.tick.DownedSystem.enterDowned(sp, att));
+        helper.assertTrue(forms(sp).getFormId().equals(evo) && !att.flags().isDowned() && att.getBody() > 0,
+                "Se levanta en Blue Evolution; forma=" + forms(sp).getFormId() + " derribado=" + att.flags().isDowned());
+        helper.succeed();
+    }
+
+    /** Llevando Súper Saiyajin y con el Potencial Desatado comprado, la furia suma a lo puesto y no al Potencial. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void potentialUnlockDoesNotSwallowTheRage(GameTestHelper helper) {
+        ServerPlayer sp = player(helper, Race.SAIYAN);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        att.setAttribute(com.hmc.zenkai.feature.ZenkaiAttributes.MIND, 1000);
+        FormAccess.grantChain(att, 2, false);
+        att.skills().grantAdmin(com.hmc.zenkai.feature.skills.SkillEffects.POTENTIAL_UNLOCK, 1);
+        ZenkaiGameTestHelpers.invokeHandler(() -> forms(sp).setFormId(sp, SSJ1));
+        int prev = withCooldown(0);
+        try {
+            float before = forms(sp).getFormMastery(SSJ1);
+            RageResult r = fire(sp, RageTrigger.ALLY_DEATH, "amigo");
+            helper.assertTrue(forms(sp).getFormMastery(SSJ1) > before && forms(sp).getFormMastery(FormIds.POTENTIAL_UNLOCK) <= 0f,
+                    "La maestría va al SSJ puesto y no al Potencial; r=" + r);
+        } finally {
+            ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.set(prev);
+        }
+        helper.succeed();
+    }
+
+    /** El Legendario Pleno se alcanza en solitario: sobrevivir al borde sin party, o perder una mascota. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void fullPowerNeedsNoParty(GameTestHelper helper) {
+        ResourceLocation green = ResourceLocation.parse("zenkai:ssj_green");
+        ResourceLocation full = ResourceLocation.parse("zenkai:ssj_green_max");
+        int prev = withCooldown(0);
+        try {
+            for (RageTrigger t : new RageTrigger[]{RageTrigger.SOLO_SURVIVAL, RageTrigger.PET_DEATH}) {
+                ServerPlayer sp = player(helper, Race.SAIYAN);
+                PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+                att.setLegendary(true);
+                att.setAttribute(com.hmc.zenkai.feature.ZenkaiAttributes.MIND, 1000);
+                FormAccess.grantChain(att, 1, false);
+                com.hmc.zenkai.feature.skilltree.SkillTree.grantNode(att, ResourceLocation.parse("zenkai:ikari"), true);
+                com.hmc.zenkai.feature.skilltree.SkillTree.grantNode(att, green, true);
+                setMastery(sp, green, 100.5);
+                ZenkaiGameTestHelpers.invokeHandler(() -> fire(sp, t, "solo"));
+                helper.assertTrue(FormAccess.unlocked(sp, full), t + " despierta el Pleno; green=" + forms(sp).getFormMastery(green));
+            }
         } finally {
             ServerConfig.RAGE_ALLY_EVENT_COOLDOWN.set(prev);
         }

@@ -394,6 +394,12 @@ public class ModCommands {
                                                         (c, sp) -> SkillCommands.physGive(c, sp,
                                                                 StringArgumentType.getString(c, "tech"))))))))
 
+                // ── /zenkai pose ─────────────────────────────────────────────────
+                // Uso: /zenkai pose learn|forget <objetivos> <id|all>
+                .then(Commands.literal("pose")
+                        .then(poseBranch("learn", true))
+                        .then(poseBranch("forget", false)))
+
                 // ── /zenkai mastery ───────────────────────────────────────────────
                 // Maestría de una FORMA o de un escalón de KAIOKEN, ambas en el mismo mapa.
                 // Uso: /zenkai mastery set <objetivos> <id> <0-100>
@@ -766,4 +772,35 @@ public class ModCommands {
         for (KiTechniqueType t : KiTechniqueType.values()) ids.add(t.id());
         return SharedSuggestionProvider.suggest(ids, b);
     };
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> poseBranch(String word, boolean learn) {
+        return Commands.literal(word)
+                .then(Commands.argument("player", EntityArgument.players())
+                        .then(Commands.argument("pose", StringArgumentType.word())
+                                .suggests((c, b) -> {
+                                    b.suggest("all");
+                                    for (var pose : com.hmc.zenkai.feature.pose.CombatPose.values()) b.suggest(pose.id());
+                                    return b.buildFuture();
+                                })
+                                .executes(ctx -> forEach(ctx, targets(ctx),
+                                        (c, sp) -> setPose(c, sp, StringArgumentType.getString(c, "pose"), learn)))));
+    }
+
+    private static int setPose(CommandContext<CommandSourceStack> ctx, net.minecraft.server.level.ServerPlayer sp,
+                               String id, boolean learn) {
+        var one = com.hmc.zenkai.feature.pose.CombatPose.byId(id);
+        if (one == null && !"all".equals(id)) {
+            ctx.getSource().sendFailure(net.minecraft.network.chat.Component.translatable("commands.zenkai.pose.unknown", id));
+            return 0;
+        }
+        var stats = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+        for (var pose : com.hmc.zenkai.feature.pose.CombatPose.values()) {
+            if (one != null && pose != one) continue;
+            if (learn) stats.learnPose(pose.id()); else stats.forgetPose(pose.id());
+        }
+        com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
+        ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.translatable(
+                learn ? "commands.zenkai.pose.learn" : "commands.zenkai.pose.forget", id, sp.getDisplayName()), true);
+        return 1;
+    }
 }

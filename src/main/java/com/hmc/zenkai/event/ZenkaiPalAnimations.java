@@ -270,16 +270,12 @@ public final class ZenkaiPalAnimations {
         return (PlayerAnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(player, ZenkaiPalLayers.COMBAT_LAYER);
     }
 
-    private static ResourceLocation poseClip(CombatPose pose, String suffix) {
-        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + pose.clip() + suffix);
-    }
-
-    public static void playPoseStart(AbstractClientPlayer player, CombatPose pose) {
-        ZenkaiTransitions.play(combatController(player), poseClip(pose, "_start"), ZenkaiTransitions.COMBAT);
+    private static ResourceLocation poseClip(CombatPose pose) {
+        return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + pose.clip());
     }
 
     public static void playPoseLoop(AbstractClientPlayer player, CombatPose pose) {
-        ZenkaiTransitions.play(combatController(player), poseClip(pose, ""), ZenkaiTransitions.COMBAT);
+        ZenkaiTransitions.play(combatController(player), poseClip(pose), ZenkaiTransitions.COMBAT);
     }
 
     public static void stopCombatIdle(AbstractClientPlayer player) {
@@ -669,8 +665,7 @@ public final class ZenkaiPalAnimations {
         // Esquives de Ultra Instinct: el cuerpo entero se mueve y en 1ª persona rompen la vista.
         Collections.addAll(THIRD_PERSON_ONLY, UI_DODGE_ANIMS);
         // Posturas: brazos cruzados o dos dedos en la frente tapan la vista pegados a la cámara.
-        for (CombatPose pose : CombatPose.values()) THIRD_PERSON_ONLY.add(poseClip(pose, ""));
-        for (CombatPose pose : CombatPose.values()) if (pose.hasStart()) THIRD_PERSON_ONLY.add(poseClip(pose, "_start"));
+        for (CombatPose pose : CombatPose.values()) THIRD_PERSON_ONLY.add(poseClip(pose));
     }
 
     // ── Capa de PREVIEW (editores) ───────────────────────────────────────────

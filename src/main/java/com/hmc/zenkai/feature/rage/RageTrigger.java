@@ -20,6 +20,10 @@ public enum RageTrigger {
     CRITICAL_SURVIVAL(RageIntensity.EXCEPTIONAL, true),
     /** Un aliado muere mientras el beneficiario está derribado. */
     ALLY_DIES_WHILE_DOWNED(RageIntensity.EXCEPTIONAL, true),
+    /** El propio jugador cae derribado estando en la forma PADRE de la que despierta (Blue y Rosé: rompe su límite). */
+    SELF_DOWNED(RageIntensity.EXCEPTIONAL, true),
+    /** Sobrevivir al borde SIN nadie caído cerca: lo escucha quien puede llegar solo (el Legendario Pleno). */
+    SOLO_SURVIVAL(RageIntensity.EXCEPTIONAL, true),
     /** Un hecho que dispara un addon con {@code RageApi.trigger}; gasta el enfriamiento para que no encadene despertares. */
     ADDON(RageIntensity.MEDIUM, true);
 

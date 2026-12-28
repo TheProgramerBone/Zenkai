@@ -63,6 +63,7 @@ public final class MasterScenes {
         }
         MasterScene scene = MasterScene.of(sp, master.masterId(), service.id(), ItemStack.EMPTY);
         if (scene == null || !service.available(sp)) { fulfil(master, sp, service.claim(sp)); return false; }
+        if (service instanceof com.hmc.zenkai.feature.pose.PoseLessons.Lesson lesson) lesson.begin(master, sp);
         play(master, sp, scene, ItemStack.EMPTY, p -> fulfil(master, p, service.claim(p)), p -> {});
         return true;
     }
@@ -91,6 +92,11 @@ public final class MasterScenes {
     static void fulfil(ZenkaiMasterEntity master, ServerPlayer sp, boolean done) {
         if (done) com.hmc.zenkai.feature.advancement.ZenkaiTriggers.MILESTONE.get().trigger(sp,
                 com.hmc.zenkai.feature.advancement.ZenkaiTriggers.Kinds.SERVICE_ + master.masterId());
+    }
+
+    /** El maestro hace la escena porque sí, sin premio ni pantalla de por medio. */
+    public static void join(ZenkaiMasterEntity master, ServerPlayer sp, MasterScene scene) {
+        master.startScene(new Running(scene, sp, p -> {}, p -> {}), ItemStack.EMPTY);
     }
 
     /** Empieza la escena: {@code done} se llama en su momento y {@code left} si el jugador se va antes. */

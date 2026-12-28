@@ -1,8 +1,11 @@
 package com.hmc.zenkai.feature.teleport;
 
 import com.hmc.zenkai.feature.action.ActionStateServer;
+import com.hmc.zenkai.feature.notice.NoticePacket;
+import com.hmc.zenkai.feature.player.EarthVisit;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.skills.SkillEffects;
+import com.hmc.zenkai.registry.ModDimensions;
 import com.hmc.zenkai.registry.ModSounds;
 import com.hmc.zenkai.util.TeleportUtil;
 import net.minecraft.core.BlockPos;
@@ -47,6 +50,14 @@ public final class TeleportExecution {
 
         int level = SkillEffects.instantTransmissionLevel(sp);
         if (level <= 0) return false;
+
+        // Un muerto no vuelve al mundo de los vivos por su cuenta (decisión del usuario, 2026-12-27): para eso está Uranai Baba.
+        // Durante la visita que ella concede ya está fuera del Otro Mundo y sí puede saltar.
+        if (PlayerStatsAttachment.get(sp).isInOtherworld() && !EarthVisit.isOnVisit(sp)
+                && !destLevel.dimension().equals(ModDimensions.OTHERWORLD_LEVEL)) {
+            NoticePacket.send(sp, "message.zenkai.teleport.dead");
+            return false;
+        }
 
         double kiCost = SkillEffects.instantTransmissionKiCost(sp) * Math.max(0.0, costFactor);
         PlayerStatsAttachment stats = PlayerStatsAttachment.get(sp);

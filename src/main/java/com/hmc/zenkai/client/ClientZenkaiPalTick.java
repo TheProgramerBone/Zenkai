@@ -43,7 +43,6 @@ public final class ClientZenkaiPalTick {
         // la animación de éxito se reproduzca igual si el blink termina fallando en silencio.
         boolean itPlaying = false;
         int pose = -1;             // ordinal de CombatPose puesta, -1 = ninguna
-        int poseStartTicks = 0;    // cuenta atrás del start antes del loop
         AbstractKintounEntity.RidePose ride = AbstractKintounEntity.RidePose.NONE; // postura sobre la nube
         // Ki: se reacciona a CAMBIOS DE INSTANCIA (fase + set + startTick), no cada tick.
         ActionPhase kiPhase = null;
@@ -457,7 +456,7 @@ public final class ClientZenkaiPalTick {
     }
 
     // ── Posturas ─────────────────────────────────────────────────────────────
-    /** Duración (ticks) del start antes del loop, en las posturas que lo tienen y en la carga de ki. */
+    /** Duración (ticks) del start antes del loop de la carga de ki. */
     private static final int COMBAT_START_TICKS = 6; // ~0.3 s
 
     /** ordinal < 0 = sin postura. */
@@ -466,7 +465,6 @@ public final class ClientZenkaiPalTick {
         if (pose == null) {
             if (st.pose >= 0) {
                 st.pose = -1;
-                st.poseStartTicks = 0;
                 // Comparte capa con la carga de ki: si esta ya tomó el relevo, cortar aquí se la llevaría.
                 if (!st.chargeKiPlaying) ZenkaiPalAnimations.stopCombatIdle(p);
             }
@@ -474,12 +472,8 @@ public final class ClientZenkaiPalTick {
         }
         if (st.pose != ordinal) {
             st.pose = ordinal;
-            st.poseStartTicks = pose.hasStart() ? COMBAT_START_TICKS : 0;
-            if (pose.hasStart()) ZenkaiPalAnimations.playPoseStart(p, pose);
-            else ZenkaiPalAnimations.playPoseLoop(p, pose);
-            return;
+            ZenkaiPalAnimations.playPoseLoop(p, pose);
         }
-        if (st.poseStartTicks > 0 && --st.poseStartTicks == 0) ZenkaiPalAnimations.playPoseLoop(p, pose);
     }
 
     /**

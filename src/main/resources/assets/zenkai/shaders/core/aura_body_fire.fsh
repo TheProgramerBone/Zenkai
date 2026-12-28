@@ -213,7 +213,9 @@ void main() {
         both.x *= ZenkaiFireEdge.w;
         float d = core + both.x - ax;
         d -= max(-V - 0.02 - wob * 0.16, 0.0) * 2.2 + max(V - 1.14, 0.0) * 3.0;
-        a = sm(-0.038, 0.044, d) * sm(-0.13, 0.05, V + wob * 0.12);
+        // Con Kaioken la llama roja ENVUELVE a la azul: la azul conserva sus colores y su silueta, y el rojo se le suma por fuera.
+        bool kaio = ZenkaiFire.y > 1.5;
+        a = sm(-0.038, 0.044, d + (kaio ? 0.17 : 0.0)) * sm(-0.13, 0.05, V + wob * 0.12);
         innerDepth = d;
 
         vec3 body = mix(rgb(74., 72., 236.), outer, derive);
@@ -224,6 +226,11 @@ void main() {
             deep = outer;
             tipC = mix(inner, vec3(1.0), 0.55);
         }
+        if (kaio) {
+            body = mode == 4 ? inner : rgb(74., 72., 236.);
+            deep = mode == 4 ? inner * 0.65 : rgb(45., 34., 214.);
+            tipC = mode == 4 ? mix(inner, vec3(1.0), 0.55) : rgb(55., 225., 255.);
+        }
         float tip = sm(-0.16, 0.10, ax - core) * both.y * sm(0.0, 0.16, ax);
         float edge = 1.0 - sm(0.015, 0.13, d);
         col = body + (fbm3(vec2(X * 2.4, V * 1.8 - t * 1.3)) - 0.5) * vec3(0.12, 0.165, 0.135) * (mode == 2 ? 1.0 - derive : 0.6);
@@ -233,7 +240,7 @@ void main() {
         col = mix(col, tipC, up * sm(0.18, 0.02, d) * sm(0.0, 0.03, d) * 0.35);
         float grain = vnoise(vec2(X * 100.0, V * 210.0 - t * 40.0));
         if (mode == 2) col += sm(0.90, 0.98, grain) * sm(0.03, 0.20, d) * 0.30;
-        a *= mix(0.92, coreA, sm(0.03, 0.30, d));
+        a *= mix(0.92, coreA, kaio ? sm(0.16, 0.36, d) : sm(0.03, 0.30, d));
         halo = sm(-0.22, 0.0, d) * sm(-0.16, 0.04, V);
         haloCol = deep;
         emit = 0.10 + 0.20 * clamp(tip, 0.0, 1.0);
@@ -282,9 +289,14 @@ void main() {
     // KAIOKEN sobre una forma (derive = 2): DOS capas que se distinguen, el color de la forma por dentro y el rojo
     // envolviéndola, con un salto corto entre ambas en vez de la rampa continua.
     if (ZenkaiFire.y > 1.5 && distance(inner, outer) > 0.20) {
-        float depth = tongue ? sm(0.11, 0.15, innerDepth) : sm(0.34, 0.42, innerDepth);
-        vec3 shell = mix(outer, outer * 0.70, sm(0.5, 0.0, depth));
-        col = mix(shell, mix(inner, vec3(1.0), 0.20), depth);
+        if (tongue) {
+            // La llama azul ya viene pintada: solo se le pone el rojo por fuera.
+            col = mix(mix(outer * 0.80, outer, sm(-0.14, -0.04, innerDepth)), col, sm(-0.005, 0.045, innerDepth));
+        } else {
+            float depth = sm(0.34, 0.42, innerDepth);
+            vec3 shell = mix(outer, outer * 0.70, sm(0.5, 0.0, depth));
+            col = mix(shell, mix(inner, vec3(1.0), 0.20), depth);
+        }
     }
 
     // Lámina de delante: solo el pie de la llama, para que envuelva sin tapar al jugador.

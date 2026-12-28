@@ -481,6 +481,15 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
 
     public void setFriezaForce(boolean member) { this.friezaForce = member; }
 
+    /** Posturas de la rueda ya aprendidas (ids de CombatPose). Puro adorno: sobreviven a la reencarnación. */
+    private final java.util.Set<String> poses = new java.util.LinkedHashSet<>();
+
+    public java.util.Set<String> getPoses() { return java.util.Collections.unmodifiableSet(poses); }
+
+    public boolean learnPose(String id) { return poses.add(id); }
+
+    public boolean forgetPose(String id) { return poses.remove(id); }
+
     // ── NBT ──────────────────────────────────────────────────────────────────
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
@@ -506,6 +515,9 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
         ListTag met = new ListTag();
         for (String m : metMasters) met.add(net.minecraft.nbt.StringTag.valueOf(m));
         tag.put("metMasters", met);
+        ListTag learned = new ListTag();
+        for (String pose : poses) learned.add(net.minecraft.nbt.StringTag.valueOf(pose));
+        tag.put("poses", learned);
         return tag;
     }
 
@@ -551,6 +563,9 @@ public class PlayerStatsAttachment implements ZenkaiCombatStats {
             ListTag met = tag.getList("metMasters", Tag.TAG_STRING);
             for (int i = 0; i < met.size(); i++) metMasters.add(met.getString(i));
         }
+        poses.clear();
+        ListTag learned = tag.getList("poses", Tag.TAG_STRING);
+        for (int i = 0; i < learned.size(); i++) poses.add(learned.getString(i));
         // Recalc por si los atributos cambiaron al cargar
         applyRecalc();
     }

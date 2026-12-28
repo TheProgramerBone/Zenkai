@@ -235,6 +235,10 @@ public final class FormAccess {
         Race legendOwner = com.hmc.zenkai.feature.forms.LegendaryForms.ownerOf(form);
         if (legendOwner != null) {
             if (race != legendOwner || !PlayerStatsAttachment.get(p).isLegendary()) return false;
+            // El estado Legendario solo las REVELA: se ganan por furia (decisión del usuario, 2026-12-27). Quien ya las había usado
+            // cuando venían de regalo las conserva por su maestría.
+            if (!PlayerStatsAttachment.get(p).skillTree().owns(form)
+                    && p.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).getFormMastery(form) <= 0f) return false;
         }
         if (!masteryReqsMet(p, def)) return false;
         if (depthOf(race, form) <= 0) {

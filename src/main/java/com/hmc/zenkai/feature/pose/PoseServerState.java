@@ -21,11 +21,18 @@ public final class PoseServerState {
 
     public static void set(ServerPlayer sp, int pose) {
         CombatPose chosen = CombatPose.byOrdinal(pose);
-        boolean valid = chosen != null && chosen.allows(PlayerStatsAttachment.get(sp).getRace());
+        boolean valid = chosen != null && chosen.allows(PlayerStatsAttachment.get(sp).getRace()) && PoseLessons.knows(sp, chosen);
         Integer previous = valid ? ACTIVE.put(sp.getUUID(), pose) : ACTIVE.remove(sp.getUUID());
         int now = valid ? pose : -1;
         if (now == (previous == null ? -1 : previous)) return; // sin cambio: no hay nada que difundir
         PacketDistributor.sendToPlayersTrackingEntity(sp, new PoseSyncPacket(sp.getId(), now));
+        if (valid) PoseLessons.join(sp, chosen);
+    }
+
+    /** Pone la postura desde el servidor (una lección), también en el cliente del propio jugador. */
+    static void force(ServerPlayer sp, CombatPose pose) {
+        ACTIVE.put(sp.getUUID(), pose.ordinal());
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(sp, new PoseSyncPacket(sp.getId(), pose.ordinal()));
     }
 
     @SubscribeEvent

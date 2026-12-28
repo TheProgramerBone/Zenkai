@@ -127,17 +127,16 @@ public final class FirstTransformations {
         ANNOUNCED.remove(sp.getUUID());
         boolean interrupted = consumeInterrupted(sp);
         boolean first = att.flags().markLongCinematicSeen(e.to().toString());
-        if (!first) {
+        RageTrigger why = RageSystem.activeTrigger();
+        if (!first && why == null) {
             // «Siempre la larga» (opción del propio jugador): el aviso se manda igual, SIN la protección de la escena ni la crónica.
             if (!alreadyAnnounced && AlwaysLongPrefPacket.wants(sp.getUUID())) sendLong(sp, e, false);
             return;
         }
         // Escena: invulnerable y sin acciones mientras dura la secuencia larga (ver LongTransformProtection).
-        // Despertar por una MUERTE: la escena arranca ahora (es automático) y la protección la cubre entera. Cualquier otra primera vez
+        // Despertar de Rage: la escena arranca ahora (es automático) y la protección la cubre entera. Cualquier otra primera vez
         // (p. ej. entrenar con la tecla): los ticks de siempre al completarse la carga.
-        RageTrigger why = RageSystem.activeTrigger();
-        boolean byDeath = why == RageTrigger.ALLY_DEATH || why == RageTrigger.ALLY_DIES_WHILE_DOWNED || why == RageTrigger.PET_DEATH;
-        LongTransformProtection.start(sp, byDeath ? LONG_SCENE_TOTAL_TICKS : 0);
+        LongTransformProtection.start(sp, why != null ? LONG_SCENE_TOTAL_TICKS : 0);
         // La secuencia larga la ve quien se transforma y quien lo mira. Va ANTES de que el cambio llegue por el sync de forma.
         // Es solo presentación: un fallo al enviarla (jugador sin canal negociado, sin conexión) no debe abortar el cambio de forma
         // ni dejar sin anotar la entrada de la crónica, que van después.

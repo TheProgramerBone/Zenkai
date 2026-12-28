@@ -33,6 +33,8 @@ public class WheelScreen extends Screen {
 
     /** Tope fijo de gajos por anillo: por encima los iconos se tocan. Constante, no config. */
     private static final int PAGE_SIZE = 18;
+    /** Las posturas llevan nombres largos y son muchas: medio anillo por página. */
+    private static final int POSE_PAGE_SIZE = 9;
 
     private static final float GROUP_GAP_DEG = 7f;
     private static final float HOVER_POP = 4f;
@@ -78,17 +80,18 @@ public class WheelScreen extends Screen {
         List<WheelNode> all = current().children();
         List<List<WheelNode>> pages = new ArrayList<>();
         List<WheelNode> cur = new ArrayList<>();
+        int size = !all.isEmpty() && all.get(0).kind() == WheelNode.Kind.POSE ? POSE_PAGE_SIZE : PAGE_SIZE;
         int i = 0;
         while (i < all.size()) {
             int j = i + 1;
             String g = all.get(i).group();
             while (g != null && j < all.size() && g.equals(all.get(j).group())) j++;
-            if (!cur.isEmpty() && cur.size() + (j - i) > PAGE_SIZE) {
+            if (!cur.isEmpty() && cur.size() + (j - i) > size) {
                 pages.add(cur);
                 cur = new ArrayList<>();
             }
             for (int k = i; k < j; k++) {
-                if (cur.size() == PAGE_SIZE) {
+                if (cur.size() == size) {
                     pages.add(cur);
                     cur = new ArrayList<>();
                 }

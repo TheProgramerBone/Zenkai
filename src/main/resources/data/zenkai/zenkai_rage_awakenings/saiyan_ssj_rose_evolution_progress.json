@@ -1,12 +1,6 @@
 {
   "form": "zenkai:ssj_rose_evolution",
   "race": "saiyan",
-  "triggers": [
-    "ally_death",
-    "ally_rescued",
-    "ally_downed",
-    "body_gesture",
-    "pet_death"
-  ],
+  "triggers": ["ally_death", "ally_rescued", "ally_downed", "body_gesture", "pet_death", "critical_survival", "ally_dies_while_downed"],
   "awakens": false
 }
