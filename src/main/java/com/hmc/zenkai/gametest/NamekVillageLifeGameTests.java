@@ -5,6 +5,7 @@ import com.hmc.zenkai.content.entity.namek.NamekianEntity;
 import com.hmc.zenkai.content.entity.namek.NamekianJob;
 import com.hmc.zenkai.content.entity.namek.NamekianTalk;
 import com.hmc.zenkai.content.entity.namek.NamekianWarriorEntity;
+import com.hmc.zenkai.content.entity.namek.VillageCenter;
 import com.hmc.zenkai.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -167,6 +168,57 @@ public final class NamekVillageLifeGameTests {
         chunk.setAllReferences(java.util.Map.of());
         com.hmc.zenkai.worldgen.ProtectedZones.invalidateAll();
         helper.assertTrue("protector.zenkai.namek_guru_house".equals(here), "Protector: " + here);
+        helper.succeed();
+    }
+
+    private static BlockPos place(GameTestHelper helper, BlockPos at, String piece, boolean crater) {
+        var level = helper.getLevel();
+        var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
+        if (crater) settings.addProcessor(com.hmc.zenkai.worldgen.structure.BiomeSoilProcessor.INSTANCE);
+        level.getStructureManager().getOrCreate(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, piece))
+                .placeInWorld(level, at, at, settings, level.random, 2);
+        return at;
+    }
+
+    /** El centro de la aldea es la esfera del altar; robada, el sitio sigue siendo el centro pero ya no se le reza. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void altarBallIsTheVillageCenter(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos plaza = place(helper, helper.absolutePos(new BlockPos(0, 190, 0)), "village/namek/plaza_ball_4", false);
+        BlockPos ball = plaza.offset(7, 3, 7);
+        helper.assertTrue(level.getBlockState(ball).is(com.hmc.zenkai.registry.ModBlocks.NAMEK_DRAGON_BALL_4.get()), "La esfera no está en el altar");
+        for (BlockPos p : BlockPos.betweenClosed(plaza, plaza.offset(14, 5, 14))) {
+            var s = level.getBlockState(p);
+            helper.assertTrue(!s.is(Blocks.BELL) && !s.is(Blocks.STONECUTTER) && !s.is(Blocks.GRINDSTONE), "Estorbo en la plaza: " + s);
+        }
+        helper.assertTrue(ball.equals(VillageCenter.find(level, plaza.offset(2, 1, 7))), "No encuentran el altar");
+        helper.assertTrue(VillageCenter.isHallowed(level, ball), "La esfera del altar no se venera");
+        level.setBlock(ball, Blocks.AIR.defaultBlockState(), 3);
+        helper.assertTrue(VillageCenter.stands(level, ball) && !VillageCenter.isHallowed(level, ball), "Altar saqueado mal tratado");
+        level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(plaza).inflate(20)).forEach(net.minecraft.world.entity.Entity::discard);
+        helper.succeed();
+    }
+
+    /** El cráter de una esfera toma el suelo de donde cae y no se confunde con un altar. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void fallenBallCraterKeepsLocalSoil(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(0, 215, 0));
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-1, -2, -1), base.offset(7, 2, 7))) {
+            level.setBlock(p, (p.getY() == base.getY() + 2 ? Blocks.RED_SANDSTONE : Blocks.TERRACOTTA).defaultBlockState(), 2);
+        }
+        place(helper, base, "namek_dragon_ball_2_star_structure", true);
+        BlockPos ball = base.offset(3, 1, 3);
+        helper.assertTrue(level.getBlockState(ball).is(com.hmc.zenkai.registry.ModBlocks.NAMEK_DRAGON_BALL_2.get()), "Falta la esfera");
+        helper.assertFalse(VillageCenter.stands(level, ball), "Un cráter no es un altar");
+        helper.assertTrue(level.getBlockState(base.offset(3, 2, 3)).isAir(), "El hueco no se excavó");
+        int soil = 0;
+        for (BlockPos p : BlockPos.betweenClosed(base, base.offset(6, 5, 6))) {
+            var s = level.getBlockState(p);
+            helper.assertTrue(!s.is(com.hmc.zenkai.registry.ModBlocks.NAMEKIAN_GRASS_BLOCK.get()) && !s.is(Blocks.DIRT), "Suelo ajeno al bioma: " + s);
+            if (s.is(Blocks.RED_SANDSTONE)) soil++;
+        }
+        helper.assertTrue(soil >= 20, "El borde no tomó el suelo local: " + soil);
         helper.succeed();
     }
 }

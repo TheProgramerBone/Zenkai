@@ -5,7 +5,7 @@
   "terrain_adaptation": "beard_thin",
   "spawn_overrides": {},
   "start_pool": "zenkai:village/namek/center",
-  "size": 5,
+  "size": 3,
   "start_height": {
     "absolute": 0
   },

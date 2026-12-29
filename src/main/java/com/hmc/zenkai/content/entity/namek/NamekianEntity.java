@@ -226,7 +226,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
 
     // ── Rutina (2026-12-21) ──────────────────────────────────────────────────────────────────────────────────
     // Namek no tiene noche, así que el reloj es el tiempo de juego en ciclos de 5 minutos: TRABAJO (va a su bloque y trabaja),
-    // REUNIÓN (todos a la campana de la plaza, a charlar) y LIBRE (pasea por la aldea, siempre dentro de su radio).
+    // REUNIÓN (la aldea entera al altar de la plaza, a rezar a la esfera) y LIBRE (pasea por la aldea, siempre dentro de su radio).
     private static final int ROUTINE_CYCLE = 6000, WORK_END = 2500, GATHER_END = 3500, VILLAGE_RADIUS = 64;
 
     private enum Phase { WORK, GATHER, FREE }
@@ -236,18 +236,22 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         return t < WORK_END ? Phase.WORK : t < GATHER_END ? Phase.GATHER : Phase.FREE;
     }
 
-    /** La campana de la plaza (punto de reunión, como en vainilla). No se guarda: se vuelve a buscar. */
+    /** El altar de la plaza ({@link VillageCenter}). Se guarda: sin su esfera ya no saldría en la búsqueda. */
     private @Nullable BlockPos meetingPoint;
     private int meetSearchCooldown = 3;
 
     /** Una vez por segundo: comprueba su punto de reunión y, si no lo tiene, lo busca (con espera larga si no hay). */
     private void meetingTick() {
-        if (meetingPoint != null && !this.level().getBlockState(meetingPoint).is(net.minecraft.world.level.block.Blocks.BELL)) {
+        if (meetingPoint != null && !VillageCenter.stands(this.level(), meetingPoint)) {
             meetingPoint = null;
             this.restrictTo(BlockPos.ZERO, -1);
         }
-        if (meetingPoint != null || --meetSearchCooldown > 0) return;
-        BlockPos found = VillageBell.find(this.level(), this.blockPosition());
+        if (meetingPoint != null) {
+            if (!this.hasRestriction()) this.restrictTo(meetingPoint, VILLAGE_RADIUS);   // recién cargado: el radio no se guarda
+            return;
+        }
+        if (--meetSearchCooldown > 0) return;
+        BlockPos found = VillageCenter.find(this.level(), this.blockPosition());
         if (found == null) { meetSearchCooldown = 60; return; }
         meetingPoint = found;
         this.restrictTo(found, VILLAGE_RADIUS);
@@ -745,7 +749,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         }
     }
 
-    /** En la fase de REUNIÓN todos van a la campana de la plaza, se colocan en corro mirando a ella y rezan. */
+    /** En la fase de REUNIÓN cada uno va al altar de la plaza, se colocan en corro mirando a la esfera y rezan. */
     private static class GatherGoal extends Goal {
         private final NamekianEntity mob;
         private @Nullable BlockPos spot;
@@ -763,7 +767,21 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         @Override
         public void start() {
             BlockPos c = mob.meetingPoint;
-            spot = c == null ? null : c.offset(mob.getRandom().nextInt(7) - 3, 0, mob.getRandom().nextInt(7) - 3);
+            spot = null;
+            for (int i = 0; c != null && spot == null && i < 12; i++) {
+                double a = mob.getRandom().nextDouble() * Math.PI * 2, r = 3.6 + mob.getRandom().nextDouble() * 1.8;
+                spot = floorAt(BlockPos.containing(c.getX() + 0.5 + Math.cos(a) * r, c.getY(), c.getZ() + 0.5 + Math.sin(a) * r));
+            }
+        }
+
+        /** El suelo de la plaza en esa columna (la esfera está en alto, sobre su pilar), o null si ahí no se cabe de pie. */
+        private @Nullable BlockPos floorAt(BlockPos p) {
+            Level level = mob.level();
+            for (int i = 0; i < 5; i++, p = p.below()) {
+                if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty()) return null;   // cuerno, lámpara o grada
+                if (level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) return p;
+            }
+            return null;
         }
 
         @Override
@@ -779,7 +797,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
                 return;
             }
             mob.getNavigation().stop();
-            mob.setPraying(true);
+            mob.setPraying(VillageCenter.isHallowed(mob.level(), c));
             mob.getLookControl().setLookAt(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5);
             if (mob.getRandom().nextInt(160) == 0) mob.playSound(ModSounds.NAMEKIAN_AMBIENT.get(), 0.7F, mob.getVoicePitch());
         }
@@ -795,6 +813,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         tag.putInt("NamekJobLevel", jobLevel);
         tag.putInt("NamekJobXp", jobXp);
         if (jobSite != null) tag.putLong("NamekJobSite", jobSite.asLong());
+        if (meetingPoint != null) tag.putLong("NamekMeeting", meetingPoint.asLong());
     }
 
     @Override
@@ -804,13 +823,14 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         jobLevel = Math.max(1, Math.min(5, tag.getInt("NamekJobLevel")));
         jobXp = tag.getInt("NamekJobXp");
         jobSite = tag.contains("NamekJobSite") ? BlockPos.of(tag.getLong("NamekJobSite")) : null;
+        meetingPoint = tag.contains("NamekMeeting") ? BlockPos.of(tag.getLong("NamekMeeting")) : null;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return AbstractVillager.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
-                // El radio de las rutas sale de este atributo: con los 16 por defecto no llegaban a la campana ni a su bloque.
+                // El radio de las rutas sale de este atributo: con los 16 por defecto no llegaban a la plaza ni a su bloque.
                 .add(Attributes.FOLLOW_RANGE, 48.0);
     }
 

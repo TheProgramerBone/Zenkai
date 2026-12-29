@@ -105,6 +105,7 @@ public class Zenkai {
         ModFluids.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModBlockEntities.register(modEventBus);
+        com.hmc.zenkai.registry.ModPoiTypes.register(modEventBus);
         ModSounds.register(modEventBus);
         ModEntities.register(modEventBus);
         ModEffects.register(modEventBus);

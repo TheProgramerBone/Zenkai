@@ -317,6 +317,12 @@ public final class NamekWorldgenGameTests {
                         ? String.valueOf(pe.getElement()) : piece.getClass().getSimpleName();
                 count.merge(id.replace("Single[Left[zenkai:village/namek/", "").replace("], SimpleProcessorList[]]", ""), 1, Integer::sum);
             }
+            int houses = 0, unique = 0;
+            for (var e : count.entrySet()) {
+                if (e.getKey().contains("house_small") || e.getKey().contains("house_large")) houses += e.getValue();
+                if (e.getKey().contains("house_elder") || e.getKey().contains("hall") && !e.getKey().contains("green")) unique += e.getValue();
+            }
+            helper.assertTrue(houses == 6 && unique == 2, "Aldea incompleta: " + count);
             Zenkai.LOGGER.info("[AldeaJigsaw] intento {}: {} piezas {}", i, pieces.size(), count);
         }
         helper.assertTrue(best >= 6, "La aldea jigsaw no generó piezas suficientes (máximo " + best + ")");

@@ -124,21 +124,22 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
 
     // ========================== Guardia de la aldea ==========================
 
-    /** Hasta dónde patrulla desde la campana: la aldea (jigsaw) llega a 64 bloques de su centro. */
+    /** Hasta dónde patrulla desde el altar: la aldea (jigsaw) llega a 64 bloques de su centro. */
     private static final int PATROL_MIN_RADIUS = 8, PATROL_RADIUS = 56;
 
-    /** La campana de la plaza de su aldea (la busca cada cierto tiempo; null si no hay aldea). */
-    private @org.jetbrains.annotations.Nullable BlockPos bell;
-    private int bellSearchIn = 20;
+    /** El altar de la plaza de su aldea (lo busca cada cierto tiempo; null si no hay aldea). */
+    private @org.jetbrains.annotations.Nullable BlockPos center;
+    private int centerSearchIn = 20;
 
-    private @org.jetbrains.annotations.Nullable BlockPos bell() {
-        if (bell != null && !VillageBell.isBell(this.level(), bell)) { bell = null; this.restrictTo(BlockPos.ZERO, -1); }
-        if (bell == null && --bellSearchIn <= 0) {
-            bell = VillageBell.find(this.level(), this.blockPosition());
-            bellSearchIn = bell == null ? 1200 : 0;   // sin aldea: una vez por minuto como mucho
-            if (bell != null) this.restrictTo(bell, PATROL_RADIUS + 8);
+    private @org.jetbrains.annotations.Nullable BlockPos villageCenter() {
+        if (center != null && !VillageCenter.stands(this.level(), center)) { center = null; this.restrictTo(BlockPos.ZERO, -1); }
+        if (center == null && --centerSearchIn <= 0) {
+            center = VillageCenter.find(this.level(), this.blockPosition());
+            centerSearchIn = center == null ? 1200 : 0;   // sin aldea: una vez por minuto como mucho
+            if (center != null) this.restrictTo(center, PATROL_RADIUS + 8);
         }
-        return bell;
+        if (center != null && !this.hasRestriction()) this.restrictTo(center, PATROL_RADIUS + 8);   // recién cargado
+        return center;
     }
 
     /** Hasta dónde se aleja de su puesto un guerrero sin aldea (decisión del usuario, 2026-12-29). */
@@ -147,12 +148,12 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
     /** El puesto de un guerrero sin aldea: donde pisó suelo por primera vez. Se guarda, o cada recarga lo desplazaría. */
     private @org.jetbrains.annotations.Nullable BlockPos post;
 
-    /** ¿Tiene su guardia en la campana de una aldea? Nail no: la suya es la casa del Gurú, haya o no aldea cerca. */
+    /** ¿Tiene su guardia en el altar de una aldea? Nail no: la suya es la casa del Gurú, haya o no aldea cerca. */
     protected boolean servesVillage() { return true; }
 
-    /** Centro de su ronda: la campana de su aldea o, sin ella, su puesto. */
+    /** Centro de su ronda: el altar de su aldea o, sin él, su puesto. */
     protected @org.jetbrains.annotations.Nullable BlockPos patrolCenter() {
-        BlockPos b = servesVillage() ? bell() : null;
+        BlockPos b = servesVillage() ? villageCenter() : null;
         if (b != null) return b;
         if (post == null && this.onGround()) post = this.blockPosition();
         if (post != null && (!this.hasRestriction() || !this.getRestrictCenter().equals(post))) this.restrictTo(post, LOOSE_RADIUS + 8);
@@ -160,7 +161,7 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
     }
 
     /** Lo que defiende de un jugador malvado que solo se acerca, o null: un guerrero suelto no protege ningún lugar. */
-    protected @org.jetbrains.annotations.Nullable BlockPos guardedPlace() { return bell(); }
+    protected @org.jetbrains.annotations.Nullable BlockPos guardedPlace() { return villageCenter(); }
 
     /** ¿Vale ese punto para la ronda? Lo afina quien no puede salir de un sitio. */
     protected boolean canPatrolTo(BlockPos pos) { return true; }
@@ -169,17 +170,19 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
     public void addAdditionalSaveData(@NotNull net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (post != null) tag.putLong("PatrolPost", post.asLong());
+        if (center != null) tag.putLong("VillageCenter", center.asLong());
     }
 
     @Override
     public void readAdditionalSaveData(@NotNull net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         post = tag.contains("PatrolPost") ? BlockPos.of(tag.getLong("PatrolPost")) : null;
+        center = tag.contains("VillageCenter") ? BlockPos.of(tag.getLong("VillageCenter")) : null;
     }
 
     /**
      * Patrulla: con la aldea en paz, el guerrero recorre puntos alrededor de la plaza y se detiene un momento a mirar. Avanza
-     * por tramos cortos sobre suelo transitable: ir directo al punto (a la altura de la campana y a veces más lejos que su
+     * por tramos cortos sobre suelo transitable: ir directo al punto (a la altura de la esfera y a veces más lejos que su
      * alcance de ruta, {@code FOLLOW_RANGE}) dejaba caminos imposibles y guerreros parados. Sin aldea ronda su puesto.
      */
     private static class GuardPatrolGoal extends Goal {

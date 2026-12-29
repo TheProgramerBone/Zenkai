@@ -1,10 +1,6 @@
 {
   "structures": [
     {
-      "structure": "zenkai:namek_village",
-      "weight": 20
-    },
-    {
       "structure": "zenkai:namek_village_ball_1",
       "weight": 1
     },

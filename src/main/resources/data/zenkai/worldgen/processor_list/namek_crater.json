@@ -1,0 +1,5 @@
+{
+  "processors": [
+    { "processor_type": "zenkai:biome_soil" }
+  ]
+}
