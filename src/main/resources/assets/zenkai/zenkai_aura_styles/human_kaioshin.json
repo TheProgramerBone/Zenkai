@@ -1,0 +1,89 @@
+{
+  "_comment": "Humano Gran Kaioshin: blanca y dorada, con motas de luz que suben despacio también sin cargar.",
+  "family": "fire_god",
+  "silhouette": {
+    "inner": "#FFFFFF",
+    "outer": "#FFC83C",
+    "thickness": 0.6,
+    "reach": 0.75,
+    "speed": 0.5,
+    "alpha": 0.9,
+    "idle": 0.3,
+    "embers": {
+      "color": "#FFE08A",
+      "rate": 10,
+      "size": 0.035,
+      "life": 2.6,
+      "rise": 0.45,
+      "ash": 0,
+      "spread": 0.55,
+      "idle": 0.35
+    }
+  },
+  "components": [
+    {
+      "type": "motes",
+      "behavior": "float",
+      "sprite": "mote",
+      "rate": 6,
+      "life": [
+        1.8,
+        3.0
+      ],
+      "size": [
+        0.03,
+        0.06
+      ],
+      "speed": [
+        0.15,
+        0.35
+      ],
+      "radius": [
+        0.4,
+        1.1
+      ],
+      "height": [
+        0.1,
+        1.9
+      ],
+      "color": "white",
+      "bloom": 1.0
+    },
+    {
+      "type": "motes",
+      "behavior": "float",
+      "sprite": "mote",
+      "rate": 5,
+      "life": [
+        1.8,
+        3.0
+      ],
+      "size": [
+        0.03,
+        0.06
+      ],
+      "speed": [
+        0.15,
+        0.35
+      ],
+      "radius": [
+        0.4,
+        1.1
+      ],
+      "height": [
+        0.1,
+        1.9
+      ],
+      "color": "#FFE08A",
+      "bloom": 1.0
+    }
+  ],
+  "body": {
+    "radius": 0.95,
+    "speed": 0.7
+  },
+  "body_set": {
+    "fire_mode": 3,
+    "fire_pulse": 0
+  }
+}

@@ -99,6 +99,8 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob {
      *  este cambio. ShadowTrainingManager.start() lo fija a SkillEffects.canFly(dueño) justo
      *  después de setOwner, antes de addFreshEntity. */
     private boolean flightAllowed = true;
+    /** Por cuánto se multiplica su TP: pelea al poder que el dueño puede liberar, pero paga como al 100 %. No se guarda. */
+    private double trainingPay = 1.0;
     /** Velocidad de persecución de sus metas de combate (también al rehacerlas con el kit del dueño). */
     private static final double SPEED = 1.4D;
 
@@ -167,6 +169,9 @@ public class ShadowCloneEntity extends ZenkaiDefaultMob {
         if (mirroredPhysical != null) return mirroredPhysical.contains(PhysicalTechnique.KIAI);
         return super.knowsKiai();
     }
+
+    public double trainingPay() { return trainingPay; }
+    public void setTrainingPay(double pay) { trainingPay = pay; }
 
     public void setFlightAllowed(boolean flightAllowed) {
         this.flightAllowed = flightAllowed;

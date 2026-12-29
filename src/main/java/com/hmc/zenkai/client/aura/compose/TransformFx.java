@@ -302,6 +302,11 @@ final class TransformFx {
         }
     }
 
+    /** La matriz con escala alrededor de un punto: el efecto se dibuja a tamaño de jugador y crece desde ahí con el cuerpo. */
+    private static Matrix4f scaledAt(Matrix4f m, float x, float y, float z, float scale) {
+        return scale == 1f ? m : new Matrix4f(m).translate(x, y, z).scale(scale).translate(-x, -y, -z);
+    }
+
     /** Onda expansiva en el suelo: uno o dos anillos planos que se abren y se apagan. */
     void submit(AuraFrame f, PoseStack pose) {
         if (t < 0f || type == Type.NONE) return;
@@ -311,10 +316,11 @@ final class TransformFx {
             final float bx = (float) (f.x - f.camX), by = (float) (f.y - f.camY), bz = (float) (f.z - f.camZ);
             final float br = hotColor[0], bg = hotColor[1], bb = hotColor[2];
             final boolean bOk = f.bloomAllowed;
+            final float bodyScale = f.bodyScale;
             KiVfxFrameQueue.submitAura(pose, new Vec3(bx, by, bz), (ps, buf) -> {
                 boolean bloom = KiVfxFrameQueue.bloomPass();
                 if (bloom && !bOk) return;
-                drawBolts(buf.getBuffer(AuraComposeShaders.ribbons()), ps.last().pose(), bx, by, bz, bt / LONG_STRETCH, br, bg, bb, bloom ? 0.6f : 1f);
+                drawBolts(buf.getBuffer(AuraComposeShaders.ribbons()), scaledAt(ps.last().pose(), bx, by, bz, bodyScale), bx, by, bz, bt / LONG_STRETCH, br, bg, bb, bloom ? 0.6f : 1f);
             });
         }
         if (!hasGround) return;
@@ -326,11 +332,13 @@ final class TransformFx {
         final float maxR = (ty == Type.VIOLENT ? 9f : ty == Type.CALM_SHIFT ? 4f : 7f) * Mth.lerp(0.5f, 1f, f.powerScale);
         final boolean bloomOk = f.bloomAllowed;
         final boolean lng = longSeq;
+        // La onda y las grietas crecen con la raíz de la escala: proporcionales, las de un Oozaru cubrían más de 20 bloques.
+        final float groundScale = Mth.sqrt(Math.max(0.1f, f.bodyScale));
         KiVfxFrameQueue.submitAura(pose, new Vec3(ox, oy, oz), (ps, buf) -> {
             boolean bloom = KiVfxFrameQueue.bloomPass();
             if (bloom && !bloomOk) return;
             VertexConsumer vc = buf.getBuffer(AuraComposeShaders.ribbons());
-            Matrix4f m = ps.last().pose();
+            Matrix4f m = scaledAt(ps.last().pose(), ox, oy, oz, groundScale);
             if (lng) {
                 drawCracks(vc, m, ox, oy, oz, tt / LONG_STRETCH, r, g, b, bloom ? 0.6f : 1f);
                 // Una onda por pulso, cada una más ancha que la anterior.

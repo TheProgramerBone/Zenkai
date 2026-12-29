@@ -133,12 +133,14 @@ public final class AuraChargeGroundFx {
     public static void burst(ClientLevel level, Player p, Ground g, int dust, int rocks, boolean levitate) {
         RandomSource rng = level.random;
         int rgb = dustColor(level, g);
+        double s = p.getScale();
+        float grow = (float) Math.sqrt(s);
         for (int i = 0; i < dust; i++) {
             double ang = (i + rng.nextDouble() * 0.5) / dust * Math.PI * 2.0;
             double cx = Math.cos(ang), cz = Math.sin(ang);
-            double out = 0.35 + rng.nextDouble() * 0.25;
-            level.addParticle(ModParticles.auraDust(rgb, 0.85f + rng.nextFloat() * 0.4f),
-                    p.getX() + cx * 0.6, g.surfaceY() + 0.1, p.getZ() + cz * 0.6,
+            double out = (0.35 + rng.nextDouble() * 0.25) * grow;
+            level.addParticle(ModParticles.auraDust(rgb, (0.85f + rng.nextFloat() * 0.4f) * grow),
+                    p.getX() + cx * 0.6 * s, g.surfaceY() + 0.1, p.getZ() + cz * 0.6 * s,
                     cx * out, 0.02 + rng.nextDouble() * 0.05, cz * out);
         }
         if (rocks <= 0) return;
@@ -146,7 +148,7 @@ public final class AuraChargeGroundFx {
                 (levitate ? ModParticles.AURA_ROCK_FLOAT : ModParticles.AURA_ROCK).get(), g.state());
         for (int i = 0; i < rocks; i++) {
             double ang = rng.nextDouble() * Math.PI * 2.0;
-            double r = 0.5 + rng.nextDouble() * 1.8;
+            double r = (0.5 + rng.nextDouble() * 1.8) * s;
             level.addParticle(opts,
                     p.getX() + Math.cos(ang) * r, g.surfaceY() + 0.05, p.getZ() + Math.sin(ang) * r,
                     Math.cos(ang) * 0.08, 0.25 + rng.nextDouble() * 0.35, Math.sin(ang) * 0.08);
@@ -163,16 +165,19 @@ public final class AuraChargeGroundFx {
         // velocidad inicial y además crece. Con la velocidad de antes llegaba a ~4 bloques — justo
         // donde está la cámara en tercera persona de frente, que quedaba tapada (capturas del
         // 2026-09-30). Radio de nacimiento + recorrido acotados a ~2.6 bloques del jugador.
+        // Con la escala del cuerpo, o el polvo de uno grande nace dentro de sus pies; la cámara se aleja con esa misma escala.
+        double s = p.getScale();
+        float grow = (float) Math.sqrt(s);
         int n = 2 + rng.nextInt(2) + Math.round(2f * k);
         for (int i = 0; i < n; i++) {
             double ang = rng.nextDouble() * Math.PI * 2.0;
-            double r = 0.5 + rng.nextDouble() * 1.0;
+            double r = (0.5 + rng.nextDouble() * 1.0) * s;
             double cx = Math.cos(ang), cz = Math.sin(ang);
-            double out = 0.04 + rng.nextDouble() * 0.04;
+            double out = (0.04 + rng.nextDouble() * 0.04) * s;
             // Nubes más pequeñas y más beige (maqueta anime, 2026-11-28): a 0,9-1,5 y casi verdes sobre la
             // hierba se leían como arbustos de píxel que tapaban las piernas; en el anime el polvo es fino y
             // lo que se lee son las rocas. Mismo número de nubes y mismo alcance.
-            level.addParticle(ModParticles.auraDust(rgb, 0.55f + 0.35f * k),
+            level.addParticle(ModParticles.auraDust(rgb, (0.55f + 0.35f * k) * grow),
                     p.getX() + cx * r, g.surfaceY() + 0.1, p.getZ() + cz * r,
                     cx * out, 0.015 + rng.nextDouble() * 0.04, cz * out);
         }
@@ -187,7 +192,7 @@ public final class AuraChargeGroundFx {
         int n = 1;
         for (int i = 0; i < n; i++) {
             double ang = rng.nextDouble() * Math.PI * 2.0;
-            double r = 0.4 + rng.nextDouble() * 1.3;
+            double r = (0.4 + rng.nextDouble() * 1.3) * p.getScale();
             level.addParticle(opts,
                     p.getX() + Math.cos(ang) * r, g.surfaceY() + 0.05, p.getZ() + Math.sin(ang) * r,
                     (rng.nextDouble() - 0.5) * 0.12, 0.25 + rng.nextDouble() * 0.35, (rng.nextDouble() - 0.5) * 0.12);

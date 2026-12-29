@@ -99,6 +99,18 @@ public class GeoLayerArmorRenderer extends GeoArmorRenderer<GeoLayerArmorItem> {
         return super.firePreRenderEvent(poseStack, model, bufferSource, partialTick, packedLight);
     }
 
+    /** Cada pieza del cuerpo empieza un grupo de dibujado nuevo: si no, Iris puede pintar la base sobre la cara y las capas. */
+    @Override
+    public void renderToBuffer(com.mojang.blaze3d.vertex.PoseStack poseStack,
+                               @org.jetbrains.annotations.Nullable com.mojang.blaze3d.vertex.VertexConsumer buffer,
+                               int packedLight, int packedOverlay, int colour) {
+        if (getAnimatable() != null && getAnimatable().hasFaceOverlays()) {
+            com.hmc.zenkai.compat.IrisCompat.splitDrawGroup(
+                    net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource());
+        }
+        super.renderToBuffer(poseStack, buffer, packedLight, packedOverlay, colour);
+    }
+
     /** En la pasada de imagen residual, silueta plana translúcida (textura blanca, sin cutout). */
     @Override
     public net.minecraft.client.renderer.RenderType getRenderType(GeoLayerArmorItem animatable,

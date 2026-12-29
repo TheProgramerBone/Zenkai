@@ -46,6 +46,8 @@ final class FlightTrail {
     // Datos de este frame para la tarea diferida.
     private double headX, headY, headZ;
     private float halfW, alpha, coreW;
+    /** Escala del cuerpo: la cámara de 3ª persona se aleja con ella, así que el fundido de cercanía también. */
+    private float bodyScale = 1f;
     private final float[] outer = new float[3], mid = new float[3], core = new float[3];
     private AuraTrailSpec spec = AuraTrailSpec.FLAME;
 
@@ -53,6 +55,7 @@ final class FlightTrail {
 
     void update(AuraFrame f, AuraTrailSpec s) {
         spec = s;
+        bodyScale = Math.max(1f, f.bodyScale);
         Vec3 head = AuraTrailRenderer.bodyFeet(f.player, new Vec3(f.x, f.y, f.z));
         headX = head.x;
         headY = head.y;
@@ -68,7 +71,7 @@ final class FlightTrail {
 
         boolean growing = f.active && f.dynamics.flying && speed > MIN_SPEED && (!f.selfFirstPerson || f.fpOpacity > 0f);
         if (growing) {
-            if (count == 0 || dist(0, headX, headY, headZ) >= MIN_STEP) push();
+            if (count == 0 || dist(0, headX, headY, headZ) >= MIN_STEP * bodyScale) push();
         } else if (count > 0) {
             count--; // se recoge desde la cola
         }
@@ -182,7 +185,7 @@ final class FlightTrail {
             float endOn = Mth.clamp((along - 0.75f) / 0.2f, 0f, 1f);
             float lx = rx + sx * half, ly = ry + sy * half, lz = rz + sz * half;
             float qx = rx - sx * half, qy = ry - sy * half, qz = rz - sz * half;
-            float aa = a * u * (1f - endOn) * Mth.clamp((camD - 1.0f) / 1.5f, 0f, 1f);
+            float aa = a * u * (1f - endOn) * Mth.clamp((camD / bodyScale - 1.0f) / 1.5f, 0f, 1f);
             if (i > 0) {
                 vc.addVertex(m, prevLx, prevLy, prevLz).setColor(rgb[0], rgb[1], rgb[2], prevA);
                 vc.addVertex(m, prevRx, prevRy, prevRz).setColor(rgb[0], rgb[1], rgb[2], prevA);

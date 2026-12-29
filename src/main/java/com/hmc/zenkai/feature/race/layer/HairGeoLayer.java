@@ -67,6 +67,7 @@ public class HairGeoLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<
 
         com.hmc.zenkai.client.hair.HairMotion.current = player;
         com.hmc.zenkai.client.hair.HairMotion.partialTick = partialTick;
+        com.hmc.zenkai.client.hair.HairMotion.aimSky(poseStack.last().pose(), getParentModel().head);
         try {
             armorLayer.render(poseStack, buffer, packedLight, player,
                     limbSwing, limbSwingAmount, partialTick, ageInTicks, netHeadYaw, headPitch);

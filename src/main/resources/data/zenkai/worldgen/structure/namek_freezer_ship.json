@@ -1,0 +1,18 @@
+{
+  "type": "zenkai:single_template",
+  "biomes": "#zenkai:has_structure/namek_freezer_ship",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "template": "zenkai:freezer_ship",
+  "offset": [
+    -69,
+    -1,
+    -67
+  ],
+  "foot_size": 132,
+  "foot_samples": 7,
+  "centered_foot": true,
+  "max_slope": 10,
+  "min_base_y": 58,
+  "on_water": true
+}

@@ -164,12 +164,39 @@ public final class SkillTreeMigration {
         int ui = sk.level(SkillEffects.ULTRA_INSTINCT);
         if (ui > 1) att.flags().setUiDominion(Math.min(50.0, (ui - 1) * 6.0));
         if (att.skillTree().owns(FormIds.SSJ_GREEN_MAX)) keep(att, FormIds.SSJ_GREEN_MAX);
-        if (att.getRace() == Race.ARCOSIAN && att.skillTree().owns(FormIds.ARCOSIAN_GOD)) {
+        if (att.getRace() == Race.ARCOSIAN && att.skillTree().owns(FormIds.OLD_ARCOSIAN_GOD)) {
             for (ResourceLocation f : new ResourceLocation[]{FormIds.GOLDEN_FORM, FormIds.BLACK_FORM}) {
                 if (!att.skillTree().owns(f)) keep(att, f);
             }
         }
         return dropLegendaryDivine(att, OLD_GOD, OLD_BLUE, OLD_EVOLUTION);
+    }
+
+    /** MIND que ocupaban antes de la v10: Golden, Black, Dorado Divino y Negro Divino. */
+    private static final int[] OLD_ARCOSIAN_MIND = {22, 28, 32, 40};
+
+    /**
+     * v10 (0.8.0): Dorado Divino y Negro Divino se funden en Golden y Black, que valen lo que valían ellas. Quien tuviera cualquiera
+     * de las cuatro conserva Golden y Black según lo que ya poseía, sin cobrar TP. Los nodos nuevos ocupan más MIND: quien tenía las
+     * cuatro ocupa lo mismo que antes, y a los demás se les exime de Golden (y de Black si aún no basta) para que nadie ocupe más.
+     * La maestría la funde {@code PlayerFormAttachment.load}.
+     */
+    public static void migrateArcosianPeaks(PlayerStatsAttachment att) {
+        var tree = att.skillTree();
+        ResourceLocation[] old = {FormIds.GOLDEN_FORM, FormIds.BLACK_FORM, FormIds.OLD_ARCOSIAN_GOD, FormIds.OLD_ARCOSIAN_GOD_EVOLUTION};
+        int paid = 0;
+        for (int i = 0; i < old.length; i++) if (tree.owns(old[i]) && !tree.isMindWaived(old[i])) paid += OLD_ARCOSIAN_MIND[i];
+        boolean black = tree.owns(FormIds.BLACK_FORM) || tree.owns(FormIds.OLD_ARCOSIAN_GOD) || tree.owns(FormIds.OLD_ARCOSIAN_GOD_EVOLUTION);
+        for (int i = 2; i < old.length; i++) {
+            tree.setOwned(old[i], 0);
+            tree.setMindWaived(old[i], false);
+        }
+        if (!black && !tree.owns(FormIds.GOLDEN_FORM)) return;
+        tree.setOwned(FormIds.GOLDEN_FORM, 1);
+        if (black) tree.setOwned(FormIds.BLACK_FORM, 1);
+        int golden = OLD_ARCOSIAN_MIND[0] + OLD_ARCOSIAN_MIND[2], both = golden + OLD_ARCOSIAN_MIND[1] + OLD_ARCOSIAN_MIND[3];
+        if (paid < (black ? both : golden)) tree.setMindWaived(FormIds.GOLDEN_FORM, true);
+        if (black && paid < both - golden) tree.setMindWaived(FormIds.BLACK_FORM, true);
     }
 
     private static void keep(PlayerStatsAttachment att, ResourceLocation form) {
@@ -290,6 +317,7 @@ public final class SkillTreeMigration {
             if (att.isRaceChosen() && att.getRace() == Race.MAJIN) migrateMajin(att);
         }
         if (version < 9 && att.isRaceChosen() && att.getRace() != null) migrateDivineLayer(att);
+        if (version < 10 && att.isRaceChosen() && att.getRace() == Race.ARCOSIAN) migrateArcosianPeaks(att);
         refresh(att);
         att.skillTree().setVersion(com.hmc.zenkai.feature.player.PlayerSkillTree.VERSION);
     }

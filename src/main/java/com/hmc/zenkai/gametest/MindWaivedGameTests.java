@@ -162,7 +162,7 @@ public final class MindWaivedGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void divineFormsRequireMind(GameTestHelper helper) {
         for (String id : new String[]{"ssj_god", "ssj_blue", "ssj_rose", "ssj_blue_evolution", "ssj_rose_evolution",
-                "human_god", "namek_god", "majin_god", "arcosian_god"}) {
+                "human_god", "namek_god", "majin_god", "golden_form", "black_form"}) {
             var data = com.hmc.zenkai.feature.skilltree.SkillTreeData.get(ResourceLocation.fromNamespaceAndPath("zenkai", id));
             helper.assertTrue(data != null && data.mindReqFor(1) > 0, id + " debe declarar mind_req en su nodo");
         }

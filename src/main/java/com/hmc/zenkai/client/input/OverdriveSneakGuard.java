@@ -12,33 +12,26 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 
 /**
- * Shift + cargar ki al 100 % es el gesto de SOBRECARGA, no el de agacharse: mientras dura, el Shift no llega a la entrada
- * de movimiento, así que el jugador no se agacha (ni la cámara baja, ni se pone el modelo en cuclillas, ni camina lento).
+ * Shift + cargar ki es SOLO el gesto de sobrecarga, con cualquier % de poder (decisión del usuario, 2026-12-29): mientras dura, el
+ * Shift no llega a la entrada de movimiento, así que el jugador no se agacha (ni la cámara baja, ni camina lento) y tampoco
+ * baja volando, se hunde en el agua ni se desmonta.
  * La sobrecarga sigue leyendo la tecla física (Screen.hasShiftDown en KeyBindings), que esto no toca.
  * <p>
- * Una vez armado sigue hasta SOLTAR Shift: si se soltara antes la tecla de ki, el jugador se agacharía de golpe.
- * Volando, montado o en el agua no se toca nada, porque ahí Shift es bajar.
+ * SOLO mientras las dos teclas están pulsadas: al soltar la de ki, Shift vuelve a agachar en el acto. Antes quedaba retenido hasta
+ * soltar Shift y parecía que agacharse ya no funcionaba (reporte del usuario).
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)
 public final class OverdriveSneakGuard {
     private OverdriveSneakGuard() {}
 
-    private static boolean latched = false;
-
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent e) {
         if (!(e.getEntity() instanceof LocalPlayer p)) return;
         Minecraft mc = Minecraft.getInstance();
-
-        if (!Screen.hasShiftDown() || p.getAbilities().flying || p.isPassenger() || p.isInWater()) {
-            latched = false;
-            return;
-        }
-        if (!latched && mc.screen == null && KeyBindings.CHARGE_KI != null && KeyBindings.CHARGE_KI.isDown()) {
-            PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
-            latched = att.isRaceChosen() && att.getPowerPercent() >= 100;
-        }
-        if (latched) {
+        if (!Screen.hasShiftDown()) return;
+        boolean charging = mc.screen == null && KeyBindings.CHARGE_KI != null && KeyBindings.CHARGE_KI.isDown()
+                && PlayerStatsAttachment.get(p).isRaceChosen();
+        if (charging) {
             Input in = e.getInput();
             in.shiftKeyDown = false;
         }

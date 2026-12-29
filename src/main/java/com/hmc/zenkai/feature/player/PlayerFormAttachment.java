@@ -81,7 +81,9 @@ public class PlayerFormAttachment {
         this.puCeiling = PotentialUnlock.referenceCeiling(p);
         boolean leg = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(p).isLegendary();
         int grade = com.hmc.zenkai.feature.race.MajinSatiety.activeGrade(p);
-        boolean changed = leg != this.legendaryState || grade != this.satietyGrade;
+        boolean quick = com.hmc.zenkai.feature.forms.DivineDominion.of(PlayerStatsAttachment.get(p)) >= com.hmc.zenkai.feature.forms.DivineDominion.QUICK;
+        boolean changed = leg != this.legendaryState || grade != this.satietyGrade || quick != this.quickDivine;
+        this.quickDivine = quick;
         this.legendaryState = leg;
         this.satietyGrade = grade;
         return changed;   // true = hay que sincronizarlo a quien te ve (el resto cambia solo con eventos que ya sincronizan)
@@ -89,6 +91,8 @@ public class PlayerFormAttachment {
 
     // ── Estado ───────────────────────────────────────────────────────────────
 
+    /** Dominio divino 25: entre formas divinas se carga más rápido. Copia sincronizada, porque {@link #holdTicksFor} no conoce al jugador. */
+    private boolean quickDivine = false;
     private boolean transformHeld = false;
     private boolean transforming = false;
     private int holdTicks = 0;
@@ -291,11 +295,19 @@ public class PlayerFormAttachment {
             return FormAccess.readyForSsj4Ritual(p);
         }
         ResourceLocation target = targetForm(p, race);
-        if (target == null) return false;
+        if (target == null || divineFormLacksKi(p, race) != null) return false;
 
         return FormRegistry.isAllowed(race, target)
                 && FormRegistry.get(target) != null
                 && (FormAccess.usable(p, target) || com.hmc.zenkai.feature.skilltree.FormGlimpse.canTry(p, target));
+    }
+
+    /** La forma divina a la que apunta la tecla si falta ki para entrar en ella, o null. */
+    public ResourceLocation divineFormLacksKi(Player p, Race race) {
+        if (race == null || kaiokenSwitch) return null;
+        ResourceLocation target = targetForm(p, race);
+        return target != null && com.hmc.zenkai.feature.forms.DivineLayer.lacksKi(
+                FormRegistry.get(target), activeDef(), PlayerStatsAttachment.get(p)) ? target : null;
     }
 
     /**
@@ -460,7 +472,9 @@ public class PlayerFormAttachment {
      */
     public int holdTicksFor(@org.jetbrains.annotations.Nullable FormDef def) {
         if (def == null || def.holdTicks() <= 0) return 0;
-        return Math.max(1, (int) Math.round(def.holdTicks() * holdFactor(getFormMastery(def.id()))));
+        double quick = quickDivine && com.hmc.zenkai.feature.forms.DivineDominion.isDivine(formId) && com.hmc.zenkai.feature.forms.DivineDominion.isDivine(def.id())
+                ? com.hmc.zenkai.feature.forms.DivineDominion.QUICK_HOLD_FACTOR : 1.0;
+        return Math.max(1, (int) Math.round(def.holdTicks() * holdFactor(getFormMastery(def.id())) * quick));
     }
 
     /** Hold de un escalón de kaioken, recortado por la maestría de kaioken. */
@@ -517,6 +531,7 @@ public class PlayerFormAttachment {
         ResourceLocation target = (!apeLadder && selectedForm != null && !selectedForm.equals(formId))
                 ? selectedForm
                 : resolveNextForm(p, race, formId);
+        target = FormIds.topDiscipline(p, target);
 
         if (target == null || target.equals(formId)) return null;
         if (FormIds.BASE.equals(target)) return null; // volver a base es el toque corto
@@ -881,6 +896,7 @@ public class PlayerFormAttachment {
         tag.putDouble("puCeiling", puCeiling);
         tag.putBoolean("legendaryState", legendaryState);
         tag.putInt("satietyGrade", satietyGrade);
+        tag.putBoolean("quickDivine", quickDivine);
         tag.putDouble("willBonus", willBonus);
         if (selectedForm != null) tag.putString("selectedForm", selectedForm.toString());
         if (holdTargetForm != null) tag.putString("holdTargetForm", holdTargetForm.toString());
@@ -902,7 +918,7 @@ public class PlayerFormAttachment {
 
         ResourceLocation rl = tag.contains("formId")
                 ? ResourceLocation.tryParse(tag.getString("formId")) : null;
-        this.formId = (rl == null) ? FormIds.BASE : rl;
+        this.formId = (rl == null) ? FormIds.BASE : FormIds.current(rl);
 
         this.kaioken = KaiokenTier.byOrdinal(tag.getInt("kaioken"));
         this.kaiokenSwitch = tag.getBoolean("kaiokenSwitch");
@@ -910,19 +926,23 @@ public class PlayerFormAttachment {
         this.kaiokenHiddenInWheel = tag.getBoolean("kaiokenHiddenInWheel");
         this.oozaruForced = tag.getBoolean("oozaruForced");
         this.selectedForm = tag.contains("selectedForm")
-                ? ResourceLocation.tryParse(tag.getString("selectedForm")) : null;
+                ? FormIds.current(ResourceLocation.tryParse(tag.getString("selectedForm"))) : null;
         this.holdTargetForm = tag.contains("holdTargetForm")
-                ? ResourceLocation.tryParse(tag.getString("holdTargetForm")) : null;
+                ? FormIds.current(ResourceLocation.tryParse(tag.getString("holdTargetForm"))) : null;
         this.strainUntil = tag.getLong("strainUntil");
         this.puCeiling = tag.getDouble("puCeiling");
         this.legendaryState = tag.getBoolean("legendaryState");
         this.satietyGrade = tag.getInt("satietyGrade");
+        this.quickDivine = tag.getBoolean("quickDivine");
         this.willBonus = tag.getDouble("willBonus");
         formMastery.clear();
         if (tag.contains("formMastery")) {
             CompoundTag fm = tag.getCompound("formMastery");
             for (String k : fm.getAllKeys()) {
-                formMastery.put(k, Math.min(100f, Math.max(0f, fm.getFloat(k))));
+                // Una forma retirada deja su maestría en la que la sustituye, y cuenta la mejor de las dos.
+                ResourceLocation id = ResourceLocation.tryParse(k);
+                String key = id == null ? k : FormIds.current(id).toString();
+                formMastery.merge(key, Math.min(100f, Math.max(0f, fm.getFloat(k))), Math::max);
             }
         }
         // MIGRACIÓN: la maestría de kaioken era por escalón (zenkai:kaioken/x2, /x20...).

@@ -97,6 +97,7 @@ public final class WispComponent implements AuraComponent {
         float[] c = cfg.color().of(f);
         cr = c[0]; cg = c[1]; cb = c[2];
         float dt = f.dt;
+        float spacing = cfg.spacing() * f.bodyScale, curl = cfg.curl() * f.bodyScale;
         if (f.active && f.growth > 0.2f && f.lod != AuraBodyMesh.LOD_FAR) {
             float lodF = f.lod == AuraBodyMesh.LOD_MID ? 0.5f : 1f;
             carry += cfg.rate() * lodF * f.growth * f.dynamics.emissionFactor() * dt;
@@ -115,8 +116,8 @@ public final class WispComponent implements AuraComponent {
             }
             // Enroscarse: giro lateral propio de cada wisp.
             float swirl = age[i] * 2.5f + phase[i];
-            vx[i] += Mth.cos(swirl) * cfg.curl() * dt;
-            vz[i] += Mth.sin(swirl) * cfg.curl() * dt;
+            vx[i] += Mth.cos(swirl) * curl * dt;
+            vz[i] += Mth.sin(swirl) * curl * dt;
             switch (cfg.behavior()) {
                 case RISE -> { vx[i] *= 1f - 1.2f * dt; vz[i] *= 1f - 1.2f * dt; }
                 case FLOW -> { vx[i] *= 1f - 2.5f * dt; vz[i] *= 1f - 2.5f * dt; vy[i] += 0.4f * dt; }
@@ -127,7 +128,7 @@ public final class WispComponent implements AuraComponent {
             // La cola se desplaza solo cuando la cabeza se alejó "spacing": una cinta de largo
             // parecido a cualquier velocidad de frames.
             double ddx = hx - t[3], ddy = hy - t[4], ddz = hz - t[5];
-            if (points[i] < 2 || ddx * ddx + ddy * ddy + ddz * ddz > cfg.spacing() * cfg.spacing()) {
+            if (points[i] < 2 || ddx * ddx + ddy * ddy + ddz * ddz > spacing * spacing) {
                 System.arraycopy(t, 0, t, 3, (TRAIL - 1) * 3);
                 if (points[i] < TRAIL) points[i]++;
             }
@@ -139,7 +140,7 @@ public final class WispComponent implements AuraComponent {
     private void spawn(AuraFrame f) {
         int i = count++;
         double x, y, z;
-        float sp = lerp(cfg.speed()) * Mth.lerp(0.5f, 1f, f.powerScale);
+        float sp = lerp(cfg.speed()) * Mth.lerp(0.5f, 1f, f.powerScale) * f.bodyScale;
         float ang = rng.nextFloat() * Mth.TWO_PI;
         float ca = Mth.cos(ang), sa = Mth.sin(ang);
         switch (cfg.behavior()) {
@@ -176,7 +177,7 @@ public final class WispComponent implements AuraComponent {
         points[i] = 1;
         age[i] = 0f;
         life[i] = lerp(cfg.life());
-        width[i] = lerp(cfg.width()) * Mth.lerp(0.5f, 1f, f.powerScale);
+        width[i] = lerp(cfg.width()) * Mth.lerp(0.5f, 1f, f.powerScale) * f.bodyScale;
         phase[i] = rng.nextFloat() * Mth.TWO_PI;
     }
 

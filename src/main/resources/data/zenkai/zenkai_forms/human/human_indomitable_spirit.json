@@ -17,6 +17,7 @@
   "parent": "zenkai:human_ultra",
   "body_items": {},
   "aura_type": "spirit",
-  "aura_rgb": "0xFFB04C",
-  "scale": 1.0
+  "aura_rgb": "0xFF9A30",
+  "scale": 1.0,
+  "eye_rgb": "0xFFB04C"
 }

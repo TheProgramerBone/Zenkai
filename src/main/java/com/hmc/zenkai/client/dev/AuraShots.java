@@ -130,6 +130,8 @@ public final class AuraShots {
     /** Modo {@code divinas_giro}: barrido lento de giro de cámara (yaw) alrededor del jugador, fotogramas
      *  seguidos, para ver apariciones/desapariciones bruscas de partes del aura (2026-10-28). */
     private static boolean sweepMode;
+    /** Modo {@code corona}: la llama vista de punta (volando recto con la cámara detrás, y desde arriba) y a medio girar. */
+    private static boolean crownMode;
     /** Modo {@code divinas_subida}: subida en vertical con la MIRADA y la inclinación reales del vuelo en boost
      *  (FlightController: 90 + mirada x 0,9 grados hacia delante), desde varias cámaras (2026-10-29). */
     private static boolean ascendMode;
@@ -140,6 +142,14 @@ public final class AuraShots {
     private static boolean fireMode;
     /** Modo {@code fuego_todas}: dos fotos por cada aura_type restante y la vista previa de la GUI. */
     private static boolean fireAllMode;
+    /** Modo {@code razas} (2026-12-29): grados del Humano y del Majin, con y sin aura. */
+    private static boolean racesMode;
+    /** Modo {@code serena} (2026-12-29): repaso corto (menos de un minuto) de Ultra Instinto y Señal, en reposo y con aura. */
+    private static boolean calmMode;
+    /** Modo {@code reaccion} (2026-12-29): nacimiento, carga, turbo y Kaioken de las láminas (3.ª línea = formas). */
+    private static boolean reactMode;
+    /** Tercera línea {@code corto} de {@code serena}: solo aura (día y noche) y vuelo. */
+    private static boolean calmShort;
     /** Simula CARGAR ki en el cliente cada tick (el efecto de suelo exige {@code isChargingKi}). */
     private static boolean forceCharging;
     private static final List<String> DIVINE_FORMS = new ArrayList<>();
@@ -194,10 +204,15 @@ public final class AuraShots {
                     sweepMode = lines.size() > 1 && lines.get(1).trim().equals("divinas_giro");
                     goldenMode = lines.size() > 1 && lines.get(1).trim().equals("golden");
                     fireMode = lines.size() > 1 && lines.get(1).trim().equals("fuego");
+                    calmMode = lines.size() > 1 && lines.get(1).trim().equals("serena");
+                    reactMode = lines.size() > 1 && lines.get(1).trim().equals("reaccion");
+                    calmShort = calmMode && lines.size() > 2 && lines.get(2).trim().equals("corto");
+                    racesMode = lines.size() > 1 && lines.get(1).trim().equals("razas");
                     fireAllMode = lines.size() > 1 && lines.get(1).trim().equals("fuego_todas");
                     ascendMode = lines.size() > 1 && lines.get(1).trim().equals("divinas_subida");
-                    divineMode = lines.size() > 1 && (lines.get(1).trim().equals("divinas") || groundMode || sweepMode || ascendMode);
-                    if ((divineMode || fireAllMode) && lines.size() > 2) {
+                    crownMode = lines.size() > 1 && lines.get(1).trim().equals("corona");
+                    divineMode = lines.size() > 1 && (lines.get(1).trim().equals("divinas") || crownMode || groundMode || sweepMode || ascendMode);
+                    if ((divineMode || fireAllMode || reactMode) && lines.size() > 2) {
                         for (String id : lines.get(2).trim().split("\\s+")) if (!id.isEmpty()) DIVINE_FORMS.add(id);
                     }
                     if (lines.size() > 1 && lines.get(1).trim().equals("tune")) {
@@ -257,6 +272,7 @@ public final class AuraShots {
         form.setKaioken(s.kaioken());
         AuraClientState.localTurbo = !auraOff;
         if (forceCharging) com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(p).setChargingKi(true);
+        else if (reactMode) com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(p).setChargingKi(false);
         if (s.flying()) AuraDebug.FORCED.put(AuraDynamics.State.FLYING, true);
         else AuraDebug.FORCED.remove(AuraDynamics.State.FLYING);
         AuraDebug.solo = s.bodyOnly() ? "body" : null;
@@ -326,6 +342,9 @@ public final class AuraShots {
         if (momentaryMode) { momentaryPlan(mc); return; }
         if (goldenMode) { goldenPlan(mc); return; }
         if (fireMode) { firePlan(mc); return; }
+        if (racesMode) { racesPlan(mc); return; }
+        if (reactMode) { reactPlan(mc); return; }
+        if (calmMode) { calmPlan(mc); return; }
         if (fireAllMode) { fireAllPlan(mc); return; }
         if (groundMode) { groundPlan(mc); return; }
         if (divineMode) { divinePlan(mc); return; }
@@ -649,6 +668,130 @@ public final class AuraShots {
         PLAN.add(() -> { active = null; pitchOverride = null; yawOverride = null; });
     }
 
+    private static void reactPlan(Minecraft mc) {
+        PLAN.add(() -> { command(mc, "gamemode creative"); command(mc, "difficulty peaceful"); command(mc, "tp @s 9000 200 9000"); wait = 60; });
+        PLAN.add(() -> { asRace(mc, com.hmc.zenkai.feature.Race.SAIYAN, 0); command(mc, "spreadplayers 9000 9000 0 1 false @s"); wait = 30; });
+        PLAN.add(() -> { mc.options.fov().set(75); yawOverride = 0F; pitchOverride = 5F; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
+        for (String id : DIVINE_FORMS.isEmpty() ? List.of("base", "ssj1", "ssj_god", "ssj_blue") : DIVINE_FORMS) {
+            ResourceLocation rl = "base".equals(id) ? FormIds.BASE : ResourceLocation.parse("zenkai:" + id);
+            Scene calm = new Scene(id, rl, KaiokenTier.OFF, false, false);
+            PLAN.add(() -> { active = calm; auraOff = true; forceCharging = false; wait = 30; });
+            PLAN.add(() -> { forceCharging = true; wait = 1; });
+            for (int i = 0; i < 5; i++) {
+                int frame = i;
+                PLAN.add(() -> { capture(mc, calm, "reaccion/" + id, "nace_" + frame); wait = 1; });
+            }
+            PLAN.add(() -> { wait = 20; });
+            PLAN.add(() -> { capture(mc, calm, "reaccion/" + id, "carga"); forceCharging = false; auraOff = false; wait = 24; });
+            PLAN.add(() -> capture(mc, calm, "reaccion/" + id, "turbo"));
+            for (KaiokenTier tier : new KaiokenTier[]{KaiokenTier.X2, KaiokenTier.X20}) {
+                Scene kai = new Scene(id, rl, tier, false, false);
+                PLAN.add(() -> { active = kai; auraOff = true; forceCharging = true; wait = 24; });
+                PLAN.add(() -> { capture(mc, kai, "reaccion/" + id, "kaioken_" + tier.name().toLowerCase(java.util.Locale.ROOT)); forceCharging = false; });
+            }
+        }
+        PLAN.add(() -> { active = null; auraOff = false; forceCharging = false; pitchOverride = null; yawOverride = null; mc.options.fov().set(savedFov); });
+    }
+
+    /** Ultra Instinto y Señal: reposo, aura, Kaioken, noche, de punta y 1ª persona. */
+    private static void calmPlan(Minecraft mc) {
+        PLAN.add(() -> { command(mc, "gamemode creative"); command(mc, "difficulty peaceful"); command(mc, "tp @s 9000 200 9000"); wait = 60; });
+        PLAN.add(() -> { asRace(mc, com.hmc.zenkai.feature.Race.SAIYAN, 0); command(mc, "spreadplayers 9000 9000 0 1 false @s"); wait = 30; });
+        PLAN.add(() -> mc.options.fov().set(75));
+        List<Object[]> takes = new ArrayList<>();
+        // {nombre, sin aura, Kaioken, cámara, cabeceo}
+        takes.add(new Object[]{"reposo", true, KaiokenTier.OFF, CameraType.THIRD_PERSON_FRONT, 5F});
+        takes.add(new Object[]{"aura", false, KaiokenTier.OFF, CameraType.THIRD_PERSON_FRONT, 5F});
+        takes.add(new Object[]{"kaioken", false, KaiokenTier.X10, CameraType.THIRD_PERSON_FRONT, 5F});
+        takes.add(new Object[]{"cenit", false, KaiokenTier.OFF, CameraType.THIRD_PERSON_BACK, 90F});
+        takes.add(new Object[]{"primera", false, KaiokenTier.OFF, CameraType.FIRST_PERSON, 0F});
+        for (long time : new long[]{DAY, NIGHT}) {
+            setTime(mc, time);
+            for (String id : List.of("ultra_instinct", "ultra_instinct_sign")) {
+                for (Object[] t : calmShort ? takes.subList(1, 2) : time == DAY ? takes : takes.subList(0, 2)) {
+                    Scene s = new Scene(id, ResourceLocation.parse("zenkai:" + id), (KaiokenTier) t[2], false, false);
+                    String name = (time == DAY ? "dia_" : "noche_") + t[0];
+                    PLAN.add(() -> { active = s; auraOff = (Boolean) t[1]; yawOverride = 0F; pitchOverride = (Float) t[4];
+                            mc.options.setCameraType((CameraType) t[3]); wait = auraOff ? 50 : 26; });
+                    for (int fr = 0; fr < ("aura".equals(t[0]) ? 4 : 1); fr++) {
+                        int frame = fr;
+                        PLAN.add(() -> { capture(mc, s, "serena/" + id, name + "_f" + frame); wait = 3; });
+                    }
+                }
+                if (time != DAY) continue;
+                // Vuelo inclinado 60 grados, de lado y alejándose: aura tumbada y estela.
+                for (CameraType cam : new CameraType[]{CameraType.THIRD_PERSON_FRONT, CameraType.THIRD_PERSON_BACK}) {
+                    boolean back = cam == CameraType.THIRD_PERSON_BACK;
+                    Scene fly = form(id, true);
+                    PLAN.add(() -> { active = fly; auraOff = false; pitchOverride = 5F; moveY = mc.player.getY() + 4; airborne = true;
+                            moveStep = back ? 0 : 0.4; moveStepZ = back ? 0.6 : 0;
+                            com.hmc.zenkai.client.aura.AuraTiltController.debugAxis = back ? new org.joml.Vector3f(0f, 0.17f, 0.98f)
+                                    : new org.joml.Vector3f(0.87f, 0.5f, 0f);
+                            mc.options.setCameraType(cam); wait = 26; });
+                    PLAN.add(() -> { capture(mc, fly, "serena/" + id, back ? "vuelo_detras" : "vuelo_lado");
+                            airborne = false; moveStep = 0; moveStepZ = 0; com.hmc.zenkai.client.aura.AuraTiltController.debugAxis = null;
+                            command(mc, "spreadplayers 9000 9000 0 1 false @s"); wait = 20; });
+                }
+            }
+        }
+        PLAN.add(() -> { active = null; auraOff = false; pitchOverride = null; yawOverride = null; mc.options.fov().set(savedFov); });
+    }
+
+    private static void racesPlan(Minecraft mc) {
+        setTime(mc, DAY);
+        PLAN.add(() -> { var sp = mc.level.getSharedSpawnPos();
+                command(mc, "spreadplayers " + sp.getX() + " " + sp.getZ() + " 0 1 false @s"); wait = 40; });
+        PLAN.add(() -> { mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); savedFov = mc.options.fov().get(); mc.options.fov().set(38); });
+        for (int g = 1; g <= 3; g++) {
+            int grade = g;
+            PLAN.add(() -> { asRace(mc, com.hmc.zenkai.feature.Race.MAJIN, grade); auraOff = true; active = form("base", false); wait = 40; });
+            for (int fr = 0; fr < 6; fr++) {
+                int frame = fr;
+                // El golpe mantiene el estado «peleando».
+                PLAN.add(() -> { mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND); wait = 5; });
+                PLAN.add(() -> capture(mc, active, "razas", "saciedad" + grade + "_" + frame));
+            }
+        }
+        String[][] forms = {{"majin", "majin_god", "majin_god_evolution"},
+                {"human", "human_super", "human_ultra", "human_indomitable_spirit", "human_god", "human_god_evolution"}};
+        for (String[] list : forms) {
+            PLAN.add(() -> { asRace(mc, com.hmc.zenkai.feature.Race.valueOf(list[0].toUpperCase(java.util.Locale.ROOT)), 0); wait = 40; });
+            for (int i = 1; i < list.length; i++) {
+                String id = list[i];
+                for (boolean off : new boolean[]{true, false}) {
+                    PLAN.add(() -> { auraOff = off; active = form(id, false); wait = 60; });
+                    PLAN.add(() -> { capture(mc, active, "razas", id + (off ? "_quieto" : "_aura")); wait = 12; });
+                    PLAN.add(() -> capture(mc, active, "razas", id + (off ? "_quieto2" : "_aura2")));
+                }
+            }
+        }
+        PLAN.add(() -> { active = null; auraOff = false; mc.options.fov().set(savedFov); });
+    }
+
+    /** Raza y grado de Saciedad de verdad, en el servidor integrado: el cuerpo y el pelo salen de ahí. */
+    private static void asRace(Minecraft mc, com.hmc.zenkai.feature.Race race, int grade) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            var sp = server.getPlayerList().getPlayers().get(0);
+            sp.getInventory().clearContent();
+            var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+            att.setRace(race);
+            att.setRaceChosen(true);
+            for (var a : com.hmc.zenkai.feature.ZenkaiAttributes.values()) att.setAttribute(a, 600);
+            att.skills().setLevel(com.hmc.zenkai.feature.race.MajinSatiety.SKILL, grade);
+            var look = com.hmc.zenkai.feature.player.PlayerVisualAttachment.get(sp);
+            look.setSkinColorRgb(com.hmc.zenkai.feature.player.PlayerVisualAttachment.defaultSkinColorFor(race));
+            look.setHairColorRgb(0x2A1A12);
+            if (race == com.hmc.zenkai.feature.Race.HUMAN) {
+                look.setHairStyle(com.hmc.zenkai.feature.race.hair.HairCatalog.options(race).getFirst().id());
+            }
+            com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
+            com.hmc.zenkai.feature.player.PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);
+            com.hmc.zenkai.feature.player.PlayerLifeCycle.syncFormToTrackersAndSelf(sp);
+        });
+    }
+
     private static void firePlan(Minecraft mc) {
         setTime(mc, DAY);
         PLAN.add(() -> { var sp = mc.level.getSharedSpawnPos();
@@ -700,7 +843,7 @@ public final class AuraShots {
         PLAN.add(() -> command(mc, "fill ~-6 ~ ~-6 ~6 ~3 ~6 minecraft:air"));
         setTime(mc, DAY);
         String[] outlined = {"ssj2", "ssj3", "ssj_god", "ssj_blue", "ssj_blue_evolution", "human_god", "namek_god",
-                "arcosian_god", "majin_god", "majin_super", "majin_harmony", "beast"};
+                "black_form", "majin_god", "majin_super", "majin_harmony", "beast"};
         for (String id : outlined) reviewPair(mc, form(id, false), "revision/contornos", id, 0);
         reviewPair(mc, form("beast", false), "revision/contornos", "beast_forzando", 150);
         for (String id : new String[]{"ssj2", "ssj3", "ssj_rose", "ssj_rose_evolution"}) {
@@ -823,6 +966,33 @@ public final class AuraShots {
         PLAN.add(() -> { var sp = mc.level.getSharedSpawnPos();
                 command(mc, "spreadplayers " + sp.getX() + " " + sp.getZ() + " 0 1 false @s"); wait = 40; });
         PLAN.add(() -> { command(mc, "fill ~-6 ~ ~-6 ~6 ~8 ~6 minecraft:air"); moveY = mc.player.getY() + 4.0; airborne = true; });
+        if (crownMode) {
+            setTime(mc, DAY);
+            for (String id : ids) {
+                Scene s = form(id, true);
+                // {nombre, avance Z, cabeceo de la cámara, eje de inclinación del aura}
+                Object[][] takes = {
+                        {"recto", 1.0, 10F, new org.joml.Vector3f(0f, 0.17f, 0.98f)},
+                        {"medio", 0.4, 10F, new org.joml.Vector3f(0f, 0.5f, 0.87f)},
+                        {"cenit", 0.0, 90F, null},
+                };
+                for (Object[] u : takes) {
+                    PLAN.add(() -> { active = s; auraOff = false; yawOverride = 0F; pitchOverride = (Float) u[2]; moveStep = 0; moveStepZ = (Double) u[1];
+                            com.hmc.zenkai.client.aura.AuraTiltController.debugAxis = (org.joml.Vector3f) u[3];
+                            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); wait = 30; });
+                    for (int fr = 0; fr < 2; fr++) {
+                        final int frame = fr;
+                        PLAN.add(() -> { wait = 5; });
+                        PLAN.add(() -> capture(mc, s, "corona/" + id, u[0] + "_f" + frame));
+                    }
+                }
+            }
+            PLAN.add(() -> { active = null; pitchOverride = null; yawOverride = null; airborne = false; moveStepZ = 0;
+                    com.hmc.zenkai.client.aura.AuraTiltController.debugAxis = null;
+                    mc.options.fov().set(savedFov); mc.options.hideGui = false;
+                    mc.options.setCameraType(CameraType.FIRST_PERSON); });
+            return;
+        }
         if (ascendMode) {
             PLAN.add(() -> { command(mc, "zenkai attr maxall"); wait = WAIT_TIME; });
             setTime(mc, DAY);

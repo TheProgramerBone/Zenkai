@@ -442,8 +442,7 @@ public class Zenkai {
                             new com.hmc.zenkai.client.render_and_model_entities.entity.KintounGeoModel<>("kintoun_shadow")));
 
             EntityRenderers.register(ModEntities.NAMEKIAN.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx,
-                            new com.hmc.zenkai.client.render_and_model_entities.entity.NamekianGeoModel(), 0.5f));
+                    com.hmc.zenkai.client.render_and_model_entities.entity.NamekianRenderer::new);
 
             EntityRenderers.register(ModEntities.NAMEKIAN_WARRIOR.get(),
                     ctx -> new GenericGeoRenderer<>(ctx,

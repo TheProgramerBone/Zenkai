@@ -124,7 +124,7 @@ public final class HairCatalog {
                               @Nullable com.hmc.zenkai.feature.forms.FormDef form) {
         return switch (style.color()) {
             case FIXED -> style.fixedRgb() & 0xFFFFFF;
-            case HAIR -> (form != null && form.tintsHair()) ? form.hairRgb() & 0xFFFFFF : playerHairRgb & 0xFFFFFF;
+            case HAIR -> form != null ? form.hairRgb(playerHairRgb) : playerHairRgb & 0xFFFFFF;
             default -> 0xFFFFFF;
         };
     }

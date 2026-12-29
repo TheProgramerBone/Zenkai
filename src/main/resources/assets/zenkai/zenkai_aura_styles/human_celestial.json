@@ -1,0 +1,22 @@
+{
+  "_comment": "Humano Celestial: aura blanca tranquila con contorno azul siempre visible.",
+  "family": "fire_god",
+  "silhouette": {
+    "inner": "#FFFFFF",
+    "outer": "#3C8CFF",
+    "thickness": 0.7,
+    "reach": 0.8,
+    "speed": 0.5,
+    "alpha": 0.9,
+    "idle": 0.35
+  },
+  "body": {
+    "radius": 0.86,
+    "speed": 0.6
+  },
+  "body_set": {
+    "fire_mode": 3,
+    "fire_pulse": 0,
+    "fire_amp": 0.6
+  }
+}

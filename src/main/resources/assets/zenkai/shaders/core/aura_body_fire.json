@@ -193,6 +193,15 @@
         0.55,
         1
       ]
+    },
+    {
+      "name": "ZenkaiAuraReact",
+      "type": "float",
+      "count": 2,
+      "values": [
+        0,
+        0
+      ]
     }
   ]
 }

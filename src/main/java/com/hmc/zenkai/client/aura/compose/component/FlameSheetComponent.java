@@ -304,8 +304,8 @@ public final class FlameSheetComponent implements AuraComponent {
                 b.set(ca * rad[i] - ffx * 0.3f * s * frontW, cfg.base() * s * (1f - away) + lift[i], sa * rad[i] - ffz * 0.3f * s * frontW);
                 top.set(b.x + leanX[i] * h, b.y + h, b.z + leanZ[i] * h);
                 if (tilt != null) {
-                    AuraTiltController.rotateAboutPivot(tilt, b);
-                    AuraTiltController.rotateAboutPivot(tilt, top);
+                    AuraTiltController.rotateAboutPivot(tilt, b, f.bodyScale);
+                    AuraTiltController.rotateAboutPivot(tilt, top, f.bodyScale);
                 }
                 float bx = ox + b.x, by = oy + b.y, bz = oz + b.z;
                 float tx = ox + top.x, ty = oy + top.y, tz = oz + top.z;

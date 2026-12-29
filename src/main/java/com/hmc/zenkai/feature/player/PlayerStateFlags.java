@@ -104,7 +104,7 @@ public class PlayerStateFlags {
         copiedTechs.clear();
         arcosianPp = 0.0;
         fusionDonors.clear();
-        fusionReadyAt = 0L;
+        fusedAt = 0L;
         rageAllyEventTick = -1L;
         rageMinorEventTick = -1L;
         rageEventIds.clear();
@@ -112,6 +112,7 @@ public class PlayerStateFlags {
         uiHeat = 0.0;
         ueCharge = 0.0;
         uiDominion = 0.0;
+        divineDominion = 0.0;
         overdriveCharging = false;
         hasBrokenOverdriveOnce = false;
         zenkaiReadyAt = 0L;
@@ -207,6 +208,8 @@ public class PlayerStateFlags {
     /** Dominio del Ultra Instinto (0..100): cuánto sabe esquivar. 0-50 es la Señal; 50-100, el Dominado. Solo sube esquivando golpes
      *  de verdad (OverlayMetersSystem.gainDominion). */
     private double uiDominion = 0.0;
+    /** Dominio divino (0..100), ver DivineDominion. Negativo = partida anterior a él: DivineDominion le pone el inicial. */
+    private double divineDominion = -1.0;
 
     /** Ya recibió las pesas de Kaio-sama (hoy solo la capa; los tirantes los da Roshi). Regalo de una
      *  sola vez: sin este flag, pedirlas repetidas veces sería una granja infinita de
@@ -293,6 +296,9 @@ public class PlayerStateFlags {
     public void setUiHeat(double v) { this.uiHeat = Math.max(0.0, Math.min(100.0, v)); }
     public double getUiDominion() { return uiDominion; }
     public void setUiDominion(double v) { this.uiDominion = Math.max(0.0, Math.min(100.0, v)); }
+    public double getDivineDominion() { return Math.max(0.0, divineDominion); }
+    public void setDivineDominion(double v) { this.divineDominion = Math.max(0.0, Math.min(100.0, v)); }
+    public boolean hasDivineDominion() { return divineDominion >= 0.0; }
     public double getUeCharge() { return ueCharge; }
     public void setUeCharge(double v) { this.ueCharge = Math.max(0.0, Math.min(100.0, v)); }
     public boolean hasSsj4Ritual() { return hasSsj4Ritual; }
@@ -318,9 +324,9 @@ public class PlayerStateFlags {
     public int fusionCount() { return fusionDonors.size(); }
     public void addFusionDonor(String donor) { fusionDonors.add(donor); }
     /** Tick del Overworld desde el que se puede volver a fundir (Fusión namekiana). */
-    private long fusionReadyAt = 0L;
-    public long getFusionReadyAt() { return fusionReadyAt; }
-    public void setFusionReadyAt(long t) { this.fusionReadyAt = Math.max(0L, t); }
+    private long fusedAt = 0L;
+    public long getFusedAt() { return fusedAt; }
+    public void setFusedAt(long t) { this.fusedAt = Math.max(0L, t); }
     public String getGlimpseForm() { return glimpseForm; }
     public long getGlimpseUntil() { return glimpseUntil; }
     public void setGlimpse(String form, long until) { this.glimpseForm = form == null ? "" : form; this.glimpseUntil = until; }
@@ -424,7 +430,7 @@ public class PlayerStateFlags {
         for (String id : copiedTechs) copied.add(net.minecraft.nbt.StringTag.valueOf(id));
         tag.put("copiedTechs", copied);
         tag.putDouble("satiety", satiety);
-        tag.putLong("fusionReadyAt", fusionReadyAt);
+        tag.putLong("fusedAt", fusedAt);
         tag.putInt("earnedMind", earnedMind);
         tag.putLong("htcUsed", htcUsed);
         tag.putLong("htcRefreshAt", htcRefreshAt);
@@ -438,6 +444,7 @@ public class PlayerStateFlags {
         tag.putDouble("uiHeat", uiHeat);
         tag.putDouble("ueCharge", ueCharge);
         tag.putDouble("uiDominion", uiDominion);
+        tag.putDouble("divineDominion", divineDominion);
         tag.putBoolean("receivedKaioWeights", receivedKaioWeights);
         return tag;
     }
@@ -455,7 +462,7 @@ public class PlayerStateFlags {
         this.rageMinorEventTick = tag.contains("rageMinorEventTick") ? tag.getLong("rageMinorEventTick") : -1L;
         // Sin la clave = partida anterior a Rage Forms: pendiente de migrar (ver RageMigration).
         this.rageMigrated = tag.getBoolean("rageMigrated");
-        fusionReadyAt = tag.getLong("fusionReadyAt");
+        fusedAt = tag.getLong("fusedAt");
         fusionDonors.clear();
         for (net.minecraft.nbt.Tag d : tag.getList("fusionDonors", net.minecraft.nbt.Tag.TAG_STRING)) fusionDonors.add(d.getAsString());
         this.glimpseForm = tag.getString("glimpseForm");
@@ -496,6 +503,7 @@ public class PlayerStateFlags {
         this.uiHeat = tag.getDouble("uiHeat");
         this.ueCharge = tag.getDouble("ueCharge");
         this.uiDominion = tag.getDouble("uiDominion");
+        this.divineDominion = tag.contains("divineDominion") ? tag.getDouble("divineDominion") : -1.0;
         this.receivedKaioWeights = tag.getBoolean("receivedKaioWeights");
         this.isImmortal  = tag.getBoolean("isImmortal");
         this.isDivine    = tag.getBoolean("isDivine");

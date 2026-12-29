@@ -61,6 +61,10 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
             SynchedEntityData.defineId(ZenkaiMasterEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<ItemStack> DATA_SCENE_PROP =
             SynchedEntityData.defineId(ZenkaiMasterEntity.class, EntityDataSerializers.ITEM_STACK);
+    /** Lo que hace por su cuenta (MasterLife): gesto en reposo, andar, llegar o irse. Nunca a la vez que una escena. */
+    private static final EntityDataAccessor<String> DATA_LIFE =
+            SynchedEntityData.defineId(ZenkaiMasterEntity.class, EntityDataSerializers.STRING);
+    private final com.hmc.zenkai.feature.master.MasterLife life = new com.hmc.zenkai.feature.master.MasterLife(this);
     private @Nullable MasterScenes.Running scene;
     /** Cliente: último clip que arrancó, para reiniciarlo si se repite. */
     private String shownScene = "";
@@ -106,6 +110,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
 
     public void setAway(boolean away) {
         this.away = away;
+        life.interrupt();
         setInvisible(away);
         if (!away) settle();
     }
@@ -134,6 +139,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
         super.addAdditionalSaveData(tag);
         tag.putFloat("RestYaw", restYaw);
         if (visitUntil > 0) tag.putLong("VisitUntil", visitUntil);
+        life.save(tag);
     }
 
     @Override
@@ -141,6 +147,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
         super.readAdditionalSaveData(tag);
         if (tag.contains("RestYaw")) restYaw = tag.getFloat("RestYaw");
         visitUntil = tag.getLong("VisitUntil");
+        life.load(tag);
     }
 
     // ── Escenas ──────────────────────────────────────────────────────────────
@@ -149,6 +156,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_SCENE, "");
+        builder.define(DATA_LIFE, "");
         builder.define(DATA_TRIAL_PLAYER, 0);
         builder.define(DATA_TRIAL_GRABS, 0);
         builder.define(DATA_SCENE_ITEM, ItemStack.EMPTY);
@@ -157,13 +165,24 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
 
     /** Clip de la escena en marcha, o vacío. Vale en los dos lados. */
     public String sceneClip()    { return this.entityData.get(DATA_SCENE); }
+    /** Lo que se ve: la escena, o lo que haga por su cuenta. Es lo que miran el modelo, la cara y los objetos de las manos. */
+    public String shownClip() {
+        String clip = sceneClip();
+        return clip.isEmpty() ? lifeClip() : clip;
+    }
+    /** Clip de lo que hace por su cuenta, o vacío. Vale en los dos lados. */
+    public String lifeClip() { return this.entityData.get(DATA_LIFE); }
+    public void setLifeClip(String clip) { this.entityData.set(DATA_LIFE, clip); }
+    public com.hmc.zenkai.feature.master.MasterLife life() { return life; }
+    /** Bajando o subiendo por la columna de luz: no atiende a nadie. Vale en los dos lados. */
+    public boolean isTravelling() { return com.hmc.zenkai.feature.master.MasterLife.travels(lifeClip()); }
     /** Cliente: ticks que lleva la escena que se ve. */
     public int sceneAge() { return this.tickCount - sceneSince; }
 
     @Override
     public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_SCENE.equals(key)) sceneSince = this.tickCount;
+        if (DATA_SCENE.equals(key) || DATA_LIFE.equals(key)) sceneSince = this.tickCount;
     }
 
     /** Lo que sostiene en la escena. */
@@ -178,6 +197,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
 
     public void startScene(MasterScenes.Running run, ItemStack shown) {
         endScene();
+        life.interrupt();
         scene = run;
         setSceneItem(shown);
         this.entityData.set(DATA_SCENE, run.scene.clip());
@@ -207,7 +227,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     }
 
     /** ¿Está en plena escena? Vale en los dos lados. */
-    public boolean isActing() { return !sceneClip().isEmpty(); }
+    public boolean isActing() { return !sceneClip().isEmpty() || isTravelling(); }
 
     // Mientras actúa nadie lo toca: ni golpes (clic izquierdo, que así ni llega a ser un ataque), ni riendas, ni subirlo a nada.
     // El clic derecho lo corta refuseWhileActing.
@@ -229,7 +249,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
 
     /** ¿Está a mitad de una escena? Entonces se lo dice al jugador y no atiende a nadie. */
     public boolean refuseWhileActing(ServerPlayer sp) {
-        if (scene == null && !away) return false;
+        if (scene == null && !away && !isTravelling()) return false;
         com.hmc.zenkai.feature.master.MasterChat.send(sp, masterId(), MasterScenes.busy(this));
         return true;
     }
@@ -252,7 +272,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
         super.registerControllers(controllers);
         // Después del reposo: en los huesos que comparten manda el último. Sin fundido porque los clips salen del reposo y vuelven a él.
         controllers.add(new AnimationController<>(this, "Scene", 0, state -> {
-            String clip = sceneClip();
+            String clip = shownClip();
             if (clip.isEmpty()) {
                 shownScene = "";
                 return PlayState.STOP;
@@ -263,9 +283,17 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
             }
             MasterScene def = MasterScene.byClip(clip);
             String name = "scene." + clip;
+            if (com.hmc.zenkai.feature.master.MasterLife.walks(clip)) return state.setAndContinue(RawAnimation.begin().thenLoop(name));
             return state.setAndContinue(def != null && def.ticks == 0 ? RawAnimation.begin().thenPlay(name + "_start").thenLoop(name)
                     : RawAnimation.begin().thenPlayAndHold(name));
         }));
+    }
+
+    /** La columna de luz llega muy por encima de su cabeza: sin esto desaparecería al mirar hacia arriba. */
+    @Override
+    public @NotNull net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        var box = super.getBoundingBoxForCulling();
+        return isTravelling() ? box.inflate(1, 0, 1).expandTowards(0, 24, 0) : box;
     }
 
     @Override
@@ -289,6 +317,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
                 return InteractionResult.sidedSuccess(false);
             }
             if (refuseWhileActing(sp)) return InteractionResult.sidedSuccess(false);
+            life.interrupt();   // deja lo que hiciera y atiende
             boolean firstMeeting = MasterManager.meet(sp, masterId());
             MasterManager.Result r = MasterManager.check(sp, masterId(), this);
             if (r == MasterManager.Result.TOO_FAR) return InteractionResult.sidedSuccess(this.level().isClientSide);
@@ -392,18 +421,18 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
             return;
         }
 
-        if (visitUntil > 0 && !away && level().getGameTime() >= visitUntil) {
+        if (visitUntil > 0 && !away && !isTravelling() && level().getGameTime() >= visitUntil) {
             com.hmc.zenkai.feature.master.DivineVisit.leave(this);
-            return;
         }
+        if (!away) life.tick();
+        if (isRemoved() || life.wandering()) return;
 
         if (this.level().getNearestPlayer(this, LOOK_RANGE) == null) {
-            float yaw = restYaw();
+            // Girando y no de golpe: puede venir de un paseo.
+            float yaw = net.minecraft.util.Mth.approachDegrees(getYRot(), restYaw(), 10f);
             this.setYRot(yaw);
-            this.yRotO = yaw;
             this.setYBodyRot(yaw);
             this.setYHeadRot(yaw);
-            this.yHeadRotO = yaw;
             this.getNavigation().stop();
         }
     }

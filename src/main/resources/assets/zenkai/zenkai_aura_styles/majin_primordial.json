@@ -1,0 +1,27 @@
+{
+  "_comment": "Majin Primigenio: aura rosa redonda que respira despacio. Sin vapor.",
+  "family": "divine",
+  "silhouette": {
+    "inner": "hot",
+    "outer": "outer",
+    "thickness": 0.4,
+    "reach": 0.7,
+    "speed": 0.5,
+    "alpha": 0.85,
+    "while_charging": true
+  },
+  "components": [],
+  "body": {
+    "speed": 0.6
+  },
+  "body_set": {
+    "ki_profile": 3,
+    "ki_motion": 2,
+    "ki_soft": 0.4,
+    "ki_pulse": 0.32,
+    "ki_pulse_hz": 0.35,
+    "ki_rgb": "#F0529F",
+    "ki2_rgb": "#FFC4E4",
+    "ki_streak": 0
+  }
+}

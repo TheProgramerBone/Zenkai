@@ -84,4 +84,45 @@ public final class IrisCompat {
             return true;
         }
     }
+
+    private static Class<?> groupable;
+    private static Method maybeStartGroup, startGroup, endGroup;
+    private static boolean groupsResolved = false;
+
+    /**
+     * Corta el grupo de dibujado de Iris: lo que se pida a partir de aquí no queda ordenado DESPUÉS de lo ya pedido.
+     * <p>
+     * Iris (con o sin shaderpack) junta lo que dibujan las entidades del mundo por RenderType y saca el orden de un grafo: cada
+     * getBuffer dentro de una entidad añade «el anterior va antes». El cuerpo de raza va en cuatro piezas (torso, piernas, pies,
+     * cabeza) con las mismas texturas, así que el grafo recibía el ciclo base, capas, base... Con un solo cuerpo Iris lo rompe
+     * bien; con DOS que comparten capas y tienen base distinta (un jugador namekiano y Piccolo) una de las bases acaba pintándose
+     * la última y, a igual profundidad, tapa sus manchas y su cara (reproducido el 2026-12-29). Pierde el que se dibuja segundo, y
+     * eso cambia en cada arranque: Iris agrupa las entidades en un HashMap por tipo. Cortando el grupo antes de cada pieza no hay
+     * ciclo. Sin Iris, o si cambia su clase interna, no hace nada.
+     */
+    public static void splitDrawGroup(Object bufferSource) {
+        if (!IRIS && !OCULUS) return;
+        if (!groupsResolved) {
+            groupsResolved = true;
+            try {
+                Class<?> c = Class.forName("net.irisshaders.batchedentityrendering.impl.Groupable");
+                maybeStartGroup = c.getMethod("maybeStartGroup");
+                startGroup = c.getMethod("startGroup");
+                endGroup = c.getMethod("endGroup");
+                groupable = c;
+            } catch (Throwable t) {
+                Zenkai.LOGGER.warn("[Zenkai] Iris sin grupos de dibujado conocidos ({}); el cuerpo de raza puede perder capas.", t.toString());
+            }
+        }
+        if (groupable == null || !groupable.isInstance(bufferSource)) return;
+        try {
+            // true = no había grupo abierto: se cierra el que se acaba de abrir y queda como estaba.
+            boolean opened = (Boolean) maybeStartGroup.invoke(bufferSource);
+            endGroup.invoke(bufferSource);
+            if (!opened) startGroup.invoke(bufferSource);
+        } catch (Throwable t) {
+            groupable = null;
+            Zenkai.LOGGER.warn("[Zenkai] No se pudo cortar el grupo de dibujado de Iris: {}", t.toString());
+        }
+    }
 }

@@ -37,7 +37,6 @@ public final class FormIds {
     /** Segundo escalón de la capa divina de cada raza (el del Saiyan son Blue/Rosé y sus Evolution). */
     public static final ResourceLocation HUMAN_GOD_EVOLUTION = id("human_god_evolution");
     public static final ResourceLocation NAMEK_GOD_EVOLUTION = id("namek_god_evolution");
-    public static final ResourceLocation ARCOSIAN_GOD_EVOLUTION = id("arcosian_god_evolution");
     public static final ResourceLocation MAJIN_GOD = id("majin_god");
     public static final ResourceLocation MAJIN_GOD_EVOLUTION = id("majin_god_evolution");
     /** Disciplina: grado I (×3), II (×6) y III (×12). Los ids vienen de antes del rediseño; solo cambió la traducción. */
@@ -51,12 +50,27 @@ public final class FormIds {
         if (HUMAN_DISCIPLINE_2.equals(form)) return 2;
         return HUMAN_INDOMITABLE.equals(form) ? 3 : 0;
     }
+
+    /** Los tres grados comparten el icono del I, como en el árbol. */
+    public static ResourceLocation humanDisciplineIcon(ResourceLocation form) {
+        return HUMAN_DISCIPLINE_2.equals(form) || HUMAN_INDOMITABLE.equals(form) ? HUMAN_DISCIPLINE_1 : form;
+    }
+
+    /** Disciplina es UNA sola cosa para el jugador: cualquiera de sus grados vale por el más alto que pueda usar. */
+    public static ResourceLocation topDiscipline(net.minecraft.world.entity.player.Player p, ResourceLocation form) {
+        if (form == null || !(HUMAN_DISCIPLINE_1.equals(form) || HUMAN_DISCIPLINE_2.equals(form) || HUMAN_INDOMITABLE.equals(form))) return form;
+        for (ResourceLocation id : java.util.List.of(HUMAN_INDOMITABLE, HUMAN_DISCIPLINE_2)) {
+            if (com.hmc.zenkai.feature.skilltree.FormAccess.usable(p, id)) return id;
+        }
+        return form;
+    }
     public static final ResourceLocation NAMEK_GOD = id("namek_god");
 
     /** Cualquiera de los dos escalones divinos de esa raza: comparten mecánica propia (Voluntad, regeneración, tanque de PP, cuerpo). */
     public static boolean isHumanDivine(ResourceLocation f) { return HUMAN_GOD.equals(f) || HUMAN_GOD_EVOLUTION.equals(f); }
     public static boolean isNamekDivine(ResourceLocation f) { return NAMEK_GOD.equals(f) || NAMEK_GOD_EVOLUTION.equals(f); }
-    public static boolean isArcosianDivine(ResourceLocation f) { return ARCOSIAN_GOD.equals(f) || ARCOSIAN_GOD_EVOLUTION.equals(f); }
+    /** Cimas mortales del Arcosiano: valen lo que las divinas de otras razas (×20,4 y ×24) y comparten el tanque ampliado de PP. */
+    public static boolean isArcosianPeak(ResourceLocation f) { return GOLDEN_FORM.equals(f) || BLACK_FORM.equals(f); }
     public static boolean isMajinDivine(ResourceLocation f) { return MAJIN_GOD.equals(f) || MAJIN_GOD_EVOLUTION.equals(f); }
 
     public static final ResourceLocation SECOND_FORM = id("second_form");
@@ -64,9 +78,15 @@ public final class FormIds {
     public static final ResourceLocation FINAL_FORM  = id("final_form");
     public static final ResourceLocation GOLDEN_FORM = id("golden_form");
     public static final ResourceLocation BLACK_FORM  = id("black_form");
-    /** Forma divina del Arcosiano (skill tree F5): placeholder sobre el cuerpo de la final, con
-     *  ojos y aura divinos, hasta que tenga modelo propio. */
-    public static final ResourceLocation ARCOSIAN_GOD = id("arcosian_god");
+    /** Retiradas en la 0.8.0 (Dorado Divino y Negro Divino se fundieron en Golden y Black): solo para migrar partidas. */
+    public static final ResourceLocation OLD_ARCOSIAN_GOD = id("arcosian_god");
+    public static final ResourceLocation OLD_ARCOSIAN_GOD_EVOLUTION = id("arcosian_god_evolution");
+
+    /** La forma que sustituye a una retirada, o la misma. */
+    public static ResourceLocation current(ResourceLocation f) {
+        if (OLD_ARCOSIAN_GOD.equals(f)) return GOLDEN_FORM;
+        return OLD_ARCOSIAN_GOD_EVOLUTION.equals(f) ? BLACK_FORM : f;
+    }
     public static final ResourceLocation FIFTH_FORM  = id("fifth_form");
     public static final ResourceLocation GOLDEN_FIFTH_FORM = id("golden_fifth_form");
     public static final ResourceLocation BLACK_FIFTH_FORM  = id("black_fifth_form");

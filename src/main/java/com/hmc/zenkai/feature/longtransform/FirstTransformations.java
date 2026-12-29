@@ -46,12 +46,13 @@ public final class FirstTransformations {
      * forma o «siempre larga»), se avisa YA: la escena arranca al pulsar, en vez de la pose normal de carga, y no tras completarse.
      */
     public static void announceAtHoldStart(ServerPlayer sp, ResourceLocation target, int normalHoldTicks) {
-        if (FormIds.BASE.equals(target) || isReversion(sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId(), target)) return;
+        ResourceLocation from = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
+        if (FormIds.BASE.equals(target) || isReversion(from, target)) return;
         boolean first = !PlayerStatsAttachment.get(sp).flags().hasSeenLongCinematic(target.toString());
         // «Siempre la larga» es solo presentación: anunciarla al pulsar fija la carga en LONG_SCENE_TICKS, y si la carga normal de esa
         // forma es MÁS larga (Potencial Desatado: 100 sin maestría) la opción la acortaría, una ventaja de combate. En ese caso no se
         // anuncia aquí y la escena sale al completarse la carga normal (onFormChanged), como antes de arrancar al pulsar.
-        boolean wants = first || (AlwaysLongPrefPacket.wants(sp.getUUID()) && normalHoldTicks <= LONG_SCENE_TICKS);
+        boolean wants = first || (wantsAlwaysLong(sp, from, target) && normalHoldTicks <= LONG_SCENE_TICKS);
         if (!wants) return;
         ANNOUNCED.put(sp.getUUID(), new Announced(target, sp.level().getGameTime()));
         try {
@@ -60,6 +61,14 @@ public final class FirstTransformations {
         } catch (RuntimeException ignored) {
             ANNOUNCED.remove(sp.getUUID());   // sin aviso se verá la corta
         }
+    }
+
+    /**
+     * «Siempre la larga», salvo en el cambio rápido entre formas divinas (Dominio divino 25): la escena impone sus 80 ticks y
+     * anulaba la ventaja (reportado por el usuario, 2026-12-29). La primera vez de cada forma sigue siendo larga.
+     */
+    public static boolean wantsAlwaysLong(ServerPlayer sp, ResourceLocation from, ResourceLocation to) {
+        return AlwaysLongPrefPacket.wants(sp.getUUID()) && !com.hmc.zenkai.feature.forms.DivineDominion.quickSwitch(PlayerStatsAttachment.get(sp), from, to);
     }
 
     /**
@@ -130,7 +139,7 @@ public final class FirstTransformations {
         RageTrigger why = RageSystem.activeTrigger();
         if (!first && why == null) {
             // «Siempre la larga» (opción del propio jugador): el aviso se manda igual, SIN la protección de la escena ni la crónica.
-            if (!alreadyAnnounced && AlwaysLongPrefPacket.wants(sp.getUUID())) sendLong(sp, e, false);
+            if (!alreadyAnnounced && wantsAlwaysLong(sp, e.from(), e.to())) sendLong(sp, e, false);
             return;
         }
         // Escena: invulnerable y sin acciones mientras dura la secuencia larga (ver LongTransformProtection).

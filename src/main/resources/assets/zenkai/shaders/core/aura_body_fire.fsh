@@ -21,6 +21,8 @@ uniform vec4 ZenkaiShellOuterColor;   // tono exterior de la forma
 uniform vec4 ZenkaiFire;
 uniform vec4 ZenkaiFireShape;   // deformación, amplitud, escala x, escala y
 uniform vec4 ZenkaiFireEdge;    // subida, crestas, jirones, largo de lengua
+// Reacción (AuraDynamics): x = temblor del borde (Kaioken), y = calor del corazón y las puntas (turbo, nacimiento, latido).
+uniform vec2 ZenkaiAuraReact;
 uniform float ZenkaiOrtho;
 uniform float ZenkaiBloomMode;
 uniform vec2 ZenkaiShellBloom;
@@ -177,10 +179,59 @@ vec2 tongues(float side, float vs, float V, float t) {
     return vec2(ext, tip);
 }
 
+// CORONA (2026-12-29): la llama vista DE PUNTA, a lo largo del eje (volando recto con la cámara detrás, o desde arriba). El
+// vsh gira la lámina de cara a la pantalla (vTop); con la llama de siempre ahí quedaba un óvalo DE PIE alrededor de un cuerpo
+// tumbado. Aquí las lenguas salen del eje hacia fuera en cualquier dirección.
+const float CROWN_R = 0.72;   // radio del cuerpo de la corona, en semianchos
+const float PI2 = 6.2831853;
+
+// Ruido en (ángulo, radio) sin costura: cerca de +PI se funde con el valor de -PI.
+float ringNoise(float ang, float k, float y) {
+    float w = sm(2.2, 3.14159265, ang);
+    float n = fbm4(vec2(ang * k + 40.0, y));
+    return w > 0.0 ? mix(n, fbm4(vec2((ang - PI2) * k + 40.0, y)), w) : n;
+}
+
+float crownField(float r, float ang, float t) {
+    float rise = ZenkaiFireEdge.x;
+    float bend = ang + (vnoise(vec2(r * 3.0 - t * rise * 0.6, 7.5)) - 0.5) * ZenkaiFireShape.x * 2.0;
+    bend = mod(bend + PI2 * 0.5, PI2) - PI2 * 0.5;
+    float n = ringNoise(bend, ZenkaiFireShape.z * 0.80, r * ZenkaiFireShape.w * 0.6 - t * rise * 0.8);
+    float base = clamp(1.0 - r / CROWN_R, -1.5, 1.0);
+    // El ruido manda en el filo y casi nada en el centro: con la misma fuerza en ambos la corona salía rota en pétalos.
+    float bite = 0.35 + 1.15 * sm(0.25, 0.80, r);
+    return base * 0.80 + 0.06 + (n - 0.50) * ZenkaiFireShape.y * bite - sm(1.0, 1.22, r);
+}
+
+// Dos juegos de lenguas casi rectas, de paso y largo desiguales: un solo juego parejo y curvado parecía una sierra circular.
+vec2 crownSet(float r, float ang, float t, float count, float seed, float big) {
+    float sway = (vnoise(vec2(r * 2.6 - t * 1.4, seed)) - 0.5) * 0.9 * sm(CROWN_R - 0.1, 1.2, r);
+    float q = ang / PI2 * count + sway + (0.16 * sin(ang * 2.0 + seed) + 0.12 * sin(ang * 3.0 + seed * 1.7 + t * 0.35)) * count * 0.09;
+    float k = mod(floor(q), count), f = fract(q);
+    float rnd = vnoise(vec2(k * 7.31 + seed, t * 1.3 + k * 3.7));
+    float peak = 0.38 + 0.24 * hash(vec2(k, seed));
+    float shape = f < peak ? pow(f / peak, 1.45) : pow((1.0 - f) / (1.0 - peak), 1.45);
+    return vec2((0.04 + big * rnd * rnd) * shape, shape);
+}
+
+// Lenguas alrededor: x = cuánto sobresale, y = punta.
+vec2 crownTongues(float r, float ang, float t) {
+    vec2 a = crownSet(r, ang, t, 14.0, 3.5, 0.40);
+    vec2 b = crownSet(r, ang, t, 21.0, 19.5, 0.26);
+    return a.x > b.x ? a : b;
+}
+
+// Desplazamiento lateral del borde: dos ruidos finos y rápidos. Maqueta: Notas: banco/activo/fuego-reactivo-2026-12-29/.
+float shiver(float along, float t) {
+    if (ZenkaiAuraReact.x < 0.01) return 0.0;
+    return ZenkaiAuraReact.x * (0.040 * (vnoise(vec2(along * 9.0, t * 15.0)) - 0.5) + 0.024 * (vnoise(vec2(along * 21.0 + 40.0, t * 20.0)) - 0.5));
+}
+
 void main() {
     float X = vP.x;
     float V = vP.y;
     float t = ZenkaiFireTime;
+    X += shiver(V, t);
     int mode = int(ZenkaiFire.x + 0.5);
     float derive = clamp(ZenkaiFire.y, 0.0, 1.0);
     vec3 inner = ZenkaiShellCoreColor.rgb;
@@ -193,10 +244,16 @@ void main() {
     float halo;
     vec3 haloCol;
     float emit;
+    float focus;          // dónde se nota el calor
+    vec3 hot;
 
     bool tongue = mode == 2 || mode == 4;
     float innerDepth = 0.0;
     float coreA = clamp(ZenkaiFire.z, 0.0, 1.0);
+    // Centro en 0,45 y alto 2,1 semianchos: los mismos números con que el vsh coloca la lámina de punta.
+    vec2 ringP = vec2(vP.x, (vP.y - 0.45) * 2.1);
+    float ringR = length(ringP) + shiver(ringP.x * 1.7 + ringP.y, t);
+    float ringA = atan(ringP.x, ringP.y);
 
     if (tongue) {
         V *= 1.10;
@@ -213,9 +270,16 @@ void main() {
         both.x *= ZenkaiFireEdge.w;
         float d = core + both.x - ax;
         d -= max(-V - 0.02 - wob * 0.16, 0.0) * 2.2 + max(V - 1.14, 0.0) * 3.0;
+        float tipX = ax - core;
+        if (vTop > 0.0) {
+            vec2 ring = crownTongues(ringR, ringA, t);
+            d = mix(d, CROWN_R + ring.x * ZenkaiFireEdge.w - ringR, vTop);
+            both.y = mix(both.y, ring.y, vTop);
+            tipX = mix(tipX, ringR - CROWN_R, vTop);
+        }
         // Con Kaioken la llama roja ENVUELVE a la azul: la azul conserva sus colores y su silueta, y el rojo se le suma por fuera.
         bool kaio = ZenkaiFire.y > 1.5;
-        a = sm(-0.038, 0.044, d + (kaio ? 0.17 : 0.0)) * sm(-0.13, 0.05, V + wob * 0.12);
+        a = sm(-0.038, 0.044, d + (kaio ? 0.17 : 0.0)) * mix(sm(-0.13, 0.05, V + wob * 0.12), 1.0, vTop);
         innerDepth = d;
 
         vec3 body = mix(rgb(74., 72., 236.), outer, derive);
@@ -231,7 +295,7 @@ void main() {
             deep = mode == 4 ? inner * 0.65 : rgb(45., 34., 214.);
             tipC = mode == 4 ? mix(inner, vec3(1.0), 0.55) : rgb(55., 225., 255.);
         }
-        float tip = sm(-0.16, 0.10, ax - core) * both.y * sm(0.0, 0.16, ax);
+        float tip = sm(-0.16, 0.10, tipX) * both.y * mix(sm(0.0, 0.16, ax), 1.0, vTop);
         float edge = 1.0 - sm(0.015, 0.13, d);
         col = body + (fbm3(vec2(X * 2.4, V * 1.8 - t * 1.3)) - 0.5) * vec3(0.12, 0.165, 0.135) * (mode == 2 ? 1.0 - derive : 0.6);
         col = mix(col, deep, edge * 0.75);
@@ -241,12 +305,15 @@ void main() {
         float grain = vnoise(vec2(X * 100.0, V * 210.0 - t * 40.0));
         if (mode == 2) col += sm(0.90, 0.98, grain) * sm(0.03, 0.20, d) * 0.30;
         a *= mix(0.92, coreA, kaio ? sm(0.16, 0.36, d) : sm(0.03, 0.30, d));
-        halo = sm(-0.22, 0.0, d) * sm(-0.16, 0.04, V);
+        halo = sm(-0.22, 0.0, d) * mix(sm(-0.16, 0.04, V), 1.0, vTop);
         haloCol = deep;
         emit = 0.10 + 0.20 * clamp(tip, 0.0, 1.0);
+        focus = clamp(tip * 1.25, 0.0, 1.0);
+        hot = mix(tipC, vec3(1.0), 0.75);
     } else {
         bool golden = mode == 1;
-        float h = field(X, V, t);
+        float h = vTop < 1.0 ? field(X, V, t) : 0.0;
+        if (vTop > 0.0) h = mix(h, crownField(ringR, ringA, t), vTop);
         innerDepth = h;
         a = sm(0.0, golden ? 0.09 : 0.05, h);
         float hc = clamp(h, 0.0, 1.0);
@@ -255,9 +322,12 @@ void main() {
         else if (mode == 5) col = rampDark(hc, inner, outer);
         else col = rampFused(h, inner, outer);
         a *= mix(1.0, coreA, sm(0.20, 0.65, h));
-        halo = sm(-0.30, 0.0, h) * sm(-0.12, 0.05, V);
+        halo = sm(-0.30, 0.0, h) * mix(sm(-0.12, 0.05, V), 1.0, vTop);
         haloCol = golden ? mix(rgb(190., 40., 10.), outer, derive) : outer;
         emit = mode == 5 ? 0.12 * sm(0.20, 0.02, h) : 0.10 + 0.22 * sm(0.30, 0.60, h);
+        // El aura oscura no se vuelve blanca: se aviva su filo.
+        focus = mode == 5 ? sm(0.24, 0.06, h) : sm(0.24, 0.55, h);
+        hot = mode == 5 ? mix(outer, vec3(1.0), 0.45) : mix(inner, vec3(1.0), 0.85);
 
         if (ZenkaiFire.w > 0.5 && ZenkaiOrtho < 1.5) {
             // PULSO (video de referencia): cada pocos segundos una lágrima blanca sube y saltan tajos
@@ -265,7 +335,7 @@ void main() {
             float cyc = GameTime * 1200.0 / 3.6;
             float p = fract(cyc) * 3.6 / 0.75;
             if (p < 1.0) {
-                float fade = sm(0.0, 0.12, p) * sm(1.0, 0.45, p);
+                float fade = sm(0.0, 0.12, p) * sm(1.0, 0.45, p) * (1.0 - vTop);
                 float tv = V - 0.10 * p;
                 float wide = 0.46 * tear(tv * 1.02) * (1.0 - 0.22 * p);
                 float white = sm(0.05, -0.03, abs(X + (vnoise(vec2(V * 5.0, t * 6.0)) - 0.5) * 0.10) - wide)
@@ -299,9 +369,13 @@ void main() {
         }
     }
 
+    float heat = clamp(ZenkaiAuraReact.y, 0.0, 1.0) * focus;
+    col = mix(col, hot, heat);
+    emit += 0.14 * heat;
+
     // Lámina de delante: solo el pie de la llama, para que envuelva sin tapar al jugador.
     if (vFront > 0.5) {
-        a *= sm(0.22, -0.02, V) * 0.70;
+        a *= sm(0.22, -0.02, V) * 0.70 * (1.0 - vTop);
         halo = 0.0;
     }
     float glow = halo * halo * max(coreA - a, 0.0) * (tongue ? 0.42 : 0.30);
@@ -310,7 +384,8 @@ void main() {
     col = (col * a + haloCol * glow) / alpha;
     emit = mix(tongue ? 0.30 : (mode == 5 ? 0.0 : 0.08), emit, a / alpha);
 
-    alpha *= 1.0 - 0.45 * vTop;
+    // De punta el centro se abre para que se vea el cuerpo, y el conjunto pesa menos.
+    alpha *= mix(1.0, 0.80 * mix(0.35, 1.0, sm(0.12, 0.50, ringR)), vTop);
     if (ZenkaiOrtho > 1.5) {
         // Primera persona: solo los flancos bajos; el centro de la vista queda libre.
         alpha *= sm(0.30, 0.80, abs(X)) * sm(0.55, 0.20, V);

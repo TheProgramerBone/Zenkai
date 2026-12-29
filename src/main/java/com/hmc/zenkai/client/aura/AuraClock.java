@@ -31,6 +31,11 @@ public final class AuraClock {
     /** Ticks de cliente desde que se entró al mundo (parados en pausa). */
     public static long ticks() { return ticks; }
 
+    /** Reloj de lo que se PINTA de las auras: el de arriba menos lo que se frenó en el respiro de un despertar ({@code AwakeningTempo}). */
+    public static double time(float partial) {
+        return Math.max(0, ticks + partial - com.hmc.zenkai.client.longtransform.AwakeningTempo.lag(partial));
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
@@ -44,7 +49,8 @@ public final class AuraClock {
 
     /** Apunta el {@code GameTime} de los shaders a este reloj (misma fórmula que vanilla). */
     public static void bindShaderTime(float partial) {
-        RenderSystem.setShaderGameTime(ticks, partial);
+        double t = time(partial);
+        RenderSystem.setShaderGameTime((long) t, (float) (t - (long) t));
     }
 
     /** Devuelve el {@code GameTime} al del nivel, como lo deja vanilla cada fotograma. */

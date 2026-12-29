@@ -23,6 +23,8 @@ public class MasterSceneLayer<T extends Entity & GeoAnimatable> extends GeoRende
 
     /** Tamaño del objeto con el hueso a escala 1. */
     private static final float SIZE = 0.55f;
+    private static final float[] BEAM_RADII = {0.6f, 0.85f, 1.15f};
+    private static final int BEAM_HEIGHT = 48, BEAM_COLOR = 0xFFCDEBFF;
 
     public MasterSceneLayer(GeoRenderer<T> renderer) { super(renderer); }
 
@@ -32,12 +34,29 @@ public class MasterSceneLayer<T extends Entity & GeoAnimatable> extends GeoRende
         return renderer;
     }
 
+    /** La columna de luz de quien llega o se va: el haz del faro, solo la parte translúcida para que se le vea dentro. */
+    @Override
+    public void render(PoseStack ps, T animatable, software.bernie.geckolib.cache.object.BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
+                       VertexConsumer buffer, float partialTick, int light, int overlay) {
+        if (!(animatable instanceof ZenkaiMasterEntity master) || !master.isTravelling()) return;
+        float width = com.hmc.zenkai.feature.master.MasterLife.beamWidth(master.lifeClip(), master.sceneAge() + partialTick);
+        if (width <= 0.01f) return;
+        ps.pushPose();
+        ps.translate(-0.5, 0, -0.5);
+        for (float r : BEAM_RADII) {
+            net.minecraft.client.renderer.blockentity.BeaconRenderer.renderBeaconBeam(ps, buffers, net.minecraft.client.renderer.blockentity.BeaconRenderer.BEAM_LOCATION,
+                    partialTick, 1f, animatable.level().getGameTime(), 0, BEAM_HEIGHT, BEAM_COLOR, 0f, r * width);
+        }
+        ps.popPose();
+        if (renderType != null) buffers.getBuffer(renderType);
+    }
+
     @Override
     public void renderForBone(PoseStack ps, T animatable, GeoBone bone, RenderType renderType, MultiBufferSource buffers,
                               VertexConsumer buffer, float partialTick, int light, int overlay) {
         boolean item = "scene_item".equals(bone.getName());
         if (!item && !"scene_prop".equals(bone.getName())) return;
-        if (!(animatable instanceof ZenkaiMasterEntity master) || !master.isActing() || bone.getScaleX() < 0.02f) return;
+        if (!(animatable instanceof ZenkaiMasterEntity master) || master.shownClip().isEmpty() || bone.getScaleX() < 0.02f) return;
         ItemStack stack = item ? master.sceneItem() : master.sceneProp();
         if (stack.isEmpty()) return;
         ps.pushPose();

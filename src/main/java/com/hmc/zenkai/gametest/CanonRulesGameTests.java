@@ -100,12 +100,16 @@ public final class CanonRulesGameTests {
     /** Coge lo que cae, planta con lo suyo, guarda el inventario y composta solo lo que le sobra. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 400)
     public static void farmerCarriesPlantsAndHarvests(GameTestHelper helper) {
-        BlockPos soil = new BlockPos(1, 2, 1), crop = soil.above();
-        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
-        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 2, z), Blocks.STONE);
+        BlockPos soil = new BlockPos(4, 2, 4), crop = soil.above();
+        for (int x = 3; x < 6; x++) for (int z = 3; z < 6; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        for (int x = 3; x < 6; x++) for (int z = 3; z < 6; z++) helper.setBlock(new BlockPos(x, 2, z), Blocks.STONE);
+        // Cercado: sin borde, el granjero salía de paseo antes de recoger y se caía de la plataforma.
+        for (int x = 2; x <= 6; x++) for (int z = 2; z <= 6; z++) for (int y = 2; y <= 4; y++) {
+            if (x < 3 || x > 5 || z < 3 || z > 5) helper.setBlock(new BlockPos(x, y, z), Blocks.GLASS);
+        }
         helper.setBlock(soil, Blocks.FARMLAND);
         helper.setBlock(crop, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
-        NamekianEntity n = farmer(helper, new BlockPos(1, 3, 2));
+        NamekianEntity n = farmer(helper, new BlockPos(4, 3, 5));
         helper.assertTrue(n.wantsToPickUp(new ItemStack(Items.WHEAT_SEEDS)) && n.wantsToPickUp(new ItemStack(Items.WHEAT)), "Recoge semillas y cosecha");
         helper.assertTrue(!n.wantsToPickUp(new ItemStack(Items.DIAMOND)), "Lo demás no");
         n.getInventory().addItem(new ItemStack(Items.WHEAT_SEEDS, 3));

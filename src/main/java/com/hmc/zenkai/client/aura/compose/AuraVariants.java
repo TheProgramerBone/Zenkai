@@ -20,6 +20,14 @@ public final class AuraVariants {
 
     public static final String LEGENDARY_SUFFIX = "_legendary";
 
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, String> BY_FORM = java.util.Map.of(
+            FormIds.HUMAN_DISCIPLINE_2, "human_discipline_2",
+            FormIds.HUMAN_INDOMITABLE, "human_discipline_3",
+            FormIds.HUMAN_GOD, "human_celestial",
+            FormIds.HUMAN_GOD_EVOLUTION, "human_kaioshin",
+            FormIds.MAJIN_GOD, "majin_primordial",
+            FormIds.MAJIN_GOD_EVOLUTION, "majin_kaioshin");
+
     /**
      * El aura_type a dibujar: el de la forma, o su variante Legendaria si el jugador está en SSJ1 con el estado Legendario.
      * SSJ2/SSJ3 no la llevan (un Legendario no puede usarlas) y SSJ4 conserva su identidad roja.
@@ -32,6 +40,9 @@ public final class AuraVariants {
         // Legendario al máximo el de legendary con el doble de brasas. Si falta el JSON, cae en su familia como cualquier tipo.
         if (active != null && "ssj".equals(auraType) && FormIds.SUPER_OOZARU.equals(active.id())) return "super_oozaru";
         if (active != null && "legendary".equals(auraType) && FormIds.SSJ_GREEN_MAX.equals(active.id())) return "legendary_max";
+        // Humano y Majin (2026-12-29): cada grado o escalón tiene estilo propio, pero comparte firma de poder y sonido con su aura_type.
+        String own = active == null ? null : BY_FORM.get(active.id());
+        if (own != null) return own;
         if (!"ssj".equals(auraType)) return auraType;
         if (!form.isLegendaryState()) return auraType;
         FormDef def = form.auraDef();

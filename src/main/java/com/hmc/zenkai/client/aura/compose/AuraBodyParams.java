@@ -80,8 +80,10 @@ public final class AuraBodyParams {
          *  contorno atenuado, huecos, ondas de presión, cintas, ráfagas, asimetría y pulso. Con 0 no hacen nada. */
         KI_PROFILE("ki_profile"), KI_MOTION("ki_motion"), KI_SOFT("ki_soft"), KI_GAP("ki_gap"), KI_RINGS("ki_rings"),
         KI_RIBBON("ki_ribbon"), KI_BURST("ki_burst"), KI_ASYM("ki_asym"), KI_PULSE("ki_pulse"), KI_PULSE_HZ("ki_pulse_hz"),
-        /** KI: capas fundidas (0 = dos coronas, 1 = un degradado) y lenguas sueltas sin contorno (Ultra Instinto). */
+        /** KI: capas fundidas (0 = dos coronas, 1 = un degradado) y columna serena que sustituye a las puntas (Ultra Instinto; ki_len = 1 es su altura normal). */
         KI_BLEND("ki_blend"), KI_PLUME("ki_plume"),
+        /** FIRE y KI: temblor del borde (Kaioken) y calor del corazón y las puntas (turbo, nacimiento, latido). Los pone AuraDynamics. */
+        REACT_SHAKE("react_shake"), REACT_HEAT("react_heat"),
         KI_W("ki_w"), KI_H("ki_h"), KI_FREQ("ki_freq"), KI_LEN("ki_len"), KI_SHARP("ki_sharp"),
         KI_CURL("ki_curl"), KI_CORE("ki_core"), KI_LINE("ki_line"), KI_STREAK("ki_streak"), KI_WHITE("ki_white"),
         KI_RISE("ki_rise"), KI_RGB("ki_rgb"), KI2_W("ki2_w"), KI2_H("ki2_h"), KI2_FREQ("ki2_freq"),

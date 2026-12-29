@@ -837,7 +837,7 @@ public class SkillTreeScreen extends TreeCanvasScreen {
             hoverTheme = null;
         }
         if (confirming != null && (mc.player == null || byId.get(confirming) == null
-                || !SkillTreeNodes.evaluate(mc.player, byId.get(confirming)).purchasable())) {
+                || !SkillTreeNodes.evaluate(mc.player, next(byId.get(confirming))).purchasable())) {   // next: en Disciplina se compra el grado siguiente
             confirming = null; // ya comprado, o dejó de poder comprarse
         }
 
@@ -1536,6 +1536,9 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         if (SkillTreeMigration.NODE_SATIETY.equals(n.id()) && mc.player != null) {
             for (Component c : com.hmc.zenkai.client.gui.TechniqueTips.satiety(mc.player)) lines.add(new TipLine(c, TIP_BODY));
         }
+        if (SkillTreeMigration.NODE_NAMEK_FUSION.equals(n.id())) {
+            for (Component c : com.hmc.zenkai.client.gui.TechniqueTips.fusion(e.level())) lines.add(new TipLine(c, TIP_BODY));
+        }
         if (SkillTreeMigration.NODE_ARCOSIAN_POWER.equals(n.id()) && e.level() > 0) addPowerPointLines(lines);
 
         // Requisitos tipo advancement (F3): verde lo cumplido, rojo (con su aspa) lo que falta.
@@ -1554,11 +1557,14 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         Node held = held(n);
         ResourceLocation form = masteryForm(held);
         if (form != null) mastery = addMasteryLines(lines, held, form);
+        boolean dominion = SkillTreeMigration.NODE_GOD_KI.equals(n.id()) && e.state() == State.OWNED;
+        if (dominion) mastery = addDominionLine(lines);
         int barAfter = lines.size();
+        if (dominion) addDominionPerks(lines, mastery);
 
         // Pista con humor (F3): visible desde el inicio en los nodos con candado; los secretos
         // solo llegan aquí ya revelados.
-        String hint = hintKey(n);
+        String hint = dominion ? null : hintKey(n);   // con God Ki ya roto manda el Dominio
         if (hint != null) {
             for (var seq : this.font.split(Component.translatable(hint).withStyle(net.minecraft.ChatFormatting.ITALIC), TIP_WRAP)) {
                 lines.add(new TipLine(seqToComponent(seq), TIP_HINT));
@@ -1602,6 +1608,34 @@ public class SkillTreeScreen extends TreeCanvasScreen {
         for (var seq : this.font.split(Component.translatable("skill_tree.zenkai.pp.how"), TIP_WRAP)) {
             lines.add(new TipLine(seqToComponent(seq), TIP_MUTED));
         }
+    }
+
+    /** Dominio divino: la cifra; debajo va la barra. */
+    private float addDominionLine(List<TipLine> lines) {
+        double d = com.hmc.zenkai.feature.forms.DivineDominion.of(att);
+        lines.add(new TipLine(Component.translatable("skill_tree.zenkai.divine_dominion"), TIP_BODY,
+                Component.empty(), 0, Component.literal(f1(d) + "%"), d >= 100.0 ? ZenkaiPalette.MAXED : ZenkaiPalette.VALUE));
+        return (float) d;
+    }
+
+    /** Qué da el Dominio divino en cada escalón (en verde lo ya conseguido) y cómo sube. */
+    private void addDominionPerks(List<TipLine> lines, float d) {
+        for (int step : new int[]{25, 50, 100}) {
+            boolean got = d >= step;
+            boolean first = true;
+            for (var seq : this.font.split(Component.translatable("skill_tree.zenkai.divine_dominion." + step), TIP_WRAP - 12)) {
+                lines.add(new TipLine(Component.literal(first ? (got ? "\u2714 " : "\u2022 ") : "   ").append(plain(seq)), got ? ZenkaiPalette.OK : TIP_MUTED));
+                first = false;
+            }
+        }
+        if (d >= 100f) return;
+        for (var seq : this.font.split(Component.translatable("skill_tree.zenkai.divine_dominion.how"), TIP_WRAP)) {
+            lines.add(new TipLine(seqToComponent(seq), TIP_BODY));
+        }
+    }
+
+    private static Component plain(net.minecraft.util.FormattedCharSequence seq) {
+        return seqToComponent(seq).copy().withStyle(s -> s.withItalic(false));
     }
 
     private void addPassiveLines(List<TipLine> lines, Eval e) {

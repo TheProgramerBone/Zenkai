@@ -141,10 +141,46 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
         return bell;
     }
 
+    /** Hasta dónde se aleja de su puesto un guerrero sin aldea (decisión del usuario, 2026-12-29). */
+    static final int LOOSE_RADIUS = 24;
+
+    /** El puesto de un guerrero sin aldea: donde pisó suelo por primera vez. Se guarda, o cada recarga lo desplazaría. */
+    private @org.jetbrains.annotations.Nullable BlockPos post;
+
+    /** ¿Tiene su guardia en la campana de una aldea? Nail no: la suya es la casa del Gurú, haya o no aldea cerca. */
+    protected boolean servesVillage() { return true; }
+
+    /** Centro de su ronda: la campana de su aldea o, sin ella, su puesto. */
+    protected @org.jetbrains.annotations.Nullable BlockPos patrolCenter() {
+        BlockPos b = servesVillage() ? bell() : null;
+        if (b != null) return b;
+        if (post == null && this.onGround()) post = this.blockPosition();
+        if (post != null && (!this.hasRestriction() || !this.getRestrictCenter().equals(post))) this.restrictTo(post, LOOSE_RADIUS + 8);
+        return post;
+    }
+
+    /** Lo que defiende de un jugador malvado que solo se acerca, o null: un guerrero suelto no protege ningún lugar. */
+    protected @org.jetbrains.annotations.Nullable BlockPos guardedPlace() { return bell(); }
+
+    /** ¿Vale ese punto para la ronda? Lo afina quien no puede salir de un sitio. */
+    protected boolean canPatrolTo(BlockPos pos) { return true; }
+
+    @Override
+    public void addAdditionalSaveData(@NotNull net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (post != null) tag.putLong("PatrolPost", post.asLong());
+    }
+
+    @Override
+    public void readAdditionalSaveData(@NotNull net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        post = tag.contains("PatrolPost") ? BlockPos.of(tag.getLong("PatrolPost")) : null;
+    }
+
     /**
      * Patrulla: con la aldea en paz, el guerrero recorre puntos alrededor de la plaza y se detiene un momento a mirar. Avanza
      * por tramos cortos sobre suelo transitable: ir directo al punto (a la altura de la campana y a veces más lejos que su
-     * alcance de ruta, {@code FOLLOW_RANGE}) dejaba caminos imposibles y guerreros parados. Sin campana no hace nada.
+     * alcance de ruta, {@code FOLLOW_RANGE}) dejaba caminos imposibles y guerreros parados. Sin aldea ronda su puesto.
      */
     private static class GuardPatrolGoal extends Goal {
         /** Fallos seguidos de ruta antes de rendirse con ese punto. */
@@ -162,15 +198,21 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
 
         @Override
         public boolean canUse() {
-            return mob.getTarget() == null && mob.bell() != null && mob.getRandom().nextInt(20) == 0;
+            return mob.getTarget() == null && mob.getRandom().nextInt(20) == 0 && mob.patrolCenter() != null;
         }
 
         @Override
         public void start() {
-            BlockPos c = mob.bell();
-            int r = PATROL_MIN_RADIUS + mob.getRandom().nextInt(PATROL_RADIUS - PATROL_MIN_RADIUS + 1);
-            double a = mob.getRandom().nextDouble() * Math.PI * 2;
-            waypoint = c == null ? null : c.offset((int) (Math.cos(a) * r), 0, (int) (Math.sin(a) * r));
+            BlockPos c = mob.patrolCenter();
+            // Sin aldea la ronda es corta y pasa también por el propio puesto.
+            int min = c != null && c.equals(mob.post) ? 0 : PATROL_MIN_RADIUS, max = min == 0 ? LOOSE_RADIUS : PATROL_RADIUS;
+            waypoint = null;
+            for (int i = 0; c != null && waypoint == null && i < 12; i++) {
+                int r = min + mob.getRandom().nextInt(max - min + 1);
+                double a = mob.getRandom().nextDouble() * Math.PI * 2;
+                BlockPos p = c.offset((int) (Math.cos(a) * r), 0, (int) (Math.sin(a) * r));
+                if (mob.canPatrolTo(p)) waypoint = p;
+            }
             pause = 0;
             fails = 0;
             giveUp = 1200;
@@ -178,7 +220,7 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
 
         @Override
         public boolean canContinueToUse() {
-            return waypoint != null && mob.getTarget() == null && giveUp > 0 && mob.bell() != null;
+            return waypoint != null && mob.getTarget() == null && giveUp > 0 && mob.patrolCenter() != null;
         }
 
         @Override
@@ -198,6 +240,7 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
             }
             var hop = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosTowards(mob, 10, 5,
                     net.minecraft.world.phys.Vec3.atBottomCenterOf(w), Math.PI / 2);
+            if (hop != null && !mob.canPatrolTo(BlockPos.containing(hop))) hop = null;
             if ((hop == null || !mob.getNavigation().moveTo(hop.x, hop.y, hop.z, 0.7D)) && ++fails >= MAX_FAILS) arrive();
         }
 
@@ -215,7 +258,7 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
 
     /**
      * Vigila a un jugador MALVADO que se acerca a la aldea: sale a su encuentro, se planta a unos 13 bloques mirándole y gruñe
-     * una advertencia. Más cerca (10) entra el ataque de siempre ({@code NearestAttackableTargetGoal}). Solo dentro de una aldea.
+     * una advertencia. Más cerca (10) entra el ataque de siempre ({@code NearestAttackableTargetGoal}). Solo si guarda un lugar.
      */
     private static class WatchEvilPlayerGoal extends Goal {
         private static final double SEE = 24.0, STAND = 13.0;
@@ -229,7 +272,7 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
 
         @Override
         public boolean canUse() {
-            if (mob.getTarget() != null || mob.bell() == null) return false;
+            if (mob.getTarget() != null || mob.guardedPlace() == null) return false;
             Player p = mob.level().getNearestPlayer(mob, SEE);
             if (p == null || p.isCreative() || p.isSpectator() || !AlignmentFearGoals.isNamekEnemy(p)) return false;
             player = p;

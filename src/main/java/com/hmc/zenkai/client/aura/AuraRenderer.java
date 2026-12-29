@@ -59,7 +59,7 @@ public final class AuraRenderer {
         PoseStack pose = e.getPoseStack();
         float pt = e.getPartialTick().getGameTimeDeltaPartialTick(true);
         long t = AuraClock.ticks(); // reloj del cliente, no el del servidor (ver AuraClock)
-        double ticks = t + pt;
+        double ticks = AuraClock.time(pt);
         float seconds = (float) (ticks / 20.0);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
 

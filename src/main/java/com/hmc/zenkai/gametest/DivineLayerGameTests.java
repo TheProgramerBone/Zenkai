@@ -63,10 +63,11 @@ public final class DivineLayerGameTests {
         return PlayerStatsAttachment.get(sp).skillTree().owns(form);
     }
 
-    /** Las cinco razas acaban en ×24 dominado (el Majin, contando su Saciedad) y el escalón nuevo nunca empieza por debajo del anterior. */
+    /** Las razas con divinas acaban en ×24 dominado (el Majin, contando su Saciedad) y el escalón nuevo nunca empieza por debajo del anterior. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void everyRaceSharesTheSameCeiling(GameTestHelper helper) {
         for (Race race : Race.values()) {
+            if (race == Race.ARCOSIAN) continue;   // sin divinas: su cima mortal se mira en arcosianPeaksMatchTheDivine
             double raw = race == Race.MAJIN ? 8.1 : 0.0, full = race == Race.MAJIN ? 11.0 : 0.0;
             double top = 0.0, prev = 0.0;
             int steps = 0;
@@ -90,8 +91,7 @@ public final class DivineLayerGameTests {
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void withoutKiYouKeepYourMortalPeak(GameTestHelper helper) {
         Object[][] cases = {{Race.SAIYAN, "ssj_blue", "ssj3"}, {Race.HUMAN, "human_god", "human_indomitable_spirit"},
-                {Race.NAMEKIAN, "namek_god_evolution", "namek_orange"}, {Race.ARCOSIAN, "arcosian_god_evolution", "black_form"},
-                {Race.MAJIN, "majin_god", "base"}};
+                {Race.NAMEKIAN, "namek_god_evolution", "namek_orange"}, {Race.MAJIN, "majin_god", "base"}};
         for (Object[] c : cases) {
             ServerPlayer sp = player(helper, (Race) c[0]);
             FormDef d = FormDef.get(id((String) c[1]));
@@ -116,11 +116,11 @@ public final class DivineLayerGameTests {
         att.skills().setLevel(com.hmc.zenkai.event.tick.ArcosianPowerSystem.SKILL, 4);
         att.skills().setLevel(SkillEffects.KI_CONTROL, 10);
         att.skills().setLevel("kaioken", 10);
-        fm.setFormId(FormIds.ARCOSIAN_GOD_EVOLUTION);
+        fm.setFormId(FormIds.BLACK_FORM);
         att.setPowerPercent(100, 100);
-        att.setArcosianPp(50);
+        att.setArcosianPp(com.hmc.zenkai.event.tick.ArcosianPowerSystem.ppMax(sp));
         double extra = sum(sp, MasteryEffects.Source.ARCOSIAN_PP);
-        helper.assertTrue(Math.abs(extra - 2.0) < 0.01, "Los PP sobre la capa divina deben sumar 2 y suman " + extra);
+        helper.assertTrue(Math.abs(extra - 2.0) < 0.01, "Con el tanque lleno los PP deben sumar 2 a Black y suman " + extra);
 
         fm.setKaioken(KaiokenTier.X2);
         helper.assertTrue(sum(sp, MasteryEffects.Source.KAIOKEN) == 0.0 && sum(sp, MasteryEffects.Source.ARCOSIAN_PP) == extra,
@@ -217,6 +217,106 @@ public final class DivineLayerGameTests {
         helper.succeed();
     }
 
+    /** El tanque se llena en el mismo tiempo sea cual sea su tamaño, y los pequeños no cargan más despacio que antes. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void powerPointsRefillByPercent(GameTestHelper helper) {
+        for (double tank : new double[]{250, 500, 1000, 1500}) {
+            double base = tank / com.hmc.zenkai.event.tick.ArcosianPowerSystem.chargePerSecond(FormIds.BASE, tank);
+            double third = tank / com.hmc.zenkai.event.tick.ArcosianPowerSystem.chargePerSecond(FormIds.THIRD_FORM, tank);
+            helper.assertTrue(Math.abs(base - 45) < 0.01 && Math.abs(third - 90) < 0.01, tank + " PP: " + base + " s y " + third + " s");
+        }
+        helper.assertTrue(com.hmc.zenkai.event.tick.ArcosianPowerSystem.chargePerSecond(FormIds.BASE, 100) == 4.0, "Un tanque de 100 no debe cargar menos de 4/s");
+        helper.assertTrue(com.hmc.zenkai.event.tick.ArcosianPowerSystem.chargePerSecond(FormIds.FINAL_FORM, 1500) == 0.0, "La Final no carga");
+        helper.succeed();
+    }
+
+    /** Sin ki, Golden y Black caen a la Forma Final; un Saiyan, a Base. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void arcosianOutOfKiReturnsToFinalForm(GameTestHelper helper) {
+        ResourceLocation[][] cases = {{FormIds.GOLDEN_FORM, FormIds.FINAL_FORM}, {FormIds.BLACK_FORM, FormIds.FINAL_FORM}, {FormIds.SSJ2, FormIds.BASE}};
+        for (ResourceLocation[] c : cases) {
+            ServerPlayer sp = player(helper, FormIds.SSJ2.equals(c[0]) ? Race.SAIYAN : Race.ARCOSIAN);
+            PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+            PlayerFormAttachment fm = forms(sp);
+            fm.setFormId(c[0]);
+            att.addKi(-att.getKiCurrent() + 1);
+            var ctx = new com.hmc.zenkai.event.tick.TickCtx(sp, att, fm, com.hmc.zenkai.feature.player.PlayerVisualAttachment.get(sp));
+            for (int i = 0; i < 40 && c[0].equals(fm.getFormId()); i++) com.hmc.zenkai.event.tick.FormSystem.tick(ctx);
+            helper.assertTrue(c[1].equals(fm.getFormId()), c[0] + " sin ki acaba en " + fm.getFormId());
+        }
+        helper.succeed();
+    }
+
+    /** Golden empata con Blue y Black con la cima, sin God Ki; el pico de los PP baja con el tanque y la 5ª Black no los gasta. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void arcosianPeaksMatchTheDivine(GameTestHelper helper) {
+        FormDef golden = FormDef.get(FormIds.GOLDEN_FORM), black = FormDef.get(FormIds.BLACK_FORM);
+        helper.assertTrue(golden.statPercentMastered(Race.ARCOSIAN) == FormDef.get(FormIds.SSJ_BLUE).statPercentMastered(Race.SAIYAN), "Golden no empata con Blue");
+        helper.assertTrue(black.statPercentMastered(Race.ARCOSIAN) == FormDef.get(FormIds.SSJ_BLUE_EVOLUTION).statPercentMastered(Race.SAIYAN), "Black no empata con Evolution");
+        helper.assertTrue(golden.statPercent(Race.ARCOSIAN, 0) < 7.5 && black.statPercent(Race.ARCOSIAN, 0) >= golden.statPercentMastered(Race.ARCOSIAN), "Escalones sin dominar");
+        helper.assertTrue(SkillTreeNodes.find(Race.ARCOSIAN, SkillTreeMigration.NODE_GOD_KI).parent().equals(FormIds.GOLDEN_FORM), "God Ki no cuelga de Golden");
+        helper.assertTrue(FormDef.get(FormIds.OLD_ARCOSIAN_GOD) == null && DivineForms.maxLevel(Race.ARCOSIAN) == 0, "Siguen las divinas");
+
+        ServerPlayer sp = player(helper, Race.ARCOSIAN);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        att.skills().setLevel(com.hmc.zenkai.event.tick.ArcosianPowerSystem.SKILL, 4);
+        att.skills().setLevel(SkillEffects.KI_CONTROL, 10);
+        att.setPowerPercent(100, 100);
+        double tank = com.hmc.zenkai.event.tick.ArcosianPowerSystem.ppMax(sp);
+        helper.assertTrue(tank == 1500.0, "Golden agranda el tanque: " + tank);
+        double[][] cases = {{1.0, 2.0, 1.0}, {0.5, 1.0, 1.0}, {0.0, 0.0, 0.0}};   // tanque, bono de Black, bono de la 5ª Black
+        for (double[] c : cases) {
+            att.setArcosianPp(tank * c[0]);
+            forms(sp).setFormId(FormIds.BLACK_FORM);
+            double b = com.hmc.zenkai.event.tick.ArcosianPowerSystem.statBonus(sp);
+            forms(sp).setFormId(FormIds.BLACK_FIFTH_FORM);
+            double f = com.hmc.zenkai.event.tick.ArcosianPowerSystem.statBonus(sp);
+            helper.assertTrue(Math.abs(b - c[1]) < 1e-6 && Math.abs(f - c[2]) < 1e-6, "Tanque al " + c[0] + ": Black +" + b + ", 5ª Black +" + f);
+        }
+        forms(sp).setFormId(FormIds.BLACK_FORM);
+        helper.assertTrue(!DivineLayer.radiates(sp), "Black sin God Ki es ki mortal");
+        att.setAlignment(0);
+        att.setAlignment(50);
+        ZenkaiGameTestHelpers.invokeHandler(() -> GodKi.debugCompleteRitual(sp));
+        helper.assertTrue(SkillTree.hasGodKi(sp) && FormIds.BLACK_FORM.equals(forms(sp).getFormId()), "El ritual le da God Ki sin cambiarle la forma");
+        helper.assertTrue(DivineLayer.radiates(sp), "Con God Ki, Black irradia ki divino");
+        helper.succeed();
+    }
+
+    /** v10: lo que se tenía antes de fundir las divinas -> Golden, Black, TP intacto y nunca menos MIND libre. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void arcosianDivinesMergeIntoGoldenAndBlack(GameTestHelper helper) {
+        String[] steps = {"golden_form", "black_form", "arcosian_god", "arcosian_god_evolution"};
+        int[] oldMind = {22, 28, 32, 40};
+        for (int owned = 0; owned <= 4; owned++) {
+            ServerPlayer sp = player(helper, Race.ARCOSIAN);
+            PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+            att.skillTree().clear();
+            att.skillTree().setVersion(9);
+            int base = att.mindFree(), spent = 0;
+            for (int i = 0; i < owned; i++) {
+                SkillTree.grantNode(att, id(steps[i]), false);
+                spent += oldMind[i];
+            }
+            int tp = att.getTP();
+            SkillTreeMigration.migrate(att);
+            helper.assertTrue(att.skillTree().owns(FormIds.GOLDEN_FORM) == owned >= 1 && att.skillTree().owns(FormIds.BLACK_FORM) == owned >= 2, "Con " + owned + " formas, mal repartidas");
+            helper.assertTrue(!att.skillTree().owns(FormIds.OLD_ARCOSIAN_GOD) && !att.skillTree().owns(FormIds.OLD_ARCOSIAN_GOD_EVOLUTION), "Quedan nodos retirados");
+            helper.assertTrue(att.getTP() == tp && att.mindFree() >= base - spent, "Con " + owned + " formas: TP " + (att.getTP() - tp) + ", MIND libre " + att.mindFree() + " y tenía " + (base - spent));
+        }
+        PlayerFormAttachment fm = forms(player(helper, Race.ARCOSIAN));
+        fm.addFormMasteryPoints(FormIds.GOLDEN_FORM, 40f);
+        net.minecraft.nbt.CompoundTag tag = fm.save();
+        tag.putString("formId", "zenkai:arcosian_god_evolution");
+        tag.putString("selectedForm", "zenkai:arcosian_god");
+        tag.getCompound("formMastery").putFloat("zenkai:arcosian_god", 90f);
+        tag.getCompound("formMastery").putFloat("zenkai:arcosian_god_evolution", 30f);
+        fm.load(tag);
+        helper.assertTrue(fm.getFormMastery(FormIds.GOLDEN_FORM) == 90 && fm.getFormMastery(FormIds.BLACK_FORM) == 30, "Maestría: Golden " + fm.getFormMastery(FormIds.GOLDEN_FORM) + ", Black " + fm.getFormMastery(FormIds.BLACK_FORM));
+        helper.assertTrue(FormIds.BLACK_FORM.equals(fm.getFormId()) && FormIds.GOLDEN_FORM.equals(fm.getSelectedForm()), "Forma puesta y elegida");
+        helper.succeed();
+    }
+
     /** v9: quien ya tenía una cima la conserva sin pagar TP ni MIND; Golden y Black para quien ya era dios. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void migrationKeepsWhatYouHad(GameTestHelper helper) {
@@ -232,12 +332,12 @@ public final class DivineLayerGameTests {
         att.setBeastFury(true);
         int tp = att.getTP(), mind = att.mindFree();
         SkillTreeMigration.migrate(att);
-        for (ResourceLocation f : new ResourceLocation[]{FormIds.GOLDEN_FORM, FormIds.BLACK_FORM, FormIds.ARCOSIAN_GOD, FormIds.BEAST,
+        for (ResourceLocation f : new ResourceLocation[]{FormIds.GOLDEN_FORM, FormIds.BLACK_FORM, FormIds.BEAST,
                 FormIds.ULTRA_EGO, FormIds.ULTRA_INSTINCT_SIGN}) {
             helper.assertTrue(FormAccess.usable(sp, f), "Perdió " + f);
         }
         helper.assertTrue(!att.skillTree().owns(FormIds.ULTRA_INSTINCT), "El Dominado no lo tenía: no se regala");
-        helper.assertTrue(att.getTP() == tp && att.mindFree() == mind, "La migración cobró algo: TP " + (att.getTP() - tp) + " MIND " + (att.mindFree() - mind));
+        helper.assertTrue(att.getTP() == tp && att.mindFree() >= mind, "La migración cobró algo: TP " + (att.getTP() - tp) + " MIND " + (att.mindFree() - mind));
 
         ServerPlayer leg = player(helper, Race.SAIYAN);
         PlayerStatsAttachment la = PlayerStatsAttachment.get(leg);

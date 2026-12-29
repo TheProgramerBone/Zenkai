@@ -38,9 +38,9 @@ import java.util.Set;
  * Construye el árbol de la rueda. ÚNICO sitio donde se decide qué aparece y en qué orden.
  * La rueda NO transforma: solo ELIGE.
  *
- * <p>La raíz son SEIS huecos fijos, en el mismo orden para cualquiera (se crea memoria muscular): Formas, Kaio-ken,
- * Armas, Posturas, hueco de raza (Cola del Saiyan con cola; Descender para el resto) y Habilidades. Lo que no se
- * puede usar sale apagado, no desaparece.
+ * <p>La raíz son huecos fijos, en el mismo orden para cualquiera (se crea memoria muscular): Formas, Kaio-ken, Armas,
+ * Posturas, hueco de raza y Habilidades. Lo que no se puede usar sale apagado, no desaparece; el de raza es la excepción:
+ * quien no tiene acción propia (Humano, Namekiano) no lo lleva.
  *
  * <p>Las formas van juntas en un solo anillo, agrupadas (Raza, Formas Super, Divina y un grupo por camino); las ocultas en el árbol
  * de transformaciones ({@code hidden_wheel_forms}) no salen. Si no caben, {@link WheelScreen} las pagina.
@@ -68,7 +68,8 @@ public final class WheelMenu {
             roots.add(weaponsSlot(p));
             // Sobre la nube la postura la pone ella.
             if (!(p.getVehicle() instanceof com.hmc.zenkai.content.entity.misc.AbstractKintounEntity)) roots.add(posesSlot());
-            roots.add(raceSlot(p));
+            WheelNode race = raceSlot(p);
+            if (race != null) roots.add(race);
             roots.add(abilitiesSlot(p));
         }
         return WheelNode.category(Component.empty(), Component.empty(), ZenkaiPalette.TEXT, null, roots);
@@ -84,12 +85,11 @@ public final class WheelMenu {
 
     private static WheelNode formsSlot(Player p) {
         List<WheelNode> forms = forms(p);
-        ResourceLocation selected = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getSelectedForm();
+        ResourceLocation selected = FormIds.topDiscipline(p, p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getSelectedForm());
         boolean base = selected == null || FormIds.BASE.equals(selected);
-        WheelIcon icon = base ? WheelIcon.face() : WheelIcon.form(selected, auraColor(FormDef.get(selected)));
         Component detail = forms.isEmpty() ? tr("wheel.zenkai.none.forms")
                 : base ? tr("wheel.zenkai.base") : formName(selected);
-        return WheelNode.category(tr("wheel.zenkai.forms"), detail, ZenkaiPalette.OK, icon, forms);
+        return WheelNode.category(tr("wheel.zenkai.forms"), detail, ZenkaiPalette.OK, WheelIcon.face(), forms);
     }
 
     /**
@@ -99,7 +99,7 @@ public final class WheelMenu {
      */
     private static List<WheelNode> forms(Player p) {
         Race race = p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).getRace();
-        ResourceLocation selected = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getSelectedForm();
+        ResourceLocation selected = FormIds.topDiscipline(p, p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getSelectedForm());
 
         List<WheelNode> raceTier = new ArrayList<>();
         List<WheelNode> superTier = new ArrayList<>();
@@ -114,7 +114,8 @@ public final class WheelMenu {
         while (!queue.isEmpty()) {
             ResourceLocation id = queue.poll();
             if (!seen.add(id)) continue; // corta ciclos de un datapack roto
-            if (FormAccess.usable(p, id)) {
+            // De Disciplina solo sale el grado más alto.
+            if (FormAccess.usable(p, id) && id.equals(FormIds.topDiscipline(p, id))) {
                 switch (tierOf(FormDef.get(id))) {
                     case DIVINE -> addForm(divineTier, id, selected, GROUP_DIVINE);
                     case SUPER -> addForm(superTier, id, selected, GROUP_SUPER);
@@ -169,7 +170,7 @@ public final class WheelMenu {
         boolean sel = id.equals(selected);
         out.add(WheelNode.leaf(WheelNode.Kind.FORM, id.toString(), formName(id),
                 sel ? tr("wheel.zenkai.selected") : tr(group), color, true, sel,
-                WheelIcon.form(id, color), null).inGroup(group));
+                WheelIcon.form(FormIds.humanDisciplineIcon(id), color), null).inGroup(group));
     }
 
     /**
@@ -261,15 +262,16 @@ public final class WheelMenu {
     }
 
     /**
-     * El hueco de la raza. Saiyan con cola y sin forma que permita descender: estilo de la cola (capricho cosmético sin coste; si tiene cola o no lo
-     * decide Kami). Majin con algún grado: esconder su Saciedad. El resto: "Descender", que vuelve a Base desde una forma de CONTENCIÓN (FormDef.descendable());
-     * Golden/Black no lo son a propósito. Su icono es la cara del propio personaje.
+     * El hueco de la raza. Saiyan con cola: estilo de la cola (capricho cosmético sin coste; si tiene cola o no lo
+     * decide Kami). Majin con algún grado: esconder su Saciedad. Arcosiano: "Descender", que vuelve a Base desde una forma de CONTENCIÓN (FormDef.descendable());
+     * Golden/Black no lo son a propósito. El resto: null, sin hueco
+     * (el usuario lo veía apagado en el Humano sin que sirviera de nada, 2026-12-29).
      */
     private static WheelNode raceSlot(Player p) {
         PlayerStatsAttachment st = p.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
         FormDef active = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).activeDef();
         boolean can = active != null && active.descendable();
-        // Descender manda: Oozaru y Súper Oozaru lo permiten y también tienen cola.
+        // Descender manda si un datapack marca como de contención una forma de otra raza.
         if (!can && st.getRace() == Race.SAIYAN && st.hasTail()) {
             PlayerVisualAttachment vis = p.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get());
             boolean waist = "waist".equals(vis.getTailStyleId());
@@ -281,6 +283,7 @@ public final class WheelMenu {
         if (!can) {
             WheelNode satiety = toggleNode(p, MajinSatiety.SKILL, nodeIcon("majin_super"));
             if (satiety != null) return satiety;
+            if (st.getRace() != Race.ARCOSIAN) return null;
         }
         return WheelNode.leaf(WheelNode.Kind.DESCEND, "", tr("wheel.zenkai.descend"),
                 tr(can ? "wheel.zenkai.base" : "wheel.zenkai.none.descend"), ZenkaiPalette.DENIED, can, false,

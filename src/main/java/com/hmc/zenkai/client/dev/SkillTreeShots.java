@@ -55,6 +55,9 @@ public final class SkillTreeShots {
     private static boolean opened;
     private static boolean castOnly;
     private static boolean tipsOnly;
+    private static boolean dominionOnly;
+    private static boolean wheelOnly;
+    private static boolean progressOnly;
     private static int ticks, step, wait;
     private static final List<Runnable> PLAN = new ArrayList<>();
 
@@ -76,6 +79,9 @@ public final class SkillTreeShots {
                     addonsOnly = lines.size() > 1 && lines.get(1).trim().equals("addons"); // packs integrados de ejemplo: ramas hermanas de dos autores
                     majinOnly = lines.size() > 1 && lines.get(1).trim().equals("majin"); // árbol de transformaciones del Majin (centrado de iconos)
                     tipsOnly = lines.size() > 1 && lines.get(1).trim().equals("majintips"); // tooltips por secciones: técnicas y Saciedad
+                    progressOnly = lines.size() > 1 && lines.get(1).trim().equals("progress"); // Progreso del Majin e iconos divinos
+                    wheelOnly = lines.size() > 1 && lines.get(1).trim().equals("wheel"); // rueda raíz por raza: hueco de raza y cabeza
+                    dominionOnly = lines.size() > 1 && lines.get(1).trim().equals("dominion"); // nodo God Ki con el Dominio divino a 0, 37 y 100
                     castOnly = lines.size() > 1 && lines.get(1).trim().equals("majincast"); // apéndice y pose del Majin, de perfil
                     iconsOnly = lines.size() > 1 && lines.get(1).trim().equals("icons"); // pasivas de cada raza + icono de la técnica Absorción
                     perfOnly = lines.size() > 1 && lines.get(1).trim().equals("perf"); // tiempos de fotograma de SkillsTreeScreen
@@ -330,6 +336,78 @@ public final class SkillTreeShots {
     }
 
     /** Tooltips por secciones: Majin con la barra a medias, en el árbol, en Técnicas (físicas y especiales) y en Stats. */
+    private static void progressPlan(Minecraft mc) {
+        for (String f : new String[]{"base", "majin_god"}) {
+            ResourceLocation form = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, f);
+            PLAN.add(() -> { setup(mc, Race.MAJIN, 1, false, true, true, sp -> {
+                PlayerStatsAttachment.get(sp).skills().setLevel("satiety", 2);
+                PlayerStatsAttachment.get(sp).flags().setSatiety(30);
+                sp.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get())
+                        .addFormMastery(com.hmc.zenkai.feature.race.MajinSatiety.bodyId(2), 37.5f);
+            }); wait = 30; });
+            PLAN.add(() -> {
+                mc.player.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get()).setFormId(form);
+                try {
+                    var open = com.hmc.zenkai.client.gui.screens.StatsScreen.class.getDeclaredField("showProgress");
+                    open.setAccessible(true);
+                    open.setBoolean(null, true);
+                } catch (ReflectiveOperationException ex) { Zenkai.LOGGER.error("[TreeShots] progreso", ex); }
+                mc.setScreen(new com.hmc.zenkai.client.gui.screens.StatsScreen());
+                wait = 5;
+            });
+            PLAN.add(() -> { capture(mc, "progreso_" + f); mc.setScreen(null); });
+        }
+        for (Race race : new Race[]{Race.HUMAN, Race.MAJIN}) {
+            PLAN.add(() -> { setup(mc, race, 4, false, true, true, sp -> { }); wait = 30; });
+            PLAN.add(() -> { forgetTutorial(); mc.setScreen(new SkillTreeScreen()); wait = 30; });
+            PLAN.add(() -> { if (mc.screen != null) mc.screen.keyPressed(256, 0, 0); mc.setScreen(new SkillTreeScreen()); wait = 10; });
+            PLAN.add(() -> {
+                if (mc.screen instanceof SkillTreeScreen s) {
+                    s.devFocus(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, race == Race.HUMAN ? "human_god_evolution" : "majin_god_evolution"));
+                }
+                wait = 40;
+            });
+            PLAN.add(() -> capture(mc, "arbol_" + race.name().toLowerCase(java.util.Locale.ROOT)));
+        }
+    }
+
+    private static void wheelPlan(Minecraft mc) {
+        Object[][] who = {{Race.HUMAN, "base"}, {Race.HUMAN, "human_super"}, {Race.NAMEKIAN, "base"}, {Race.ARCOSIAN, "base"}, {Race.ARCOSIAN, "second_form"},
+                {Race.SAIYAN, "oozaru"}, {Race.MAJIN, "base"}};
+        for (Object[] w : who) {
+            Race race = (Race) w[0];
+            ResourceLocation form = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, (String) w[1]);
+            PLAN.add(() -> { setup(mc, race, 4, false, false, false, sp -> {
+                var look = com.hmc.zenkai.feature.player.PlayerVisualAttachment.get(sp);
+                look.setSkinColorRgb(com.hmc.zenkai.feature.player.PlayerVisualAttachment.defaultSkinColorFor(race));
+                look.setHairColorRgb(0x7A3A1A);
+                var hair = com.hmc.zenkai.feature.race.hair.HairCatalog.options(race);
+                if (!hair.isEmpty()) look.setHairStyle(hair.getFirst().id());
+                PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);
+            }); wait = 30; });
+            PLAN.add(() -> { var fm = mc.player.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.PLAYER_FORM.get());
+                    fm.setFormId(form); fm.setSelectedForm(form);
+                    mc.setScreen(new com.hmc.zenkai.client.gui.wheel.WheelScreen(com.hmc.zenkai.client.gui.wheel.WheelMenu.build(mc.player))); wait = 3; });
+            PLAN.add(() -> { capture(mc, "rueda_" + race.name().toLowerCase(java.util.Locale.ROOT) + "_" + w[1]); mc.setScreen(null); });
+        }
+    }
+
+    private static void dominionPlan(Minecraft mc) {
+        for (int d : new int[]{0, 37, 100}) {
+            PLAN.add(() -> { setup(mc, Race.SAIYAN, 4, true, true, true, sp -> PlayerStatsAttachment.get(sp).flags().setDivineDominion(d)); wait = WAIT; });
+            PLAN.add(() -> { forgetTutorial(); mc.setScreen(new SkillTreeScreen()); wait = 30; });
+            PLAN.add(() -> { if (mc.screen != null) mc.screen.keyPressed(256, 0, 0); mc.setScreen(new SkillTreeScreen()); wait = 10; });
+            PLAN.add(() -> {
+                if (mc.screen instanceof SkillTreeScreen s) {
+                    int[] p = s.devFocus(com.hmc.zenkai.feature.skilltree.SkillTreeMigration.NODE_GOD_KI);
+                    SkillTreeScreen.devMouse = p == null ? null : new int[]{p[0] + 3, p[1] + 3};
+                }
+                wait = 40;
+            });
+            PLAN.add(() -> { capture(mc, "dominion_" + d); SkillTreeScreen.devMouse = null; });
+        }
+    }
+
     private static void tipsPlan(Minecraft mc) {
         PLAN.add(() -> { setup(mc, Race.MAJIN, 1, false, false, false, sp -> {
             var att = PlayerStatsAttachment.get(sp);
@@ -605,6 +683,9 @@ public final class SkillTreeShots {
         if (castOnly) { castPlan(mc); return; }
         if (tipsOnly) { tipsPlan(mc); return; }
         if (iconsOnly) { iconsPlan(mc); return; }
+        if (dominionOnly) { dominionPlan(mc); return; }
+        if (wheelOnly) { wheelPlan(mc); return; }
+        if (progressOnly) { progressPlan(mc); return; }
         if (fadeOnly) { fadePlan(mc); return; }
         if (skillsOnly) { skillsPlan(mc); return; }
         if (absorbOnly) { absorbPlan(mc); return; }
@@ -636,11 +717,11 @@ public final class SkillTreeShots {
         // Saiyan con God Ki: SSJ God se compra como nodo propio; UI/UE desbloqueados.
         scene(mc, Race.SAIYAN, 4, true, false, true, sp -> {}, "zenkai:ssj_god", "saiyan_godki",
                 "zenkai:ultra_instinct", new String[]{"zenkai:ssj_god", "zenkai:ssj_blue", "zenkai:node/ultra_instinct"});
-        // Arcosiano con Black: el ritual (forzado) regala Arcosian GOD y God Ki.
+        // Arcosiano con Black: el ritual (forzado) le da solo God Ki, que cuelga de Golden.
         scene(mc, Race.ARCOSIAN, 6, false, false, false,
                 sp -> com.hmc.zenkai.feature.skilltree.GodKi.debugCompleteRitual(sp),
                 "zenkai:node/race_arcosian", "arcosian_ritual",
-                null, new String[]{"zenkai:arcosian_god", "zenkai:node/race_arcosian", "zenkai:black_form"});
+                null, new String[]{"zenkai:node/god_ki", "zenkai:node/race_arcosian", "zenkai:black_form"});
         // Tutorial del hub de Training (mismo widget).
         PLAN.add(() -> { forgetTutorial(); mc.setScreen(new com.hmc.zenkai.client.gui.screens.TrainingHubScreen()); wait = WAIT; });
         PLAN.add(() -> capture(mc, "training_tutorial_1"));

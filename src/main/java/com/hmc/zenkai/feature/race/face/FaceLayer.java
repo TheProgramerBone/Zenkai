@@ -89,7 +89,7 @@ public record FaceLayer(ResourceLocation texture, Color color, int fixedRgb, boo
             case EYE, EYE_LEFT -> forced ? eyeOverride : formEyes ? form.eyeRgb() : vis.getEyeColorRgb();
             case EYE_RIGHT -> forced ? eyeOverride : formEyes ? form.eyeRgb() : vis.resolvedEyeColorRightRgb();
             case HAIR      -> (eyesCategory && form != null && form.tintsBrows()) ? form.browRgb()
-                    : (form != null && form.tintsHair()) ? form.hairRgb() : vis.getHairColorRgb();
+                    : form != null ? form.hairRgb(vis.getHairColorRgb()) : vis.getHairColorRgb();
             case FIXED     -> fixedRgb;
         };
         return rgb & 0xFFFFFF;

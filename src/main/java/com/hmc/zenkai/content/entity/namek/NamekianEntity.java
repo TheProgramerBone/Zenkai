@@ -65,10 +65,12 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
                 NamekianEntity::isThreat));
         if (this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav) nav.setCanOpenDoors(true);
         this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(3, new CollectHarvestGoal(this));   // antes que seguir cosechando: lo del suelo caduca
         this.goalSelector.addGoal(3, new TendCropsGoal(this));
         this.goalSelector.addGoal(4, new GreetGoodPlayerGoal(this));
         this.goalSelector.addGoal(3, new WorkAtSiteGoal(this));
         this.goalSelector.addGoal(3, new GatherGoal(this));
+        this.goalSelector.addGoal(3, new NamekianTalk.TalkGoal(this));
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.8D));
         this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -166,6 +168,40 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
 
     private void setPraying(boolean praying) { this.entityData.set(DATA_PRAYING, praying); }
 
+    // ── Charla e intercambio (NamekianTalk) ──────────────────────────────────────────────────────────────────
+
+    /** Lo que lleva su globo de charla o, si {@link #DATA_GIVING}, lo que tiende con la mano. Vacío = nada. */
+    private static final EntityDataAccessor<ItemStack> DATA_BUBBLE = SynchedEntityData.defineId(NamekianEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Boolean> DATA_GIVING = SynchedEntityData.defineId(NamekianEntity.class, EntityDataSerializers.BOOLEAN);
+
+    @Nullable NamekianTalk talk;
+    long nextTalk, nextSwap;
+    /** Cliente: tick en que cambió el globo, para que brote en vez de aparecer de golpe. */
+    private int bubbleSince;
+
+    public ItemStack getBubble() { return this.entityData.get(DATA_BUBBLE); }
+
+    public boolean isGiving() { return this.entityData.get(DATA_GIVING); }
+
+    public float bubbleAge(float partial) { return this.tickCount - bubbleSince + partial; }
+
+    void setBubble(ItemStack stack, boolean giving) {
+        this.entityData.set(DATA_GIVING, giving);
+        this.entityData.set(DATA_BUBBLE, stack);
+    }
+
+    /** Libre para charlar: rato libre, sin faena, sin cliente y sin susto reciente. */
+    boolean canChat() {
+        return talk == null && this.isAlive() && !this.isBaby() && !this.isTrading() && !this.isWorking() && !this.isNoAi()
+                && this.getLastHurtByMob() == null && phase() == Phase.FREE && this.level().getGameTime() >= nextTalk;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_BUBBLE.equals(key)) bubbleSince = this.tickCount;
+    }
+
     /** Evento de entidad: el cliente niega con la cabeza durante {@link #HEAD_SHAKE_TICKS}. */
     private static final byte EVENT_SHAKE_HEAD = 60;
     private static final int HEAD_SHAKE_TICKS = 40;
@@ -217,7 +253,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         this.restrictTo(found, VILLAGE_RADIUS);
     }
 
-    private void jobSparklesSmall() {
+    void jobSparklesSmall() {
         if (this.level() instanceof ServerLevel sl) {
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
                     this.getX(), this.getY() + 1.4, this.getZ(), 5, 0.3, 0.3, 0.3, 0.0);
@@ -251,6 +287,8 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         builder.define(DATA_JOB, 0);
         builder.define(DATA_PRAYING, false);
         builder.define(DATA_WORKING, false);
+        builder.define(DATA_BUBBLE, ItemStack.EMPTY);
+        builder.define(DATA_GIVING, false);
     }
     public int getJobLevel() { return jobLevel; }
     public @Nullable BlockPos getJobSite() { return jobSite; }
@@ -532,6 +570,59 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
 
         @Override
         public void stop() { target = null; mob.setWorking(false); mob.getNavigation().stop(); }
+    }
+
+    /**
+     * Va a por la cosecha y las semillas caídas cerca, como el aldeano de vainilla. Sin esto solo recogía lo que le quedaba pegado: el
+     * trigo salta a veces a dos bloques y ahí se perdía (15 % de las cosechas, medido el 2026-12-29).
+     */
+    private static class CollectHarvestGoal extends Goal {
+        private static final double RADIUS = 4.0;
+        private final NamekianEntity mob;
+        private @Nullable net.minecraft.world.entity.item.ItemEntity target;
+        private int giveUp;
+        private long nextLook;
+
+        CollectHarvestGoal(NamekianEntity mob) {
+            this.mob = mob;
+            this.setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!mob.canPickUpLoot() || mob.isTrading() || mob.phase() == Phase.GATHER || mob.level().getGameTime() < nextLook) return false;
+            nextLook = mob.level().getGameTime() + 10;
+            // La misma regla que decide si un mob puede recoger del suelo: sin ella iría en balde.
+            if (!mob.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return false;
+            target = mob.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, mob.getBoundingBox().inflate(RADIUS, 2.0, RADIUS),
+                            i -> i.isAlive() && i.onGround() && mob.wantsToPickUp(i.getItem()))
+                    .stream().min(java.util.Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
+            return target != null;
+        }
+
+        @Override
+        public void start() { giveUp = 80; }
+
+        @Override
+        public boolean canContinueToUse() {
+            return target != null && target.isAlive() && giveUp > 0 && !mob.isTrading() && mob.wantsToPickUp(target.getItem());
+        }
+
+        @Override
+        public void tick() {
+            if (target == null) return;
+            mob.getLookControl().setLookAt(target);
+            // Con destino exacto (0): moveTo(entidad) se conforma con quedar a un bloque, y desde ahí no lo alcanza.
+            if (giveUp-- % 10 == 0) mob.getNavigation().moveTo(target.getX(), target.getY(), target.getZ(), 0, 0.6D);
+        }
+
+        @Override
+        public void stop() {
+            // No llegó (al otro lado de una valla): que siga con lo suyo un rato antes de volver a intentarlo.
+            if (giveUp <= 0) nextLook = mob.level().getGameTime() + 200;
+            target = null;
+            mob.getNavigation().stop();
+        }
     }
 
     /**

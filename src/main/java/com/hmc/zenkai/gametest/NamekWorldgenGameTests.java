@@ -595,4 +595,40 @@ public final class NamekWorldgenGameTests {
         }
         helper.succeed();
     }
+
+    /**
+     * La nave de Freezer encuentra sitio en los generadores reales de Namek y de la Tierra. Con la huella de 132 y el agua
+     * descartada no cabía en ninguno: medido el 2026-12-28, cabe en el 12 % (Namek) y el 24 % (Tierra) de los chunks válidos.
+     */
+    @HeavyTest
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 2400)
+    public static void friezaShipFindsGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var access = level.registryAccess();
+        String[][] cases = {{"namek", "namek_freezer_ship"}, {"minecraft:overworld", "freezer_ship"}};
+        for (String[] c : cases) {
+            var id = c[0].contains(":") ? net.minecraft.resources.ResourceLocation.parse(c[0]) : rl(c[0]);
+            // El Overworld del servidor de pruebas es plano: el de verdad sale del preset normal.
+            var stem = c[0].contains(":")
+                    ? access.registryOrThrow(Registries.WORLD_PRESET)
+                            .getOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL)
+                            .createWorldDimensions().get(net.minecraft.world.level.dimension.LevelStem.OVERWORLD).orElseThrow()
+                    : com.hmc.zenkai.worldgen.BiomeProbe.loadStem(level.getServer(),
+                            net.minecraft.resources.ResourceKey.create(Registries.LEVEL_STEM, id));
+            var gen = (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) stem.generator();
+            var height = net.minecraft.world.level.LevelHeightAccessor.create(stem.type().value().minY(), stem.type().value().height());
+            var structure = access.registryOrThrow(Registries.STRUCTURE).getOrThrow(
+                    net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, rl(c[1])));
+            var random = net.minecraft.world.level.levelgen.RandomState.create(gen.generatorSettings().value(),
+                    access.lookupOrThrow(Registries.NOISE), 20261228L);
+            // Basta con un sitio: medir los cientos de candidatos tardaba 44 s.
+            boolean found = java.util.stream.IntStream.range(0, 24 * 24).parallel().anyMatch(cell -> {
+                int cx = -960 + 80 * (cell / 24), cz = -960 + 80 * (cell % 24);
+                return structure.generate(access, gen, gen.getBiomeSource(), random, level.getStructureManager(), 20261228L,
+                        new net.minecraft.world.level.ChunkPos(cx, cz), 0, height, structure.biomes()::contains).isValid();
+            });
+            helper.assertTrue(found, c[1] + " no encuentra sitio");
+        }
+        helper.succeed();
+    }
 }

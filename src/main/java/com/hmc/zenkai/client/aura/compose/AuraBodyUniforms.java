@@ -38,7 +38,7 @@ public final class AuraBodyUniforms {
         CEL_SHAPE("ZenkaiShellCelShape"), BASE_FADE("ZenkaiShellBaseFade"), CEL("ZenkaiShellCel"),
         ALPHA("ZenkaiShellAlpha"), FRESNEL("ZenkaiShellFresnel"), CORE("ZenkaiShellCoreColor"),
         OUTER("ZenkaiShellOuterColor"), SHAPE("ZenkaiBodyShape"), LOOK("ZenkaiBodyLook"),
-        FLOW_SHAPE("ZenkaiFlowShape"), PEAK_VAR("ZenkaiShellPeakVar"), ORTHO("ZenkaiOrtho"), FLOW_LOOK("ZenkaiFlowLook"), FIRE("ZenkaiFire"), FIRE_SHAPE("ZenkaiFireShape"), FIRE_EDGE("ZenkaiFireEdge"), FIRE_TIME("ZenkaiFireTime"), KI_A("ZenkaiKiA"), KI_B("ZenkaiKiB"), KI_C("ZenkaiKiC"), KI_D("ZenkaiKiD"), KI_E("ZenkaiKiE"), KI_COLORS("ZenkaiKiColors"), KI_F("ZenkaiKiF"), KI_G("ZenkaiKiG"), KI_H("ZenkaiKiH"), AURA_LOOK("ZenkaiAuraLook"), TEAR("ZenkaiShellTear"),
+        FLOW_SHAPE("ZenkaiFlowShape"), PEAK_VAR("ZenkaiShellPeakVar"), ORTHO("ZenkaiOrtho"), FLOW_LOOK("ZenkaiFlowLook"), FIRE("ZenkaiFire"), FIRE_SHAPE("ZenkaiFireShape"), FIRE_EDGE("ZenkaiFireEdge"), FIRE_TIME("ZenkaiFireTime"), KI_A("ZenkaiKiA"), KI_B("ZenkaiKiB"), KI_C("ZenkaiKiC"), KI_D("ZenkaiKiD"), KI_E("ZenkaiKiE"), KI_COLORS("ZenkaiKiColors"), KI_F("ZenkaiKiF"), KI_G("ZenkaiKiG"), KI_H("ZenkaiKiH"), REACT("ZenkaiAuraReact"), AURA_LOOK("ZenkaiAuraLook"), TEAR("ZenkaiShellTear"),
         S0A("ZenkaiSeg0A"), S0B("ZenkaiSeg0B"), S1A("ZenkaiSeg1A"), S1B("ZenkaiSeg1B"),
         S2A("ZenkaiSeg2A"), S2B("ZenkaiSeg2B"), S3A("ZenkaiSeg3A"), S3B("ZenkaiSeg3B"),
         S4A("ZenkaiSeg4A"), S4B("ZenkaiSeg4B"), S5A("ZenkaiSeg5A"), S5B("ZenkaiSeg5B"),
@@ -114,6 +114,7 @@ public final class AuraBodyUniforms {
         set(c, U.KI_E, p.get(Key.KI2_WHITE), p.get(Key.KI_RISE), p.get(Key.KI_PULSE), p.get(Key.KI_PULSE_HZ));
         set(c, U.KI_F, p.get(Key.KI_PROFILE), p.get(Key.KI_MOTION), p.get(Key.KI_SOFT), p.get(Key.KI_GAP));
         set(c, U.KI_G, p.get(Key.KI_RINGS), p.get(Key.KI_RIBBON), p.get(Key.KI_BURST), p.get(Key.KI_ASYM));
+        set(c, U.REACT, p.get(Key.REACT_SHAKE), p.get(Key.REACT_HEAT));
         set(c, U.KI_H, p.get(Key.KI_BLEND), p.get(Key.KI_PLUME), 0f, 0f);
         // Con Kaioken (FIRE_DERIVE) los colores fijos del estilo ceden a los de la forma.
         boolean fixed = p.get(Key.FIRE_DERIVE) < 0.5f;

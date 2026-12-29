@@ -627,13 +627,17 @@ public class ModCommands {
                         .then(Commands.literal("uidominion")
                                 .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
                                         .executes(c -> DebugCommands.debugUiDominion(c, IntegerArgumentType.getInteger(c, "value")))))
+                        .then(Commands.literal("divinedominion")
+                                .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+                                        .executes(c -> DebugCommands.debugDivineDominion(c, IntegerArgumentType.getInteger(c, "value")))))
                         // ── /zenkai debug scene ───────────────────────────────────────
                         // El maestro más cercano hace la escena con lo que lleves en la mano: sin premio ni plazo.
                         .then(Commands.literal("scene")
                                 .then(Commands.argument("clip", StringArgumentType.word())
                                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-                                                java.util.Arrays.stream(com.hmc.zenkai.feature.master.scene.MasterScene.values())
-                                                        .map(com.hmc.zenkai.feature.master.scene.MasterScene::clip), b))
+                                                java.util.stream.Stream.concat(java.util.stream.Stream.of("idle", "walk", "arrive", "depart", "talk"),
+                                                        java.util.Arrays.stream(com.hmc.zenkai.feature.master.scene.MasterScene.values())
+                                                                .map(com.hmc.zenkai.feature.master.scene.MasterScene::clip)), b))
                                         .executes(c -> DebugCommands.debugScene(c, StringArgumentType.getString(c, "clip")))))
                         // ── /zenkai debug dummy ───────────────────────────────────────
                         // Muñeco de pruebas: una Sombra con guion que hace UNA sola cosa

@@ -147,6 +147,15 @@ public final class DebugCommands {
         return 1;
     }
 
+    /** {@code /zenkai debug divinedominion <0-100>}: pone el Dominio divino. */
+    public static int debugDivineDominion(CommandContext<CommandSourceStack> c, int value) throws CommandSyntaxException {
+        ServerPlayer sp = c.getSource().getPlayerOrException();
+        com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp).flags().setDivineDominion(value);
+        com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
+        c.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.divinedominion", value), false);
+        return 1;
+    }
+
     public static int debugBodyClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         var reg = com.hmc.zenkai.feature.player.death.PlayerBodyRegistry.get(c.getSource().getServer());
@@ -496,9 +505,18 @@ public final class DebugCommands {
     public static int debugScene(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c, String clip)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var sp = c.getSource().getPlayerOrException();
+        if (clip.equals("talk")) {   // los dos namekianos más cercanos, sin esperar a su rato libre
+            var pair = sp.serverLevel().getEntitiesOfClass(com.hmc.zenkai.content.entity.namek.NamekianEntity.class, sp.getBoundingBox().inflate(12))
+                    .stream().sorted(java.util.Comparator.comparingDouble(sp::distanceToSqr)).limit(2).toList();
+            if (pair.size() == 2) {
+                com.hmc.zenkai.content.entity.namek.NamekianTalk.begin(pair.get(0), pair.get(1));
+                return 1;
+            }
+        }
         var scene = com.hmc.zenkai.feature.master.scene.MasterScene.byClip(clip);
         var master = sp.serverLevel().getEntitiesOfClass(com.hmc.zenkai.content.entity.ZenkaiMasterEntity.class, sp.getBoundingBox().inflate(12))
                 .stream().min(java.util.Comparator.comparingDouble(sp::distanceToSqr)).orElse(null);
+        if (master != null && master.life().debug(clip)) return 1;   // idle, walk, arrive, depart: lo que hace por su cuenta
         if (scene == null || master == null) {
             c.getSource().sendFailure(net.minecraft.network.chat.Component.translatable("command.zenkai.debug.scene.none"));
             return 0;

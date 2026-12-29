@@ -38,7 +38,7 @@ public final class PlayerSkillTree {
     // 3: Gigante Namekiano como interruptor. 4 (0.7.0): Súper Namekiano delante de Naranja (SkillTreeMigration.migrate).
     // 5 (0.7.0): la skill super_forms desaparece; cada peldaño de la cadena mortal es un nodo PROPIO (SkillTreeMigration.migrate).
     // 9 (0.8.0): UI, UE, Beast y Pleno se pagan en su nodo; capa divina del Arcosiano tras Black; Legendario sin divinas.
-    public static final int VERSION = 9;
+    public static final int VERSION = 10;
 
     private final Map<ResourceLocation, Integer> derived = new LinkedHashMap<>();
     private final Map<ResourceLocation, Integer> owned = new LinkedHashMap<>();

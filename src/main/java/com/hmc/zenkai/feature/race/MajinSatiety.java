@@ -69,14 +69,22 @@ public final class MajinSatiety {
      * Potencial Desatado tampoco: ya la lleva dentro según el grado comprado (usuario, 2026-12-28).
      */
     private static boolean replaced(Player p) {
-        var form = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId();
+        return replacedBy(p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
+    }
+
+    private static boolean replacedBy(ResourceLocation form) {
         return com.hmc.zenkai.feature.forms.FormIds.isEndgame(form)
                 || com.hmc.zenkai.feature.forms.FormIds.POTENTIAL_UNLOCK.equals(form);
     }
 
     public static double bonus(Player p) {
+        return bonusWith(p, p.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
+    }
+
+    /** Lo que sumaría llevando esa forma puesta (la Sombra simula formas sin transformar al jugador). */
+    public static double bonusWith(Player p, ResourceLocation form) {
         int g = activeGrade(p);
-        return g <= 0 || replaced(p) ? 0.0 : bonusAt(g, bodyMastery(p, g));
+        return g <= 0 || replacedBy(form) ? 0.0 : bonusAt(g, bodyMastery(p, g));
     }
 
     /** ¿Está usando el cuerpo ahora, o sea, puede dominarlo? Escondida o sustituida no entrena. */

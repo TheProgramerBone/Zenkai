@@ -66,7 +66,7 @@ public final class SilhouetteEmbers {
         long now = System.nanoTime();
         Long last = LAST.put(key, now);
         if (last == null) return;
-        float dt = Math.min(0.1f, (now - last) / 1.0e9f);
+        float dt = Math.min(0.1f, (now - last) / 1.0e9f) * com.hmc.zenkai.client.longtransform.AwakeningTempo.speed();
         float on = always || AuraClientState.isAuraActive(p) ? 1f : em.idle();
         if (on <= 0f || mult <= 0f) return;
         float scale = scale(p);

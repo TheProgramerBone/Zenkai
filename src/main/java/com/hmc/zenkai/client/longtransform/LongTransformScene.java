@@ -7,6 +7,7 @@ import com.hmc.zenkai.client.sound.AuraSoundGroup;
 import com.hmc.zenkai.event.ZenkaiPalAnimations;
 import com.hmc.zenkai.feature.forms.FormDef;
 import com.hmc.zenkai.feature.forms.FormIds;
+import com.hmc.zenkai.feature.longtransform.AwakeningCurves;
 import com.hmc.zenkai.feature.longtransform.LongTransformState;
 import com.hmc.zenkai.registry.ModSounds;
 import net.minecraft.client.Minecraft;
@@ -52,8 +53,9 @@ import java.util.List;
  * fogonazos). Abrir cualquier pantalla corta solo las capas VISUALES propias (viñeta, destello, título): la animación y el sonido
  * siguen, como la cámara de {@code TransformCameraFx}.
  * <p>
- * Lo que NO hay (a propósito): bajar la música y el ambiente (el motor de sonido no deja escalar una categoría sin tocar las
- * opciones del jugador) y cámara lenta real (retrasar el reloj del cliente rompe el resto de sistemas). Tampoco se oscurece la
+ * Un despertar por furia añade tres cosas ({@code AwakeningCurves}, 2026-12-29): el pelo se levanta en la subida (lo ve cualquiera) y, solo
+ * en la escena propia, el entorno baja de volumen y hay un respiro antes del estallido ({@link AwakeningTempo}). Lo que NO hay (a
+ * propósito) es cámara lenta real: retrasar el reloj del cliente rompe el resto de sistemas. Tampoco se oscurece la
  * pantalla (el velo negro se quitó el 2026-12-07 tras comparar capturas: «muy cliché»).
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID, value = Dist.CLIENT)
@@ -180,6 +182,38 @@ public final class LongTransformScene {
             return new Buildup(s.form, RageSceneFlavor.hair(s.pose, Mth.clamp(age / T_BURST, 0f, 1f)));
         }
         return null;
+    }
+
+    /** Edad en ticks del despertar por furia PROPIO en curso, o -1. Tiempo y sonido salen de aquí. */
+    static float awakeningAge() {
+        Scene s = ownAwakening();
+        return s == null ? -1f : Minecraft.getInstance().level.getGameTime() - s.start;
+    }
+
+    /** ¿Va el despertar propio en modo completo? En Reducida no hay respiro. */
+    static boolean awakeningFull() {
+        Scene s = ownAwakening();
+        return s != null && s.mode == LongTransformMode.FULL;
+    }
+
+    private static Scene ownAwakening() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return null;
+        for (Scene s : ACTIVE) {
+            if (s.self && RageSceneFlavor.isRage(s.trigger) && mc.level.getGameTime() - s.start < LENGTH_TICKS) return s;
+        }
+        return null;
+    }
+
+    /** Grados que el pelo de este jugador se levanta ahora hacia el cielo (solo despertares por furia; 0 fuera de ellos). */
+    public static float hairLift(net.minecraft.world.entity.player.Player p, float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return 0f;
+        for (Scene s : ACTIVE) {
+            if (s.entityId != p.getId() || !RageSceneFlavor.isRage(s.trigger)) continue;
+            return AwakeningCurves.HAIR_LIFT_DEG * AwakeningCurves.hairLift((mc.level.getGameTime() - s.start) + partialTick);
+        }
+        return 0f;
     }
 
     /** Fracción inicial de la escalada en la que la deformación aún no empieza (la escena está arrancando). */

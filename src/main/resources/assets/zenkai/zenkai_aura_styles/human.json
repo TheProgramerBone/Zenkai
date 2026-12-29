@@ -1,19 +1,22 @@
 {
-  "_comment": "Humano Súper y Ultra: nivel SUPER.",
+  "_comment": "Humano Disciplina I: celeste, fina y corta. Cada grado se ve más contenido, no más grande.",
   "family": "flame",
   "components": [],
   "ground": "clean",
   "body": {
-    "radius": 0.92
+    "radius": 0.78
   },
   "body_set": {
     "ki_profile": 2,
     "ki_motion": 1,
-    "ki_soft": 0.45,
-    "ki_rings": 0.65,
-    "ki_core": 0.22,
-    "ki2_core": 0.06,
-    "ki_pulse": 0.12,
-    "ki_pulse_hz": 1.1
+    "ki_soft": 0.5,
+    "ki_core": 0.14,
+    "ki2_core": 0.04,
+    "ki_len": 0.2,
+    "ki2_len": 0.12,
+    "ki_line": 0.05,
+    "ki_pulse": 0.06,
+    "ki_pulse_hz": 0.9,
+    "opacity": 0.8
   }
 }

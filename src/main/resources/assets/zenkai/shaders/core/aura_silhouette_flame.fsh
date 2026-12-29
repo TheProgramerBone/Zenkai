@@ -118,6 +118,38 @@ bool shade(int i, vec4 m, out vec4 color, out float depth) {
     vec2 p = vec2(dot(frag, side), dot(frag, up)) / thickness;
     float rise = Time * 2.6 * speed;
 
+    // HALO LISO (estilo con "mid" y "far"; Ultra Instinto, 2026-12-29): degradado continuo del blanco pegado al cuerpo a los tonos
+    // de fuera, sin lenguas, motas ni cortes. El usuario veía ruido en las cuatro bandas dentadas de antes.
+    vec4 cMid = texelFetch(Sampler4, ivec2(5, i), 0);
+    if (cMid.a > 0.5) {
+        vec3 far = texelFetch(Sampler4, ivec2(6, i), 0).rgb;
+        float breath = 0.94 + 0.06 * sin(Time * 2.2 * speed);
+        if (self) {
+            float line = smoothstep(0.70, 0.50, near);
+            if (line < 0.02 || !realEdge(m.g, id, thickness)) return false;
+            depth = depthFor(m.g);
+            color = vec4(inner, alphaK * 0.75 * line * breath);
+            return true;
+        }
+        // El campo son 7x7 muestras y sale a escalones: se promedia alrededor para que el degradado no los enseñe.
+        vec4 sumS = nearS * 2.0;
+        for (int k = 0; k < 8; k++) {
+            float ang = float(k) * 0.785398;
+            sumS += fieldOf((frag + vec2(cos(ang), sin(ang)) * thickness * (k % 2 == 0 ? 0.30 : 0.16)) / ScreenSize, id);
+        }
+        vec4 haloAvg = sumS / 10.0;
+        float g = clamp(haloAvg.r * 2.0, 0.0, 1.0);
+        if (g < 0.01 || hidden(haloAvg, haloAvg)) return false;
+        vec3 c = mix(far, outer, smoothstep(0.0, 0.22, g));
+        c = mix(c, cMid.rgb, smoothstep(0.18, 0.46, g));
+        c = mix(c, inner, smoothstep(0.42, 0.74, g));
+        float k = alphaK * g * g * smoothstep(0.0, 0.50, g) * breath;
+        // Lo translúcido no escribe el depth del cuerpo: la columna se dibuja después y quedaba recortada en un anillo oscuro.
+        depth = k > 0.80 ? depthFor(bodyDist(haloAvg, haloAvg)) : texture(Sampler3, texCoord).r;
+        color = vec4(c, k);
+        return true;
+    }
+
     if (self) {
         // Sobre el cuerpo: solo una línea clara justo en el borde (la de la referencia), que tiembla.
         float flick = noiseG(vec2(p.x * 0.21, (p.y - rise * 1.3) * 0.09));
@@ -158,13 +190,6 @@ bool shade(int i, vec4 m, out vec4 color, out float depth) {
     depth = depthFor(bodyDist(nearS, liftedS));
     // Banda interior FINA (smoke.png: una línea amarilla pegada al cuerpo; el resto, lenguas verdes).
     color = density > 0.48 ? vec4(inner, alphaK) : vec4(outer, alphaK * 0.85);
-    // Cuatro bandas (estilo con "mid" y "far"; Ultra Instinto): de pegada al cuerpo a la más alejada.
-    vec4 cMid = texelFetch(Sampler4, ivec2(5, i), 0);
-    if (cMid.a > 0.5) {
-        vec3 far = texelFetch(Sampler4, ivec2(6, i), 0).rgb;
-        color = density > 0.82 ? vec4(inner, alphaK) : density > 0.46 ? vec4(cMid.rgb, alphaK)
-              : density > 0.25 ? vec4(outer, alphaK * 0.9) : vec4(far, alphaK * 0.75);
-    }
     return true;
 }
 

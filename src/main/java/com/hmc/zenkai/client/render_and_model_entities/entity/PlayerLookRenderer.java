@@ -72,7 +72,10 @@ public class PlayerLookRenderer<T extends LivingEntity> extends EntityRenderer<T
             boolean far = cloakTick < 0 || npc.distanceToSqr(xCloak, yCloak, zCloak) > 100;
             int steps = far ? 1 : net.minecraft.util.Mth.clamp(npc.tickCount - cloakTick, 1, 10);
             cloakTick = npc.tickCount;
+            // Las piernas: el muñeco no tickea, así que su paso sale de lo que se mueve el NPC (como updateWalkAnimation).
+            float moved = (float) net.minecraft.util.Mth.length(npc.getX() - npc.xo, 0, npc.getZ() - npc.zo);
             for (int i = 0; i < steps; i++) {
+                walkAnimation.update(Math.min(moved * 4f, 1f), 0.4f);
                 xCloakO = far ? npc.getX() : xCloak;
                 yCloakO = far ? npc.getY() : yCloak;
                 zCloakO = far ? npc.getZ() : zCloak;
@@ -165,7 +168,7 @@ public class PlayerLookRenderer<T extends LivingEntity> extends EntityRenderer<T
 
     /** La escena del maestro, con los clips del jugador ({@code zenkai.master_<escena>}). El muñeco no está en el mundo: PAL avanza aquí. */
     private void act(Doll d, ZenkaiMasterEntity master) {
-        String clip = master.sceneClip();
+        String clip = com.hmc.zenkai.feature.master.MasterLife.walks(master.shownClip()) ? "" : master.shownClip();   // andar es el paso normal
         var gesture = com.hmc.zenkai.client.face.MasterFaces.now(master);
         if (gesture != d.gesture) face(d, gesture);
         if (clip.isEmpty() && d.scene.isEmpty()) return;

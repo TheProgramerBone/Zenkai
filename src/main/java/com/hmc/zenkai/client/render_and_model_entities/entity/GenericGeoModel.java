@@ -78,7 +78,7 @@ public class GenericGeoModel<T extends Entity & GeoAnimatable> extends Defaulted
      */
     @Override
     public void setCustomAnimations(T animatable, long instanceId, AnimationState<T> state) {
-        GeoBone head = animatable instanceof ZenkaiMasterEntity master && master.isActing()
+        GeoBone head = animatable instanceof ZenkaiMasterEntity master && !master.shownClip().isEmpty()
                 ? getAnimationProcessor().getBone("head") : null;
         if (head == null) {
             super.setCustomAnimations(animatable, instanceId, state);

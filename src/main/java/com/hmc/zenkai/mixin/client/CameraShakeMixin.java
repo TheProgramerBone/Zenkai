@@ -30,9 +30,22 @@ public abstract class CameraShakeMixin {
     @Shadow
     protected abstract void move(float distanceOffset, float verticalOffset, float horizontalOffset);
 
+    @Shadow
+    protected abstract void setPosition(net.minecraft.world.phys.Vec3 pos);
+
+    @Shadow
+    public abstract net.minecraft.world.phys.Vec3 getPosition();
+
+    @Shadow private float eyeHeight;
+    @Shadow private float eyeHeightOld;
+
     @Inject(method = "setup", at = @At("TAIL"))
     private void zenkai$senseShake(BlockGetter level, Entity entity, boolean detached,
                                    boolean mirrored, float partialTick, CallbackInfo ci) {
+        // Fusión namekiana: el gesto lleva Mayús, y la cámara no se agacha.
+        float eye = net.minecraft.util.Mth.lerp(partialTick, eyeHeightOld, eyeHeight);
+        double lift = com.hmc.zenkai.client.FusionCamera.lift(entity, eye);
+        if (lift > 0) setPosition(getPosition().add(0, lift, 0));
         float[] off = SenseKiWarnings.shakeOffset(partialTick);
         if (off != null) move(off[0], off[1], off[2]);
         // Secuencia larga de la primera transformación (solo la propia, solo con la preferencia completa).

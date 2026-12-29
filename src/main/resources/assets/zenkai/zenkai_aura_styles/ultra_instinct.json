@@ -1,5 +1,5 @@
 {
-  "_comment": "Ultra Instinct (Maestría), referencia de Goku Ultra Instinct (2026-10-27, F4 de aura-divinas-plan.md). Pedido del usuario: SIN el efecto de cajas (cuerpo FLOW de cápsulas apagado con body.opacity 0) y en su lugar un humo de silueta MUY fino de un solo color (plateado, siempre encendido). Alrededor, lenguas finas plateadas con sombra azul-violeta y una segunda tanda azul-violeta (maqueta anime 2026-11-28: antes dominaba el magenta #D44CFF y el aura se leía ROSA; en las referencias UI es plateado y blanco con borde azul-violeta), cubitos, destellos y rocas que levitan. Ultra Instinct Sign sigue con la familia flowing sin tocar.",
+  "_comment": "Ultra Instinto (Maestría), rehecho el 2026-12-29 (opción B de la maqueta, elegida por el usuario): halo blanco liso en la silueta, siempre encendido, y columna difusa de borde añil e interior cian (ki_plume) al cargar. Sin contorno dentado, hilos ni destellos: se leían como ruido. Pocos cubitos y rocas que levitan.",
   "family": "flowing",
   "ground": "levitate",
   "silhouette": {
@@ -7,39 +7,18 @@
     "mid": "#96E1FF",
     "outer": "#3C8CFF",
     "far": "#463CE1",
-    "thickness": 2.2,
-    "reach": 2.2,
+    "thickness": 1.5,
+    "reach": 0.0,
     "speed": 1.0,
-    "alpha": 0.9,
-    "idle": 0.16
+    "alpha": 0.95,
+    "idle": 0.6
   },
   "components": [
     {
-      "type": "wisps",
-      "behavior": "flow",
-      "rate": 5,
-      "life": [
-        0.6,
-        1.0
-      ],
-      "width": [
-        0.03,
-        0.05
-      ],
-      "speed": [
-        0.9,
-        1.4
-      ],
-      "curl": 3,
-      "color": "inner",
-      "alpha": 0.7,
-      "bloom": 0.8
-    },
-    {
       "type": "motes",
       "behavior": "float",
       "sprite": "cube",
-      "rate": 3,
+      "rate": 2.0,
       "life": [
         1.4,
         2.4
@@ -57,77 +36,47 @@
         1.0
       ],
       "height": [
-        0.2,
-        2.8
-      ],
-      "color": "white",
-      "bloom": 1.0
-    },
-    {
-      "type": "motes",
-      "behavior": "float",
-      "sprite": "cube",
-      "rate": 3,
-      "life": [
-        1.4,
-        2.4
-      ],
-      "size": [
-        0.025,
-        0.045
-      ],
-      "speed": [
-        0.25,
-        0.55
-      ],
-      "radius": [
-        0.45,
-        1.0
-      ],
-      "height": [
-        0.2,
-        2.8
-      ],
-      "color": "#7FD8FF",
-      "bloom": 1.0
-    },
-    {
-      "type": "motes",
-      "behavior": "glint",
-      "sprite": "glint",
-      "rate": 8,
-      "life": [
-        0.4,
-        0.8
-      ],
-      "size": [
-        0.08,
-        0.13
-      ],
-      "speed": [
         0.1,
-        0.2
-      ],
-      "radius": [
-        0.3,
-        0.8
-      ],
-      "height": [
-        0.2,
-        1.9
+        2.6
       ],
       "color": "white",
-      "bloom": 1.0
+      "bloom": 0.9
+    },
+    {
+      "type": "motes",
+      "behavior": "float",
+      "sprite": "cube",
+      "rate": 2.0,
+      "life": [
+        1.4,
+        2.4
+      ],
+      "size": [
+        0.025,
+        0.045
+      ],
+      "speed": [
+        0.25,
+        0.55
+      ],
+      "radius": [
+        0.45,
+        1.0
+      ],
+      "height": [
+        0.1,
+        2.6
+      ],
+      "color": "#A5E1FF",
+      "bloom": 0.9
     }
   ],
   "body_set": {
     "opacity": 0.95,
-    "ki_w": 0.01,
-    "ki_len": 0.0,
-    "ki_core": 0.0,
-    "ki_streak": 0.0,
-    "ki_plume": 1.0,
-    "ki_rgb": "#5B3BE0",
-    "ki2_rgb": "#69D6FF"
+    "half_height": 2.5,
+    "ki_len": 1.0,
+    "ki_plume": 0.85,
+    "ki_rgb": "#4628CD",
+    "ki2_rgb": "#5FCDFF"
   }
 }

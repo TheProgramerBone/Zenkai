@@ -1675,9 +1675,7 @@ public class ServerConfig {
     private static volatile double LEGENDARY_STATE_BONUS = 0.10D;
     private static volatile double LEGENDARY_BIRTH_CHANCE = 5.0D;
     private static final double ARC_ENV_FIRE = 0.2D;
-    private static final double ARC_GOD_PP_CAP = 1.5D;
-    private static final double ARC_GOD_PP_DRAIN = 0.5D;
-    private static final double ARC_GOD_PP_STAT = 1.0D;
+    private static final double ARC_PEAK_PP_CAP = 1.5D;
     private static volatile double HUMAN_WILL_ALLY = 0.08D;
     private static volatile double HUMAN_WILL_HIT = 0.04D;
     private static volatile double HUMAN_WILL_MAX = 0.40D;
@@ -1726,11 +1724,15 @@ public class ServerConfig {
     private static volatile double BEAST_OD_STAT = 0.5D;
     private static volatile double LEGENDARY_OD_STAT = 0.3D;
     private static volatile double BEAST_MASTERY_REQ = 50.0D;
+    /** Mínimo de PP por segundo en Base; manda {@link #ARC_PP_FILL_SECONDS} en cuanto el tanque pasa de 180. */
     private static final double ARC_PP_GAIN = 4.0D;
+    /** Segundos en Base para llenar el tanque entero, sea cual sea su tamaño. */
+    private static final double ARC_PP_FILL_SECONDS = 45.0D;
     private static final double ARC_PP_DRAIN = 4.0D;
+    /** % del tanque por golpe dado y recibido en Segunda y Tercera forma. */
     private static final double ARC_PP_COMBAT_DEALT = 2.0D;
     private static final double ARC_PP_COMBAT_TAKEN = 3.0D;
-    private static final double ARC_GOD_REFILL = 2.0D;
+    private static final double ARC_PEAK_REFILL = 2.0D;
     private static final double ARC_PP_STAT = 2.0D;
     private static volatile boolean MAJIN_ABSORB_ENABLED = true;
     private static final double MAJIN_ABSORB_DOMINANT_PL_RATIO = 1.5D;
@@ -2299,9 +2301,7 @@ public class ServerConfig {
     public static double legendaryBirthChancePercent() { return LEGENDARY_BIRTH_CHANCE; }
     /** Arcosiano «Mundo»: fracción del daño de fuego que ignora. */
     public static double arcosianFireDamageReduction() { return ARC_ENV_FIRE; }
-    public static double arcosianGodPpCapacityMult() { return ARC_GOD_PP_CAP; }
-    public static double arcosianGodPpDrainMult()    { return ARC_GOD_PP_DRAIN; }
-    public static double arcosianGodPpStatMult()     { return ARC_GOD_PP_STAT; }
+    public static double arcosianPeakPpCapacityMult() { return ARC_PEAK_PP_CAP; }
     public static double humanWillBonusPerAlly()     { return HUMAN_WILL_ALLY; }
     public static double humanWillBonusPerHit()      { return HUMAN_WILL_HIT; }
     public static double humanWillMaxBonus()         { return HUMAN_WILL_MAX; }
@@ -2323,10 +2323,11 @@ public class ServerConfig {
     public static double legendaryOverdriveStatBonus() { return LEGENDARY_OD_STAT; }
     public static double beastUnlockMysticMastery() { return BEAST_MASTERY_REQ; }
     public static double arcPpGain() { return ARC_PP_GAIN; }
+    public static double arcPpFillSeconds() { return ARC_PP_FILL_SECONDS; }
     public static double arcPpDrain() { return ARC_PP_DRAIN; }
     public static double arcPpCombatDealt() { return ARC_PP_COMBAT_DEALT; }
     public static double arcPpCombatTaken() { return ARC_PP_COMBAT_TAKEN; }
-    public static double arcosianGodPpRefillPerHit() { return ARC_GOD_REFILL; }
+    public static double arcosianPeakPpRefillPerHit() { return ARC_PEAK_REFILL; }
     public static double arcPpStat() { return ARC_PP_STAT; }
     public static boolean majinAbsorbEnabled() { return MAJIN_ABSORB_ENABLED; }
     public static double majinAbsorbDominantPlRatio() { return MAJIN_ABSORB_DOMINANT_PL_RATIO; }

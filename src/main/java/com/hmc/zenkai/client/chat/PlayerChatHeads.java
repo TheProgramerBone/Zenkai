@@ -74,8 +74,7 @@ public final class PlayerChatHeads {
         // La miniatura mide 16: a la mitad quedan dos texeles por punto, como las cabezas de los maestros.
         g.pose().scale(0.5f, 0.5f, 1f);
         if (player instanceof AbstractClientPlayer && PlayerStatsAttachment.get(player).isRaceChosen()) {
-            FaceThumbnails.draw(g, player, 0, 0, alpha);
-            hair(g, player, alpha);
+            character(g, player, alpha);
         } else {
             // Sin raza todavía, o demasiado lejos para conocer su aspecto: la skin.
             g.setColor(1f, 1f, 1f, alpha);
@@ -83,6 +82,21 @@ public final class PlayerChatHeads {
             g.setColor(1f, 1f, 1f, 1f);
         }
         g.pose().popPose();
+    }
+
+    /** La misma cabeza (cara y pelo) en otro sitio: {@code size} px de lado, múltiplo de 8. La usa la rueda. */
+    public static void drawCharacter(GuiGraphics g, Player player, int x, int y, int size) {
+        RenderSystem.enableBlend();
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(size / 16f, size / 16f, 1f);
+        character(g, player, 1f);
+        g.pose().popPose();
+    }
+
+    private static void character(GuiGraphics g, Player player, float alpha) {
+        FaceThumbnails.draw(g, player, 0, 0, alpha);
+        hair(g, player, alpha);
     }
 
     /**
@@ -94,7 +108,7 @@ public final class PlayerChatHeads {
         Race race = PlayerStatsAttachment.get(player).getRace();
         if (PlayerVisualAttachment.HAIR_NONE.equals(vis.getHairStyleId()) || HairCatalog.options(race).isEmpty()) return;
         FormDef form = FormDef.get(player.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).getFormId());
-        int rgb = form != null && form.tintsHair() ? form.hairRgb() : vis.getHairColorRgb();
+        int rgb = form != null ? form.hairRgb(vis.getHairColorRgb()) : vis.getHairColorRgb();
         int color = (Math.round(alpha * 255) << 24) | (rgb & 0xFFFFFF);
         g.fill(0, 0, 16, 4, color);
         g.fill(0, 4, 2, 6, color);

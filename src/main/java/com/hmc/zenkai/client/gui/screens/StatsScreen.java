@@ -943,9 +943,20 @@ public class StatsScreen extends ZenkaiMenuScreen {
 
         out.add(Row.header(K + "section.form", ZenkaiPalette.SECTION_FORM));
         // Solo el nombre: su multiplicador ya está en «Multiplicadores» del otro popup.
-        out.add(Row.of(formName(form.getFormId()).copy().withStyle(ChatFormatting.BOLD), Component.empty(),
-                ZenkaiPalette.SECTION_FORM));
-        out.add(masteryRow(form.getFormMastery(form.getFormId())));
+        // El Majin no se transforma con la Saciedad: su maestría es la del cuerpo. En Base ocupa el sitio de la forma y con una
+        // divina encima va debajo, porque se siguen entrenando las dos.
+        boolean body = com.hmc.zenkai.feature.race.MajinSatiety.trainsBody(mc.player);
+        if (!body || !FormIds.BASE.equals(form.getFormId())) {
+            out.add(Row.of(formName(form.getFormId()).copy().withStyle(ChatFormatting.BOLD), Component.empty(),
+                    ZenkaiPalette.SECTION_FORM));
+            out.add(masteryRow(form.getFormMastery(form.getFormId())));
+        }
+        if (body) {
+            int worn = com.hmc.zenkai.feature.race.MajinSatiety.activeGrade(mc.player);
+            out.add(Row.of(Component.translatable(K + "satiety.body", "I".repeat(worn))
+                    .withStyle(ChatFormatting.BOLD), Component.empty(), ZenkaiPalette.SECTION_FORM));
+            out.add(masteryRow(com.hmc.zenkai.feature.race.MajinSatiety.bodyMastery(mc.player, worn)));
+        }
 
         if (!FormIds.BASE.equals(form.getFormId())) {
             double kiPerSecond = form.formKiDrainPerTick(att, att.powerFraction()) * 20.0;
@@ -1020,8 +1031,8 @@ public class StatsScreen extends ZenkaiMenuScreen {
                 gradeName = Component.translatable(K + "satiety.hidden", gradeName);
             }
             out.add(new Row(Kind.TEXT, gradeName,
-                    Component.literal(ZenkaiNumbers.fmt2(gauge) + "/"
-                            + ZenkaiNumbers.fmt2(com.hmc.zenkai.feature.race.MajinSatiety.nextThreshold(mc.player))),
+                    Component.literal(ZenkaiNumbers.screen(gauge) + "/"
+                            + ZenkaiNumbers.screen(com.hmc.zenkai.feature.race.MajinSatiety.nextThreshold(mc.player))),
                     ZenkaiPalette.SECTION_RACE, (float) Math.min(100.0, gauge * 100.0 / com.hmc.zenkai.feature.race.MajinSatiety.nextThreshold(mc.player)), ZenkaiPalette.SECTION_RACE, 0, tip));
         }
 

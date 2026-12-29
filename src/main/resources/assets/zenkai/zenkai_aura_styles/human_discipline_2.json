@@ -1,0 +1,22 @@
+{
+  "_comment": "Humano Disciplina II: azul y más alta, en columna. Las chispas al golpear son de client/fx/RaceStageFx.",
+  "family": "flame",
+  "components": [],
+  "ground": "clean",
+  "body": {
+    "radius": 0.76,
+    "half_height": 1.08
+  },
+  "body_set": {
+    "ki_profile": 2,
+    "ki_motion": 1,
+    "ki_soft": 0.35,
+    "ki_rings": 0.5,
+    "ki_core": 0.26,
+    "ki2_core": 0.1,
+    "ki_len": 0.34,
+    "ki2_len": 0.22,
+    "ki_pulse": 0.12,
+    "ki_pulse_hz": 1.1
+  }
+}

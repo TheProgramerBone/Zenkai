@@ -19,6 +19,8 @@
     "client.SyncHurtFlashMixin",
     "client.ServerImpulseMixin",
     "client.SoundPitchMixin",
+    "client.SoundDuckMixin",
+    "client.ParticleTempoMixin",
     "client.ClientLevelRevealMixin",
     "client.BlockEntityDataRevealMixin",
     "client.CopycatSheetDripMixin",

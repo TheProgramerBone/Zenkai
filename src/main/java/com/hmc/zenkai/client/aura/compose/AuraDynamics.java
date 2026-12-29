@@ -40,6 +40,8 @@ public final class AuraDynamics {
     public boolean turbo;
     /** Intensidad de Kaioken 0..1 (0 = sin Kaioken). */
     public float kaioken;
+    /** Turbo y Kaioken suavizados (0..1): sin esto el tamaño pegaba un salto al pulsarlos. */
+    private float turboK, kaiokenK;
     public float kiFrac = 1f;
     /** Ki bajo (&lt; 25%): el aura parpadea y pierde cuerpo. */
     public boolean lowKi;
@@ -66,6 +68,13 @@ public final class AuraDynamics {
         flying = stats.isFlyEnabled() && !p.onGround();
         perturbed = p.hurtTime > 0;
         if (self) applyForced();
+    }
+
+    /** Acerca turbo y Kaioken a su valor en un cuarto de segundo. */
+    public void advance(float dt) {
+        float k = Math.min(1f, dt * 9f);
+        turboK += ((turbo ? 1f : 0f) - turboK) * k;
+        kaiokenK += (kaioken - kaiokenK) * k;
     }
 
     /** Estados forzados por {@code /zenkaiaura state} (solo el aura propia). */
@@ -146,8 +155,12 @@ public final class AuraDynamics {
             float beat = kaiokenBeat(seconds);
             b.mul(Key.SPEED, 1f + 0.6f * kaioken);
             b.mul(Key.DETAIL, 1f + 0.7f * kaioken);
-            float swell = 1f + 0.07f * kaioken * beat;
-            b.mul(Key.RADIUS, swell);
+            if (b.get(Key.KI_PLUME) <= 0f) {   // Ultra Instinto no late ni tiembla: es serena
+                float swell = 1f + 0.035f * shake() * beat;
+                b.mul(Key.RADIUS, swell);
+                b.mul(Key.HALF_HEIGHT, swell);
+                b.add(Key.REACT_HEAT, 0.22f * shake() * beat);
+            }
             b.mul(Key.AMP, 1f + 0.25f * kaioken * beat);
             b.mul(Key.EMIT_EDGE, 1f + 0.2f * beat);
         }
@@ -172,6 +185,9 @@ public final class AuraDynamics {
         }
     }
 
+    /** Fuerza del temblor del Kaioken: 1 en los niveles bajos, 2,2 en el más alto (elegido por el usuario, 2026-12-29). */
+    private float shake() { return kaiokenK <= 0.01f ? 0f : Math.min(1f, kaiokenK * 12f) * (1f + 1.2f * kaiokenK); }
+
     /** Los mismos estados sobre los cuerpos de láminas (FIRE y KI), que no leen AMP ni DETAIL: se traducen a largo de
      *  puntas, densidad del interior, huecos y ondas. El ritmo (SPEED) ya les llega por el tiempo integrado. */
     private void applyToCards(AuraBodyParams b) {
@@ -179,7 +195,16 @@ public final class AuraDynamics {
         if (charging) { reach *= 1.10f; b.add(Key.KI_RINGS, 0.30f); }
         if (highCharge) { reach *= 1.12f; b.add(Key.KI_PULSE, 0.10f); }
         if (transforming) { reach *= 1.22f; b.add(Key.KI_RINGS, 0.40f); b.add(Key.KI_BURST, 0.40f); }
-        if (turbo) { b.mul(Key.KI_CORE, 1.25f); b.mul(Key.KI2_CORE, 1.25f); }
+        if (turboK > 0.01f) {
+            // Turbo: más alta, más rápida y con el corazón y las puntas al blanco.
+            b.mul(Key.HALF_HEIGHT, 1f + 0.16f * turboK);
+            b.mul(Key.RADIUS, 1f + 0.05f * turboK);
+            b.mul(Key.SPEED, 1f + 0.45f * turboK);
+            b.mul(Key.KI_CORE, 1f + 0.25f * turboK);
+            b.mul(Key.KI2_CORE, 1f + 0.25f * turboK);
+            b.add(Key.REACT_HEAT, 0.85f * turboK);
+        }
+        b.add(Key.REACT_SHAKE, shake());
         if (kaioken > 0f) {
             reach *= 1f + 0.20f * kaioken;
             // Kaioken = DOS capas que se distinguen: sin fundir, y el ki mortal (una capa) gana la de dentro.
@@ -216,6 +241,13 @@ public final class AuraDynamics {
             b.add(Key.KI_GAP, 0.45f * depth);
             b.mul(Key.KI_CORE, 1f - 0.5f * depth);
             b.mul(Key.KI2_CORE, 1f - 0.5f * depth);
+        }
+        // La columna serena de Ultra Instinto reacciona solo con su altura: ondas y ráfagas encima se leían como ruido.
+        if (b.get(Key.KI_PLUME) > 0f) {
+            b.put(Key.KI_RINGS, 0f);
+            b.put(Key.KI_BURST, 0f);
+            b.put(Key.REACT_SHAKE, 0f);
+            b.put(Key.REACT_HEAT, 0f);
         }
         b.mul(Key.KI_LEN, reach);
         b.mul(Key.KI2_LEN, reach);

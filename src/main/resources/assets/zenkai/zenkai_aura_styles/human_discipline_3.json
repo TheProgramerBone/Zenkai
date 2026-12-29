@@ -1,0 +1,19 @@
+{
+  "_comment": "Humano Disciplina III: contorno naranja pegado al cuerpo, siempre; la llama grande y el calor, solo al cargar.",
+  "family": "mortal",
+  "components": [],
+  "silhouette": {
+    "inner": "#FFE3B0",
+    "outer": "#FF8A1E",
+    "thickness": 0.8,
+    "reach": 0.8,
+    "speed": 0.7,
+    "alpha": 0.95,
+    "idle": 0.3,
+    "heat": 0.6
+  },
+  "body_set": {
+    "ki_core": 0.3,
+    "ki_soft": 0.2
+  }
+}

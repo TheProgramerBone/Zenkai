@@ -1,0 +1,249 @@
+{
+    "format_version": "1.8.0",
+    "model": {
+        "waist": {
+            "pivot": [
+                0,
+                12,
+                0
+            ]
+        }
+    },
+    "parents": {
+        "torso": "waist",
+        "head": "waist",
+        "right_arm": "waist",
+        "left_arm": "waist"
+    },
+    "animations": {
+        "zenkai.master_idle_freezer": {
+            "animation_length": 4.5,
+            "bones": {
+                "right_arm": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.6": {
+                            "vector": [
+                                -96,
+                                -34,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "1.2": {
+                            "vector": [
+                                -100,
+                                -30,
+                                6
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "1.8": {
+                            "vector": [
+                                -96,
+                                -36,
+                                -4
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "2.4": {
+                            "vector": [
+                                -98,
+                                -30,
+                                4
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "2.8": {
+                            "vector": [
+                                -60,
+                                10,
+                                30
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "3": {
+                            "vector": [
+                                -74,
+                                10,
+                                34
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "3.7": {
+                            "vector": [
+                                -10,
+                                0,
+                                8
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "4.5": {
+                            "vector": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "left_arm": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.6": {
+                            "vector": [
+                                28,
+                                0,
+                                24
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "3.9": {
+                            "vector": [
+                                28,
+                                0,
+                                24
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "4.5": {
+                            "vector": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "head": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.6": {
+                            "vector": [
+                                14,
+                                14,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "1.5": {
+                            "vector": [
+                                14,
+                                18,
+                                8
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "2.4": {
+                            "vector": [
+                                14,
+                                12,
+                                -4
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "2.8": {
+                            "vector": [
+                                -8,
+                                -10,
+                                4
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "3.7": {
+                            "vector": [
+                                -6,
+                                -10,
+                                4
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "4.5": {
+                            "vector": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                },
+                "waist": {
+                    "rotation": {
+                        "0": {
+                            "vector": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "0.6": {
+                            "vector": [
+                                -2,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "2.4": {
+                            "vector": [
+                                -2,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "2.8": {
+                            "vector": [
+                                -5,
+                                -8,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "3.7": {
+                            "vector": [
+                                -4,
+                                -6,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        },
+                        "4.5": {
+                            "vector": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "easing": "easeInOutSine"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

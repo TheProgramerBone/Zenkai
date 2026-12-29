@@ -93,7 +93,7 @@ public final class HairResolver {
             ItemStack stack = HairStacks.of(model);
             // Mismo tinte que un peinado del catálogo con "color": "hair".
             int own = vis.getHairColorRgb() & 0xFFFFFF;
-            dye(stack, tints(from) ? from.hairRgb() : own, tints(to) ? to.hairRgb() : own, t,
+            dye(stack, tints(from) ? from.hairRgb(own) : own, tints(to) ? to.hairRgb(own) : own, t,
                     !tints(from) && !tints(to));
             strandColors(stack, vis, from, to, t);
             return stack;
@@ -160,9 +160,9 @@ public final class HairResolver {
     public static int currentHairRgb(Player player, FormBlend blend) {
         int own = player.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).getHairColorRgb() & 0xFFFFFF;
         FormDef from = FormRegistry.get(blend.from()), to = FormRegistry.get(blend.to());
-        int b = tints(to) ? to.hairRgb() & 0xFFFFFF : own;
+        int b = tints(to) ? to.hairRgb(own) : own;
         if (!blend.blending()) return b;
-        int a = tints(from) ? from.hairRgb() & 0xFFFFFF : own;
+        int a = tints(from) ? from.hairRgb(own) : own;
         return com.hmc.zenkai.feature.race.hair.strand.HairRampColors.mix(a, b, blend.t());
     }
 

@@ -30,7 +30,7 @@ import java.util.Optional;
  * ({@code worldgen.piecegraph}).
  *
  * <p>Colocación: barre anclas dentro del chunk y se queda con la más plana bajo una huella de {@code foot_size}
- * (sin agua encima, desnivel {@code <= max_slope}, base {@code >= min_base_y} y con altura libre para la plantilla
+ * (sin agua encima salvo con {@code on_water}, desnivel {@code <= max_slope}, base {@code >= min_base_y} y con altura libre para la plantilla
  * entera). Ancla al MÍNIMO de la huella: en el peor caso el pie se entierra {@code max_slope} bloques, mucho menos visible
  * que flotar lo mismo. La plantilla se coloca en {@code ancla + offset}: el offset dice dónde cae la esquina mínima de la
  * plantilla respecto a la esquina del pie (la atalaya de Kami: pie en el origen, plataforma que sobresale 46 por cada
@@ -42,30 +42,40 @@ public class SingleTemplateStructure extends Structure {
             settingsCodec(inst),
             ResourceLocation.CODEC.fieldOf("template").forGetter(s -> s.template),
             BlockPos.CODEC.optionalFieldOf("offset", BlockPos.ZERO).forGetter(s -> s.offset),
-            Codec.intRange(1, 64).optionalFieldOf("foot_size", 16).forGetter(s -> s.footSize),
+            Codec.intRange(1, 160).optionalFieldOf("foot_size", 16).forGetter(s -> s.footSize),
             Codec.intRange(0, 64).optionalFieldOf("max_slope", 2).forGetter(s -> s.maxSlope),
-            Codec.INT.optionalFieldOf("min_base_y", 58).forGetter(s -> s.minBaseY)
+            Codec.INT.optionalFieldOf("min_base_y", 58).forGetter(s -> s.minBaseY),
+            Codec.intRange(2, 16).optionalFieldOf("foot_samples", 4).forGetter(s -> s.footSamples),
+            Codec.BOOL.optionalFieldOf("centered_foot", false).forGetter(s -> s.centeredFoot),
+            Codec.BOOL.optionalFieldOf("on_water", false).forGetter(s -> s.onWater)
     ).apply(inst, SingleTemplateStructure::new));
 
     /** Paso del barrido de anclas candidatas dentro del chunk. */
     private static final int SCAN_STEP = 4;
-    /** Columnas muestreadas por lado de la huella (incluye los dos bordes). */
-    private static final int FOOT_SAMPLES = 4;
-
     private final ResourceLocation template;
     private final BlockPos offset;
     private final int footSize;
     private final int maxSlope;
     private final int minBaseY;
+    /** Columnas muestreadas por lado de la huella (incluye los dos bordes). */
+    private final int footSamples;
+    /** La huella se mide centrada en el ancla (patas en las esquinas de una plantilla ancha), no desde ella. */
+    private final boolean centeredFoot;
+    /** El agua cuenta como suelo: se posa sobre la superficie del mar en vez de descartar el sitio. */
+    private final boolean onWater;
 
     public SingleTemplateStructure(StructureSettings settings, ResourceLocation template, BlockPos offset,
-                                   int footSize, int maxSlope, int minBaseY) {
+                                   int footSize, int maxSlope, int minBaseY, int footSamples, boolean centeredFoot,
+                                   boolean onWater) {
         super(settings);
         this.template = template;
         this.offset = offset;
         this.footSize = footSize;
         this.maxSlope = maxSlope;
         this.minBaseY = minBaseY;
+        this.footSamples = footSamples;
+        this.centeredFoot = centeredFoot;
+        this.onWater = onWater;
     }
 
     @Override
@@ -112,7 +122,7 @@ public class SingleTemplateStructure extends Structure {
     private BlockPos findFlatBase(GenerationContext ctx, int height) {
         ChunkPos chunk = ctx.chunkPos();
         int maxBaseY = ctx.heightAccessor().getMaxBuildHeight() - height;
-        int footStep = Math.max(1, footSize / (FOOT_SAMPLES - 1));
+        int footStep = Math.max(1, footSize / (footSamples - 1));
 
         BlockPos best = null;
         int bestSlope = Integer.MAX_VALUE;
@@ -125,15 +135,17 @@ public class SingleTemplateStructure extends Structure {
                 int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
                 boolean water = false, tooSteep = false;
 
+                int shift = centeredFoot ? -footSize / 2 : 0;
                 for (int x = 0; x <= footSize && !water && !tooSteep; x += footStep) {
                     for (int z = 0; z <= footSize; z += footStep) {
-                        int surface = ctx.chunkGenerator().getBaseHeight(bx + x, bz + z,
+                        int surface = ctx.chunkGenerator().getBaseHeight(bx + shift + x, bz + shift + z,
                                 Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-                        int floor = ctx.chunkGenerator().getBaseHeight(bx + x, bz + z,
+                        int floor = ctx.chunkGenerator().getBaseHeight(bx + shift + x, bz + shift + z,
                                 Heightmap.Types.OCEAN_FLOOR_WG, ctx.heightAccessor(), ctx.randomState());
-                        if (surface != floor) { water = true; break; }   // columna de agua encima
-                        lo = Math.min(lo, floor);
-                        hi = Math.max(hi, floor);
+                        if (!onWater && surface != floor) { water = true; break; }   // columna de agua encima
+                        int ground = onWater ? surface : floor;
+                        lo = Math.min(lo, ground);
+                        hi = Math.max(hi, ground);
                         if (hi - lo > maxSlope) { tooSteep = true; break; }   // ya no vale: no medir el resto
                     }
                 }

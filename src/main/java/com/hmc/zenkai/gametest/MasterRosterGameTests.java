@@ -134,6 +134,33 @@ public class MasterRosterGameTests {
         helper.succeed();
     }
 
+    /** La tropa de Freezer: al miembro no lo toca, al disfrazado solo si saquea delante de ella. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void friezaForceLootAnger(GameTestHelper helper) {
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+        var chest = new net.minecraft.core.BlockPos(1, 1, 1);
+        helper.setBlock(chest, net.minecraft.world.level.block.Blocks.CHEST);
+        var pos = helper.absolutePos(chest);
+        sp.moveTo(pos.getX() + 1.5, pos.getY(), pos.getZ() + 0.5);
+        var soldier = helper.spawn(ModEntities.FRIEZA_SOLDIER.get(), new net.minecraft.core.BlockPos(2, 1, 2));
+        helper.assertTrue(com.hmc.zenkai.content.entity.namek.FriezaForceWatch.isIntruder(sp), "Un extraño es intruso");
+        sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation
+                        .fromNamespaceAndPath(Zenkai.MOD_ID, "frieza_force_armor_chestplate"))));
+        helper.assertTrue(!com.hmc.zenkai.content.entity.namek.FriezaForceWatch.isIntruder(sp), "Con la pechera pasa");
+        att.setFriezaForce(true);
+        com.hmc.zenkai.content.entity.namek.FriezaForceWatch.onLoot(sp, pos);
+        att.setFriezaForce(false);
+        helper.assertTrue(!com.hmc.zenkai.content.entity.namek.FriezaForceWatch.isWanted(sp), "Un miembro puede saquear");
+        com.hmc.zenkai.content.entity.namek.FriezaForceWatch.onLoot(sp, pos);
+        helper.assertTrue(com.hmc.zenkai.content.entity.namek.FriezaForceWatch.isIntruder(sp) && soldier.getTarget() == sp,
+                "Saquear disfrazado echa encima a la tropa");
+        soldier.discard();
+        helper.succeed();
+    }
+
     /** Gurú bendice también a quien no tiene raza, pero no le libera el potencial; con raza, una vez por semana. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void guruServices(GameTestHelper helper) {

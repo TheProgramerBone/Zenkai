@@ -124,11 +124,11 @@ public record ScouterAreaScanPacket(byte mode) implements CustomPacketPayload {
      * jugadores sin raza se ignoran).
      */
     private static long zenkaiPowerLevel(LivingEntity le) {
+        if (com.hmc.zenkai.feature.forms.DivineLayer.radiates(le)) return -1L;   // ki divino: el aparato no lo ve
         if (le instanceof Player p) {
             PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
             return att.isRaceChosen() ? ZenkaiStats.shownPowerLevel(p) : -1L;
         }
-        if (le.getType().is(com.hmc.zenkai.registry.ModTags.EntityTypes.DIVINE)) return -1L;   // ki divino: el aparato no lo ve
         EntityStats stats = ZenkaiStats.entityStats(le);
         if (stats != null) return ZenkaiStats.shownPowerLevel(le);
 

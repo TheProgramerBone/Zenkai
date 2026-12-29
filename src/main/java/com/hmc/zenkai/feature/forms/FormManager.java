@@ -239,7 +239,8 @@ public final class FormManager {
                             longScenePose(o),
                             GsonHelper.getAsString(o, "transform_face", "").trim(),
                             layer == null ? null : ResourceLocation.parse(GsonHelper.getAsString(layer, "base")),
-                            layer == null ? 0 : Math.max(1, GsonHelper.getAsInt(layer, "step", 1))));
+                            layer == null ? 0 : Math.max(1, GsonHelper.getAsInt(layer, "step", 1)),
+                            net.minecraft.util.Mth.clamp(GsonHelper.getAsFloat(o, "hair_blend", 1f), 0f, 1f)));
                 } catch (Exception ex) {
                     DataLoadReport.fail(LOGGER, SRC, file, entry.getValue().sourcePackId(), ex);
                 }

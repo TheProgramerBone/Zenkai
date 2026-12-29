@@ -160,7 +160,7 @@ public final class ElectricityComponent implements AuraComponent {
         Attach a = cfg.attach();
         if (a == Attach.MIXED) a = Attach.values()[(int) (rnd() * 3f) % 3];
         AuraAnchor.Pose ap = f.anchor;
-        float len = lerp(cfg.length()) * Mth.lerp(0.5f, 1f, f.powerScale);
+        float len = lerp(cfg.length()) * Mth.lerp(0.5f, 1f, f.powerScale) * f.bodyScale;
         switch (a) {
             case BODY -> {
                 // De la superficie de una parte a la de otra (o a otro punto de la misma).
@@ -202,7 +202,7 @@ public final class ElectricityComponent implements AuraComponent {
             } else {
                 for (int o = 0; o <= 3; o += 3) {
                     v.set(e[o], e[o + 1], e[o + 2]);
-                    AuraTiltController.rotateAboutPivot(tilt, v);
+                    AuraTiltController.rotateAboutPivot(tilt, v, f.bodyScale);
                     e[o] = v.x; e[o + 1] = v.y; e[o + 2] = v.z;
                 }
             }
@@ -272,6 +272,7 @@ public final class ElectricityComponent implements AuraComponent {
         if (count == 0) return;
         final float fp = f.fpOpacity; // primera persona propia: la opción de % de aura (1 para los demás)
         final float ox = (float) (f.x - f.camX), oy = (float) (f.y - f.camY), oz = (float) (f.z - f.camZ);
+        final float bodyScale = f.bodyScale;
         final boolean bloomOk = f.bloomAllowed;
         KiVfxFrameQueue.submitAura(pose, new Vec3(ox, oy, oz), (ps, buf) -> {
             boolean bloom = KiVfxFrameQueue.bloomPass();
@@ -279,7 +280,7 @@ public final class ElectricityComponent implements AuraComponent {
             float weight = bloom ? cfg.bloom() : 1f;
             VertexConsumer vc = buf.getBuffer(AuraComposeShaders.ribbons());
             Matrix4f m = ps.last().pose();
-            float w = cfg.thickness();
+            float w = cfg.thickness() * bodyScale;
             for (int i = 0; i < count; i++) {
                 // Parpadeo del rayo de anime: sale a pleno y se apaga en la última mitad de su vida.
                 float t = age[i] / life[i];

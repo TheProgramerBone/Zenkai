@@ -144,10 +144,11 @@ public final class AuraTiltController {
 
     /** Gira un punto relativo a los pies alrededor del pivote del cuerpo (en el sitio), igual que
      *  {@link #applyCurrent} gira el PoseStack del cuerpo del aura. */
-    public static void rotateAboutPivot(Quaternionf q, Vector3f v) {
-        v.y -= (float) BODY_PIVOT_Y;
+    public static void rotateAboutPivot(Quaternionf q, Vector3f v, float bodyScale) {
+        float pivot = (float) BODY_PIVOT_Y * bodyScale;
+        v.y -= pivot;
         q.transform(v);
-        v.y += (float) BODY_PIVOT_Y;
+        v.y += pivot;
     }
 
     /** Pivote del hueso `body` en PAL: 12 px = 0.75 bloques. */

@@ -364,7 +364,15 @@ public final class ActionResolver {
         ActionState st = new ActionState(ActionType.TRANSFORM, ActionPhase.HOLDING,
                 sp.level().getGameTime(), -1,-1);
         ActionStateServer.set(sp, st);
-        sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).setTransformHeld(true);
+        var form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
+        form.setTransformHeld(true);
+        // La tecla no hará nada hasta tener ki (canAdvance): aquí, al pulsarla, se dice por qué.
+        var starved = form.divineFormLacksKi(sp, att.getRace());
+        if (starved != null) {
+            com.hmc.zenkai.feature.notice.NoticePacket.send(sp, "messages.zenkai.divine_form.no_ki",
+                    net.minecraft.network.chat.Component.translatable(com.hmc.zenkai.feature.forms.FormDef.nameKey(starved)),
+                    (int) Math.round(com.hmc.zenkai.feature.forms.DivineLayer.ENTRY * 100));
+        }
         return ActionResult.ok(st);
     }
 

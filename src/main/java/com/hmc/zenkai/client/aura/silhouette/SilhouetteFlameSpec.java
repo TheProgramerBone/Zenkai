@@ -39,7 +39,7 @@ import java.util.Set;
  *                  que esté en la forma (Legendarios, SSJ2/SSJ3, Beast forzando).
  * @param outline   {@code "outline": false} = SIN contorno de humo (P4.10): el bloque solo aporta calor o brasas. Así
  *                  Beast, SSJ4 y Oozaru ganan brasas sin cambiar su look aprobado.
- * @param mid       con {@code "far"}: CUATRO bandas (inner pegada, mid, outer, far la más alejada) en vez de dos.
+ * @param mid       con {@code "far"}: HALO LISO, un degradado continuo (inner pegada, mid, outer, far la más alejada) en vez de lenguas en dos bandas.
  * @param far       ver {@code mid}.
  * @param idle      fracción del grosor y del largo SIN cargar (1 = siempre igual): el Ultra Instinto es un filo fino
  *                  parado y una llama entera al cargar.

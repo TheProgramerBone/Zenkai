@@ -447,7 +447,7 @@ public class HtcTrainingGameTests {
         found.get(0).saveWithoutId(tag);
         copy.load(tag);
         copy.setYRot(10f);
-        copy.aiStep();
+        for (int i = 0; i < 10; i++) copy.aiStep();   // se vuelve poco a poco, 10° por tick
         helper.assertTrue(Math.abs(copy.getYRot() - 90f) < 0.1f, "Mira a " + copy.getYRot());
         found.get(0).discard();
         helper.succeed();

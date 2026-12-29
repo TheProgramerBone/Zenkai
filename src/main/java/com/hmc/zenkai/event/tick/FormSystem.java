@@ -118,7 +118,15 @@ public final class FormSystem {
                         activeDef = FormRegistry.get(form.getFormId());
                         PlayerLifeCycle.syncFormIfServer(p);
                     } else if (before > 0 && att.getKiCurrent() <= 0) {
-                        form.forceBase();
+                        // Golden y Black sin ki caen a la Forma Final, el cuerpo de verdad del Arcosiano; las demás razas, a Base.
+                        FormDef body = def.descendable() ? null : def.trueForm();
+                        if (body != null && FormAccess.usable(p, body.id())) {
+                            form.dropKaioken();
+                            form.setFormId(p, body.id());
+                        } else {
+                            form.forceBase();
+                        }
+                        activeDef = FormRegistry.get(form.getFormId());
                         PlayerLifeCycle.syncFormIfServer(p);
                     }
                 }

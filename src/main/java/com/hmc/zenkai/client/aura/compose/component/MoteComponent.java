@@ -200,13 +200,15 @@ public final class MoteComponent implements AuraComponent {
     private void spawn(AuraFrame f) {
         int i = count++;
         float ang = rng.nextFloat() * Mth.TWO_PI;
-        float r = lerp(cfg.radius()) * f.powerScale;
-        float h = lerp(cfg.height()) * f.powerScale;
+        // Van en coordenadas de mundo: la escala del cuerpo se aplica aquí, o en un cuerpo grande nacen dentro de las piernas.
+        float bs = f.bodyScale;
+        float r = lerp(cfg.radius()) * f.powerScale * bs;
+        float h = lerp(cfg.height()) * f.powerScale * bs;
         float ca = Mth.cos(ang), sa = Mth.sin(ang);
         px[i] = f.x + ca * r;
         py[i] = f.y + h;
         pz[i] = f.z + sa * r;
-        float sp = lerp(cfg.speed());
+        float sp = lerp(cfg.speed()) * bs;
         switch (cfg.behavior()) {
             case RISE -> { vx[i] = ca * sp * 0.25f; vy[i] = sp; vz[i] = sa * sp * 0.25f; }
             case FLOAT -> { vx[i] = ca * sp * 0.1f; vy[i] = sp; vz[i] = sa * sp * 0.1f; }
@@ -216,7 +218,7 @@ public final class MoteComponent implements AuraComponent {
         }
         age[i] = 0f;
         life[i] = lerp(cfg.life());
-        size[i] = lerp(cfg.size()) * Mth.lerp(0.5f, 1f, f.powerScale);
+        size[i] = lerp(cfg.size()) * Mth.lerp(0.5f, 1f, f.powerScale) * bs;
         phase[i] = rng.nextFloat() * Mth.TWO_PI;
     }
 

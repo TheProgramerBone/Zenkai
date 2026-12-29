@@ -57,7 +57,8 @@ public final class EntityDeathRewardHandler {
         // fatiga y no decaía nunca. El comentario ya decía "ruta única"; la segunda ruta era un
         // resto de antes de que existiera grantFromKill.
         if (killer instanceof ServerPlayer sp) {
-            int granted = TrainingHooks.grantFromKill(sp, reward, victimPowerLevel(dead));
+            double pay = dead instanceof ShadowCloneEntity s ? s.trainingPay() : 1.0;
+            int granted = TrainingHooks.grantFromKill(sp, (int) Math.round(reward * pay), Math.round(victimPowerLevel(dead) * pay));
 
             // La sombra enseña el total de su pelea al acabar (ShadowTrainingManager); el resto, lo que dejaron los golpes y la
             // muerte juntos, en el aviso de arriba.

@@ -64,13 +64,14 @@ public final class ScouterAllyRadar {
         return out.size() > MAX_ALLIES ? new ArrayList<>(out.subList(0, MAX_ALLIES)) : out;
     }
 
-    /** Objetivo rastreado vivo y en la misma dimensión, o null (y se olvida si caducó o murió). */
+    /** Objetivo rastreado vivo y en la misma dimensión, o null (y se olvida si caducó, murió o entró en Calma). */
     @Nullable
     public static Entity trackedOf(ServerPlayer viewer) {
         Track t = TRACKED.get(viewer.getUUID());
         if (t == null) return null;
         Entity e = viewer.serverLevel().getEntity(t.target());
-        if (viewer.serverLevel().getGameTime() > t.until() || e == null || !e.isAlive()) {
+        if (viewer.serverLevel().getGameTime() > t.until() || e == null || !e.isAlive()
+                || com.hmc.zenkai.feature.forms.DivineDominion.hiddenFrom(e, viewer)) {
             TRACKED.remove(viewer.getUUID());
             return null;
         }

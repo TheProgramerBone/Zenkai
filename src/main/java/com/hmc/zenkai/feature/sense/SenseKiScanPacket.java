@@ -122,6 +122,7 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
             found = sp.serverLevel().getEntitiesOfClass(LivingEntity.class, box,
                     e -> e != sp && e.isAlive() && !e.isSpectator() && e.distanceToSqr(sp) <= r2);
         }
+        found.removeIf(e -> com.hmc.zenkai.feature.forms.DivineDominion.hiddenFrom(e, sp));   // Calma: sin firma
         // El techo del paquete no puede cortar por orden de llegada: primero el fijado y quien
         // te fija, después el resto por distancia (un jefe lejano no se pierde tras 128 pollos).
         found.sort(Comparator.comparingDouble(e -> e == locked ? -2.0
@@ -218,7 +219,7 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
                                                    ServerPlayer sp) {
         // Ki divino (skill tree F5, §5): sin God Ki no se lee. La firma no desaparece (sigue ahí,
         // «algo» está), pero llega como desconocida y tenue: ni fuerza, ni vida, ni estados.
-        if (hasDivineKi(le) && !com.hmc.zenkai.feature.skilltree.SkillTree.hasGodKi(sp)) {
+        if (com.hmc.zenkai.feature.forms.DivineLayer.radiates(le) && !com.hmc.zenkai.feature.skilltree.SkillTree.hasGodKi(sp)) {
             return new SenseKiDataPacket.Entry(le.getId(), (float) le.getX(), (float) le.getY(), (float) le.getZ(),
                     le.getBbHeight(), le instanceof Player, SenseKiDataPacket.STRENGTH_FAINT, SenseKiDataPacket.STRENGTH_FAINT,
                     SenseKiDataPacket.NO_ALIGNMENT, -1, -1, -1, SenseKiDataPacket.FLAG_DIVINE_UNKNOWN);
@@ -247,15 +248,6 @@ public record SenseKiScanPacket(Mode mode) implements CustomPacketPayload {
                 le.getBbHeight(), raw.isPlayer(), strengthOf(raw.powerLevel(), myPl),
                 strengthOf(raw.powerLevel(), myMaxPl), alignment,
                 health, sta, ki, flags);
-    }
-
-    /** ¿Irradia ki divino? Jugadores con God Ki (o divinidades con cargo) y los mobs del tag zenkai:divine. */
-    private static boolean hasDivineKi(LivingEntity le) {
-        if (le instanceof Player p) {
-            PlayerStatsAttachment att = PlayerStatsAttachment.get(p);
-            return att.isDivine() || com.hmc.zenkai.feature.skilltree.SkillTree.hasGodKi(p);
-        }
-        return le.getType().is(ModTags.EntityTypes.DIVINE);
     }
 
     private static SenseKiDataPacket.TargetReading readingOf(LivingEntity le, Raw raw) {

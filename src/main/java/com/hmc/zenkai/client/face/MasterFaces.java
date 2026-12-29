@@ -83,12 +83,37 @@ public final class MasterFaces {
         new Track("guru_harvest").paint(6, "rest").paint(54, "awake").paint(62, "smile");
         new Track("babidi_mark").loop(4, 17, 3, null, "cackle", null).paint(18, null).loop(20, 50, 4, null, "chant", null)
                 .paint(50, "cast").loop(68, 96, 3, null, "cackle", "cast");
+        life();
+    }
+
+    /** Lo que hacen por su cuenta (tools/master_life_clips.py). */
+    private static void life() {
+        new Track("idle_bills").look(6, "lidded", null).add(13, "closed", null, "open").add(31, "lidded", null, null).look(46, "closed", null).look(74, "lidded", null).look(86, null, null);
+        new Track("arrive_bills").look(0, "closed", null).look(40, "lidded", null).add(53, "closed", null, "open").add(71, "lidded", null, null);
+        new Track("depart_bills").look(4, "lidded", null).look(28, null, null).look(40, "closed", null);
+        new Track("idle_whis").look(12, "closed", "smile").look(48, "soft", "smile").look(58, "closed", "small");
+        new Track("arrive_whis").look(0, "closed", "smile").look(42, "soft", "smile").look(58, "closed", "smile").look(76, "soft", "smile");
+        new Track("depart_whis").look(4, "closed", "smile").look(20, "soft", "smile").look(38, "closed", "smile");
+        new Track("idle_kaio").paint(4, "hmm").loop(20, 60, 3, null, null, "yell").paint(60, null);
+        new Track("idle_korin").loop(8, 38, 4, null, "open", "laugh").paint(38, "laugh").paint(70, null);
+        new Track("idle_kami").paint(18, "pray").paint(56, null).paint(62, "smile");
+        new Track("idle_toribot").paint(6, "focus").loop(16, 54, 4, null, "work", "focus").paint(56, "shine").paint(70, "happy");
+        new Track("idle_guru").paint(40, "rest").paint(94, "awake").paint(108, "smile");
+        new Track("idle_roshi").paint(76, "surprise").paint(96, null);
+        new Track("idle_babidi").loop(5, 36, 6, null, "cast", null).loop(38, 66, 3, null, "cackle", "cast");
+        new Track("idle_cell_arms").paint(8, "smirk").paint(20, "closed").paint(34, "smirk").paint(82, null);
+        new Track("idle_cell_wings").paint(4, "closed").paint(34, "effort").paint(80, "smirk").paint(92, null);
+        new Track("idle_cell_taunt").paint(8, "smirk").loop(26, 53, 4, null, "laugh", "smirk").paint(54, "smirk").paint(78, null);
+        new Track("idle_goku").look(8, "closed", null).look(46, "alert", null).look(52, "alert", "open_smile").look(74, null, null);
+        new Track("idle_vegeta").look(8, "closed", "stoic").look(28, "narrow", "stoic").look(62, "closed", "stoic").look(78, null, null);
+        new Track("idle_freezer").look(8, "narrow", "smirk").look(54, "tyrant", "cruel").look(78, null, null);
+        new Track("idle_piccolo").look(12, "closed", "stoic").look(146, null, null);
     }
 
     /** El gesto de {@code entity} ahora mismo, o null si pone su cara de siempre. */
     public static @Nullable Gesture now(Entity entity) {
-        if (!(entity instanceof ZenkaiMasterEntity master) || !master.isActing() || !ClientConfig.faceExpressions()) return null;
-        return at(master.sceneClip(), master.sceneAge());
+        if (!(entity instanceof ZenkaiMasterEntity master) || master.shownClip().isEmpty() || !ClientConfig.faceExpressions()) return null;
+        return at(master.shownClip(), master.sceneAge());
     }
 
     static @Nullable Gesture at(String clip, int age) {

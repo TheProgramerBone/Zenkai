@@ -213,11 +213,13 @@ public final class SkillTreeNodes {
             for (ResourceLocation child : FormRegistry.childrenOf(id)) queue.add(child);
         }
 
-        // Raza sin formas divinas (un datapack que se las quite): God Ki sigue existiendo, porque
+        // Raza sin formas divinas (el Arcosiano, o un datapack que se las quite): God Ki sigue existiendo, porque
         // abre las doctrinas, y cuelga del último peldaño de su cadena mortal.
         if (!godKiPlaced && SkillDef.get(DivineForms.SKILL) != null) {
             List<ResourceLocation> chain = FormAccess.chain(race);
-            ResourceLocation last = chain.isEmpty() ? ROOT : chain.get(chain.size() - 1);
+            // El del Arcosiano cuelga de Golden, que ya vale lo que una divina: Black no es puerta de nada.
+            ResourceLocation last = chain.isEmpty() ? ROOT
+                    : race == Race.ARCOSIAN && out.containsKey(FormIds.GOLDEN_FORM) ? FormIds.GOLDEN_FORM : chain.get(chain.size() - 1);
             put(out, new Node(SkillTreeMigration.NODE_GOD_KI, Kind.LEVELED, last, null, DivineForms.SKILL));
         }
 

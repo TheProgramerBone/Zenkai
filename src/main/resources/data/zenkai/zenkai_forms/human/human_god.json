@@ -20,12 +20,13 @@
   "aura_rgb": "0xFFFFFF",
   "aura_outer_rgb": "0x3C8CFF",
   "scale": 1.0,
-  "hair_rgb": "0xFFFFFF",
+  "hair_rgb": "0xE4EDF8",
   "divine_tier": true,
   "tier": "god",
   "eye_rgb": "0xFFD24C",
   "divine_layer": {
     "base": "zenkai:human_indomitable_spirit",
     "step": 1
-  }
+  },
+  "hair_blend": 0.7
 }

@@ -47,8 +47,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * No empieza hasta que te transformas (decisión del usuario, 2026-12-28): en Base el maestro lo pide y espera quieto; salir de la zona
  * lo cancela. Destransformarse a mitad solo deja de sumar: lo ya ganado se conserva y se cuenta al final, forma por forma.
  *
- * PAGA MAESTRÍA, NO TP: la de la forma que lleves puesta, medida en minutos de llevarla. Solo corre mientras hay intercambio (tú
- * atacas Y él te ataca), con tope por sesión y una sesión al día con cada maestro. Bills premia pegar; Whis, que no te den.
+ * PAGA MAESTRÍA, NO TP: la de la forma que lleves puesta, medida en minutos de llevarla. Participar ya paga un poco (usuario,
+ * 2026-12-29); el intercambio (tú atacas Y él te ataca) paga encima, con tope por sesión y una sesión al día con cada maestro.
+ * Bills premia pegar; la lección de Whis premia atacar, esquivar, hacer parry y bloquear.
  */
 @EventBusSubscriber(modid = Zenkai.MOD_ID)
 public final class MasterSparring {
@@ -60,6 +61,8 @@ public final class MasterSparring {
     private static final int EXCHANGE_TICKS = 100;
     /** Minutos de maestría por minuto peleado, y por cada golpe que premia el maestro. */
     private static final double MINUTES_PER_MINUTE = 16.0, MINUTES_PER_FEAT = 0.1;
+    /** Ganancia pasiva por minuto de sesión en marcha, haya o no intercambio. */
+    private static final double PASSIVE_PER_MINUTE = 5.0;
     /** Tope por sesión, en minutos de llevar la forma puesta. */
     public static final double MAX_MINUTES = 60.0;
     /** Golpes que cuentan por segundo: un láser continuo no puede llenar el tope él solo. */
@@ -70,6 +73,8 @@ public final class MasterSparring {
 
     private static final class Run {
         final ServerPlayer player;
+        /** Dominio divino al empezar, para contar al final lo que subió. */
+        double dominion;
         final ZenkaiMasterEntity master;
         final SparringMasterEntity rival;
         final Vec3 center;
@@ -144,6 +149,7 @@ public final class MasterSparring {
         master.setAway(true);
         Run run = new Run(sp, master, rival, at);
         run.strength = strength;
+        run.dominion = com.hmc.zenkai.feature.forms.DivineDominion.of(PlayerStatsAttachment.get(sp));
         ACTIVE.put(sp.getUUID(), run);
         sp.connection.send(new ClientboundContainerClosePacket(0));
         if (idle(sp)) MasterReply.say(sp, master.masterId(), Component.translatable("messages.zenkai." + master.masterId() + ".sparring.transform"));
@@ -201,7 +207,7 @@ public final class MasterSparring {
     private static void accrue(ServerPlayer sp, Run run) {
         int feats = Math.min(MAX_FEATS_PER_SECOND, run.feats);
         run.feats = 0;
-        if (run.clock - run.lastGiven > EXCHANGE_TICKS || run.clock - run.lastTaken > EXCHANGE_TICKS) return;
+        boolean exchange = run.clock - run.lastGiven <= EXCHANGE_TICKS && run.clock - run.lastTaken <= EXCHANGE_TICKS;
         PlayerFormAttachment form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         ResourceLocation id = form.getFormId();
         boolean body = FormIds.BASE.equals(id);   // en Base solo paga el cuerpo del Majin
@@ -209,7 +215,8 @@ public final class MasterSparring {
             if (!MajinSatiety.trainsBody(sp)) return;
             id = MajinSatiety.bodyId(MajinSatiety.activeGrade(sp));
         }
-        double minutes = Math.min(MAX_MINUTES - run.minutes, MINUTES_PER_MINUTE / 60.0 + feats * MINUTES_PER_FEAT)
+        double earned = PASSIVE_PER_MINUTE / 60.0 + (exchange ? MINUTES_PER_MINUTE / 60.0 + feats * MINUTES_PER_FEAT : 0.0);
+        double minutes = Math.min(MAX_MINUTES - run.minutes, earned)
                 * MasteryTicker.releaseFactor(PlayerStatsAttachment.get(sp));
         if (minutes <= 0.0) return;
         run.minutes += minutes;
@@ -229,12 +236,12 @@ public final class MasterSparring {
             Run run = ACTIVE.get(sp.getUUID());
             if (run == null || run.rival != rival) return;
             run.lastGiven = run.clock;
-            if (!rival.isWhis() && !e.isCanceled()) run.feats++;
+            if (rival.isWhis() || !e.isCanceled()) run.feats++;   // a Whis no le entra nada: cuenta el intento
         } else if (e.getEntity() instanceof ServerPlayer sp && e.getSource().getEntity() instanceof SparringMasterEntity rival) {
             Run run = ACTIVE.get(sp.getUUID());
             if (run == null || run.rival != rival) return;
             run.lastTaken = run.clock;
-            if (rival.isWhis() && e.isCanceled()) run.feats += 2;
+            if (rival.isWhis() && (e.isCanceled() || com.hmc.zenkai.feature.technique.KiCombatServer.isBlocking(sp))) run.feats += 2;
         }
     }
 
@@ -269,6 +276,8 @@ public final class MasterSparring {
         if (outcome == Outcome.LEFT) return;
         String id = run.master.masterId();
         MasterReply.say(sp, id, Component.translatable("messages.zenkai." + id + ".sparring." + outcome.name().toLowerCase(Locale.ROOT)));
+        double dominion = com.hmc.zenkai.feature.forms.DivineDominion.of(PlayerStatsAttachment.get(sp)) - run.dominion;
+        if (dominion >= 0.01) sp.sendSystemMessage(Component.translatable("messages.zenkai.sparring.dominion", ZenkaiNumbers.fmt2(dominion)));
         if (run.gained.isEmpty()) sp.sendSystemMessage(Component.translatable("messages.zenkai.sparring.nothing"));
         run.gained.forEach((form, gain) -> sp.sendSystemMessage(Component.translatable("messages.zenkai.sparring.mastery",
                 ZenkaiNumbers.fmt2(gain), Component.translatable(FormDef.nameKey(form)))));

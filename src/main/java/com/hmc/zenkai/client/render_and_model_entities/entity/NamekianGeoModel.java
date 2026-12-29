@@ -30,6 +30,7 @@ public class NamekianGeoModel extends GenericGeoModel<NamekianEntity> {
         super.setCustomAnimations(animatable, instanceId, state);
         if (animatable.isPraying()) pray(animatable);
         else if (animatable.isWorking()) work(animatable);
+        else if (!animatable.getBubble().isEmpty()) talk(animatable);
         int t = animatable.headShakeTicks();
         if (t <= 0) return;
         var head = getAnimationProcessor().getBone("head");
@@ -37,6 +38,22 @@ public class NamekianGeoModel extends GenericGeoModel<NamekianEntity> {
         float partial = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         float age = 40 - (t - partial);
         head.setRotY(head.getRotY() + Mth.sin(age * 0.9f) * 0.5f * (t / 40f));
+    }
+
+    /** Charla: acompaña lo que dice con la mano derecha; en el intercambio la tiende con el objeto. */
+    private void talk(NamekianEntity e) {
+        var right = getAnimationProcessor().getBone("right_arm");
+        if (right == null) return;
+        float age = e.bubbleAge(net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        float in = Mth.clamp(age / 6f, 0f, 1f);
+        in = in * in * (3f - 2f * in);
+        if (e.isGiving()) {
+            right.setRotX(Mth.lerp(in, right.getRotX(), 1.3f));
+            right.setRotZ(Mth.lerp(in, right.getRotZ(), 0f));
+        } else {
+            right.setRotX(Mth.lerp(in, right.getRotX(), 0.75f + 0.2f * Mth.sin(age * 0.35f)));
+            right.setRotZ(Mth.lerp(in, right.getRotZ(), 0.12f * Mth.sin(age * 0.22f)));
+        }
     }
 
     /**

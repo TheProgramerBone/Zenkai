@@ -49,7 +49,7 @@ public final class NamekFusion {
     public static final int CHANNEL_TICKS = 60;
     public static final String SKILL = "namek_fusion";
     /** Enfriamiento en minutos por grado (I, II, III). */
-    static final int[] COOLDOWN_MINUTES = {60, 40, 20};
+    public static final int[] COOLDOWN_MINUTES = {60, 40, 20};
     static final int GAP_TICKS = 8;
     /** Los puntos de un Zenkai normal se multiplican por esto, y por cuánto más fuerte es el donante (acotado). */
     static final double POINTS_FACTOR = 3.0;
@@ -77,7 +77,11 @@ public final class NamekFusion {
 
     /** Ticks que faltan para poder fundirse otra vez (0 = ya). El cliente pasa su propio tick de juego. */
     public static long cooldownLeft(net.minecraft.world.entity.player.Player p, long now) {
-        return Math.max(0L, PlayerStatsAttachment.get(p).flags().getFusionReadyAt() - now);
+        long at = PlayerStatsAttachment.get(p).flags().getFusedAt();
+        int grade = grade(p);
+        if (at <= 0 || grade <= 0) return 0;
+        long wait = COOLDOWN_MINUTES[grade - 1] * 60L * 20L;   // del grado de AHORA: mejorar la skill acorta la espera en curso
+        return Math.max(0L, Math.min(wait, at + wait - now));
     }
 
     private static long clock(ServerPlayer p) { return p.server.overworld().getGameTime(); }
@@ -278,7 +282,7 @@ public final class NamekFusion {
         if (forced) points = (int) Math.round(points * FORCED_MULT);
         boolean first = flags.fusionCount() == 0;
         flags.addFusionDonor(key);
-        flags.setFusionReadyAt(clock(sp) + COOLDOWN_MINUTES[grade - 1] * 60L * 20L);
+        flags.setFusedAt(Math.max(1L, clock(sp)));
 
         var event = new TPGainedEvent(sp, "namek_fusion", att.tpForPoints(points));
         NeoForge.EVENT_BUS.post(event);

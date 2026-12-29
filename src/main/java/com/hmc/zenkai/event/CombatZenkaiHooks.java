@@ -885,7 +885,8 @@ public class CombatZenkaiHooks {
             if (e.getEntity().getTags().contains(com.hmc.zenkai.feature.training.ShadowWaves.TAG)) return;
             // El sparring con un dios paga maestría, no TP.
             if (e.getEntity() instanceof com.hmc.zenkai.content.entity.misc.SparringMasterEntity) return;
-            int tp = TrainingHooks.grantFromDamage(trainer, amount, victimPowerLevel(e.getEntity()));
+            double pay = e.getEntity() instanceof com.hmc.zenkai.content.entity.misc.ShadowCloneEntity s ? s.trainingPay() : 1.0;
+            int tp = TrainingHooks.grantFromDamage(trainer, amount * pay, Math.round(victimPowerLevel(e.getEntity()) * pay));
             if (tp <= 0) return;
             var training = trainer.getData(com.hmc.zenkai.registry.ZenkaiDataAttachments.TRAINING.get());
             if (e.getEntity() instanceof com.hmc.zenkai.content.entity.misc.ShadowCloneEntity) training.setShadowSessionTp(training.getShadowSessionTp() + tp);

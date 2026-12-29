@@ -32,7 +32,7 @@ public final class NamekFusionGameTests {
     }
 
     private static void rest(ServerPlayer sp) {
-        PlayerStatsAttachment.get(sp).flags().setFusionReadyAt(0L);
+        PlayerStatsAttachment.get(sp).flags().setFusedAt(0L);
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", batch = "namekFusion")
@@ -49,6 +49,13 @@ public final class NamekFusionGameTests {
         long left = NamekFusion.cooldownLeft(sp, sp.server.overworld().getGameTime());
         helper.assertTrue(left == 20L * 60L * 20L, "El grado III espera 20 minutos; quedan " + left);
         helper.assertTrue(NamekFusion.fuse(sp, b) == 0 && b.isAlive(), "En enfriamiento no se funde");
+
+        // La espera es la del grado de AHORA: cambiarlo ajusta la que está en curso.
+        learn(sp, 1);
+        long slow = NamekFusion.cooldownLeft(sp, sp.server.overworld().getGameTime());
+        learn(sp, 3);
+        helper.assertTrue(slow == 60L * 60L * 20L && NamekFusion.cooldownLeft(sp, sp.server.overworld().getGameTime()) == left,
+                "Mejorar la skill acorta la espera: " + slow);
         cleanUp(sp, b);
         helper.succeed();
     }

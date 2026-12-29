@@ -113,7 +113,7 @@ public final class OverlayMetersSystem {
     }
 
     /** ¿Enseña algo esquivar a este atacante? Jugadores y NPC de combate; ni muñecos ni mobs corrientes. */
-    private static boolean teaches(Entity attacker) {
+    public static boolean teaches(Entity attacker) {
         if (attacker instanceof ServerPlayer) return true;
         return attacker instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob
                 && !attacker.getTags().contains(com.hmc.zenkai.content.entity.misc.ShadowCloneEntity.DEBUG_DUMMY_TAG);

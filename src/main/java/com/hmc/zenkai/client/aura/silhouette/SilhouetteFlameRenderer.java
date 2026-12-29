@@ -710,7 +710,7 @@ public final class SilhouetteFlameRenderer {
         if (frozen >= 0f) return frozen;
         Minecraft mc = Minecraft.getInstance();
         return mc.level == null ? 0f
-                : (float) ((com.hmc.zenkai.client.aura.AuraClock.ticks() % 24000L + event.getPartialTick().getGameTimeDeltaPartialTick(true)) / 20.0);
+                : (float) ((com.hmc.zenkai.client.aura.AuraClock.time(event.getPartialTick().getGameTimeDeltaPartialTick(true)) % 24000.0) / 20.0);
     }
 
     private static void compose(RenderLevelStageEvent event) {

@@ -1,5 +1,5 @@
 {
-  "_comment": "Ultra Instinct Sign: hermana INCOMPLETA de ultra_instinct (pedido del usuario, 2026-10-27): mismo recurso (sin cajas, humo de silueta muy fino de un solo color, lenguas finas, cubitos, destellos, rocas que levitan) pero más tenue y escaso, en gris azulado. Se mantiene la clave del color de la forma (aura_rgb gris). Tamaño corregido (2026-10-27): láminas de abajo (bajo los pies) a arriba (sobre la cabeza), que recubren al personaje como el resto de auras.",
+  "_comment": "Ultra Instinto Señal, rehecho el 2026-12-29: lo mismo que ultra_instinct en gris azulado y más tenue (elección del usuario).",
   "family": "flowing",
   "ground": "levitate",
   "silhouette": {
@@ -7,39 +7,18 @@
     "mid": "#A9C4E8",
     "outer": "#6E86C0",
     "far": "#4A4C90",
-    "thickness": 1.5,
-    "reach": 1.4,
+    "thickness": 1.3,
+    "reach": 0.0,
     "speed": 0.8,
-    "alpha": 0.65,
-    "idle": 0.22
+    "alpha": 0.75,
+    "idle": 0.6
   },
   "components": [
-    {
-      "type": "wisps",
-      "behavior": "flow",
-      "rate": 2.5,
-      "life": [
-        0.5,
-        0.9
-      ],
-      "width": [
-        0.025,
-        0.04
-      ],
-      "speed": [
-        0.8,
-        1.2
-      ],
-      "curl": 3,
-      "color": "inner",
-      "alpha": 0.6,
-      "bloom": 0.6
-    },
     {
       "type": "motes",
       "behavior": "float",
       "sprite": "cube",
-      "rate": 2,
+      "rate": 1.0,
       "life": [
         1.4,
         2.4
@@ -57,49 +36,47 @@
         1.0
       ],
       "height": [
-        0.2,
-        2.4
+        0.1,
+        2.6
       ],
       "color": "white",
-      "bloom": 0.8
+      "bloom": 0.7
     },
     {
       "type": "motes",
-      "behavior": "glint",
-      "sprite": "glint",
-      "rate": 3,
+      "behavior": "float",
+      "sprite": "cube",
+      "rate": 1.0,
       "life": [
-        0.4,
-        0.8
+        1.4,
+        2.4
       ],
       "size": [
-        0.07,
-        0.11
+        0.025,
+        0.045
       ],
       "speed": [
-        0.1,
-        0.2
+        0.25,
+        0.55
       ],
       "radius": [
-        0.3,
-        0.8
+        0.45,
+        1.0
       ],
       "height": [
-        0.2,
-        1.9
+        0.1,
+        2.6
       ],
-      "color": "white",
-      "bloom": 1.0
+      "color": "#A5E1FF",
+      "bloom": 0.7
     }
   ],
   "body_set": {
-    "opacity": 0.7,
-    "ki_w": 0.01,
-    "ki_len": 0.0,
-    "ki_core": 0.0,
-    "ki_streak": 0.0,
-    "ki_plume": 0.75,
-    "ki_rgb": "#55608F",
-    "ki2_rgb": "#B9CBEA"
+    "opacity": 0.8,
+    "half_height": 2.5,
+    "ki_len": 1.0,
+    "ki_plume": 0.62,
+    "ki_rgb": "#3E4282",
+    "ki2_rgb": "#96B9E1"
   }
 }

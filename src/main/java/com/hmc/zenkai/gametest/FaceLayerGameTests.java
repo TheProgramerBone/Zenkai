@@ -164,7 +164,7 @@ public final class FaceLayerGameTests {
         helper.assertTrue(left.resolveRgb(v, eyeForm) == formEye && right.resolveRgb(v, eyeForm) == formEye,
                 "eye_rgb de la forma pisa los dos ojos (" + eyeForm.id() + ")");
         helper.assertTrue(hair.resolveRgb(v, null) == 0x111111, "cejas = color de pelo del jugador");
-        helper.assertTrue(hair.resolveRgb(v, hairForm) == (hairForm.hairRgb() & 0xFFFFFF),
+        helper.assertTrue(hair.resolveRgb(v, hairForm) == hairForm.hairRgb(v.getHairColorRgb()),
                 "cejas siguen el hair_rgb de la forma (" + hairForm.id() + ")");
 
         helper.succeed();

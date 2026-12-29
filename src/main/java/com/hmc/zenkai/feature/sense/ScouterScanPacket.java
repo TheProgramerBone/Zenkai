@@ -61,7 +61,8 @@ public record ScouterScanPacket() implements CustomPacketPayload {
             AABB sweep = sp.getBoundingBox().expandTowards(sp.getLookAngle().scale(range)).inflate(1.0);
 
             EntityHitResult hit = ProjectileUtil.getEntityHitResult(sp.level(), sp, start, end, sweep,
-                    e -> e instanceof LivingEntity le && le.isAlive() && !le.isSpectator() && e != sp);
+                    e -> e instanceof LivingEntity le && le.isAlive() && !le.isSpectator() && e != sp
+                            && !com.hmc.zenkai.feature.forms.DivineDominion.hiddenFrom(e, sp));
 
             if (hit == null || !(hit.getEntity() instanceof LivingEntity target)) {
                 ScouterOverload.tick(sp, -1);   // apartar la mirada CANCELA la sobrecarga
@@ -69,8 +70,8 @@ public record ScouterScanPacket() implements CustomPacketPayload {
                 return;
             }
 
-            // Un dios no da lectura ni rompe el aparato: el scouter no reconoce ese ki (pl -1 = «???»).
-            boolean divine = target.getType().is(com.hmc.zenkai.registry.ModTags.EntityTypes.DIVINE);
+            // Un dios (o quien lleva una forma divina) no da lectura ni rompe el aparato: el scouter no reconoce ese ki (pl -1 = «???»).
+            boolean divine = com.hmc.zenkai.feature.forms.DivineLayer.radiates(target);
             long pl = divine ? ScouterDataPacket.UNREADABLE : ZenkaiStats.shownPowerLevel(target);
             long[] b = ZenkaiStats.resolveBreakdown(target);   // null = sin stats del mod
 

@@ -69,6 +69,10 @@ public final class GodKi {
         if (FormAccess.isLegendarySaiyan(att)) return legendaryPeakOwned(p, att);
         SkillTreeNodes.Node gk = SkillTreeNodes.find(att.getRace(), SkillTreeMigration.NODE_GOD_KI);
         if (gk == null) return false;
+        // Lo que pida su primera forma divina: el Majin no tiene cadena de formas y su cima es la Saciedad III. Sin esto le daban
+        // la audiencia recién creado.
+        ResourceLocation first = SkillTreeNodes.firstDivineForm(att.getRace());
+        if (first != null && !SkillTreeNodes.requirementsMet(p, first)) return false;
         if (gk.parent() == null || SkillTreeNodes.ROOT.equals(gk.parent())) return true;
         SkillTreeNodes.Node parent = SkillTreeNodes.find(att.getRace(), gk.parent());
         return parent != null ? SkillTreeNodes.owned(p, parent) : FormAccess.unlocked(p, gk.parent());
@@ -144,7 +148,9 @@ public final class GodKi {
                 if (SkillTree.hasGodKi(sp)) return Component.translatable("master.zenkai.service.god_ki.have");
                 if (audience(sp)) return Component.translatable("master.zenkai.service.god_ki_trial.busy");
                 return Component.translatable("master.zenkai.service.god_ki_audience.not_ready",
-                        SkillTreeData.displayName(mortalPeak(sp)));
+                        PlayerStatsAttachment.get(sp).getRace() == Race.MAJIN
+                                ? Component.translatable("skill_tree.zenkai.req.skill", Component.translatable("skill.zenkai.satiety"), 3)
+                                : SkillTreeData.displayName(mortalPeak(sp)));
             }
 
             @Override public boolean claim(ServerPlayer sp) {
@@ -193,9 +199,8 @@ public final class GodKi {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen() || SkillTree.hasGodKi(sp) || !mortalChainReady(sp)) return false;
         ResourceLocation first = SkillTreeNodes.firstDivineForm(att.getRace());
-        if (first == null) return false;
         if (att.getAlignment() < ServerConfig.godKiRitualMinAlignment()) return false;
-        return SkillTreeNodes.requirementsMet(sp, first);
+        return first == null || SkillTreeNodes.requirementsMet(sp, first);
     }
 
     private static boolean participant(ServerPlayer candidate, ServerPlayer other) {
@@ -333,15 +338,14 @@ public final class GodKi {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         Race race = att.getRace();
         ResourceLocation first = SkillTreeNodes.firstDivineForm(race);
-        if (first == null) return;
         // La primera forma divina queda COMPRADA de forma permanente (vía "ritual": gratis) y,
         // como consecuencia, God Ki.
-        // El Legendario no puede llevarla: del ritual saca solo el God Ki (para UI y UE).
-        if (!FormAccess.legendaryBlocked(sp, first)) SkillTree.grant(sp, first, 1, SkillTree.Via.RITUAL);
+        // El Legendario no puede llevarla y el Arcosiano no tiene: del ritual sacan solo el God Ki (para UI y UE).
+        if (first != null && !FormAccess.legendaryBlocked(sp, first)) SkillTree.grant(sp, first, 1, SkillTree.Via.RITUAL);
         grantGodKi(sp, SkillTree.Via.RITUAL);
         PlayerFormAttachment form = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
-        ResourceLocation resolved = com.hmc.zenkai.feature.skills.DivineForms.resolveForPlayer(sp, first);
-        if (FormAccess.usable(sp, resolved)) form.setFormId(sp, resolved);
+        ResourceLocation resolved = first == null ? null : com.hmc.zenkai.feature.skills.DivineForms.resolveForPlayer(sp, first);
+        if (resolved != null && FormAccess.usable(sp, resolved)) form.setFormId(sp, resolved);
         flash(sp.serverLevel(), sp.position().add(0, sp.getBbHeight() * 0.55, 0), isEvil(sp));
         sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1f, 0.8f);
         ZenkaiTriggers.MILESTONE.get().trigger(sp, ZenkaiTriggers.Kinds.GOD_KI_RITUAL);

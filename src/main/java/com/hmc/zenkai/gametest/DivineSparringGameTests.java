@@ -76,7 +76,7 @@ public final class DivineSparringGameTests {
     }
 
     /** Vienen los dos, no se repiten, y se van solos al acabar su rato. */
-    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 60)
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void theyComeAndLeave(GameTestHelper helper) {
         ServerPlayer sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
         Vec3 at = helper.absoluteVec(new Vec3(1.5, 100, 1.5));   // lejos de los Bills y Whis de las pruebas vecinas
@@ -88,14 +88,17 @@ public final class DivineSparringGameTests {
         helper.assertTrue(DivineVisit.invite(sp) != null, "Ya están: no se gasta otro");
         var gods = helper.getLevel().getEntitiesOfClass(ZenkaiMasterEntity.class, sp.getBoundingBox().inflate(8), m -> m.visitUntil() > 0);
         helper.assertTrue(gods.size() == 2, "Vinieron " + gods.size());
-        for (var m : gods) m.setVisitUntil(helper.getLevel().getGameTime() + 5);
-        helper.runAfterDelay(15, () -> {
-            for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(at).offset(-6, -1, -6), BlockPos.containing(at).offset(6, -1, 6))) {
-                helper.getLevel().setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
-            }
-            helper.assertTrue(gods.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "Siguen aquí pasada su hora");
-            helper.succeed();
-        });
+        helper.assertTrue(gods.stream().allMatch(m -> m.lifeClip().startsWith("arrive_") && m.refuseWhileActing(sp)), "Llegan por la luz y aún no atienden");
+        for (var m : gods) m.setVisitUntil(helper.getLevel().getGameTime());
+        for (int i = 0; i < com.hmc.zenkai.feature.master.MasterLife.ARRIVE_TICKS; i++) gods.forEach(net.minecraft.world.entity.LivingEntity::aiStep);
+        gods.forEach(net.minecraft.world.entity.LivingEntity::aiStep);
+        helper.assertTrue(gods.stream().allMatch(m -> m.lifeClip().startsWith("depart_") && !m.isRemoved()), "Se despiden antes de irse");
+        for (int i = 0; i < com.hmc.zenkai.feature.master.MasterLife.DEPART_TICKS; i++) gods.stream().filter(m -> !m.isRemoved()).forEach(net.minecraft.world.entity.LivingEntity::aiStep);
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(at).offset(-6, -1, -6), BlockPos.containing(at).offset(6, -1, 6))) {
+            helper.getLevel().setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+        }
+        helper.assertTrue(gods.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "Siguen aquí pasada su hora");
+        helper.succeed();
     }
 
     /** Pide audiencia, una vez al día, mide al rival a tu poder y paga maestría solo con intercambio y con tope. */
@@ -123,12 +126,13 @@ public final class DivineSparringGameTests {
         ticks(sp, 60 + 200);
         double risen = com.hmc.zenkai.feature.combat.PowerLevel.compute(ZenkaiStats.of(rival));
         helper.assertTrue(risen > his * 1.5, "Al transformarte sube contigo: " + his + " -> " + risen);
-        helper.assertTrue(MasterSparring.minutes(sp) == 0, "Quieto no se aprende nada");
+        double quiet = MasterSparring.minutes(sp);
+        helper.assertTrue(quiet > 0, "Solo participar ya enseña algo");
         for (int i = 0; i < 20; i++) { blow(sp, rival); ticks(sp, 20); }
-        helper.assertTrue(MasterSparring.minutes(sp) == 0, "Pegar a quien no te ataca tampoco");
+        double oneSided = MasterSparring.minutes(sp) - quiet;
         for (int i = 0; i < 20; i++) { blow(sp, rival); blow(rival, sp); ticks(sp, 20); }
         double minutes = MasterSparring.minutes(sp);
-        helper.assertTrue(minutes > 0 && form.getFormMastery(FormIds.SSJ1) > 0 && att.getTP() == tp, "Con intercambio da maestría y no TP: " + minutes);
+        helper.assertTrue(minutes - quiet - oneSided > oneSided * 2 && form.getFormMastery(FormIds.SSJ1) > 0 && att.getTP() == tp, "Con intercambio da maestría y no TP: " + minutes);
         for (int i = 0; i < 100; i++) { for (int k = 0; k < 10; k++) blow(sp, rival); blow(rival, sp); ticks(sp, 20); }
         helper.assertTrue(MasterSparring.minutes(sp) <= MasterSparring.MAX_MINUTES + 1e-6, "Pasó del tope: " + MasterSparring.minutes(sp));
         float earned = form.getFormMastery(FormIds.SSJ1);

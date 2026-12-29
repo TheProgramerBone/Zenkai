@@ -86,12 +86,18 @@ public final class ShadowTrainingManager {
         }
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
 
-        long shadowPl = Math.max(1, Math.round(simulatedPowerLevel(sp, att, simulatedFormId) * frac));
+        // Contra lo que el jugador puede LIBERAR (techo de Ki Control), como los jefes, las oleadas y el sparring; medida contra
+        // el 100 %, con un techo del 60 % la sombra «igual» pegaba casi el doble. El TP se paga al 100 % (trainingPay).
+        double full = Math.max(1, simulatedPowerLevel(sp, att, simulatedFormId, 1.0));
+        double released = Math.max(1, simulatedPowerLevel(sp, att, simulatedFormId,
+                com.hmc.zenkai.feature.combat.entity.BossFight.releaseShare(sp)));
+        long shadowPl = Math.max(1, Math.round(released * frac));
 
         // +1 en Y: delante de una cuesta la sombra podía nacer dentro del bloque de tierra; así cae sobre el suelo real.
         Vec3 pos = sp.position().add(sp.getLookAngle().normalize().scale(3.0)).add(0, 1.0, 0);
         ShadowCloneEntity shadow = create(sp, pos, sp.getYRot() + 180f, shadowPl, 1.0);
         if (shadow == null) return null;
+        shadow.setTrainingPay(full / released);
         level.addFreshEntity(shadow);
         ACTIVE.put(sp.getUUID(), shadow.getUUID());
 
@@ -197,16 +203,21 @@ public final class ShadowTrainingManager {
      * sea su transformación real en ese instante.
      * Package-private (sin `private`): reusado también por ShadowPotentialRequestPacket para el
      * "TP potential: up to X" del selector, sin duplicar esta cuenta una tercera vez.
+     *
+     * @param share parte del poder que cuenta: 1.0 para lo que PAGA, {@code BossFight.releaseShare} para medir al rival. Va en el
+     *              multiplicador y no sobre el PL porque la vida y el ki no dependen del % liberado.
      */
     static long simulatedPowerLevel(ServerPlayer sp, PlayerStatsAttachment att,
-                                     ResourceLocation simulatedFormId) {
+                                     ResourceLocation simulatedFormId, double share) {
         ResourceLocation formId = (simulatedFormId != null
                 && (FormIds.BASE.equals(simulatedFormId) || FormAccess.usable(sp, simulatedFormId)))
                 ? simulatedFormId : FormIds.BASE;
         PlayerFormAttachment formAtt = sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
         double mastery = formAtt.getFormMastery(formId);
-        double statMult = 1.0 + FormRegistry.statPercent(formId, att.getRace(), mastery);
-        return att.getPowerLevelWithStatMultiplier(statMult);
+        // La Saciedad del Majin es de su cuerpo, no de la forma: sin sumarla su sombra salía varias veces más floja.
+        double statMult = 1.0 + FormRegistry.statPercent(formId, att.getRace(), mastery)
+                + com.hmc.zenkai.feature.race.MajinSatiety.bonusWith(sp, formId);
+        return att.getPowerLevelWithStatMultiplier(statMult * share);
     }
 
     /** La Sombra es un sparring personal (petición del usuario, 2026-10-11): sus golpes, su ki y

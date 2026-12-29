@@ -193,7 +193,7 @@ final class SkillTreeArt {
             // Celdas de las legendarias borradas (humano, namek, arcosiano, majin): el atlas se lee por POSICIÓN, así que
             // quitarlas de aquí desplaza «namek_super» y todo lo que venga detrás (salía el puño de la legendaria humana).
             "human_legendary", "namek_legendary", "arcosian_legendary", "majin_legendary",
-            "namek_super");
+            "namek_super", "human_god_evolution", "majin_god_evolution");
     // Sin cabezas *_base (borradas 2026-11-12): el nodo raíz dibuja la cara de la skin del jugador.
 
     static final int UNKNOWN_ICON = ICON_ORDER.indexOf("unknown");
@@ -222,10 +222,9 @@ final class SkillTreeArt {
         return i < 0 ? UNKNOWN_ICON : i;
     }
 
-    /** Las cimas divinas llevan el cuerpo de otra forma, así que también su icono. */
+    /** Cimas que llevan el cuerpo de otra forma, así que también su icono. */
     private static final java.util.Map<String, String> SHARED_CELL = java.util.Map.of(
-            "human_god_evolution", "human_god", "namek_god_evolution", "namek_orange",
-            "arcosian_god_evolution", "black_form", "majin_god_evolution", "majin_god");
+            "namek_god_evolution", "namek_orange", "arcosian_god_evolution", "black_form");
 
     /** Celda del icono de una forma por su id; {@link #UNKNOWN_ICON} si no tiene. Misma lista que {@link #iconIndex}. */
     static int iconIndexOf(@org.jetbrains.annotations.Nullable ResourceLocation form) {

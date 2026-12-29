@@ -140,7 +140,7 @@ public final class StrandComponent implements AuraComponent {
             float n = Mth.sqrt(1f + up * up);
             dx[i] = ca / n; dy[i] = up / n; dz[i] = sa / n;
             len[i] = lerp(cfg.groundLength()) * s;
-            wid[i] = cfg.width() * 0.8f * Mth.lerp(0.6f, 1f, f.powerScale);
+            wid[i] = cfg.width() * 0.8f * Mth.lerp(0.6f, 1f, f.powerScale) * f.bodyScale;
         } else {
             // Altura sesgada hacia arriba (top_bias): las agujas se concentran en hombros y cabeza.
             float u = rng.nextFloat();
@@ -155,7 +155,7 @@ public final class StrandComponent implements AuraComponent {
             dx[i] = vx / n; dy[i] = vy / n; dz[i] = vz / n;
             // Más largas cuanto más arriba nacen (la corona sube más).
             len[i] = lerp(cfg.length()) * s * (0.75f + 0.5f * (h / Math.max(0.01f, cfg.height()[1])));
-            wid[i] = cfg.width() * Mth.lerp(0.6f, 1f, f.powerScale) * (0.7f + 0.6f * rng.nextFloat());
+            wid[i] = cfg.width() * Mth.lerp(0.6f, 1f, f.powerScale) * f.bodyScale * (0.7f + 0.6f * rng.nextFloat());
         }
         age[i] = 0f;
         life[i] = lerp(cfg.life());
@@ -215,8 +215,8 @@ public final class StrandComponent implements AuraComponent {
                 p0.set(bx[i] + dx[i] * l * r0, by[i] + dy[i] * l * r0, bz[i] + dz[i] * l * r0);
                 p1.set(bx[i] + dx[i] * l, by[i] + dy[i] * l, bz[i] + dz[i] * l);
                 if (tilt != null) {
-                    AuraTiltController.rotateAboutPivot(tilt, p0);
-                    AuraTiltController.rotateAboutPivot(tilt, p1);
+                    AuraTiltController.rotateAboutPivot(tilt, p0, f.bodyScale);
+                    AuraTiltController.rotateAboutPivot(tilt, p1, f.bodyScale);
                 }
                 float x0 = ox + p0.x, y0 = oy + p0.y, z0 = oz + p0.z;
                 float x1 = ox + p1.x, y1 = oy + p1.y, z1 = oz + p1.z;

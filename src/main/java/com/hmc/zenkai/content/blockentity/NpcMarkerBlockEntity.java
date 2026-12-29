@@ -68,7 +68,8 @@ public class NpcMarkerBlockEntity extends BlockEntity {
             Entity existing = server.getEntity(npcUuid);
             if (existing != null && existing.isAlive()) { missed = 0; return; }
         }
-        if (++missed < graceChecks()) return;
+        // La espera es para REAPARECER: un marcador que aún no ha puesto a nadie lo hace en la primera comprobación.
+        if (npcUuid != null && ++missed < graceChecks()) return;
 
         spawnNpc(server);
     }

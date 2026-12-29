@@ -112,7 +112,9 @@ public final class ProtectedZones {
     }
 
     private static final Map<ResourceKey<Structure>, Margin> MARGINS = Map.of(
-            key("kami_palace"), new Margin(32, 0, 24, 32)
+            key("kami_palace"), new Margin(32, 0, 24, 32),
+            // La aguja llega de la base a la casa: su caja ya cubre la terraza, y lo que la rodea es Namek de cualquiera.
+            key("namek_guru_house"), new Margin(6, 0, 12, 6)
     );
 
     private static ResourceKey<Structure> key(String path) {

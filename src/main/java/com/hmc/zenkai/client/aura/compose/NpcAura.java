@@ -59,7 +59,7 @@ public final class NpcAura {
         }
         Vec3 cam = e.getCamera().getPosition();
         float pt = e.getPartialTick().getGameTimeDeltaPartialTick(true);
-        float seconds = (float) ((AuraClock.ticks() + pt) / 20.0);
+        float seconds = (float) (AuraClock.time(pt) / 20.0);
         AuraClock.bindShaderTime(pt);
         long now = System.nanoTime();
 
@@ -77,6 +77,7 @@ public final class NpcAura {
             float dt = rt.lastNanos == 0L ? 0f : Math.min(0.1f, (now - rt.lastNanos) / 1.0e9f);
             rt.lastNanos = now;
             rt.ramp = Mth.clamp(rt.ramp + (active ? dt / 0.4f : -dt / 0.6f), 0f, 1f);
+            rt.frame.stepSprout(active, dt);
             if (rt.ramp <= 0f && !active) {
                 RUNTIMES.remove(mob.getId());
                 continue;
@@ -123,6 +124,7 @@ public final class NpcAura {
                 AuraFlameParams.sizeScale(AuraFlameParams.powerFactor(PROFILE, seconds)));
         style.shape(body);
         body.put(AuraBodyParams.Key.FIRE_TIME, seconds * body.get(AuraBodyParams.Key.SPEED));
+        f.applySprout(body);
         f.body = body;
         f.bodyKind = style.family().body();
         float[] tint = AuraFlameColors.saturated(rt.rgb);

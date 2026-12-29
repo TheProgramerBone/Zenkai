@@ -19,7 +19,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Acceso a la PRIMERA forma divina de cada raza (human_god, namek_god, majin_god, ssj_god, arcosian_god) por las dos vías
+ * Acceso a la PRIMERA forma divina de cada raza (human_god, namek_god, majin_god, ssj_god; el Arcosiano no tiene) por las dos vías
  * del juego: el ritual de God Ki (gratis) y la compra con TP del nodo tras tener God Ki. Un jugador simulado recorre el flujo
  * REAL (nodos del árbol, {@link SkillTreeBuyPacket}, ritual) y se comprueba, paso a paso, que la forma queda desbloqueada
  * y seleccionable en la rueda. Un fallo dice en qué paso se quedó la raza.
@@ -134,17 +134,17 @@ public final class DivineFormAccessGameTests {
         helper.succeed();
     }
 
-    /** Las cinco razas por el ritual de God Ki (antes cinco tests iguales; el fallo nombra la raza en el mensaje). */
+    /** Las razas con divina, por el ritual de God Ki (antes cinco tests iguales; el fallo nombra la raza en el mensaje). */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void everyRaceGetsItsGodByRitual(GameTestHelper helper) {
-        for (Race race : new Race[]{Race.HUMAN, Race.NAMEKIAN, Race.SAIYAN, Race.ARCOSIAN, Race.MAJIN}) ritualPath(helper, race);
+        for (Race race : new Race[]{Race.HUMAN, Race.NAMEKIAN, Race.SAIYAN, Race.MAJIN}) ritualPath(helper, race);
         helper.succeed();
     }
 
-    /** Las cinco razas por la compra del nodo tras tener God Ki. */
+    /** Las razas con divina, por la compra del nodo tras tener God Ki. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void everyRaceGetsItsGodByPurchase(GameTestHelper helper) {
-        for (Race race : new Race[]{Race.HUMAN, Race.NAMEKIAN, Race.SAIYAN, Race.ARCOSIAN, Race.MAJIN}) purchasePath(helper, race);
+        for (Race race : new Race[]{Race.HUMAN, Race.NAMEKIAN, Race.SAIYAN, Race.MAJIN}) purchasePath(helper, race);
         helper.succeed();
     }
 }

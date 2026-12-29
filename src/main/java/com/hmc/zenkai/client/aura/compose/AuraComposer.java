@@ -88,7 +88,7 @@ public final class AuraComposer {
     private static final float COMPARE_OFFSET = 2.5f;
     /** Aura siempre encendida (Ultra Instinct): alfa del contorno en reposo (1 = el de cargar) y
      *  segundos que tarda en intensificarse al cargar / en volver a reposo al soltar. */
-    private static final float IDLE_BODY_ALPHA = 0.5f;
+    private static final float IDLE_BODY_ALPHA = 0f; // en reposo solo queda el halo de silueta (usuario, 2026-12-29)
     private static final float IDLE_CHARGE_IN = 0.5f;
     private static final float IDLE_CHARGE_OUT = 1.2f;
 
@@ -154,7 +154,7 @@ public final class AuraComposer {
         Vec3 camPos = cam.getPosition();
         Vector3f left = cam.getLeftVector(), up = cam.getUpVector();
         float pt = e.getPartialTick().getGameTimeDeltaPartialTick(true);
-        float seconds = (float) ((com.hmc.zenkai.client.aura.AuraClock.ticks() + pt) / 20.0);
+        float seconds = (float) ((com.hmc.zenkai.client.aura.AuraClock.time(pt)) / 20.0);
         com.hmc.zenkai.client.aura.AuraClock.bindShaderTime(pt); // los shaders de cuerpo leen GameTime: que usen el mismo reloj
         // Prueba de movimiento A SALTOS (AuraDebug.lookFps): el mismo reloj cuantizado que los shaders de
         // cuerpo, para que agujas, rayos y vaivén salten a la vez. Las partículas simuladas (dt) no.
@@ -248,6 +248,9 @@ public final class AuraComposer {
             f.idleBody = 1f;
             f.extras = 1f;
         }
+
+        // Las auras siempre encendidas (Ultra Instinto) brotan al cargar, no al aparecer.
+        f.stepSprout(alwaysOn ? charging : active, dt);
 
         // ── Estilo ──
         // Variante por estado (SSJ1 de un Saiyan Legendario: guiño verde). Con el tipo forzado (debug, fantasma) no se aplica.
@@ -419,6 +422,8 @@ public final class AuraComposer {
         f.upY = up.y();
         f.upZ = up.z();
         f.seconds = seconds;
+        // Lo que se simula por fotograma (motas, brasas, balanceo) también se frena en el respiro de un despertar.
+        dt *= com.hmc.zenkai.client.longtransform.AwakeningTempo.speed();
         f.dt = dt;
         f.active = active;
         f.growth = ramp * ramp * (3f - 2f * ramp);
@@ -430,6 +435,7 @@ public final class AuraComposer {
         // completa. De lejos el bloom no aporta y cuesta: se apaga en LOD lejano.
         f.bloomAllowed = !f.selfFirstPerson && ClientConfig.auraBloomEnabled() && f.lod != AuraBodyMesh.LOD_FAR;
         f.dynamics.read(p, self);
+        f.dynamics.advance(dt);
 
         AttributeInstance scaleAttr = p.getAttribute(Attributes.SCALE);
         f.bodyScale = scaleAttr == null ? 1f : (float) scaleAttr.getValue();
@@ -506,6 +512,7 @@ public final class AuraComposer {
         AuraDebug.BODY_OVERRIDES.forEach(outer::set);
         f.dynamics.applyToBody(outer, seconds, seed);
         towardCamera(f, outer);
+        if (isCard(style.family().body())) f.applySprout(outer);
         float step = f.fireSeconds == 0f ? 0f : Mth.clamp(seconds - f.fireSeconds, 0f, 0.25f);
         f.fireSeconds = seconds;
         f.firePhase = (f.firePhase + step * outer.get(Key.SPEED)) % 3600f;
@@ -625,7 +632,7 @@ public final class AuraComposer {
         // aro) JAMÁS se dibuja en primera persona propia, sea cual sea la opción de % de aura
         // (pedido explícito del usuario, 2026-10-07): queda pegado a los brazos y a la cámara.
         if (kind == AuraBodyKind.FLOW && f.selfFirstPerson) return;
-        float alpha = Mth.clamp(f.growth * f.fpOpacity * params.get(Key.OPACITY) * f.burstAlpha * alphaMul, 0f, 1f);
+        float alpha = Mth.clamp((isCard(kind) ? f.sproutAlpha() : f.growth) * f.fpOpacity * params.get(Key.OPACITY) * f.burstAlpha * alphaMul, 0f, 1f);
         if (alpha <= 0.002f) return;
         boolean noBloom = !f.bloomAllowed;
         int lod = f.lod;
@@ -663,9 +670,10 @@ public final class AuraComposer {
         pose.pushPose();
         pose.translate(f.x - f.camX, f.y - f.camY, f.z - f.camZ);
         // Misma inclinación de vuelo que la estela y el cuerpo (el legacy la avanza este frame).
+        // La escala va ANTES: el pivote del giro crece con el cuerpo. Al revés, un cuerpo a 1,5 volaba por encima de su aura.
+        pose.scale(f.bodyScale, f.bodyScale, f.bodyScale);
         if (f.player != null) AuraTiltController.applyCurrent(pose, f.player.getId());   // null = enemigo (NpcAura)
         pose.mulPose(Axis.YP.rotationDegrees(180f - f.bodyYaw));
-        pose.scale(f.bodyScale, f.bodyScale, f.bodyScale);
         submitLayer(pose, fromCam, kind, params, growth, center, edge, alpha, lod, noBloom, null, (float) f.camY, false,
                 f.selfFirstPerson || f.cameraInside);
         pose.popPose();

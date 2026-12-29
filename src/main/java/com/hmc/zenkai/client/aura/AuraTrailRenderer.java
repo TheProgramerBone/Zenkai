@@ -63,7 +63,7 @@ public final class AuraTrailRenderer {
 
         boolean moving = mo.flying() && mo.vel().length() > MIN_SPEED;
         if (moving) {
-            if (trail.isEmpty() || trail.peekFirst().distanceTo(head) >= MIN_STEP) {
+            if (trail.isEmpty() || trail.peekFirst().distanceTo(head) >= MIN_STEP * p.getScale()) {
                 trail.addFirst(head);
                 while (trail.size() > MAX_POINTS) trail.pollLast();
             }
@@ -92,7 +92,7 @@ public final class AuraTrailRenderer {
             side = side.lengthSqr() < 1.0e-6 ? new Vec3(0, 1, 0) : side.normalize();
 
             float t = 1f - (float) i / (n - 1);
-            float half = WIDTH * 0.5f * (0.25f + 0.75f * t);
+            float half = WIDTH * 0.5f * p.getScale() * (0.25f + 0.75f * t);
             float alpha = 0.85f * t;
             float v = (float) i / (n - 1);
 
@@ -142,7 +142,10 @@ public final class AuraTrailRenderer {
      */
     public static Vec3 bodyFeet(AbstractClientPlayer p, Vec3 at) {
         var o = com.hmc.zenkai.client.fly.FlightController.of(p.getUUID());
-        Vec3 pivot = at.add(0, BODY_PIVOT_Y, 0);
+        // Pivote por la escala del cuerpo (mismo criterio que AuraTiltController): con 0,75 fijo la estela de un cuerpo a 1,5
+        // o de un Oozaru nacía junto a sus rodillas y no en los pies.
+        double pivotY = BODY_PIVOT_Y * p.getScale();
+        Vec3 pivot = at.add(0, pivotY, 0);
 
         double yaw = Math.toRadians(p.yBodyRot);
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
@@ -157,6 +160,6 @@ public final class AuraTrailRenderer {
                 .add(right.scale(sr * cp));
         if (up.lengthSqr() < 1.0e-6) up = new Vec3(0, 1, 0);
 
-        return pivot.subtract(up.normalize().scale(BODY_PIVOT_Y));
+        return pivot.subtract(up.normalize().scale(pivotY));
     }
 }

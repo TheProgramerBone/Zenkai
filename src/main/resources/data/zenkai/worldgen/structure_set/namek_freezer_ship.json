@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "zenkai:namek_freezer_ship",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 16,
+    "salt": 418263907,
+    "exclusion_zone": {
+      "other_set": "zenkai:namek_village",
+      "chunk_count": 10
+    }
+  }
+}

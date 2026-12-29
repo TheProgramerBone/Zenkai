@@ -5,7 +5,6 @@ import com.hmc.zenkai.content.entity.master.BillsEntity;
 import com.hmc.zenkai.content.entity.master.WhisEntity;
 import com.hmc.zenkai.registry.ModEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -56,8 +55,8 @@ public final class DivineVisit {
         master.setYHeadRot(yaw);
         master.setRestYaw(yaw);
         master.setVisitUntil(level.getGameTime() + DURATION_TICKS);
+        master.life().arrive();
         level.addFreshEntity(master);
-        beam(level, pos);
     }
 
     /** Suelo firme con sitio para ellos, a la altura del jugador o cerca. */
@@ -74,21 +73,14 @@ public final class DivineVisit {
         return null;
     }
 
-    /** Se le acabó la visita. */
+    /** Se le acabó la visita: se despide y sube por la luz ({@link MasterLife} lo retira al terminar). */
     public static void leave(ZenkaiMasterEntity master) {
         if (!(master.level() instanceof ServerLevel level)) return;
-        beam(level, master.position());
-        level.playSound(null, master.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.NEUTRAL, 1f, 1.6f);
+        master.life().depart();
         for (ServerPlayer sp : level.players()) {
             if (sp.distanceToSqr(master) < 32 * 32) {
                 MasterChat.send(sp, master.masterId(), Component.translatable("messages.zenkai." + master.masterId() + ".leaves"));
             }
         }
-        master.discard();
-    }
-
-    /** Columna de luz, como viajan ellos. */
-    private static void beam(ServerLevel level, Vec3 at) {
-        for (int i = 0; i < 24; i++) level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + i * 0.5, at.z, 3, 0.25, 0.2, 0.25, 0.01);
     }
 }

@@ -32,6 +32,32 @@ public final class AuraFrame {
     public boolean active;
     /** Rampa de encendido suavizada, 0..1. */
     public float growth;
+    /** Brote de los cuerpos de láminas: 0 = recogido en los pies, 1 = tamaño normal. Es un MUELLE (rebasa un poco y se asienta), así
+     *  soltar o volver a cargar a medio camino sigue desde donde iba. Persiste con el runtime. */
+    public float sprout, sproutVel;
+
+    /** Avanza el brote. Al encender rebota (amortiguación 0,55); al apagar baja a los pies sin rebote. */
+    void stepSprout(boolean on, float seconds) {
+        float target = on ? 1f : 0f, w = on ? 9f : 8f, damp = on ? 0.55f : 1f;
+        int n = Math.max(1, (int) Math.ceil(seconds * 120f));
+        float h = seconds / n;
+        for (int i = 0; i < n; i++) {
+            sproutVel += (w * w * (target - sprout) - 2f * damp * w * sproutVel) * h;
+            sprout += sproutVel * h;
+        }
+        if (sprout < 0f) { sprout = 0f; sproutVel = Math.max(0f, sproutVel); }
+    }
+
+    /** Opacidad del brote: aparece enseguida; lo que se ve es crecer, no fundirse. */
+    float sproutAlpha() { return Math.min(1f, sprout / 0.22f); }
+
+    /** Tamaño y calor del brote: nace estrecho y brillante. */
+    void applySprout(AuraBodyParams b) {
+        float s = Math.max(sprout, 0.02f), k = Math.min(1f, s / 0.9f);
+        b.mul(AuraBodyParams.Key.HALF_HEIGHT, s);
+        b.mul(AuraBodyParams.Key.RADIUS, 0.35f + 0.65f * k * k * (3f - 2f * k));
+        if (b.get(AuraBodyParams.Key.KI_PLUME) <= 0f) b.add(AuraBodyParams.Key.REACT_HEAT, 0.8f * Math.max(0f, 1f - s));
+    }
     public @Nullable AuraProfile profile;
     /** Poder relativo a la base (AuraFlameParams.powerFactor) y escala de tamaño por poder. */
     public float powerF, powerScale;

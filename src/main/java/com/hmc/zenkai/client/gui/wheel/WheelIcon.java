@@ -1,7 +1,7 @@
 package com.hmc.zenkai.client.gui.wheel;
 
 import com.hmc.zenkai.Zenkai;
-import com.hmc.zenkai.client.gui.FaceThumbnails;
+import com.hmc.zenkai.client.chat.PlayerChatHeads;
 import com.hmc.zenkai.client.gui.screens.skilltree.FormIcons;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
@@ -59,14 +59,13 @@ public interface WheelIcon {
         };
     }
 
-    /** La cara del personaje tal como se ve: skin propia o cabeza de su raza, con sus rasgos y colores. */
+    /** La cabeza del personaje, la misma del chat: cara de su raza con sus rasgos y colores, y el pelo que lleva ahora. */
     static WheelIcon face() {
         return (g, cx, cy, size, b) -> {
             var player = Minecraft.getInstance().player;
             if (player == null) return;
-            int scale = size / FaceThumbnails.size(1);
             int x = cx - size / 2, y = cy - size / 2;
-            FaceThumbnails.draw(g, player, null, null, x, y, scale);
+            PlayerChatHeads.drawCharacter(g, player, x, y, size);
             // La miniatura fija su propio color: para apagarla se le pone un velo encima (es un cuadrado exacto).
             if (b < 1f) g.fill(x, y, x + size, y + size, ((int) ((1f - b) * 255) << 24) | 0x101014);
         };

@@ -43,6 +43,8 @@ public final class HairMotion {
     /** Jugador cuyo pelo se está pintando AHORA, o null. */
     public static Player current;
     public static float partialTick;
+    /** Hacia dónde queda el cielo visto desde la cabeza que se pinta (con la cabeza gacha no es su coronilla). */
+    private static final Vector3f SKY = new Vector3f(0, 1, 0);
 
     private static final int MAX_STRANDS = 96;
     /** Reposo (el que gustó al usuario): grados y velocidad. */
@@ -60,6 +62,15 @@ public final class HairMotion {
     private static final Map<UUID, float[]> STATE = new WeakHashMap<>();
     /** Dirección (raíz -> mechón) de cada hueso de mechón, por hueso horneado. */
     private static final Map<GeoBone, Vector3f> DIRECTIONS = new WeakHashMap<>();
+
+    /** Lo llama HairGeoLayer antes de pintar: deshace la pose del jugador, el volteo del modelo y el giro de la cabeza. */
+    public static void aimSky(org.joml.Matrix4f pose, net.minecraft.client.model.geom.ModelPart head) {
+        Matrix3f m = new Matrix3f(pose).scale(-1f, -1f, 1f)
+                .rotateZ(head.zRot).rotateY(-head.yRot).rotateX(-head.xRot);
+        m.invert().transform(SKY.set(0, 1, 0));
+        if (SKY.isFinite() && SKY.lengthSquared() > 1e-8f) SKY.normalize();
+        else SKY.set(0, 1, 0);
+    }
 
     public static void apply(GeoModel<?> model) {
         Player p = current;
@@ -79,7 +90,9 @@ public final class HairMotion {
 
         boolean charging = p.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).isChargingKi();
         boolean turbo = !charging && p instanceof AbstractClientPlayer acp && AuraClientState.isTurbo(acp);
-        if (charging) wind.y += CHARGE_LIFT_DEG;
+        // Despertar por furia: el pelo se levanta hacia el cielo durante la subida (elegido por el usuario, 2026-12-29).
+        float lift = com.hmc.zenkai.client.longtransform.LongTransformScene.hairLift(p, partialTick);
+        if (charging && lift == 0f) wind.y += CHARGE_LIFT_DEG;
         else if (turbo) wind.y += TURBO_LIFT_DEG;
 
         float[] st = STATE.computeIfAbsent(p.getUUID(), k -> new float[]{0, 0, 0, time});
@@ -91,8 +104,9 @@ public final class HairMotion {
         st[3] = time;
         Vector3f drag = new Vector3f(st[0], st[1], st[2]);
 
-        float amp = charging ? CHARGE_DEG : turbo ? TURBO_DEG : IDLE_DEG;
-        float freq = charging ? CHARGE_SPEED : turbo ? TURBO_SPEED : IDLE_SPEED;
+        float swayTime = time - (float) (com.hmc.zenkai.client.longtransform.AwakeningTempo.lag(partialTick) / 20.0);
+        float amp = lift > 0f ? Math.max(IDLE_DEG, lift * 0.15f) : charging ? CHARGE_DEG : turbo ? TURBO_DEG : IDLE_DEG;
+        float freq = lift > 0f ? CHARGE_SPEED : charging ? CHARGE_SPEED : turbo ? TURBO_SPEED : IDLE_SPEED;
 
         for (int i = 0; i < MAX_STRANDS; i++) {
             var opt = model.getBone(StrandGeoWriter.STRAND_BONE + i);
@@ -110,12 +124,22 @@ public final class HairMotion {
             // Balanceo: un viento propio de cada mechón que gira despacio.
             float phase = i * 1.37f;
             Vector3f sway = new Vector3f(
-                    (float) Math.sin(time * freq + phase),
-                    0.4f * (float) Math.sin(time * freq * 0.7f + phase * 2.1f),
-                    (float) Math.sin(time * freq * 0.8f + phase * 1.7f)).mul(amp);
-            Vector3f total = new Vector3f(drag).add(sway);
+                    (float) Math.sin(swayTime * freq + phase),
+                    0.4f * (float) Math.sin(swayTime * freq * 0.7f + phase * 2.1f),
+                    (float) Math.sin(swayTime * freq * 0.8f + phase * 1.7f)).mul(amp);
+            Vector3f total = new Vector3f(drag).add(sway).add(SKY.x * lift, SKY.y * lift, SKY.z * lift);
             // Giro = d × viento (grados): dobla la punta hacia el viento, nunca a lo largo del mechón.
             Vector3f rot = new Vector3f(d).cross(total);
+            float deg = rot.length();
+            if (lift != 0f && deg > 1e-3f) {
+                // Con giros grandes la suma de los tres ejes ya no vale: se pasa por el giro exacto (orden Z·Y·X de GeckoLib).
+                new org.joml.Quaternionf().rotationAxis((float) Math.toRadians(deg), rot.x / deg, rot.y / deg, rot.z / deg)
+                        .getEulerAnglesZYX(rot);
+                bone.setRotX(rot.x);
+                bone.setRotY(rot.y);
+                bone.setRotZ(rot.z);
+                continue;
+            }
             bone.setRotX((float) Math.toRadians(rot.x));
             bone.setRotY((float) Math.toRadians(rot.y));
             bone.setRotZ((float) Math.toRadians(rot.z));

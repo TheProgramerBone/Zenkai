@@ -125,6 +125,9 @@ import java.util.Map;
  * layerBase / layerStep (campo {@code "divine_layer": {"base": "zenkai:ssj3", "step": 1}}): la forma es una CAPA de ki divino
  * sobre una cima mortal. {@code base} es a dónde se vuelve cuando la capa se apaga sin ki ({@code zenkai:base} en el Majin);
  * {@code step}, el escalón. null/0 = no es una capa. La lectura va por {@link DivineLayer}.
+ *
+ * hairBlend (campo {@code "hair_blend"}, por defecto 1): cuánto se acerca el pelo a {@code hair_rgb}. Por debajo de 1 conserva parte del
+ * color del jugador (Humano Celestial: su pelo aclarado hacia plata). Se lee siempre con {@link #hairRgb(int)}.
  */
 public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
                       ResourceLocation parent, int tpCost, int holdTicks,
@@ -141,7 +144,7 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
                       Map<ResourceLocation, Double> masteryReqs, String category,
                       Map<Integer, Integer> layerColors, int furRgb, boolean noBrows, String iconDefault, String hairStyle,
                       String longScenePose, String transformFace,
-                      ResourceLocation layerBase, int layerStep) {
+                      ResourceLocation layerBase, int layerStep, float hairBlend) {
 
     /**
      * Rango de balance de una forma (campo "tier" del JSON, default NONE), con significado fijo
@@ -217,6 +220,17 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
 
     public static FormDef get(ResourceLocation id) { return id == null ? null : REGISTRY.get(id); }
 
+    /**
+     * La forma de contención de la que cuelga esta (Golden y Black, y sus quintas: la Forma Final), o null. Es el cuerpo de verdad
+     * al que se vuelve cuando la forma de encima se cae sola.
+     */
+    public FormDef trueForm() {
+        java.util.Set<ResourceLocation> seen = new java.util.HashSet<>();   // un datapack con la cadena en círculo no debe colgar el tick
+        FormDef d = get(parent());
+        while (d != null && !d.descendable()) d = seen.add(d.id()) ? get(d.parent()) : null;
+        return d;
+    }
+
     public static java.util.Collection<FormDef> all() { return REGISTRY.values(); }
 
     // ── Interpolación por maestría (0..100) ─────────────────────────────────
@@ -279,7 +293,8 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
         double powerTerm = BalanceUtil.powerStat(att) * ServerConfig.formDrainScale()
                 * drainMultiplier(att.getAttributeWithArmor(ZenkaiAttributes.SPIRIT));
         double floorTerm = ServerConfig.formDrainFloor() * att.getEnergyMax();
-        return pct / 100.0 * Math.max(powerTerm, floorTerm);
+        double dominion = DivineDominion.of(att) >= DivineDominion.MASTERED && DivineDominion.isDivine(id) ? DivineDominion.MASTERED_DRAIN_FACTOR : 1.0;
+        return pct / 100.0 * Math.max(powerTerm, floorTerm) * dominion;
     }
 
     /** Multiplicador del coste de FORZAR (powerPercent > 100%) mientras esta forma está puesta,
@@ -313,6 +328,12 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
     /** ¿Esta forma tiñe el pelo? -1 = no lo toca (el pelo va con su color propio).
      *  Con el pelo en escala de grises, un solo modelo sirve para cualquier forma. */
     public boolean tintsHair() { return hairRgb >= 0; }
+
+    /** Color de pelo con esta forma puesta para quien lo tiene de color {@code own}. */
+    public int hairRgb(int own) {
+        return (!tintsHair() ? own : hairBlend >= 1f ? hairRgb
+                : com.hmc.zenkai.feature.race.hair.strand.HairRampColors.mix(own & 0xFFFFFF, hairRgb & 0xFFFFFF, hairBlend)) & 0xFFFFFF;
+    }
 
     /**
      * Color RGB que esta forma impone a la capa tintable {@code index} del cuerpo (campo
@@ -439,6 +460,7 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
                 buf.writeBoolean(d.layerBase() != null);
                 if (d.layerBase() != null) buf.writeResourceLocation(d.layerBase());
                 buf.writeVarInt(d.layerStep());
+                buf.writeFloat(d.hairBlend());
             },
             buf -> {
                 ResourceLocation id = buf.readResourceLocation();
@@ -464,7 +486,7 @@ public record FormDef(ResourceLocation id, EnumSet<Race> races, Kind kind,
                         readTier(buf), buf.readBoolean(), readAlign(buf), readReqs(buf),
                         buf.readUtf(32), readLayerColors(buf), buf.readInt(), buf.readBoolean(), buf.readUtf(128), buf.readUtf(128),
                         buf.readUtf(128), buf.readUtf(32),
-                        buf.readBoolean() ? buf.readResourceLocation() : null, buf.readVarInt());
+                        buf.readBoolean() ? buf.readResourceLocation() : null, buf.readVarInt(), buf.readFloat());
             });
 
     private static Map<Integer, Integer> readLayerColors(FriendlyByteBuf buf) {
