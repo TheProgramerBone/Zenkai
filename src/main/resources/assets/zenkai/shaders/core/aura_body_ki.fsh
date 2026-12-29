@@ -9,7 +9,7 @@
 // Perfil: 0 llama, 1 ancha e irregular, 2 columna, 3 cúpula. Movimiento: 0 puntas, 1 ondas, 2 bocanadas, 3 quebradas.
 //   Colors = (rgb capa 1, rgb capa 2): 0 = los de la forma (exterior / interior).
 // "blanco" > 0 aclara el interior; < 0 lo oscurece (auras malignas).
-// Maqueta: Notas: banco/activo/auras-anime-2026-12/maqueta/niveles.py. Salida premultiplicada.
+// Maqueta: Notas: banco/cerrado/2026-12-auras-anime/maqueta/niveles.py. Salida premultiplicada.
 
 in vec2 vP;
 in float vFront;
@@ -209,7 +209,7 @@ vec4 layer(float X, float V, float t, vec3 base, float w, float h, vec4 s, float
     return vec4(col, a);
 }
 
-// Desplazamiento lateral del borde: dos ruidos finos y rápidos. Maqueta: Notas: banco/activo/fuego-reactivo-2026-12-29/.
+// Desplazamiento lateral del borde: dos ruidos finos y rápidos. Maqueta: Notas: banco/cerrado/2026-12-fuego-reactivo/.
 float shiver(float along, float t) {
     if (ZenkaiAuraReact.x < 0.01) return 0.0;
     return ZenkaiAuraReact.x * (0.040 * (vnoise(vec2(along * 9.0, t * 15.0)) - 0.5) + 0.024 * (vnoise(vec2(along * 21.0 + 40.0, t * 20.0)) - 0.5));
@@ -271,7 +271,7 @@ void main() {
 
     // COLUMNA serena (Ultra Instinto, 2026-12-29): borde añil difuso, interior cian lechoso y vetas largas que suben. Solo
     // degradados: con umbrales duros y ruido fino se leía como ruido (queja del usuario).
-    // Maqueta: Notas: banco/activo/ultra-instinto-2026-12-29/maqueta_ui.py (opción B).
+    // Maqueta: Notas: banco/cerrado/2026-12-ultra-instinto/maqueta_ui.py (opción B).
     if (veil > 0.01) {
         float reach = max(ZenkaiKiA.y, 0.2);
         // Con Kaioken llegan los colores de la forma y el interior casi blanco se comía el rojo.

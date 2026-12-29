@@ -6,7 +6,7 @@
 // colores de la forma, 4 lenguas con los colores de la forma, 5 campo oscuro (negro con borde vivo).
 // Golden y Blue pasan a los colores de la forma con ZenkaiFire.y = 1 (Kaioken).
 // Salida PREMULTIPLICADA, como el resto de cuerpos. La maqueta de la que salen los números está en
-// Notas: banco/activo/auras-anime-2026-12/maqueta/campo_de_fuego.py.
+// Notas: banco/cerrado/2026-12-auras-anime/maqueta/campo_de_fuego.py.
 
 in vec2 vP;
 in float vFront;
@@ -221,7 +221,7 @@ vec2 crownTongues(float r, float ang, float t) {
     return a.x > b.x ? a : b;
 }
 
-// Desplazamiento lateral del borde: dos ruidos finos y rápidos. Maqueta: Notas: banco/activo/fuego-reactivo-2026-12-29/.
+// Desplazamiento lateral del borde: dos ruidos finos y rápidos. Maqueta: Notas: banco/cerrado/2026-12-fuego-reactivo/.
 float shiver(float along, float t) {
     if (ZenkaiAuraReact.x < 0.01) return 0.0;
     return ZenkaiAuraReact.x * (0.040 * (vnoise(vec2(along * 9.0, t * 15.0)) - 0.5) + 0.024 * (vnoise(vec2(along * 21.0 + 40.0, t * 20.0)) - 0.5));
