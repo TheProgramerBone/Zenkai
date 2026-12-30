@@ -38,7 +38,7 @@ import java.util.Objects;
  * (mitad baja y mitad alta) y {@link #wide} las recompone.
  *
  * Los botones van por clickMenuButton, que es red vanilla del menú y ya valida que el jugador
- * tenga ESTE contenedor abierto: no hace falta packet propio (mismo criterio que ScouterBenchMenu).
+ * tenga ESTE contenedor abierto: no hace falta packet propio (mismo criterio que UpgradeBenchMenu).
  */
 public class KiChamberMenu extends AbstractContainerMenu implements com.hmc.zenkai.feature.telemetry.MachineHistory.Viewer {
 

@@ -29,7 +29,7 @@ import java.util.Objects;
  *   7..42   inventario y hotbar del jugador
  * LAS COORDENADAS SON PARTE DEL ASSET: cada hueco tiene su pozo pintado en
  * energy_generator.png, en (x-1, y-1) y de 18x18. Mover un número de aquí obliga a repintar la
- * textura. Es la misma regla que en ScouterBenchMenu y por el mismo motivo.
+ * textura. Es la misma regla que en UpgradeBenchMenu y por el mismo motivo.
  */
 public class EnergyGeneratorMenu extends AbstractContainerMenu implements com.hmc.zenkai.feature.telemetry.MachineHistory.Viewer {
 

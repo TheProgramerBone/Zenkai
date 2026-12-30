@@ -6,7 +6,7 @@
     "zenkai:budding_namek_crystal",
     "zenkai:gravity_chamber",
     "zenkai:gravity_chamber_port",
-    "zenkai:scouter_bench",
+    "zenkai:upgrade_bench",
     "zenkai:energy_generator",
     "zenkai:refill_chest",
     { "id": "zenkai:htc_portal", "required": false },

@@ -10,14 +10,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -32,9 +35,9 @@ import java.util.function.Predicate;
  * adelante el radar solo itera el puñado de posiciones ya indexadas — el escaneo caro por
  * paleta/bloque desaparece del camino caliente.
  *
- * No es la fuente de verdad: si un bloque cambia por una vía que no dispara BreakEvent/
- * EntityPlaceEvent (explosión, /setblock, otro mod), la entrada queda obsoleta hasta que
- * {@link #nearest} la valida contra el mundo real y la descarta sola. Un chunk nunca
+ * No es la fuente de verdad: si una esfera desaparece por una vía que no dispara BreakEvent
+ * (explosión, /setblock, otro mod), la entrada queda obsoleta hasta que
+ * {@link #within} la valida contra el mundo real y la descarta sola. Un chunk nunca
  * indexado (nadie lo ha consultado aún) simplemente no aporta candidatos — se indexa en el
  * momento en que haga falta, igual que el escaneo anterior solo miraba chunks ya cargados.
  */
@@ -47,14 +50,11 @@ public final class DragonBallIndex {
     private static final Map<ChunkKey, Set<Long>> INDEX = new HashMap<>();
     private static final Predicate<BlockState> IS_BALL = s -> s.is(ModTags.Blocks.DRAGON_BALLS_BLOCK);
 
-    /** Esfera más cercana a {@code origin} entre los chunks cargados dentro de {@code radius}. */
-    public static BlockPos nearest(ServerLevel level, BlockPos origin, int radius) {
+    /** Esferas a menos de {@code radius} bloques EN HORIZONTAL (la altura de una estructura no se sabe), en chunks cargados. */
+    public static List<BlockPos> within(ServerLevel level, BlockPos origin, int radius) {
         int minCx = (origin.getX() - radius) >> 4, maxCx = (origin.getX() + radius) >> 4;
         int minCz = (origin.getZ() - radius) >> 4, maxCz = (origin.getZ() + radius) >> 4;
-
-        BlockPos best = null;
-        double bestSqr = (double) radius * radius;
-
+        List<BlockPos> out = new ArrayList<>();
         for (int cx = minCx; cx <= maxCx; cx++) {
             for (int cz = minCz; cz <= maxCz; cz++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz); // nunca fuerza carga
@@ -70,13 +70,16 @@ public final class DragonBallIndex {
                         it.remove();
                         continue;
                     }
-                    double d = origin.distSqr(p);
-                    if (d < bestSqr) { bestSqr = d; best = p; }
+                    long dx = p.getX() - origin.getX(), dz = p.getZ() - origin.getZ();
+                    if (dx * dx + dz * dz <= (long) radius * radius) out.add(p);
                 }
             }
         }
-        return best;
+        return out;
     }
+
+    /** Al parar el servidor: el mundo siguiente comparte claves de dimensión y chunk. */
+    public static void clear() { INDEX.clear(); }
 
     /** Posiciones indexadas de un chunk, escaneándolo la primera vez que se pide. */
     private static Set<Long> forChunk(ServerLevel level, LevelChunk chunk) {
@@ -108,19 +111,20 @@ public final class DragonBallIndex {
         return found;
     }
 
-    /** Nueva esfera colocada: solo se anota si el chunk YA está indexado (si no, se indexará
-     *  completo -incluyendo esta- la próxima vez que haga falta). */
-    @SubscribeEvent
-    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (!event.getPlacedBlock().is(ModTags.Blocks.DRAGON_BALLS_BLOCK)) return;
-        Set<Long> set = INDEX.get(new ChunkKey(level.dimension(), ChunkPos.asLong(event.getPos())));
-        if (set != null) set.add(event.getPos().asLong());
+    /**
+     * Esfera nueva, la ponga quien la ponga: lo llama {@code onPlace} del bloque. Antes se escuchaba el evento de colocar, y una
+     * esfera puesta por comando u otro mod en un chunk ya indexado no salía hasta que se descargaba. Si el chunk no está indexado
+     * no hace falta anotarla: se escaneará entero cuando alguien pregunte.
+     */
+    public static void track(Level level, BlockPos pos) {
+        if (level.isClientSide) return;
+        Set<Long> set = INDEX.get(new ChunkKey(level.dimension(), ChunkPos.asLong(pos)));
+        if (set != null) set.add(pos.asLong());
     }
 
     /** Esfera rota: se quita del índice si estaba. {@link DragonBallLootHandler} ya marca la
      *  misma posición como saqueada en el mismo evento; aquí solo se mantiene el índice. */
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)   // si una protección cancela la rotura, la esfera sigue ahí
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         if (!event.getState().is(ModTags.Blocks.DRAGON_BALLS_BLOCK)) return;

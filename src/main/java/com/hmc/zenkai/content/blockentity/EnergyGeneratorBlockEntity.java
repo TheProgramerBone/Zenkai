@@ -37,7 +37,7 @@ energy_generator * SIN CABLES A PROPÓSITO. Cada tick busca un IEnergyStorage en
  * que acepte. Eso convierte "generador pegado al banco" en una máquina que funciona sola. Quien
  * tenga Mekanism puede enchufar un cable a cualquier cara y tirar de la capability normal: son
  * las dos vías de la misma energía saliendo del mismo búfer. Y EMPUJA en vez de esperar a que
- * le tiren porque el banco de scouter no sabe pedir, solo recibir.
+ * le tiren porque el banco de mejoras no sabe pedir, solo recibir.
 energy_generator * EL CUBO VACÍO SE QUEDA EN SU HUECO. Es lo que hace vanilla con el horno y lo único que
  * permite automatizar: una tolva de salida puede sacarlo. Devolverlo al inventario del jugador
  * solo funcionaría si hay alguien delante, y una máquina alimentada por tolvas normalmente no

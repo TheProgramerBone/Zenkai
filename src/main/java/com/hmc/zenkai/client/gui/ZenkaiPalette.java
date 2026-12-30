@@ -217,7 +217,7 @@ public final class ZenkaiPalette {
     // un panel propio del jugador de un vistazo, sin depender del retrato para notarlo.
     // Un primer intento usó azul/cian (0xFF5FAFC4 de anillo exterior, 0xFF10161C de fondo) y
     // resultó ser casi el mismo tono que ZenkaiTechPalette.CYAN (0xFF56B0C8) y SCREEN_BG
-    // (0xFF12161E): el diálogo de un maestro se leía como un panel de máquina (scouter bench,
+    // (0xFF12161E): el diálogo de un maestro se leía como un panel de máquina (upgrade bench,
     // energy generator), no como un personaje sabio — la familia de colores estaba ya ocupada
     // por la temática tecnológica del mod. El violeta/ciruela de aquí abajo REUTILIZA el tono
     // que ZenkaiPalette ya asocia a "forma y maestría" (SPECIAL_ON_PANEL/SECTION_FORM, ver el

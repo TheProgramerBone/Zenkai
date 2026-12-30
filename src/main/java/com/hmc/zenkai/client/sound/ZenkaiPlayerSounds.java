@@ -26,7 +26,7 @@ import java.util.Set;
 /**
  * Enciende y apaga los sonidos de "cargar ki" del conjunto de jugadores visibles, no solo del
  * propio. Si solo sonara el local, un jugador cargando delante de ti sería mudo.
- * MISMO PATRÓN QUE ScouterBenchSounds y por el mismo motivo: un mapa por jugador impide
+ * MISMO PATRÓN QUE UpgradeBenchSounds y por el mismo motivo: un mapa por jugador impide
  * apilar bucles. Sin él, cada tick crearía una instancia nueva encima de la anterior y a los
  * cinco segundos habría cien copias sonando a la vez.
  * Se recorre la lista de jugadores del nivel y no un evento por jugador porque el estado

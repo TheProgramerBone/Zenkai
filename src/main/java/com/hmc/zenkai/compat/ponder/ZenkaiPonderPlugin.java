@@ -5,7 +5,7 @@ import com.hmc.zenkai.compat.ponder.scenes.DragonBallsPonderScenes;
 import com.hmc.zenkai.compat.ponder.scenes.EnergyGeneratorPonderScenes;
 import com.hmc.zenkai.compat.ponder.scenes.GravityChamberPonderScenes;
 import com.hmc.zenkai.compat.ponder.scenes.PieceConnectorPonderScenes;
-import com.hmc.zenkai.compat.ponder.scenes.ScouterBenchPonderScenes;
+import com.hmc.zenkai.compat.ponder.scenes.UpgradeBenchPonderScenes;
 import com.hmc.zenkai.compat.ponder.scenes.TechPonderScenes;
 import com.hmc.zenkai.compat.ponder.scenes.WorkshopPonderScenes;
 import net.createmod.ponder.api.registration.PonderPlugin;
@@ -28,7 +28,7 @@ public final class ZenkaiPonderPlugin implements PonderPlugin {
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         PieceConnectorPonderScenes.register(helper);
-        ScouterBenchPonderScenes.register(helper);
+        UpgradeBenchPonderScenes.register(helper);
         EnergyGeneratorPonderScenes.register(helper);
         DragonBallsPonderScenes.register(helper);
         TechPonderScenes.register(helper);   // cámara de ki, cables, tuberías, tanques, llave, motor (0.7.0)

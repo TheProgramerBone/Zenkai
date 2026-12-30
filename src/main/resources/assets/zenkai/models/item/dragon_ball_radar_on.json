@@ -1,0 +1,6 @@
+{
+  "parent": "zenkai:item/dragon_ball_radar",
+  "textures": {
+    "layer0": "zenkai:item/dragon_balls/dragon_ball_radar_on"
+  }
+}

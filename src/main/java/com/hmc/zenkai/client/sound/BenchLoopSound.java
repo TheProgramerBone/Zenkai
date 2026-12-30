@@ -1,6 +1,6 @@
 package com.hmc.zenkai.client.sound;
 
-import com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity;
+import com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity;
 import com.hmc.zenkai.registry.ModSounds;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -21,10 +21,10 @@ import net.minecraft.sounds.SoundSource;
  */
 public class BenchLoopSound extends AbstractTickableSoundInstance {
 
-    private final ScouterBenchBlockEntity bench;
+    private final UpgradeBenchBlockEntity bench;
 
-    public BenchLoopSound(ScouterBenchBlockEntity bench) {
-        super(ModSounds.SCOUTER_BENCH_WORKING.get(), SoundSource.BLOCKS,
+    public BenchLoopSound(UpgradeBenchBlockEntity bench) {
+        super(ModSounds.UPGRADE_BENCH_WORKING.get(), SoundSource.BLOCKS,
                 SoundInstance.createUnseededRandom());
         this.bench = bench;
 
@@ -39,13 +39,13 @@ public class BenchLoopSound extends AbstractTickableSoundInstance {
         this.z = pos.getZ() + 0.5;
     }
 
-    public ScouterBenchBlockEntity bench() { return bench; }
+    public UpgradeBenchBlockEntity bench() { return bench; }
 
     @Override
     public void tick() {
         // Se apaga si el banco desaparece, para, o entra en pausa. La pausa cuenta: una
         // máquina sin corriente no zumba.
-        if (bench.isRemoved() || !ScouterBenchSounds.shouldLoop(bench)) {
+        if (bench.isRemoved() || !UpgradeBenchSounds.shouldLoop(bench)) {
             stop();
         }
     }

@@ -1,6 +1,7 @@
 package com.hmc.zenkai.feature.sense;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.feature.radar.DragonBallTracker;
 import com.hmc.zenkai.registry.ModGameRules;
 import com.hmc.zenkai.feature.combat.entity.EntityStatDef;
 import com.hmc.zenkai.feature.combat.entity.EntityStats;
@@ -8,38 +9,33 @@ import com.hmc.zenkai.feature.combat.entity.EntityStatsManager;
 import com.hmc.zenkai.feature.combat.ZenkaiStats;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
-import com.hmc.zenkai.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 /**
  * C2S: escaneo por ÁREA del scouter. Dos modos:
  *  - STRONGEST: entidad con MÁS PL en scouter.range. Solo cuentan jugadores con raza y
  *    entidades con stats Zenkai (EntityStats aplicado o JSON display_only). Los mobs vanilla
  *    se ignoran (el scouter "no lee" ki sin firma). Gamerule de boosts apagado -> SIN SEÑAL.
- *  - RADAR: esfera del dragón más cercana (tag zenkai:dragon_balls) en RADAR_RADIUS.
- *    Requiere la mejora DRAGON_RADAR del banco de scouter (ScouterUpgrade.DRAGON_RADAR, ver
- *    ScouterStacks.has); sin ella responde UNAVAILABLE. Ya NO se desbloquea en mesa de
- *    herrería — esa receta (scouter_radar_upgrade_smithing.json) se eliminó a propósito para
- *    que el banco sea el único camino. Búsqueda EFICIENTE: solo chunks YA CARGADOS (getChunkNow, jamás fuerza
- *    carga síncrona) y filtro por paleta de sección (maybeHas) antes de iterar bloques —
- *    la sección de 16³ solo se recorre si su paleta contiene alguna esfera.
+ *  - RADAR: esfera del dragón más cercana en RADAR_RANGE, con el buscador común (DragonBallTracker). Requiere la mejora
+ *    DRAGON_RADAR del banco de mejoras; sin ella responde UNAVAILABLE.
  * Responde ScouterAreaDataPacket (posición para la flecha del cliente + PL si aplica).
  */
 public record ScouterAreaScanPacket(byte mode) implements CustomPacketPayload {
@@ -49,7 +45,11 @@ public record ScouterAreaScanPacket(byte mode) implements CustomPacketPayload {
     public static final byte MODE_RADAR = 2;
     /** Radar de aliados (0.7.2): responde ScouterAllyDataPacket, no ScouterAreaDataPacket. */
     public static final byte MODE_ALLIES = 3;
-    private static final int RADAR_RADIUS = 256;
+    /** Como un radar de nivel II, pero solo la más cercana y sin gastar batería: la mejora pide una esfera. */
+    private static final int RADAR_RANGE = 1024;
+    /** El cliente pide cada 20 ticks; un cliente modificado que pida más seguido no obtiene más. */
+    private static final int MIN_INTERVAL_TICKS = 10;
+    private static final Map<UUID, Integer> LAST_REQUEST = new HashMap<>();
 
     public static final Type<ScouterAreaScanPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "scouter_area_scan"));
@@ -65,6 +65,12 @@ public record ScouterAreaScanPacket(byte mode) implements CustomPacketPayload {
     public static void handle(ScouterAreaScanPacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
+
+            int now = sp.server.getTickCount();
+            Integer last = LAST_REQUEST.get(sp.getUUID());
+            // now < last: otro mundo en el mismo proceso, con el contador a cero.
+            if (last != null && now >= last && now - last < MIN_INTERVAL_TICKS) return;
+            LAST_REQUEST.put(sp.getUUID(), now);
 
             // Autoritativo y por el MISMO embudo que el resto: getItemBySlot(HEAD) a pelo
             // ignoraba el slot de Curios (estos dos modos no funcionaban con el scouter ahí)
@@ -147,68 +153,15 @@ public record ScouterAreaScanPacket(byte mode) implements CustomPacketPayload {
             return;
         }
 
-        BlockPos nearest = findNearestDragonBall(sp.serverLevel(), sp.blockPosition());
-        if (nearest != null) {
-            reply(sp, MODE_RADAR, ScouterAreaDataPacket.STATUS_FOUND, Vec3.atCenterOf(nearest), 0L);
-        } else {
+        var balls = DragonBallTracker.scan(sp.serverLevel(), sp.blockPosition(), RADAR_RANGE, 1, false).balls();
+        if (balls.isEmpty()) {
             reply(sp, MODE_RADAR, ScouterAreaDataPacket.STATUS_NONE, Vec3.ZERO, 0L);
+            return;
         }
-    }
-
-    /**
-     * Esfera más cercana en RADAR_RADIUS, SOLO en chunks cargados. Por chunk: descarta
-     * secciones cuya paleta no contiene esferas (maybeHas = barato); solo las que sí,
-     * se iteran bloque a bloque. Poda: chunks cuya esquina más cercana ya queda más lejos
-     * que el mejor hallazgo se saltan.
-     */
-    private static BlockPos findNearestDragonBall(ServerLevel level, BlockPos origin) {
-        int minCx = (origin.getX() - RADAR_RADIUS) >> 4, maxCx = (origin.getX() + RADAR_RADIUS) >> 4;
-        int minCz = (origin.getZ() - RADAR_RADIUS) >> 4, maxCz = (origin.getZ() + RADAR_RADIUS) >> 4;
-
-        BlockPos nearest = null;
-        double bestSqr = (double) RADAR_RADIUS * RADAR_RADIUS;
-
-        for (int cx = minCx; cx <= maxCx; cx++) {
-            for (int cz = minCz; cz <= maxCz; cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz); // nunca carga chunks, a propósito
-                if (chunk == null) continue;
-
-                // Poda horizontal: distancia mínima posible de este chunk al origen.
-                double dx = axisGap(origin.getX(), cx << 4, (cx << 4) + 15);
-                double dz = axisGap(origin.getZ(), cz << 4, (cz << 4) + 15);
-                if (dx * dx + dz * dz > bestSqr) continue;
-
-                LevelChunkSection[] sections = chunk.getSections();
-                for (int i = 0; i < sections.length; i++) {
-                    LevelChunkSection sec = sections[i];
-                    if (sec.hasOnlyAir()) continue;
-                    if (!sec.maybeHas(s -> s.is(ModTags.Blocks.DRAGON_BALLS_BLOCK))) continue; // paleta
-
-                    int baseY = level.getSectionYFromSectionIndex(i) << 4;
-                    for (int y = 0; y < 16; y++) {
-                        for (int z = 0; z < 16; z++) {
-                            for (int x = 0; x < 16; x++) {
-                                if (!sec.getBlockState(x, y, z).is(ModTags.Blocks.DRAGON_BALLS_BLOCK)) continue;
-                                BlockPos p = new BlockPos((cx << 4) + x, baseY + y, (cz << 4) + z);
-                                double d = origin.distSqr(p);
-                                if (d < bestSqr) {
-                                    bestSqr = d;
-                                    nearest = p;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return nearest;
-    }
-
-    /** Distancia de v al intervalo [lo, hi] (0 si está dentro). */
-    private static double axisGap(int v, int lo, int hi) {
-        if (v < lo) return lo - v;
-        if (v > hi) return v - hi;
-        return 0;
+        var ball = balls.getFirst();
+        // Sin bloque comprobado no se sabe la altura: la flecha apunta al horizonte y no a la cota 0.
+        BlockPos pos = ball.exact() ? ball.pos() : ball.pos().atY(sp.getBlockY());
+        reply(sp, MODE_RADAR, ScouterAreaDataPacket.STATUS_FOUND, Vec3.atCenterOf(pos), 0L);
     }
 
     private static void reply(ServerPlayer sp, byte mode, byte status, Vec3 pos, long pl) {

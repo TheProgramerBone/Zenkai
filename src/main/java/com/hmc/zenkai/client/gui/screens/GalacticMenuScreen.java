@@ -24,7 +24,7 @@ import java.util.List;
  * usuario ("generala y hazla similar a la de instant transmission pero hazla más tecnológica"):
  * MISMA estructura de marco que InstantTransmissionMenuScreen (anillos duros + brillo de esquina
  * + banda de contenido, ver tools/gen_galactic_menu_screen.py) y el mismo tamaño de diálogo, pero
- * con la paleta ZenkaiTechPalette (consola/HUD de nave, la misma familia del banco de scouter) en
+ * con la paleta ZenkaiTechPalette (consola/HUD de nave, la misma familia del banco de mejoras) en
  * vez de la cósmica índigo/violeta de Instant Transmission — esto es una nave, no un fenómeno de
  * ki.
  * Tabla estática de {@link SpacePodDestination} (Tierra/Namek), sin el aparato de

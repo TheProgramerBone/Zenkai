@@ -1,0 +1,7 @@
+{
+  "levels": [
+    { "energy": 8000,  "materials": [ { "tag": "c:circuits/advanced", "count": 2 }, { "item": "minecraft:amethyst_shard", "count": 8 }, { "tag": "c:ingots/gold", "count": 4 } ] },
+    { "energy": 24000, "materials": [ { "item": "zenkai:elite_circuit", "count": 2 }, { "item": "zenkai:energy_crystal", "count": 2 }, { "item": "minecraft:ender_eye", "count": 2 } ] },
+    { "energy": 60000, "materials": [ { "item": "zenkai:elite_circuit", "count": 4 }, { "item": "zenkai:namek_crystal_block", "count": 1 }, { "tag": "c:ingots/netherite", "count": 1 } ] }
+  ]
+}

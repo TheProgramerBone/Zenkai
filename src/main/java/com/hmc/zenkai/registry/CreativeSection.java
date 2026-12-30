@@ -37,7 +37,7 @@ public enum CreativeSection {
     DEV(0xFFE9A0);
 
     private static final Set<String> MACHINE_IDS = Set.of(
-            "scouter_bench", "energy_generator", "energy_cable", "fluid_pipe", "item_pipe", "energy_tank", "creative_energy_tank",
+            "upgrade_bench", "energy_generator", "energy_cable", "fluid_pipe", "item_pipe", "energy_tank", "creative_energy_tank",
             "fluid_tank", "ki_containment_chamber", "recovery_tank", "barrier_generator", "ki_turret",
             "transmission_beacon", "armor_fabricator", "crusher", "imbuing_station", "ki_infuser", "ki_condenser", "ki_refiner",
             "ki_motor", "gravity_chamber", "gravity_chamber_port", "wrench", "energy_battery",

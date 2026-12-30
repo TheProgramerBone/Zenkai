@@ -109,7 +109,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('D', net.minecraft.world.level.block.Blocks.COARSE_DIRT)
                 .unlockedBy("has_saibaman_seed", has(ModItems.SAIBAMAN_SEED)).save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.SCOUTER_BENCH.get(), 1)
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.UPGRADE_BENCH.get(), 1)
                 .pattern("ICI")
                 .pattern("CAC")
                 .pattern("IGI")

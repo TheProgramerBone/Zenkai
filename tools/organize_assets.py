@@ -33,7 +33,7 @@ BLOCK = [
     (r"^saibaman_", "saibaman"),
     (r"^(energy_cable|fluid_pipe|item_pipe|energy_tank|creative_energy_tank|fluid_tank)", "transport"),
     (r"^(armor_fabricator|barrier_generator|crusher|energy_generator|imbuing_station|ki_infuser|ki_condenser|ki_refiner|ki_motor|"
-     r"gravity_chamber|recovery_tank|transmission_beacon|ki_turret|lens_crystal|machine_monitor|scouter_bench|"
+     r"gravity_chamber|recovery_tank|transmission_beacon|ki_turret|lens_crystal|machine_monitor|upgrade_bench|"
      r"ki_containment_chamber)", "machines"),
     (r"", "misc"),
 ]
@@ -55,7 +55,7 @@ ITEM = [
 ]
 ENTITY = [(r"^training_drone", "drone"), (r"^(aura_|ki_|mach_ring)", "vfx")]  # el resto son criaturas: se quedan
 SOUNDS = [
-    (r"^(machine|recovery_tank|scouter_bench|chamber)_", "machines"),
+    (r"^(machine|recovery_tank|upgrade_bench|chamber)_", "machines"),
     (r"^(hit\d|block\d|physical|black_flash|knockout)", "combat"),
     (r"^ki_", "ki"),
     (r"^rage_", "rage"),
@@ -63,12 +63,12 @@ SOUNDS = [
     (r"", "misc"),
 ]
 GEO = [
-    (r"^(all_dragon_balls|namek_all_dragon_balls|ki_containment_chamber|scouter_bench)", "block"),
+    (r"^(all_dragon_balls|namek_all_dragon_balls|ki_containment_chamber|upgrade_bench)", "block"),
     (r"^(halo|scouter|weighted_)", "item"),
     (r"", "entity"),
 ]
 ANIM = [
-    (r"^(all_dragon_balls|namek_all_dragon_balls|ki_containment_chamber|scouter_bench)", "block"),
+    (r"^(all_dragon_balls|namek_all_dragon_balls|ki_containment_chamber|upgrade_bench)", "block"),
     (r"^(freezer|oozaru|tail_loose)", "races"),
     (r"", "entity"),
 ]

@@ -324,6 +324,12 @@ public class ModNetworking {
                 ScouterAreaScanPacket.STREAM_CODEC,
                 ScouterAreaScanPacket::handle);
 
+        // Radar del Dragón: pulso con las esferas a la vista.
+        registrar.playToClient(
+                com.hmc.zenkai.feature.radar.RadarPulsePacket.TYPE,
+                com.hmc.zenkai.feature.radar.RadarPulsePacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.radar.RadarPulsePacket::handle);
+
         registrar.playToClient(
                 ScouterAreaDataPacket.TYPE,
                 ScouterAreaDataPacket.STREAM_CODEC,

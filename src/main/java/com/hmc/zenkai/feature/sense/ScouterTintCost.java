@@ -1,6 +1,6 @@
 package com.hmc.zenkai.feature.sense;
 
-import com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity;
+import com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
@@ -49,11 +49,11 @@ public record ScouterTintCost(int energy, int minMaterials, int maxMaterials, fl
         public int need(int c) { return c == 0 ? red : c == 1 ? green : blue; }
 
         /** Hueco del banco de cada canal. */
-        public static int slotOf(int c) { return ScouterBenchBlockEntity.SLOT_DYE_RED + c; }
+        public static int slotOf(int c) { return UpgradeBenchBlockEntity.SLOT_DYE_RED + c; }
 
         public boolean hasChannel(Container bench, int c) {
             ItemStack s = bench.getItem(slotOf(c));
-            return need(c) <= 0 || (ScouterBenchBlockEntity.dyeFits(slotOf(c), s) && s.getCount() >= need(c));
+            return need(c) <= 0 || (UpgradeBenchBlockEntity.dyeFits(slotOf(c), s) && s.getCount() >= need(c));
         }
 
         public boolean canAfford(Container bench) {

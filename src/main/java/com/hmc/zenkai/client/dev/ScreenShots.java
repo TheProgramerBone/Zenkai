@@ -157,10 +157,10 @@ public final class ScreenShots {
         var settings = new net.minecraft.world.level.LevelSettings(name, net.minecraft.world.level.GameType.CREATIVE, false,
                 net.minecraft.world.Difficulty.PEACEFUL, true, new net.minecraft.world.level.GameRules(),
                 net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
-        var options = new net.minecraft.world.level.levelgen.WorldOptions(1234L, "favors".equals(mode) || "travel".equals(mode), false);   // con estructuras solo donde se buscan
+        var options = new net.minecraft.world.level.levelgen.WorldOptions(1234L, "favors".equals(mode) || "travel".equals(mode) || "radar".equals(mode), false);   // con estructuras solo donde se buscan
         mc.createWorldOpenFlows().createFreshLevel(name, settings, options, access -> access
                 .registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
-                .getHolderOrThrow("travel".equals(mode) ? net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL
+                .getHolderOrThrow("travel".equals(mode) || "radar".equals(mode) ? net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL
                         : net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT)
                 .value().createWorldDimensions(), mc.screen);
     }
@@ -168,7 +168,7 @@ public final class ScreenShots {
     /** Pantallas de contenedor: se colocan los bloques delante del jugador y se abren como lo haría el clic derecho. */
     private static void containersPlan(Minecraft mc) {
         PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
-        containerShot(mc, "80_scouter_bench", com.hmc.zenkai.registry.ModBlocks.SCOUTER_BENCH.get());
+        containerShot(mc, "80_upgrade_bench", com.hmc.zenkai.registry.ModBlocks.UPGRADE_BENCH.get());
         containerShot(mc, "81_energy_generator", com.hmc.zenkai.registry.ModBlocks.ENERGY_GENERATOR.get());
         PLAN.add(() -> {
             var server = mc.getSingleplayerServer();
@@ -2586,7 +2586,7 @@ public final class ScreenShots {
             }
         };
         B.shot("M0_generator", com.hmc.zenkai.registry.ModBlocks.ENERGY_GENERATOR.get().defaultBlockState(), null);
-        B.shot("M1_scouter_bench", com.hmc.zenkai.registry.ModBlocks.SCOUTER_BENCH.get().defaultBlockState(), null);
+        B.shot("M1_upgrade_bench", com.hmc.zenkai.registry.ModBlocks.UPGRADE_BENCH.get().defaultBlockState(), null);
         B.shot("M2_ki_chamber", com.hmc.zenkai.registry.ModBlocks.KI_CONTAINMENT_CHAMBER.get().defaultBlockState()
                 .setValue(com.hmc.zenkai.content.block.KiContainmentChamberBlock.FACING, net.minecraft.core.Direction.WEST), null);
         B.shot("M3_fabricator", com.hmc.zenkai.registry.ModBlocks.ARMOR_FABRICATOR.get().defaultBlockState(), ki);
@@ -2757,22 +2757,22 @@ public final class ScreenShots {
     }
 
     /**
-     * Banco de scouter (modo «scouterbench", con mundo «new:»; 2026-11-29, columna sin barra de avance y pestaña de color
+     * Banco de mejoras (modo «upgradebench", con mundo «new:»; 2026-11-29, columna sin barra de avance y pestaña de color
      * «A · columna lateral»): S0 la pantalla con un scouter puesto; S1 el panel del tinte abierto por clic real en su botón,
      * con 4 tintes verdes en su hueco y los otros dos vacíos (siluetas). Prefijo S.
      */
-    private static void scouterBenchPlan(Minecraft mc) {
+    private static void upgradeBenchPlan(Minecraft mc) {
         PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
         PLAN.add(() -> {
             mc.setScreen(null);
             onServer(mc, sp -> {
                 var level = sp.serverLevel();
                 BlockPos pos = sp.blockPosition().offset(2, 0, 0);
-                level.setBlock(pos, com.hmc.zenkai.registry.ModBlocks.SCOUTER_BENCH.get().defaultBlockState(), 3);
-                if (level.getBlockEntity(pos) instanceof com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity be) {
-                    be.setItem(com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity.SLOT_SCOUTER,
+                level.setBlock(pos, com.hmc.zenkai.registry.ModBlocks.UPGRADE_BENCH.get().defaultBlockState(), 3);
+                if (level.getBlockEntity(pos) instanceof com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity be) {
+                    be.setItem(com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity.SLOT_SCOUTER,
                             new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SCOUTER.get()));
-                    be.setItem(com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity.SLOT_DYE_GREEN,
+                    be.setItem(com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity.SLOT_DYE_GREEN,
                             new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GREEN_DYE, 4));
                 }
                 level.getBlockState(pos).useWithoutItem(level, sp, new net.minecraft.world.phys.BlockHitResult(
@@ -2780,14 +2780,164 @@ public final class ScreenShots {
             });
             wait = 40;
         });
-        PLAN.add(() -> { capture(mc, "S0_scouter_bench"); wait = 5; });
+        PLAN.add(() -> { capture(mc, "S0_upgrade_bench"); wait = 5; });
         PLAN.add(() -> {
             if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs) {
                 cs.mouseClicked(cs.getGuiLeft() + 71, cs.getGuiTop() + 101, 0);
             }
             wait = 20;
         });
-        PLAN.add(() -> { capture(mc, "S1_scouter_bench_tint"); if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10; });
+        PLAN.add(() -> { capture(mc, "S1_upgrade_bench_tint"); if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10; });
+        // 2026-12-30: ficha en supervivencia (con y sin materiales), scroll, radar, trabajo en marcha y el bloque por fuera.
+        PLAN.add(() -> { onServer(mc, sp -> {
+            sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 5));
+            sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.REDSTONE, 3));
+            benchWith(sp, new net.minecraft.world.item.ItemStack(ModItems.SCOUTER.get()), true);
+        }); wait = 30; });
+        PLAN.add(() -> { capture(mc, "S2_supervivencia"); wait = 5; });
+        PLAN.add(() -> {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs) {
+                cs.mouseScrolled(cs.getGuiLeft() + 150, cs.getGuiTop() + 50, 0, -1);
+                cs.mouseScrolled(cs.getGuiLeft() + 150, cs.getGuiTop() + 50, 0, -1);
+                cs.mouseClicked(cs.getGuiLeft() + 150, cs.getGuiTop() + 31 + 4 * 12 + 5, 0);
+            }
+            wait = 10;
+        });
+        PLAN.add(() -> { capture(mc, "S3_scroll"); if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10; });
+        PLAN.add(() -> { onServer(mc, sp -> benchWith(sp, new net.minecraft.world.item.ItemStack(ModItems.DRAGON_BALL_RADAR.get()), true)); wait = 30; });
+        PLAN.add(() -> { capture(mc, "S4_radar"); if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            var broken = new net.minecraft.world.item.ItemStack(ModItems.SCOUTER.get());
+            broken.set(com.hmc.zenkai.registry.ModDataComponents.SCOUTER_BROKEN.get(), true);
+            benchWith(sp, broken, true);
+        }); wait = 30; });
+        PLAN.add(() -> { capture(mc, "S4b_roto"); wait = 5; });
+        PLAN.add(() -> { onServer(mc, sp -> { var be = benchWith(sp, new net.minecraft.world.item.ItemStack(ModItems.SCOUTER.get()), false);
+            be.energyHandler().generate(100_000); be.startJob(sp, 1); }); wait = 200; });
+        PLAN.add(() -> { capture(mc, "S4c_pausado"); onServer(mc, sp -> benchWith(sp, net.minecraft.world.item.ItemStack.EMPTY, false)); wait = 15; });
+        PLAN.add(() -> { capture(mc, "S4d_vacio"); if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            BlockPos t = sp.blockPosition().above(3);
+            sp.serverLevel().setBlock(t, com.hmc.zenkai.registry.ModBlocks.CREATIVE_ENERGY_TANK.get().defaultBlockState(), 3);
+            if (sp.serverLevel().getBlockEntity(t) instanceof com.hmc.zenkai.content.blockentity.CreativeEnergyTankBlockEntity be) {
+                be.items().setStackInSlot(0, new net.minecraft.world.item.ItemStack(ModItems.ENERGY_BATTERY.get()));
+                be.items().setStackInSlot(1, new net.minecraft.world.item.ItemStack(ModItems.DRAGON_BALL_RADAR.get()));
+            }
+            sp.serverLevel().getBlockState(t).useWithoutItem(sp.serverLevel(), sp,
+                    new net.minecraft.world.phys.BlockHitResult(t.getCenter(), net.minecraft.core.Direction.WEST, t, false));
+        }); wait = 30; });
+        PLAN.add(() -> { capture(mc, "S4e_tanque_infinito"); if (mc.player != null) mc.player.closeContainer(); wait = 5; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            benchWith(sp, new net.minecraft.world.item.ItemStack(ModItems.DRAGON_BALL_RADAR.get()), false).startJob(sp,
+                    com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity.JOB_RADAR);
+        }); wait = 25; });
+        PLAN.add(() -> { capture(mc, "S5_trabajando"); if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 5; });
+        PLAN.add(() -> onServer(mc, sp -> {   // al lado de otras máquinas: tiene que parecer de la misma fábrica
+            sp.serverLevel().setBlock(benchAt.west(2), com.hmc.zenkai.registry.ModBlocks.ENERGY_GENERATOR.get().defaultBlockState(), 3);
+            sp.serverLevel().setBlock(benchAt.east(2), com.hmc.zenkai.registry.ModBlocks.CRUSHER.get().defaultBlockState(), 3);
+        }));
+        PLAN.add(() -> { onServer(mc, sp -> lookAt(sp, benchAt, -1.1, 0.0, -2.2)); mc.options.hideGui = true; wait = 5; });
+        for (int i = 0; i < 6; i++) { final int n = i; PLAN.add(() -> { capture(mc, "S6_trabajo_" + n); wait = 14; }); }
+        PLAN.add(() -> { onServer(mc, sp -> { if (sp.serverLevel().getBlockEntity(benchAt)
+                instanceof com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity be) be.cancelJob(); }); wait = 14; });
+        PLAN.add(() -> { capture(mc, "S7_final"); wait = 60; });
+        PLAN.add(() -> { capture(mc, "S8_reposo"); onServer(mc, sp -> lookAt(sp, benchAt, -1.3, 0.0, 2.0)); wait = 15; });
+        PLAN.add(() -> { capture(mc, "S9_espalda"); mc.options.hideGui = false; wait = 5; });
+    }
+
+    private static final List<Supplier<com.hmc.zenkai.feature.radar.DragonBallTracker.Scan>> RADAR_SAMPLES = new ArrayList<>();
+
+    private static BlockPos benchAt;
+
+    /** Vacía o pone el aparato en el banco de las capturas (dos bloques al este de donde se colocó) y, si se pide, abre su pantalla. */
+    private static com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity benchWith(net.minecraft.server.level.ServerPlayer sp,
+                                                                                    net.minecraft.world.item.ItemStack device, boolean open) {
+        var level = sp.serverLevel();
+        if (benchAt == null) {
+            for (BlockPos p : BlockPos.betweenClosed(sp.blockPosition().offset(-4, -2, -4), sp.blockPosition().offset(4, 2, 4))) {
+                if (level.getBlockState(p).is(com.hmc.zenkai.registry.ModBlocks.UPGRADE_BENCH.get())) benchAt = p.immutable();
+            }
+        }
+        var be = (com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity) level.getBlockEntity(benchAt);
+        java.util.Objects.requireNonNull(be).setItem(com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity.SLOT_SCOUTER, device);
+        if (open) level.getBlockState(benchAt).useWithoutItem(level, sp, new net.minecraft.world.phys.BlockHitResult(
+                benchAt.getCenter(), net.minecraft.core.Direction.WEST, benchAt, false));
+        return be;
+    }
+
+    /** Pone en la mano un radar del nivel pedido, encendido y con {@code zoom} pasos de acercamiento. */
+    private static net.minecraft.world.item.ItemStack radarStack(int level, int zoom) {
+        var stack = new net.minecraft.world.item.ItemStack(ModItems.DRAGON_BALL_RADAR.get());
+        com.hmc.zenkai.feature.radar.RadarTier.setLevel(stack, level);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putBoolean("RadarActive", true);
+        tag.putInt("RadarZoom", zoom);
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        return stack;
+    }
+
+    /**
+     * Radar del Dragón (modo «radar», mundo «new:» NORMAL con estructuras). R1..R4: cada nivel en la mano; R5: el IV tras girar 90°;
+     * R6: de cerca, con una esfera colocada a 20 bloques; R7: el banco con el radar puesto; R8: su tooltip. El log dice el tick
+     * de servidor más largo desde que se enciende, con la búsqueda entera en frío ([RADARSHOTS]).
+     */
+    private static void radarPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.HUMAN); wait = 200; });
+        PLAN.add(() -> { mc.setScreen(null); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); wait = 10; });
+        // Distancia a la esfera más cercana desde 16 sitios separados: dice si el alcance de cada nivel sirve de algo.
+        PLAN.add(() -> { onServer(mc, sp -> {
+            for (int i = 0; i < 16; i++) {
+                BlockPos from = new BlockPos((i % 4) * 9000 - 13500, 64, (i / 4) * 9000 - 13500);
+                var level = sp.serverLevel();
+                RADAR_SAMPLES.add(() -> com.hmc.zenkai.feature.radar.DragonBallTracker.scan(level, from, 4096, 1, false));
+            }
+        }); wait = 5; });
+        for (int k = 0; k < 40; k++) PLAN.add(() -> { onServer(mc, sp -> RADAR_SAMPLES.forEach(Supplier::get)); wait = 10; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            int i = 0;
+            for (var s : RADAR_SAMPLES) {
+                BlockPos from = new BlockPos((i % 4) * 9000 - 13500, 64, (i++ / 4) * 9000 - 13500);
+                var scan = s.get();
+                Zenkai.LOGGER.info("[RADARSHOTS] muestra {} {}: {}", i, scan.searching() ? "INCOMPLETA" : "ok",
+                        scan.balls().isEmpty() ? "ninguna en 4096" : (int) Math.sqrt(scan.balls().getFirst().flatSqr(from)));
+            }
+        }); wait = 5; });
+        for (int l = 1; l <= 4; l++) {
+            final int level = l;
+            PLAN.add(() -> { onServer(mc, sp -> sp.setItemInHand(InteractionHand.MAIN_HAND, radarStack(level, 0))); wait = 160; });
+            PLAN.add(() -> {
+                var server = mc.getSingleplayerServer();
+                if (server != null) {
+                    long max = 0;
+                    for (long t : server.getTickTimesNanos()) max = Math.max(max, t);
+                    Zenkai.LOGGER.info("[RADARSHOTS] nivel {}: tick mas largo de los ultimos 100 = {} ms, media {} ms, marcas {}, buscando {}", level,
+                            max / 1_000_000, server.getAverageTickTimeNanos() / 1_000_000,
+                            com.hmc.zenkai.client.radar.RadarClientState.balls(), com.hmc.zenkai.client.radar.RadarClientState.searching());
+                }
+                capture(mc, "R" + level + "_nivel"); wait = 5;
+            });
+        }
+        PLAN.add(() -> { if (mc.player != null) mc.player.setYRot(mc.player.getYRot() + 90); wait = 25; });
+        PLAN.add(() -> { capture(mc, "R5_girado"); wait = 5; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            sp.serverLevel().setBlock(sp.blockPosition().offset(20, 3, 0), com.hmc.zenkai.registry.ModBlocks.DRAGON_BALL_4.get().defaultBlockState(), 3);
+            sp.setItemInHand(InteractionHand.MAIN_HAND, radarStack(4, 3));
+        }); wait = 50; });
+        PLAN.add(() -> { capture(mc, "R6_cerca"); wait = 5; });
+        PLAN.add(() -> { onServer(mc, sp -> {
+            var level = sp.serverLevel();
+            BlockPos pos = sp.blockPosition().offset(2, 0, 0);
+            level.setBlock(pos, com.hmc.zenkai.registry.ModBlocks.UPGRADE_BENCH.get().defaultBlockState(), 3);
+            if (level.getBlockEntity(pos) instanceof com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity be) {
+                be.setItem(com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity.SLOT_SCOUTER, radarStack(2, 0));
+            }
+            level.getBlockState(pos).useWithoutItem(level, sp, new net.minecraft.world.phys.BlockHitResult(
+                    pos.getCenter(), net.minecraft.core.Direction.WEST, pos, false));
+        }); wait = 40; });
+        PLAN.add(() -> { capture(mc, "R7_banco"); wait = 5; });
+        PLAN.add(() -> { if (mc.player != null) mc.player.closeContainer(); mc.setScreen(null); wait = 10; });
     }
 
     /**
@@ -3635,7 +3785,8 @@ public final class ScreenShots {
             else if ("fabricator".equals(mode)) fabricatorPlan(mc);
             else if ("machines".equals(mode) || "portfaces".equals(mode)) machinesPlan(mc);
             else if ("capsule".equals(mode)) capsulePlan(mc);
-            else if ("scouterbench".equals(mode)) scouterBenchPlan(mc);
+            else if ("upgradebench".equals(mode)) upgradeBenchPlan(mc);
+            else if ("radar".equals(mode)) radarPlan(mc);
             else if ("basescreens".equals(mode)) baseScreensPlan(mc);
             else if ("htc".equals(mode)) htcPlan(mc);
             else containersPlan(mc);

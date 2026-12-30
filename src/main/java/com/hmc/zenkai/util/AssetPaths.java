@@ -28,7 +28,7 @@ public final class AssetPaths {
             rule("^(energy_cable|fluid_pipe|item_pipe|energy_tank|creative_energy_tank|fluid_tank)", "transport"),
             rule("^(armor_fabricator|barrier_generator|crusher|energy_generator|imbuing_station|ki_infuser|ki_condenser|ki_refiner|ki_motor|"
                     + "gravity_chamber|recovery_tank|transmission_beacon|ki_turret|lens_crystal|machine_monitor|"
-                    + "scouter_bench|ki_containment_chamber)", "machines"),
+                    + "upgrade_bench|ki_containment_chamber)", "machines"),
             rule("", "misc"));
 
     private static final List<Map.Entry<Pattern, String>> ITEM = List.of(

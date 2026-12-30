@@ -63,10 +63,13 @@ public final class ScouterUpgradeManager {
     private static final String FOLDER = "zenkai_scouter_upgrades";
     private static final String REPAIR_FILE = "zenkai_scouter_repair.json";
     private static final String TINT_FILE = "zenkai_scouter_tint.json";
+    /** Subir el Radar del Dragón de nivel: mismo formato que una mejora, en un fichero único ({@code levels[0]} = del I al II). */
+    private static final String RADAR_FILE = "zenkai_radar_upgrades.json";
 
     private record Loaded(Map<ScouterUpgrade, List<ScouterUpgradeCost>> upgrades,
                           ScouterRepairCost repair,
-                          ScouterTintCost tint) {}
+                          ScouterTintCost tint,
+                          List<ScouterUpgradeCost> radar) {}
 
     @SubscribeEvent
     public static void onAddReloadListeners(AddReloadListenerEvent event) {
@@ -76,7 +79,8 @@ public final class ScouterUpgradeManager {
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
         ScouterUpgradeSyncPacket pkt = new ScouterUpgradeSyncPacket(
-                ScouterUpgradeCost.snapshot(), ScouterRepairCost.get(), ScouterTintCost.get());
+                ScouterUpgradeCost.snapshot(), ScouterRepairCost.get(), ScouterTintCost.get(),
+                com.hmc.zenkai.feature.radar.RadarUpgradeCost.snapshot());
         if (event.getPlayer() != null) {
             PacketDistributor.sendToPlayer(event.getPlayer(), pkt);
         } else {
@@ -90,7 +94,7 @@ public final class ScouterUpgradeManager {
         protected @NotNull Loaded prepare(@NotNull ResourceManager rm,
                                           @NotNull ProfilerFiller profiler) {
             DataLoadReport.begin(SRC);
-            return new Loaded(prepareUpgrades(rm), prepareRepair(rm), prepareTint(rm));
+            return new Loaded(prepareUpgrades(rm), prepareRepair(rm), prepareTint(rm), prepareRadar(rm));
         }
 
         /** Economía del tinte. Cuatro números, no una lista de recetas: el algoritmo vive en
@@ -132,14 +136,7 @@ public final class ScouterUpgradeManager {
 
                 try (BufferedReader reader = entry.getValue().openAsReader()) {
                     JsonObject o = JsonParser.parseReader(reader).getAsJsonObject();
-                    List<ScouterUpgradeCost> levels = new ArrayList<>();
-
-                    for (var el : GsonHelper.getAsJsonArray(o, "levels")) {
-                        JsonObject lo = el.getAsJsonObject();
-                        levels.add(new ScouterUpgradeCost(
-                                List.copyOf(readMaterials(lo)),
-                                Math.max(0, GsonHelper.getAsInt(lo, "energy", 0))));
-                    }
+                    List<ScouterUpgradeCost> levels = readLevels(o);
 
                     if (levels.size() < upgrade.maxLevel()) {
                         DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.scouter_levels", levels.size(), upgrade.maxLevel()));
@@ -151,6 +148,34 @@ public final class ScouterUpgradeManager {
                 }
             }
             return out;
+        }
+
+        private List<ScouterUpgradeCost> readLevels(JsonObject o) {
+            List<ScouterUpgradeCost> levels = new ArrayList<>();
+            for (var el : GsonHelper.getAsJsonArray(o, "levels")) {
+                JsonObject lo = el.getAsJsonObject();
+                levels.add(new ScouterUpgradeCost(
+                        List.copyOf(readMaterials(lo)),
+                        Math.max(0, GsonHelper.getAsInt(lo, "energy", 0))));
+            }
+            return levels;
+        }
+
+        private List<ScouterUpgradeCost> prepareRadar(ResourceManager rm) {
+            ResourceLocation file = ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, RADAR_FILE);
+            var res = rm.getResource(file);
+            if (res.isEmpty()) return List.of();
+            try (BufferedReader reader = res.get().openAsReader()) {
+                List<ScouterUpgradeCost> levels = readLevels(JsonParser.parseReader(reader).getAsJsonObject());
+                int wanted = com.hmc.zenkai.feature.radar.RadarTier.MAX - 1;
+                if (levels.size() < wanted) {
+                    DataLoadReport.warn(LOGGER, SRC, file, Component.translatable("datareport.zenkai.scouter_levels", levels.size(), wanted));
+                }
+                return levels;
+            } catch (Exception ex) {
+                DataLoadReport.fail(LOGGER, SRC, file, ex);
+                return List.of();
+            }
         }
 
         // ── Reparación ───────────────────────────────────────────────────────
@@ -203,6 +228,7 @@ public final class ScouterUpgradeManager {
         protected void apply(@NotNull Loaded loaded, @NotNull ResourceManager rm,
                              @NotNull ProfilerFiller profiler) {
             ScouterTintCost.replace(loaded.tint());
+            com.hmc.zenkai.feature.radar.RadarUpgradeCost.replace(loaded.radar());
             ScouterUpgradeCost.replaceAll(loaded.upgrades());
             ScouterRepairCost.replace(loaded.repair());
             LOGGER.info("[Zenkai] Mejoras de scouter con coste cargado: {}/{}. Reparación: {} FE, {} niveles.",

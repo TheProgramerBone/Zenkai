@@ -21,9 +21,9 @@ public class ModMenuTypes {
                             FeatureFlags.VANILLA_SET
                     ));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<ScouterBenchMenu>> SCOUTER_BENCH =
-            MENUS.register("scouter_bench",
-                    () -> IMenuTypeExtension.create(ScouterBenchMenu::new));
+    public static final DeferredHolder<MenuType<?>, MenuType<UpgradeBenchMenu>> UPGRADE_BENCH =
+            MENUS.register("upgrade_bench",
+                    () -> IMenuTypeExtension.create(UpgradeBenchMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<EnergyGeneratorMenu>> ENERGY_GENERATOR =
             MENUS.register("energy_generator",

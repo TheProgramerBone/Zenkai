@@ -31,6 +31,8 @@ public class TankScreen extends TechPanelScreen<TankMenu> {
 
     private static final ResourceLocation BG_ENERGY =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/screens/tank_energy.png");
+    private static final ResourceLocation BG_INFINITE =
+            ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/screens/tank_infinite.png");
     private static final ResourceLocation BG_FLUID =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/screens/tank_fluid.png");
 
@@ -45,7 +47,7 @@ public class TankScreen extends TechPanelScreen<TankMenu> {
     }
 
     @Override
-    protected ResourceLocation background() { return menu.isEnergy() ? BG_ENERGY : BG_FLUID; }
+    protected ResourceLocation background() { return menu.isInfinite() ? BG_INFINITE : menu.isEnergy() ? BG_ENERGY : BG_FLUID; }
 
     @Override
     protected void renderLabels(@NotNull GuiGraphics g, int mouseX, int mouseY) {
@@ -63,8 +65,12 @@ public class TankScreen extends TechPanelScreen<TankMenu> {
         String row1 = energy ? "screen.zenkai.tank.charge" : "screen.zenkai.tank.fill";
         String row2 = energy ? "screen.zenkai.tank.discharge" : "screen.zenkai.tank.drain";
         int labelX = (energy ? TankMenu.ENERGY_SLOT_X : TankMenu.SLOT_IN_X) - 1;
-        PanelText.onPanel(g, font, Component.translatable(row1), labelX, TankMenu.SLOT_ROW1_Y + LABEL_DY,
+        PanelText.onPanel(g, font, Component.translatable(row1), labelX, menu.row1Y() + LABEL_DY,
                 ZenkaiTechPalette.LABEL_ON_CHASSIS);
+        if (menu.isInfinite()) {   // las dos filas cargan: una sola etiqueta y una sola lectura
+            row(g, INFO_Y, "screen.zenkai.tank.energy", Component.translatable("screen.zenkai.tank.infinite"), ZenkaiTechPalette.OK_ON_SCREEN);
+            return;
+        }
         PanelText.onPanel(g, font, Component.translatable(row2), labelX, TankMenu.SLOT_ROW2_Y + LABEL_DY,
                 ZenkaiTechPalette.LABEL_ON_CHASSIS);
 
@@ -114,7 +120,8 @@ public class TankScreen extends TechPanelScreen<TankMenu> {
             String unit = menu.isEnergy() ? " FE" : " mB";
             drawTooltip(g, mouseX, mouseY, List.of(
                     TipLine.of(head.copy().withStyle(ChatFormatting.BOLD)),
-                    TipLine.of(Component.literal(menu.amount() + " / " + menu.capacity() + unit))));
+                    TipLine.of(menu.isInfinite() ? Component.translatable("screen.zenkai.tank.infinite")
+                            : Component.literal(menu.amount() + " / " + menu.capacity() + unit))));
             return;
         }
         if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
@@ -132,7 +139,7 @@ public class TankScreen extends TechPanelScreen<TankMenu> {
     private String slotKey(int idx) {
         if (menu.isEnergy()) {
             if (idx < 0 || idx >= 6) return null;
-            return idx < 3 ? "screen.zenkai.tank.slot.charge" : "screen.zenkai.tank.slot.discharge";
+            return idx < 3 || menu.isInfinite() ? "screen.zenkai.tank.slot.charge" : "screen.zenkai.tank.slot.discharge";
         }
         return switch (idx) {
             case 0 -> "screen.zenkai.tank.slot.fill_in";

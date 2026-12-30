@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-27T10:48:58.6371545	Recipes
+// 1.21.1	2026-12-29T23:55:25.7629156	Recipes
 2c28b7630937de9cb1eb9e8be7946e92624dc599 data/minecraft/advancement/recipes/misc/gunpowder.json
 e4f948f390365f84ebbb5f48ea8492234d9d147b data/minecraft/recipe/gunpowder.json
 35fcf343d1718408855c2a7524fbde94ce69ec14 data/zenkai/advancement/recipes/building_blocks/ajisa_planks.json
@@ -707,7 +707,6 @@ b516d084e097802e939e1bd73f25445571514cbf data/zenkai/advancement/recipes/misc/re
 b1c4e1ec8e36f1799fb3532590ab1bf683829dba data/zenkai/advancement/recipes/misc/sacred_stone_from_smelting_sacred_stone_ore.json
 19d605996d57346c8e14407c344b16889171ffb6 data/zenkai/advancement/recipes/misc/saddle_from_namek_hide.json
 710b835f57b64f6f48fd06976a52b99f8d0c92a7 data/zenkai/advancement/recipes/misc/saibaman_nest.json
-0fb7ac96f4b79e5a37eadaff27bad35e7f2f88dd data/zenkai/advancement/recipes/misc/scouter_bench.json
 11676fc3e89ee0ca4eb53923ce9a0863ef99891e data/zenkai/advancement/recipes/misc/scouter_radar_upgrade.json
 7b9bb6e27092441890a9b03ecf2130e380337a59 data/zenkai/advancement/recipes/misc/space_pod_item.json
 c6c3d5f95e5019cecf1aee814cccd75fdb9983fa data/zenkai/advancement/recipes/misc/stick_from_mire_roots.json
@@ -723,6 +722,7 @@ b8233367779f722892a71b2a750dba7c101d24d7 data/zenkai/advancement/recipes/misc/tu
 c4a253c22a29569914af0f21a1d59f6f8b64b488 data/zenkai/advancement/recipes/misc/turret_multishot_upgrade.json
 d37bf14c21a831f0f888ec5a05fc7e8014d867be data/zenkai/advancement/recipes/misc/turret_range_upgrade.json
 6253bdedf6447d60e54d75bb37bc1ec3a23bb955 data/zenkai/advancement/recipes/misc/turret_storage_upgrade.json
+ba3dc8993995dab784a1f852b77ce31c431fd099 data/zenkai/advancement/recipes/misc/upgrade_bench.json
 8a23bd4d0a902c6be43fe64413246428c626eb44 data/zenkai/advancement/recipes/misc/weighted_cape.json
 638ab6f7c03ad4e0b7f2e03923dce5096696bcac data/zenkai/advancement/recipes/misc/weighted_straps.json
 5eabb1375f16ae99527324fe9b5041c6fa1a2f3f data/zenkai/advancement/recipes/misc/weighted_turban.json
@@ -1318,7 +1318,6 @@ dd3c7c723503ef1602b3e86d6cb6d630c06bc86a data/zenkai/recipe/saddle_from_namek_hi
 ba346469a4416ff32cc64c418c273fbeba0e3d37 data/zenkai/recipe/saibaman_nest.json
 7951dbc0c5d1f9b4faac8aafe50c56fa8e85b7f8 data/zenkai/recipe/scissors.json
 8069093361572736e67e4654185c6f38c477e9f5 data/zenkai/recipe/scouter.json
-807546b8ed05bbf59128fc04b0f503fac5255779 data/zenkai/recipe/scouter_bench.json
 e64f4d05c79c82b1fda37ac7664bdb4a18f3d0fd data/zenkai/recipe/scouter_radar_upgrade.json
 9457a5476fe477d6a139a0c3b733d4c7e1ea3be6 data/zenkai/recipe/senzu_bag.json
 38fbfd458210f600b1568c9d906ef76f2e89dee4 data/zenkai/recipe/smooth_hfil_cinder_sandstone_from_smelting_hfil_cinder_sandstone.json
@@ -1468,6 +1467,7 @@ d3283b12d328919f2bbbf519895460c1b250ef56 data/zenkai/recipe/turret_module.json
 0a6471a06b7513cb1c2df3a654986e4b230c9d10 data/zenkai/recipe/turret_multishot_upgrade.json
 5e67db5da7f4d109913706cfc0d8fb3eef4e8553 data/zenkai/recipe/turret_range_upgrade.json
 ea82fd77bc33bcc9fd85066994feb11bfcc95761 data/zenkai/recipe/turret_storage_upgrade.json
+0fa19ebb5bb64db921528f1ba7c54b23b990666e data/zenkai/recipe/upgrade_bench.json
 054dc29d36f8b85dd1b16d20128d385903e6a5bc data/zenkai/recipe/weighted_cape.json
 3c0b70b821fe399f4fd028d9c42b83b0d80a2de1 data/zenkai/recipe/weighted_straps.json
 7970a704deef32e1eb6d5912cda122730cb5ecce data/zenkai/recipe/weighted_turban.json

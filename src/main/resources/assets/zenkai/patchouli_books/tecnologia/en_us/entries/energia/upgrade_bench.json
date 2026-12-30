@@ -1,0 +1,25 @@
+{
+  "name": "block.zenkai.upgrade_bench",
+  "icon": "zenkai:upgrade_bench",
+  "category": "zenkai:energia",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:upgrade_bench",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.upgrade_bench"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:upgrade_bench",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.upgrade_bench"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:upgrade_bench": 0
+  }
+}

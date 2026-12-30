@@ -5,7 +5,7 @@ import com.hmc.zenkai.content.blockentity.AllDragonBalls.AllDragonBallsEntity;
 import com.hmc.zenkai.content.blockentity.EnergyGeneratorBlockEntity;
 import com.hmc.zenkai.content.blockentity.NpcMarkerBlockEntity;
 import com.hmc.zenkai.content.blockentity.PieceConnectorBlockEntity;
-import com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity;
+import com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -40,9 +40,9 @@ public class ModBlockEntities {
                     .of(PieceConnectorBlockEntity::new, ModBlocks.PIECE_CONNECTOR.get())
                     .build(null));
 
-    public static final Supplier<BlockEntityType<ScouterBenchBlockEntity>> SCOUTER_BENCH =
-            BLOCK_ENTITIES.register("scouter_bench", () -> BlockEntityType.Builder
-                    .of(ScouterBenchBlockEntity::new, ModBlocks.SCOUTER_BENCH.get())
+    public static final Supplier<BlockEntityType<UpgradeBenchBlockEntity>> UPGRADE_BENCH =
+            BLOCK_ENTITIES.register("upgrade_bench", () -> BlockEntityType.Builder
+                    .of(UpgradeBenchBlockEntity::new, ModBlocks.UPGRADE_BENCH.get())
                     .build(null));
 
     public static final Supplier<BlockEntityType<EnergyGeneratorBlockEntity>> ENERGY_GENERATOR =

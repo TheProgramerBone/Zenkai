@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.Block;
  * Oficio de un namekiano comerciante (al estilo de las profesiones de vanilla). Lo da un BLOQUE DE OFICIO cercano: el
  * conjunto de bloques de cada oficio es un tag de datos ({@code data/zenkai/tags/block/namekian_job/<id>.json}), así que se
  * puede cambiar por datapack sin tocar código. Se usan bloques de vanilla y del mod que ya existen: composter (granjero),
- * cortapiedras (constructor), triturador (minero) y banco de scouter (sabio).
+ * cortapiedras (constructor), triturador (minero) y banco de mejoras (sabio).
  */
 public enum NamekianJob {
     NONE("none"), FARMER("farmer"), BUILDER("builder"), MINER("miner"), SAGE("sage");

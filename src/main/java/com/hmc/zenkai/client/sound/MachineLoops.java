@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
- * Bucles de las máquinas, uno por posición (mismo patrón que {@link ScouterBenchSounds}: el mapa evita apilar bucles).
+ * Bucles de las máquinas, uno por posición (mismo patrón que {@link UpgradeBenchSounds}: el mapa evita apilar bucles).
  * Los enciende el paquete de arranque ({@link #toggle}), el {@code animateTick} del bloque ({@link #ensure}, para quien
  * llega con la máquina ya en marcha) o el propio block entity (el Motor de Ki, que no tiene blockstate de encendido).
  *

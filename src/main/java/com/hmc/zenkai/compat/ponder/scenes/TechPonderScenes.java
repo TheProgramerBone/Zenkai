@@ -19,7 +19,7 @@ import net.neoforged.fml.ModList;
  *
  * El id de scene.title(...) decide TODAS las claves de lang (zenkai.ponder.<id>.header/text_N, en orden
  * de llamada); Guía: add-ponder-scene. Las dos de transporte se registran en la subcarpeta
- * transport/ (el .nbt) pero su title va sin barra, como scouter_bench_energy_link.
+ * transport/ (el .nbt) pero su title va sin barra, como upgrade_bench_energy_link.
  */
 public final class TechPonderScenes {
     private TechPonderScenes() {}

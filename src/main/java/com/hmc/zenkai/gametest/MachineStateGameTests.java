@@ -184,7 +184,7 @@ public final class MachineStateGameTests {
         ServerPlayer sp = player(helper, GameType.SURVIVAL);
         for (Block block : new Block[]{ModBlocks.KI_TURRET.get(), ModBlocks.BARRIER_GENERATOR.get(),
                 ModBlocks.ENERGY_GENERATOR.get(), ModBlocks.CRUSHER.get(), ModBlocks.GRAVITY_CHAMBER.get(),
-                ModBlocks.SCOUTER_BENCH.get(), ModBlocks.TRANSMISSION_BEACON.get()}) {
+                ModBlocks.UPGRADE_BENCH.get(), ModBlocks.TRANSMISSION_BEACON.get()}) {
             helper.setBlock(AT, block);
             helper.getBlockEntity(AT);
             clear(helper);

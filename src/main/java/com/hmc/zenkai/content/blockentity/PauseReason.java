@@ -23,8 +23,8 @@ public enum PauseReason {
 
     PauseReason(String key) { this.key = key; }
 
-    /** Clave de idioma: screen.zenkai.scouter_bench.paused.<motivo>. */
-    public String langKey() { return "screen.zenkai.scouter_bench.paused." + key; }
+    /** Clave de idioma: screen.zenkai.upgrade_bench.paused.<motivo>. */
+    public String langKey() { return "screen.zenkai.upgrade_bench.paused." + key; }
 
     public boolean isPaused() { return this != NONE; }
 

@@ -104,7 +104,7 @@ public final class PortSpec {
 
     /** Solo consume FE. */
     public static final PortSpec POWERED = new PortSpec().energyInput();
-    /** Barrera y banco de scouter: arriba van las antenas y los instrumentos, no hay puerto. */
+    /** Barrera y banco de mejoras: arriba van las antenas y los instrumentos, no hay puerto. */
     public static final PortSpec POWERED_OPEN_TOP = POWERED.closed(RelativeSide.TOP);
     /** Consola de gravedad: es un atril sobre una peana, la energía solo entra por debajo (o por un puerto de pared). */
     public static final PortSpec CONSOLE = POWERED.closed(RelativeSide.FRONT, RelativeSide.BACK, RelativeSide.LEFT,

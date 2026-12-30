@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Base de las pantallas de MÁQUINA: banco de scouter hoy, y lo que venga cuando el mod tenga
+ * Base de las pantallas de MÁQUINA: banco de mejoras hoy, y lo que venga cuando el mod tenga
  * energía, cápsulas o procesado. Es a la familia tecnológica lo que ZenkaiPanelScreen es a la
  * familia de personaje.
  * QUÉ APORTA, y por qué no es una clase vacía con un blit dentro:

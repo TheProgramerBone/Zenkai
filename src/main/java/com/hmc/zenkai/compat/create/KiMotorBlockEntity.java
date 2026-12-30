@@ -55,7 +55,7 @@ public class KiMotorBlockEntity extends GeneratingKineticBlockEntity
 
     private final Energy energy = new Energy();
 
-    /** FE por tick que la batería del hueco puede pasar al búfer (el mismo techo que el banco de scouter). */
+    /** FE por tick que la batería del hueco puede pasar al búfer (el mismo techo que el banco de mejoras). */
     private static final int BATTERY_MAX_PER_TICK = 1000;
     private final net.neoforged.neoforge.items.ItemStackHandler battery = new net.neoforged.neoforge.items.ItemStackHandler(1) {
         @Override

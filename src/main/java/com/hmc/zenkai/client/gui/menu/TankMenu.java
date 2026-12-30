@@ -2,6 +2,8 @@ package com.hmc.zenkai.client.gui.menu;
 
 import com.hmc.zenkai.client.gui.ModMenuTypes;
 import com.hmc.zenkai.content.block.TransportBlock;
+import com.hmc.zenkai.content.blockentity.CreativeEnergyTankBlockEntity;
+import com.hmc.zenkai.content.blockentity.EnergyGeneratorBlockEntity;
 import com.hmc.zenkai.content.blockentity.EnergyTransportBlockEntity;
 import com.hmc.zenkai.content.blockentity.FluidTransportBlockEntity;
 import com.hmc.zenkai.content.blockentity.TransportBlockEntity;
@@ -44,6 +46,13 @@ public class TankMenu extends AbstractContainerMenu {
     public static final int ENERGY_SLOT_X = 46, ENERGY_SLOT_STEP = 22;
     public static int energySlotX(int i) { return ENERGY_SLOT_X + i * ENERGY_SLOT_STEP; }
 
+    /** Tanque infinito: las dos filas son de carga y van juntas (== tools/gen_tank_screen.py). */
+    public static final int INFINITE_ROW1_Y = 69;
+
+    /** INFINITE = el tanque de creativo: seis ranuras de carga y sin cifras. */
+    public enum Kind { ENERGY, FLUID, INFINITE }
+
+    private final Kind kind;
     private final boolean energy;
     private final int machineSlots;
     private final ContainerData data;
@@ -52,7 +61,7 @@ public class TankMenu extends AbstractContainerMenu {
 
     /** Cliente. */
     public TankMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        this(id, inv, buf.readBlockPos(), buf.readBoolean(), null, null, ContainerLevelAccess.NULL);
+        this(id, inv, buf.readBlockPos(), buf.readEnum(Kind.class), null, null, ContainerLevelAccess.NULL);
     }
 
     /**
@@ -64,7 +73,7 @@ public class TankMenu extends AbstractContainerMenu {
     }
 
     private TankMenu(int id, Inventory inv, TransportBlockEntity clicked, TransportBlockEntity holder) {
-        this(id, inv, clicked.getBlockPos(), clicked instanceof EnergyTransportBlockEntity, holder.items(),
+        this(id, inv, clicked.getBlockPos(), clicked instanceof EnergyTransportBlockEntity ? Kind.ENERGY : Kind.FLUID, holder.items(),
                 clicked instanceof EnergyTransportBlockEntity e ? e.containerData()
                         : ((FluidTransportBlockEntity) clicked).containerData(),
                 ContainerLevelAccess.create(clicked.getLevel(), clicked.getBlockPos()));
@@ -72,14 +81,20 @@ public class TankMenu extends AbstractContainerMenu {
         this.holder = holder;
     }
 
+    /** Servidor, tanque infinito. */
+    public TankMenu(int id, Inventory inv, CreativeEnergyTankBlockEntity be) {
+        this(id, inv, be.getBlockPos(), Kind.INFINITE, be.items(), null, ContainerLevelAccess.create(be.getLevel(), be.getBlockPos()));
+    }
+
     /** Solo servidor: el bloque pulsado y el que guarda el inventario cuando se abrió. */
     private @Nullable TransportBlockEntity clicked, holder;
 
-    private TankMenu(int id, Inventory inv, BlockPos pos, boolean energy, IItemHandler items, ContainerData data,
+    private TankMenu(int id, Inventory inv, BlockPos pos, Kind kind, IItemHandler items, ContainerData data,
                      ContainerLevelAccess access) {
         super(ModMenuTypes.TANK.get(), id);
         this.pos = pos;
-        this.energy = energy;
+        this.kind = kind;
+        this.energy = kind != Kind.FLUID;
         this.machineSlots = energy ? EnergyTransportBlockEntity.SLOTS : FluidTransportBlockEntity.SLOTS;
         IItemHandler handler = items != null ? items : new ItemStackHandler(machineSlots);
         this.data = data != null ? data : new SimpleContainerData(6);
@@ -87,10 +102,10 @@ public class TankMenu extends AbstractContainerMenu {
 
         if (energy) {
             for (int i = 0; i < EnergyTransportBlockEntity.ROW; i++) {
-                addSlot(machineSlot(handler, EnergyTransportBlockEntity.SLOT_CHARGE + i, energySlotX(i), SLOT_ROW1_Y, true));
+                addSlot(machineSlot(handler, EnergyTransportBlockEntity.SLOT_CHARGE + i, energySlotX(i), row1Y(), true));
             }
             for (int i = 0; i < EnergyTransportBlockEntity.ROW; i++) {
-                addSlot(machineSlot(handler, EnergyTransportBlockEntity.SLOT_DISCHARGE + i, energySlotX(i), SLOT_ROW2_Y, true));
+                addSlot(machineSlot(handler, EnergyTransportBlockEntity.SLOT_DISCHARGE + i, energySlotX(i), isInfinite() ? INFINITE_ROW1_Y + ENERGY_SLOT_STEP : SLOT_ROW2_Y, true));
             }
         } else {
             addSlot(machineSlot(handler, FluidTransportBlockEntity.SLOT_FILL_IN, SLOT_IN_X, SLOT_ROW1_Y, true));
@@ -109,6 +124,7 @@ public class TankMenu extends AbstractContainerMenu {
     private Slot machineSlot(IItemHandler h, int index, int x, int y, boolean input) {
         return new SlotItemHandler(h, index, x, y) {
             @Override public boolean mayPlace(@NotNull ItemStack stack) {
+                if (kind == Kind.INFINITE) return EnergyGeneratorBlockEntity.acceptsEnergy(stack);
                 if (!input) return false;   // las salidas solo se vacían
                 return energy ? EnergyTransportBlockEntity.validFor(stack) : FluidTransportBlockEntity.validFor(stack);
             }
@@ -117,6 +133,8 @@ public class TankMenu extends AbstractContainerMenu {
     }
 
     public boolean isEnergy() { return energy; }
+    public boolean isInfinite() { return kind == Kind.INFINITE; }
+    public int row1Y() { return isInfinite() ? INFINITE_ROW1_Y : SLOT_ROW1_Y; }
     public BlockPos pos() { return pos; }
 
     private int wide(int lo, int hi) { return ((data.get(hi) & 0xFFFF) << 16) | (data.get(lo) & 0xFFFF); }
@@ -124,7 +142,7 @@ public class TankMenu extends AbstractContainerMenu {
     public int amount()   { return wide(D_AMOUNT_LO, D_AMOUNT_HI); }
     public int capacity() { return Math.max(1, wide(D_CAP_LO, D_CAP_HI)); }
     public int groupSize() { return Math.max(1, data.get(D_SIZE)); }
-    public float fraction() { return Math.min(1f, amount() / (float) capacity()); }
+    public float fraction() { return isInfinite() ? 1f : Math.min(1f, amount() / (float) capacity()); }
 
     /** Fluido del grupo (Fluids.EMPTY si no hay o es un tanque de energía). */
     public Fluid fluid() {
@@ -138,8 +156,8 @@ public class TankMenu extends AbstractContainerMenu {
         // Si el grupo se rehízo con otro líder (se rompió o añadió un bloque), el inventario pasó a él:
         // la pantalla abierta apuntaría a ranuras ya vacías y lo metido ahí quedaría escondido. Se cierra.
         if (holder != null && clicked != null && (holder.isRemoved() || clicked.inventoryHolder() != holder)) return false;
-        return access.evaluate((level, p) -> level.getBlockState(p).getBlock() instanceof TransportBlock tb
-                && !tb.isCable() && player.distanceToSqr(p.getCenter()) <= 64.0, true);
+        return access.evaluate((level, p) -> (isInfinite() ? level.getBlockEntity(p) instanceof CreativeEnergyTankBlockEntity
+                : level.getBlockState(p).getBlock() instanceof TransportBlock tb && !tb.isCable()) && player.distanceToSqr(p.getCenter()) <= 64.0, true);
     }
 
     /** Shift-clic: de la máquina al inventario; del inventario a la primera ENTRADA que lo acepte. */

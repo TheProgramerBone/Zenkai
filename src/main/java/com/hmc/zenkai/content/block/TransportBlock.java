@@ -166,7 +166,8 @@ public class TransportBlock extends BaseEntityBlock {
             // Las ranuras son las del GRUPO (las guarda su líder), pulse el bloque que pulse.
             net.minecraft.world.MenuProvider provider = new net.minecraft.world.SimpleMenuProvider((id, inv, p) ->
                     new com.hmc.zenkai.client.gui.menu.TankMenu(id, inv, be), getName());
-            sp.openMenu(provider, buf -> { buf.writeBlockPos(pos); buf.writeBoolean(energy); });
+            sp.openMenu(provider, buf -> { buf.writeBlockPos(pos); buf.writeEnum(energy ? com.hmc.zenkai.client.gui.menu.TankMenu.Kind.ENERGY
+                    : com.hmc.zenkai.client.gui.menu.TankMenu.Kind.FLUID); });
             return InteractionResult.CONSUME;
         }
         player.displayClientMessage(be.info(), true);

@@ -266,6 +266,10 @@ public class ServerConfig {
                             "Use a full id ('minecraft:mansion') or a whole mod ('somemod:*'). Empty by default.")
                     .defineListAllowEmpty("kaio.banned_structures", List.of(), () -> "", o -> o instanceof String);
 
+    private static final ModConfigSpec.BooleanValue RADAR_DETECTS_PLAYERS =
+            BUILDER.comment("Level IV Dragon Radar: also shows, roughly, players carrying Dragon Balls in their inventory.")
+                    .define("dragon_radar.detects_players", true);
+
     // ── Servicios de maestro ────────────────────────────────────────────────
     // Un interruptor por maestro y servicio ("maestro/grupo"); los servicios que van juntos comparten uno.
     // El reparto de ids a grupos vive en MasterServiceRules.
@@ -793,6 +797,8 @@ public class ServerConfig {
     // Las dos de la batería las lee su tooltip, que puede pintarse sin mundo cargado (lista de
     // recetas, pantalla de un mod): con el config de servidor sin cargar .get() lanza, así que
     // caen al valor por defecto.
+    public static int radarCapacity(int base) { return techCap(base); }
+    public static boolean radarDetectsPlayers() { return RADAR_DETECTS_PLAYERS.get(); }
     public static int batteryCapacity()    { return techCap(100_000); }
     public static int batteryMaxTransfer() { return techRate(1_000); }
 

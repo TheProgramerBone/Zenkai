@@ -1,5 +1,6 @@
 package com.hmc.zenkai.content.entity.otherworld;
 
+import com.hmc.zenkai.feature.radar.DragonBallTracker;
 import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.content.entity.ZenkaiDefaultNPC;
 import com.hmc.zenkai.feature.dialogue.DialogueService;
@@ -36,7 +37,7 @@ public class UranaiBabaEntity extends ZenkaiDefaultNPC implements DialogueSpeake
     /** Distancia máxima a la que vale una opción elegida (el id lo manda el cliente). */
     private static final double TALK_RANGE = 8.0;
     /** Almas que cobra por mirar en su bola de cristal. */
-    private static final int CRYSTAL_BALL_SOULS = 1;
+    private static final int CRYSTAL_BALL_SOULS = 1, CRYSTAL_BALL_RANGE = 4096;
 
     public UranaiBabaEntity(EntityType<? extends ZenkaiDefaultNPC> type, Level level) {
         super(type, level);
@@ -139,14 +140,24 @@ public class UranaiBabaEntity extends ZenkaiDefaultNPC implements DialogueSpeake
         var earth = sp.server.overworld();
         var home = sp.getRespawnDimension() == net.minecraft.world.level.Level.OVERWORLD && sp.getRespawnPosition() != null
                 ? sp.getRespawnPosition() : earth.getSharedSpawnPos();
-        var ball = com.hmc.zenkai.content.item.DragonRadarItem.locateUnlootedStructure(earth, home);
+        // La búsqueda se reparte en ticks: la respuesta llega enseguida, pero no en este mismo.
+        if (DragonBallTracker.locate(sp, earth, home, CRYSTAL_BALL_RANGE, ball -> crystalBallAnswer(sp, ball))) {
+            DialogueService.open(sp, this, List.of(Component.translatable("dialogue.zenkai.baba.crystal_ball.looking")),
+                    List.of(DialogueService.leave()));
+        }
+    }
+
+    private void crystalBallAnswer(ServerPlayer sp, @org.jetbrains.annotations.Nullable DragonBallTracker.Ball ball) {
+        // Mientras miraba pudo irse, morir, desconectarse o gastar el alma.
+        if (sp.hasDisconnected() || sp.level() != this.level() || sp.distanceTo(this) > TALK_RANGE
+                || EarthVisit.check(sp) != EarthVisit.Check.NOT_DEAD || EarthVisit.soulsHeld(sp) < CRYSTAL_BALL_SOULS) return;
         Component answer;
         if (ball == null) {
             answer = Component.translatable("dialogue.zenkai.baba.crystal_ball.none");
         } else {
             EarthVisit.paySouls(sp, CRYSTAL_BALL_SOULS);
             answer = Component.translatable("dialogue.zenkai.baba.crystal_ball.found",
-                    String.valueOf(ball.getX()), String.valueOf(ball.getZ()));   // coordenadas: exactas y sin separadores
+                    String.valueOf(ball.pos().getX()), String.valueOf(ball.pos().getZ()));   // coordenadas: exactas y sin separadores
         }
         DialogueService.open(sp, this, List.of(answer), List.of(DialogueService.leave()));
         this.level().playSound(null, this.getX(), this.getEyeY(), this.getZ(),

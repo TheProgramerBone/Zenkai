@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-20T10:35:05.2091003	Loot Tables
+// 1.21.1	2026-12-29T23:55:25.7574044	Loot Tables
 ce23c9d992d0b026612247c98fab09e9a4c77d13 data/zenkai/loot_table/blocks/ajisa_button.json
 1c902309ab65853161114f52ae7b2f3a4f2a0bde data/zenkai/loot_table/blocks/ajisa_door.json
 71d1a278b29aa52b81445b0040480b6679e0148b data/zenkai/loot_table/blocks/ajisa_fence.json
@@ -308,7 +308,6 @@ a61cf0d1361fb47f85b4238d28510a0cc8906fec data/zenkai/loot_table/blocks/sacred_st
 37695f1c80c190f771388aba08c4eb83b501c340 data/zenkai/loot_table/blocks/sacred_stone_stairs.json
 79fe921c29ad9256f12e96be44461285b87f2c85 data/zenkai/loot_table/blocks/sacred_stone_wall.json
 34f542e00cf18b01a0246fc4102654c8b9e4712c data/zenkai/loot_table/blocks/saibaman_nest.json
-ef7e027589fc864ef14c6e84ae3e770cd46c0a4d data/zenkai/loot_table/blocks/scouter_bench.json
 220109fd4452e35382fa452a4d7aec5bc4a94952 data/zenkai/loot_table/blocks/small_namek_crystal_bud.json
 3733eb15c2f5654cda7283e446ccbae59bf2015d data/zenkai/loot_table/blocks/smooth_hfil_cinder_sandstone.json
 0aea7742a6402f061f33f7aaa53779b823164b92 data/zenkai/loot_table/blocks/smooth_hfil_cinder_sandstone_slab.json
@@ -389,6 +388,7 @@ fa084feef2839f39ab95e6d4520488f34d511531 data/zenkai/loot_table/blocks/structura
 2bb2e364c57a73904766c7bb3143a23ec464a35f data/zenkai/loot_table/blocks/terracotta_slab.json
 76f9e387bd86b7814c514e2f47c08c38405f223a data/zenkai/loot_table/blocks/terracotta_stairs.json
 532a6e82a8b0df473d5140f316b84e9fd0330e93 data/zenkai/loot_table/blocks/transmission_beacon.json
+a95dc706b46f07f2ca7e8f41c67d832af42cd594 data/zenkai/loot_table/blocks/upgrade_bench.json
 93ce165e54bb84563ac4d01bf2686c1163e32d73 data/zenkai/loot_table/blocks/white_concrete_slab.json
 aca88806542eec5cf4b7e00e5f43fc82088332a1 data/zenkai/loot_table/blocks/white_concrete_stairs.json
 ab177d483a0fbe0b67d2b2d6dd92cf2c6ef9b974 data/zenkai/loot_table/blocks/white_terracotta_slab.json

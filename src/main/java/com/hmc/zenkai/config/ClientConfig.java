@@ -628,12 +628,12 @@ public final class ClientConfig {
             BUILDER.comment("Party members shown on the party HUD, comma-separated UUIDs (max 4). Edited from the Party screen")
                     .define("party_hud.selected", "");
 
-    // El último color elegido en el banco de scouter. Oculto: no es una opción que se toque
+    // El último color elegido en el banco de mejoras. Oculto: no es una opción que se toque
     // en una lista, es memoria de lo que hiciste la última vez. Y va en config de cliente y
     // no en el banco porque lo que el jugador quiere recordar es SU color, no el del bloque.
     private static final ModConfigSpec.IntValue SCOUTER_TINT =
             defineHiddenInt("scouter.last_tint",
-                    "Last colour picked in the scouter bench, as 0xRRGGBB",
+                    "Last colour picked in the upgrade bench, as 0xRRGGBB",
                     0xd82624, 0x000000, 0xFFFFFF);
 
     // ── Teclas de carril de Meditation (flechas: izquierda, abajo, arriba, derecha) ────────────────────────────────

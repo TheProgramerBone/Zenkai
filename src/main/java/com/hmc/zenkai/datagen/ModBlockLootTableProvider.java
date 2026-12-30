@@ -51,7 +51,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.NAMEK_DRAGON_BALL_5.get());
         dropSelf(ModBlocks.NAMEK_DRAGON_BALL_6.get());
         dropSelf(ModBlocks.NAMEK_DRAGON_BALL_7.get());
-        dropSelf(ModBlocks.SCOUTER_BENCH.get());
+        dropSelf(ModBlocks.UPGRADE_BENCH.get());
         add(ModBlocks.ALL_DRAGON_BALLS.get(), noDrop());
         add(ModBlocks.NAMEK_ALL_DRAGON_BALLS.get(), noDrop());
         // Cápsula Hoi-Poi colocada: su stack (con rango y contenido) lo suelta CapsuleBlock.onRemove, no la tabla.

@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * Coste de UN nivel de UNA mejora. Es lo ÚNICO que el datapack controla: materiales y energía (FE;
- * el banco la cobra en proporción al progreso, ver ScouterBenchBlockEntity.serverTick).
+ * el banco la cobra en proporción al progreso, ver UpgradeBenchBlockEntity.serverTick).
  *
  * No se usa Ingredient de vanilla: aquí hace falta cantidad, comprobación contra el inventario
  * y una lista de items para pintar el tooltip, y las tres cosas salen más limpias con un

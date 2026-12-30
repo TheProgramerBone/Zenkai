@@ -20,7 +20,7 @@ import java.util.function.Supplier;
  * RADAR_UPGRADE: LEGACY, sin uso. Era la mejora del scouter para buscar esferas del dragón,
  * aplicada en mesa de herrería (plantilla + scouter + radar del dragón). Esa receta se
  * eliminó a propósito: el modo RADAR ahora depende SOLO de ScouterUpgrade.DRAGON_RADAR,
- * comprado en el banco de scouter (ver ScouterAreaScanPacket.handleRadar). El componente
+ * comprado en el banco de mejoras (ver ScouterAreaScanPacket.handleRadar). El componente
  * sigue registrado únicamente para no romper stacks guardados de antes del cambio; ningún
  * código nuevo debe leerlo ni escribirlo.
  */
@@ -40,6 +40,13 @@ public final class ModDataComponents {
             COMPONENTS.register("radar_target", () -> DataComponentType.<GlobalPos>builder()
                     .persistent(GlobalPos.CODEC)
                     .networkSynchronized(GlobalPos.STREAM_CODEC)
+                    .build());
+
+    /** Nivel del Radar del Dragón (RadarTier, 1..4). Ausente = 1. RADAR_TARGET, de antes de la 0.8.0, solo se borra. */
+    public static final Supplier<DataComponentType<Integer>> RADAR_LEVEL =
+            COMPONENTS.register("radar_level", () -> DataComponentType.<Integer>builder()
+                    .persistent(Codec.intRange(1, 4))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT)
                     .build());
 
     /** Estructura y sitio que apuntó Kaio-sama (KaioNoteItem). */

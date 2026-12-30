@@ -19,6 +19,8 @@ public class LootedDragonBalls extends SavedData {
 
     private static final String ID = "zenkai_looted_dragon_balls";
     private final Set<Long> looted = new HashSet<>();
+    /** Puestas por un jugador y aún en su sitio (el radar las ve con el chunk descargado). */
+    private final Set<Long> placed = new HashSet<>();
     private final Map<Long, List<Long>> byChunk = new HashMap<>();
 
     private static long chunkKey(int cx, int cz) { return ChunkPos.asLong(cx, cz); }
@@ -28,6 +30,17 @@ public class LootedDragonBalls extends SavedData {
         byChunk.computeIfAbsent(chunkKey(pos.getX() >> 4, pos.getZ() >> 4), k -> new ArrayList<>())
                 .add(pos.asLong());
         setDirty();
+    }
+
+    public Set<Long> placed() { return Collections.unmodifiableSet(placed); }
+
+    public void markPlaced(BlockPos pos) { if (placed.add(pos.asLong())) setDirty(); }
+
+    /** true si la había puesto un jugador. */
+    public boolean forgetPlaced(BlockPos pos) {
+        if (!placed.remove(pos.asLong())) return false;
+        setDirty();
+        return true;
     }
 
     public static final SavedData.Factory<LootedDragonBalls> FACTORY =
@@ -65,12 +78,14 @@ public class LootedDragonBalls extends SavedData {
             d.byChunk.computeIfAbsent(chunkKey(p.getX() >> 4, p.getZ() >> 4), k -> new ArrayList<>())
                     .add(l);
         }
+        for (long l : tag.getLongArray("placed")) d.placed.add(l);
         return d;
     }
 
     @Override
     public @NotNull CompoundTag save(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         tag.putLongArray("looted", looted.stream().mapToLong(Long::longValue).toArray());
+        tag.putLongArray("placed", placed.stream().mapToLong(Long::longValue).toArray());
         return tag;
     }
 }

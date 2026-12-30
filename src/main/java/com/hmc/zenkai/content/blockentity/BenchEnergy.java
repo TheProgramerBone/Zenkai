@@ -1,7 +1,7 @@
 package com.hmc.zenkai.content.blockentity;
 
 /**
- * Búfer de FE del banco de scouter. Consume; NO genera ni reparte.
+ * Búfer de FE del banco de mejoras. Consume; NO genera ni reparte.
  *
  * Por qué no se usa el EnergyStorage de NeoForge tal cual: hace falta que extractEnergy()
  * devuelva 0 SIEMPRE de cara al exterior (un cable no puede vaciar el banco) pero que el

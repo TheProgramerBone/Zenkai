@@ -274,7 +274,7 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
             case SLOT_SPEED -> stack.is(com.hmc.zenkai.registry.ModItems.MACHINE_SPEED_UPGRADE.get());
             case SLOT_STORAGE -> stack.is(com.hmc.zenkai.registry.ModItems.MACHINE_STORAGE_UPGRADE.get());
             // La cámara CARGA la batería con su búfer: vale cualquier ítem de cualquier mod al que se le pueda meter FE.
-            case SLOT_BATTERY -> EnergyGeneratorBlockEntity.acceptsEnergy(stack);
+            case SLOT_BATTERY -> EnergyGeneratorBlockEntity.acceptsEnergy(stack) || CreativeEnergyTankBlockEntity.isInfinite(stack);
             default -> isBaitSlot(slot) && isBaitItem(stack);
         };
     }
@@ -1546,6 +1546,10 @@ public class KiContainmentChamberBlockEntity extends BlockEntity implements Menu
     /** Carga la batería de la ranura con el búfer, al ritmo de la máquina y al que acepte la batería. */
     private void chargeBattery() {
         ItemStack battery = upgrades.getStackInSlot(SLOT_BATTERY);
+        if (CreativeEnergyTankBlockEntity.isInfinite(battery)) {   // esta ranura carga baterías; el tanque infinito hace lo contrario
+            if (energy.space() > 0) { energy.generate(Math.min(feMaxPerTick(), energy.space())); markDirty(); }
+            return;
+        }
         if (battery.isEmpty() || energy.getEnergyStored() <= 0) return;
         IEnergyStorage cell = battery.getCapability(Capabilities.EnergyStorage.ITEM);
         if (cell == null || !cell.canReceive()) return;

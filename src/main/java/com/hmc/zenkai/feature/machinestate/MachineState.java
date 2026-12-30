@@ -77,7 +77,7 @@ public final class MachineState {
             return tag;
         }
         DROPPED.forEach(tag::remove);
-        tag.remove("Owner");   // el banco de scouter guarda además a quién pertenece el trabajo en curso
+        tag.remove("Owner");   // el banco de mejoras guarda además a quién pertenece el trabajo en curso
         if (tag.contains(MachineLock.TAG)) {
             CompoundTag lock = tag.getCompound(MachineLock.TAG);
             lock.remove("Owner");

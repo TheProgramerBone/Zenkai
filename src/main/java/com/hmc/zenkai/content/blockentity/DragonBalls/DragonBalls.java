@@ -94,4 +94,11 @@ public class DragonBalls extends HorizontalDirectionalBlock implements SimpleWat
         tooltipComponents.add(Component.translatable("tooltip.zenkai.dragon_balls"));
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
+
+    @Override
+    protected void onPlace(@org.jetbrains.annotations.NotNull BlockState state, @org.jetbrains.annotations.NotNull net.minecraft.world.level.Level level,
+                           @org.jetbrains.annotations.NotNull BlockPos pos, @org.jetbrains.annotations.NotNull BlockState old, boolean moved) {
+        super.onPlace(state, level, pos, old, moved);
+        com.hmc.zenkai.worldgen.DragonBallIndex.track(level, pos);   // para que el radar la vea
+    }
 }

@@ -15,7 +15,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
  * Luz de la cámara, emisiva SOLO mientras carga. Dos pasadas aditivas sobre el modelo, con el
- * mismo truco que ScouterBenchGlowLayer (y por su mismo motivo: un AutoGlowingGeoLayer borra de
+ * mismo truco que UpgradeBenchGlowLayer (y por su mismo motivo: un AutoGlowingGeoLayer borra de
  * la textura base los píxeles del glowmask y, como esta capa se salta con la máquina apagada,
  * dejaría huecos):
  *   1. el GLOWMASK: LED, ranura de lectura y aro escáner, con su color propio;

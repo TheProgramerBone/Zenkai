@@ -103,15 +103,15 @@ public class ModSounds {
      *  usaba antes de tener paleta propia. */
     public static final Supplier<SoundEvent> BLACK_FLASH = registerSoundEvent("black_flash");
 
-    // ── Banco de scouter ─────────────────────────────────────────────────────
-    public static final Supplier<SoundEvent> SCOUTER_BENCH_OPEN    = registerSoundEvent("scouter_bench_open");
-    public static final Supplier<SoundEvent> SCOUTER_BENCH_INSERT  = registerSoundEvent("scouter_bench_insert");
-    public static final Supplier<SoundEvent> SCOUTER_BENCH_REMOVE  = registerSoundEvent("scouter_bench_remove");
-    public static final Supplier<SoundEvent> SCOUTER_BENCH_START   = registerSoundEvent("scouter_bench_start");
-    public static final Supplier<SoundEvent> SCOUTER_BENCH_WORKING = registerSoundEvent("scouter_bench_working");
-    public static final Supplier<SoundEvent> SCOUTER_BENCH_FINISH  = registerSoundEvent("scouter_bench_finish");
-    public static final Supplier<SoundEvent> SCOUTER_BENCH_CANCEL  = registerSoundEvent("scouter_bench_cancel");
-    public static final Supplier<SoundEvent> SCOUTER_BENCH_FAIL    = registerSoundEvent("scouter_bench_fail");
+    // ── Banco de mejoras ─────────────────────────────────────────────────────
+    public static final Supplier<SoundEvent> UPGRADE_BENCH_OPEN    = registerSoundEvent("upgrade_bench_open");
+    public static final Supplier<SoundEvent> UPGRADE_BENCH_INSERT  = registerSoundEvent("upgrade_bench_insert");
+    public static final Supplier<SoundEvent> UPGRADE_BENCH_REMOVE  = registerSoundEvent("upgrade_bench_remove");
+    public static final Supplier<SoundEvent> UPGRADE_BENCH_START   = registerSoundEvent("upgrade_bench_start");
+    public static final Supplier<SoundEvent> UPGRADE_BENCH_WORKING = registerSoundEvent("upgrade_bench_working");
+    public static final Supplier<SoundEvent> UPGRADE_BENCH_FINISH  = registerSoundEvent("upgrade_bench_finish");
+    public static final Supplier<SoundEvent> UPGRADE_BENCH_CANCEL  = registerSoundEvent("upgrade_bench_cancel");
+    public static final Supplier<SoundEvent> UPGRADE_BENCH_FAIL    = registerSoundEvent("upgrade_bench_fail");
     /** Estampido sónico del vuelo (FlightFx). Evento propio para tener subtítulo propio; el audio
      *  de relleno es el de vanilla hasta que haya uno del mod. */
     /** Silbido en bucle de la nube Kinton (client/sound/KintounWindSound). */

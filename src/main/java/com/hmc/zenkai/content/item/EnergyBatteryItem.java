@@ -28,7 +28,7 @@ import java.util.List;
  * cualquier cargador de otro mod, sin puente propio (compat = coexistir).
  *
  * CÓMO SE GASTA dentro de Zenkai, donde las máquinas no tienen ranura de batería: clic derecho
- * sobre un bloque que acepte FE (el banco de scouter, por ejemplo) vuelca en él lo que quepa. Es
+ * sobre un bloque que acepte FE (el banco de mejoras, por ejemplo) vuelca en él lo que quepa. Es
  * la versión manual de «generador pegado al banco»: llevar la energía en la mano.
  *
  * NO SE APILA: dos baterías con carga distinta no pueden compartir stack, y una pila de vacías

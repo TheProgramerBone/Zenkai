@@ -292,49 +292,49 @@
       "zenkai:ki/ki_attack_release_5"
     ]
   },
-  "scouter_bench_open": {
-    "subtitle": "sounds.zenkai.scouter_bench_open",
+  "upgrade_bench_open": {
+    "subtitle": "sounds.zenkai.upgrade_bench_open",
     "sounds": [
-      "zenkai:machines/scouter_bench_open"
+      "zenkai:machines/upgrade_bench_open"
     ]
   },
-  "scouter_bench_insert": {
-    "subtitle": "sounds.zenkai.scouter_bench_insert",
+  "upgrade_bench_insert": {
+    "subtitle": "sounds.zenkai.upgrade_bench_insert",
     "sounds": [
-      "zenkai:machines/scouter_bench_insert"
+      "zenkai:machines/upgrade_bench_insert"
     ]
   },
-  "scouter_bench_remove": {
-    "subtitle": "sounds.zenkai.scouter_bench_remove",
+  "upgrade_bench_remove": {
+    "subtitle": "sounds.zenkai.upgrade_bench_remove",
     "sounds": [
-      "zenkai:machines/scouter_bench_remove"
+      "zenkai:machines/upgrade_bench_remove"
     ]
   },
-  "scouter_bench_start": {
-    "subtitle": "sounds.zenkai.scouter_bench_start",
+  "upgrade_bench_start": {
+    "subtitle": "sounds.zenkai.upgrade_bench_start",
     "sounds": [
-      "zenkai:machines/scouter_bench_start"
+      "zenkai:machines/upgrade_bench_start"
     ]
   },
-  "scouter_bench_working": {
-    "subtitle": "sounds.zenkai.scouter_bench_working",
+  "upgrade_bench_working": {
+    "subtitle": "sounds.zenkai.upgrade_bench_working",
     "sounds": [
       {
-        "name": "zenkai:machines/scouter_bench_working",
+        "name": "zenkai:machines/upgrade_bench_working",
         "stream": false
       }
     ]
   },
-  "scouter_bench_finish": {
-    "subtitle": "sounds.zenkai.scouter_bench_finish",
+  "upgrade_bench_finish": {
+    "subtitle": "sounds.zenkai.upgrade_bench_finish",
     "sounds": [
-      "zenkai:machines/scouter_bench_finish"
+      "zenkai:machines/upgrade_bench_finish"
     ]
   },
-  "scouter_bench_cancel": {
-    "subtitle": "sounds.zenkai.scouter_bench_cancel",
+  "upgrade_bench_cancel": {
+    "subtitle": "sounds.zenkai.upgrade_bench_cancel",
     "sounds": [
-      "zenkai:machines/scouter_bench_cancel"
+      "zenkai:machines/upgrade_bench_cancel"
     ]
   },
   "machine_generator_loop": {
@@ -611,10 +611,10 @@
       "zenkai:machines/recovery_tank_heal_stop"
     ]
   },
-  "scouter_bench_fail": {
-    "subtitle": "sounds.zenkai.scouter_bench_fail",
+  "upgrade_bench_fail": {
+    "subtitle": "sounds.zenkai.upgrade_bench_fail",
     "sounds": [
-      "zenkai:machines/scouter_bench_fail"
+      "zenkai:machines/upgrade_bench_fail"
     ]
   },
   "specialist": {

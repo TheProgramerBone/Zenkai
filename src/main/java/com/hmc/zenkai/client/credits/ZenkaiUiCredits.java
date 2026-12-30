@@ -75,7 +75,7 @@ public final class ZenkaiUiCredits {
         credit(Category.UI, "WeightScreen", AUTHOR, "Screen design");
         credit(Category.UI, "HudPlacementScreen", AUTHOR, "Screen design");
         credit(Category.UI, "NpcMarkerScreen", AUTHOR, "Screen design");
-        credit(Category.UI, "ScouterBenchScreen", AUTHOR, "Screen design");
+        credit(Category.UI, "UpgradeBenchScreen", AUTHOR, "Screen design");
         credit(Category.UI, "EnergyGeneratorScreen", AUTHOR, "Screen design");
         credit(Category.UI, "ShenlongWishScreen", AUTHOR, "Screen design");
         credit(Category.UI, "ImmortalWishScreen", AUTHOR, "Screen design");

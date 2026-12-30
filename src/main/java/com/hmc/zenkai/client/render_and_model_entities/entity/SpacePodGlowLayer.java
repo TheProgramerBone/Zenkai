@@ -15,7 +15,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 /**
  * Pantallas de cabina + toberas de la SpacePod. Emisivas SOLO mientras hay alguien pilotando
  * — pedido explícito del usuario ("solo mientras hay piloto"), mismo espíritu que
- * ScouterBenchGlowLayer (banco de scouter, mira el BlockState WORKING en vez de un pasajero):
+ * UpgradeBenchGlowLayer (banco de mejoras, mira el BlockState WORKING en vez de un pasajero):
  * un motor que arranca al subirse alguien, no unas luces que se quedan encendidas con la nave
  * vacía y aparcada.
  * Mismo mecanismo que esa clase, y por el mismo motivo — ver su javadoc para el porqué de un

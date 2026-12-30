@@ -7,11 +7,11 @@ import com.hmc.zenkai.client.render_and_model_entities.entity.PlayerLookRenderer
 import com.hmc.zenkai.client.gui.screens.ClientConfigScreen;
 import com.hmc.zenkai.compat.ponder.PonderCompat;
 import com.hmc.zenkai.client.gui.screens.EnergyGeneratorScreen;
-import com.hmc.zenkai.client.gui.screens.ScouterBenchScreen;
-import com.hmc.zenkai.client.render_and_model_entities.blockentity.ScouterBenchRenderer;
-import com.hmc.zenkai.client.sound.ScouterBenchSounds;
+import com.hmc.zenkai.client.gui.screens.UpgradeBenchScreen;
+import com.hmc.zenkai.client.render_and_model_entities.blockentity.UpgradeBenchRenderer;
+import com.hmc.zenkai.client.sound.UpgradeBenchSounds;
 import com.hmc.zenkai.config.ClientConfig;
-import com.hmc.zenkai.content.blockentity.ScouterBenchBlockEntity;
+import com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity;
 import com.hmc.zenkai.event.*;
 import com.hmc.zenkai.client.ClientZenkaiPalTick;
 import com.hmc.zenkai.client.fluid.HealingWaterFluidClientExtensions;
@@ -212,8 +212,8 @@ public class Zenkai {
         var e = com.hmc.zenkai.feature.sideconfig.SideConfigurable.Channel.ENERGY;
         var f = com.hmc.zenkai.feature.sideconfig.SideConfigurable.Channel.FLUID;
         var it = com.hmc.zenkai.feature.sideconfig.SideConfigurable.Channel.ITEMS;
-        // Banco de scouter y barrera: solo consumen FE.
-        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.SCOUTER_BENCH.get(), e);
+        // Banco de mejoras y barrera: solo consumen FE.
+        com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.UPGRADE_BENCH.get(), e);
         com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.BARRIER_GENERATOR.get(), e);
         com.hmc.zenkai.feature.sideconfig.Ports.register(event, ModBlockEntities.GRAVITY_CHAMBER.get(), e);
         // Generador: entra combustible y sale FE (un cable de Mekanism puede tirar de él).
@@ -249,6 +249,13 @@ public class Zenkai {
         event.registerItem(Capabilities.EnergyStorage.ITEM,
                 (stack, ctx) -> com.hmc.zenkai.content.item.EnergyBatteryItem.storage(stack),
                 com.hmc.zenkai.registry.ModItems.ENERGY_BATTERY.get());
+        // El tanque infinito, en la ranura de batería de cualquier máquina, la alimenta sin gastarse.
+        event.registerItem(Capabilities.EnergyStorage.ITEM,
+                (stack, ctx) -> com.hmc.zenkai.content.blockentity.CreativeEnergyTankBlockEntity.INFINITE,
+                com.hmc.zenkai.registry.ModBlocks.CREATIVE_ENERGY_TANK.get());
+        event.registerItem(Capabilities.EnergyStorage.ITEM,
+                (stack, ctx) -> com.hmc.zenkai.content.item.DragonRadarItem.storage(stack),
+                com.hmc.zenkai.registry.ModItems.DRAGON_BALL_RADAR.get());
 
         // Motor de Ki: solo con Create presente (compat opcional, ver compat/create/KiMotorFactory).
         if (com.hmc.zenkai.compat.create.KiMotorFactory.loaded()) {
@@ -286,7 +293,7 @@ public class Zenkai {
         @SubscribeEvent
         public static void registerScreens(RegisterMenuScreensEvent event) {
             event.register(ModMenuTypes.STACK_WISH.get(), StackWishScreen::new);
-            event.register(ModMenuTypes.SCOUTER_BENCH.get(), ScouterBenchScreen::new);
+            event.register(ModMenuTypes.UPGRADE_BENCH.get(), UpgradeBenchScreen::new);
             event.register(ModMenuTypes.ENERGY_GENERATOR.get(), EnergyGeneratorScreen::new);
             event.register(ModMenuTypes.KI_CHAMBER.get(), com.hmc.zenkai.client.gui.screens.KiChamberScreen::new);
             event.register(ModMenuTypes.PLAYER_BODY.get(), com.hmc.zenkai.client.gui.screens.PlayerBodyScreen::new);
@@ -335,7 +342,7 @@ public class Zenkai {
             // cadenas al llegar recetas nuevas. No hace nada sin Patchouli.
             com.hmc.zenkai.compat.patchouli.PatchouliCompat.registerClient();
 
-            ScouterBenchBlockEntity.clientTickHook = ScouterBenchSounds::tick;
+            UpgradeBenchBlockEntity.clientTickHook = UpgradeBenchSounds::tick;
 
             // Icono del scouter roto: propiedad 0/1 que dispara el override del modelo.
             // Un item aparte habría partido el tag de tinte, la receta y el slot de Curios.
@@ -394,8 +401,8 @@ public class Zenkai {
             );
 
             BlockEntityRenderers.register(
-                    ModBlockEntities.SCOUTER_BENCH.get(),
-                    ScouterBenchRenderer::new
+                    ModBlockEntities.UPGRADE_BENCH.get(),
+                    UpgradeBenchRenderer::new
             );
 
             // Nivel en el cristal de los tanques (los cables comparten tipo: el renderer los ignora).

@@ -88,7 +88,7 @@ public class ColorPickerWidget extends AbstractWidget {
      * los tres lo colocan a `panelLeft + BG_W + 8`, fuera de cualquier fondo — ver el javadoc de
      * renderFrame). Si el que llama ya pinta su propio fondo/borde alrededor del hueco donde
      * mete el picker, ese relleno extra se sale de ese hueco en vez de quedarse dentro: pasó en
-     * ScouterBenchScreen, cuyo drawTintBackdrop ya delimita la zona y no dejaba margen para un
+     * UpgradeBenchScreen, cuyo drawTintBackdrop ya delimita la zona y no dejaba margen para un
      * segundo marco — el resultado era un rectángulo opaco tapando el título y la fila de
      * slots. `.noFrame()` es para ese caso: la caja de colisión/arrastre no cambia (ya era solo
      * TOTAL_W x TOTAL_H, sin el relleno), así que layouts existentes no se mueven.
@@ -97,7 +97,7 @@ public class ColorPickerWidget extends AbstractWidget {
     private boolean drawFrame = true;
 
     /**
-     * Sin la muestra propia de la derecha: para quien pinta su propia comparación (el banco de scouter pone ANTES/NUEVO
+     * Sin la muestra propia de la derecha: para quien pinta su propia comparación (el banco de mejoras pone ANTES/NUEVO
      * en una columna aparte, 2026-11-29). La caja del widget se estrecha a SV + barra de matiz.
      */
     public ColorPickerWidget noPreview() {

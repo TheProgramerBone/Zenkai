@@ -1,17 +1,63 @@
 {
   "parent": "item/generated",
   "textures": {
-    "layer0": "zenkai:item/dragon_balls/dragon_ball_radar_base"
+    "layer0": "zenkai:item/dragon_balls/dragon_ball_radar",
+    "layer1": "zenkai:item/dragon_balls/dragon_ball_radar_button"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        -6,
+        -4,
+        0
+      ],
+      "translation": [
+        -3.2,
+        6.4,
+        1
+      ],
+      "scale": [
+        0.46,
+        0.46,
+        0.46
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -6,
+        -4,
+        0
+      ],
+      "translation": [
+        -3.2,
+        6.4,
+        1
+      ],
+      "scale": [
+        0.46,
+        0.46,
+        0.46
+      ]
+    }
   },
   "overrides": [
-    { "predicate": { "zenkai:active": 1, "angle": 0.0 },    "model": "zenkai:item/dragon_ball_radar_n"  },
-    { "predicate": { "zenkai:active": 1, "angle": 0.0625 }, "model": "zenkai:item/dragon_ball_radar_ne" },
-    { "predicate": { "zenkai:active": 1, "angle": 0.1875 }, "model": "zenkai:item/dragon_ball_radar_e"  },
-    { "predicate": { "zenkai:active": 1, "angle": 0.3125 }, "model": "zenkai:item/dragon_ball_radar_se" },
-    { "predicate": { "zenkai:active": 1, "angle": 0.4375 }, "model": "zenkai:item/dragon_ball_radar_s"  },
-    { "predicate": { "zenkai:active": 1, "angle": 0.5625 }, "model": "zenkai:item/dragon_ball_radar_sw" },
-    { "predicate": { "zenkai:active": 1, "angle": 0.6875 }, "model": "zenkai:item/dragon_ball_radar_w"  },
-    { "predicate": { "zenkai:active": 1, "angle": 0.8125 }, "model": "zenkai:item/dragon_ball_radar_nw" },
-    { "predicate": { "zenkai:active": 1, "angle": 0.9375 }, "model": "zenkai:item/dragon_ball_radar_n"  }
+    {
+      "predicate": {
+        "zenkai:screen": 0.25
+      },
+      "model": "zenkai:item/dragon_ball_radar_empty"
+    },
+    {
+      "predicate": {
+        "zenkai:screen": 0.5
+      },
+      "model": "zenkai:item/dragon_ball_radar_on"
+    },
+    {
+      "predicate": {
+        "zenkai:screen": 1.0
+      },
+      "model": "zenkai:item/dragon_ball_radar_near"
+    }
   ]
 }

@@ -23,7 +23,8 @@ import java.util.Map;
  */
 public record ScouterUpgradeSyncPacket(Map<ScouterUpgrade, List<ScouterUpgradeCost>> costs,
                                        ScouterRepairCost repair,
-                                       ScouterTintCost tint)
+                                       ScouterTintCost tint,
+                                       List<ScouterUpgradeCost> radar)
         implements CustomPacketPayload {
 
     public static final Type<ScouterUpgradeSyncPacket> TYPE =
@@ -44,6 +45,8 @@ public record ScouterUpgradeSyncPacket(Map<ScouterUpgrade, List<ScouterUpgradeCo
         // da basura en el cliente.
         ScouterRepairCost.encode(buf, pkt.repair());
         ScouterTintCost.encode(buf, pkt.tint());
+        buf.writeVarInt(pkt.radar().size());
+        for (ScouterUpgradeCost c : pkt.radar()) ScouterUpgradeCost.encode(buf, c);
     }
 
     private static ScouterUpgradeSyncPacket decode(RegistryFriendlyByteBuf buf) {
@@ -58,9 +61,11 @@ public record ScouterUpgradeSyncPacket(Map<ScouterUpgrade, List<ScouterUpgradeCo
             // igual (arriba) y se descarta la entrada, en vez de desincronizar el buffer.
             if (u != null) map.put(u, List.copyOf(list));
         }
-        return new ScouterUpgradeSyncPacket(map,
-                ScouterRepairCost.decode(buf),
-                ScouterTintCost.decode(buf));
+        ScouterRepairCost repair = ScouterRepairCost.decode(buf);
+        ScouterTintCost tint = ScouterTintCost.decode(buf);
+        List<ScouterUpgradeCost> radar = new ArrayList<>();
+        for (int i = buf.readVarInt(); i > 0; i--) radar.add(ScouterUpgradeCost.decode(buf));
+        return new ScouterUpgradeSyncPacket(map, repair, tint, List.copyOf(radar));
     }
 
     @Override
@@ -71,6 +76,7 @@ public record ScouterUpgradeSyncPacket(Map<ScouterUpgrade, List<ScouterUpgradeCo
             ScouterUpgradeCost.replaceAll(pkt.costs());
             ScouterRepairCost.replace(pkt.repair());
             ScouterTintCost.replace(pkt.tint());
+            com.hmc.zenkai.feature.radar.RadarUpgradeCost.replace(pkt.radar());
         });
     }
 }

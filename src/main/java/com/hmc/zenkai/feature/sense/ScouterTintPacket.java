@@ -1,7 +1,7 @@
 package com.hmc.zenkai.feature.sense;
 
 import com.hmc.zenkai.Zenkai;
-import com.hmc.zenkai.client.gui.menu.ScouterBenchMenu;
+import com.hmc.zenkai.client.gui.menu.UpgradeBenchMenu;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -40,10 +40,10 @@ public record ScouterTintPacket(int rgb, boolean reset) implements CustomPacketP
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             // El menú abierto ES la autorización: si no tiene el banco delante, no hay nada
             // que teñir. Así no hace falta mandar ni revalidar un BlockPos.
-            if (!(sp.containerMenu instanceof ScouterBenchMenu menu)) return;
+            if (!(sp.containerMenu instanceof UpgradeBenchMenu menu)) return;
 
             ItemStack scouter = menu.scouter();
-            if (scouter.isEmpty()) return;
+            if (!(scouter.getItem() instanceof com.hmc.zenkai.content.item.ScouterItem)) return;   // vacío o un radar
             if (ScouterStacks.isBroken(scouter)) return;      // roto: primero se repara
             if (menu.isWorking()) return;                      // no mientras hay trabajo
 

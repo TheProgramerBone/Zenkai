@@ -98,6 +98,38 @@ public final class TransportGameTests {
         h.succeed();
     }
 
+    /** El tanque infinito como batería de una máquina (no se gasta) y cargando ítems en su propia pantalla. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void creativeTankWorksAsBatteryAndChargesItems(GameTestHelper h) {
+        var tank = new net.minecraft.world.item.ItemStack(ModBlocks.CREATIVE_ENERGY_TANK.get());
+        h.setBlock(A, ModBlocks.UPGRADE_BENCH.get());
+        com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity bench = h.getBlockEntity(A);
+        int slot = com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity.SLOT_BATTERY;
+        h.assertTrue(bench.canPlaceItem(slot, tank), "El banco lo acepta como batería");
+        bench.setItem(slot, tank.copy());
+        for (int i = 0; i < 20; i++) {
+            com.hmc.zenkai.content.blockentity.UpgradeBenchBlockEntity.serverTick(h.getLevel(), h.absolutePos(A), h.getBlockState(A), bench);
+        }
+        h.assertTrue(bench.energyHandler().getEnergyStored() > 0 && bench.getItem(slot).getCount() == 1, "Lo alimenta y sigue ahí");
+
+        h.setBlock(C, ModBlocks.CREATIVE_ENERGY_TANK.get());
+        com.hmc.zenkai.content.blockentity.CreativeEnergyTankBlockEntity be = h.getBlockEntity(C);
+        var player = ZenkaiGameTestHelpers.raceChosenPlayer(h);
+        player.setPos(h.absolutePos(C).getCenter());
+        var menu = new com.hmc.zenkai.client.gui.menu.TankMenu(1, player.getInventory(), be);
+        h.assertTrue(menu.stillValid(player), "El menú sigue abierto");
+        player.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.ENERGY_BATTERY.get()));
+        menu.quickMoveStack(player, 6 + 27);   // primera casilla de la barra
+        h.assertTrue(!be.items().getStackInSlot(0).isEmpty(), "El shift-clic mete la batería");
+        h.assertFalse(menu.slots.get(1).mayPlace(tank), "No se carga a sí mismo");
+        for (int i = 0; i < 2000; i++) {
+            com.hmc.zenkai.content.blockentity.CreativeEnergyTankBlockEntity.serverTick(h.getLevel(), h.absolutePos(C), h.getBlockState(C), be);
+        }
+        var cell = be.items().getStackInSlot(0).getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
+        h.assertTrue(cell != null && cell.getEnergyStored() == cell.getMaxEnergyStored(), "La batería queda llena");
+        h.succeed();
+    }
+
     /** Un cable es un conducto: si el tanque de destino tiene hueco, no se queda con un resto (ni energía ni fluido). */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void cableAndPipeEmptyCompletelyIntoATankWithRoom(GameTestHelper h) {

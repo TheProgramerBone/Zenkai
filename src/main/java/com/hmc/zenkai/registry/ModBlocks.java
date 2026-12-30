@@ -6,7 +6,7 @@ import com.hmc.zenkai.content.blockentity.AllDragonBalls.AllDragonBallsBlock;
 import com.hmc.zenkai.content.blockentity.DragonBalls.DragonBalls;
 import com.hmc.zenkai.content.blockentity.DragonBalls.NamekDragonBalls;
 import com.hmc.zenkai.content.blockentity.NamekianGrassBlock;
-import com.hmc.zenkai.content.item.ScouterBenchBlockItem;
+import com.hmc.zenkai.content.item.UpgradeBenchBlockItem;
 import net.minecraft.util.ColorRGBA;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.effect.MobEffects;
@@ -570,14 +570,14 @@ public class ModBlocks {
                     .mapColor(MapColor.COLOR_PINK)));
     // ══ fin HFIL ═══════════════════════════════════════════════════════════════════════════
 
-    public static final DeferredBlock<Block> SCOUTER_BENCH = registerBlock("scouter_bench",
-            () -> new ScouterBenchBlock(BlockBehaviour.Properties.of()
+    public static final DeferredBlock<Block> UPGRADE_BENCH = registerBlock("upgrade_bench",
+            () -> new UpgradeBenchBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
                     .sound(SoundType.METAL)
                     .strength(3.5f, 6f)
                     .requiresCorrectToolForDrops()
                     .noOcclusion()),
-            b -> new ScouterBenchBlockItem(b.get(), new Item.Properties()));
+            b -> new UpgradeBenchBlockItem(b.get(), new Item.Properties()));
 
     public static final DeferredBlock<Block> ENERGY_GENERATOR = registerBlock("energy_generator",
             () -> new EnergyGeneratorBlock(BlockBehaviour.Properties.of()
@@ -1395,6 +1395,13 @@ public class ModBlocks {
         MOD_BLOCKS.addAlias(old, id);
         ModItems.ITEMS.addAlias(old, id);
         ModBlockEntities.BLOCK_ENTITIES.addAlias(old, id);
+        // Banco de mejoras (0.8.0): se llamó scouter_bench desde la 0.2.0, cuando solo mejoraba el scouter. Con el alias, los bancos
+        // colocados o guardados conservan lo que llevan dentro.
+        var scouterBench = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "scouter_bench");
+        var upgradeBench = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "upgrade_bench");
+        MOD_BLOCKS.addAlias(scouterBench, upgradeBench);
+        ModItems.ITEMS.addAlias(scouterBench, upgradeBench);
+        ModBlockEntities.BLOCK_ENTITIES.addAlias(scouterBench, upgradeBench);
         MOD_BLOCKS.register(eventBus);
     }
 

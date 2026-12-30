@@ -256,7 +256,7 @@ public final class PortGameTests {
         for (Direction d : Direction.values()) {
             h.assertTrue((energyAt(h, POS, d) != null) == (d == Direction.DOWN), "Consola: FE solo por debajo, no por " + d);
         }
-        for (Block b : new Block[]{ModBlocks.BARRIER_GENERATOR.get(), ModBlocks.SCOUTER_BENCH.get(), ModBlocks.KI_TURRET.get()}) {
+        for (Block b : new Block[]{ModBlocks.BARRIER_GENERATOR.get(), ModBlocks.UPGRADE_BENCH.get(), ModBlocks.KI_TURRET.get()}) {
             h.setBlock(POS, b);
             h.assertTrue(energyAt(h, POS, Direction.UP) == null, "Sin puerto arriba: " + b);
             h.assertTrue(energyAt(h, POS, Direction.DOWN) != null, "Por debajo sí: " + b);
@@ -264,7 +264,7 @@ public final class PortGameTests {
         ItemStack wrench = new ItemStack(ModItems.WRENCH.get());
         net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, wrench,
                 t -> t.putInt("Mode", WrenchItem.Mode.ITEMS.ordinal()));
-        for (Block b : new Block[]{ModBlocks.BARRIER_GENERATOR.get(), ModBlocks.SCOUTER_BENCH.get(), ModBlocks.KI_TURRET.get()}) {
+        for (Block b : new Block[]{ModBlocks.BARRIER_GENERATOR.get(), ModBlocks.UPGRADE_BENCH.get(), ModBlocks.KI_TURRET.get()}) {
             h.setBlock(POS, b);
             PortMachine m = h.getBlockEntity(POS);
             h.assertTrue(!m.sideChannels().contains(Channel.ITEMS), "Sin canal de ítems (torreta sin recolector): " + b);

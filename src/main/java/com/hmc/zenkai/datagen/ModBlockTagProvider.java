@@ -47,7 +47,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.HFIL_JANEMBA_BLUE_MASS.get(),
                 ModBlocks.NAMEKIAN_STONE.get(),
                 ModBlocks.NAMEKIAN_COBBLESTONE.get(),
-                ModBlocks.SCOUTER_BENCH.get(),
+                ModBlocks.UPGRADE_BENCH.get(),
                 ModBlocks.ENERGY_GENERATOR.get(),
                 ModBlocks.ARMOR_FABRICATOR.get(),
                 ModBlocks.IMBUING_STATION.get(),
