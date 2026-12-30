@@ -17,6 +17,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import com.hmc.zenkai.registry.ModCommands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,7 +64,18 @@ public final class RageDebugCommands {
                 .then(Commands.literal("env").executes(c -> pet(c, true))));
         root.then(Commands.literal("reset").executes(RageDebugCommands::reset));
         root.then(Commands.literal("status").executes(RageDebugCommands::status));
+        // Vacía la crónica (la normal es historia y no se borra).
+        root.then(Commands.literal("chronicle").then(onPlayers("clear", PlayerCommands::clearRageChronicle)));
+        // Olvida qué formas ya se vieron: la secuencia larga vuelve a salir.
+        root.then(Commands.literal("scene").then(onPlayers("reset", PlayerCommands::resetRageScene)));
         return root;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> onPlayers(String word, ModCommands.PlayerAction action) {
+        return Commands.literal(word)
+                .executes(c -> action.run(c, c.getSource().getPlayerOrException()))
+                .then(Commands.argument("player", EntityArgument.players())
+                        .executes(c -> ModCommands.forEach(c, ModCommands.targets(c), action)));
     }
 
     private static int run(CommandContext<CommandSourceStack> ctx, Scene scene) throws CommandSyntaxException {

@@ -65,9 +65,7 @@ public interface WheelIcon {
             var player = Minecraft.getInstance().player;
             if (player == null) return;
             int x = cx - size / 2, y = cy - size / 2;
-            PlayerChatHeads.drawCharacter(g, player, x, y, size);
-            // La miniatura fija su propio color: para apagarla se le pone un velo encima (es un cuadrado exacto).
-            if (b < 1f) g.fill(x, y, x + size, y + size, ((int) ((1f - b) * 255) << 24) | 0x101014);
+            PlayerChatHeads.drawCharacter(g, player, x, y, size, b);
         };
     }
 }

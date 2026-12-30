@@ -138,7 +138,7 @@ public final class DebugCommands {
         return com.hmc.zenkai.feature.training.MasterSparring.start(sp, gods.getFirst()) ? 1 : 0;
     }
 
-    /** {@code /zenkai debug uidominion <0-100>}: pone el Dominio del Ultra Instinto. */
+    /** {@code /zenkai debug dominion ui <0-100>}: pone el Dominio del Ultra Instinto. */
     public static int debugUiDominion(CommandContext<CommandSourceStack> c, int value) throws CommandSyntaxException {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp).flags().setUiDominion(value);
@@ -147,7 +147,7 @@ public final class DebugCommands {
         return 1;
     }
 
-    /** {@code /zenkai debug divinedominion <0-100>}: pone el Dominio divino. */
+    /** {@code /zenkai debug dominion divine <0-100>}: pone el Dominio divino. */
     public static int debugDivineDominion(CommandContext<CommandSourceStack> c, int value) throws CommandSyntaxException {
         ServerPlayer sp = c.getSource().getPlayerOrException();
         com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp).flags().setDivineDominion(value);
@@ -251,27 +251,6 @@ public final class DebugCommands {
                         + " (" + String.format("%.2f", 100.0 * le.getHealth() / Math.max(1f, le.getMaxHealth())) + "%)"
                         + "\n  body  : " + body
         ).withStyle(ChatFormatting.AQUA), false);
-        return 1;
-    }
-
-    /** Atajo de "/zenkai debug connector set" (ver el comentario de arriba): raytracea el
-     *  bloque en el punto de mira y, si es un piece_connector, le cambia el socket
-     *  directamente, sin pasar por PieceConnectorScreen. */
-    public static int debugSetConnectorSocket(CommandContext<CommandSourceStack> ctx, ResourceLocation socket)
-            throws CommandSyntaxException {
-        ServerPlayer sp = ctx.getSource().getPlayerOrException();
-        HitResult hit = sp.pick(sp.blockInteractionRange() + 1.0, 1.0F, false);
-        if (hit.getType() != HitResult.Type.BLOCK || !(hit instanceof BlockHitResult blockHit)) {
-            ctx.getSource().sendFailure(Component.translatable("command.zenkai.debug.connector.none"));
-            return 0;
-        }
-        BlockPos pos = blockHit.getBlockPos();
-        if (!(sp.level().getBlockEntity(pos) instanceof PieceConnectorBlockEntity be)) {
-            ctx.getSource().sendFailure(Component.translatable("command.zenkai.debug.connector.not_one"));
-            return 0;
-        }
-        be.setSocket(socket);
-        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.debug.connector.set", pos.toShortString(), String.valueOf(socket)), true);
         return 1;
     }
 

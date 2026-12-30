@@ -14,8 +14,8 @@ import java.util.function.Predicate;
 
 /**
  * Textura conectada por la FORMA real y no por caras enteras: el marco sigue el contorno de cada superficie. La usan
- * las escaleras de las piedras pulidas y del katchin cortado (2026-12-05), que se unen solo entre escaleras del mismo
- * bloque, y el concreto estructural (2026-12-13), donde bloque, slab y escaleras de un mismo color forman un grupo.
+ * las escaleras del katchin cortado (2026-12-05), que se unen solo entre sí, y las piedras pulidas y el concreto
+ * estructural, donde bloque, slab y escaleras de un mismo material o color forman un grupo.
  *
  * <p>La primera versión de las escaleras unía solo las que tenían el mismo estado y enmarcaba cada quad por separado;
  * el usuario vio dos fallos: el lateral en L salía como dos rectángulos con doble marco en la costura, y en una

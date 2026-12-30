@@ -1,5 +1,6 @@
 package com.hmc.zenkai.client.model;
 
+import com.hmc.zenkai.content.block.NamekianLampStyle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockAndTintGetter;
@@ -28,11 +29,13 @@ final class HalfBlockGrid {
 
     HalfBlockGrid(BlockAndTintGetter level, BlockPos pos, Predicate<BlockState> inGroup) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        BlockState self = level.getBlockState(pos);
         for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
             m.setWithOffset(pos, dx, dy, dz);
             BlockState st = level.getBlockState(m);
             if (st.isAir()) continue;
-            boolean g = inGroup.test(st);
+            // La lámpara de Namek que imita la piedra pulida cuenta como del grupo para el bloque entero.
+            boolean g = inGroup.test(st) || NamekianLampStyle.bridges(level, self, st, m);
             VoxelShape shape = g ? st.getShape(level, m) : st.canOcclude() ? st.getOcclusionShape(level, m) : null;
             if (shape == null || shape.isEmpty()) continue;
             // El cubo entero (el caso común en una pared) no necesita desglosar la forma en cajas.

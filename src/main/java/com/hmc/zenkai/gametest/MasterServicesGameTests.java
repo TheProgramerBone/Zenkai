@@ -588,7 +588,7 @@ public class MasterServicesGameTests {
         helper.assertTrue(!MasterFavors.taste(sp, "minecraft:apple"), "Bills recuerda la manzana");
         MasterFavors.reset(sp, true);
         helper.assertTrue(MasterFavors.taste(sp, "minecraft:apple"), "Con el completo, la olvida");
-        for (String name : java.util.List.of("services", "shenlong", "summon")) {
+        for (String name : java.util.List.of("services", "forms", "summon")) {
             var node = sp.server.getCommands().getDispatcher().getRoot().getChild("zenkai").getChild("reset").getChild(name);
             helper.assertTrue(node != null && node.getCommand() != null, "Falta /zenkai reset " + name);
         }

@@ -1,6 +1,7 @@
 package com.hmc.zenkai.client.gui.inventory;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.config.ClientConfig;
 import com.hmc.zenkai.feature.inventory.InventoryActions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -59,19 +60,28 @@ public final class InventoryQol {
         rmbDrag = shiftDrag = false;
         scroll = 0;
         if (!BUTTONS || !(e.getScreen() instanceof AbstractContainerScreen<?> s)) return;
+        boolean sort = ClientConfig.inventorySortButton();
+        boolean move = ClientConfig.inventoryMoveButtons();
         if (s instanceof CreativeModeInventoryScreen creative) {
+            if (!sort) return;
             // Solo en su pestaña de inventario (ver onRender); encima de la rejilla, como en supervivencia.
             QolButton button = new QolButton(s, Glyph.SORT, 0, () -> 42, () -> sortCreative());
             button.visible = creative.isInventoryOpen();
             e.addListener(button);
         } else if (s instanceof InventoryScreen) {
             // A la altura de la mano secundaria, pegado al borde derecho de la rejilla.
-            e.addListener(new QolButton(s, Glyph.SORT, 0, () -> 72, () -> sort(s, true)));
+            if (sort) e.addListener(new QolButton(s, Glyph.SORT, 0, () -> 72, () -> sort(s, true)));
         } else if (s instanceof ContainerScreen || s instanceof ShulkerBoxScreen) {
-            e.addListener(new QolButton(s, Glyph.SORT, 0, () -> 5, () -> sort(s, false)));
-            e.addListener(new QolButton(s, Glyph.DOWN, 1, () -> 5, () -> moveMatching(s, false)));
-            e.addListener(new QolButton(s, Glyph.SORT, 0, () -> s.getYSize() - 95, () -> sort(s, true)));
-            e.addListener(new QolButton(s, Glyph.UP, 1, () -> s.getYSize() - 95, () -> moveMatching(s, true)));
+            // Sin el de ordenar, las flechas ocupan su sitio en el borde.
+            int column = sort ? 1 : 0;
+            if (sort) {
+                e.addListener(new QolButton(s, Glyph.SORT, 0, () -> 5, () -> sort(s, false)));
+                e.addListener(new QolButton(s, Glyph.SORT, 0, () -> s.getYSize() - 95, () -> sort(s, true)));
+            }
+            if (move) {
+                e.addListener(new QolButton(s, Glyph.DOWN, column, () -> 5, () -> moveMatching(s, false)));
+                e.addListener(new QolButton(s, Glyph.UP, column, () -> s.getYSize() - 95, () -> moveMatching(s, true)));
+            }
         }
     }
 

@@ -7,7 +7,6 @@ import com.hmc.zenkai.feature.skills.FormDrivenSkills;
 import com.hmc.zenkai.feature.player.PlayerLifeCycle;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.skills.SkillDef;
-import com.hmc.zenkai.feature.technique.PhysicalTechnique;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.ChatFormatting;
@@ -125,11 +124,11 @@ public final class SkillCommands {
     }
 
     /** Nombres de formas (ids completos) que se pueden conceder a este jugador: para el autocompletado del comando. */
-    public static java.util.List<String> grantableFormIds(ServerPlayer sp) {
+    public static java.util.List<ResourceLocation> grantableFormIds(ServerPlayer sp) {
         var att = PlayerStatsAttachment.get(sp);
-        java.util.List<String> ids = new java.util.ArrayList<>();
+        java.util.List<ResourceLocation> ids = new java.util.ArrayList<>();
         if (att.isRaceChosen() && att.getRace() != null) {
-            for (var d : grantableForms(att.getRace())) ids.add(d.id().toString());
+            for (var d : grantableForms(att.getRace())) ids.add(d.id());
         }
         return ids;
     }
@@ -183,7 +182,7 @@ public final class SkillCommands {
         }
     }
 
-    /** {@code /zenkai skill unlockforms}: lista las transformaciones de la raza y cuáles se pueden desbloquear con el comando. */
+    /** {@code /zenkai form}: lista las transformaciones de la raza y cuáles se pueden desbloquear con el comando. */
     public static int formsList(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen() || att.getRace() == null) {
@@ -208,7 +207,7 @@ public final class SkillCommands {
         return forms.size();
     }
 
-    /** {@code /zenkai skill unlockforms give <jugador> <forma>}: concede una forma concreta con sus requisitos. */
+    /** {@code /zenkai form give <jugador> <forma>}: concede una forma concreta con sus requisitos. */
     public static int formsGive(CommandContext<CommandSourceStack> ctx, ServerPlayer sp, ResourceLocation form) {
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
         if (!att.isRaceChosen() || att.getRace() == null) {
@@ -231,7 +230,7 @@ public final class SkillCommands {
     }
 
     /**
-     * {@code /zenkai skill unlockforms all}: desbloquea TODAS las transformaciones concedibles de la raza (cada una con sus requisitos).
+     * {@code /zenkai form all}: desbloquea TODAS las transformaciones concedibles de la raza (cada una con sus requisitos).
      * NO toca el estado Legendario ({@code isLegendary}): es un hecho de personaje, no una forma comprable.
      */
     public static int formsUnlockAll(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
@@ -249,7 +248,7 @@ public final class SkillCommands {
         return 1;
     }
 
-    /** Pasiva de la raza al máximo y técnicas que enseña su árbol, sin cobrar MIND. Las formas van con {@code forms unlock all}. */
+    /** Pasiva de la raza al máximo y técnicas que enseña su árbol, sin cobrar MIND. Las formas van con {@code /zenkai form all}. */
     private static int grantTreeExtras(ServerPlayer sp, PlayerStatsAttachment att) {
         if (!att.isRaceChosen() || att.getRace() == null) return 0;
         int granted = 0;
@@ -287,21 +286,6 @@ public final class SkillCommands {
                     String.format("§7- §f%s §7%d/%d §8· §7%d TP%s",
                             def.id(), lvl, max, def.tpCost(), extra)), false);
         }
-        return 1;
-    }
-
-    /** Desbloquea una física SIN TP (pruebas; maestros después). */
-    public static int physGive(CommandContext<CommandSourceStack> ctx, ServerPlayer sp, String name) {
-        var t = PhysicalTechnique.byName(
-                name.toUpperCase(java.util.Locale.ROOT));
-        if (t == null) {
-            ctx.getSource().sendFailure(Component.translatable("command.zenkai.phys.unknown", name));
-            return 0;
-        }
-        PlayerStatsAttachment.get(sp).techniques().unlock(t);
-        PlayerLifeCycle.sync(sp);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[Zenkai] " + t.name() + " → " + sp.getGameProfile().getName()), true);
         return 1;
     }
 

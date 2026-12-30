@@ -25,14 +25,13 @@ import java.util.function.Predicate;
 
 /**
  * Bloques con textura conectada ({@link ConnectedTextureModel}): piedra sagrada pulida, katchin cortado y
- * las cinco piedras pulidas del HFIL, cada una con su slab, el concreto estructural en sus 17 colores (2026-12-05)
+ * las cinco piedras pulidas del HFIL, el concreto estructural en sus 17 colores (2026-12-05)
  * y los cristales vanilla con sus paneles (elegidos por el usuario el 2026-12-03; los
- * bloques de cristal de energía y de Namek se probaron y se descartaron: ningún relleno convenció). Cada uno
- * se une SOLO consigo mismo: el bloque con el bloque; el slab con slabs del mismo tipo (inferior con
- * inferior, superior con superior, doble con doble). Las escaleras de estas texturas se unen con
- * escaleras del mismo bloque por su forma real ({@link #connectStairs}). La excepción es el concreto estructural
- * (2026-12-13): bloque, slab y escaleras de un color se unen entre sí por su forma ({@link #connectShapes}); los muros de estas texturas no se unen,
- * pero llevan el marco entero en el poste y en la cabeza de los brazos ({@link #frameWall}).
+ * bloques de cristal de energía y de Namek se probaron y se descartaron: ningún relleno convenció). En las
+ * piedras pulidas y el concreto estructural, bloque, slab y escaleras del mismo material (o color) se unen entre sí
+ * por su forma real ({@link #connectShapes}). En el katchin cortado cada pieza se une SOLO consigo misma: el bloque
+ * con el bloque, el slab con slabs del mismo tipo y las escaleras con escaleras ({@link #connectStairs}). Los muros
+ * de estas texturas no se unen, pero llevan el marco entero en el poste y en la cabeza de los brazos ({@link #frameWall}).
  *
  * <p>Las piezas de textura salen de {@code tools/gen_connected_textures.py} (un perfil por textura: ancho
  * del marco por lado y relleno). Para conectar otro bloque: añadir su perfil allí, ejecutarlo y añadir
@@ -44,9 +43,9 @@ public final class ConnectedTextureModels {
 
     @SubscribeEvent
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        connect(event, "polished_sacred_stone", ModBlocks.POLISHED_SACRED_STONE.get(),
-                ModBlocks.POLISHED_SACRED_STONE_SLAB.get(), false);
-        connectStairs(event, "polished_sacred_stone", ModBlocks.POLISHED_SACRED_STONE_STAIRS.get(), false);
+        // Piedras pulidas y concreto: dentro de un material (o color), bloque, slab y escaleras forman un grupo.
+        connectShapes(event, "polished_sacred_stone", ModBlocks.POLISHED_SACRED_STONE.get(),
+                ModBlocks.POLISHED_SACRED_STONE_SLAB.get(), ModBlocks.POLISHED_SACRED_STONE_STAIRS.get(), false);
         frameWall(event, "polished_sacred_stone", ModBlocks.POLISHED_SACRED_STONE_WALL.get());
         connect(event, "cut_katchin", ModBlocks.CUT_KATCHIN.get(), ModBlocks.CUT_KATCHIN_SLAB.get(), false);
         connectStairs(event, "cut_katchin", ModBlocks.CUT_KATCHIN_STAIRS.get(), false);
@@ -58,11 +57,9 @@ public final class ConnectedTextureModels {
         connectFamily(event, ModBlocks.POLISHED_HFIL_VOID_STONE, true);
         connectFamily(event, ModBlocks.POLISHED_HFIL_CORRUPTED_FLESH, true);
         connectFamily(event, ModBlocks.POLISHED_HFIL_JANEMBA_BLUE_MASS, true);
-        // Concreto estructural (2026-12-05): panel liso con marco de 2 px en los 17 colores; cada color se une
-        // solo consigo mismo; dentro de un color, bloque, slab y escaleras forman un grupo (2026-12-13).
+        // Concreto estructural (2026-12-05): panel liso con marco de 2 px en los 17 colores; cada color por separado.
         for (ModBlocks.ConcreteFamily fam : ModBlocks.STRUCTURAL_CONCRETE_FAMILIES) {
-            connectShapes(event, fam);
-            frameWall(event, fam.name(), fam.wall().get());
+            connectFamily(event, fam, false);
         }
         connectVanillaGlass(event);
         connectLamp(event);
@@ -165,16 +162,20 @@ public final class ConnectedTextureModels {
         }
     }
 
-    /** Bloque de una familia de construcción ({@code buildingFamilies}) y su slab. */
+    /** La familia de construcción ({@code buildingFamilies}) de ese bloque: su grupo y su muro. */
     private static void connectFamily(ModelEvent.ModifyBakingResult event, DeferredBlock<Block> block, boolean redrawnInside) {
         for (ModBlocks.ConcreteFamily fam : ModBlocks.buildingFamilies()) {
             if (fam.block() == block) {
-                connect(event, fam.name(), block.get(), fam.slab().get(), redrawnInside);
-                connectStairs(event, fam.name(), fam.stairs().get(), redrawnInside);
-                frameWall(event, fam.name(), fam.wall().get());
+                connectFamily(event, fam, redrawnInside);
                 return;
             }
         }
+    }
+
+    private static void connectFamily(ModelEvent.ModifyBakingResult event, ModBlocks.ConcreteFamily fam,
+                                      boolean redrawnInside) {
+        connectShapes(event, fam.name(), fam.block().get(), fam.slab().get(), fam.stairs().get(), redrawnInside);
+        frameWall(event, fam.name(), fam.wall().get());
     }
 
     /**
@@ -206,8 +207,7 @@ public final class ConnectedTextureModels {
     }
 
     /**
-     * Escaleras con textura conectada (piedra sagrada pulida, katchin cortado y las cinco pulidas del HFIL, peticiones
-     * del usuario 2026-12-05): el marco sigue la
+     * Escaleras que se unen solo entre sí (katchin cortado, petición del usuario 2026-12-05): el marco sigue la
      * forma real de cada superficie, con cualquier escalera del mismo bloque (recta, de esquina, invertida) cuya cara
      * quede en el mismo plano ({@link ShapeConnectedTextureModel}).
      */
@@ -218,15 +218,15 @@ public final class ConnectedTextureModels {
     }
 
     /**
-     * Concreto estructural: bloque, slab y escaleras del MISMO color se unen entre sí allí donde su superficie sigue
-     * en el mismo plano; otro color, igual que cualquier otro bloque, deja el marco. Como en las escaleras, el marco
+     * Piedras pulidas y concreto estructural: bloque, slab y escaleras del MISMO material o color se unen entre sí
+     * allí donde su superficie sigue en el mismo plano; otro material o color, igual que cualquier otro bloque, deja el marco. Como en las escaleras, el marco
      * va solo por las aristas salientes (tampoco entre un suelo y una pared del mismo color).
      */
-    private static void connectShapes(ModelEvent.ModifyBakingResult event, ModBlocks.ConcreteFamily fam) {
-        Block block = fam.block().get(), slab = fam.slab().get(), stairs = fam.stairs().get();
-        ResourceLocation base = baseTexture(fam.name());
-        ResourceLocation[] variants = pieces(base, false);
-        int[] frame = frameWidths(fam.name());
+    private static void connectShapes(ModelEvent.ModifyBakingResult event, String name, Block block, Block slab,
+                                      Block stairs, boolean redrawnInside) {
+        ResourceLocation base = baseTexture(name);
+        ResourceLocation[] variants = pieces(base, redrawnInside);
+        int[] frame = frameWidths(name);
         Predicate<BlockState> group = state -> state.is(block) || state.is(slab) || state.is(stairs);
         // El bloque entero sin caras parciales: la lámina imitadora lo copia y sus cantos de 1 px no se remapean.
         wrapShape(event, block, base, variants, group, false, frame);

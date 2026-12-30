@@ -60,6 +60,7 @@ public final class AuraComposeCommand {
 
     @SubscribeEvent
     public static void onRegister(RegisterClientCommandsEvent event) {
+        if (net.neoforged.fml.loading.FMLEnvironment.production) return; // herramienta de ajuste: solo en desarrollo
         event.getDispatcher().register(Commands.literal("zenkaiaura")
                 .then(Commands.literal("system")
                         .then(Commands.literal("auto").executes(c -> system(c.getSource(), AuraSystemMode.AUTO)))

@@ -213,7 +213,7 @@ public class HeadAppearanceScreen extends Screen {
                             Component name) {}
     /** Rasgo elegido por categoría (id del FaceCatalog); sin entrada = ninguno. */
     private final EnumMap<FaceCategory, ResourceLocation> faceParts = new EnumMap<>(FaceCategory.class);
-    /** Marcas faciales puestas (FaceCommands.SHIPPED u otras de un pack), hasta MAX_MARKINGS. */
+    /** Marcas faciales puestas (las del mod u otras de un pack), hasta MAX_MARKINGS. */
     private final List<ResourceLocation> markings = new ArrayList<>();
     private int eyeColor = 0xFF2E86C1, hairColor = 0xFF1A1A1A;
     /** Colores propios de los mechones (StrandColors) encendidos; ver PlayerVisualAttachment. */
@@ -347,17 +347,22 @@ public class HeadAppearanceScreen extends Screen {
         return out;
     }
 
-    /** Marcas que se ofrecen: las que trae el mod. */
+    private static final String MARKS_DIR = "textures/customization/face/markings";
+
+    /** Marcas que se ofrecen: cada PNG de la carpeta, del mod o de un resource pack de cualquier namespace. */
     private static List<ResourceLocation> marksChoices() {
         List<ResourceLocation> out = new ArrayList<>();
-        for (String id : com.hmc.zenkai.registry.commands.FaceCommands.SHIPPED) {
-            out.add(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, id));
-        }
+        Minecraft.getInstance().getResourceManager().listResources(MARKS_DIR, rl -> rl.getPath().endsWith(".png"))
+                .keySet().forEach(rl -> out.add(ResourceLocation.fromNamespaceAndPath(rl.getNamespace(),
+                        rl.getPath().substring(MARKS_DIR.length() + 1, rl.getPath().length() - ".png".length()))));
+        out.sort(null);
         return out;
     }
 
     private static Component markName(ResourceLocation id) {
-        return Component.translatable("marking." + id.getNamespace() + "." + id.getPath().replace('/', '.'));
+        // Un pack sin clave de lang enseña el nombre del archivo.
+        return Component.translatableWithFallback("marking." + id.getNamespace() + "." + id.getPath().replace('/', '.'),
+                id.getPath());
     }
 
     private void toggleMark(ResourceLocation id) {

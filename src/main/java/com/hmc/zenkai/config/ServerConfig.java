@@ -86,6 +86,7 @@ public class ServerConfig {
     // ── Transmisión Instantánea: dos toggles independientes (2) ─────────────────
     public static final ModConfigSpec.BooleanValue INSTANT_TRANSMISSION_ENABLED;
     public static final ModConfigSpec.BooleanValue INSTANT_TRANSMISSION_MENU_ENABLED;
+    public static final ModConfigSpec.BooleanValue TREE_FELLING_ENABLED;
 
     // Minijuegos de Training: se lee al acabar una sesión, sin caché. El cliente reporta aciertos, nunca un TP.
     public static final ModConfigSpec.DoubleValue MINIGAME_TP_PER_MINUTE;
@@ -200,6 +201,13 @@ public class ServerConfig {
                             "(look at a point and confirm) keeps working even when this is off -",
                             "it is a toggle independent of technique_enabled, not a sub-case.")
                 .define("menu_enabled", true);
+        BUILDER.pop();
+
+        BUILDER.push("tree_felling");
+        TREE_FELLING_ENABLED = BUILDER
+                .comment("Crouching and mining a log with an axe takes longer and fells the whole tree above it.",
+                         "Works with any mod's trees (log and leaf tags). false = disabled.")
+                .define("enabled", true);
         BUILDER.pop();
 
         BUILDER.push("training_minigames");
@@ -2094,6 +2102,7 @@ public class ServerConfig {
     public static int broadcastRadius()          { return BROADCAST_RADIUS.get(); }
     public static boolean instantTransmissionEnabled()     { return INSTANT_TRANSMISSION_ENABLED.get(); }
     public static boolean instantTransmissionMenuEnabled() { return INSTANT_TRANSMISSION_MENU_ENABLED.get(); }
+    public static boolean treeFellingEnabled()             { return TREE_FELLING_ENABLED.get(); }
 
     public static double minigameTpPerMinute()           { return MINIGAME_TP_PER_MINUTE.get(); }
 

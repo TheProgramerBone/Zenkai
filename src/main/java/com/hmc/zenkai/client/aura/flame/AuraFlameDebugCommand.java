@@ -31,6 +31,7 @@ public final class AuraFlameDebugCommand {
 
     @SubscribeEvent
     public static void onRegister(RegisterClientCommandsEvent event) {
+        if (net.neoforged.fml.loading.FMLEnvironment.production) return; // herramienta de ajuste: solo en desarrollo
         event.getDispatcher().register(
                 Commands.literal("zenkaiauraflame")
                         // Calibración en caliente de la llama exterior (AuraFlameTuning), solo en

@@ -445,6 +445,20 @@ public final class ClientConfig {
             BUILDER.comment("Secret transformation-tree nodes whose reveal animation was already played")
                     .defineListAllowEmpty("skill_tree.seen_reveals", List.of(), () -> "", o -> o instanceof String);
 
+    // ── Inventario y chat ──
+    private static final ModConfigSpec.BooleanValue INVENTORY_SORT_BUTTON =
+            defineBool("ui.sort_button", "sort_button",
+                    "Sort button on the inventory and chest screens", true);
+    private static final ModConfigSpec.BooleanValue INVENTORY_MOVE_BUTTONS =
+            defineBool("ui.move_buttons", "move_buttons",
+                    "Arrow buttons on chest screens that move the items matching the other side", true);
+    private static final ModConfigSpec.BooleanValue CHAT_PLAYER_HEADS =
+            defineBool("ui.chat_player_heads", "chat_player_heads",
+                    "Character head in front of each player's chat messages", true);
+    private static final ModConfigSpec.BooleanValue CHAT_MASTER_HEADS =
+            defineBool("ui.chat_master_heads", "chat_master_heads",
+                    "Head in front of the masters' chat lines", true);
+
     /** 100 = tamaño nativo de bars_empty.png/bars_full.png (256x64 el bloque de las 3 barras).
      *  Pedido para que el HUD de Body/Stamina/Ki no se salga de pantalla con un GUI Scale alto
      *  o una ventana pequeña — el arte se pensó a un GUI Scale concreto y el resto de jugadores
@@ -750,6 +764,10 @@ public final class ClientConfig {
     public static boolean kiFirstPersonAnimations() { return KI_FP_ANIMATIONS.get(); }
     public static boolean auraBloomEnabled() { return AURA_BLOOM_ENABLED.get(); }
     public static boolean npcAuras()        { return NPC_AURAS.get(); }
+    public static boolean inventorySortButton()  { return INVENTORY_SORT_BUTTON.get(); }
+    public static boolean inventoryMoveButtons() { return INVENTORY_MOVE_BUTTONS.get(); }
+    public static boolean chatPlayerHeads()      { return CHAT_PLAYER_HEADS.get(); }
+    public static boolean chatMasterHeads()      { return CHAT_MASTER_HEADS.get(); }
     public static boolean faceExpressions() { return FACE_EXPRESSIONS.get(); }
     public static boolean faceEmissive()    { return FACE_EMISSIVE.get(); }
     public static int facePainThresholdPercent() { return FACE_PAIN_THRESHOLD.get(); }

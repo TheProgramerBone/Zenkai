@@ -47,8 +47,9 @@ public final class PlayerCommands {
         }
         att.setAttribute(a, value);
         PlayerLifeCycle.sync(sp);
+        int applied = att.getAttribute(a); // el tope recorta: se anuncia lo que quedó
         ctx.getSource().sendSuccess(
-                () -> Component.translatable("command.zenkai.player.attribute_set", a.toString(), value, sp.getGameProfile().getName()), true);
+                () -> Component.translatable("command.zenkai.player.attribute_set", a.toString(), applied, sp.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -87,11 +88,20 @@ public final class PlayerCommands {
             return 0;
         }
         var stats = sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
+        boolean changed = stats.getRace() != r;
         sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()).onRaceChanged(stats.getRace(), r);
         stats.setRace(r);
+        stats.setRaceChosen(true);
         com.hmc.zenkai.feature.race.FaceBans.reconcile(r, sp.getData(ZenkaiDataAttachments.PLAYER_VISUAL.get()));
+        if (changed) {
+            // La forma activa y el árbol son de la raza anterior.
+            sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).resetAll();
+            com.hmc.zenkai.feature.skilltree.SkillTree.resetTree(sp);
+        }
+        com.hmc.zenkai.feature.technique.InnateTechniques.ensure(sp, stats);
         PlayerLifeCycle.sync(sp);
         PlayerLifeCycle.syncVisualToTrackersAndSelf(sp);
+        PlayerLifeCycle.syncFormToTrackersAndSelf(sp);
         ctx.getSource().sendSuccess(
                 () -> Component.translatable("command.zenkai.player.race_set", r.toString(), sp.getGameProfile().getName()), true);
         return 1;
@@ -129,21 +139,13 @@ public final class PlayerCommands {
         return 1;
     }
 
-    /** Respec: devuelve los TP invertidos sin tocar raza ni estilo. */
-    public static int resetStats(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
-        sp.getData(ZenkaiDataAttachments.PLAYER_STATS.get()).respec();
-        // Las formas también se pierden: hay que volver a aprenderlas. Va aquí y no dentro
-        // de respec() porque PlayerStatsAttachment no tiene referencia al Player, y la forma
-        // vive en otro attachment.
+    /** Olvida las formas y su maestría: árbol vacío (formas, pasivas y God Ki, sin devolver TP) y de vuelta a base. */
+    public static int resetForms(CommandContext<CommandSourceStack> ctx, ServerPlayer sp) {
         sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).clearProgression();
-        PlayerLifeCycle.sync(sp);
-        // clearProgression() ya deja formId en BASE en el attachment del SERVIDOR, pero
-        // PlayerLifeCycle.sync() solo manda SyncPlayerStatsPacket: sin este sync aparte, el
-        // cliente (propio y quien lo esté trackeando) se queda con la forma vieja cacheada y
-        // sigue renderizando la transformación anterior encima del respec.
-        PlayerLifeCycle.syncForm(sp);
-        ctx.getSource().sendSuccess(
-                () -> Component.translatable("command.zenkai.player.respec_done", sp.getGameProfile().getName()), true);
+        com.hmc.zenkai.feature.skilltree.SkillTree.resetTree(sp);
+        // resetTree() solo manda las stats: sin esto el cliente seguía pintando la transformación anterior.
+        PlayerLifeCycle.syncFormToTrackersAndSelf(sp);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.zenkai.tree.reset.done", sp.getGameProfile().getName()), true);
         return 1;
     }
 

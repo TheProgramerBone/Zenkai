@@ -44,6 +44,7 @@ public final class KiVfxTuningCommand {
 
     @SubscribeEvent
     public static void onRegister(RegisterClientCommandsEvent event) {
+        if (net.neoforged.fml.loading.FMLEnvironment.production) return; // herramienta de ajuste: solo en desarrollo
         event.getDispatcher().register(Commands.literal("zkvfx")
                 .then(Commands.literal("blackflash")
                         .executes(ctx -> blackFlash(ctx, 3f, 1f))

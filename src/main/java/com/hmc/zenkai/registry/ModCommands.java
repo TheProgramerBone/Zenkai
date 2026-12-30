@@ -45,9 +45,6 @@ public class ModCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent e) {
         var root = e.getDispatcher();
-        // Marcas faciales del propio jugador: personalización, sin permiso de operador.
-        root.register(com.hmc.zenkai.registry.commands.FaceCommands.build());
-
         // ── /zenkai tp ───────────────────────────────────────────────────────
         // Añade TP de entrenamiento al jugador.
         // Uso: /zenkai tp add [objetivos] <cantidad>
@@ -138,18 +135,20 @@ public class ModCommands {
 
                 // ── /zenkai reset ─────────────────────────────────────────────────
                 // Resetea el progreso del jugador.
-                // /zenkai reset stats [objetivos] → devuelve los TP invertidos (respec)
+                // /zenkai reset forms [objetivos] → olvida las formas, su maestría y el árbol, sin devolver TP (pide confirmación)
                 // /zenkai reset full  [objetivos] → borra raza, estilo, stats, TP y apariencia
                 // /zenkai reset absorbed [objetivos] → olvida las criaturas absorbidas por un Majin (conserva los puntos)
                 // /zenkai reset absorbed_points [objetivos] → olvida las criaturas Y quita los puntos ganados
-                // /zenkai reset summon|shenlong [objetivos] → quita el cooldown de invocar al dragón (el mismo, con dos nombres)
+                // /zenkai reset summon [objetivos] → quita el cooldown de invocar al dragón
                 // /zenkai reset services [objetivos] → los servicios de los maestros vuelven a estar libres
                 // /zenkai reset visit  [objetivos] → quita la espera entre visitas a la Tierra (Uranai Baba)
                 .then(Commands.literal("reset")
-                        .then(Commands.literal("stats")
-                                .executes(ctx -> PlayerCommands.resetStats(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.literal("forms")
+                                .executes(ctx -> ConfirmCommands.request(ctx, Component.translatable("command.zenkai.tree.reset.confirm"),
+                                        () -> PlayerCommands.resetForms(ctx, ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("player", EntityArgument.players())
-                                        .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetStats))))
+                                        .executes(ctx -> ConfirmCommands.request(ctx, Component.translatable("command.zenkai.tree.reset.confirm"),
+                                                () -> forEach(ctx, targets(ctx), PlayerCommands::resetForms)))))
                         // Borra el personaje entero: pide confirmación en dos pasos (P8.2, ConfirmCommands).
                         .then(Commands.literal("full")
                                 .executes(ctx -> ConfirmCommands.request(ctx, Component.translatable("command.zenkai.reset.full.confirm_self", ctx.getSource().getTextName()),
@@ -170,10 +169,6 @@ public class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.players())
                                         .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetTrainingFatigue))))
                         .then(Commands.literal("summon")
-                                .executes(ctx -> PlayerCommands.resetSummon(ctx, ctx.getSource().getPlayerOrException()))
-                                .then(Commands.argument("player", EntityArgument.players())
-                                        .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetSummon))))
-                        .then(Commands.literal("shenlong")
                                 .executes(ctx -> PlayerCommands.resetSummon(ctx, ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.players())
                                         .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetSummon))))
@@ -208,21 +203,6 @@ public class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.players())
                                         .executes(ctx -> ConfirmCommands.request(ctx, Component.translatable("command.zenkai.pets.clear.confirm_many", targets(ctx).size()),
                                                 () -> forEach(ctx, targets(ctx), PlayerCommands::clearPets))))))
-
-                // ── /zenkai rage chronicle clear [objetivos] ──────────────────────
-                // Vacía la crónica de Rage Forms (solo pruebas; la crónica normal es historia y no se borra).
-                .then(Commands.literal("rage")
-                        .then(Commands.literal("chronicle")
-                                .then(Commands.literal("clear")
-                                        .executes(ctx -> PlayerCommands.clearRageChronicle(ctx, ctx.getSource().getPlayerOrException()))
-                                        .then(Commands.argument("player", EntityArgument.players())
-                                                .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::clearRageChronicle)))))
-                        // /zenkai rage scene reset [objetivos]: olvida qué formas ya se vieron y vuelve a armar la secuencia larga (pruebas).
-                        .then(Commands.literal("scene")
-                                .then(Commands.literal("reset")
-                                        .executes(ctx -> PlayerCommands.resetRageScene(ctx, ctx.getSource().getPlayerOrException()))
-                                        .then(Commands.argument("player", EntityArgument.players())
-                                                .executes(ctx -> forEach(ctx, targets(ctx), PlayerCommands::resetRageScene))))))
 
                 .then(Commands.literal("struct")
                         // /zenkai struct save <nombre> <desde> <hasta> [entities]: guarda una caja como plantilla .nbt sin el tope de
@@ -300,35 +280,35 @@ public class ModCommands {
                                                     }
                                                     return ok ? 1 : 0;
                                                 }))))
+                        // /zenkai struct zones: las zonas protegidas (sin enemigos) y dónde están.
+                        .then(Commands.literal("zones")
+                                .executes(ctx -> {
+                                    var src = ctx.getSource();
+                                    var zones = com.hmc.zenkai.worldgen.NoHostileSpawnZones.getZones();
+                                    if (zones.isEmpty()) { src.sendSuccess(() -> Component.translatable("command.zenkai.struct.locate.none"), false); return 0; }
+                                    for (var z : zones) {
+                                        var c = z.box().getCenter();
+                                        src.sendSuccess(() -> Component.translatable(z.protector())
+                                                .withStyle(ChatFormatting.YELLOW)
+                                                .append(Component.literal(String.format(
+                                                        " §7— %s §7@ §f%d %d %d",
+                                                        z.dimension().location(),
+                                                        (int) c.x, (int) c.y, (int) c.z))), false);
+                                    }
+                                    return 1;
+                                }))
                         // Taller de piezas: pega todas las namek_village_* en una fila para editarlas una a una.
                         .then(Commands.literal("pieces")
                                 .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                         .executes(ctx -> com.hmc.zenkai.worldgen.ZenkaiStructurePlacement.placeShowroom(
                                                 ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"))))))
 
-                .then(Commands.literal("locate")
-                        .executes(ctx -> {
-                            var src = ctx.getSource();
-                            var zones = com.hmc.zenkai.worldgen.NoHostileSpawnZones.getZones();
-                            if (zones.isEmpty()) { src.sendSuccess(() -> Component.translatable("command.zenkai.struct.locate.none"), false); return 0; }
-                            for (var z : zones) {
-                                var c = z.box().getCenter();
-                                src.sendSuccess(() -> Component.translatable(z.protector())
-                                        .withStyle(ChatFormatting.YELLOW)
-                                        .append(Component.literal(String.format(
-                                                " §7— %s §7@ §f%d %d %d",
-                                                z.dimension().location(),
-                                                (int) c.x, (int) c.y, (int) c.z))), false);
-                            }
-                            return 1;
-                        }))
-
                 // ── /zenkai skill ─────────────────────────────────────────────────
                 // Otorga/revoca habilidades sin TP (la vía de maestros/NPCs).
                 // Uso: /zenkai skill give|revoke <objetivos> <id>
                 //      /zenkai skill giveall [objetivos]   → cada una al máximo
                 //      /zenkai skill list [jugador]        → consulta (un solo jugador)
-                //      /zenkai skill unlockforms [list|all|give <jugador> <forma>] → transformaciones de su raza
+                //      /zenkai form [list|all|give <jugador> <forma>] → transformaciones de su raza
                 .then(Commands.literal("skill")
                         .then(Commands.literal("give")
                                 .then(Commands.argument("player", EntityArgument.players())
@@ -355,30 +335,6 @@ public class ModCommands {
                                 .executes(ctx -> SkillCommands.skillGiveAll(ctx, ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.players())
                                         .executes(ctx -> forEach(ctx, targets(ctx), SkillCommands::skillGiveAll))))
-                        // Transformaciones (pruebas de admin): sin argumentos LISTA las de la raza y cuáles se pueden desbloquear;
-                        // «give» concede una concreta (con sus requisitos) y «all» todas. Sin TP ni MIND.
-                        .then(Commands.literal("unlockforms")
-                                .executes(ctx -> SkillCommands.formsList(ctx, ctx.getSource().getPlayerOrException()))
-                                .then(Commands.literal("list")
-                                        .executes(ctx -> SkillCommands.formsList(ctx, ctx.getSource().getPlayerOrException()))
-                                        .then(Commands.argument("player", EntityArgument.player())
-                                                .executes(ctx -> SkillCommands.formsList(ctx, EntityArgument.getPlayer(ctx, "player")))))
-                                .then(Commands.literal("all")
-                                        .executes(ctx -> SkillCommands.formsUnlockAll(ctx, ctx.getSource().getPlayerOrException()))
-                                        .then(Commands.argument("player", EntityArgument.players())
-                                                .executes(ctx -> forEach(ctx, targets(ctx), SkillCommands::formsUnlockAll))))
-                                .then(Commands.literal("give")
-                                        .then(Commands.argument("player", EntityArgument.players())
-                                                .then(Commands.argument("form", ResourceLocationArgument.id())
-                                                        .suggests((c, b) -> {
-                                                            var src = c.getSource();
-                                                            java.util.List<String> ids = new java.util.ArrayList<>();
-                                                            if (src.getEntity() instanceof ServerPlayer me) ids.addAll(SkillCommands.grantableFormIds(me));
-                                                            return SharedSuggestionProvider.suggest(ids, b);
-                                                        })
-                                                        .executes(ctx -> forEach(ctx, targets(ctx),
-                                                                (c, sp) -> SkillCommands.formsGive(c, sp,
-                                                                        ResourceLocationArgument.getId(c, "form"))))))))
                         // list NO admite @a a propósito: es una consulta y con varios objetivos
                         // escupiría (nº skills × nº jugadores) líneas de chat, ilegible.
                         .then(Commands.literal("list")
@@ -386,13 +342,26 @@ public class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> SkillCommands.skillList(ctx, EntityArgument.getPlayer(ctx, "player"))))))
 
-                .then(Commands.literal("phys")
+                // ── /zenkai form ─────────────────────────────────────────────────
+                // Transformaciones (pruebas de admin): sin argumentos LISTA las de la raza y cuáles se pueden desbloquear;
+                // «give» concede una concreta (con sus requisitos) y «all» todas. Sin TP ni MIND.
+                .then(Commands.literal("form")
+                        .executes(ctx -> SkillCommands.formsList(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.literal("list")
+                                .executes(ctx -> SkillCommands.formsList(ctx, ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> SkillCommands.formsList(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("all")
+                                .executes(ctx -> SkillCommands.formsUnlockAll(ctx, ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.players())
+                                        .executes(ctx -> forEach(ctx, targets(ctx), SkillCommands::formsUnlockAll))))
                         .then(Commands.literal("give")
                                 .then(Commands.argument("player", EntityArgument.players())
-                                        .then(Commands.argument("tech", StringArgumentType.word())
+                                        .then(Commands.argument("form", ResourceLocationArgument.id())
+                                                .suggests(FORM_IDS)
                                                 .executes(ctx -> forEach(ctx, targets(ctx),
-                                                        (c, sp) -> SkillCommands.physGive(c, sp,
-                                                                StringArgumentType.getString(c, "tech"))))))))
+                                                        (c, sp) -> SkillCommands.formsGive(c, sp,
+                                                                ResourceLocationArgument.getId(c, "form"))))))))
 
                 // ── /zenkai pose ─────────────────────────────────────────────────
                 // Uso: /zenkai pose learn|forget <objetivos> <id|all>
@@ -410,6 +379,8 @@ public class ModCommands {
                                         .then(Commands.argument("id", ResourceLocationArgument.id())
                                                 .suggests(MASTERY_IDS)
                                                 .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+                                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                                java.util.List.of("0", "25", "50", "75", "100"), b))
                                                         .executes(ctx -> forEach(ctx, targets(ctx),
                                                                 (c, sp) -> SkillCommands.masterySet(c, sp,
                                                                         ResourceLocationArgument.getId(c, "id"),
@@ -445,9 +416,13 @@ public class ModCommands {
                 // ── /zenkai debug entity ─────────────────────────────────────────
                 // Vuelca vida vanilla + pool zenkai de la entidad en el punto de mira.
                 //
-                // ── /zenkai body killall [spill] ──────────────────────────────
-                // Elimina todos los cuerpos de jugador (solo cuerpos). Con "spill" sueltan sus objetos al suelo.
+                // ── /zenkai body spawn|fill|clear|killall [spill] ─────────────────
+                // Cuerpos de jugador. spawn: uno vacío a tus pies. fill: uno con una copia de tu inventario (no te lo quita).
+                // clear: borra los tuyos. killall: borra TODOS (solo cuerpos); con "spill" sueltan sus objetos al suelo.
                 .then(Commands.literal("body")
+                        .then(Commands.literal("spawn").executes(c -> DebugCommands.debugBody(c, false)))
+                        .then(Commands.literal("fill").executes(c -> DebugCommands.debugBody(c, true)))
+                        .then(Commands.literal("clear").executes(DebugCommands::debugBodyClear))
                         .then(Commands.literal("killall")
                                 .executes(c -> ConfirmCommands.request(c, Component.translatable("command.zenkai.body.killall.confirm"),
                                         () -> DebugCommands.bodyKillAll(c, false)))
@@ -473,27 +448,15 @@ public class ModCommands {
                         .then(com.hmc.zenkai.feature.armor.ImbueDebugCommands.node())
                         .then(Commands.literal("entity")
                                 .executes(DebugCommands::debugEntity))
-                        // Skill tree de transformaciones (F1): verify (por defecto) compara el espejo
-                        // de nodos con FormAccess.unlocked(); nodes los lista; refresh lo recalcula.
+                        // Skill tree de transformaciones:
                         .then(Commands.literal("tree")
-                                .executes(com.hmc.zenkai.feature.skilltree.SkillTreeDebug::verify)
-                                .then(Commands.literal("verify")
-                                        .executes(com.hmc.zenkai.feature.skilltree.SkillTreeDebug::verify))
-                                .then(Commands.literal("nodes")
-                                        .executes(com.hmc.zenkai.feature.skilltree.SkillTreeDebug::nodes))
-                                .then(Commands.literal("refresh")
-                                        .executes(com.hmc.zenkai.feature.skilltree.SkillTreeDebug::refresh))
-                                // F5: audiencia, prueba y ritual sin maestro ni 5 jugadores; reset
-                                // del árbol (el punto único de la futura reencarnación).
+                                // F5: audiencia, prueba y ritual sin maestro ni 5 jugadores.
                                 .then(Commands.literal("audience")
                                         .executes(com.hmc.zenkai.feature.skilltree.SkillTreeDebug::audience))
                                 .then(Commands.literal("trial")
                                         .executes(com.hmc.zenkai.feature.skilltree.SkillTreeDebug::trial))
                                 .then(Commands.literal("ritual")
-                                        .executes(com.hmc.zenkai.feature.skilltree.SkillTreeDebug::ritual))
-                                .then(Commands.literal("reset")
-                                        .executes(c -> ConfirmCommands.request(c, Component.translatable("command.zenkai.tree.reset.confirm"),
-                                                () -> com.hmc.zenkai.feature.skilltree.SkillTreeDebug.reset(c)))))
+                                        .executes(com.hmc.zenkai.feature.skilltree.SkillTreeDebug::ritual)))
                         // Todas las ramas "set a flag" de abajo (divine/legendary/immortal/
                         // majin) aceptan ahora un <player> opcional, MISMO patrón que el resto de
                         // /zenkai (ver "tp add"/"attr setall": sin argumento actúa sobre quien
@@ -576,17 +539,6 @@ public class ModCommands {
                                                 .executes(ctx -> forEach(ctx, targets(ctx),
                                                         (c, sp) -> DebugCommands.debugSetMajinMark(c, sp,
                                                                 BoolArgumentType.getBool(c, "value")))))))
-                        // ── /zenkai debug connector set <socket> ──────────────────────
-                        // Atajo sin abrir PieceConnectorScreen (clic derecho normal en el
-                        // conector — ver worldgen.piecegraph): útil para edición por script o
-                        // desde lejos. socket es un ResourceLocation libre, p.ej.
-                        // zenkai:namek_path — no hay pool que registrar en JSON,
-                        // PieceTemplate#scan lo lee directo del NBT al cargar la pieza.
-                        .then(Commands.literal("connector")
-                                .then(Commands.literal("set")
-                                        .then(Commands.argument("socket", ResourceLocationArgument.id())
-                                                .executes(ctx -> DebugCommands.debugSetConnectorSocket(ctx,
-                                                        ResourceLocationArgument.getId(ctx, "socket"))))))
                         // ── /zenkai debug stun [ticks] ────────────────────────────────
                         // Aturde a quien ejecuta y a los muñecos cercanos (StunState.apply, con
                         // sus frenos: tope, rendimientos decrecientes e inmunidad).
@@ -603,13 +555,6 @@ public class ModCommands {
                                         .executes(c -> DebugCommands.debugParty(c, IntegerArgumentType.getInteger(c, "n"))))
                                 .then(Commands.literal("clear")
                                         .executes(DebugCommands::debugPartyClear)))
-                        // ── /zenkai debug body spawn|fill|clear ───────────────────────
-                        // Cuerpos de jugador (muerte permanente, fase 2-3). spawn: uno vacío a tus pies.
-                        // fill: uno con una copia de tu inventario (no te lo quita). clear: borra los tuyos.
-                        .then(Commands.literal("body")
-                                .then(Commands.literal("spawn").executes(c -> DebugCommands.debugBody(c, false)))
-                                .then(Commands.literal("fill").executes(c -> DebugCommands.debugBody(c, true)))
-                                .then(Commands.literal("clear").executes(DebugCommands::debugBodyClear)))
                         // ── /zenkai debug visit <ticks> | end ─────────────────────────
                         // Visita a la Tierra (fase 5): empieza una con esos ticks aunque no estés muerto (te marca como
                         // muerto) o la termina ya. Sin esperar los 7 días de la config.
@@ -624,12 +569,14 @@ public class ModCommands {
                                 .then(Commands.argument("value", BoolArgumentType.bool())
                                         .executes(c -> DebugCommands.debugUiWeight(c, BoolArgumentType.getBool(c, "value")))))
                         .then(Commands.literal("sparring").executes(DebugCommands::debugSparring))
-                        .then(Commands.literal("uidominion")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
-                                        .executes(c -> DebugCommands.debugUiDominion(c, IntegerArgumentType.getInteger(c, "value")))))
-                        .then(Commands.literal("divinedominion")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
-                                        .executes(c -> DebugCommands.debugDivineDominion(c, IntegerArgumentType.getInteger(c, "value")))))
+                        // ── /zenkai debug dominion ui|divine <0-100> ──────────────────
+                        .then(Commands.literal("dominion")
+                                .then(Commands.literal("ui")
+                                        .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+                                                .executes(c -> DebugCommands.debugUiDominion(c, IntegerArgumentType.getInteger(c, "value")))))
+                                .then(Commands.literal("divine")
+                                        .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+                                                .executes(c -> DebugCommands.debugDivineDominion(c, IntegerArgumentType.getInteger(c, "value"))))))
                         // ── /zenkai debug scene ───────────────────────────────────────
                         // El maestro más cercano hace la escena con lo que lleves en la mano: sin premio ni plazo.
                         .then(Commands.literal("scene")
@@ -749,20 +696,53 @@ public class ModCommands {
     };
 
     /**
-     * Autocompleta formas del datapack y la clave ÚNICA de kaioken.
-     * Sugería los cinco escalones por su etiqueta ("x2".."x20"), y eso ya no describe el
-     * modelo: la maestría de kaioken dejó de guardarse por escalón y las cinco entradas
-     * apuntaban a la MISMA clave (ver PlayerFormAttachment.kaiokenMasteryKey y la migración de
-     * su load()). Cinco sugerencias para un solo valor no son un atajo, son una mentira sobre
-     * cómo funciona: quien ponía x20 al 100% esperaba que x2 siguiera a cero.
-     * Los alias antiguos SIGUEN aceptándose al escribirlos (resolveMasteryId), solo dejan de
-     * ofrecerse.
+     * Autocompleta las formas de la raza de los objetivos (las de cualquiera si aún no se sabe) y la clave ÚNICA de kaioken
+     * (la maestría no se guarda por escalón). Los alias antiguos («x20») siguen valiendo al escribirlos.
      */
     public static final SuggestionProvider<CommandSourceStack> MASTERY_IDS = (ctx, b) -> {
-        List<String> ids = new ArrayList<>();
-        for (FormDef d : FormDef.all()) ids.add(d.id().toString());
-        ids.add(PlayerFormAttachment.kaiokenMasteryKey().toString());
-        return SharedSuggestionProvider.suggest(ids, b);
+        java.util.Set<com.hmc.zenkai.feature.Race> races = java.util.EnumSet.noneOf(com.hmc.zenkai.feature.Race.class);
+        try {
+            for (var sp : EntityArgument.getPlayers(ctx, "player")) {
+                var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+                if (att.isRaceChosen()) races.add(att.getRace());
+            }
+        } catch (Exception ignored) {
+            // Selector a medias o sin permiso: se ofrecen las de cualquier raza.
+        }
+        List<ResourceLocation> ids = new ArrayList<>();
+        for (FormDef d : FormDef.all()) {
+            if (com.hmc.zenkai.feature.forms.FormIds.BASE.equals(d.id())) continue;
+            if (races.isEmpty() || races.stream().anyMatch(d::allows)) ids.add(d.id());
+        }
+        ids.add(PlayerFormAttachment.kaiokenMasteryKey());
+        return suggestIds(ids, b);
+    };
+
+    /**
+     * Sugiere ids que casen con lo escrito por el id entero, por el nombre sin namespace o por un trozo del nombre: con
+     * {@code SharedSuggestionProvider.suggest} había que teclear «zenkai:» antes de que saliera algo.
+     */
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestIds(
+            Iterable<ResourceLocation> ids, com.mojang.brigadier.suggestion.SuggestionsBuilder b) {
+        String typed = b.getRemainingLowerCase();
+        List<String> matches = new ArrayList<>();
+        for (ResourceLocation id : ids) {
+            if (id.toString().startsWith(typed) || id.getPath().contains(typed)) matches.add(id.toString());
+        }
+        matches.sort(null);
+        matches.forEach(b::suggest);
+        return b.buildFuture();
+    }
+
+    /** Formas que se pueden conceder a los objetivos, no a quien escribe el comando. */
+    public static final SuggestionProvider<CommandSourceStack> FORM_IDS = (ctx, b) -> {
+        java.util.Set<ResourceLocation> ids = new java.util.LinkedHashSet<>();
+        try {
+            for (var sp : EntityArgument.getPlayers(ctx, "player")) ids.addAll(SkillCommands.grantableFormIds(sp));
+        } catch (Exception ignored) {
+            // Selector a medias: sin sugerencias hasta que señale a alguien.
+        }
+        return suggestIds(ids, b);
     };
 
     /** Ids del datapack de habilidades. Sin namespace: el id de una SkillDef es la ruta del
