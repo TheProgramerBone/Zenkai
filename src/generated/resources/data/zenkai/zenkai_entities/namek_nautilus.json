@@ -1,0 +1,16 @@
+{
+  "alignment": -10,
+  "archetype": "tank",
+  "entity": "zenkai:namek_nautilus",
+  "moveset": {
+    "melee": true
+  },
+  "overrides": {
+    "body_mult": 1.1,
+    "ki_mult": 0.5
+  },
+  "power_level": 1800,
+  "rewards": {
+    "tp": "auto"
+  }
+}

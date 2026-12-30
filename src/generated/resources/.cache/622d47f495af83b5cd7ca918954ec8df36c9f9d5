@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-27T11:12:18.9006309	Tags for minecraft:item mod id zenkai
+// 1.21.1	2026-12-30T16:20:29.1282564	Tags for minecraft:item mod id zenkai
 6e61aa80667ff185bfdbf13e9a6f50a5d047a030 data/c/tags/item/dusts.json
 94ed4157fe76b0bf0e1c6d0004ad67b6909ea553 data/c/tags/item/dusts/energy_crystal.json
 32cebea10c170d859c7c63eb98de18caa0674710 data/c/tags/item/dusts/katchin.json
@@ -12,7 +12,9 @@ f13d309f14190879446b0d8f99da0cc15322c686 data/c/tags/item/ores/lapis.json
 a92dc9d3aa32718284dcfc0d29216e7a6116b1ec data/c/tags/item/ores/redstone.json
 8cc9f16d3acb8f6f273fd610857bbe1c226d5f2c data/c/tags/item/sandstone/blocks.json
 03fdb54cc00d2cefbe8ebe00f8b507e769fb779d data/c/tags/item/stones.json
+16d1903b3cf1fb9dc80e34bbea919cab8b93f323 data/minecraft/tags/item/boats.json
 ca4db01585c80d2b8d17bced6ba1644e9054bb80 data/minecraft/tags/item/cat_food.json
+286e194b9be0534a45fb488c4f36e033d344b548 data/minecraft/tags/item/chest_boats.json
 9dab4a41a803a59d7a8bcc362ebc38fee5c28122 data/minecraft/tags/item/coal_ores.json
 a28b31c70080a9f9e0d24cccc2b07d7c5261f1d4 data/minecraft/tags/item/copper_ores.json
 38012b0d7e438b4fdf2919ff6dba659ac3073769 data/minecraft/tags/item/diamond_ores.json
@@ -20,6 +22,7 @@ a28b31c70080a9f9e0d24cccc2b07d7c5261f1d4 data/minecraft/tags/item/copper_ores.js
 109613e68b15a40bb8fe80bacaf6e1e71e309b0f data/minecraft/tags/item/fence_gates.json
 c24fede548c471764ed93a63da1339a95780f4fc data/minecraft/tags/item/fishes.json
 3b0dffe9138e055d2f53c992f24e8846a5fabcfa data/minecraft/tags/item/gold_ores.json
+6822d99d8a0bb92bca05f48639f82a2f6bd1b835 data/minecraft/tags/item/hanging_signs.json
 102217c2b2e42a2a0ccf7a2a6cbb7ec65446263c data/minecraft/tags/item/iron_ores.json
 2110c729e4c613aad9b9e90179008331cedb9b94 data/minecraft/tags/item/lapis_ores.json
 e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/item/leaves.json
@@ -27,15 +30,17 @@ e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/item/leaves.json
 8b20601f0fc5ef18b9381ca9fc4bc8d5fa38431b data/minecraft/tags/item/meat.json
 5238d2c600de330640a1e49f19b9d92af5546964 data/minecraft/tags/item/planks.json
 b16a219f61135f620f83b72309c3ba19633a7a42 data/minecraft/tags/item/redstone_ores.json
-5cf061924e11715c5dce759ca2eda50184f4d6db data/minecraft/tags/item/sand.json
+39a9c214b57d6ada3c510c88cf3b20b640221bae data/minecraft/tags/item/sand.json
 7de856fa17247b1ee4c6e8f438f0bbb5b2dcadeb data/minecraft/tags/item/saplings.json
-7712ec9c569a0b854d3b2f06e10c9df8b1bf7bc2 data/minecraft/tags/item/slabs.json
+f65d64de781baafe0ecd6fc09a376e944b8bb143 data/minecraft/tags/item/signs.json
+2a90c79a7c361d5dc27650cf473dc68997b9bd57 data/minecraft/tags/item/slabs.json
 b9bc8cc78f606a5cc400aac7c1efaf025fdd4eb0 data/minecraft/tags/item/small_flowers.json
-2dc6bfacccb2066116beb908363387877902deac data/minecraft/tags/item/stairs.json
-7f7b80423323f26fb5035f83e3286b6380279425 data/minecraft/tags/item/stone_crafting_materials.json
-7f7b80423323f26fb5035f83e3286b6380279425 data/minecraft/tags/item/stone_tool_materials.json
+ffe7dd48ae57e61e00bc24ed635125d65d3b53ba data/minecraft/tags/item/smelts_to_glass.json
+866b5b7962b79b50b0be9f17f8beaf554dd8e932 data/minecraft/tags/item/stairs.json
+142dacebd28bce96640e8018a013e224d2af8981 data/minecraft/tags/item/stone_crafting_materials.json
+142dacebd28bce96640e8018a013e224d2af8981 data/minecraft/tags/item/stone_tool_materials.json
 652e8c424d5fc995d9d99eb6aeb6394748171847 data/minecraft/tags/item/villager_plantable_seeds.json
-5f5ce741f2087ef9e72a43c93f910518f9747d8f data/minecraft/tags/item/walls.json
+ac2005d4752846d6e992a06ad49867c12fc43314 data/minecraft/tags/item/walls.json
 13a78ba79f61794a460a56d6f656a525a96ca47b data/minecraft/tags/item/wooden_buttons.json
 5aebb3a03d330ec16675c2d7da3496b7ce28209c data/minecraft/tags/item/wooden_doors.json
 f1aa6eb36b7933ecc457cbad14377cca01a34ef1 data/minecraft/tags/item/wooden_fences.json

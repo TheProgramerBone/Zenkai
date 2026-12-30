@@ -14,10 +14,6 @@ public class NailEntity extends NamekianWarriorEntity {
         super(type, level);
     }
 
-    /** Personaje con nombre: no desaparece al alejarse. */
-    @Override
-    public boolean removeWhenFarAway(double distanceToClosestPlayer) { return false; }
-
     @Override
     protected boolean servesVillage() { return false; }
 

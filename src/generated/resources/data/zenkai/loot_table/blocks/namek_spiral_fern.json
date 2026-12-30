@@ -23,24 +23,16 @@
               "type": "minecraft:item",
               "conditions": [
                 {
-                  "chance": 0.125,
+                  "chance": 0.03,
                   "condition": "minecraft:random_chance"
                 }
               ],
               "functions": [
                 {
-                  "enchantment": "minecraft:fortune",
-                  "formula": "minecraft:uniform_bonus_count",
-                  "function": "minecraft:apply_bonus",
-                  "parameters": {
-                    "bonusMultiplier": 2
-                  }
-                },
-                {
                   "function": "minecraft:explosion_decay"
                 }
               ],
-              "name": "minecraft:wheat_seeds"
+              "name": "zenkai:namekian_herb_seeds"
             }
           ]
         }

@@ -112,6 +112,10 @@ public class ModEntityStatsProvider implements DataProvider {
         put(out, "namek_crab_mother", Def.of("zenkai:namek_crab_mother", 9000, "tank", -20).mults(1.6, 0.5)
                 .transformation(40, 1.35, 60, 0));
 
+        // Cuevas de Namek: el nautilo emboscador (solo boca) y la medusa, que no pelea.
+        put(out, "namek_nautilus", Def.of("zenkai:namek_nautilus", 1800, "tank", -10).mults(1.1, 0.5));
+        put(out, "namek_jellyfish", Def.displayOnly("zenkai:namek_jellyfish", 5, 20));
+
         // Fauna pacífica de Namek: TP como un animal de vainilla (animalTp). Se cría, y pagada por PL sería una granja de TP.
         put(out, "namek_frog", Def.of("zenkai:namek_frog", 40, "speedster", 20).noMelee().animalTp());
         put(out, "namek_tadpole", Def.displayOnly("zenkai:namek_tadpole", 5, 20));

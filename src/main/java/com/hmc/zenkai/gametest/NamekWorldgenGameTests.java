@@ -381,6 +381,80 @@ public final class NamekWorldgenGameTests {
         helper.succeed();
     }
 
+    @HeavyTest
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 2400)
+    public static void namekShrineStandsOnGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var access = level.registryAccess();
+        var stem = com.hmc.zenkai.worldgen.BiomeProbe.loadStem(level.getServer(), net.minecraft.resources.ResourceKey.create(
+                Registries.LEVEL_STEM, rl("namek")));
+        var gen = (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) stem.generator();
+        var height = net.minecraft.world.level.LevelHeightAccessor.create(stem.type().value().minY(), stem.type().value().height());
+        var structure = access.registryOrThrow(Registries.STRUCTURE).getOrThrow(
+                net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, rl("namek_shrine")));
+        var floorType = net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG;
+        var inBiomeCount = new java.util.concurrent.atomic.AtomicInteger();
+        var placedCount = new java.util.concurrent.atomic.AtomicInteger();
+        var hangingCount = new java.util.concurrent.atomic.AtomicInteger();
+        // Cada celda es independiente y la generación ya corre en hilos en el juego: en serie, esta prueba sola tardaba un minuto.
+        int side = 31;
+        for (long seed : new long[]{1L, 20261222L}) {
+            var random = net.minecraft.world.level.levelgen.RandomState.create(gen.generatorSettings().value(),
+                    access.lookupOrThrow(Registries.NOISE), seed);
+            java.util.stream.IntStream.range(0, side * side).parallel().forEach(cell -> {
+                int cx = -300 + 20 * (cell / side), cz = -300 + 20 * (cell % side);
+                int x = cx * 16 + 8, z = cz * 16 + 8;
+                int y = gen.getBaseHeight(x, z, floorType, height, random);
+                var biome = gen.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, random.sampler());
+                if (!structure.biomes().contains(biome)) return;
+                inBiomeCount.incrementAndGet();
+                var start = structure.generate(access, gen, gen.getBiomeSource(), random, level.getStructureManager(), seed,
+                        new net.minecraft.world.level.ChunkPos(cx, cz), 0, height, structure.biomes()::contains);
+                if (!start.isValid()) return;
+                placedCount.incrementAndGet();
+                var box = start.getBoundingBox();
+                int mx = box.getCenter().getX(), mz = box.getCenter().getZ();
+                boolean gap = false;
+                for (int a = 0; a < 16; a++) {
+                    int px = mx + (int) Math.round(7 * Math.cos(a * Math.PI / 8)), pz = mz + (int) Math.round(7 * Math.sin(a * Math.PI / 8));
+                    gap |= gen.getBaseHeight(px, pz, floorType, height, random) < box.minY();
+                }
+                if (gap) hangingCount.incrementAndGet();
+            });
+        }
+        int inBiome = inBiomeCount.get(), placed = placedCount.get(), hanging = hangingCount.get();
+        Zenkai.LOGGER.info("[Santuario] {} chunks de colinas, {} con sitio, {} con el pie colgando", inBiome, placed, hanging);
+        helper.assertTrue(placed > 0, "El santuario no encuentra sitio en ninguno de " + inBiome + " chunks de colinas");
+        helper.assertTrue(hanging == 0, hanging + " de " + placed + " santuarios tienen el pie en el aire");
+        helper.succeed();
+    }
+
+    @HeavyTest
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 2400)
+    public static void namekHousesAndRuinsFindGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var access = level.registryAccess();
+        var stem = com.hmc.zenkai.worldgen.BiomeProbe.loadStem(level.getServer(), net.minecraft.resources.ResourceKey.create(
+                Registries.LEVEL_STEM, rl("namek")));
+        var gen = (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) stem.generator();
+        var height = net.minecraft.world.level.LevelHeightAccessor.create(stem.type().value().minY(), stem.type().value().height());
+        var random = net.minecraft.world.level.levelgen.RandomState.create(gen.generatorSettings().value(),
+                access.lookupOrThrow(Registries.NOISE), 20261230L);
+        for (String name : new String[]{"namek_lone_house_small", "namek_lone_house_large", "namek_ruins_hamlet", "namek_ruins_hall"}) {
+            var structure = access.registryOrThrow(Registries.STRUCTURE).getOrThrow(
+                    net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, rl(name)));
+            int placed = 0;
+            for (int cell = 0; cell < 900 && placed < 1; cell++) {
+                var chunk = new net.minecraft.world.level.ChunkPos(-300 + 20 * (cell / 30), -300 + 20 * (cell % 30));
+                var start = structure.generate(access, gen, gen.getBiomeSource(), random, level.getStructureManager(), 20261230L,
+                        chunk, 0, height, structure.biomes()::contains);
+                if (start.isValid()) placed++;
+            }
+            helper.assertTrue(placed > 0, name + " no encuentra sitio");
+        }
+        helper.succeed();
+    }
+
     private static ResourceLocation rl(String path) {
         return ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, path);
     }

@@ -160,8 +160,13 @@ public class NamekFrogEntity extends Animal implements GeoEntity {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new EscapeGoal());
+        goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.AvoidEntityGoal<>(this,
+                com.hmc.zenkai.content.entity.TRexEntity.class, 10.0F, 1.2D, 1.5D));
+        goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.AvoidEntityGoal<>(this,
+                NamekNautilusEntity.class, 8.0F, 1.2D, 1.5D));
         goalSelector.addGoal(1, new LayEggsGoal());
         goalSelector.addGoal(2, new BreedGoal(this, 1.0D));
+        goalSelector.addGoal(3, new HuntFishGoal());
         goalSelector.addGoal(3, new TemptGoal(this, 1.25D, Ingredient.of(ModBlocks.NAMEK_LAMP_MUSHROOM.get()), false));
         goalSelector.addGoal(4, new TongueGoal());
         goalSelector.addGoal(5, new LongJumpGoal());
@@ -356,6 +361,90 @@ public class NamekFrogEntity extends Animal implements GeoEntity {
     }
 
     /** Lengüetazo a una luciérnaga. Las del pantano son partículas, así que la chispa la pone ella. */
+    /** El pez pequeño más cercano al alcance de la lengua, o null. */
+    private @Nullable net.minecraft.world.entity.animal.AbstractSchoolingFish tonguePrey() {
+        return level().getEntitiesOfClass(net.minecraft.world.entity.animal.AbstractSchoolingFish.class, getBoundingBox().inflate(TONGUE_REACH),
+                        f -> f.isAlive() && !f.hasCustomName() && !f.fromBucket() && hasLineOfSight(f))
+                .stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+    }
+
+    private static final double TONGUE_REACH = 4.0;
+
+    /** Busca peces pequeños a buena distancia, se acerca y los atrapa de un lengüetazo. */
+    private class HuntFishGoal extends Goal {
+        private net.minecraft.world.entity.animal.AbstractSchoolingFish prey;
+        private long next;
+        private int ticks, tongue;
+
+        HuntFishGoal() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override
+        public boolean canUse() {
+            if (level().getGameTime() < next || isInLove() || isBaby()) return false;
+            prey = level().getEntitiesOfClass(net.minecraft.world.entity.animal.AbstractSchoolingFish.class,
+                            getBoundingBox().inflate(12.0, 5.0, 12.0), f -> f.isAlive() && !f.hasCustomName() && !f.fromBucket())
+                    .stream().min(java.util.Comparator.comparingDouble(NamekFrogEntity.this::distanceToSqr)).orElse(null);
+            if (prey == null) next = level().getGameTime() + 40;
+            return prey != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() { return prey != null && prey.isAlive() && ticks < 200; }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() {
+            ticks = 0;
+            tongue = 0;
+        }
+
+        @Override
+        public void stop() {
+            prey = null;
+            getNavigation().stop();
+            next = level().getGameTime() + 60 + random.nextInt(80);
+        }
+
+        @Override
+        public void tick() {
+            if (prey == null) return;
+            ticks++;
+            getLookControl().setLookAt(prey, 180F, 60F);
+            if (tongue > 0) {
+                float yaw = (float) (Math.atan2(prey.getZ() - getZ(), prey.getX() - getX()) * 180 / Math.PI) - 90F;
+                setYRot(yaw);
+                yBodyRot = yaw;
+                if (--tongue == 0) {
+                    snapAtFish();
+                    prey = null;
+                }
+            } else if (distanceToSqr(prey) <= TONGUE_REACH * TONGUE_REACH && hasLineOfSight(prey)) {
+                getNavigation().stop();
+                triggerAnim("Action", "tongue");
+                playSound(SoundEvents.FROG_TONGUE, 1.2F, 1.0F);
+                tongue = 6;
+            } else if (ticks % 10 == 1) {
+                getNavigation().moveTo(prey, 1.25D);
+            }
+        }
+    }
+
+    /** Atrapa un pez pequeño si lo tiene a tiro. Devuelve si comió. */
+    public boolean snapAtFish() {
+        var prey = tonguePrey();
+        if (prey == null) return false;
+        getLookControl().setLookAt(prey, 180F, 60F);
+        playSound(SoundEvents.FROG_EAT, 1.4F, 0.9F);
+        if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, prey.getX(), prey.getY() + 0.3, prey.getZ(),
+                    16, 0.2, 0.1, 0.2, 0.1);
+        }
+        prey.discard();
+        return true;
+    }
+
     private class TongueGoal extends Goal {
         private int ticks;
         private int cooldown = 100;

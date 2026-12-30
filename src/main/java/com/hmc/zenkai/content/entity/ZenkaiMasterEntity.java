@@ -119,7 +119,7 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
      * Baja al suelo si se quedó sin él (la pelea puede volar el terreno): los NPC anulan su velocidad cada tick, así que nunca
      * caen solos. Si no hay nada debajo, se queda donde estaba.
      */
-    private void settle() {
+    public void settle() {
         if (level().isClientSide()) return;
         double y = getY();
         move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0, -32, 0));
@@ -239,12 +239,26 @@ public abstract class ZenkaiMasterEntity extends ZenkaiDefaultNPC implements Dia
     @Override
     public boolean isAttackable() { return !isActing() && super.isAttackable(); }
 
+    // Fuera de escena tampoco se les lleva: ni riendas, ni barcas, ni vagonetas.
     @Override
-    public boolean canBeLeashed() { return !isActing() && super.canBeLeashed(); }
+    public boolean canBeLeashed() { return false; }
 
     @Override
-    public boolean startRiding(@NotNull net.minecraft.world.entity.Entity vehicle, boolean force) {
-        return !isActing() && super.startRiding(vehicle, force);
+    public boolean startRiding(@NotNull net.minecraft.world.entity.Entity vehicle, boolean force) { return false; }
+
+    /** Un {@code /tp} (o cualquier teletransporte a propósito) cambia su punto: no se le devuelve al de antes. */
+    @Override
+    public void teleportTo(double x, double y, double z) {
+        super.teleportTo(x, y, z);
+        life.relocate();
+    }
+
+    @Override
+    public boolean teleportTo(net.minecraft.server.level.@NotNull ServerLevel level, double x, double y, double z,
+                              java.util.@NotNull Set<net.minecraft.world.entity.RelativeMovement> relative, float yaw, float pitch) {
+        boolean moved = super.teleportTo(level, x, y, z, relative, yaw, pitch);
+        if (moved && level == level()) life.relocate();
+        return moved;
     }
 
     /** ¿Está a mitad de una escena? Entonces se lo dice al jugador y no atiende a nadie. */

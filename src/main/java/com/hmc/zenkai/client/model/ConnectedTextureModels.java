@@ -63,6 +63,22 @@ public final class ConnectedTextureModels {
         }
         connectVanillaGlass(event);
         connectLamp(event);
+        // Nácar de Namek: el pulido se une solo consigo mismo; nácar y costilla van por posición (NacreModel).
+        ResourceLocation polishedNacre = baseTexture("namek_polished_nacre");
+        wrap(event, ModBlocks.NAMEK_POLISHED_NACRE.get(), polishedNacre, pieces(polishedNacre, false),
+                (self, other) -> other.is(ModBlocks.NAMEK_POLISHED_NACRE.get()), (s, d) -> true, false, false);
+        nacre(event, ModBlocks.NAMEK_NACRE.get(), "namek_nacre", false);
+        nacre(event, ModBlocks.NAMEK_NACRE_RIB.get(), "namek_nacre_rib", true);
+    }
+
+    private static void nacre(ModelEvent.ModifyBakingResult event, Block block, String name, boolean edged) {
+        for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+            ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
+            BakedModel baked = event.getModels().get(key);
+            if (baked != null && !(baked instanceof NacreModel)) {
+                event.getModels().put(key, new NacreModel(baked, block, baseTexture(name), edged));
+            }
+        }
     }
 
     private static final String[] LAMP_MODELS = {"namekian_lamp_bricks", "namekian_lamp_bricks_off",

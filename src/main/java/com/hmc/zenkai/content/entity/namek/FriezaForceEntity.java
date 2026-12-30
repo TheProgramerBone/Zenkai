@@ -47,6 +47,7 @@ public class FriezaForceEntity extends ZenkaiDefaultMob implements Enemy {
 
     public FriezaForceEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level) {
         super(type, level);
+        xpReward = 10;
     }
 
     /**
@@ -68,7 +69,14 @@ public class FriezaForceEntity extends ZenkaiDefaultMob implements Enemy {
     @Override
     protected void registerGoals() {
         registerCombatGoals(1.1D);
+        this.goalSelector.addGoal(5, new LootVillageGoal());
         this.goalSelector.addGoal(6, new EscortFollowGoal());
+        // Del T-Rex se apartan (las escoltas y quien ya pelea con un jugador, no).
+        this.goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.AvoidEntityGoal<>(this,
+                com.hmc.zenkai.content.entity.TRexEntity.class, 10.0F, 1.1D, 1.4D) {
+            @Override
+            public boolean canUse() { return !isEscort() && !(getTarget() instanceof Player) && super.canUse(); }
+        });
         this.targetSelector.addGoal(0, new EscortTargetGoal());
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this, FriezaForceEntity.class).setAlertOthers());
         // Como los piglins: a los suyos no los busca; si le pegan, HurtByTargetGoal responde igual y avisa a los demás.
@@ -174,6 +182,7 @@ public class FriezaForceEntity extends ZenkaiDefaultMob implements Enemy {
     @Override
     public void addAdditionalSaveData(@NotNull CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.put("Stolen", stolen.createTag(registryAccess()));
         if (escortOf == null) return;
         tag.putUUID("EscortOf", escortOf);
         tag.putLong("EscortUntil", escortUntil);
@@ -184,6 +193,7 @@ public class FriezaForceEntity extends ZenkaiDefaultMob implements Enemy {
         super.readAdditionalSaveData(tag);
         escortOf = tag.hasUUID("EscortOf") ? tag.getUUID("EscortOf") : null;
         escortUntil = tag.getLong("EscortUntil");
+        stolen.fromTag(tag.getList("Stolen", 10), registryAccess());
     }
 
     /** Va detrás de su protegido cuando no pelea; si lo pierde de vista, aparece a su lado. */
@@ -256,5 +266,89 @@ public class FriezaForceEntity extends ZenkaiDefaultMob implements Enemy {
                 .add(Attributes.ATTACK_DAMAGE, 7.0)
                 .add(Attributes.FOLLOW_RANGE, 32.0)
                 .add(Attributes.SCALE, scale);
+    }
+
+    // ========================== Saqueo ==========================
+
+    /** Lo robado de las aldeas; cae al morir, así que se recupera. */
+    private final net.minecraft.world.SimpleContainer stolen = new net.minecraft.world.SimpleContainer(9);
+    private static final int STACKS_PER_RAID = 3;
+
+    public net.minecraft.world.SimpleContainer stolen() { return stolen; }
+
+    /**
+     * Solo cofres y barriles de aldea que nadie ha abierto (aún con su tabla de botín): así no toca nunca lo que un jugador
+     * haya guardado, aunque haya usado el mismo barril.
+     */
+    private boolean isUntouched(BlockPos pos) {
+        if (!(level().getBlockEntity(pos) instanceof net.minecraft.world.RandomizableContainer box) || box.getLootTable() == null) return false;
+        return box.getLootTable().location().getPath().startsWith("chests/namek_village");
+    }
+
+    /** Abre, se lleva unas pilas y deja el resto. */
+    public void plunder(BlockPos pos) {
+        if (!(level().getBlockEntity(pos) instanceof net.minecraft.world.RandomizableContainer box)) return;
+        box.unpackLootTable(null);
+        int taken = 0;
+        for (int i = 0; i < box.getContainerSize() && taken < STACKS_PER_RAID; i++) {
+            ItemStack stack = box.getItem(i);
+            if (stack.isEmpty() || !stolen.canAddItem(stack)) continue;
+            stolen.addItem(box.removeItemNoUpdate(i));
+            taken++;
+        }
+        box.setChanged();
+        playSound(net.minecraft.sounds.SoundEvents.BARREL_OPEN, 1.0F, 0.8F);
+    }
+
+    private final class LootVillageGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private BlockPos box;
+        private long next;
+        private int ticks;
+
+        private LootVillageGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override
+        public boolean canUse() {
+            if (level().getGameTime() < next || isEscort() || getTarget() != null
+                    || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), FriezaForceEntity.this)) return false;
+            next = level().getGameTime() + 100;
+            box = BlockPos.findClosestMatch(blockPosition(), 16, 4, FriezaForceEntity.this::isUntouched).orElse(null);
+            return box != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() { return getTarget() == null && ticks < 300 && box != null && isUntouched(box); }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() { ticks = 0; }
+
+        @Override
+        public void stop() {
+            box = null;
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (box == null) return;
+            getLookControl().setLookAt(box.getX() + 0.5, box.getY() + 0.5, box.getZ() + 0.5);
+            if (box.closerToCenterThan(position(), 2.5)) {
+                swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                plunder(box);
+                box = null;
+            } else if (ticks++ % 10 == 0) {
+                getNavigation().moveTo(box.getX() + 0.5, box.getY(), box.getZ() + 0.5, 1.0D);
+            }
+        }
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(net.minecraft.server.level.@org.jetbrains.annotations.NotNull ServerLevel level,
+                                       net.minecraft.world.damagesource.@org.jetbrains.annotations.NotNull DamageSource source, boolean player) {
+        super.dropCustomDeathLoot(level, source, player);
+        stolen.removeAllItems().forEach(this::spawnAtLocation);
     }
 }

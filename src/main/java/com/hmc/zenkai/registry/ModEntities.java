@@ -59,6 +59,16 @@ public class ModEntities {
                     .sized(1,2f).build("saibaman"));
 
     /** Cangrejo de cueva de Namek. No spawnea por el juego: lo saca su nido (feature/nest/NamekNestSystem). */
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekNautilusEntity>> NAMEK_NAUTILUS =
+            ENTITY_TYPES.register("namek_nautilus", () -> EntityType.Builder
+                    .of(com.hmc.zenkai.content.entity.namek.NamekNautilusEntity::new, MobCategory.MONSTER)
+                    .sized(1.0f, 1.2f).eyeHeight(0.6f).build("namek_nautilus"));
+
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekJellyfishEntity>> NAMEK_JELLYFISH =
+            ENTITY_TYPES.register("namek_jellyfish", () -> EntityType.Builder
+                    .of(com.hmc.zenkai.content.entity.namek.NamekJellyfishEntity::new, MobCategory.AMBIENT)
+                    .sized(0.6f, 0.9f).eyeHeight(0.6f).build("namek_jellyfish"));
+
     public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekCrabEntity>> NAMEK_CRAB =
             ENTITY_TYPES.register("namek_crab", () -> EntityType.Builder
                     .of(com.hmc.zenkai.content.entity.namek.NamekCrabEntity::new, MobCategory.CREATURE)

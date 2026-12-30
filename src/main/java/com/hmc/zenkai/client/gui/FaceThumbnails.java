@@ -110,7 +110,7 @@ public final class FaceThumbnails {
     private static void drawBase(GuiGraphics g, Player player, PlayerVisualAttachment vis, ItemStack head,
                                  @Nullable GeoLayerArmorItem geo, FaceRegion region, int x, int y, int scale) {
         int px = size(scale);
-        if (!vis.shouldRenderRaceSkin() && player instanceof AbstractClientPlayer acp) {
+        if (!com.hmc.zenkai.feature.race.RaceSkinSlots.renderRaceSkin(player, vis) && player instanceof AbstractClientPlayer acp) {
             g.setColor(1f, 1f, 1f, alpha);
             PlayerFaceRenderer.draw(g, acp.getSkin(), x, y, px);
             g.setColor(1f, 1f, 1f, 1f);

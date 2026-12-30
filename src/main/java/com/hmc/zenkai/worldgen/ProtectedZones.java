@@ -114,7 +114,10 @@ public final class ProtectedZones {
     private static final Map<ResourceKey<Structure>, Margin> MARGINS = Map.of(
             key("kami_palace"), new Margin(32, 0, 24, 32),
             // La aguja llega de la base a la casa: su caja ya cubre la terraza, y lo que la rodea es Namek de cualquiera.
-            key("namek_guru_house"), new Margin(6, 0, 12, 6)
+            key("namek_guru_house"), new Margin(6, 0, 12, 6),
+            // Las naves de Freezer (Tierra y Namek): su casco y poco más, el terreno de alrededor no es suyo.
+            key("freezer_ship"), new Margin(2, 0, 8, 2),
+            key("namek_freezer_ship"), new Margin(2, 0, 8, 2)
     );
 
     private static ResourceKey<Structure> key(String path) {

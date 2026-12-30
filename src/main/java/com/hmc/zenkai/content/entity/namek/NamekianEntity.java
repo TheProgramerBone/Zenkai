@@ -59,6 +59,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new ShelterGoal(this));   // antes que el pánico: si hay techo cerca, correr ahí
         this.goalSelector.addGoal(1, new PanicGoal(this, 1.2D));
         this.goalSelector.addGoal(2, AlignmentFearGoals.avoidingNamekEnemies(this));
         this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Mob.class, 8.0F, 1.0D, 1.4D,
@@ -70,6 +71,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         this.goalSelector.addGoal(4, new GreetGoodPlayerGoal(this));
         this.goalSelector.addGoal(3, new WorkAtSiteGoal(this));
         this.goalSelector.addGoal(3, new GatherGoal(this));
+        this.goalSelector.addGoal(4, new FishingGoal(this));
         this.goalSelector.addGoal(3, new NamekianTalk.TalkGoal(this));
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.8D));
         this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1.0D));
@@ -77,10 +79,19 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
     }
 
-    /** Lo que asusta a un namekiano: monstruos (creepers incluidos) y Saibaman. */
-    private static boolean isThreat(LivingEntity e) {
-        return e instanceof Enemy || e instanceof SaibamanEntity;
+    /**
+     * Lo que asusta a un namekiano: monstruos (creepers incluidos), Saibaman y la fauna que caza. Esta última no es
+     * {@code Enemy} de vainilla y hay que nombrarla: el T-Rex los perseguía y ellos no huían.
+     */
+    public static boolean isThreat(LivingEntity e) {
+        return e instanceof Enemy || e instanceof SaibamanEntity
+                || e instanceof com.hmc.zenkai.content.entity.TRexEntity || e instanceof NamekNautilusEntity
+                || e instanceof NamekCrabEntity || e instanceof NamekCrabMotherEntity;
     }
+
+    /** AbstractVillager no lo anula: sin esto, los sueltos de la llanura y los de huevo se borraban al alejarse. */
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) { return false; }
 
     @Override
     public @NotNull InteractionResult mobInteract(@NotNull Player player, @NotNull InteractionHand hand) {
@@ -247,6 +258,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
             this.restrictTo(BlockPos.ZERO, -1);
         }
         if (meetingPoint != null) {
+            if (this.level() instanceof ServerLevel server) NamekVillages.register(server, meetingPoint);
             if (!this.hasRestriction()) this.restrictTo(meetingPoint, VILLAGE_RADIUS);   // recién cargado: el radio no se guarda
             return;
         }
@@ -812,6 +824,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         tag.putString("NamekJob", job.id());
         tag.putInt("NamekJobLevel", jobLevel);
         tag.putInt("NamekJobXp", jobXp);
+        tag.putInt("NamekRestock", restockTimer);
         if (jobSite != null) tag.putLong("NamekJobSite", jobSite.asLong());
         if (meetingPoint != null) tag.putLong("NamekMeeting", meetingPoint.asLong());
     }
@@ -822,6 +835,7 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         setJob(NamekianJob.byId(tag.getString("NamekJob")));
         jobLevel = Math.max(1, Math.min(5, tag.getInt("NamekJobLevel")));
         jobXp = tag.getInt("NamekJobXp");
+        restockTimer = tag.getInt("NamekRestock");
         jobSite = tag.contains("NamekJobSite") ? BlockPos.of(tag.getLong("NamekJobSite")) : null;
         meetingPoint = tag.contains("NamekMeeting") ? BlockPos.of(tag.getLong("NamekMeeting")) : null;
     }
@@ -854,11 +868,6 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         return cache;
     }
 
-    @Override
-    public boolean hurt(@NotNull DamageSource source, float amount) {
-        return super.hurt(source, amount);
-    }
-
     /** 20 minutos de juego. En Namek el tiempo está fijo a mediodía y no se puede dormir,
      *  así que el ciclo de vainilla (dormir para renovar) no sirve. */
     private static final int RESTOCK_INTERVAL = 24000;
@@ -873,6 +882,194 @@ public class NamekianEntity extends AbstractVillager implements GeoEntity {
         if (!this.level().isClientSide() && ++restockTimer >= RESTOCK_INTERVAL) {
             restockTimer = 0;
             this.getOffers().forEach(MerchantOffer::resetUses);
+        }
+    }
+
+    // ========================== Refugio ==========================
+
+    /** Con un peligro cerca (o recién golpeado) corre a ponerse bajo techo y se queda hasta que pasa. */
+    private static class ShelterGoal extends Goal {
+        private static final double ALERT_RADIUS = 14.0;
+        private static final int SEARCH = 14, TRIES = 80;
+
+        private final NamekianEntity mob;
+        private @Nullable BlockPos shelter;
+        private int calm;
+
+        ShelterGoal(NamekianEntity mob) {
+            this.mob = mob;
+            this.setFlags(java.util.EnumSet.of(Flag.MOVE));
+        }
+
+        private boolean inDanger() {
+            var attacker = mob.getLastHurtByMob();
+            if (attacker != null && attacker.isAlive()) return true;
+            return !mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(ALERT_RADIUS, 5.0, ALERT_RADIUS),
+                    e -> e.isAlive() && isThreat(e)).isEmpty();
+        }
+
+        @Override
+        public boolean canUse() {
+            if (mob.tickCount % 10 != 0 || mob.isTrading() || !inDanger()) return false;
+            shelter = findShelter(mob);
+            return shelter != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() { return shelter != null && calm < 100; }
+
+        @Override
+        public void start() {
+            calm = 0;
+            go();
+        }
+
+        private void go() { mob.getNavigation().moveTo(shelter.getX() + 0.5, shelter.getY(), shelter.getZ() + 0.5, 1.25D); }
+
+        @Override
+        public void tick() {
+            if (shelter == null) return;
+            calm = inDanger() ? 0 : calm + 1;
+            if (mob.getNavigation().isDone() && !mob.blockPosition().closerThan(shelter, 1.5)) go();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void stop() {
+            shelter = null;
+            mob.getNavigation().stop();
+        }
+    }
+
+    /** El sitio a cubierto y pisable más cercano de entre varios al azar, o null. */
+    public static @Nullable BlockPos findShelter(NamekianEntity mob) {
+        var level = mob.level();
+        BlockPos from = mob.blockPosition(), best = null;
+        var random = mob.getRandom();
+        for (int i = 0; i < ShelterGoal.TRIES; i++) {
+            BlockPos p = from.offset(random.nextInt(2 * ShelterGoal.SEARCH + 1) - ShelterGoal.SEARCH,
+                    random.nextInt(5) - 2, random.nextInt(2 * ShelterGoal.SEARCH + 1) - ShelterGoal.SEARCH);
+            if (best != null && p.distSqr(from) >= best.distSqr(from)) continue;
+            if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty() || !level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                    || !level.getBlockState(p.below()).blocksMotion() || level.canSeeSky(p)) continue;
+            // Techo de verdad cerca: ni el fondo de una cueva lejana ni la sombra de una copa a 30 bloques.
+            boolean roofed = false;
+            for (int up = 2; up <= 8 && !roofed; up++) roofed = level.getBlockState(p.above(up)).blocksMotion();
+            if (roofed) best = p;
+        }
+        return best;
+    }
+
+    // ========================== Pesca ==========================
+
+    /** El ki y los golpes de sus propios guerreros no les hacen nada (un estallido en plena aldea los mataba). */
+    @Override
+    public boolean isInvulnerableTo(net.minecraft.world.damagesource.@NotNull DamageSource source) {
+        return source.getEntity() instanceof NamekianWarriorEntity || super.isInvulnerableTo(source);
+    }
+
+    /** Cuándo puede volver a pescar, en tiempo de juego (0 = sin sortear todavía). */
+    private long nextFishing;
+
+    /** Que vaya a pescar en cuanto pueda (pruebas). */
+    public void fishNow() { nextFishing = 1; }
+
+    /** Apunta en las ofertas el pescado recién sacado: cristal por pescado cocinado. Una sola oferta, que se repone como las demás. */
+    public void offerCatch() {
+        var offers = this.getOffers();
+        if (offers.stream().anyMatch(o -> o.getResult().is(net.minecraft.world.item.Items.COOKED_COD))) return;
+        offers.add(new MerchantOffer(new net.minecraft.world.item.trading.ItemCost(com.hmc.zenkai.registry.ModItems.NAMEK_CRYSTAL.get(), 1),
+                new ItemStack(net.minecraft.world.item.Items.COOKED_COD, 4), 4, 1, 0.05F));
+    }
+
+    /** Sin oficio y de día, se acerca a la orilla (el estanque de la aldea), pesca un rato y guarda lo que saca para cambiarlo. */
+    private static class FishingGoal extends Goal {
+        private static final int SEARCH = 12, WAIT_MIN = 200, WAIT_SPREAD = 200;
+        private final NamekianEntity mob;
+        private @Nullable BlockPos water, shore;
+        private int fishing, walking;
+
+        FishingGoal(NamekianEntity mob) {
+            this.mob = mob;
+            this.setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            // Por tiempo de juego: contando llamadas, la espera se alargaba varios minutos con otras metas en marcha.
+            long now = mob.level().getGameTime();
+            if (mob.nextFishing == 0) mob.nextFishing = now + 100 + mob.getRandom().nextInt(300);
+            if (now < mob.nextFishing || mob.isBaby() || mob.isTrading() || mob.job != NamekianJob.NONE || !mob.level().isDay()) return false;
+            mob.nextFishing = now + 200;
+            return findSpot();
+        }
+
+        private boolean findSpot() {
+            var level = mob.level();
+            for (BlockPos p : BlockPos.withinManhattan(mob.blockPosition(), SEARCH, 3, SEARCH)) {
+                if (!level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) || !level.getBlockState(p.above()).isAir()) continue;
+                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    BlockPos stand = p.relative(side).above();
+                    if (level.getBlockState(stand.below()).blocksMotion() && level.getBlockState(stand).getCollisionShape(level, stand).isEmpty()) {
+                        water = p.immutable();
+                        shore = stand.immutable();
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return shore != null && walking < 400 && fishing >= 0 && !mob.isTrading() && mob.getLastHurtByMob() == null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() {
+            walking = 0;
+            fishing = 0;
+            mob.getNavigation().moveTo(shore.getX() + 0.5, shore.getY(), shore.getZ() + 0.5, 0.9D);
+        }
+
+        @Override
+        public void tick() {
+            if (shore == null) return;
+            mob.getLookControl().setLookAt(water.getX() + 0.5, water.getY() + 0.5, water.getZ() + 0.5);
+            if (fishing == 0) {
+                if (mob.blockPosition().closerThan(shore, 1.5)) {
+                    mob.getNavigation().stop();
+                    mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.FISHING_ROD));
+                    mob.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0.0F);
+                    mob.playSound(SoundEvents.FISHING_BOBBER_THROW, 0.6F, 1.0F);
+                    fishing = WAIT_MIN + mob.getRandom().nextInt(WAIT_SPREAD);
+                } else if (++walking % 20 == 0) {
+                    mob.getNavigation().moveTo(shore.getX() + 0.5, shore.getY(), shore.getZ() + 0.5, 0.9D);
+                }
+            } else if (--fishing == 0) {
+                if (mob.level() instanceof net.minecraft.server.level.ServerLevel server) {
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, water.getX() + 0.5, water.getY() + 1.0,
+                            water.getZ() + 0.5, 12, 0.2, 0.05, 0.2, 0.1);
+                }
+                mob.playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 0.8F, 1.0F);
+                mob.offerCatch();
+                fishing = -1;
+            }
+        }
+
+        @Override
+        public void stop() {
+            if (mob.getMainHandItem().is(net.minecraft.world.item.Items.FISHING_ROD)) {
+                mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            }
+            mob.getNavigation().stop();
+            shore = null;
+            mob.nextFishing = mob.level().getGameTime() + 1200 + mob.getRandom().nextInt(1200);
         }
     }
 }

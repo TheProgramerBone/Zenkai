@@ -129,6 +129,14 @@ public class ModItemTagProvider extends ItemTagsProvider {
         tag(ItemTags.WOODEN_FENCES).add(ModBlocks.AJISA_FENCE.get().asItem());
         tag(ItemTags.FENCE_GATES).add(ModBlocks.AJISA_FENCE_GATE.get().asItem());
         tag(ItemTags.WOODEN_DOORS).add(ModBlocks.AJISA_DOOR.get().asItem());
+        tag(ItemTags.SIGNS).add(ModItems.AJISA_SIGN.get());
+        tag(ItemTags.HANGING_SIGNS).add(ModItems.AJISA_HANGING_SIGN.get());
+        tag(ItemTags.BOATS).add(ModItems.AJISA_BOAT.get());
+        tag(ItemTags.CHEST_BOATS).add(ModItems.AJISA_CHEST_BOAT.get());
+        tag(ItemTags.SIGNS).add(ModItems.MIRE_SIGN.get());
+        tag(ItemTags.HANGING_SIGNS).add(ModItems.MIRE_HANGING_SIGN.get());
+        tag(ItemTags.BOATS).add(ModItems.MIRE_BOAT.get());
+        tag(ItemTags.CHEST_BOATS).add(ModItems.MIRE_CHEST_BOAT.get());
         tag(ItemTags.WOODEN_TRAPDOORS).add(ModBlocks.AJISA_TRAPDOOR.get().asItem());
         tag(ItemTags.WOODEN_BUTTONS).add(ModBlocks.AJISA_BUTTON.get().asItem());
         tag(ItemTags.WOODEN_PRESSURE_PLATES).add(ModBlocks.AJISA_PRESSURE_PLATE.get().asItem());
@@ -214,14 +222,18 @@ public class ModItemTagProvider extends ItemTagsProvider {
         copy(BlockTags.SAND, ItemTags.SAND);
         // La roca calcinada y la pálida hacen de "cobblestone" para herramientas de piedra y
         // para los bloques que piden piedra (horno, destilador, etc.).
+        // El adoquín de Namek también (2026-12-30): sin él no había horno ni picos de piedra en ese mundo.
         tag(ItemTags.STONE_TOOL_MATERIALS).add(
                 ModBlocks.HFIL_SCORCHED_STONE.asItem(),
-                ModBlocks.HFIL_PALE_STONE.asItem()
+                ModBlocks.HFIL_PALE_STONE.asItem(),
+                ModBlocks.NAMEKIAN_COBBLESTONE.asItem()
         );
         tag(ItemTags.STONE_CRAFTING_MATERIALS).add(
                 ModBlocks.HFIL_SCORCHED_STONE.asItem(),
-                ModBlocks.HFIL_PALE_STONE.asItem()
+                ModBlocks.HFIL_PALE_STONE.asItem(),
+                ModBlocks.NAMEKIAN_COBBLESTONE.asItem()
         );
+        tag(ItemTags.SMELTS_TO_GLASS).add(ModBlocks.NAMEKIAN_SAND.asItem());
 
         for (var fam : ModBlocks.buildingFamilies()) {
             tag(ItemTags.STAIRS).add(fam.stairs().get().asItem());

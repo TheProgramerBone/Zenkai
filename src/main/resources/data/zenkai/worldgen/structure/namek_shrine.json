@@ -1,0 +1,18 @@
+{
+  "type": "zenkai:single_template",
+  "template": "zenkai:namek_shrine",
+  "offset": [
+    -8,
+    -1,
+    -8
+  ],
+  "foot_size": 16,
+  "centered_foot": true,
+  "foot_samples": 7,
+  "max_slope": 3,
+  "min_base_y": 58,
+  "biomes": "#zenkai:has_structure/namek_shrine",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

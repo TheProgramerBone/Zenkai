@@ -145,6 +145,8 @@ public final class PhysicalCombatServer {
         long seed;
         /** GRAB de un agarrador que no es jugador: a cuántos bloques de sus ojos queda el agarrado. */
         double holdReach = 1.6;
+        /** Si no es null, el agarrado se queda ahí en vez de ir delante del agarrador (el nautilo, que se le pega al pecho). */
+        Vec3 anchor;
         /** Movimiento del cuerpo sujeto: muelle con colisiones, nunca dentro de un bloque. */
         final com.hmc.zenkai.feature.combat.HeldBody body = new com.hmc.zenkai.feature.combat.HeldBody();
         /** Golpe instantáneo EN ESPERA de su contacto: se ejecuta cuando ticksLeft llega a 0 (null = movimiento normal). */
@@ -248,6 +250,13 @@ public final class PhysicalCombatServer {
         sendGrabState(victim, a, 0, 0);
     }
 
+    /** Como {@link #startMobGrab}, pero el agarrado no se mueve de donde está: es el NPC el que se le engancha encima. */
+    public static void startClingGrab(LivingEntity grabber, ServerPlayer victim) {
+        startMobGrab(grabber, victim, 0.0);
+        Active a = DEBUG_HOLDS.get(grabber.getUUID());
+        if (a != null && a.heldId == victim.getId()) a.anchor = victim.position();
+    }
+
     /** ¿Sigue este NPC sujetando a alguien? */
     public static boolean isMobHolding(LivingEntity grabber) {
         return DEBUG_HOLDS.containsKey(grabber.getUUID());
@@ -272,7 +281,7 @@ public final class PhysicalCombatServer {
                 return;
             }
             a.age++;
-            Vec3 pos = grabber.getEyePosition().add(grabber.getLookAngle().scale(a.holdReach))
+            Vec3 pos = a.anchor != null ? a.anchor : grabber.getEyePosition().add(grabber.getLookAngle().scale(a.holdReach))
                     .subtract(0, victim.getBbHeight() * 0.5, 0);
             holdInPlace(victim, a.body.follow(victim, grabber, pos));
             victim.setDeltaMovement(Vec3.ZERO);
@@ -1538,7 +1547,7 @@ public final class PhysicalCombatServer {
             Long blocked = REGRAB_BLOCK.get(e.getUUID());
             if (blocked != null && blocked > sp.level().getGameTime()) continue;   // acaba de zafarse
             if (isHeld(e)) continue;
-            if (e instanceof com.hmc.zenkai.content.entity.ZenkaiMasterEntity m && m.isActing()) continue;   // a media escena
+            if (e instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultNPC) continue;   // maestros y demás NPC fijos: no se mueven
             if (com.hmc.zenkai.feature.technique.clash.ClashManager.isLocked(e.getUUID())
                     || com.hmc.zenkai.feature.technique.clash.ClashManager.isPlanted(e.getUUID())) continue;
             if (e instanceof ServerPlayer other && other.isSpectator()) continue;

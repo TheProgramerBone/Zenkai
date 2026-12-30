@@ -57,8 +57,19 @@ public abstract class ZenkaiDefaultNPC extends PathfinderMob implements com.hmc.
 
     @Override
     public void aiStep() {
+        // Antes y después: una velocidad puesta por un golpe o una onda se aplicaba durante super.aiStep y, sin gravedad que
+        // lo bajara, el NPC se quedaba flotando.
+        setDeltaMovement(0, 0, 0);
         super.aiStep();
         setDeltaMovement(0, 0, 0);
+    }
+
+    @Override
+    public void knockback(double strength, double x, double z) {}
+
+    @Override
+    public boolean isPushedByFluid(net.neoforged.neoforge.fluids.@NotNull FluidType type) {
+        return false;
     }
 
     /** Doble cierre: algunas rutas llaman a hurt sin pasar antes por isInvulnerableTo. */

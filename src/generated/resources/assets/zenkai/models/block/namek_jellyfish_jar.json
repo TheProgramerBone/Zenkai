@@ -1,0 +1,172 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#glass"
+        },
+        "east": {
+          "texture": "#glass"
+        },
+        "north": {
+          "texture": "#glass"
+        },
+        "south": {
+          "texture": "#glass"
+        },
+        "up": {
+          "texture": "#glass"
+        },
+        "west": {
+          "texture": "#glass"
+        }
+      },
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        11,
+        8,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#cork"
+        },
+        "east": {
+          "texture": "#cork"
+        },
+        "north": {
+          "texture": "#cork"
+        },
+        "south": {
+          "texture": "#cork"
+        },
+        "up": {
+          "texture": "#cork"
+        },
+        "west": {
+          "texture": "#cork"
+        }
+      },
+      "from": [
+        6,
+        8,
+        6
+      ],
+      "to": [
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#jelly"
+        },
+        "east": {
+          "texture": "#jelly"
+        },
+        "north": {
+          "texture": "#jelly"
+        },
+        "south": {
+          "texture": "#jelly"
+        },
+        "up": {
+          "texture": "#jelly"
+        },
+        "west": {
+          "texture": "#jelly"
+        }
+      },
+      "from": [
+        6.5,
+        3,
+        6.5
+      ],
+      "to": [
+        9.5,
+        6,
+        9.5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#jelly"
+        },
+        "east": {
+          "texture": "#jelly"
+        },
+        "north": {
+          "texture": "#jelly"
+        },
+        "south": {
+          "texture": "#jelly"
+        },
+        "up": {
+          "texture": "#jelly"
+        },
+        "west": {
+          "texture": "#jelly"
+        }
+      },
+      "from": [
+        7,
+        1,
+        7
+      ],
+      "to": [
+        7.5,
+        3,
+        7.5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#jelly"
+        },
+        "east": {
+          "texture": "#jelly"
+        },
+        "north": {
+          "texture": "#jelly"
+        },
+        "south": {
+          "texture": "#jelly"
+        },
+        "up": {
+          "texture": "#jelly"
+        },
+        "west": {
+          "texture": "#jelly"
+        }
+      },
+      "from": [
+        8.5,
+        1,
+        8.5
+      ],
+      "to": [
+        9,
+        3,
+        9
+      ]
+    }
+  ],
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "cork": "zenkai:block/namek/namek_jellyfish_jar_cork",
+    "glass": "zenkai:block/namek/namek_jellyfish_jar_glass",
+    "jelly": "zenkai:block/namek/namek_jellyfish_jar_jelly",
+    "particle": "zenkai:block/namek/namek_jellyfish_jar_glass"
+  }
+}

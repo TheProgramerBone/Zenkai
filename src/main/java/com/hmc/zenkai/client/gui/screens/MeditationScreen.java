@@ -143,8 +143,9 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     private static final int[] DURATION_STEPS_SEC = {15, 30, 45, 60, 90, 120};
     private int durationIndex = 1; // arranca en 30s, la duración fija que tenía antes
 
-    private static final int LANE_W = 34;
-    private static final int LANE_GAP = 4;
+    /** El carril se ensancha con la ventana entre estos dos anchos (ver laneW()). */
+    private static final int LANE_W_MIN = 34, LANE_W_MAX = 64;
+    private static final int LANE_GAP = 6;
     /** Flechas de tools/gen_meditation_arrows.py: una columna por carril; fila 0 la nota, fila 1 el receptor. */
     private static final ResourceLocation ARROWS_TEX =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "textures/gui/meditation_arrows.png");
@@ -152,7 +153,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     private static final int LANE_TOP = 36, LANE_BOTTOM_GAP = 26;
     /** Del borde inferior al CENTRO del receptor. */
     private static final int HIT_ZONE_Y_OFFSET = 70;
-    private static final int STATUS_W = 104, STATUS_H = 74, STATUS_GAP = 16;
+    private static final int STATUS_W = 104, STATUS_H = 74, STATUS_GAP = 8;
 
     /** Colchón mínimo entre dos notas seguidas del MISMO carril en modo Canción — defensa contra
      *  charts demasiado densos (tools/gen_meditation_chart.py es detección automática de onsets
@@ -938,10 +939,15 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
                 SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 0.6f));
     }
 
-    private int lanesLeft() {
-        int totalW = LANES * LANE_W + (LANES - 1) * LANE_GAP;
-        return (this.width - totalW) / 2;
+    /** Lo más ancho que deja el panel de estado a la derecha, con los carriles centrados (mismo hueco a la izquierda). */
+    private int laneW() {
+        int free = this.width - 2 * (STATUS_W + STATUS_GAP + 8) - (LANES - 1) * LANE_GAP;
+        return Mth.clamp(free / LANES, LANE_W_MIN, LANE_W_MAX);
     }
+
+    private int lanesWidth() { return LANES * laneW() + (LANES - 1) * LANE_GAP; }
+
+    private int lanesLeft() { return (this.width - lanesWidth()) / 2; }
 
     private int hitZoneY() { return this.height - HIT_ZONE_Y_OFFSET; }
 
@@ -996,8 +1002,15 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
             if (bg != 0) g.fill(x0 + 6, ry, x0 + KEYBIND_POPUP_W - 6, ry + KEYBIND_ROW_H - 2,
                     (bg & 0x00FFFFFF) | 0x60000000);
 
-            Component laneLabel = Component.translatable("screen.zenkai.meditation.keybinds.lane", lane + 1);
-            PanelText.onDark(g, this.font, laneLabel, x0 + 10, ry + 4, ZenkaiPalette.TEXT_DIM);
+            // La flecha del carril, la misma que cae al jugar, a mitad de tamaño, y su dirección escrita.
+            g.pose().pushPose();
+            g.pose().translate(x0 + 9, ry + 1.5f, 0);
+            g.pose().scale(0.5f, 0.5f, 1f);
+            RenderSystem.enableBlend();
+            arrow(g, lane, true, 0, 0);
+            g.pose().popPose();
+            Component laneLabel = Component.translatable("screen.zenkai.meditation.keybinds.arrow." + ARROW_KEYS[lane]);
+            PanelText.onDark(g, this.font, laneLabel, x0 + 24, ry + 4, waiting ? ZenkaiPalette.GOLD : ZenkaiPalette.TEXT_DIM);
 
             Component valueLabel = waiting
                     ? Component.translatable("screen.zenkai.meditation.keybinds.waiting")
@@ -1249,7 +1262,7 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         return false;
     }
 
-    private int laneX(int lane) { return lanesLeft() + lane * (LANE_W + LANE_GAP); }
+    private int laneX(int lane) { return lanesLeft() + lane * (laneW() + LANE_GAP); }
 
     /** Una flecha de 22 px; {@code y} admite fracciones de píxel: con enteros las notas bajaban a saltos. */
     private static void arrow(GuiGraphics g, int lane, boolean note, float x, float y) {
@@ -1260,24 +1273,24 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
     }
 
     private void renderPlaying(GuiGraphics g) {
-        int left = lanesLeft(), lanesW = LANES * LANE_W + (LANES - 1) * LANE_GAP;
+        int left = lanesLeft(), lanesW = lanesWidth(), laneW = laneW();
         int hitY = hitZoneY(), bottom = this.height - LANE_BOTTOM_GAP;
         long now = Util.getMillis();
 
         NineSlice.plateFrame(g, left - 4, LANE_TOP - 2, lanesW + 8, bottom - LANE_TOP + 4);
         RenderSystem.enableBlend();
         for (int lane = 0; lane < LANES; lane++) {
-            int x = laneX(lane), inset = (LANE_W - NOTE_SIZE) / 2;
-            g.fill(x, LANE_TOP, x + LANE_W, bottom, LANE_TINT[lane]);
+            int x = laneX(lane), inset = (laneW - NOTE_SIZE) / 2;
+            g.fill(x, LANE_TOP, x + laneW, bottom, LANE_TINT[lane]);
             // Acierto o fallo: solo una banda en el receptor, para no tapar lo que falta por leer.
             int flash = now < laneGoodUntil[lane] ? ZenkaiPalette.OK : now < laneBadUntil[lane] ? ZenkaiPalette.ERROR : 0;
-            if (flash != 0) g.fill(x, hitY - 13, x + LANE_W, hitY + 13, (flash & 0x00FFFFFF) | 0x50000000);
-            else if (laneHeld[lane]) g.fill(x, hitY - 13, x + LANE_W, hitY + 13, 0x28FFFFFF);
+            if (flash != 0) g.fill(x, hitY - 13, x + laneW, hitY + 13, (flash & 0x00FFFFFF) | 0x50000000);
+            else if (laneHeld[lane]) g.fill(x, hitY - 13, x + laneW, hitY + 13, 0x28FFFFFF);
             arrow(g, lane, false, x + inset, hitY - NOTE_SIZE / 2f);
             // La flecha ya dice la tecla de fábrica; con otra asignada se escribe debajo.
             if (keys[lane] != DEFAULT_KEYS[lane]) {
-                Component label = PanelText.fit(this.font, keyLabel(keys[lane]), LANE_W);
-                PanelText.centeredOnDark(g, this.font, label, x + LANE_W / 2, hitY + 16, ZenkaiPalette.TEXT_DIM);
+                Component label = PanelText.fit(this.font, keyLabel(keys[lane]), laneW);
+                PanelText.centeredOnDark(g, this.font, label, x + laneW / 2, hitY + 16, ZenkaiPalette.TEXT_DIM);
             }
         }
 
@@ -1294,14 +1307,14 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         for (Note n : notes) {
             float ratio = (now - n.spawnMs()) / (float) TRAVEL_MS;
             float y = LANE_TOP + NOTE_SIZE / 2f + ratio * (hitY - LANE_TOP - NOTE_SIZE / 2f);
-            arrow(g, n.lane(), true, laneX(n.lane()) + (LANE_W - NOTE_SIZE) / 2f, y - NOTE_SIZE / 2f);
+            arrow(g, n.lane(), true, laneX(n.lane()) + (laneW - NOTE_SIZE) / 2f, y - NOTE_SIZE / 2f);
         }
 
         for (Judgment j : judgments) {
             float t = Math.min(1f, (now - j.shownAtMs()) / (float) JUDGMENT_LIFETIME_MS);
             int alpha = (int) (255 * (1f - t));
             if (alpha < 8) continue;   // por debajo, la fuente lo dibuja opaco
-            PanelText.centeredOnDark(g, this.font, j.text(), laneX(j.lane()) + LANE_W / 2, hitY - 26 - (int) (t * 12),
+            PanelText.centeredOnDark(g, this.font, j.text(), laneX(j.lane()) + laneW / 2, hitY - 26 - (int) (t * 12),
                     (j.color() & 0x00FFFFFF) | (alpha << 24));
         }
 
@@ -1331,6 +1344,9 @@ public class MeditationScreen extends Screen implements TrainingMinigameScreen {
         PanelText.rightOnDark(g, this.font, Component.literal(ZenkaiNumbers.screen(acc) + "%"), sx + STATUS_W - 6, sy + 48, ZenkaiPalette.TEXT);
         bar(g, sx + 7, sy + 62, STATUS_W - 14, acc / 100f, ZenkaiPalette.OK);
     }
+
+    /** Dirección de la flecha de cada carril, en el orden de {@link #DEFAULT_KEYS}. */
+    private static final String[] ARROW_KEYS = {"left", "down", "up", "right"};
 
     /** Velo de cada carril con el color de su flecha, y las teclas que esas flechas ya representan. */
     private static final int[] LANE_TINT = {0x105CAAFF, 0x10BE6EF5, 0x10FFCE4A, 0x10F45C54};

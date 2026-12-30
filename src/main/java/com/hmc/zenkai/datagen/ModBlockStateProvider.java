@@ -66,8 +66,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
         wallBlock((WallBlock) ModBlocks.CUT_KATCHIN_WALL.get(), tex("block/cut_katchin"));
         axisBlock((RotatedPillarBlock) ModBlocks.KATCHIN_PILLAR.get(),
                 tex("block/katchin_pillar"), tex("block/katchin_pillar_top"));
-        blockWithItem(ModBlocks.NAMEKIAN_STONE);
-        blockWithItem(ModBlocks.NAMEKIAN_COBBLESTONE);
         blockWithItem(ModBlocks.NAMEKIAN_SAND);
         blockWithItem(ModBlocks.NAMEKIAN_GRAVEL);
         blockWithItem(ModBlocks.NAMEKIAN_COAL_ORE);
@@ -670,6 +668,51 @@ public class ModBlockStateProvider extends BlockStateProvider {
         generatedItem("namek_pearl_eggs", "namek_pearl_eggs_icon", null);
     }
 
+    private void namekCaveBlocks() {
+        // Concha enterrada: un dibujo por nivel de cepillado (dusted 0..3).
+        var buried = new net.neoforged.neoforge.client.model.generators.ModelFile[4];
+        for (int i = 0; i < 4; i++) {
+            buried[i] = models().cubeAll("namek_buried_shell_" + i, tex("block/namek_buried_shell_" + i));
+        }
+        getVariantBuilder(ModBlocks.NAMEK_BURIED_SHELL.get()).forAllStates(state -> ConfiguredModel.builder()
+                .modelFile(buried[state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.DUSTED)])
+                .build());
+        itemModels().getBuilder("namek_buried_shell").parent(buried[0]);
+        var lamp = models().cubeAll("namek_pearl_lamp", tex("block/namek_pearl_lamp"));
+        simpleBlock(ModBlocks.NAMEK_PEARL_LAMP.get(), lamp);
+        itemModels().getBuilder("namek_pearl_lamp").parent(lamp);
+        simpleBlock(ModBlocks.NAMEK_LURE_LIGHT.get(), models().getBuilder("namek_lure_light")
+                .texture("particle", tex("block/namek_pearl_lamp")));
+        var standing = jellyfishJar("namek_jellyfish_jar", 0);
+        var hanging = jellyfishJar("namek_jellyfish_jar_hanging", 1);
+        getVariantBuilder(ModBlocks.NAMEK_JELLYFISH_JAR.get()).forAllStatesExcept(state -> ConfiguredModel.builder()
+                        .modelFile(state.getValue(net.minecraft.world.level.block.LanternBlock.HANGING) ? hanging : standing).build(),
+                net.minecraft.world.level.block.LanternBlock.WATERLOGGED);
+        generatedItem("namek_jellyfish_jar", "namek_jellyfish_jar_icon", null);
+    }
+
+    /** Frasco de 6x8 con corcho y la medusa dentro; {@code lift} lo sube cuando cuelga y le pone la anilla. */
+    private net.neoforged.neoforge.client.model.generators.ModelFile jellyfishJar(String name, int lift) {
+        var model = models().withExistingParent(name, mcLoc("block/block")).renderType("translucent")
+                .texture("glass", tex("block/namek_jellyfish_jar_glass"))
+                .texture("cork", tex("block/namek_jellyfish_jar_cork"))
+                .texture("jelly", tex("block/namek_jellyfish_jar_jelly"))
+                .texture("particle", tex("block/namek_jellyfish_jar_glass"));
+        box(model, "#glass", 5, lift, 5, 11, lift + 8, 11);
+        box(model, "#cork", 6, lift + 8, 6, 10, lift + 10, 10);
+        box(model, "#jelly", 6.5F, lift + 3, 6.5F, 9.5F, lift + 6, 9.5F);
+        box(model, "#jelly", 7, lift + 1, 7, 7.5F, lift + 3, 7.5F);
+        box(model, "#jelly", 8.5F, lift + 1, 8.5F, 9, lift + 3, 9);
+        if (lift > 0) box(model, "#cork", 7, lift + 10, 7, 9, 16, 9);
+        return model;
+    }
+
+    private static void box(net.neoforged.neoforge.client.model.generators.BlockModelBuilder model, String texture,
+                            float x0, float y0, float z0, float x1, float y1, float z1) {
+        model.element().from(x0, y0, z0).to(x1, y1, z1)
+                .allFaces((face, builder) -> builder.texture(texture)).end();
+    }
+
     private void namekPlants() {
         lowCross(ModBlocks.NAMEK_DEW_TUFT.get(), "namek_dew_tuft", true);
         lowCross(ModBlocks.NAMEK_SPIRAL_FERN.get(), "namek_spiral_fern", true);
@@ -683,26 +726,40 @@ public class ModBlockStateProvider extends BlockStateProvider {
         namekPlants2();
         // Cuevas de Namek: colgante con una textura por tramo (la marca `natural` no cambia el modelo), rocas y huevos.
         pearlEggs();
-        for (var nacre : java.util.List.of(ModBlocks.NAMEK_NACRE, ModBlocks.NAMEK_NACRE_RIB)) {
+        // Nácar y costilla llevan client/model/NacreModel encima (dibujo de 4x4 bloques y filo del nervio). La
+        // costilla es cutout porque ese filo es una capa transparente sobre la propia cara.
+        for (var nacre : java.util.List.of(ModBlocks.NAMEK_NACRE_RIB)) {
             String name = nacre.getId().getPath();
             var model = models().cubeAll(name, tex("block/" + name));
+            if (nacre == ModBlocks.NAMEK_NACRE_RIB) model.renderType("cutout_mipped");
             simpleBlock(nacre.get(), model);
             itemModels().getBuilder(name).parent(model);
         }
+        namekCaveBlocks();
+        var ajisaSign = models().sign("ajisa_sign", tex("block/ajisa_planks"));
+        for (var sign : java.util.List.of(ModBlocks.AJISA_SIGN, ModBlocks.AJISA_WALL_SIGN, ModBlocks.AJISA_HANGING_SIGN, ModBlocks.AJISA_WALL_HANGING_SIGN)) {
+            simpleBlock(sign.get(), ajisaSign);
+        }
+        var mireSign = models().sign("mire_sign", tex("block/mire_planks"));
+        for (var sign : java.util.List.of(ModBlocks.MIRE_SIGN, ModBlocks.MIRE_WALL_SIGN, ModBlocks.MIRE_HANGING_SIGN, ModBlocks.MIRE_WALL_HANGING_SIGN)) {
+            simpleBlock(sign.get(), mireSign);
+        }
+        simpleBlockWithItem(ModBlocks.NAMEK_SHRINE_ALTAR.get(), models().cubeBottomTop("namek_shrine_altar",
+                tex("block/sacred_stone_bricks"), tex("block/polished_sacred_stone"), tex("block/namek_crystal_block")));
         var cracked = models().cubeAll("namek_cracked_stone", tex("block/namek_cracked_stone"));
         getVariantBuilder(ModBlocks.NAMEK_CRACKED_STONE.get())
                 .forAllStates(state -> ConfiguredModel.builder().modelFile(cracked).build());
         itemModels().getBuilder("namek_cracked_stone").parent(cracked);
         var shell = models().cubeAll("namek_shell_stone", tex("block/namek_shell_stone"));
-        // Girada por posición: con una sola orientación, un suelo entero repite las dos conchas en cuadrícula.
-        var shellTurns = new java.util.ArrayList<ConfiguredModel>();
-        for (int x = 0; x < 360; x += 90) {
-            for (int y = 0; y < 360; y += 90) {
-                shellTurns.add(new ConfiguredModel(shell, x, y, false));
-            }
+        // Cuatro dibujos al azar por posición. Sin girarlos: los trozos llevan la sombra debajo.
+        var shellVariants = new java.util.ArrayList<ConfiguredModel>();
+        shellVariants.add(new ConfiguredModel(shell));
+        for (int i = 1; i < 4; i++) {
+            String name = "namek_shell_stone_" + i;
+            shellVariants.add(new ConfiguredModel(models().cubeAll(name, tex("block/" + name))));
         }
         getVariantBuilder(ModBlocks.NAMEK_SHELL_STONE.get()).partialState()
-                .setModels(shellTurns.toArray(ConfiguredModel[]::new));
+                .setModels(shellVariants.toArray(ConfiguredModel[]::new));
         itemModels().getBuilder("namek_shell_stone").parent(shell);
         // Racimo de cristal y sus brotes: cruz girada hacia la cara en la que crecen, como los de amatista.
         for (var crystal : java.util.List.of(ModBlocks.NAMEK_CRYSTAL_CLUSTER, ModBlocks.SMALL_NAMEK_CRYSTAL_BUD,

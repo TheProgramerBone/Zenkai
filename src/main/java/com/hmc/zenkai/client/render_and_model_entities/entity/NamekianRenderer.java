@@ -80,7 +80,9 @@ public class NamekianRenderer extends GenericGeoRenderer<NamekianEntity> {
     /** Lo que tiende al otro en el intercambio, en la palma. */
     private static final class GivenItemLayer extends BlockAndItemGeoLayer<NamekianEntity> {
         GivenItemLayer(NamekianRenderer renderer) {
-            super(renderer, (bone, e) -> e.isGiving() && !e.getBubble().isEmpty() && bone.getName().equals("right_arm") ? e.getBubble() : null, (bone, e) -> null);
+            super(renderer, (bone, e) -> !bone.getName().equals("right_arm") ? null
+                    : e.isGiving() && !e.getBubble().isEmpty() ? e.getBubble()
+                    : e.getMainHandItem().is(net.minecraft.world.item.Items.FISHING_ROD) ? e.getMainHandItem() : null, (bone, e) -> null);
         }
 
         @Override

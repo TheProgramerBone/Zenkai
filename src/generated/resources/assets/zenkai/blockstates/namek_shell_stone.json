@@ -5,73 +5,13 @@
         "model": "zenkai:block/namek_shell_stone"
       },
       {
-        "model": "zenkai:block/namek_shell_stone",
-        "y": 90
+        "model": "zenkai:block/namek_shell_stone_1"
       },
       {
-        "model": "zenkai:block/namek_shell_stone",
-        "y": 180
+        "model": "zenkai:block/namek_shell_stone_2"
       },
       {
-        "model": "zenkai:block/namek_shell_stone",
-        "y": 270
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 90
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 90,
-        "y": 90
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 90,
-        "y": 180
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 90,
-        "y": 270
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 180
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 180,
-        "y": 90
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 180,
-        "y": 180
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 180,
-        "y": 270
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 270
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 270,
-        "y": 90
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 270,
-        "y": 180
-      },
-      {
-        "model": "zenkai:block/namek_shell_stone",
-        "x": 270,
-        "y": 270
+        "model": "zenkai:block/namek_shell_stone_3"
       }
     ]
   }

@@ -62,6 +62,9 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
                 AlignmentFearGoals::isNamekEnemy));
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 5, false, false,
                 NamekianWarriorEntity::isVillageThreat));
+        // Fauna de cueva: solo si la ve, o irían a por los cangrejos del nido a través del suelo.
+        this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false,
+                e -> e instanceof NamekNautilusEntity || e instanceof NamekCrabEntity));
     }
 
     /** Monstruo que un guardián debe atacar por iniciativa propia. */
@@ -116,6 +119,10 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
         }
     }
 
+    /** Un guardián no se borra al alejarse: ni los de huevo ni los que repone su aldea. */
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) { return false; }
+
     @Override
     public boolean checkSpawnObstruction(LevelReader levelReader) {
         return levelReader.isUnobstructed(this);
@@ -137,6 +144,7 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
             center = VillageCenter.find(this.level(), this.blockPosition());
             centerSearchIn = center == null ? 1200 : 0;   // sin aldea: una vez por minuto como mucho
             if (center != null) this.restrictTo(center, PATROL_RADIUS + 8);
+            if (center != null && this.level() instanceof net.minecraft.server.level.ServerLevel server) NamekVillages.register(server, center);
         }
         if (center != null && !this.hasRestriction()) this.restrictTo(center, PATROL_RADIUS + 8);   // recién cargado
         return center;

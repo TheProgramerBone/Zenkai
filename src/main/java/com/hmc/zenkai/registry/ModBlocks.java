@@ -317,6 +317,9 @@ public class ModBlocks {
      *  Propiedades copiadas del bloque natural. Las listas tienen que declararse ANTES que los
      *  bloques que las llenan: los inicializadores estáticos corren en orden. */
     public static final List<ConcreteFamily> HFIL_STONE_FAMILIES = new ArrayList<>();
+    /** Piedra y adoquín de Namek: el bloque base se registra aparte y aquí van sus piezas. */
+    public static final List<ConcreteFamily> NAMEK_STONE_FAMILIES = new ArrayList<>();
+    public static final List<ConcreteFamily> NAMEK_NACRE_FAMILIES = new ArrayList<>();
     /** Las del Janemba Rift (pedido del usuario, 2026-10-05). */
     public static final List<ConcreteFamily> JANEMBA_FAMILIES = new ArrayList<>();
 
@@ -326,6 +329,8 @@ public class ModBlocks {
         List<ConcreteFamily> all = new ArrayList<>(STRUCTURAL_CONCRETE_FAMILIES);
         all.addAll(JANEMBA_FAMILIES);
         all.addAll(HFIL_STONE_FAMILIES);
+        all.addAll(NAMEK_STONE_FAMILIES);
+        all.addAll(NAMEK_NACRE_FAMILIES);
         return all;
     }
 
@@ -334,12 +339,18 @@ public class ModBlocks {
     private static DeferredBlock<Block> family(List<ConcreteFamily> into, String name, String piece,
                                                Supplier<BlockBehaviour.Properties> props) {
         DeferredBlock<Block> block = registerBlock(name, () -> new Block(props.get()));
+        pieces(into, block, name, piece, props);
+        return block;
+    }
+
+    /** Escaleras, losa y muro de un bloque ya registrado, apuntados en su lista de familias. */
+    private static void pieces(List<ConcreteFamily> into, DeferredBlock<Block> block, String name, String piece,
+                               Supplier<BlockBehaviour.Properties> props) {
         DeferredBlock<StairBlock> stairs = registerBlock(piece + "_stairs",
                 () -> new StairBlock(block.get().defaultBlockState(), props.get()));
         DeferredBlock<SlabBlock> slab = registerBlock(piece + "_slab", () -> new SlabBlock(props.get()));
         DeferredBlock<WallBlock> wall = registerBlock(piece + "_wall", () -> new WallBlock(props.get()));
         into.add(new ConcreteFamily(name, block, stairs, slab, wall));
-        return block;
     }
 
     private static DeferredBlock<Block> janembaFamily(String name, String piece, Supplier<BlockBehaviour.Properties> props) {
@@ -807,6 +818,14 @@ public class ModBlocks {
                     .sound(SoundType.STONE)
                     .mapColor(MapColor.SAND)));
 
+    static {
+        for (DeferredBlock<Block> base : List.of(NAMEKIAN_STONE, NAMEKIAN_COBBLESTONE)) {
+            String name = base.getId().getPath();
+            pieces(NAMEK_STONE_FAMILIES, base, name, name, () -> BlockBehaviour.Properties.of()
+                    .strength(3f).requiresCorrectToolForDrops().sound(SoundType.STONE).mapColor(MapColor.SAND));
+        }
+    }
+
     public static final DeferredBlock<Block> NAMEKIAN_SAND = registerBlock("namekian_sand",
             ()-> new ColoredFallingBlock(new ColorRGBA(12109722), BlockBehaviour.Properties.of()
                     .strength(0.5f)
@@ -1162,6 +1181,53 @@ public class ModBlocks {
                     .strength(1.5F, 6.0F)
                     .sound(SoundType.CALCITE)));
 
+    /** Nácar pulido (textura conectada): solo de fabricación, el nido no lo genera. */
+    public static final DeferredBlock<Block> NAMEK_POLISHED_NACRE = registerBlock("namek_polished_nacre",
+            ()-> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PINK)
+                    .requiresCorrectToolForDrops()
+                    .strength(1.5F, 6.0F)
+                    .sound(SoundType.CALCITE)));
+
+    static {
+        for (DeferredBlock<Block> base : List.of(NAMEK_NACRE, NAMEK_POLISHED_NACRE)) {
+            String name = base.getId().getPath();
+            pieces(NAMEK_NACRE_FAMILIES, base, name, name, () -> BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PINK).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(SoundType.CALCITE));
+        }
+    }
+
+    /** Concha enterrada del nido: se cepilla (loot_table/archaeology/namek_buried_shell). Romperla no da nada. */
+    public static final DeferredBlock<Block> NAMEK_BURIED_SHELL = registerBlock("namek_buried_shell",
+            ()-> new com.hmc.zenkai.content.block.namek.NamekBuriedShellBlock(NAMEK_SHELL_STONE.get(), BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .strength(0.6F)
+                    .sound(SoundType.SUSPICIOUS_GRAVEL)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+
+    /** Luz invisible del farol del nautilo colgado. Sin ítem ni loot. */
+    public static final DeferredBlock<Block> NAMEK_LURE_LIGHT = MOD_BLOCKS.register("namek_lure_light",
+            () -> new com.hmc.zenkai.content.block.namek.NamekLureLightBlock(BlockBehaviour.Properties.of()
+                    .noCollission().instabreak().noOcclusion().noLootTable().replaceable()
+                    .lightLevel(s -> 11)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+
+    /** Lámpara perla: nácar alrededor de una glándula de nautilo. */
+    public static final DeferredBlock<Block> NAMEK_PEARL_LAMP = registerBlock("namek_pearl_lamp",
+            ()-> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PINK)
+                    .strength(0.6F)
+                    .lightLevel(s -> 15)
+                    .sound(SoundType.GLASS)));
+
+    public static final DeferredBlock<Block> NAMEK_JELLYFISH_JAR = registerBlock("namek_jellyfish_jar",
+            ()-> new com.hmc.zenkai.content.block.namek.NamekJellyfishJarBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DIAMOND)
+                    .strength(0.3F)
+                    .lightLevel(s -> 12)
+                    .noOcclusion()
+                    .sound(SoundType.GLASS)));
+
     /** Huevos de rana namek. Sin ítem ni loot: solo los pone una rana. */
     public static final DeferredBlock<com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock> NAMEK_FROGSPAWN = MOD_BLOCKS.register("namek_frogspawn",
             () -> new com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock(BlockBehaviour.Properties.of()
@@ -1237,6 +1303,15 @@ public class ModBlocks {
             ()-> new DropExperienceBlock(UniformInt.of(1, 3), oreProps()));
 
     // ── Bloques de almacenamiento ────────────────────────────────────────────
+
+    /** Altar del santuario (NamekShrineAltarBlock): es de la estructura, no se pica ni explota. */
+    public static final DeferredBlock<Block> NAMEK_SHRINE_ALTAR = registerBlock("namek_shrine_altar",
+            ()-> new com.hmc.zenkai.content.block.NamekShrineAltarBlock(BlockBehaviour.Properties.of()
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .lightLevel(s -> 9)
+                    .sound(SoundType.AMETHYST)
+                    .mapColor(MapColor.QUARTZ)));
 
     public static final DeferredBlock<Block> NAMEK_CRYSTAL_BLOCK = registerBlock("namek_crystal_block",
             ()-> new Block(BlockBehaviour.Properties.of()
@@ -1428,6 +1503,30 @@ public class ModBlocks {
                 .instrument(NoteBlockInstrument.BASS)
                 .ignitedByLava()
                 .mapColor(MapColor.PLANT);
+    }
+
+    // Carteles de ajisa: sin BlockItem propio, los ponen los ítems de cartel de ModItems.
+    public static final DeferredBlock<StandingSignBlock> AJISA_SIGN = MOD_BLOCKS.register("ajisa_sign",
+            () -> new StandingSignBlock(ModWoodTypes.AJISA, signProps()));
+    public static final DeferredBlock<WallSignBlock> AJISA_WALL_SIGN = MOD_BLOCKS.register("ajisa_wall_sign",
+            () -> new WallSignBlock(ModWoodTypes.AJISA, signProps().dropsLike(AJISA_SIGN.get())));
+    public static final DeferredBlock<CeilingHangingSignBlock> AJISA_HANGING_SIGN = MOD_BLOCKS.register("ajisa_hanging_sign",
+            () -> new CeilingHangingSignBlock(ModWoodTypes.AJISA, signProps()));
+    public static final DeferredBlock<WallHangingSignBlock> AJISA_WALL_HANGING_SIGN = MOD_BLOCKS.register("ajisa_wall_hanging_sign",
+            () -> new WallHangingSignBlock(ModWoodTypes.AJISA, signProps().dropsLike(AJISA_HANGING_SIGN.get())));
+
+    // Carteles de mire: sin BlockItem propio, los ponen los ítems de cartel de ModItems.
+    public static final DeferredBlock<StandingSignBlock> MIRE_SIGN = MOD_BLOCKS.register("mire_sign",
+            () -> new StandingSignBlock(ModWoodTypes.MIRE, signProps()));
+    public static final DeferredBlock<WallSignBlock> MIRE_WALL_SIGN = MOD_BLOCKS.register("mire_wall_sign",
+            () -> new WallSignBlock(ModWoodTypes.MIRE, signProps().dropsLike(MIRE_SIGN.get())));
+    public static final DeferredBlock<CeilingHangingSignBlock> MIRE_HANGING_SIGN = MOD_BLOCKS.register("mire_hanging_sign",
+            () -> new CeilingHangingSignBlock(ModWoodTypes.MIRE, signProps()));
+    public static final DeferredBlock<WallHangingSignBlock> MIRE_WALL_HANGING_SIGN = MOD_BLOCKS.register("mire_wall_hanging_sign",
+            () -> new WallHangingSignBlock(ModWoodTypes.MIRE, signProps().dropsLike(MIRE_HANGING_SIGN.get())));
+
+    private static BlockBehaviour.Properties signProps() {
+        return plankProps().forceSolidOn().noCollission().strength(1.0F);
     }
 
     private static BlockBehaviour.Properties plankProps() {

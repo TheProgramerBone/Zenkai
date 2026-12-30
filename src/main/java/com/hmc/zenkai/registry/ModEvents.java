@@ -49,6 +49,8 @@ public class ModEvents {
         event.put(ModEntities.JEICE.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(0.97).build());
         event.put(ModEntities.GINYU.get(), com.hmc.zenkai.content.entity.namek.FriezaForceEntity.createAttributes(1.12).build());
         event.put(ModEntities.NAIL.get(), com.hmc.zenkai.content.entity.namek.NailEntity.createAttributes().build());
+        event.put(ModEntities.NAMEK_NAUTILUS.get(), com.hmc.zenkai.content.entity.namek.NamekNautilusEntity.createAttributes().build());
+        event.put(ModEntities.NAMEK_JELLYFISH.get(), com.hmc.zenkai.content.entity.namek.NamekJellyfishEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_CRAB.get(), com.hmc.zenkai.content.entity.namek.NamekCrabEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_CRAB_MOTHER.get(), com.hmc.zenkai.content.entity.namek.NamekCrabMotherEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_SAUROPOD.get(), com.hmc.zenkai.content.entity.namek.NamekSauropodEntity.createAttributes().build());
@@ -84,12 +86,35 @@ public class ModEvents {
         event.put(ModEntities.ANGEL.get(), com.hmc.zenkai.content.entity.otherworld.AngelEntity.createAttributes().build());
     }
 
+    /** La concha enterrada usa la block entity arqueológica de vainilla, que solo admite sus dos bloques. */
+    @SubscribeEvent
+    public static void onAddBlockEntityBlocks(net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent event) {
+        event.modify(net.minecraft.world.level.block.entity.BlockEntityType.BRUSHABLE_BLOCK, ModBlocks.NAMEK_BURIED_SHELL.get());
+    }
+
     /**
      * Reglas de spawn natural de los ogros (las primeras del mod): sobre suelo firme, nunca en el
      * aire ni dentro de un líquido. Sin esto, un tipo sin registrar spawnea sin restricción de
      * posición. Mob::checkMobSpawnRules y no la de Monster: el HFIL no es oscuro y la de Monster
      * exige dificultad no pacífica; el ogro es MONSTER solo para que el spawner lo reponga cada tick.
      */
+    private static <T extends net.minecraft.world.entity.Entity> void openInFloodedCave(
+            net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event, net.minecraft.world.entity.EntityType<T> type) {
+        event.register(type, (t, level, reason, pos, random) ->
+                        level.getBiome(pos).is(com.hmc.zenkai.registry.ModBiomes.NAMEK_FLOODED_CAVE)
+                                && level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER),
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.OR);
+    }
+
+    /** Los carteles de ajisa y ciénaga usan el bloque-entidad de cartel de vainilla. */
+    @SubscribeEvent
+    public static void onSignBlocks(net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent event) {
+        event.modify(net.minecraft.world.level.block.entity.BlockEntityType.SIGN, ModBlocks.AJISA_SIGN.get(), ModBlocks.AJISA_WALL_SIGN.get(),
+                ModBlocks.MIRE_SIGN.get(), ModBlocks.MIRE_WALL_SIGN.get());
+        event.modify(net.minecraft.world.level.block.entity.BlockEntityType.HANGING_SIGN, ModBlocks.AJISA_HANGING_SIGN.get(),
+                ModBlocks.AJISA_WALL_HANGING_SIGN.get(), ModBlocks.MIRE_HANGING_SIGN.get(), ModBlocks.MIRE_WALL_HANGING_SIGN.get());
+    }
+
     @SubscribeEvent
     public static void onRegisterSpawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event) {
         for (var type : java.util.List.of(ModEntities.RED_OGRE.get(), ModEntities.BLUE_OGRE.get())) {
@@ -98,6 +123,15 @@ public class ModEvents {
                     net.minecraft.world.entity.Mob::checkMobSpawnRules,
                     net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         }
+        // Cuevas de Namek: aparecen en el aire (colgado o flotando); que sea bajo tierra lo mira cada regla.
+        event.register(ModEntities.NAMEK_NAUTILUS.get(), net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.hmc.zenkai.content.entity.namek.NamekNautilusEntity::checkSpawnRules,
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.NAMEK_JELLYFISH.get(), net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.hmc.zenkai.content.entity.namek.NamekJellyfishEntity::checkSpawnRules,
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(ModEntities.NAMEK_SAUROPOD.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.hmc.zenkai.content.entity.namek.NamekSauropodEntity::checkSpawnRules,
@@ -117,6 +151,12 @@ public class ModEvents {
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.hmc.zenkai.content.entity.namek.NamekFrogEntity::checkSpawnRules,
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // Las reglas de vainilla piden arcilla (ajolote), roca bajo Y 30 (calamar) o la franja del mar (pez tropical): en la
+        // cueva inundada de Namek basta con que haya agua.
+        for (var type : java.util.List.of(net.minecraft.world.entity.EntityType.TROPICAL_FISH,
+                net.minecraft.world.entity.EntityType.GLOW_SQUID, net.minecraft.world.entity.EntityType.AXOLOTL)) {
+            openInFloodedCave(event, type);
+        }
         event.register(ModEntities.NAMEK_FISH.get(), net.minecraft.world.entity.SpawnPlacementTypes.IN_WATER,
                 net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR,
                 com.hmc.zenkai.content.entity.namek.NamekFishEntity::checkSpawnRules,

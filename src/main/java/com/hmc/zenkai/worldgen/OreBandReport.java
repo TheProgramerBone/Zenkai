@@ -37,6 +37,7 @@ final class OreBandReport {
     static final List<Spec> CANDIDATE = List.of(
             new Spec("carbon_alto(colinas,agujas)", 10, Shape.UNIFORM, 70, 150),
             new Spec("carbon_base", 14, Shape.TRIANGLE, 30, 130),
+            new Spec("cristal_namek", 3, Shape.TRIANGLE, -48, 48),
             new Spec("hierro_alto(colinas,agujas)", 30, Shape.TRIANGLE, 70, 150),
             new Spec("hierro_medio", 10, Shape.TRIANGLE, -24, 56),
             new Spec("hierro_pequeno", 10, Shape.UNIFORM, -64, 72),

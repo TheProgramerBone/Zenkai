@@ -85,6 +85,7 @@ public final class ModVillagerTrades {
             buy(2, ModBlocks.NAMEKIAN_SAND.get(), 8, 16, 2, 0.05f),
             buy(1, ModItems.NAMEK_BERRY.get(), 4, 16, 2, 0.05f),
             sellFor(Items.LAPIS_LAZULI, 12, 2, 16, 2, 0.05f),
+            sellFor(ModItems.NAMEK_FISH.get(), 4, 1, 16, 2, 0.05f),
     };
 
     /** Nivel 2 — Aprendiz: la hierba medicinal, la flora y los metales básicos. */
@@ -128,19 +129,26 @@ public final class ModVillagerTrades {
     // por oficio en el nivel 5, a precio fijo. Sin oficio (sin bloque de trabajo cerca) solo ofrece LEVEL_1.
 
     private static final VillagerTrades.ItemListing[][] FARMER = {
-            { sellFor(ModItems.NAMEKIAN_HERB.get(), 16, 1, 16, 2, 0.05f), buy(1, ModItems.NAMEK_BERRY.get(), 4, 16, 2, 0.05f) },
-            { buy(3, ModItems.NAMEKIAN_HERB_SEEDS.get(), 2, 12, 5, 0.05f), buy(2, ModBlocks.NAMEK_LAMP_MUSHROOM.get(), 4, 12, 5, 0.05f) },
-            { buy(4, ModItems.HEALING_WATER_BUCKET.get(), 1, 8, 10, 0.05f), sellFor(ModItems.NAMEKIAN_HERB.get(), 24, 3, 12, 10, 0.05f) },
+            { sellFor(ModItems.NAMEKIAN_HERB.get(), 16, 1, 16, 2, 0.05f), buy(1, ModItems.NAMEK_BERRY.get(), 4, 16, 2, 0.05f),
+              sellFor(ModItems.NAMEK_BERRY.get(), 24, 1, 16, 2, 0.05f) },
+            { buy(3, ModItems.NAMEKIAN_HERB_SEEDS.get(), 2, 12, 5, 0.05f), buy(2, ModBlocks.NAMEK_LAMP_MUSHROOM.get(), 4, 12, 5, 0.05f),
+              sellFor(ModItems.NAMEK_FROG_LEGS.get(), 6, 2, 12, 5, 0.05f) },
+            { buy(4, ModItems.HEALING_WATER_BUCKET.get(), 1, 8, 10, 0.05f), sellFor(ModItems.NAMEKIAN_HERB.get(), 24, 3, 12, 10, 0.05f),
+              buy(6, ModItems.NAMEK_LIVER_STEW.get(), 1, 8, 10, 0.05f) },
             { buy(3, ModBlocks.NAMEK_SPIRAL_FERN.get(), 2, 12, 15, 0.05f), buy(3, ModBlocks.NAMEK_BELLFLOWER.get(), 2, 12, 15, 0.05f),
               buy(3, ModBlocks.NAMEK_BLUE_RUSH.get(), 2, 12, 15, 0.05f) },
             { buy(20, ModBlocks.AJISA_SAPLING.get(), 1, 2, 30, 0.0f) },
     };
 
     private static final VillagerTrades.ItemListing[][] BUILDER = {
-            { sellFor(ModBlocks.NAMEKIAN_GRAVEL.get(), 16, 1, 16, 2, 0.05f), buy(2, ModBlocks.NAMEKIAN_SAND.get(), 8, 16, 2, 0.05f) },
-            { buy(4, ModBlocks.SACRED_STONE_BLOCK.get(), 8, 12, 5, 0.05f), sellFor(ModBlocks.NAMEKIAN_COBBLESTONE.get(), 32, 2, 12, 5, 0.05f) },
+            { sellFor(ModBlocks.NAMEKIAN_GRAVEL.get(), 16, 1, 16, 2, 0.05f), buy(2, ModBlocks.NAMEKIAN_SAND.get(), 8, 16, 2, 0.05f),
+              buy(2, ModItems.AJISA_SIGN.get(), 3, 12, 2, 0.05f), buy(2, ModItems.MIRE_SIGN.get(), 3, 12, 2, 0.05f) },
+            { buy(4, ModBlocks.SACRED_STONE_BLOCK.get(), 8, 12, 5, 0.05f), sellFor(ModBlocks.NAMEKIAN_COBBLESTONE.get(), 32, 2, 12, 5, 0.05f),
+              buy(4, ModItems.AJISA_BOAT.get(), 1, 8, 5, 0.05f), buy(4, ModItems.MIRE_BOAT.get(), 1, 8, 5, 0.05f),
+              sellFor(ModItems.NAMEK_CRAB_SHELL.get(), 4, 2, 12, 5, 0.05f) },
             { buy(5, ModBlocks.POLISHED_SACRED_STONE.get(), 8, 8, 10, 0.05f), buy(4, ModBlocks.AJISA_DOOR.get(), 1, 8, 10, 0.05f),
-              buy(4, ModBlocks.MIRE_DOOR.get(), 1, 8, 10, 0.05f) },
+              buy(4, ModBlocks.MIRE_DOOR.get(), 1, 8, 10, 0.05f),
+              buy(4, ModBlocks.NAMEK_NACRE.get(), 8, 12, 10, 0.05f), sellFor(ModItems.NAMEK_HIDE.get(), 4, 3, 12, 10, 0.05f) },
             { buy(6, ModBlocks.SACRED_STONE_BRICKS.get(), 8, 8, 15, 0.05f), buy(10, ModBlocks.NAMEKIAN_LAMP.get(), 1, 8, 15, 0.05f) },
             { buy(48, ModItems.CAPSULE_IRON.get(), 1, 2, 30, 0.0f) },
     };
@@ -148,18 +156,22 @@ public final class ModVillagerTrades {
     private static final VillagerTrades.ItemListing[][] MINER = {
             { sellFor(Items.RAW_COPPER, 16, 2, 16, 2, 0.05f), sellFor(Items.RAW_IRON, 12, 3, 16, 2, 0.05f) },
             { sellFor(Items.LAPIS_LAZULI, 12, 2, 12, 5, 0.05f), sellFor(Items.REDSTONE, 16, 2, 12, 5, 0.05f) },
-            { buy(10, ModItems.KATCHIN_INGOT.get(), 1, 4, 10, 0.05f), sellFor(Items.RAW_GOLD, 8, 4, 12, 10, 0.05f) },
+            { buy(10, ModItems.KATCHIN_INGOT.get(), 1, 4, 10, 0.05f), sellFor(Items.RAW_GOLD, 8, 4, 12, 10, 0.05f),
+              buy(6, ModBlocks.NAMEK_PEARL_LAMP.get(), 2, 8, 10, 0.05f) },
             { sellFor(Items.DIAMOND, 2, 10, 8, 15, 0.05f), buy(48, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 15, 0.05f),
-              barter(ModBlocks.NAMEK_PEARL_EGGS.get(), 8, ModItems.ENERGY_CRYSTAL.get(), 4, 15, 0.0f) },
+              barter(ModBlocks.NAMEK_PEARL_EGGS.get(), 8, ModItems.ENERGY_CRYSTAL.get(), 4, 15, 0.0f),
+              sellFor(ModItems.NAMEK_GIANT_CLAW.get(), 1, 8, 8, 15, 0.05f) },
             // Antes vendía el BLOQUE de cristal energético (9 cristales) por 36: casi 6 veces más barato que comprarlos sueltos. Un
             // precio justo (9 x 48) no cabe en una ranura (tope de 64), así que el nivel 5 da la plantilla de atributo del diseño.
             { buy(48, ModItems.AUGMENT_TEMPLATE.get(), 1, 2, 30, 0.0f) },
     };
 
     private static final VillagerTrades.ItemListing[][] SAGE = {
-            { buy(2, ModItems.HEALING_WATER_BOTTLE.get(), 2, 16, 2, 0.05f), sellFor(ModBlocks.NAMEK_PEARL_EGGS.get(), 4, 1, 16, 2, 0.05f) },
-            { buy(4, ModItems.HEALING_WATER_BUCKET.get(), 1, 8, 5, 0.05f), sellFor(Items.DIAMOND, 1, 5, 8, 5, 0.05f) },
-            { buy(30, ModItems.DRAGON_BALL_RADAR.get(), 1, 2, 10, 0.05f) },
+            { buy(2, ModItems.HEALING_WATER_BOTTLE.get(), 2, 16, 2, 0.05f), sellFor(ModBlocks.NAMEK_PEARL_EGGS.get(), 4, 1, 16, 2, 0.05f),
+              sellFor(ModItems.NAMEK_LAMP_GLAND.get(), 4, 2, 16, 2, 0.05f) },
+            { buy(4, ModItems.HEALING_WATER_BUCKET.get(), 1, 8, 5, 0.05f), sellFor(Items.DIAMOND, 1, 5, 8, 5, 0.05f),
+              buy(5, ModBlocks.NAMEK_JELLYFISH_JAR.get(), 1, 8, 5, 0.05f) },
+            { buy(30, ModItems.DRAGON_BALL_RADAR.get(), 1, 2, 10, 0.05f), sellFor(ModItems.NAMEK_SWIM_BLADDER.get(), 4, 2, 12, 10, 0.05f) },
             { buy(48, ModItems.ENERGY_CRYSTAL.get(), 1, 4, 15, 0.05f), buy(10, ModItems.KATCHIN_INGOT.get(), 1, 4, 15, 0.05f) },
             { buy(48, ModItems.SCOUTER_RADAR_UPGRADE.get(), 1, 2, 30, 0.0f) },
     };

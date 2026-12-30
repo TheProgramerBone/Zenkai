@@ -44,6 +44,10 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, MobEffect> TURTLE_REST =
             EFFECTS.register("turtle_rest", com.hmc.zenkai.content.effect.TurtleRestEffect::new);
 
+    /** Guiso de hígado de pez de Namek: ki poco a poco (ver KiSimmerEffect). */
+    public static final DeferredHolder<MobEffect, MobEffect> KI_SIMMER =
+            EFFECTS.register("ki_simmer", com.hmc.zenkai.content.effect.KiSimmerEffect::new);
+
     public static void register(IEventBus bus) {
         EFFECTS.register(bus);
     }

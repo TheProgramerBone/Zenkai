@@ -512,7 +512,8 @@ public final class ZenkaiPalAnimations {
         // El cuerpo entero se mueve (de rodillas, encorvado): en 1ª persona el brazo pegado a la cámara tapa la vista.
         Collections.addAll(THIRD_PERSON_ONLY, LONG_SCENE_ANIMS);
         // El agarrado se lleva las manos al cuello y el lanzado abre los brazos: en 1ª persona tapaban media pantalla.
-        for (String c : new String[]{"phys_grabbed", "phys_grabbed_tug", "phys_thrown", "clash_overpowered"}) {
+        for (String c : new String[]{"phys_grabbed", "phys_grabbed_tug", "phys_clung", "phys_clung_tug", "phys_thrown",
+                "clash_overpowered"}) {
             THIRD_PERSON_ONLY.add(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "zenkai." + c));
         }
     }

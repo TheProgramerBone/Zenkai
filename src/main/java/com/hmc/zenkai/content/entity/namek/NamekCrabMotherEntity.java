@@ -130,6 +130,7 @@ public class NamekCrabMotherEntity extends ZenkaiDefaultMob {
 
     public NamekCrabMotherEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level) {
         super(type, level);
+        xpReward = 50;
     }
 
     @Override

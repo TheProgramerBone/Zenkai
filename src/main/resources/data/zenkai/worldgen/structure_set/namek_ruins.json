@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "zenkai:namek_ruins_hamlet",
+      "weight": 1
+    },
+    {
+      "structure": "zenkai:namek_ruins_hall",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 36,
+    "separation": 14,
+    "salt": 90418223,
+    "exclusion_zone": {
+      "other_set": "zenkai:namek_village",
+      "chunk_count": 6
+    }
+  }
+}

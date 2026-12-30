@@ -70,6 +70,10 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.NAMEK_CRAB_MEAT.get());
         basicItem(ModItems.COOKED_NAMEK_CRAB_MEAT.get());
         basicItem(ModItems.NAMEK_CRAB_SHELL.get());
+        basicItem(ModItems.NAMEK_LAMP_GLAND.get());
+        for (var egg : java.util.List.of(ModItems.NAMEK_NAUTILUS_SPAWN_EGG, ModItems.NAMEK_JELLYFISH_SPAWN_EGG)) {
+            withExistingParent(egg.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        }
         basicItem(ModItems.ARMED_ARMOR_STAND.get()); // la pinza gigante lleva modelo a mano (3D en la mano)
         basicItem(ModItems.DINOSAUR_MEAT.get());
         basicItem(ModItems.COOKED_DINOSAUR_MEAT.get());
@@ -85,6 +89,15 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.NAMEK_FISH.get());
         basicItem(ModItems.COOKED_NAMEK_FISH.get());
         basicItem(ModItems.NAMEK_FISH_LIVER.get());
+        basicItem(ModItems.NAMEK_LIVER_STEW.get());
+        basicItem(ModItems.AJISA_SIGN.get());
+        basicItem(ModItems.AJISA_HANGING_SIGN.get());
+        basicItem(ModItems.AJISA_BOAT.get());
+        basicItem(ModItems.AJISA_CHEST_BOAT.get());
+        basicItem(ModItems.MIRE_SIGN.get());
+        basicItem(ModItems.MIRE_HANGING_SIGN.get());
+        basicItem(ModItems.MIRE_BOAT.get());
+        basicItem(ModItems.MIRE_CHEST_BOAT.get());
         basicItem(ModItems.NAMEK_SWIM_BLADDER.get());
         basicItem(ModItems.NAMEK_TADPOLE_BUCKET.get());
         basicItem(ModItems.NAMEK_FROGSPAWN.get());

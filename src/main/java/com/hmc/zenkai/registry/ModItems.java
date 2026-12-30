@@ -499,6 +499,12 @@ public class ModItems {
     public static final DeferredItem<Item> NAMEKIAN_SPAWN_EGG = ITEMS.register("namekian_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEKIAN,0x28ad1b ,0xfdfefe, new Item.Properties()));
 
+    public static final DeferredItem<Item> NAMEK_LAMP_GLAND = ITEMS.registerItem("namek_lamp_gland",
+            Item::new, new Item.Properties());
+    public static final DeferredItem<Item> NAMEK_NAUTILUS_SPAWN_EGG = ITEMS.register("namek_nautilus_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.NAMEK_NAUTILUS, 0x4E9686, 0xE2CED6, new Item.Properties()));
+    public static final DeferredItem<Item> NAMEK_JELLYFISH_SPAWN_EGG = ITEMS.register("namek_jellyfish_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.NAMEK_JELLYFISH, 0x68C4D6, 0xFFAAD6, new Item.Properties()));
     public static final DeferredItem<Item> NAMEK_CRAB_SPAWN_EGG = ITEMS.register("namek_crab_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEK_CRAB, 0xDE7062, 0xFAE8D6, new Item.Properties()));
 
@@ -521,6 +527,29 @@ public class ModItems {
     public static final DeferredItem<Item> COOKED_NAMEK_FISH = ITEMS.registerItem("cooked_namek_fish", Item::new,
             new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(9).saturationModifier(0.8F).build()));
     public static final DeferredItem<Item> NAMEK_FISH_LIVER = ITEMS.registerItem("namek_fish_liver", Item::new, new Item.Properties());
+    /** El uso del hígado: un guiso que devuelve ki durante un rato y deja el cuenco. */
+    public static final DeferredItem<Item> AJISA_SIGN = ITEMS.register("ajisa_sign", () -> new net.minecraft.world.item.SignItem(
+            new Item.Properties().stacksTo(16), ModBlocks.AJISA_SIGN.get(), ModBlocks.AJISA_WALL_SIGN.get()));
+    public static final DeferredItem<Item> AJISA_HANGING_SIGN = ITEMS.register("ajisa_hanging_sign", () -> new net.minecraft.world.item.HangingSignItem(
+            ModBlocks.AJISA_HANGING_SIGN.get(), ModBlocks.AJISA_WALL_HANGING_SIGN.get(), new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<Item> AJISA_BOAT = ITEMS.register("ajisa_boat", () -> new net.minecraft.world.item.BoatItem(
+            false, ModBoatTypes.AJISA.getValue(), new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> AJISA_CHEST_BOAT = ITEMS.register("ajisa_chest_boat", () -> new net.minecraft.world.item.BoatItem(
+            true, ModBoatTypes.AJISA.getValue(), new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> MIRE_SIGN = ITEMS.register("mire_sign", () -> new net.minecraft.world.item.SignItem(
+            new Item.Properties().stacksTo(16), ModBlocks.MIRE_SIGN.get(), ModBlocks.MIRE_WALL_SIGN.get()));
+    public static final DeferredItem<Item> MIRE_HANGING_SIGN = ITEMS.register("mire_hanging_sign", () -> new net.minecraft.world.item.HangingSignItem(
+            ModBlocks.MIRE_HANGING_SIGN.get(), ModBlocks.MIRE_WALL_HANGING_SIGN.get(), new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<Item> MIRE_BOAT = ITEMS.register("mire_boat", () -> new net.minecraft.world.item.BoatItem(
+            false, ModBoatTypes.MIRE.getValue(), new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> MIRE_CHEST_BOAT = ITEMS.register("mire_chest_boat", () -> new net.minecraft.world.item.BoatItem(
+            true, ModBoatTypes.MIRE.getValue(), new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> NAMEK_LIVER_STEW = ITEMS.registerItem("namek_liver_stew",
+            Item::new, new Item.Properties().stacksTo(1).food(new FoodProperties.Builder().nutrition(6).saturationModifier(0.6f)
+                    .alwaysEdible()
+                    .usingConvertsTo(net.minecraft.world.item.Items.BOWL)
+                    .effect(() -> new net.minecraft.world.effect.MobEffectInstance(ModEffects.KI_SIMMER,
+                            com.hmc.zenkai.content.effect.KiSimmerEffect.DURATION_TICKS, 0), 1.0f).build()));
     public static final DeferredItem<Item> NAMEK_SWIM_BLADDER = ITEMS.registerItem("namek_swim_bladder", Item::new, new Item.Properties());
     public static final DeferredItem<Item> NAMEK_FISH_SPAWN_EGG = ITEMS.register("namek_fish_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEK_FISH, 0x46967E, 0xEC9480, new Item.Properties()));

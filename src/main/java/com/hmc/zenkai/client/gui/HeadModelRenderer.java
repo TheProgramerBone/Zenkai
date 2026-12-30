@@ -81,7 +81,7 @@ public final class HeadModelRenderer {
                                float x0, float y0, float x1, float y1, float brightness, float alpha) {
         Race race = PlayerStatsAttachment.get(player).getRace();
         PlayerVisualAttachment vis = PlayerVisualAttachment.get(player);
-        if (!vis.shouldRenderRaceSkin()) return false;
+        if (!com.hmc.zenkai.feature.race.RaceSkinSlots.renderRaceSkin(player, vis)) return false;
         ItemStack head = RaceBodyResolver.resolve(player, EquipmentSlot.HEAD);
         if (!(head.getItem() instanceof GeoLayerArmorItem geo)) return false;
         BakedGeoModel model = GeckoLibCache.getBakedModels().get(geo.getModelPath());

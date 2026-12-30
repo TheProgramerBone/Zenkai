@@ -165,7 +165,14 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         add(ModBlocks.NAMEKIAN_GRASS_BLOCK.get(),
                 createSingleItemTableWithSilkTouch(ModBlocks.NAMEKIAN_GRASS_BLOCK.get(), ModBlocks.NAMEKIAN_DIRT));
         dropSelf(ModBlocks.NAMEKIAN_SAND.get());
-        dropSelf(ModBlocks.NAMEKIAN_GRAVEL.get());
+        // Pedernal como la grava de vainilla: sin él no había flechas ni mechero con material de Namek.
+        add(ModBlocks.NAMEKIAN_GRAVEL.get(), b -> createSilkTouchDispatchTable(b, applyExplosionCondition(b,
+                net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(net.minecraft.world.item.Items.FLINT)
+                        .when(net.minecraft.world.level.storage.loot.predicates.BonusLevelTableCondition.bonusLevelFlatChance(
+                                registries.lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                                        .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FORTUNE),
+                                0.1f, 0.14285715f, 0.25f, 1.0f))
+                        .otherwise(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(b)))));
         add(ModBlocks.NAMEKIAN_COAL_ORE.get(),
                 b -> createOreDrop(b, Items.COAL));
         add(ModBlocks.NAMEKIAN_IRON_ORE.get(),
@@ -206,9 +213,10 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
 
         // Plantas de Namek (1b): como sus equivalentes de vainilla (semillas de trigo o tijeras), salvo el junco, que se
         // suelta entero, y el hongo, que se suelta siempre.
-        add(ModBlocks.NAMEK_DEW_TUFT.get(), this::createGrassDrops);
-        add(ModBlocks.NAMEK_SPIRAL_FERN.get(), this::createGrassDrops);
-        add(ModBlocks.NAMEK_CYAN_STALK.get(), b -> createDoublePlantWithSeedDrops(b, ModBlocks.NAMEK_DEW_TUFT.get()));
+        // La hierba de Namek da semillas de su hierba curativa, no trigo de la Tierra.
+        add(ModBlocks.NAMEK_DEW_TUFT.get(), this::namekGrassDrops);
+        add(ModBlocks.NAMEK_SPIRAL_FERN.get(), this::namekGrassDrops);
+        add(ModBlocks.NAMEK_CYAN_STALK.get(), b -> namekTallGrassDrops(b, ModBlocks.NAMEK_DEW_TUFT.get()));
         add(ModBlocks.NAMEK_BLUE_RUSH.get(), b -> createSinglePropConditionTable(b, DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
         add(ModBlocks.NAMEK_ALGAE.get(), this::createDoublePlantShearsDrop);
         dropSelf(ModBlocks.NAMEK_LAMP_MUSHROOM.get());
@@ -222,6 +230,11 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                                         .copy(com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock.PARENT_B)))));
         dropSelf(ModBlocks.NAMEK_NACRE.get());
         dropSelf(ModBlocks.NAMEK_NACRE_RIB.get());
+        dropSelf(ModBlocks.NAMEK_POLISHED_NACRE.get());
+        dropSelf(ModBlocks.NAMEK_PEARL_LAMP.get());
+        dropSelf(ModBlocks.NAMEK_JELLYFISH_JAR.get());
+        // Como la grava sospechosa: romperla pierde lo que hubiera dentro.
+        add(ModBlocks.NAMEK_BURIED_SHELL.get(), noDrop());
         add(ModBlocks.NAMEK_CRACKED_STONE.get(),
                 createSingleItemTableWithSilkTouch(ModBlocks.NAMEK_CRACKED_STONE.get(), ModBlocks.NAMEKIAN_COBBLESTONE));
 
@@ -238,6 +251,10 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         // La losa suelta dos si estaba doble; la puerta solo una vez pese a ocupar dos bloques.
         add(ModBlocks.AJISA_SLAB.get(), this::createSlabItemTable);
         add(ModBlocks.AJISA_DOOR.get(), this::createDoorTable);
+        dropSelf(ModBlocks.AJISA_SIGN.get());
+        dropSelf(ModBlocks.AJISA_HANGING_SIGN.get());
+        dropSelf(ModBlocks.MIRE_SIGN.get());
+        dropSelf(ModBlocks.MIRE_HANGING_SIGN.get());
 
         // Hojas: sapling con la probabilidad de vainilla y palos con la suya.
         add(ModBlocks.AJISA_LEAVES.get(),
@@ -308,9 +325,9 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
 
         // El germinal y sus brotes no sueltan nada, ni con toque de seda: solo da cristal el racimo completo.
         add(ModBlocks.BUDDING_NAMEK_CRYSTAL.get(), noDrop());
-        add(ModBlocks.SMALL_NAMEK_CRYSTAL_BUD.get(), noDrop());
-        add(ModBlocks.MEDIUM_NAMEK_CRYSTAL_BUD.get(), noDrop());
-        add(ModBlocks.LARGE_NAMEK_CRYSTAL_BUD.get(), noDrop());
+        add(ModBlocks.SMALL_NAMEK_CRYSTAL_BUD.get(), this::createSilkTouchOnlyTable);
+        add(ModBlocks.MEDIUM_NAMEK_CRYSTAL_BUD.get(), this::createSilkTouchOnlyTable);
+        add(ModBlocks.LARGE_NAMEK_CRYSTAL_BUD.get(), this::createSilkTouchOnlyTable);
 
         // Cristal Energético: 4-5 con fortuna, como la redstone. Es el "redstone de Namek",
         // así que tiene que salir a puñados o no da para fabricar nada.
@@ -405,5 +422,46 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                         .add(LootItem.lootTableItem(berry))
                         .apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F)))
                         .apply(ApplyBonusCount.addUniformBonusCount(registries.holderOrThrow(Enchantments.FORTUNE)))));
+    }
+
+    private static final float NAMEK_SEED_CHANCE = 0.03F;
+
+    private LootTable.Builder namekGrassDrops(net.minecraft.world.level.block.Block block) {
+        return createShearsDispatchTable(block, applyExplosionDecay(block,
+                net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(com.hmc.zenkai.registry.ModItems.NAMEKIAN_HERB_SEEDS.get())
+                        .when(net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition.randomChance(NAMEK_SEED_CHANCE))));
+    }
+
+    /** La planta doble de vainilla (tijeras: dos matas), con las semillas de Namek en lugar de las de trigo. */
+    private LootTable.Builder namekTallGrassDrops(net.minecraft.world.level.block.Block block,
+                                                  net.minecraft.world.level.block.Block sheared) {
+        var shears = net.minecraft.world.level.storage.loot.predicates.MatchTool.toolMatches(
+                net.minecraft.advancements.critereon.ItemPredicate.Builder.item()
+                        .of(net.neoforged.neoforge.common.Tags.Items.TOOLS_SHEAR));
+        var entry = net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(sheared)
+                .apply(net.minecraft.world.level.storage.loot.functions.SetItemCountFunction.setCount(
+                        net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(2f)))
+                .when(shears)
+                .otherwise(net.minecraft.world.level.storage.loot.entries.LootItem
+                        .lootTableItem(com.hmc.zenkai.registry.ModItems.NAMEKIAN_HERB_SEEDS.get())
+                        .when(net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition.randomChance(NAMEK_SEED_CHANCE)));
+        var table = LootTable.lootTable();
+        // Un pool por mitad: cada uno exige que la otra siga en su sitio, así se rompa por donde se rompa sale una vez.
+        for (var half : net.minecraft.world.level.block.state.properties.DoubleBlockHalf.values()) {
+            var other = half == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER
+                    ? net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER
+                    : net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER;
+            table.withPool(net.minecraft.world.level.storage.loot.LootPool.lootPool().add(entry)
+                    .when(net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition
+                            .hasBlockStateProperties(block).setProperties(net.minecraft.advancements.critereon.StatePropertiesPredicate.Builder
+                                    .properties().hasProperty(net.minecraft.world.level.block.DoublePlantBlock.HALF, half)))
+                    .when(net.minecraft.world.level.storage.loot.predicates.LocationCheck.checkLocation(
+                            net.minecraft.advancements.critereon.LocationPredicate.Builder.location().setBlock(
+                                    net.minecraft.advancements.critereon.BlockPredicate.Builder.block().of(block).setProperties(
+                                            net.minecraft.advancements.critereon.StatePropertiesPredicate.Builder.properties()
+                                                    .hasProperty(net.minecraft.world.level.block.DoublePlantBlock.HALF, other))),
+                            new net.minecraft.core.BlockPos(0, half == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER ? 1 : -1, 0))));
+        }
+        return table;
     }
 }

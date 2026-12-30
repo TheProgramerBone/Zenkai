@@ -53,8 +53,10 @@ public final class MasterLife {
     private static final int ARRIVE_KNOCK = 53, DEPART_KNOCK = 32;
     /** Lo más lejos que se aparta de su punto. */
     public static final double RADIUS = 3.0;
-    /** Movido más que esto (un comando, el marcador) su punto pasa a ser el nuevo. */
-    private static final double MOVED = RADIUS + 2.0;
+    /** Cada cuánto se comprueba que esté donde debe (un minuto). */
+    public static final int CHECK_TICKS = 1200;
+    /** Guardados sin {@code SavedX}: su punto solo vale si está a esta distancia (una estructura copiada trae el de otro sitio). */
+    private static final double OLD_SAVE_REACH = RADIUS + 2.0;
     /** Sin nadie a esta distancia no hace nada. */
     private static final double AUDIENCE = 32.0;
     /** Con alguien a esta distancia se para y lo mira. */
@@ -65,6 +67,8 @@ public final class MasterLife {
 
     private final ZenkaiMasterEntity master;
     private @Nullable Vec3 home;
+    /** Donde lo dejó su último paso legítimo (su punto, o donde paró un paseo). Fuera de ahí, alguien lo ha movido. */
+    private @Nullable Vec3 expected;
     private @Nullable Vec3 target;
     private String lastIdle = "";
     private int age, ticks;
@@ -91,7 +95,29 @@ public final class MasterLife {
     /** ¿Está de paseo o lejos de su punto? Entonces no se le vuelve a poner mirando a su sitio. */
     public boolean wandering() { return target != null || !atHome(); }
 
-    private boolean atHome() { return home == null || flat(home.subtract(master.position())) < 1.0E-3; }
+    private boolean atHome() { return home == null || home.distanceToSqr(master.position()) < 1.0E-3; }
+
+    private boolean displaced() { return expected != null && expected.distanceToSqr(master.position()) > 1.0E-2; }
+
+    /** Movido a propósito (un teletransporte): el sitio nuevo es su punto. */
+    public void relocate() {
+        home = expected = master.position();
+        target = null;
+    }
+
+    /**
+     * Devuelve al que han movido y baja al que quedó en el aire. Solo sin gesto ni paseo en marcha (y sin escena: ahí no hay
+     * tick), y contra {@link #expected}, no contra su punto: un paseo parado a medias no es un desplazamiento.
+     */
+    private void putBack() {
+        if (displaced()) master.setPos(expected.x, expected.y, expected.z);
+        AABB under = master.getBoundingBox().move(0, -0.1, 0);
+        if (!master.level().noCollision(master, under)) return;
+        boolean onPost = atHome();
+        master.settle();
+        expected = master.position();
+        if (onPost) home = expected;
+    }
 
     private static double flat(Vec3 v) { return Math.sqrt(v.x * v.x + v.z * v.z); }
 
@@ -160,10 +186,8 @@ public final class MasterLife {
     public void tick() {
         Habit habit = habit();
         if (habit == null) return;
-        if (home == null || flat(home.subtract(master.position())) > MOVED || Math.abs(home.y - master.getY()) > 2) {
-            home = master.position();
-            target = null;
-        }
+        if (home == null) home = master.position();
+        if (expected == null) expected = master.position();
         if (ticks > 0) {
             effects(++age);
             if (age < ticks) return;
@@ -172,6 +196,7 @@ public final class MasterLife {
             if (gone) master.discard();
             return;
         }
+        if ((master.level().getGameTime() + master.getId()) % CHECK_TICKS == 0 && target == null) putBack();
         if (target != null) {
             walk(habit);
             return;
@@ -182,6 +207,7 @@ public final class MasterLife {
         if (untilStroll > 0) untilStroll--;
         if (untilIdle > 0 && untilStroll > 0) return;
         if (master.tickCount % 10 != 0 || atHome() && !someone(AUDIENCE)) return;   // lejos de su punto vuelve aunque no lo vea nadie
+        if (displaced()) putBack();   // antes de ponerse a nada: un paseo desde el aire seguiría en el aire
         if (untilIdle == 0) {
             untilIdle = 400 + master.getRandom().nextInt(401);   // de 20 a 40 s
             gesture(habit);
@@ -232,6 +258,11 @@ public final class MasterLife {
     }
 
     private void walk(Habit habit) {
+        if (displaced()) {   // movido a mitad del paseo
+            halt(100);
+            putBack();
+            return;
+        }
         if (someone(POLITE)) {   // se para y lo mira; seguirá cuando se quede solo
             halt(100);
             return;
@@ -241,6 +272,7 @@ public final class MasterLife {
         if (left <= habit.pace()) {
             boolean back = home != null && target.distanceToSqr(home.x, target.y, home.z) < 1.0E-4;
             master.setPos(target.x, master.getY(), target.z);
+            expected = master.position();
             halt(back ? 500 + master.getRandom().nextInt(700) : 60 + master.getRandom().nextInt(100));
             return;
         }
@@ -257,6 +289,7 @@ public final class MasterLife {
             // Le han puesto algo en medio del camino de vuelta: tras varios intentos sin nadie delante, a su sitio.
             if (home && ++blocked > 5 && !someone(8)) {
                 master.setPos(this.home.x, this.home.y, this.home.z);
+                expected = this.home;
                 blocked = 0;
             }
             return;
@@ -264,6 +297,7 @@ public final class MasterLife {
         String clip = "walk_" + master.masterId();
         if (!clip.equals(master.lifeClip())) master.setLifeClip(clip);
         master.setPos(master.getX() + step.x, master.getY(), master.getZ() + step.z);
+        expected = master.position();
     }
 
     private void halt(int wait) {
@@ -301,9 +335,21 @@ public final class MasterLife {
         tag.putDouble("HomeX", home.x);
         tag.putDouble("HomeY", home.y);
         tag.putDouble("HomeZ", home.z);
+        // Dónde estaba al guardar: el punto se recupera RELATIVO a esto, así una copia en una estructura no lo manda al original.
+        tag.putDouble("SavedX", master.getX());
+        tag.putDouble("SavedY", master.getY());
+        tag.putDouble("SavedZ", master.getZ());
     }
 
     public void load(CompoundTag tag) {
-        home = tag.contains("HomeX") ? new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ")) : null;
+        home = null;
+        expected = null;
+        if (!tag.contains("HomeX")) return;
+        Vec3 saved = new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ"));
+        if (tag.contains("SavedX")) {
+            home = master.position().add(saved.subtract(tag.getDouble("SavedX"), tag.getDouble("SavedY"), tag.getDouble("SavedZ")));
+        } else if (saved.distanceTo(master.position()) <= OLD_SAVE_REACH) {
+            home = saved;
+        }
     }
 }

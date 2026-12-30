@@ -197,7 +197,7 @@ public class NamekFishEntity extends Animal implements GeoEntity {
 
     /** Nada hasta un renacuajo y se lo traga. No toca los que tienen nombre, y el pez alimentado por alguien no caza. */
     private class HuntTadpoleGoal extends Goal {
-        private @Nullable NamekTadpoleEntity prey;
+        private @Nullable net.minecraft.world.entity.Mob prey;
         private int ticks;
 
         HuntTadpoleGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK)); }
@@ -205,8 +205,12 @@ public class NamekFishEntity extends Animal implements GeoEntity {
         @Override
         public boolean canUse() {
             if (feedCooldown > 0 || kept || isBaby() || isInLove() || !isInWater()) return false;
-            prey = level().getEntitiesOfClass(NamekTadpoleEntity.class, getBoundingBox().inflate(12.0, 4.0, 12.0),
-                            t -> t.isAlive() && t.isInWater() && !t.hasCustomName() && hasLineOfSight(t))
+            // Renacuajos, peces pequeños, calamar brillante y la medusa de cueva que haya bajado hasta el agua.
+            prey = level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, getBoundingBox().inflate(12.0, 4.0, 12.0),
+                            t -> (t instanceof NamekTadpoleEntity || t instanceof NamekJellyfishEntity
+                                    || t instanceof net.minecraft.world.entity.animal.AbstractSchoolingFish
+                                    || t instanceof net.minecraft.world.entity.GlowSquid)
+                                    && t.isAlive() && t.isInWater() && !t.hasCustomName() && hasLineOfSight(t))
                     .stream().min(java.util.Comparator.comparingDouble(NamekFishEntity.this::distanceToSqr)).orElse(null);
             if (prey == null) feedCooldown = 100;
             return prey != null;

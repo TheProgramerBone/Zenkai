@@ -28,7 +28,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         // ==========================================
 
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(
-                ModBlocks.NAMEK_SHELL_STONE.get(), ModBlocks.NAMEK_NACRE.get(), ModBlocks.NAMEK_NACRE_RIB.get(),
+                ModBlocks.NAMEK_SHELL_STONE.get(), ModBlocks.NAMEK_NACRE.get(), ModBlocks.NAMEK_NACRE_RIB.get(), ModBlocks.NAMEK_POLISHED_NACRE.get(), ModBlocks.NAMEK_BURIED_SHELL.get(),
                 ModBlocks.NAMEK_CRYSTAL_CLUSTER.get(), ModBlocks.BUDDING_NAMEK_CRYSTAL.get(),
                 ModBlocks.SMALL_NAMEK_CRYSTAL_BUD.get(), ModBlocks.MEDIUM_NAMEK_CRYSTAL_BUD.get(), ModBlocks.LARGE_NAMEK_CRYSTAL_BUD.get(),
                 // Bloques base y de construcción
@@ -199,6 +199,14 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         tag(BlockTags.WOODEN_FENCES).add(ModBlocks.AJISA_FENCE.get());
         tag(BlockTags.FENCE_GATES).add(ModBlocks.AJISA_FENCE_GATE.get());
         tag(BlockTags.WOODEN_DOORS).add(ModBlocks.AJISA_DOOR.get());
+        tag(BlockTags.STANDING_SIGNS).add(ModBlocks.AJISA_SIGN.get());
+        tag(BlockTags.WALL_SIGNS).add(ModBlocks.AJISA_WALL_SIGN.get());
+        tag(BlockTags.CEILING_HANGING_SIGNS).add(ModBlocks.AJISA_HANGING_SIGN.get());
+        tag(BlockTags.WALL_HANGING_SIGNS).add(ModBlocks.AJISA_WALL_HANGING_SIGN.get());
+        tag(BlockTags.STANDING_SIGNS).add(ModBlocks.MIRE_SIGN.get());
+        tag(BlockTags.WALL_SIGNS).add(ModBlocks.MIRE_WALL_SIGN.get());
+        tag(BlockTags.CEILING_HANGING_SIGNS).add(ModBlocks.MIRE_HANGING_SIGN.get());
+        tag(BlockTags.WALL_HANGING_SIGNS).add(ModBlocks.MIRE_WALL_HANGING_SIGN.get());
         tag(BlockTags.WOODEN_TRAPDOORS).add(ModBlocks.AJISA_TRAPDOOR.get());
         tag(BlockTags.WOODEN_BUTTONS).add(ModBlocks.AJISA_BUTTON.get());
         tag(BlockTags.WOODEN_PRESSURE_PLATES).add(ModBlocks.AJISA_PRESSURE_PLATE.get());
@@ -354,7 +362,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         );
 
         tag(BlockTags.OVERWORLD_CARVER_REPLACEABLES).add(
-                ModBlocks.NAMEK_SHELL_STONE.get(), ModBlocks.NAMEK_NACRE.get(), ModBlocks.NAMEK_NACRE_RIB.get(),
+                ModBlocks.NAMEK_SHELL_STONE.get(), ModBlocks.NAMEK_NACRE.get(), ModBlocks.NAMEK_NACRE_RIB.get(), ModBlocks.NAMEK_POLISHED_NACRE.get(), ModBlocks.NAMEK_BURIED_SHELL.get(),
                 ModBlocks.NAMEKIAN_STONE.get(),
                 ModBlocks.NAMEKIAN_DIRT.get(),
                 ModBlocks.NAMEKIAN_GRASS_BLOCK.get(),
@@ -505,7 +513,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
 
         // Arena de ceniza: arena de verdad (cactus y caña de azúcar se plantan sobre #sand, los
         // camellos suenan distinto al pisarla, y el arbusto seco prende en ella).
-        tag(BlockTags.SAND).add(ModBlocks.HFIL_CINDER_SAND.get());
+        tag(BlockTags.SAND).add(ModBlocks.HFIL_CINDER_SAND.get(), ModBlocks.NAMEKIAN_SAND.get());
         tag(BlockTags.CAMEL_SAND_STEP_SOUND_BLOCKS).add(ModBlocks.HFIL_CINDER_SAND.get());
 
         // Sangre congelada: es hielo (#ice: lo miran, p. ej., las heladas y los mobs que patinan).

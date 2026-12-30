@@ -184,6 +184,7 @@ public class TRexEntity extends ZenkaiDefaultMob {
 
     public TRexEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level) {
         super(type, level);
+        xpReward = 15;
         // Ids seguidos para el animal y sus partes: el cliente los deduce del suyo (ver setId), como el dragón del End.
         setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1);
     }
@@ -222,6 +223,10 @@ public class TRexEntity extends ZenkaiDefaultMob {
                 e -> (e instanceof com.hmc.zenkai.content.entity.namek.NamekianEntity
                         || e instanceof com.hmc.zenkai.content.entity.namek.NamekianWarriorEntity)
                         && !isAsleep() && !mealWaiting() && distanceTo(e) <= VILLAGE_RANGE));
+        // Los soldados de Freezer, como a un jugador (dormido, si le pisan cerca); y con carne a la vista, más de lejos.
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this,
+                com.hmc.zenkai.content.entity.namek.FriezaForceEntity.class, 10, true, false,
+                e -> noticesPlayer(e) || !isAsleep() && mealWaiting() && e.distanceToSqr(meal) < 144));
         // Por detrás de la pelea (ki, físicas, melee) y por delante del paseo.
         this.goalSelector.addGoal(4, new NapGoal());
         this.goalSelector.addGoal(5, new EatMeatGoal());
@@ -278,7 +283,7 @@ public class TRexEntity extends ZenkaiDefaultMob {
         @Override
         public boolean canContinueToUse() {
             // El hambre con una presa a la vista también lo levanta.
-            return left > 0 && getTarget() == null && !isInWater() && hurtTime == 0 && !(left % 40 == 0 && preyInSight());
+            return left > 0 && getTarget() == null && !mealWaiting() && !isInWater() && hurtTime == 0 && !(left % 40 == 0 && preyInSight());
         }
 
         @Override

@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "zenkai:namek_lone_house_small",
+      "weight": 1
+    },
+    {
+      "structure": "zenkai:namek_lone_house_large",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 24,
+    "separation": 10,
+    "salt": 66210377,
+    "exclusion_zone": {
+      "other_set": "zenkai:namek_village",
+      "chunk_count": 6
+    }
+  }
+}

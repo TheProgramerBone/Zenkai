@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "zenkai:block/namek/namekian_cobblestone",
+    "side": "zenkai:block/namek/namekian_cobblestone",
+    "top": "zenkai:block/namek/namekian_cobblestone"
+  }
+}

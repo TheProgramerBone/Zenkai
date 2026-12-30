@@ -725,6 +725,8 @@ public final class ModBiomeGen {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_ALGAE);
             }
             case FLOODED_CAVE -> {
+                // Antes que menas, charcas y plantas, para que todas vean ya las grutas.
+                gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS, ModPlacedFeatures.NAMEK_GROTTO);
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, ModPlacedFeatures.NAMEK_CAVE_LAPIS);
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_POCKET);
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_HEALING_POOL);
@@ -804,6 +806,29 @@ public final class ModBiomeGen {
             spawns.addSpawn(net.minecraft.world.entity.MobCategory.WATER_CREATURE,
                     new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_FISH.get(), 10, 2, 4));
         }
+        // Fauna menuda de vainilla (2026-12-30): solo lo que se come o es comido aquí. Bancos en el agua abierta y el pantano
+        // (presa del pez gigante y de la rana); calamar brillante, ajolote y peces en la cueva inundada (ver ModEvents, que les
+        // abre la regla de aparición).
+        if (veg == NamekVeg.SWAMP || veg == NamekVeg.OCEAN || veg == NamekVeg.FLOODED_CAVE) {
+            spawns.addSpawn(net.minecraft.world.entity.MobCategory.WATER_AMBIENT,
+                    new MobSpawnSettings.SpawnerData(net.minecraft.world.entity.EntityType.TROPICAL_FISH, 15, 4, 8));
+        }
+        if (veg == NamekVeg.SWAMP || veg == NamekVeg.OCEAN) {
+            spawns.addSpawn(net.minecraft.world.entity.MobCategory.WATER_AMBIENT,
+                    new MobSpawnSettings.SpawnerData(net.minecraft.world.entity.EntityType.COD, 10, 3, 6));
+        }
+        if (veg == NamekVeg.FLOODED_CAVE) {
+            spawns.addSpawn(net.minecraft.world.entity.MobCategory.UNDERGROUND_WATER_CREATURE,
+                    new MobSpawnSettings.SpawnerData(net.minecraft.world.entity.EntityType.GLOW_SQUID, 10, 2, 4));
+            spawns.addSpawn(net.minecraft.world.entity.MobCategory.AXOLOTLS,
+                    new MobSpawnSettings.SpawnerData(net.minecraft.world.entity.EntityType.AXOLOTL, 10, 2, 3));
+        }
+        // Cuevas: el bioma de superficie es también el de sus cuevas, así que van en cada bioma de Namek y la regla de
+        // cada uno exige estar bajo tierra.
+        spawns.addSpawn(net.minecraft.world.entity.MobCategory.MONSTER,
+                new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_NAUTILUS.get(), 10, 1, 1));
+        spawns.addSpawn(net.minecraft.world.entity.MobCategory.AMBIENT,
+                new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_JELLYFISH.get(), 10, 2, 4));
         return spawns.build();
     }
 }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "zenkai:block/namek_jellyfish_jar"
+    },
+    "hanging=true": {
+      "model": "zenkai:block/namek_jellyfish_jar_hanging"
+    }
+  }
+}

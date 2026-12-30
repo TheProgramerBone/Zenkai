@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "zenkai:namek_shrine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 30,
+    "separation": 12,
+    "salt": 55120931,
+    "exclusion_zone": {
+      "other_set": "zenkai:namek_village",
+      "chunk_count": 4
+    }
+  }
+}

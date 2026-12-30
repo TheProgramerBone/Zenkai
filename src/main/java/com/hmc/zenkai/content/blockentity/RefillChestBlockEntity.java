@@ -28,6 +28,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -39,6 +43,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -71,6 +76,25 @@ public class RefillChestBlockEntity extends ChestBlockEntity {
     /** Botín aparte para cada jugador. */
     private boolean perPlayer;
     private final Map<UUID, Loot> personal = new HashMap<>();
+
+    /**
+     * Quién tiene la tapa abierta. El de vanilla solo reconoce como suyos el propio cofre y su doble: con botín personal el menú
+     * mira una vista aparte, su recuento periódico daba cero y, al cerrar, restaba otra vez y la tapa se quedaba abierta.
+     */
+    private final ContainerOpenersCounter openers = new ContainerOpenersCounter() {
+        @Override protected void onOpen(Level level, BlockPos pos, BlockState state) { lidSound(SoundEvents.CHEST_OPEN); }
+        @Override protected void onClose(Level level, BlockPos pos, BlockState state) { lidSound(SoundEvents.CHEST_CLOSE); }
+
+        @Override
+        protected void openerCountChanged(Level level, BlockPos pos, BlockState state, int before, int now) {
+            level.blockEvent(pos, state.getBlock(), 1, now);   // mueve la tapa en los clientes
+        }
+
+        @Override
+        protected boolean isOwnContainer(Player player) {
+            return player.containerMenu instanceof TakeOnlyMenu menu && menu.shows(RefillChestBlockEntity.this);
+        }
+    };
 
     /** Lo que le queda a un jugador en esta mitad, y cuándo se le llenó. */
     private static final class Loot {
@@ -199,6 +223,34 @@ public class RefillChestBlockEntity extends ChestBlockEntity {
         @Override public void stopOpen(@NotNull Player player) { chest.stopOpen(player); }
     }
 
+    /** Cuántos tienen la tapa abierta. */
+    public int openers() { return openers.getOpenerCount(); }
+
+    @Override
+    public void startOpen(@NotNull Player player) {
+        if (!remove && level != null && !player.isSpectator()) openers.incrementOpeners(player, level, worldPosition, getBlockState());
+    }
+
+    @Override
+    public void stopOpen(@NotNull Player player) {
+        if (!remove && level != null && !player.isSpectator()) openers.decrementOpeners(player, level, worldPosition, getBlockState());
+    }
+
+    @Override
+    public void recheckOpen() {
+        if (!remove && level != null) openers.recheckOpeners(level, worldPosition, getBlockState());
+    }
+
+    /** Como el de vanilla: el cofre doble suena una vez, desde el medio. */
+    private void lidSound(SoundEvent sound) {
+        BlockState state = getBlockState();
+        ChestType type = state.getValue(RefillChestBlock.TYPE);
+        if (level == null || type == ChestType.LEFT) return;
+        Vec3 at = Vec3.atCenterOf(worldPosition);
+        if (type == ChestType.RIGHT) at = at.add(Vec3.atLowerCornerOf(RefillChestBlock.getConnectedDirection(state).getNormal()).scale(0.5));
+        level.playSound(null, at.x, at.y, at.z, sound, SoundSource.BLOCKS, 0.5f, level.random.nextFloat() * 0.1f + 0.9f);
+    }
+
     /** En modo personal la tabla no se vuelca en el cofre común: ese botín no lo vería nadie. */
     @Override
     public void unpackLootTable(@Nullable Player player) {
@@ -238,7 +290,7 @@ public class RefillChestBlockEntity extends ChestBlockEntity {
 
     @Override
     protected @NotNull AbstractContainerMenu createMenu(int id, @NotNull Inventory player) {
-        return new TakeOnlyMenu(id, player, perPlayer() ? personal(player.player, this)[0] : this, 3);
+        return new TakeOnlyMenu(id, player, perPlayer() ? personal(player.player, this)[0] : this, 3, List.of(this));
     }
 
     @Override
@@ -288,7 +340,7 @@ public class RefillChestBlockEntity extends ChestBlockEntity {
             if (!a.canOpen(player) || !b.canOpen(player)) return null;
             Container both = a instanceof RefillChestBlockEntity one && b instanceof RefillChestBlockEntity two && one.perPlayer()
                     ? join(personal(player, one, two)) : new CompoundContainer(a, b);
-            return new TakeOnlyMenu(id, inv, both, 6);
+            return new TakeOnlyMenu(id, inv, both, 6, List.of(a, b));
         }, a.hasCustomName() ? a.getDisplayName() : b.getDisplayName());
     }
 
@@ -296,8 +348,15 @@ public class RefillChestBlockEntity extends ChestBlockEntity {
 
     /** La ventana normal de cofre, con las ranuras de arriba de solo sacar. */
     private static final class TakeOnlyMenu extends ChestMenu {
-        TakeOnlyMenu(int id, Inventory player, Container chest, int rows) {
-            super(rows == 6 ? MenuType.GENERIC_9x6 : MenuType.GENERIC_9x3, id, player, chest, rows);
+        /** Los cofres cuyo botín enseña: el menú puede mirar una vista personal, no el bloque. */
+        private final List<?> chests;
+
+        /** ¿Enseña el botín de {@code chest}? */
+        boolean shows(RefillChestBlockEntity chest) { return chests.contains(chest); }
+
+        TakeOnlyMenu(int id, Inventory player, Container shown, int rows, List<?> chests) {
+            super(rows == 6 ? MenuType.GENERIC_9x6 : MenuType.GENERIC_9x3, id, player, shown, rows);
+            this.chests = chests;
         }
 
         @Override

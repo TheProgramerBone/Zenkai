@@ -37,7 +37,8 @@
     "LivingEntityPlayerCreditAccessor",
     "ServerLevelWeatherMixin",
     "RegistryDataLoaderStabilityMixin",
-    "WorldDimensionsStabilityMixin"
+    "WorldDimensionsStabilityMixin",
+    "CommandSourceStackSuggestMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -7,6 +7,7 @@ import com.hmc.zenkai.client.fx.CameraTremor;
 import com.hmc.zenkai.event.ZenkaiPalAnimations;
 import com.hmc.zenkai.event.ZenkaiPalLayers;
 import com.hmc.zenkai.feature.combat.GrabPulsePacket;
+import com.hmc.zenkai.feature.combat.GrabStyle;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.minecraft.client.Minecraft;
@@ -46,6 +47,8 @@ public final class GrabBodyFx {
     private static final Map<Integer, Long> THROWN = new HashMap<>();
     private static final Map<Integer, Long> TUG_UNTIL = new HashMap<>();
     private static final Set<Integer> STRUGGLING = new HashSet<>(), FLYING = new HashSet<>();
+    /** Estilo con el que se está animando a cada jugador sujeto ({@link GrabStyle}). */
+    private static final Map<Integer, GrabStyle> STYLES = new HashMap<>();
 
     public static void accept(GrabPulsePacket p) {
         Minecraft mc = Minecraft.getInstance();
@@ -57,7 +60,7 @@ public final class GrabBodyFx {
             case GrabPulsePacket.LANDED -> THROWN.computeIfPresent(p.victimId(), (id, end) -> Math.min(end, Math.max(now, end - THROWN_MAX + THROWN_MIN)));
             default -> {
                 if (mc.level.getEntity(p.victimId()) instanceof AbstractClientPlayer v && STRUGGLING.contains(v.getId())) {
-                    play(v, "phys_grabbed_tug", 1);
+                    play(v, GrabStyle.of(v).tugClip(), 1);
                     TUG_UNTIL.put(v.getId(), now + TUG_TICKS);
                 }
                 else if (mc.level.getEntity(p.victimId()) instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultMob m) TUG_UNTIL.put(m.getId(), now + TUG_TICKS);
@@ -99,7 +102,7 @@ public final class GrabBodyFx {
     public static void onClientTick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
-            THROWN.clear(); TUG_UNTIL.clear(); STRUGGLING.clear(); FLYING.clear();
+            THROWN.clear(); TUG_UNTIL.clear(); STRUGGLING.clear(); FLYING.clear(); STYLES.clear();
             return;
         }
         if (mc.isPaused()) return;
@@ -138,8 +141,12 @@ public final class GrabBodyFx {
             FLYING.remove(id);
             boolean fresh = STRUGGLING.add(id);
             Long tug = TUG_UNTIL.get(id);
-            if (fresh || tug != null && tug == now) play(p, "phys_grabbed", 2);
+            // El aviso del agarre puede llegar antes que el dato del agarrador: el estilo se mira cada tick.
+            GrabStyle style = GrabStyle.of(p);
+            boolean restyled = STYLES.put(id, style) != style;
+            if (fresh || tug != null && tug == now || restyled && tug == null) play(p, style.loopClip(), 2);
         } else if (was) {
+            STYLES.remove(id);
             STRUGGLING.remove(id);
             FLYING.remove(id);
             // Con otra técnica ya en marcha (la Evasiva), el clip de la capa es el suyo: no se corta.

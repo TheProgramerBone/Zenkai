@@ -384,6 +384,30 @@ public class HtcTrainingGameTests {
         });
     }
 
+    /** Con botín personal y dos a la vez, la tapa se cierra al irse el último (antes el recuento quedaba en negativo). */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void refillChestLidCloses(GameTestHelper helper) {
+        helper.setBlock(POS, ModBlocks.REFILL_CHEST.get());
+        BlockPos at = helper.absolutePos(POS);
+        RefillChestBlockEntity chest = (RefillChestBlockEntity) helper.getLevel().getBlockEntity(at);
+        chest.configure(RefillChestBlockEntity.FOOD, 40, true, true);
+        var goku = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var krillin = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        for (ServerPlayer sp : List.of(goku, krillin)) {
+            sp.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 1.5);
+            sp.containerMenu = chest.createMenu(1, sp.getInventory(), sp);
+        }
+        helper.runAfterDelay(12, () -> {   // ha pasado el recuento periódico
+            helper.assertTrue(chest.openers() == 2, "Tras el recuento siguen dos: " + chest.openers());
+            goku.containerMenu.removed(goku);
+            goku.containerMenu = goku.inventoryMenu;
+            krillin.containerMenu.removed(krillin);
+            krillin.containerMenu = krillin.inventoryMenu;
+            helper.assertTrue(chest.openers() == 0, "Nadie mirando y sigue abierto: " + chest.openers());
+            helper.succeed();
+        });
+    }
+
     /** Lo mismo que el editor, por comando: tabla, plazo y botín por jugador. Sin decirlo, el botín es común. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void refillChestByCommand(GameTestHelper helper) {

@@ -1,0 +1,18 @@
+{
+  "type": "zenkai:single_template",
+  "template": "zenkai:namek_ruins_hall",
+  "offset": [
+    -12,
+    -1,
+    -12
+  ],
+  "foot_size": 25,
+  "foot_samples": 7,
+  "centered_foot": true,
+  "max_slope": 2,
+  "min_base_y": 63,
+  "biomes": "#zenkai:has_structure/namek_ruins",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

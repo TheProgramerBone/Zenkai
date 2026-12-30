@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "zenkai:namek_fish_liver"
+    },
+    {
+      "item": "zenkai:namekian_herb"
+    },
+    {
+      "item": "zenkai:namek_lamp_mushroom"
+    },
+    {
+      "item": "minecraft:bowl"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:namek_liver_stew"
+  }
+}

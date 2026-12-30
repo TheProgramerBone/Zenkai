@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:chest"
+    },
+    {
+      "item": "zenkai:mire_boat"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "zenkai:mire_chest_boat"
+  }
+}

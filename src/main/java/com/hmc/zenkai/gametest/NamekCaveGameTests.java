@@ -137,7 +137,7 @@ public final class NamekCaveGameTests {
         helper.succeed();
     }
 
-    /** El nido en un macizo de piedra namek levantado en el aire: cámara, cáscara, huevos apoyados y menas intactas. */
+    /** El nido en un macizo de piedra namek levantado en el aire: cámara, cáscara (que tapa las menas) y huevos apoyados. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 600)
     public static void namekNestChamberIsBuiltAsDesigned(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -147,13 +147,13 @@ public final class NamekCaveGameTests {
         int r = 30;
         BlockPos min = new BlockPos(cx - r, floor - 12, cz - r);
         BlockPos max = new BlockPos(cx + r - 1, floor + 28, cz + r - 1);
-        BlockPos ore = new BlockPos(cx + 21, floor + 4, cz);
+        BlockPos ore = new BlockPos(cx + 20, floor + 4, cz);
         try {
             fill(level, min, max, ModBlocks.NAMEKIAN_STONE.get().defaultBlockState());
             level.setBlock(ore, Blocks.IRON_ORE.defaultBlockState(), Block.UPDATE_CLIENTS);
             NamekNest.apply(level, chamber, min.getX(), min.getZ(), max.getX(), max.getZ(), false);
             helper.assertTrue(level.getBlockState(new BlockPos(cx, floor + 9, cz)).isAir(), "La cámara no está hueca");
-            helper.assertTrue(level.getBlockState(ore).is(Blocks.IRON_ORE), "El revestimiento se comió una mena");
+            helper.assertTrue(!level.getBlockState(ore).is(Blocks.IRON_ORE), "La cáscara dejó una mena a la vista");
             int eggs = 0, nacre = 0, rib = 0, shell = 0, sand = 0;
             for (BlockPos p : BlockPos.betweenClosed(min, max)) {
                 BlockState state = level.getBlockState(p);

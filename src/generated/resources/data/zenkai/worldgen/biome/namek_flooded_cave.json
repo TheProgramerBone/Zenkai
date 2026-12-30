@@ -25,7 +25,9 @@
   "features": [
     [],
     [],
-    [],
+    [
+      "zenkai:namek_grotto"
+    ],
     [],
     [],
     [],
@@ -63,13 +65,48 @@
   "has_precipitation": true,
   "spawn_costs": {},
   "spawners": {
-    "ambient": [],
-    "axolotls": [],
+    "ambient": [
+      {
+        "type": "zenkai:namek_jellyfish",
+        "maxCount": 4,
+        "minCount": 2,
+        "weight": 10
+      }
+    ],
+    "axolotls": [
+      {
+        "type": "minecraft:axolotl",
+        "maxCount": 3,
+        "minCount": 2,
+        "weight": 10
+      }
+    ],
     "creature": [],
     "misc": [],
-    "monster": [],
-    "underground_water_creature": [],
-    "water_ambient": [],
+    "monster": [
+      {
+        "type": "zenkai:namek_nautilus",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 10
+      }
+    ],
+    "underground_water_creature": [
+      {
+        "type": "minecraft:glow_squid",
+        "maxCount": 4,
+        "minCount": 2,
+        "weight": 10
+      }
+    ],
+    "water_ambient": [
+      {
+        "type": "minecraft:tropical_fish",
+        "maxCount": 8,
+        "minCount": 4,
+        "weight": 15
+      }
+    ],
     "water_creature": []
   },
   "temperature": 0.8

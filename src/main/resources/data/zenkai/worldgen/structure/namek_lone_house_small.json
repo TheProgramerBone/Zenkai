@@ -1,0 +1,18 @@
+{
+  "type": "zenkai:single_template",
+  "template": "zenkai:namek_lone_house_small",
+  "offset": [
+    -11,
+    -1,
+    -7
+  ],
+  "foot_size": 23,
+  "foot_samples": 7,
+  "centered_foot": true,
+  "max_slope": 2,
+  "min_base_y": 63,
+  "biomes": "#zenkai:has_structure/namek_lone_house",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

@@ -106,6 +106,35 @@ public final class MasterLifeGameTests {
         helper.succeed();
     }
 
+    /** Movido por lo que sea, vuelve a su sitio al minuto; un teletransporte a propósito le cambia el punto. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void draggedMastersGoBack(GameTestHelper helper) {
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 175, 1.5));
+        floor(helper, at, 5, Blocks.STONE);
+        ZenkaiMasterEntity m = goku(helper, at);
+        m.knockback(2, 1, 0);
+        m.setDeltaMovement(1, 1, 0);
+        m.aiStep();
+        boolean still = m.position().distanceTo(at) < 0.01;
+        m.setPos(at.add(2, 6, 0));
+        for (int i = 0; i < MasterLife.CHECK_TICKS; i++) {
+            m.life().interrupt();   // sin paseos ni gestos propios de por medio
+            if ((helper.getLevel().getGameTime() + m.getId()) % MasterLife.CHECK_TICKS != 0) m.setId(m.getId() + 1);
+            else break;
+        }
+        m.aiStep();
+        boolean back = m.position().distanceTo(at) < 0.01;
+        Vec3 there = at.add(3, 0, 0);
+        m.teleportTo(there.x, there.y, there.z);
+        m.aiStep();
+        boolean stays = m.position().distanceTo(there) < 0.01;
+        floor(helper, at, 5, Blocks.AIR);
+        helper.assertTrue(still, "Un empujón lo movió");
+        helper.assertTrue(back, "No volvió: " + m.position());
+        helper.assertTrue(stays, "El teletransporte no cambió su punto");
+        helper.succeed();
+    }
+
     /** Un gesto no lo ocupa y se corta al atender; guardado a mitad de un paseo recuerda su punto. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void talkingCutsTheGesture(GameTestHelper helper) {

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_namek_polished_nacre": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:namek_polished_nacre"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:namek_polished_nacre_slab"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_namek_polished_nacre"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:namek_polished_nacre_slab"
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_wall_post",
+  "textures": {
+    "wall": "zenkai:block/namek/namek_polished_nacre"
+  }
+}

@@ -195,6 +195,7 @@ public class ModPlacedFeatures {
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_LAMP       = registerKey("namek_cave_lamp");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_MOSS       = registerKey("namek_cave_moss");
     public static final ResourceKey<PlacedFeature> NAMEK_NEST            = registerKey("namek_nest");
+    public static final ResourceKey<PlacedFeature> NAMEK_GROTTO          = registerKey("namek_grotto");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_ALGAE      = registerKey("namek_cave_algae");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_LAPIS      = registerKey("namek_cave_lapis");
     public static final ResourceKey<PlacedFeature> NAMEK_TALL_GRASS = registerKey("namek_tall_grass");
@@ -536,7 +537,8 @@ public class ModPlacedFeatures {
                 ModOrePlacement.commonOrePlacement(1, HeightRangePlacement.triangle(VerticalAnchor.aboveBottom(-80), VerticalAnchor.aboveBottom(80))));
 
         register(context, NAMEK_CRYSTAL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CRYSTAL_ORE),
-                ModOrePlacement.commonOrePlacement(8,
+                // Es la moneda (2026-12-30): 3 vetas de hasta 4, un tercio de lo que había.
+                ModOrePlacement.commonOrePlacement(3,
                         HeightRangePlacement.triangle(VerticalAnchor.absolute(-48), VerticalAnchor.absolute(48))));
 
         register(context, ENERGY_CRYSTAL, configuredFeatures.getOrThrow(ModConfiguredFeatures.ENERGY_CRYSTAL_ORE),
@@ -637,6 +639,7 @@ public class ModPlacedFeatures {
         caveFloor(context, NAMEK_CAVE_LAMP, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_LAMP), CountPlacement.of(30));
         // Sin modificadores: una llamada por chunk, y la propia feature decide qué le toca de la cámara.
         register(context, NAMEK_NEST, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_NEST), List.of());
+        register(context, NAMEK_GROTTO, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_GROTTO), List.of());
         caveFloor(context, NAMEK_HEALING_POOL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_HEALING_POOL), CountPlacement.of(3));
         caveFloor(context, NAMEK_CAVE_POCKET, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_POCKET), CountPlacement.of(5));
         caveCeiling(context, NAMEK_CAVE_MOSS, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_MOSS), CountPlacement.of(70));

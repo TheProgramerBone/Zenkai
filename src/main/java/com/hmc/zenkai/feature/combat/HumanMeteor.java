@@ -140,6 +140,7 @@ public final class HumanMeteor {
     /** Lanza a {@code victim} en línea recta hacia {@code aim}. Falso si el recorrido no da para lanzar. */
     public static boolean launch(LivingEntity victim, LivingEntity attacker, Vec3 aim, double distance, Impact impact) {
         if (!(victim.level() instanceof ServerLevel level) || !victim.isAlive() || distance < MIN_DISTANCE) return false;
+        if (victim instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultNPC) return false;
         // Casi horizontal = horizontal: apuntando a un rival pegado al suelo, medio grado hacia abajo lo clavaba al salir.
         Vec3 dir = Math.abs(aim.y) < 0.2 ? new Vec3(aim.x, 0, aim.z) : aim;
         if (dir.lengthSqr() < 1.0e-6) return false;
@@ -193,7 +194,7 @@ public final class HumanMeteor {
 
         LivingEntity other = null;
         for (LivingEntity o : level.getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(0.3),
-                x -> x != victim && x != attacker && x.isAlive())) {
+                x -> x != victim && x != attacker && x.isAlive() && !(x instanceof com.hmc.zenkai.content.entity.ZenkaiDefaultNPC))) {
             if (flight.bowled.contains(o.getUUID())) continue;
             if (flight.powered && flight.bowled.size() < MAX_BOWLED && weaker(o, victim)) {
                 bowl(o, flight);

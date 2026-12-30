@@ -32,6 +32,10 @@
     "zenkai:polished_hfil_pale_stone_wall",
     "zenkai:hfil_pale_stone_brick_wall",
     "zenkai:smooth_hfil_cinder_sandstone_wall",
-    "zenkai:cut_hfil_cinder_sandstone_wall"
+    "zenkai:cut_hfil_cinder_sandstone_wall",
+    "zenkai:namekian_stone_wall",
+    "zenkai:namekian_cobblestone_wall",
+    "zenkai:namek_nacre_wall",
+    "zenkai:namek_polished_nacre_wall"
   ]
 }

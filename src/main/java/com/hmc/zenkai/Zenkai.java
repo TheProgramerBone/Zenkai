@@ -153,6 +153,13 @@ public class Zenkai {
     // ── Setup común (servidor + cliente) ─────────────────────────────────────
     private void commonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            // Las barcas del mod también salen de un dispensador, como las de vainilla.
+            for (var boat : java.util.List.of(ModItems.AJISA_BOAT, ModItems.AJISA_CHEST_BOAT, ModItems.MIRE_BOAT, ModItems.MIRE_CHEST_BOAT)) {
+                boolean chest = boat == ModItems.AJISA_CHEST_BOAT || boat == ModItems.MIRE_CHEST_BOAT;
+                var type = boat == ModItems.AJISA_BOAT || boat == ModItems.AJISA_CHEST_BOAT ? ModBoatTypes.AJISA : ModBoatTypes.MIRE;
+                net.minecraft.world.level.block.DispenserBlock.registerBehavior(boat.get(),
+                        new net.minecraft.core.dispenser.BoatDispenseItemBehavior(type.getValue(), chest));
+            }
             FireBlock fire = (FireBlock) Blocks.FIRE;
             fire.setFlammable(ModBlocks.AJISA_LOG.get(), 5, 5);
             fire.setFlammable(ModBlocks.AJISA_WOOD.get(), 5, 5);
@@ -314,6 +321,10 @@ public class Zenkai {
 
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
+            event.enqueueWork(() -> {
+                net.minecraft.client.renderer.Sheets.addWoodType(ModWoodTypes.AJISA);
+                net.minecraft.client.renderer.Sheets.addWoodType(ModWoodTypes.MIRE);
+            });
 
             // El botón "Config" de la lista de mods es un extension point ÚNICO: solo cabe una
             // pantalla. Configured funciona ocupando ese hueco en los mods que NO lo declaran, y
@@ -556,6 +567,10 @@ public class Zenkai {
                             }
                         }
                     });
+            EntityRenderers.register(ModEntities.NAMEK_NAUTILUS.get(),
+                    com.hmc.zenkai.client.render_and_model_entities.entity.NamekCaveRenderers::nautilus);
+            EntityRenderers.register(ModEntities.NAMEK_JELLYFISH.get(),
+                    com.hmc.zenkai.client.render_and_model_entities.entity.NamekCaveRenderers::jellyfish);
             EntityRenderers.register(ModEntities.NAMEK_CRAB.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("namek_crab"), 0.55f));
 

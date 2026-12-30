@@ -33,6 +33,34 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
     @Override
     protected void buildRecipes(@NotNull RecipeOutput recipeOutput) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.AJISA_SIGN.get(), 3)
+                .pattern("###").pattern("###").pattern(" / ")
+                .define('#', ModBlocks.AJISA_PLANKS.get()).define('/', Items.STICK)
+                .unlockedBy("has_ajisa_planks", has(ModBlocks.AJISA_PLANKS.get())).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.AJISA_HANGING_SIGN.get(), 6)
+                .pattern("C C").pattern("###").pattern("###")
+                .define('C', Items.CHAIN).define('#', ModBlocks.STRIPPED_AJISA_LOG.get())
+                .unlockedBy("has_stripped_ajisa_log", has(ModBlocks.STRIPPED_AJISA_LOG.get())).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.TRANSPORTATION, ModItems.AJISA_BOAT.get())
+                .pattern("# #").pattern("###").define('#', ModBlocks.AJISA_PLANKS.get())
+                .unlockedBy("has_ajisa_planks", has(ModBlocks.AJISA_PLANKS.get())).save(recipeOutput);
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.TRANSPORTATION, ModItems.AJISA_CHEST_BOAT.get())
+                .requires(Items.CHEST).requires(ModItems.AJISA_BOAT.get())
+                .unlockedBy("has_ajisa_boat", has(ModItems.AJISA_BOAT.get())).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.MIRE_SIGN.get(), 3)
+                .pattern("###").pattern("###").pattern(" / ")
+                .define('#', ModBlocks.MIRE_PLANKS.get()).define('/', Items.STICK)
+                .unlockedBy("has_mire_planks", has(ModBlocks.MIRE_PLANKS.get())).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.MIRE_HANGING_SIGN.get(), 6)
+                .pattern("C C").pattern("###").pattern("###")
+                .define('C', Items.CHAIN).define('#', ModBlocks.STRIPPED_MIRE_LOG.get())
+                .unlockedBy("has_stripped_mire_log", has(ModBlocks.STRIPPED_MIRE_LOG.get())).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.TRANSPORTATION, ModItems.MIRE_BOAT.get())
+                .pattern("# #").pattern("###").define('#', ModBlocks.MIRE_PLANKS.get())
+                .unlockedBy("has_mire_planks", has(ModBlocks.MIRE_PLANKS.get())).save(recipeOutput);
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.TRANSPORTATION, ModItems.MIRE_CHEST_BOAT.get())
+                .requires(Items.CHEST).requires(ModItems.MIRE_BOAT.get())
+                .unlockedBy("has_mire_boat", has(ModItems.MIRE_BOAT.get())).save(recipeOutput);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, com.hmc.zenkai.registry.ModItems.ARMED_ARMOR_STAND.get())
                 .pattern("SAS")
                 .define('S', net.minecraft.world.item.Items.STICK)
@@ -1122,6 +1150,13 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
     /** Un uso para cada cosa de Namek (2026-12-17): lo que se convierte en material de vainilla. */
     private static void namekUses(RecipeOutput out) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ModItems.NAMEK_LIVER_STEW.get())
+                .requires(ModItems.NAMEK_FISH_LIVER.get())
+                .requires(ModItems.NAMEKIAN_HERB.get())
+                .requires(ModBlocks.NAMEK_LAMP_MUSHROOM.get())
+                .requires(Items.BOWL)
+                .unlockedBy("has_namek_fish_liver", has(ModItems.NAMEK_FISH_LIVER.get()))
+                .save(out);
         convert(out, ModBlocks.NAMEK_STAR_FLOWER.get(), 1, Items.YELLOW_DYE, 1);
         convert(out, ModBlocks.NAMEK_BELLFLOWER.get(), 1, Items.LIGHT_BLUE_DYE, 1);
         convert(out, ModBlocks.NAMEK_ROCK_LICHEN.get(), 1, Items.GREEN_DYE, 1);
@@ -1151,6 +1186,15 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
         stonecut(out, ModBlocks.NAMEK_NACRE.get(), ModBlocks.NAMEK_NACRE_RIB.get(), 1);
         stonecut(out, ModBlocks.NAMEK_NACRE_RIB.get(), ModBlocks.NAMEK_NACRE.get(), 1);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.NAMEK_POLISHED_NACRE.get(), 4)
+                .pattern("NN").pattern("NN")
+                .define('N', ModBlocks.NAMEK_NACRE.get())
+                .unlockedBy("has_namek_nacre", has(ModBlocks.NAMEK_NACRE.get())).save(out);
+        stonecut(out, ModBlocks.NAMEK_NACRE.get(), ModBlocks.NAMEK_POLISHED_NACRE.get(), 1);
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.NAMEK_PEARL_LAMP.get(), 1)
+                .pattern(" N ").pattern("NGN").pattern(" N ")
+                .define('N', ModBlocks.NAMEK_NACRE.get()).define('G', ModItems.NAMEK_LAMP_GLAND.get())
+                .unlockedBy("has_namek_lamp_gland", has(ModItems.NAMEK_LAMP_GLAND.get())).save(out);
     }
 
     /** {@code inputN} de una sola cosa dan {@code resultN} de otra, sin forma. */

@@ -56,6 +56,7 @@ public class NamekCrabEntity extends ZenkaiDefaultMob {
 
     public NamekCrabEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level) {
         super(type, level);
+        xpReward = 5;
     }
 
     /** Ata el cangrejo a la cámara con ese centro. */

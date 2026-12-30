@@ -1,10 +1,19 @@
 {
-  "structures": [ { "structure": "zenkai:namek_dragon_ball_4", "weight": 1 } ],
+  "structures": [
+    {
+      "structure": "zenkai:namek_dragon_ball_4",
+      "weight": 1
+    }
+  ],
   "placement": {
     "type": "minecraft:random_spread",
     "salt": 771004,
     "spacing": 128,
     "separation": 48,
-    "spread_type": "linear"
+    "spread_type": "linear",
+    "exclusion_zone": {
+      "other_set": "zenkai:namek_village",
+      "chunk_count": 6
+    }
   }
 }

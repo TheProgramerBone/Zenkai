@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "zenkai:block/namekian_cobblestone_slab"
+    },
+    "type=double": {
+      "model": "zenkai:block/namekian_cobblestone"
+    },
+    "type=top": {
+      "model": "zenkai:block/namekian_cobblestone_slab_top"
+    }
+  }
+}

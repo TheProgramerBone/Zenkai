@@ -178,7 +178,7 @@ public final class NamekNest {
                 if (dx * dx + dz * dz > REACH * REACH) continue;
                 for (int y = lowY; y <= highY; y++) {
                     pos.set(x, y, z);
-                    if (!level.getBlockState(pos).is(ModBlocks.NAMEKIAN_STONE.get())) continue;
+                    if (!rock(level.getBlockState(pos))) continue;
                     Block skin = skin(level, ch, pos);
                     if (skin == null) continue;
                     if (requireBiome && !level.getBiome(pos).is(ModBiomes.NAMEK_NEST_CAVE)) continue;
@@ -187,6 +187,7 @@ public final class NamekNest {
             }
         }
         eggs(level, ch, minX, minZ, maxX, maxZ);
+        buriedShells(level, ch, minX, minZ, maxX, maxZ);
     }
 
     private static void carve(WorldGenLevel level, Chamber ch, BlockPos pos, double dx, int dy, double dz) {
@@ -359,6 +360,41 @@ public final class NamekNest {
         return level.getBlockState(pos).isAir();
     }
 
+    /** Columnas candidatas a concha enterrada; las que no dan con suelo del nido se quedan sin ella. */
+    private static final int SHELL_COLUMNS = 7;
+
+    /**
+     * Conchas para el pincel en el anillo exterior del suelo. La columna sale de la semilla de la cámara y solo se lee esa
+     * columna, así que no depende del orden de los chunks.
+     */
+    private static void buriedShells(WorldGenLevel level, Chamber ch, int minX, int minZ, int maxX, int maxZ) {
+        for (int i = 0; i < SHELL_COLUMNS; i++) {
+            long h = mix(ch.seed + 211 + i);
+            double a = (i + unit(h)) * 2 * Math.PI / SHELL_COLUMNS, r = 8 + 9 * unit(mix(h));
+            int x = ch.x + (int) Math.round(Math.cos(a) * r), z = ch.z + (int) Math.round(Math.sin(a) * r);
+            if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+            for (int y = ch.floor + 4; y >= ch.floor - 8; y--) {
+                at.set(x, y, z);
+                BlockState state = level.getBlockState(at);
+                if (state.isAir()) continue;
+                if ((state.is(ModBlocks.NAMEK_SHELL_STONE.get()) || state.is(ModBlocks.NAMEKIAN_SAND.get()))
+                        && level.getBlockState(at.above()).isAir()) {
+                    level.setBlock(at, ModBlocks.NAMEK_BURIED_SHELL.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                    if (level.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.BrushableBlockEntity brushable) {
+                        brushable.setLootTable(BURIED_SHELL_LOOT, h);
+                    }
+                }
+                break;
+            }
+        }
+    }
+
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> BURIED_SHELL_LOOT =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.hmc.zenkai.Zenkai.MOD_ID,
+                            "archaeology/namek_buried_shell"));
+
     private static void eggs(WorldGenLevel level, Chamber ch, int minX, int minZ, int maxX, int maxZ) {
         BlockState egg = ModBlocks.NAMEK_PEARL_EGGS.get().defaultBlockState();
         for (int[] cell : eggCells(ch)) {
@@ -395,10 +431,16 @@ public final class NamekNest {
         level.setBlock(pos, Blocks.CAVE_AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
     }
 
-    /** Solo piedra namek y fluidos: las menas se quedan, y el aire de una cueva que corta la cámara sigue siendo una entrada. */
+    /** La roca que el nido reviste: piedra namek y menas. Por nombre además de por tag: no todas están en c:ores. */
+    private static boolean rock(BlockState state) {
+        return state.is(ModBlocks.NAMEKIAN_STONE.get()) || state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)
+                || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().endsWith("_ore");
+    }
+
+    /** Piedra namek, menas y fluidos: la cáscara queda limpia, y el aire de una cueva que corta la cámara sigue siendo una entrada. */
     private static void line(WorldGenLevel level, BlockPos pos, Block block) {
         BlockState state = level.getBlockState(pos);
-        if (state.is(ModBlocks.NAMEKIAN_STONE.get()) || !state.getFluidState().isEmpty()) {
+        if (rock(state) || !state.getFluidState().isEmpty()) {
             level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }

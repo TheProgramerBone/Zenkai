@@ -10,6 +10,7 @@ import com.hmc.zenkai.feature.forms.FormIds;
 import com.hmc.zenkai.feature.master.MasterChat;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.feature.player.PlayerVisualAttachment;
+import com.hmc.zenkai.feature.race.RaceSkinSlots;
 import com.hmc.zenkai.feature.race.hair.HairCatalog;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -53,7 +54,7 @@ public final class PlayerChatHeads {
         // La inserción es el nombre: el mismo resultado que mayúsculas + clic sobre el nombre de vanilla.
         var level = Minecraft.getInstance().level;
         Player sender = level == null ? null : level.getPlayerByUUID(event.getSender());
-        boolean wide = sender != null && PlayerStatsAttachment.get(sender).isRaceChosen()
+        boolean wide = sender != null && showsCharacter(sender)
                 && (PlayerStatsAttachment.get(sender).getRace() == Race.NAMEKIAN
                 || PlayerStatsAttachment.get(sender).getRace() == Race.ARCOSIAN);
         Component mark = Component.literal(String.valueOf((char) MARK).repeat(wide ? 2 : 1))
@@ -102,7 +103,7 @@ public final class PlayerChatHeads {
         PlayerInfo info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(name);
         if (info == null) return;
         Player player = mc.level == null ? null : mc.level.getPlayerByUUID(info.getProfile().getId());
-        boolean raced = player instanceof AbstractClientPlayer && PlayerStatsAttachment.get(player).isRaceChosen();
+        boolean raced = player instanceof AbstractClientPlayer && showsCharacter(player);
         // Cara de 8 puntos centrada en el hueco (menos sus 2 de aire); arriba y abajo, un punto de margen para lo que asome.
         if (raced) {
             int left = x + (width - 10) / 2;
@@ -121,7 +122,7 @@ public final class PlayerChatHeads {
         if (raced) {
             character(g, player, alpha);
         } else {
-            // Sin raza todavía, o demasiado lejos para conocer su aspecto: la skin.
+            // Sin raza todavía, con la skin vanilla, o demasiado lejos para conocer su aspecto: la skin.
             g.setColor(1f, 1f, 1f, alpha);
             PlayerFaceRenderer.draw(g, info.getSkin(), 0, 0, 16);
             g.setColor(1f, 1f, 1f, 1f);
@@ -134,6 +135,12 @@ public final class PlayerChatHeads {
      * apagarla. La de modelo asoma hasta un cuarto por los lados y por arriba (cuernos, antenas).
      */
     public static void drawCharacter(GuiGraphics g, Player player, int x, int y, int size, float brightness) {
+        if (player instanceof AbstractClientPlayer client && !showsCharacter(player)) {
+            g.setColor(brightness, brightness, brightness, 1f);
+            PlayerFaceRenderer.draw(g, client.getSkin(), x, y, size);
+            g.setColor(1f, 1f, 1f, 1f);
+            return;
+        }
         float extra = size / 4f;
         if (HeadModelRenderer.draw(g, player, x, y, size, x - extra, y - extra, x + size + extra, y + size,
                 brightness, 1f)) {
@@ -148,6 +155,15 @@ public final class PlayerChatHeads {
         g.pose().popPose();
         // La miniatura plana fija su propio color: para apagarla se le pone un velo encima (es un cuadrado exacto).
         if (brightness < 1f) g.fill(x, y, x + size, y + size, ((int) ((1f - brightness) * 255) << 24) | 0x101014);
+    }
+
+    /**
+     * ¿Se le ve como personaje? Con la skin vanilla puesta no: su cara es la de la skin, sin rasgos ni corte de pelo encima
+     * (se pintaban sobre ella y salían dos cabezas mezcladas).
+     */
+    private static boolean showsCharacter(Player player) {
+        return PlayerStatsAttachment.get(player).isRaceChosen()
+                && RaceSkinSlots.renderRaceSkin(player, PlayerVisualAttachment.get(player));
     }
 
     private static void character(GuiGraphics g, Player player, float alpha) {

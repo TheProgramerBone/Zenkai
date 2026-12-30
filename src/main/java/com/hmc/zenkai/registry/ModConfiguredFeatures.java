@@ -185,6 +185,7 @@ public class ModConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_LAMP        = registerKey("namek_cave_lamp");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_MOSS        = registerKey("namek_cave_moss");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_NEST             = registerKey("namek_nest");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_GROTTO           = registerKey("namek_grotto");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_ALGAE       = registerKey("namek_cave_algae");
     /** Plantas bajas y acuáticas (1b): bloques de vainilla que se tiñen con la paleta del bioma. */
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_TALL_GRASS_PATCH = registerKey("namek_tall_grass_patch");
@@ -344,7 +345,7 @@ public class ModConfiguredFeatures {
         namekOre(context, NAMEK_DIAMOND_MEDIUM, namekRock, ModBlocks.NAMEKIAN_DIAMOND_ORE,   8, 0.5F);
         namekOre(context, NAMEK_DIAMOND_LARGE,  namekRock, ModBlocks.NAMEKIAN_DIAMOND_ORE,  12, 0.7F);
         namekOre(context, NAMEK_DIAMOND_BURIED, namekRock, ModBlocks.NAMEKIAN_DIAMOND_ORE,   8, 1.0F);
-        namekOre(context, NAMEK_CRYSTAL_ORE,    namekRock, ModBlocks.NAMEK_CRYSTAL_ORE,      5, 0.0F);
+        namekOre(context, NAMEK_CRYSTAL_ORE,    namekRock, ModBlocks.NAMEK_CRYSTAL_ORE,      4, 0.0F);
         namekOre(context, ENERGY_CRYSTAL_ORE,   namekRock, ModBlocks.ENERGY_CRYSTAL_ORE,     4, 0.5F);
         namekOre(context, SACRED_STONE_ORE,     namekRock, ModBlocks.SACRED_STONE_ORE,      12, 0.0F);
 
@@ -458,6 +459,7 @@ public class ModConfiguredFeatures {
         register(context, NAMEK_CAVE_LAMP, Feature.RANDOM_PATCH, cavePatch(10, 4, 2,
                 BlockStateProvider.simple(ModBlocks.NAMEK_LAMP_MUSHROOM.get())));
         register(context, NAMEK_NEST, ModFeatures.NAMEK_NEST.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_GROTTO, ModFeatures.NAMEK_GROTTO.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, NAMEK_CAVE_MOSS, Feature.BLOCK_COLUMN,
                 new net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration(
                         List.of(net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration.layer(
