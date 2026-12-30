@@ -238,6 +238,8 @@ public class Zenkai {
         // Cables, tuberías y tanques: la capability por cara solo existe si la cara está en modo NORMAL.
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
                 ModBlockEntities.ENERGY_TRANSPORT.get(), (be, side) -> be.energyAt(side));
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
+                ModBlockEntities.CREATIVE_ENERGY_TANK.get(), (be, side) -> com.hmc.zenkai.content.blockentity.CreativeEnergyTankBlockEntity.INFINITE);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
                 ModBlockEntities.FLUID_TRANSPORT.get(), (be, side) -> be.fluidAt(side));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,

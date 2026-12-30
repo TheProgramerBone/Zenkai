@@ -75,6 +75,29 @@ public final class TransportGameTests {
         h.succeed();
     }
 
+    /** El tanque infinito alimenta lo que toca, directo o por cable, no se vacía y no admite que le devuelvan nada. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void creativeTankFeedsForever(GameTestHelper h) {
+        h.setBlock(A, ModBlocks.CREATIVE_ENERGY_TANK.get());
+        h.setBlock(B, ModBlocks.ENERGY_CABLE.get());
+        h.setBlock(C, ModBlocks.ENERGY_TANK.get());
+        h.setBlock(A.above(), ModBlocks.ENERGY_TANK.get());
+        com.hmc.zenkai.content.blockentity.CreativeEnergyTankBlockEntity src = h.getBlockEntity(A);
+        for (int i = 0; i < 200; i++) {
+            com.hmc.zenkai.content.blockentity.CreativeEnergyTankBlockEntity.serverTick(h.getLevel(), h.absolutePos(A), h.getBlockState(A), src);
+            tickEnergy(h, B, C, A.above());
+        }
+        h.assertTrue(((EnergyTransportBlockEntity) h.getBlockEntity(C)).energy() > 0, "Llega por el cable");
+        h.assertTrue(((EnergyTransportBlockEntity) h.getBlockEntity(A.above())).energy() > 0, "Llega al tanque pegado");
+        var cap = h.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, h.absolutePos(A), null);
+        h.assertTrue(cap != null && cap.extractEnergy(5_000_000, false) == 5_000_000 && cap.receiveEnergy(100, false) == 0, "Da sin fondo y no recibe");
+        var scouter = com.hmc.zenkai.registry.ModCreativeModeTabs.fullScouter();
+        for (var u : com.hmc.zenkai.feature.sense.ScouterUpgrade.values()) {
+            h.assertTrue(com.hmc.zenkai.feature.sense.ScouterStacks.level(scouter, u) == u.maxLevel(), "Scouter del creativo sin " + u);
+        }
+        h.succeed();
+    }
+
     /** Un cable es un conducto: si el tanque de destino tiene hueco, no se queda con un resto (ni energía ni fluido). */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void cableAndPipeEmptyCompletelyIntoATankWithRoom(GameTestHelper h) {

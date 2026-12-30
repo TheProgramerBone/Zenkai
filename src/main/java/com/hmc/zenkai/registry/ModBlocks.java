@@ -611,6 +611,11 @@ public class ModBlocks {
                     com.hmc.zenkai.content.block.TransportBlock.Kind.ENERGY, false),
             b -> new com.hmc.zenkai.content.item.TransportBlockItem(
                     (com.hmc.zenkai.content.block.TransportBlock) b.get(), new Item.Properties()));
+    /** Energía infinita, solo creativo: sin receta ni botín. */
+    public static final DeferredBlock<Block> CREATIVE_ENERGY_TANK = registerBlock("creative_energy_tank",
+            () -> new com.hmc.zenkai.content.block.CreativeEnergyTankBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(3.5f, 6f).noLootTable()));
     public static final DeferredBlock<Block> FLUID_TANK = registerBlock("fluid_tank",
             () -> new com.hmc.zenkai.content.block.TransportBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL).sound(SoundType.METAL)

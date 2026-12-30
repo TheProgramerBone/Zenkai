@@ -387,6 +387,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         transportCable(ModBlocks.ITEM_PIPE, "item_pipe");
         transportTank(ModBlocks.ENERGY_TANK, "energy_tank");
         transportTank(ModBlocks.FLUID_TANK, "fluid_tank");
+        simpleBlockWithItem(ModBlocks.CREATIVE_ENERGY_TANK.get(), models().cubeAll("creative_energy_tank", tex("block/creative_energy_tank")));
 
         // piece_connector: bloque de 6 direcciones (FACING incluye arriba/abajo, no solo
         // horizontal) — directionalBlock() es el helper de NeoForge para justo este caso:

@@ -104,6 +104,31 @@ public final class InstantTransmissionGameTests {
         return ZenkaiGameTestHelpers.prepare(z);
     }
 
+    /** La nave de Freezer se apunta en los dos planetas, por separado, y se llega de pie en su cabina, cerca de él. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void freezerShipArrivesInTheCabin(GameTestHelper h) {
+        var level = h.getLevel();
+        var mgr = level.getStructureManager();
+        var template = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "freezer_ship");
+        var data = com.hmc.zenkai.worldgen.structure.TemplateTiles.get(mgr, template).orElseThrow();
+        var att = new InstantTransmissionAttachment();
+        var ship = com.hmc.zenkai.feature.teleport.TeleportDestination.FREEZER_SHIP;
+        var namekKey = com.hmc.zenkai.feature.teleport.StructureWaypoints.NAMEK_FREEZER_SHIP;
+        BlockPos earth = new BlockPos(100, 70, -300), namek = new BlockPos(-905, 64, 17);
+        for (var e : java.util.Map.of("freezer_ship", earth, "namek_freezer_ship", namek).entrySet()) {
+            var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, e.getKey());
+            var structure = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).get(id);
+            var piece = new com.hmc.zenkai.worldgen.structure.TemplateTilePiece(mgr, template, data.tiles().getLast(), e.getValue());
+            var start = new net.minecraft.world.level.levelgen.structure.StructureStart(structure, new net.minecraft.world.level.ChunkPos(e.getValue()), 0,
+                    new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(java.util.List.of(piece)));
+            h.assertTrue(com.hmc.zenkai.feature.teleport.StructureWaypoints.visit(att, id, start), "Visita nueva a " + id);
+        }
+        h.assertTrue(att.isDiscovered(ship), "La de la Tierra se descubre");
+        h.assertTrue(earth.offset(69, 31, 24).equals(att.getWaypoint(ship.id())), "Tierra: " + att.getWaypoint(ship.id()));
+        h.assertTrue(namek.offset(69, 31, 24).equals(att.getWaypoint(namekKey)), "Namek: " + att.getWaypoint(namekKey));
+        h.succeed();
+    }
+
     /** Sin la skill se apunta la dimensión, y la última visita a una estructura manda sobre la anterior y sobrevive al guardado. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void discoversWithoutSkillAndKeepsLastVisit(GameTestHelper helper) {

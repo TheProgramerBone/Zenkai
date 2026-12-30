@@ -200,6 +200,8 @@ public class ModCreativeModeTabs {
             }
             // Batería: además de la vacía, una cargada al máximo.
             if (item == ModItems.ENERGY_BATTERY.get()) output.accept(fullBattery());
+            // Scouter: además del de fábrica, uno con cada mejora al máximo.
+            if (item == ModItems.SCOUTER.get()) output.accept(fullScouter());
             // Gelatina: además de la rosa, un ítem por cada color de tinte (el color viaja en el
             // componente BLOCK_STATE, ver JanembaBubbleBlock).
             if (item == bubble) {
@@ -218,6 +220,15 @@ public class ModCreativeModeTabs {
     private static ItemStack fullBattery() {
         ItemStack stack = new ItemStack(ModItems.ENERGY_BATTERY.get());
         stack.set(ModDataComponents.STORED_ENERGY.get(), com.hmc.zenkai.config.ServerConfig.batteryCapacity());
+        return stack;
+    }
+
+    /** Scouter con cada mejora a su nivel máximo; recorre el enum, así que una mejora nueva entra sola. */
+    public static ItemStack fullScouter() {
+        var all = com.hmc.zenkai.feature.sense.ScouterUpgrades.NONE;
+        for (var u : com.hmc.zenkai.feature.sense.ScouterUpgrade.values()) all = all.with(u, u.maxLevel());
+        ItemStack stack = new ItemStack(ModItems.SCOUTER.get());
+        com.hmc.zenkai.feature.sense.ScouterStacks.setUpgrades(stack, all);
         return stack;
     }
 

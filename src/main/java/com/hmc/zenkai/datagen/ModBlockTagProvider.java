@@ -59,6 +59,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.FLUID_PIPE.get(),
                 ModBlocks.ITEM_PIPE.get(),
                 ModBlocks.ENERGY_TANK.get(),
+                ModBlocks.CREATIVE_ENERGY_TANK.get(),
                 ModBlocks.FLUID_TANK.get(),
                 ModBlocks.KI_CONTAINMENT_CHAMBER.get(),
                 ModBlocks.RECOVERY_TANK.get(),

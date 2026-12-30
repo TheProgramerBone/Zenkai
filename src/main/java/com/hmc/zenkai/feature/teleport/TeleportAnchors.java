@@ -50,7 +50,7 @@ public final class TeleportAnchors {
      *  ver arriba). */
     public static BlockPos of(MinecraftServer server, TeleportDestination dest) {
         return switch (dest) {
-            case HOME, KAME_HOUSE -> null;
+            case HOME, KAME_HOUSE, FREEZER_SHIP -> null;
             case KAMI_PALACE -> StructureAnchors.get(server, KAMI_LOOKOUT_ANCHOR);
             case KORIN_TOWER -> StructureAnchors.get(server, KORIN_TOWER_ANCHOR);
             case YEMMA_PALACE -> OtherworldManager.OTHERWORLD_SPAWN;

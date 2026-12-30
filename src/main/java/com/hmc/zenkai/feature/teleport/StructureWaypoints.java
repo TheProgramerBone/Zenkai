@@ -24,6 +24,13 @@ public final class StructureWaypoints {
     private StructureWaypoints() {}
 
     public static final String GRAND_ELDER = "grand_elder";
+    /** Distinta de la de la Tierra ({@link TeleportDestination#FREEZER_SHIP}): cada planeta recuerda la suya. */
+    public static final String NAMEK_FREEZER_SHIP = "namek_freezer_ship";
+
+    /** En el puente, a la espalda de Freezer (su marcador está en 69 31 18, ver tools/gen_freezer_ship_markers.py). */
+    private static final BlockPos FREEZER_CABIN = new BlockPos(69, 31, 24);
+
+    private static final ResourceKey<Level> NAMEK = ResourceKey.create(Registries.DIMENSION, id("namek"));
 
     /** Margen alrededor de la caja; en horizontal lo limitan además los chunks que toca la estructura. */
     private static final int MARGIN = 32;
@@ -46,8 +53,9 @@ public final class StructureWaypoints {
             // En el césped, delante del porche.
             Spot.of("kame_house", new BlockPos(8, 3, 19), TeleportDestination.KAME_HOUSE),
             // En la terraza de la aguja, delante de la puerta.
-            new Spot(ResourceKey.create(Registries.DIMENSION, id("namek")), id("namek_guru_house"), GRAND_ELDER,
-                    new BlockPos(16, 63, 27), null));
+            new Spot(NAMEK, id("namek_guru_house"), GRAND_ELDER, new BlockPos(16, 63, 27), null),
+            Spot.of("freezer_ship", FREEZER_CABIN, TeleportDestination.FREEZER_SHIP),
+            new Spot(NAMEK, id("namek_freezer_ship"), NAMEK_FREEZER_SHIP, FREEZER_CABIN, null));
 
     /** Apunta las estructuras en las que está el jugador; true si algo cambió. */
     public static boolean track(ServerPlayer sp, InstantTransmissionAttachment att) {

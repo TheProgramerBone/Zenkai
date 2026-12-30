@@ -123,6 +123,12 @@ public class ModBlockEntities {
                             ModBlocks.ENERGY_CABLE.get(), ModBlocks.ENERGY_TANK.get())
                     .build(null));
 
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.CreativeEnergyTankBlockEntity>> CREATIVE_ENERGY_TANK =
+            BLOCK_ENTITIES.register("creative_energy_tank", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.CreativeEnergyTankBlockEntity::new,
+                            ModBlocks.CREATIVE_ENERGY_TANK.get())
+                    .build(null));
+
     public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.FluidTransportBlockEntity>> FLUID_TRANSPORT =
             BLOCK_ENTITIES.register("fluid_transport", () -> BlockEntityType.Builder
                     .of(com.hmc.zenkai.content.blockentity.FluidTransportBlockEntity::new,

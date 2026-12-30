@@ -39,6 +39,8 @@ public enum TeleportDestination {
     KORIN_TOWER(TeleportRealm.OVERWORLD, null, true, 7, 0),
     // Sin protector: la isla no está protegida. La descubre StructureWaypoints al pisarla.
     KAME_HOUSE(TeleportRealm.OVERWORLD, null, true, 5, 1),
+    // Ídem. En Namek la misma nave es un sub-destino (GenericDimensionDestinations), con el mismo icono.
+    FREEZER_SHIP(TeleportRealm.OVERWORLD, null, true, 7, 1),
     YEMMA_PALACE(TeleportRealm.OTHERWORLD, "protector.zenkai.yemma", true, 8, 0),
     KAIOSAMA_PLANET(TeleportRealm.OTHERWORLD, "protector.zenkai.kaiosama", true, 9, 0);
 

@@ -84,7 +84,8 @@ public final class GenericDimensionDestinations {
             // El primero es donde se posó la nave (SpacePodEntity graba ese punto como última llegada).
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "namek"), List.of(
                     new GenericSubDestination.LastEntry("ship_landing", 4, 1),
-                    new GenericSubDestination.Waypoint("grand_elder", StructureWaypoints.GRAND_ELDER, 3, 1)
+                    new GenericSubDestination.Waypoint("grand_elder", StructureWaypoints.GRAND_ELDER, 3, 1),
+                    new GenericSubDestination.Waypoint("freezer_ship", StructureWaypoints.NAMEK_FREEZER_SHIP, 7, 1)
             )
     );
 
