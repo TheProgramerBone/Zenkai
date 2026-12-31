@@ -90,6 +90,7 @@ public class AllDragonBallsBlock extends BaseEntityBlock implements SimpleWaterl
         // sonido es mono, así que se atenúa con la distancia al bloque (antes playNotifySound: solo lo oía el que pulsaba).
         if (!level.isClientSide) level.playSound(null, pos, ModSounds.DRAGON_BALL_USE.get(), SoundSource.BLOCKS, 1f, 1f);
         if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+            if (level.getBlockEntity(pos) instanceof AllDragonBallsEntity be && be.isBusy()) return InteractionResult.SUCCESS;
             // (8) Gamerule: invocación deshabilitada por el admin
             if (!ModGameRules.enableShenlongSummon(serverLevel.getServer())) {
                 player.displayClientMessage(Component.translatable("messages.zenkai.summon_disabled"), true);
@@ -110,10 +111,7 @@ public class AllDragonBallsBlock extends BaseEntityBlock implements SimpleWaterl
             }
 
             announceSummon(player);
-            long currentTime = serverLevel.getDayTime();
-            long timeOfDay = currentTime % 24000L;
-            long ticksUntilNight = timeOfDay < 13000 ? 13000 - timeOfDay : (24000 - timeOfDay + 13000);
-            serverLevel.setDayTime(currentTime + ticksUntilNight);
+            if (level.getBlockEntity(pos) instanceof AllDragonBallsEntity be) be.darkenSky(serverLevel);
             serverLevel.sendParticles(
                     ParticleTypes.ENCHANT,
                     pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5,
@@ -122,7 +120,7 @@ public class AllDragonBallsBlock extends BaseEntityBlock implements SimpleWaterl
                     0.1
             );
             level.scheduleTick(pos, this, 20*4);
-            summonShenron(level, pos);
+            summonShenron(level, pos, player);
             // (El cooldown NO se registra aquí: corre desde el último DESEO concedido, ver
             // WishFinalizer. Quien invoca por primera vez no tiene cooldown alguno.)
             int spacing = 6;
@@ -168,15 +166,20 @@ public class AllDragonBallsBlock extends BaseEntityBlock implements SimpleWaterl
     }
 
 
-    private void summonShenron(Level level, BlockPos pos) {
+    private void summonShenron(Level level, BlockPos pos, Player summoner) {
         EntityType<?> entityType = ModEntities.SHENLONG.get();
         var entity = entityType.create(level);
         if (entity != null) {
             entity.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
-            entity.rotate(Rotation.CLOCKWISE_180);
+            // De cara a quien lo invoca: durante la salida no gira.
+            float yaw = (float) Math.toDegrees(Math.atan2(summoner.getZ() - entity.getZ(), summoner.getX() - entity.getX())) - 90f;
+            entity.setYRot(yaw);
+            entity.setYBodyRot(yaw);
+            entity.setYHeadRot(yaw);
             if (entity instanceof ShenLongEntity shenlong) {
                 shenlong.setWishesRemaining(wishCount()); // (2) pool por invocación
                 shenlong.setDragonKind(dragonKind());
+                shenlong.beginEmerge();
             }
             level.addFreshEntity(entity);
         }
@@ -197,7 +200,13 @@ public class AllDragonBallsBlock extends BaseEntityBlock implements SimpleWaterl
         return level.isClientSide ? null : (lvl, pos, st, be) -> {
             if (be instanceof AllDragonBallsEntity entity) {
                 ServerLevel serverLevel = (ServerLevel) lvl;
-                if (entity.isAnimating(serverLevel)) return;
+                if (entity.isAnimating(serverLevel)) {
+                    entity.clearSky(serverLevel);
+                    // Tras girar en lo alto salen disparadas (segundo 3 del clip «away»).
+                    if (entity.animationAge(serverLevel) == 58)
+                        serverLevel.playSound(null, pos.above(14), ModSounds.DRAGON_BALLS_SCATTER.get(), SoundSource.BLOCKS, 4f, 1f);
+                    return;
+                }
                 if (entity.hasFinishedAnimation(serverLevel)) {
                     entity.stopAnimation();
                     lvl.removeBlock(pos, false);
@@ -224,10 +233,19 @@ public class AllDragonBallsBlock extends BaseEntityBlock implements SimpleWaterl
                     if (!shenronNearby) {
                         entity.setSummoned(false);
                         entity.startAnimation(serverLevel);
+                        serverLevel.playSound(null, pos, ModSounds.DRAGON_BALLS_GLOW.get(), SoundSource.BLOCKS, 3f, 1f);
                     }
                 }
             }
         };
+    }
+
+    /** Roto con el dragón fuera (creativo, explosión, comando): la hora prestada se devuelve de golpe. */
+    @Override
+    protected void onRemove(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState next, boolean moved) {
+        if (!state.is(next.getBlock()) && level instanceof ServerLevel server
+                && level.getBlockEntity(pos) instanceof AllDragonBallsEntity be) be.returnAllSky(server);
+        super.onRemove(state, level, pos, next, moved);
     }
 
     private void dropItem(Level level, BlockPos pos, Item item) {

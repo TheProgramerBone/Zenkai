@@ -610,8 +610,7 @@ public class Zenkai {
                     });
 
             EntityRenderers.register(ModEntities.SHENLONG.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx,
-                            new GenericGeoModel<>("shenlong", true), 0.5f));
+                    com.hmc.zenkai.client.render_and_model_entities.entity.ShenlongRenderer::new);
 
             EntityRenderers.register(ModEntities.KI_PROJECTILE.get(),
                     KiVfxProjectileRenderer::new);

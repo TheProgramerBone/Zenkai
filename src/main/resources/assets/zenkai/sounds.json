@@ -635,6 +635,30 @@
       "zenkai:misc/senzu_eat"
     ]
   },
+  "shenlong_appear": {
+    "subtitle": "sounds.zenkai.shenlong_appear",
+    "sounds": [
+      "zenkai:misc/shenlong_appear"
+    ]
+  },
+  "shenlong_depart": {
+    "subtitle": "sounds.zenkai.shenlong_depart",
+    "sounds": [
+      "zenkai:misc/shenlong_depart"
+    ]
+  },
+  "dragon_balls_glow": {
+    "subtitle": "sounds.zenkai.dragon_balls_glow",
+    "sounds": [
+      "zenkai:misc/dragon_balls_glow"
+    ]
+  },
+  "dragon_balls_scatter": {
+    "subtitle": "sounds.zenkai.dragon_balls_scatter",
+    "sounds": [
+      "zenkai:misc/dragon_balls_scatter"
+    ]
+  },
   "wish_granted": {
     "subtitle": "sounds.zenkai.wish_granted",
     "sounds": [

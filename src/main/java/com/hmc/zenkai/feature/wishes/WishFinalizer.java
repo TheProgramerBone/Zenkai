@@ -25,12 +25,17 @@ public final class WishFinalizer {
         WishSessions.close(player);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.hmc.zenkai.api.event.WishGrantedEvent(player, wishDesc));
         player.closeContainer();
-        player.playNotifySound(ModSounds.WISH_GRANTED.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
+        // Estéreo y privado (no se atenúa con la distancia): se manda a quien esté presenciando el deseo, no solo a quien lo pide.
+        for (ServerPlayer near : player.serverLevel().players()) {
+            if (near.distanceToSqr(player) <= 48 * 48) near.playNotifySound(ModSounds.WISH_GRANTED.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
 
         // Buscar el Shenlong más cercano y consumir UN deseo del pool.
         List<ShenLongEntity> nearby = player.level().getEntitiesOfClass(
                 ShenLongEntity.class,
-                player.getBoundingBox().inflate(32)
+                player.getBoundingBox().inflate(32),
+                // Uno que ya se está yendo no cuenta: seguiría siendo el más cercano unos segundos.
+                e -> e.getWishesRemaining() > 0
         );
         Optional<ShenLongEntity> opt = nearby.stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
@@ -51,13 +56,14 @@ public final class WishFinalizer {
         ShenLongEntity shenlong = opt.get();
         boolean despawn = shenlong.consumeWish();
         int remaining = shenlong.getWishesRemaining();
+        // Conceder y, si era el último, volver a las esferas y desaparecer: lo lleva la propia entidad (ShenLongEntity.Phase).
+        shenlong.beginGrant(player);
 
         if (despawn || remaining <= 0) {
             // Era el último deseo: mensaje simple y el dragón se va.
             WishBroadcast.nearby(player, Component.translatable(
                     "messages.zenkai.wish_granted_public",
                     player.getDisplayName(), wishDesc), false);
-            shenlong.discard();
         } else {
             // Aún quedan deseos: avisar cuántos.
             WishBroadcast.nearby(player, Component.translatable(

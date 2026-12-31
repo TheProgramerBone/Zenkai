@@ -20,6 +20,12 @@ public class ModSounds {
 
     public static final Supplier<SoundEvent> SENZU_EAT = registerSoundEvent("senzu_eat");
     public static final Supplier<SoundEvent> WISH_GRANTED = registerSoundEvent("wish_granted");
+    /** Shenlong sale de las esferas / vuelve a ellas hecho luz. */
+    public static final Supplier<SoundEvent> SHENLONG_APPEAR = registerSoundEvent("shenlong_appear");
+    public static final Supplier<SoundEvent> SHENLONG_DEPART = registerSoundEvent("shenlong_depart");
+    /** Las siete esferas brillan al elevarse / salen disparadas por el mundo. */
+    public static final Supplier<SoundEvent> DRAGON_BALLS_GLOW = registerSoundEvent("dragon_balls_glow");
+    public static final Supplier<SoundEvent> DRAGON_BALLS_SCATTER = registerSoundEvent("dragon_balls_scatter");
     public static final Supplier<SoundEvent> SPECIALIST = registerSoundEvent("specialist");
     /** Arranque de una sola vez (cargar ki O empezar a transformar, mismo sonido para las
      *  dos): suena una vez y, al acabar solo, ZenkaiPlayerSounds pasa a KI_CHARGE (el bucle).
