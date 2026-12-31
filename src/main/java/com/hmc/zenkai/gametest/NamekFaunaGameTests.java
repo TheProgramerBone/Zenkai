@@ -340,6 +340,25 @@ public final class NamekFaunaGameTests {
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void namekFishBucketKeepsSizeAndSkin(GameTestHelper helper) {
+        var from = ModEntities.NAMEK_FISH.get().create(helper.getLevel());
+        var to = ModEntities.NAMEK_FISH.get().create(helper.getLevel());
+        from.setUpFor(true);
+        from.setVariant(com.hmc.zenkai.content.entity.namek.NamekFishVariant.CORAL);
+        from.setHealth(7f);
+        to.setUpFor(false);
+        ItemStack bucket = from.getBucketItemStack();
+        helper.assertTrue(bucket.is(ModItems.NAMEK_FISH_BUCKET.get()), "Su cubeta no es la suya: " + bucket);
+        from.saveToBucketTag(bucket);
+        to.loadFromBucketTag(bucket.getOrDefault(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA,
+                net.minecraft.world.item.component.CustomData.EMPTY).copyTag());
+        helper.assertTrue(to.getVariant() == from.getVariant() && to.getMaxHealth() == from.getMaxHealth()
+                && to.getHealth() == 7f, "La cubeta no conservó piel, talla y vida");
+        helper.assertTrue(!to.removeWhenFarAway(1000), "El de cubeta no desaparece");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void namekTadpoleBucketKeepsAgeAndSkin(GameTestHelper helper) {
         var from = helper.spawn(ModEntities.NAMEK_TADPOLE.get(), new BlockPos(3, 2, 3));
         var to = helper.spawn(ModEntities.NAMEK_TADPOLE.get(), new BlockPos(5, 2, 5));

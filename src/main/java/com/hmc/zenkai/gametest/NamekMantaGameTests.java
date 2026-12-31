@@ -30,6 +30,28 @@ public final class NamekMantaGameTests {
         return manta;
     }
 
+    /** La experiencia de la manta aparece junto a quien la mata, no donde cae; guerrero y Nail pagan la suya. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void mantaExperienceReachesTheKiller(GameTestHelper helper) {
+        ServerPlayer sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var level = helper.getLevel();
+        NamekMantaEntity manta = still(helper, new BlockPos(2, 2, 2));
+        var at = helper.absoluteVec(net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(2, 140, 2)));
+        manta.moveTo(at.x, at.y, at.z, 0f, 0f);
+        sp.moveTo(at.x + 20, at.y, at.z, 0f, 0f);
+        manta.hurt(level.damageSources().playerAttack(sp), 100000f);
+        var near = level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, sp.getBoundingBox().inflate(3));
+        helper.assertTrue(near.stream().mapToInt(net.minecraft.world.entity.ExperienceOrb::getValue).sum() == 5,
+                "Los 5 de experiencia no llegaron a quien mató la manta: " + near);
+        near.forEach(net.minecraft.world.entity.Entity::discard);
+        manta.discard();
+        var warrior = ModEntities.NAMEKIAN_WARRIOR.get().create(level);
+        var nail = ModEntities.NAIL.get().create(level);
+        helper.assertTrue(warrior.getExperienceReward(level, sp) == 5 && nail.getExperienceReward(level, sp) == 10,
+                "El guerrero da 5 y Nail 10");
+        helper.succeed();
+    }
+
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void mantaBondsAfterTheLastVisit(GameTestHelper helper) {
         NamekMantaEntity manta = still(helper, new BlockPos(2, 2, 2));

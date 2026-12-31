@@ -74,7 +74,8 @@ public final class CapsuleShipEvents {
 
     @SubscribeEvent
     public static void onDamage(LivingIncomingDamageEvent e) {
-        if (CapsuleShipEntity.aboard(e.getEntity()) && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        boolean fromCargo = e.getSource().getEntity() instanceof net.minecraft.world.entity.Mob mob && CapsuleShipEntity.aboard(mob);
+        if ((fromCargo || CapsuleShipEntity.aboard(e.getEntity())) && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             e.setCanceled(true);
         }
     }
@@ -98,6 +99,8 @@ public final class CapsuleShipEvents {
         // Desde dentro se apunta a cualquiera de sus partes: is() las reconoce como la propia nave.
         Entity ship = e.getEntity().getVehicle();
         if (ship == null || !e.getTarget().is(ship)) block(e, e.getEntity());
+        // La carga va dentro del casco: desde fuera no se toca (esquilar, comerciar, atar).
+        if (CapsuleShipEntity.aboard(e.getTarget())) e.setCanceled(true);
     }
 
     private static void block(ICancellableEvent e, Player player) {

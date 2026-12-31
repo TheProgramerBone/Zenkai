@@ -8,6 +8,13 @@ import com.hmc.zenkai.feature.capsuleship.CapsuleShipActionPacket;
 import com.hmc.zenkai.feature.spacepod.SpacePodDestination;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.entity.Mob;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import com.hmc.zenkai.feature.capsuleship.ShipCargo;
+import com.hmc.zenkai.util.ZenkaiNumbers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -31,6 +38,12 @@ public class CapsuleShipScreen extends Screen {
 
     private final CapsuleShipEntity ship;
     private int left, top;
+    /** La columna derecha alterna entre tripulación y carga. */
+    private boolean showCargo;
+
+    private static final int TAB_H = 16, TAB_W = 74, CELL = 34, PER_ROW = 4;
+    /** La carga son dos filas de iconos y el botón de bajar a todos. */
+    private static final int CARGO_H = 2 * CELL + 30;
 
     public CapsuleShipScreen(CapsuleShipEntity ship) {
         super(Component.translatable("screen.zenkai.capsule_ship"));
@@ -87,16 +100,101 @@ public class CapsuleShipScreen extends Screen {
 
     /** Fila de la tripulación cuyo botón de expulsar está bajo el ratón, o null. */
     private Player kickAt(double mx, double my) {
+        if (showCargo) return null;
         List<Player> crew = ship.crew();
         int row = CapsuleShipClient.rowHeight(height, crew.size());
         for (int i = 0; i < crew.size(); i++) {
-            int y = top + 23 + i * row;
+            int y = panelTop() + 23 + i * row;
             if (mx >= crewX() + CREW_W + 3 && mx < crewX() + CREW_W + 13 && my >= y - 1 && my < y + 9
                     && !crew.get(i).getUUID().equals(ship.captain())) {
                 return crew.get(i);
             }
         }
         return null;
+    }
+
+    private int panelTop() { return top + TAB_H + 2; }
+
+    private int tabX(int i) { return crewX() + i * (TAB_W + 2); }
+
+    /** 0 tripulación, 1 carga, -1 ninguna. */
+    private int tabAt(double mx, double my) {
+        if (my < top || my >= top + TAB_H) return -1;
+        for (int i = 0; i < 2; i++) if (mx >= tabX(i) && mx < tabX(i) + TAB_W) return i;
+        return -1;
+    }
+
+    private int cellX(int i) { return crewX() + (CREW_W - PER_ROW * CELL) / 2 + (i % PER_ROW) * CELL; }
+
+    private int cellY(int i) { return panelTop() + 5 + (i / PER_ROW) * CELL; }
+
+    @Nullable
+    private Mob cargoAt(double mx, double my) {
+        if (!showCargo) return null;
+        List<Mob> cargo = ship.cargo();
+        for (int i = 0; i < cargo.size(); i++) {
+            if (mx >= cellX(i) && mx < cellX(i) + CELL - 1 && my >= cellY(i) && my < cellY(i) + CELL - 1) return cargo.get(i);
+        }
+        return null;
+    }
+
+    private boolean onUnloadAll(double mx, double my) {
+        int y = panelTop() + CARGO_H - 21;
+        return showCargo && !ship.cargo().isEmpty() && mx >= crewX() + PAD && mx < crewX() + CREW_W - PAD
+                && my >= y && my < y + 16;
+    }
+
+    private void button(GuiGraphics g, int x, int y, int w, Component label, boolean on, boolean hovered) {
+        g.fill(x, y, x + w, y + 16, ZenkaiTechPalette.SEG_OFF);
+        if (on || hovered) g.fill(x, y, x + w, y + 16, ZenkaiTechPalette.SELECT_VEIL);
+        g.renderOutline(x, y, w, 16, on ? ZenkaiTechPalette.CYAN_HI : ZenkaiTechPalette.STEEL_DARK);
+        PanelText.centeredOnDark(g, font, label, x + w / 2, y + 4,
+                on || hovered ? ZenkaiTechPalette.MAXED_ON_SCREEN : ZenkaiTechPalette.DIM_ON_SCREEN);
+    }
+
+    /** Miniatura del animal ajustada a su celda, de tres cuartos. Se le devuelve su postura después. */
+    private void miniature(GuiGraphics g, Mob mob, int x, int y) {
+        float scale = (CELL - 8) / Math.max(0.6f, Math.max(mob.getBbHeight(), mob.getBbWidth() * 1.3f));
+        float body = mob.yBodyRot, bodyO = mob.yBodyRotO, head = mob.yHeadRot, headO = mob.yHeadRotO;
+        float yaw = mob.getYRot(), pitch = mob.getXRot();
+        mob.yBodyRot = mob.yBodyRotO = mob.yHeadRot = mob.yHeadRotO = 210f;
+        mob.setYRot(210f);
+        mob.setXRot(0f);
+        g.enableScissor(x + 1, y + 1, x + CELL - 2, y + CELL - 2);
+        InventoryScreen.renderEntityInInventory(g, x + (CELL - 1) / 2f, y + (CELL - 1) / 2f, scale,
+                new Vector3f(0f, mob.getBbHeight() / 2f, 0f), new Quaternionf().rotateZ((float) Math.PI), null, mob);
+        g.disableScissor();
+        mob.yBodyRot = body;
+        mob.yBodyRotO = bodyO;
+        mob.yHeadRot = head;
+        mob.yHeadRotO = headO;
+        mob.setYRot(yaw);
+        mob.setXRot(pitch);
+    }
+
+    private void cargoPanel(GuiGraphics g, int mouseX, int mouseY) {
+        CapsuleShipClient.panel(g, crewX(), panelTop(), CREW_W, CARGO_H);
+        List<Mob> cargo = ship.cargo();
+        Mob hovered = cargoAt(mouseX, mouseY);
+        for (int i = 0; i < ShipCargo.CAPACITY; i++) {
+            int x = cellX(i), y = cellY(i);
+            g.fill(x, y, x + CELL - 1, y + CELL - 1, ZenkaiTechPalette.SEG_OFF);
+            if (i >= cargo.size()) continue;
+            if (cargo.get(i) == hovered) g.fill(x, y, x + CELL - 1, y + CELL - 1, ZenkaiTechPalette.SELECT_VEIL);
+            miniature(g, cargo.get(i), x, y);
+        }
+        int y = panelTop() + CARGO_H - 21;
+        if (cargo.isEmpty()) {
+            PanelText.centeredOnDark(g, font, Component.translatable("screen.zenkai.capsule_ship.cargo_empty"),
+                    crewX() + CREW_W / 2, y + 4, ZenkaiTechPalette.DIM_ON_SCREEN);
+        } else {
+            button(g, crewX() + PAD, y, CREW_W - 2 * PAD, Component.translatable("screen.zenkai.capsule_ship.unload_all"),
+                    false, onUnloadAll(mouseX, mouseY));
+        }
+        if (hovered != null) {
+            g.renderTooltip(font, Component.translatable("screen.zenkai.capsule_ship.kick", hovered.getDisplayName()),
+                    mouseX, mouseY);
+        }
     }
 
     @Override
@@ -142,13 +240,22 @@ public class CapsuleShipScreen extends Screen {
                     x + ACCESS_W / 2, y + 4, on ? ZenkaiTechPalette.MAXED_ON_SCREEN : ZenkaiTechPalette.DIM_ON_SCREEN);
         }
 
-        CapsuleShipClient.crewList(g, minecraft, ship, crewX(), top, CREW_W);
+        button(g, tabX(0), top, TAB_W, Component.translatable("screen.zenkai.capsule_ship.tab.crew"),
+                !showCargo, tabAt(mouseX, mouseY) == 0);
+        button(g, tabX(1), top, TAB_W, Component.translatable("screen.zenkai.capsule_ship.tab.cargo",
+                        ZenkaiNumbers.screen((long) ship.cargo().size()), ZenkaiNumbers.screen((long) ShipCargo.CAPACITY)),
+                showCargo, tabAt(mouseX, mouseY) == 1);
+        if (showCargo) {
+            cargoPanel(g, mouseX, mouseY);
+            return;
+        }
+        CapsuleShipClient.crewList(g, minecraft, ship, crewX(), panelTop(), CREW_W);
         List<Player> crew = ship.crew();
         int row = CapsuleShipClient.rowHeight(height, crew.size());
         Player hoveredKick = kickAt(mouseX, mouseY);
         for (int i = 0; i < crew.size(); i++) {
             if (crew.get(i).getUUID().equals(ship.captain())) continue;
-            g.drawString(font, "x", crewX() + CREW_W + 5, top + 23 + i * row, crew.get(i) == hoveredKick ? 0xFFFF6A5A : 0xFF96A8B2);
+            g.drawString(font, "x", crewX() + CREW_W + 5, panelTop() + 23 + i * row, crew.get(i) == hoveredKick ? 0xFFFF6A5A : 0xFF96A8B2);
         }
         if (hoveredKick != null) {
             g.renderTooltip(font, Component.translatable("screen.zenkai.capsule_ship.kick",
@@ -170,6 +277,20 @@ public class CapsuleShipScreen extends Screen {
             CapsuleShipEntity.Access access = accessAt(mouseX, mouseY);
             if (access != null) {
                 send(CapsuleShipActionPacket.SET_ACCESS, access.id());
+                return true;
+            }
+            int tab = tabAt(mouseX, mouseY);
+            if (tab >= 0) {
+                showCargo = tab == 1;
+                return true;
+            }
+            Mob animal = cargoAt(mouseX, mouseY);
+            if (animal != null) {
+                send(CapsuleShipActionPacket.UNLOAD, animal.getUUID().toString());
+                return true;
+            }
+            if (onUnloadAll(mouseX, mouseY)) {
+                send(CapsuleShipActionPacket.UNLOAD, "");
                 return true;
             }
             Player kicked = kickAt(mouseX, mouseY);

@@ -1,5 +1,10 @@
 package com.hmc.zenkai.content.entity.namek;
 
+import com.hmc.zenkai.registry.ModItems;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.animal.Bucketable;
+import net.minecraft.world.item.component.CustomData;
+
 import com.hmc.zenkai.registry.ModBiomes;
 import com.hmc.zenkai.registry.ModBlocks;
 import com.hmc.zenkai.registry.ModEntities;
@@ -67,7 +72,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * cuando un renacuajo. También sale pescando
  * ({@code feature/namekfish/NamekFishing}). Modelo, pieles y clips: {@code tools/gen_namek_fish.py}.
  */
-public class NamekFishEntity extends Animal implements GeoEntity {
+public class NamekFishEntity extends Animal implements GeoEntity, Bucketable {
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(NamekFishEntity.class, EntityDataSerializers.INT);
 
@@ -266,6 +271,9 @@ public class NamekFishEntity extends Animal implements GeoEntity {
 
     @Override
     public @NotNull InteractionResult mobInteract(@NotNull Player player, @NotNull InteractionHand hand) {
+        // Con un cubo de agua se lleva entero, también el adulto: es la forma de mudarlo de planeta.
+        var bucketed = Bucketable.bucketMobPickup(player, hand, this);
+        if (bucketed.isPresent()) return bucketed.get();
         boolean food = isFood(player.getItemInHand(hand));
         InteractionResult result = super.mobInteract(player, hand);
         if (food && result.consumesAction()) kept = true;
@@ -281,6 +289,47 @@ public class NamekFishEntity extends Animal implements GeoEntity {
         baby.setVariant(from.getVariant());
         baby.kept = true;
         return baby;
+    }
+
+    /** Quien sale de una cubeta es de alguien: no desaparece al alejarse. */
+    @Override
+    public boolean fromBucket() {
+        return kept;
+    }
+
+    @Override
+    public void setFromBucket(boolean fromBucket) {
+        kept = fromBucket;
+    }
+
+    @Override
+    public @NotNull ItemStack getBucketItemStack() {
+        return new ItemStack(ModItems.NAMEK_FISH_BUCKET.get());
+    }
+
+    @Override
+    public net.minecraft.sounds.@NotNull SoundEvent getPickupSound() {
+        return SoundEvents.BUCKET_FILL_FISH;
+    }
+
+    @Override
+    public void saveToBucketTag(@NotNull ItemStack stack) {
+        Bucketable.saveDefaultDataToBucketTag(this, stack);
+        CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> {
+            tag.putString("Variant", getVariant().getSerializedName());
+            tag.putBoolean("Swamp", getAttributeBaseValue(Attributes.SCALE) < 1.0);
+            tag.putInt("Age", getAge());
+        });
+    }
+
+    @Override
+    public void loadFromBucketTag(@NotNull CompoundTag tag) {
+        // La talla va antes que lo guardado: fija la vida máxima, y el bioma donde se vacía no manda.
+        if (tag.contains("Swamp")) setUpFor(tag.getBoolean("Swamp"));
+        if (tag.contains("Variant")) setVariant(NamekFishVariant.byName(tag.getString("Variant")));
+        if (tag.contains("Age")) setAge(tag.getInt("Age"));
+        Bucketable.loadDefaultDataFromBucketTag(this, tag);
+        kept = true;
     }
 
     @Override

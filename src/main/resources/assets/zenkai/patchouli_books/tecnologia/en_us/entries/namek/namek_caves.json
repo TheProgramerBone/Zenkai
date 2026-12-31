@@ -1,0 +1,16 @@
+{
+  "name": "book.zenkai.tecnologia.meta.namek_caves",
+  "icon": "zenkai:namek_nacre",
+  "category": "zenkai:namek",
+  "sortnum": 53,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_caves.0"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_caves.1"
+    }
+  ]
+}

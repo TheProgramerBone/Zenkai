@@ -2,6 +2,7 @@ package com.hmc.zenkai.gametest;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.content.entity.misc.CapsuleShipEntity;
+import com.hmc.zenkai.feature.capsuleship.ShipCargo;
 import com.hmc.zenkai.feature.spacepod.SpacePodDestination;
 import com.hmc.zenkai.registry.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -65,6 +66,68 @@ public final class CapsuleShipGameTests {
         helper.assertTrue(ship.phase() == CapsuleShipEntity.Phase.COUNTDOWN, "El capitán arranca la cuenta atrás");
 
         guest.stopRiding();
+        ship.discard();
+        helper.succeed();
+    }
+
+    /** La regla de carga, la rienda, el cupo aparte y que la carga cruza de dimensión. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void cargoTravelsAndUnloads(GameTestHelper helper) {
+        ServerPlayer owner = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        owner.getAbilities().instabuild = false;
+        var level = helper.getLevel();
+        CapsuleShipEntity ship = new CapsuleShipEntity(ModEntities.CAPSULE_SHIP.get(), level);
+        Vec3 at = helper.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(1, 180, 1)));
+        ship.moveTo(at.x, at.y, at.z, 0f, 0f);
+        ship.setOwner(owner.getUUID());
+        level.addFreshEntity(ship);
+        owner.moveTo(at.x + 7, at.y, at.z, 0f, 0f);
+
+        var cow = net.minecraft.world.entity.EntityType.COW.create(level);
+        cow.moveTo(at.x + 7, at.y, at.z + 1, 0f, 0f);
+        level.addFreshEntity(cow);
+        helper.assertTrue(ShipCargo.allows(cow, owner), "Un animal de granja viaja");
+        helper.assertTrue(ShipCargo.allows(ModEntities.NAMEK_SAUROPOD.get().create(level), owner), "El saurópodo viaja");
+        helper.assertTrue(ShipCargo.allows(ModEntities.NAMEK_FROG.get().create(level), owner), "La rana viaja");
+        helper.assertTrue(ShipCargo.allows(ModEntities.NAMEKIAN.get().create(level), owner), "Un namekiano viaja");
+        helper.assertTrue(!ShipCargo.allows(ModEntities.TREX.get().create(level), owner), "El T-Rex no");
+        helper.assertTrue(!ShipCargo.allows(ModEntities.NAMEK_FISH.get().create(level), owner), "El pez va en cubeta");
+        helper.assertTrue(!ShipCargo.allows(ModEntities.NAMEK_MANTA.get().create(level), owner), "La manta salvaje no");
+        helper.assertTrue(!ShipCargo.allows(net.minecraft.world.entity.EntityType.ZOMBIE.create(level), owner), "Un monstruo no");
+        helper.assertTrue(!ShipCargo.allows(net.minecraft.world.entity.EntityType.HOGLIN.create(level), owner), "Un hoglin no");
+
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEAD));
+        cow.setLeashedTo(owner, true);
+        ship.interact(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(cow.getVehicle() == ship && !cow.isLeashed(), "Con la rienda sube el animal");
+        helper.assertTrue(owner.getVehicle() == null && ship.crew().isEmpty(), "La carga no es tripulación");
+        ship.interact(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(cow.getVehicle() == null, "Con la rienda y sin nada atado se descarga");
+        ship.boardMob(cow);
+        owner.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        ship.interact(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(owner.getVehicle() == ship, "El jugador sube con carga a bordo");
+
+        ship.unload(owner, cow.getUUID());
+        helper.assertTrue(cow.getVehicle() == null, "El capitán baja a un animal concreto");
+        ship.boardMob(cow);
+        ship.unload(owner, null);
+        helper.assertTrue(cow.getVehicle() == null, "El capitán baja a todos");
+        helper.assertTrue(!ShipCargo.allows(ModEntities.SHADOW_KINTOUN.get().create(level), owner), "Un vehículo no es carga");
+
+        // El salto real no cabe aquí (no hay Namek en el servidor de pruebas): se prueba el cruce de dimensión de la carga.
+        var nether = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        helper.assertTrue(nether != null, "Hay otra dimensión a la que cruzar");
+        CapsuleShipEntity other = new CapsuleShipEntity(ModEntities.CAPSULE_SHIP.get(), nether);
+        other.moveTo(0.5, 100, 0.5, 0f, 0f);
+        nether.addFreshEntity(other);
+        var id = cow.getUUID();
+        other.takeCargo(java.util.List.of(cow));
+        helper.assertTrue(cow.isRemoved() && other.cargo().size() == 1 && other.cargo().getFirst().getUUID().equals(id),
+                "La carga cruza y queda a bordo en el destino");
+        other.cargo().forEach(m -> m.discard());
+        other.discard();
+        owner.stopRiding();
         ship.discard();
         helper.succeed();
     }

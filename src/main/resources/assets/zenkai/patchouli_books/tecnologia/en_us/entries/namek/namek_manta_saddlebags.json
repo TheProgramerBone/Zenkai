@@ -1,0 +1,25 @@
+{
+  "name": "item.zenkai.namek_manta_saddlebags",
+  "icon": "zenkai:namek_manta_saddlebags",
+  "category": "zenkai:namek",
+  "sortnum": 45,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:namek_manta_saddlebags",
+      "imbue": "false",
+      "part": "0",
+      "title": "item.zenkai.namek_manta_saddlebags"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:namek_manta_saddlebags",
+      "imbue": "false",
+      "part": "1",
+      "title": "item.zenkai.namek_manta_saddlebags"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:namek_manta_saddlebags": 0
+  }
+}

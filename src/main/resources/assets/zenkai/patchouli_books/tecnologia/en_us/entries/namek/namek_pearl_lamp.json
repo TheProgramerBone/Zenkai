@@ -1,0 +1,25 @@
+{
+  "name": "block.zenkai.namek_pearl_lamp",
+  "icon": "zenkai:namek_pearl_lamp",
+  "category": "zenkai:namek",
+  "sortnum": 46,
+  "pages": [
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:namek_pearl_lamp",
+      "imbue": "false",
+      "part": "0",
+      "title": "block.zenkai.namek_pearl_lamp"
+    },
+    {
+      "type": "zenkai:chain",
+      "target": "zenkai:namek_pearl_lamp",
+      "imbue": "false",
+      "part": "1",
+      "title": "block.zenkai.namek_pearl_lamp"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "zenkai:namek_pearl_lamp": 0
+  }
+}

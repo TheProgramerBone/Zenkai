@@ -1,0 +1,20 @@
+{
+  "name": "book.zenkai.tecnologia.meta.namek_manta",
+  "icon": "zenkai:namek_manta_scale",
+  "category": "zenkai:namek",
+  "sortnum": 50,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_manta.0"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_manta.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_manta.2"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "book.zenkai.tecnologia.meta.namek_dangers",
+  "icon": "zenkai:dinosaur_meat",
+  "category": "zenkai:namek",
+  "sortnum": 52,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_dangers.0"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_dangers.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_dangers.2"
+    }
+  ]
+}

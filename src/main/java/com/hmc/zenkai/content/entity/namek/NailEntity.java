@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 public class NailEntity extends NamekianWarriorEntity {
     public NailEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level) {
         super(type, level);
+        xpReward = 10;
     }
 
     @Override

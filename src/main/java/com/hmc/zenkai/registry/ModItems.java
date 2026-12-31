@@ -525,6 +525,8 @@ public class ModItems {
     public static final DeferredItem<Item> NAMEK_FROG_SPAWN_EGG = ITEMS.register("namek_frog_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEK_FROG, 0x8EBA42, 0xF0E8A0, new Item.Properties()));
     // Pez gigante de Namek: pescado (comida fuerte), aceite (combustible) y vejiga (poción de Respiración acuática).
+    public static final DeferredItem<Item> NAMEK_FISH_BUCKET = ITEMS.register("namek_fish_bucket",
+            () -> new com.hmc.zenkai.content.entity.namek.NamekFishBucketItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> NAMEK_FISH = ITEMS.registerItem("namek_fish", Item::new,
             new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).build()));
     public static final DeferredItem<Item> COOKED_NAMEK_FISH = ITEMS.registerItem("cooked_namek_fish", Item::new,

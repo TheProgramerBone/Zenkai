@@ -1,0 +1,20 @@
+{
+  "name": "book.zenkai.tecnologia.meta.namek_villages",
+  "icon": "zenkai:namekian_herb",
+  "category": "zenkai:namek",
+  "sortnum": 54,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_villages.0"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_villages.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_villages.2"
+    }
+  ]
+}

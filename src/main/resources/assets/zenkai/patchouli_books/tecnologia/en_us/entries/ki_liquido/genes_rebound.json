@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.genes_rebound",
   "icon": "zenkai:genes_vaccine",
   "category": "zenkai:ki_liquido",
-  "sortnum": 50,
+  "sortnum": 56,
   "pages": [
     {
       "type": "patchouli:text",

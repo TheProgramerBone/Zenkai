@@ -800,12 +800,13 @@ public final class ModBiomeGen {
                     new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_FROG.get(), 10, 2, 4));
             spawns.creatureGenerationProbability(0.25F);
         }
-        // La manta: manadas sobre las agujas, la orilla, el mar y, menos, la llanura.
+        // La manta: grupos pequeños sobre las agujas, la orilla, el mar y, menos, la llanura. Rara a propósito (2026-12-31:
+        // con grupos de 3 a 5 salían demasiadas). El tope de cercanas solo rige en caliente: al generar el chunk mandan estas cifras.
         if (veg == NamekVeg.SPIRES || veg == NamekVeg.SHORE || veg == NamekVeg.OCEAN || veg == NamekVeg.PLAINS) {
             spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
-                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_MANTA.get(), veg == NamekVeg.PLAINS ? 4 : 8, 3, 5));
-            if (veg == NamekVeg.SPIRES) spawns.creatureGenerationProbability(0.035F);
-            if (veg == NamekVeg.OCEAN) spawns.creatureGenerationProbability(0.02F);
+                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_MANTA.get(), veg == NamekVeg.PLAINS ? 2 : 4, 1, 3));
+            if (veg == NamekVeg.SPIRES) spawns.creatureGenerationProbability(0.015F);
+            if (veg == NamekVeg.OCEAN) spawns.creatureGenerationProbability(0.01F);
         }
         // El pez gigante va en su propia categoría (criatura acuática): no le quita sitio a la fauna de tierra. En grupos de
         // calamar: es el único de su categoría en Namek, así que el peso no decide nada.

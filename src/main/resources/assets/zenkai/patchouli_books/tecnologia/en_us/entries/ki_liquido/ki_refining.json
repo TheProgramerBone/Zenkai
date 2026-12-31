@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.ki_refining",
   "icon": "zenkai:ki_refiner",
   "category": "zenkai:ki_liquido",
-  "sortnum": 52,
+  "sortnum": 58,
   "pages": [
     {
       "type": "patchouli:text",

@@ -28,6 +28,7 @@ public class NamekianWarriorEntity extends ZenkaiDefaultMob {
 
     public NamekianWarriorEntity(EntityType<? extends ZenkaiDefaultMob> type, Level level) {
         super(type, level);
+        xpReward = 5;
     }
 
     // ========================== AI ==========================

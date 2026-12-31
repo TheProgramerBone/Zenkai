@@ -5,7 +5,7 @@
       "zenkai:namek_canyon"
     ]
   },
-  "creature_spawn_probability": 0.035,
+  "creature_spawn_probability": 0.015,
   "downfall": 0.8,
   "effects": {
     "fog_color": 6470852,
@@ -78,9 +78,9 @@
     "creature": [
       {
         "type": "zenkai:namek_manta",
-        "maxCount": 5,
-        "minCount": 3,
-        "weight": 8
+        "maxCount": 3,
+        "minCount": 1,
+        "weight": 4
       }
     ],
     "misc": [],

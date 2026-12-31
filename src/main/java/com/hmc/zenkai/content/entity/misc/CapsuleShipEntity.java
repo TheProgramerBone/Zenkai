@@ -1,5 +1,12 @@
 package com.hmc.zenkai.content.entity.misc;
 
+import com.hmc.zenkai.content.entity.namek.NamekMantaEntity;
+import com.hmc.zenkai.feature.capsuleship.ShipCargo;
+import com.hmc.zenkai.util.ZenkaiNumbers;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.portal.DimensionTransition;
+
 import com.hmc.zenkai.feature.advancement.ZenkaiTriggers;
 import com.hmc.zenkai.feature.capsuleship.CapsuleShipFx;
 import com.hmc.zenkai.feature.capsuleship.CapsuleShipTravel;
@@ -60,7 +67,7 @@ import java.util.UUID;
  * El viaje es por fases sincronizadas; cada cliente saca de ellas animación, partículas, temblor y cámara. El servidor
  * decide quién sube, quién manda y dónde se posa. Guía: mundo/teletransporte.md.
  */
-public class CapsuleShipEntity extends Entity implements GeoEntity {
+public class CapsuleShipEntity extends Entity implements GeoEntity, GuestCarrier {
 
     public static final int CAPACITY = 16;
 
@@ -318,7 +325,95 @@ public class CapsuleShipEntity extends Entity implements GeoEntity {
 
     @Override
     protected boolean canAddPassenger(@NotNull Entity passenger) {
-        return passenger instanceof Player && getPassengers().size() < CAPACITY;
+        if (passenger instanceof Player) return crew().size() < CAPACITY;
+        return passenger instanceof Mob && cargo().size() < ShipCargo.CAPACITY;
+    }
+
+    // ── Carga ────────────────────────────────────────────────────────────────
+
+    /** Animales y aldeanos a bordo. Van aparte de la tripulación: no mandan, no cuentan como listos ni ocupan su cupo. */
+    public List<Mob> cargo() {
+        List<Mob> out = new ArrayList<>();
+        for (Entity e : getPassengers()) if (e instanceof Mob m) out.add(m);
+        return out;
+    }
+
+    @Override
+    public boolean hasRoomForMob() {
+        return isAlive() && !isTravelling() && cargo().size() < ShipCargo.CAPACITY;
+    }
+
+    @Override
+    public boolean acceptsGuestsFrom(Player player) {
+        return !(player instanceof ServerPlayer sp) || mayBoard(sp);
+    }
+
+    @Override
+    public void boardMob(Mob mob) {
+        if (!hasRoomForMob()) return;
+        mob.startRiding(this, true);
+        for (Player p : level().players()) {
+            if (p.distanceToSqr(this) < 256) p.displayClientMessage(Component.translatable("message.zenkai.capsule_ship.cargo",
+                    ZenkaiNumbers.screen((long) cargo().size()), ZenkaiNumbers.screen((long) ShipCargo.CAPACITY)), true);
+        }
+    }
+
+    @Override
+    public void unloadMobs(Player by) {
+        if (!level().isClientSide() && !isTravelling() && acceptsGuestsFrom(by)) unloadCargo();
+    }
+
+    /**
+     * Trae la carga a esta nave, que puede estar en otra dimensión. Un mob que no pueda cruzar (otro mod lo veta) se queda
+     * donde estaba.
+     */
+    public void takeCargo(List<Mob> animals) {
+        ServerLevel level = (ServerLevel) level();
+        for (Mob animal : animals) {
+            Entity moved = animal.level() == level ? animal
+                    : animal.changeDimension(new DimensionTransition(level, position().add(0, 4.2, 0), Vec3.ZERO,
+                            animal.getYRot(), animal.getXRot(), DimensionTransition.DO_NOTHING));
+            if (moved != null) moved.startRiding(this, true);
+        }
+    }
+
+    /** El capitán baja a uno desde el puente de mando, o a todos con {@code target} nulo. Solo antes de despegar. */
+    public void unload(ServerPlayer by, @Nullable UUID target) {
+        if (!by.getUUID().equals(captain()) || isTravelling()) return;
+        for (Mob m : cargo()) {
+            if (target == null || m.getUUID().equals(target)) m.stopRiding();
+        }
+    }
+
+    private void unloadCargo() {
+        cargo().forEach(Entity::stopRiding);
+    }
+
+    /** Clic con la rienda: sube al animal atado o, sin ninguno, baja la carga. */
+    private boolean cargoClick(ServerPlayer player) {
+        Mob leashed = ShipCargo.leashedBy(player);
+        if (leashed == null && cargo().isEmpty()) return false;
+        if (!mayBoard(player)) {
+            player.displayClientMessage(Component.translatable("message.zenkai.capsule_ship.not_allowed"), true);
+        } else if (leashed == null) {
+            unloadCargo();
+        } else if (!ShipCargo.allows(leashed, player)) {
+            player.displayClientMessage(Component.translatable("message.zenkai.capsule_ship.cargo_no", leashed.getDisplayName()), true);
+        } else if (!hasRoomForMob()) {
+            player.displayClientMessage(Component.translatable("message.zenkai.capsule_ship.cargo_full"), true);
+        } else {
+            leashed.dropLeash(true, !player.getAbilities().instabuild);
+            boardMob(leashed);
+        }
+        return true;
+    }
+
+    /** La manta no admite rienda: si tu manta te va siguiendo, entra contigo. */
+    private void boardFollowingManta(ServerPlayer player) {
+        for (NamekMantaEntity manta : level().getEntitiesOfClass(NamekMantaEntity.class, player.getBoundingBox().inflate(16),
+                m -> m.isFollowing() && ShipCargo.allows(m, player))) {
+            boardMob(manta);
+        }
     }
 
     @Override
@@ -336,6 +431,10 @@ public class CapsuleShipEntity extends Entity implements GeoEntity {
         if (!level().isClientSide()) {
             ready.remove(passenger.getUUID());
             syncCrew();
+            // Quien se baja antes de despegar se lleva su manta, que entró siguiéndole.
+            if (!releasing && phase() == Phase.IDLE && isAlive() && passenger instanceof Player p) {
+                for (Mob m : cargo()) if (m instanceof NamekMantaEntity manta && manta.isOwnedBy(p)) manta.stopRiding();
+            }
             if (phase() == Phase.IDLE && isAlive()) play(SoundEvents.IRON_TRAPDOOR_OPEN, 1.0f, 0.6f);
         }
     }
@@ -358,6 +457,7 @@ public class CapsuleShipEntity extends Entity implements GeoEntity {
             return InteractionResult.CONSUME;
         }
         if (sp.isPassenger()) return InteractionResult.PASS;
+        if (!isTravelling() && sp.getMainHandItem().is(Items.LEAD) && cargoClick(sp)) return InteractionResult.CONSUME;
         if (sp.isShiftKeyDown()) {
             pickUp(sp);
             return InteractionResult.CONSUME;
@@ -370,10 +470,11 @@ public class CapsuleShipEntity extends Entity implements GeoEntity {
         if (!mayBoard(player)) {
             player.displayClientMessage(Component.translatable(access == Access.NOBODY
                     ? "message.zenkai.capsule_ship.closed" : "message.zenkai.capsule_ship.not_allowed"), true);
-        } else if (getPassengers().size() >= CAPACITY) {
+        } else if (crew().size() >= CAPACITY) {
             player.displayClientMessage(Component.translatable("message.zenkai.capsule_ship.full"), true);
         } else {
             player.startRiding(this, true);
+            boardFollowingManta(player);
         }
     }
 
@@ -390,7 +491,13 @@ public class CapsuleShipEntity extends Entity implements GeoEntity {
 
     /** Solo vacía y en reposo, y solo el dueño (o creativo). */
     private void pickUp(ServerPlayer player) {
-        if (isTravelling() || isVehicle()) return;
+        if (isTravelling()) return;
+        if (isVehicle()) {
+            if (!cargo().isEmpty()) {
+                player.displayClientMessage(Component.translatable("message.zenkai.capsule_ship.cargo_unload_first"), true);
+            }
+            return;
+        }
         if (owner != null && !owner.equals(player.getUUID()) && !player.getAbilities().instabuild) {
             player.displayClientMessage(Component.translatable("message.zenkai.capsule_ship.not_owner"), true);
             return;
@@ -480,6 +587,8 @@ public class CapsuleShipEntity extends Entity implements GeoEntity {
         Set<UUID> wereReady = new HashSet<>(ready);
 
         releasing = true;
+        List<Mob> animals = cargo();
+        animals.forEach(Entity::stopRiding);
         travellers.forEach(Entity::stopRiding);
         CompoundTag data = new CompoundTag();
         saveWithoutId(data);
@@ -495,6 +604,8 @@ public class CapsuleShipEntity extends Entity implements GeoEntity {
         ship.setPhase(Phase.ARRIVING);
         travellers.forEach(p -> ship.pending.add(p.getUUID()));
         there.addFreshEntity(ship);
+
+        ship.takeCargo(animals);
 
         for (ServerPlayer p : travellers) {
             boolean crossing = p.serverLevel() != there;
@@ -571,9 +682,12 @@ public class CapsuleShipEntity extends Entity implements GeoEntity {
             case ARRIVING -> tickArriving();
             case DESCENT -> tickDescent();
             case IDLE -> {
-                if (doorTicks > 0 && --doorTicks == 40) {
-                    play(SoundEvents.FIRE_EXTINGUISH, 1.5f, 0.6f);
-                    play(SoundEvents.IRON_DOOR_OPEN, 2.0f, 0.5f);
+                if (doorTicks > 0) {
+                    if (--doorTicks == 40) {
+                        play(SoundEvents.FIRE_EXTINGUISH, 1.5f, 0.6f);
+                        play(SoundEvents.IRON_DOOR_OPEN, 2.0f, 0.5f);
+                    }
+                    if (doorTicks == 0) unloadCargo();   // puerta abierta: la carga baja sola
                 }
                 if (isRampDown() && tickCount % 2 == 0) boardFromRamp();
             }

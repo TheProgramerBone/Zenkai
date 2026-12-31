@@ -26,7 +26,8 @@
     "client.CopycatSheetDripMixin",
     "client.CreativeModeInventoryScreenAccessor",
     "client.CreativeItemPickerMenuMixin",
-    "client.ChatHeadMixin"
+    "client.ChatHeadMixin",
+    "client.ShipCargoHideMixin"
   ],
   "mixins": [
     "ArmorStandArmsDropMixin",
@@ -38,7 +39,8 @@
     "ServerLevelWeatherMixin",
     "RegistryDataLoaderStabilityMixin",
     "WorldDimensionsStabilityMixin",
-    "CommandSourceStackSuggestMixin"
+    "CommandSourceStackSuggestMixin",
+    "GhostRideMixin"
   ],
   "injectors": {
     "defaultRequire": 1

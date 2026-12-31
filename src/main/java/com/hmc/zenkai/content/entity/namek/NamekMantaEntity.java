@@ -183,7 +183,7 @@ public class NamekMantaEntity extends Animal implements GeoEntity, VerticalContr
         if (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION) return true;
         if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > pos.getY()) return false;
         return reason == MobSpawnType.CHUNK_GENERATION
-                || level.getEntitiesOfClass(NamekMantaEntity.class, new AABB(pos).inflate(96)).size() < 5;
+                || level.getEntitiesOfClass(NamekMantaEntity.class, new AABB(pos).inflate(128)).size() < 3;
     }
 
     @Override
@@ -228,6 +228,9 @@ public class NamekMantaEntity extends Animal implements GeoEntity, VerticalContr
     public void setVerticalInput(boolean up, boolean down) { this.inputUp = up; }
 
     // ───────────────────────────── interacción
+
+    @Override
+    protected int getBaseExperienceReward() { return 5; }
 
     @Override
     public boolean isFood(@NotNull ItemStack stack) { return stack.is(ModItems.NAMEK_FISH.get()); }

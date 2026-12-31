@@ -2,7 +2,7 @@
   "name": "book.zenkai.tecnologia.meta.barrier_dome",
   "icon": "zenkai:barrier_generator",
   "category": "zenkai:maquinas",
-  "sortnum": 56,
+  "sortnum": 62,
   "pages": [
     {
       "type": "patchouli:text",

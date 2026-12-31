@@ -86,6 +86,10 @@ public class ModTags {
         /** Entidades que una cápsula Hoi-Poi NO guarda: jefes, maestros, Shenlong, cuerpos de jugador… (P10/P18). */
         public static final TagKey<EntityType<?>> CAPSULE_BLACKLIST = createTag("capsule_blacklist");
 
+        /** Carga de la nave comunitaria: suman o vetan sobre la regla de {@code ShipCargo}. El veto manda. */
+        public static final TagKey<EntityType<?>> SHIP_CARGO = createTag("ship_cargo");
+        public static final TagKey<EntityType<?>> SHIP_CARGO_DENIED = createTag("ship_cargo_denied");
+
         /** Ni la Absorción ni el Rayo de caramelo del Majin los tocan (cuerpos de jugador, nubes voladoras). Ampliable por datapack. */
         public static final TagKey<EntityType<?>> ABSORB_IMMUNE = createTag("absorb_immune");
 
