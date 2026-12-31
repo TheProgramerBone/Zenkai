@@ -1,6 +1,7 @@
 package com.hmc.zenkai.content.entity.misc;
 
 import com.hmc.zenkai.content.item.CapsuleItem;
+import com.hmc.zenkai.content.item.CapsuleShipItem;
 import com.hmc.zenkai.feature.capsule.CapsuleContent;
 import com.hmc.zenkai.feature.capsule.CapsuleRelease;
 import com.hmc.zenkai.registry.ModEntities;
@@ -79,6 +80,14 @@ public class ThrownCapsuleEntity extends ThrowableItemProjectile {
         CapsuleContent c = CapsuleItem.content(stack);
         Entity owner = getOwner();
         ServerPlayer player = owner instanceof ServerPlayer sp && !sp.isRemoved() ? sp : null;
+        if (stack.getItem() instanceof CapsuleShipItem) {
+            // Sin quien la lanzó no hay dueño para la nave: cae como ítem.
+            if (player == null || player.level() != sl || !CapsuleShipItem.deploy(sl,
+                    CapsuleShipItem.landingSpot(anchor, player), CapsuleShipItem.facing(player.getYRot()), player)) {
+                giveBack(sl, player, stack);
+            }
+            return;
+        }
         if (c == null) {
             giveBack(sl, player, stack);
             return;

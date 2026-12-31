@@ -107,6 +107,9 @@ public class ModItems {
     public static final DeferredItem<Item> SPACE_POD_ITEM = ITEMS.registerItem("space_pod_item",
             SpacePodItem::new, new Item.Properties().stacksTo(1));
 
+    public static final DeferredItem<Item> CAPSULE_SHIP = ITEMS.registerItem("capsule_ship",
+            com.hmc.zenkai.content.item.CapsuleShipItem::new, new Item.Properties().stacksTo(1));
+
     public static final DeferredItem<Item> KINTOUN_ITEM = ITEMS.registerItem("kintoun_item",
             KintounItem::new, new Item.Properties().stacksTo(1));
 

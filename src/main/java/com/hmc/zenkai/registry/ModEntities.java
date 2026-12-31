@@ -38,6 +38,12 @@ public class ModEntities {
             ENTITY_TYPES.register("space_pod",() -> EntityType.Builder.of(SpacePodEntity::new, MobCategory.CREATURE)
                     .sized(2.45f,2.5f).build("space_pod"));
 
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.misc.CapsuleShipEntity>> CAPSULE_SHIP =
+            ENTITY_TYPES.register("capsule_ship", () -> EntityType.Builder
+                    .<com.hmc.zenkai.content.entity.misc.CapsuleShipEntity>of(
+                            com.hmc.zenkai.content.entity.misc.CapsuleShipEntity::new, MobCategory.MISC)
+                    .sized(7f, 10f).clientTrackingRange(16).updateInterval(1).fireImmune().build("capsule_ship"));
+
     public static final Supplier<EntityType<KintounEntity>> KINTOUN =
             ENTITY_TYPES.register("kintoun",() -> EntityType.Builder.of(KintounEntity::new, MobCategory.CREATURE)
                     .sized(2.3f,0.8f).build("kintoun"));

@@ -56,6 +56,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         add(ModBlocks.NAMEK_ALL_DRAGON_BALLS.get(), noDrop());
         // Cápsula Hoi-Poi colocada: su stack (con rango y contenido) lo suelta CapsuleBlock.onRemove, no la tabla.
         add(ModBlocks.CAPSULE.get(), noDrop());
+        dropOther(ModBlocks.SHIP_CAPSULE.get(), com.hmc.zenkai.registry.ModItems.CAPSULE_SHIP.get());
         dropSelf(ModBlocks.NAMEKIAN_GRASS_BLOCK.get());
         dropSelf(ModBlocks.NAMEKIAN_DIRT.get());
         dropSelf(ModBlocks.ROCKY_BLOCK.get());

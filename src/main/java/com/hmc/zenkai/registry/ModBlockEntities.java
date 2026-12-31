@@ -158,6 +158,12 @@ public class ModBlockEntities {
                     .of(com.hmc.zenkai.content.blockentity.CapsuleBlockEntity::new, ModBlocks.CAPSULE.get())
                     .build(null));
 
+    /** Cápsula de la nave comunitaria: solo sostiene su holograma en el cliente. */
+    public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.ShipCapsuleBlockEntity>> SHIP_CAPSULE =
+            BLOCK_ENTITIES.register("ship_capsule", () -> BlockEntityType.Builder
+                    .of(com.hmc.zenkai.content.blockentity.ShipCapsuleBlockEntity::new, ModBlocks.SHIP_CAPSULE.get())
+                    .build(null));
+
     /** Lámina imitadora: guarda el bloque copiado. */
     public static final Supplier<BlockEntityType<com.hmc.zenkai.content.blockentity.CopycatSheetBlockEntity>> COPYCAT_SHEET =
             BLOCK_ENTITIES.register("copycat_sheet", () -> BlockEntityType.Builder

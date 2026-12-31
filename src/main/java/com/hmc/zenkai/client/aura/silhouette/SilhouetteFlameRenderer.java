@@ -143,6 +143,10 @@ public final class SilhouetteFlameRenderer {
     /** Entre AFTER_SKY y AFTER_ENTITIES de este frame (aunque el contorno esté apagado): las brasas solo nacen en el MUNDO, nunca
      *  en el retrato del HUD ni en el inventario. */
     private static boolean inWorld;
+
+    /** Se están dibujando las entidades del mundo (no un retrato del HUD ni del inventario). */
+    public static boolean drawingWorldEntities() { return inWorld; }
+
     /** Jugador cuya pasada se está copiando a la máscara (entre su Pre y su Post); null = ninguno. */
     private static @Nullable Slot pending;
     /** Captura SUSPENDIDA (halo del Otherworld, nombre): ya marcado lo anterior en la máscara; lo que se dibuje

@@ -34,6 +34,7 @@ public final class ActionResolver {
     // ── Técnicas físicas ─────────────────────────────────────────────────────
 
     public static ActionResult firePhysical(ServerPlayer sp, PhysicalTechnique t) {
+        if (com.hmc.zenkai.content.entity.misc.CapsuleShipEntity.aboard(sp)) return ActionResult.fail(ActionReject.BUSY);
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
 
         // Volver a activar Agarre mientras se sostiene a alguien = lanzarlo ya (sin coste ni enfriamiento extra).
@@ -108,6 +109,7 @@ public final class ActionResolver {
     // ── Técnicas de ki ───────────────────────────────────────────────────────
 
     public static ActionResult startKiCharge(ServerPlayer sp, int slot) {
+        if (com.hmc.zenkai.content.entity.misc.CapsuleShipEntity.aboard(sp)) return ActionResult.fail(ActionReject.BUSY);
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
 
         KiTechnique tech = att.techniques().slot(slot);
@@ -166,6 +168,7 @@ public final class ActionResolver {
     }
 
     public static ActionResult releaseKi(ServerPlayer sp, int slot) {
+        if (com.hmc.zenkai.content.entity.misc.CapsuleShipEntity.aboard(sp)) return ActionResult.fail(ActionReject.BUSY);
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
 
         ActionState cur = ActionStateServer.get(sp);

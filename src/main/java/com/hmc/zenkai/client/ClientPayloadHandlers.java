@@ -116,6 +116,13 @@ public final class ClientPayloadHandlers {
         com.hmc.zenkai.client.fx.SpacePodTransitOverlay.start();
     }
 
+    public static void openCapsuleShip(int shipId) {
+        var level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(shipId) instanceof com.hmc.zenkai.content.entity.misc.CapsuleShipEntity ship) {
+            Minecraft.getInstance().setScreen(new com.hmc.zenkai.client.capsuleship.CapsuleShipScreen(ship));
+        }
+    }
+
     public static void openGalacticMenu() {
         Minecraft.getInstance().setScreen(new GalacticMenuScreen());
     }

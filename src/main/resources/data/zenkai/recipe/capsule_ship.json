@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "GPG",
+    "IRI"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_block" },
+    "G": { "item": "minecraft:glass" },
+    "P": { "item": "zenkai:space_pod_item" },
+    "R": { "item": "minecraft:redstone_block" }
+  },
+  "result": { "id": "zenkai:capsule_ship", "count": 1 }
+}

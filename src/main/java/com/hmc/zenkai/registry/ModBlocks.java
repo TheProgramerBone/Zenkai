@@ -783,6 +783,16 @@ public class ModBlocks {
                     .noCollission()
                     .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 
+    /** Cápsula de la nave comunitaria puesta de pie, con su holograma. Sin ítem propio: la coloca y la devuelve CapsuleShipItem. */
+    public static final DeferredBlock<com.hmc.zenkai.content.block.ShipCapsuleBlock> SHIP_CAPSULE = MOD_BLOCKS.register("ship_capsule",
+            () -> new com.hmc.zenkai.content.block.ShipCapsuleBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .sound(SoundType.METAL)
+                    .instabreak()
+                    .noOcclusion()
+                    .noCollission()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+
     public static final DeferredBlock<Block> NAMEKIAN_DIRT = registerBlock("namekian_dirt",
             ()-> new Block(BlockBehaviour.Properties.of()
                     .strength(0.5f)

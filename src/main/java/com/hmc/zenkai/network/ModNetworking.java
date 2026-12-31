@@ -1079,6 +1079,15 @@ public class ModNetworking {
                 (payload, ctx) -> ctx.enqueueWork(ClientPayloadHandlers::openGalacticMenu));
 
         registrar.playToClient(
+                com.hmc.zenkai.feature.capsuleship.OpenCapsuleShipPayload.TYPE,
+                com.hmc.zenkai.feature.capsuleship.OpenCapsuleShipPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openCapsuleShip(payload.shipId())));
+        registrar.playToServer(
+                com.hmc.zenkai.feature.capsuleship.CapsuleShipActionPacket.TYPE,
+                com.hmc.zenkai.feature.capsuleship.CapsuleShipActionPacket.STREAM_CODEC,
+                com.hmc.zenkai.feature.capsuleship.CapsuleShipActionPacket::handle);
+
+        registrar.playToClient(
                 com.hmc.zenkai.feature.spacepod.SpacePodTransitPayload.TYPE,
                 com.hmc.zenkai.feature.spacepod.SpacePodTransitPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(ClientPayloadHandlers::startSpacePodTransit));

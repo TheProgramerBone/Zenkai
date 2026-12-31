@@ -444,6 +444,10 @@ public class Zenkai {
 
             // Entidades
             EntityRenderers.register(ModEntities.SPACE_POD.get(), SpacePodRenderer::new);
+            EntityRenderers.register(ModEntities.CAPSULE_SHIP.get(),
+                    com.hmc.zenkai.client.capsuleship.CapsuleShipRenderer::new);
+            BlockEntityRenderers.register(ModBlockEntities.SHIP_CAPSULE.get(),
+                    com.hmc.zenkai.client.capsuleship.ShipCapsuleRenderer::new);
             // Cápsula Hoi-Poi lanzada (Fase 6): se ve como el propio ítem, igual que una bola de nieve.
             EntityRenderers.register(ModEntities.THROWN_CAPSULE.get(),
                     net.minecraft.client.renderer.entity.ThrownItemRenderer::new);

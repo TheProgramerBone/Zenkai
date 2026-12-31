@@ -2,6 +2,7 @@ package com.hmc.zenkai.feature.capsule;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.content.block.CapsuleBlock;
+import com.hmc.zenkai.content.block.ShipCapsuleBlock;
 import com.hmc.zenkai.content.blockentity.CapsuleBlockEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -27,6 +28,12 @@ public final class CapsuleRotateEvents {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
         if (e.getHand() != InteractionHand.MAIN_HAND || !e.getEntity().isShiftKeyDown()) return;
         BlockState st = e.getLevel().getBlockState(e.getPos());
+        if (st.getBlock() instanceof ShipCapsuleBlock) {
+            if (e.getEntity() instanceof ServerPlayer sp) ShipCapsuleBlock.turn(e.getLevel(), e.getPos(), st, sp);
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
         if (!(st.getBlock() instanceof CapsuleBlock) || !st.getValue(CapsuleBlock.FULL)) return;
         if (e.getEntity() instanceof ServerPlayer sp && e.getLevel().getBlockEntity(e.getPos()) instanceof CapsuleBlockEntity be) {
             be.rotate(sp);

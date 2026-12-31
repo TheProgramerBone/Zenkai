@@ -415,9 +415,10 @@ public final class DevBridge {
                     y += (mc.getWindow().getGuiScaledHeight() - pnl.get(1).getAsInt()) / 2;
                 }
                 int button = op.has("button") ? op.get("button").getAsInt() : 0;
-                mc.screen.mouseMoved(x, y);
-                mc.screen.mouseClicked(x, y, button);
-                mc.screen.mouseReleased(x, y, button);
+                var screen = mc.screen;                    // el propio clic puede cerrarla
+                screen.mouseMoved(x, y);
+                screen.mouseClicked(x, y, button);
+                if (mc.screen == screen) screen.mouseReleased(x, y, button);
                 yield CompletableFuture.completedFuture(ok(name));
             }
             case "mouse" -> {
