@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/turtle_egg",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "all": "zenkai:block/namek/namek_manta_egg_abyss",
+    "particle": "zenkai:block/namek/namek_manta_egg_abyss"
+  }
+}

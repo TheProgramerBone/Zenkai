@@ -107,6 +107,11 @@ public class ModEntities {
                     .of(com.hmc.zenkai.content.entity.namek.NamekFishEntity::new, MobCategory.WATER_CREATURE)
                     .sized(0.9f, 0.7f).eyeHeight(0.45f).clientTrackingRange(10).build("namek_fish"));
 
+    public static final Supplier<EntityType<com.hmc.zenkai.content.entity.namek.NamekMantaEntity>> NAMEK_MANTA =
+            ENTITY_TYPES.register("namek_manta", () -> EntityType.Builder
+                    .of(com.hmc.zenkai.content.entity.namek.NamekMantaEntity::new, MobCategory.CREATURE)
+                    .sized(2.2f, 0.75f).eyeHeight(0.45f).clientTrackingRange(10).updateInterval(1).build("namek_manta"));
+
     public static final Supplier<EntityType<NamekianEntity>> NAMEKIAN =
             ENTITY_TYPES.register("namekian",() -> EntityType.Builder.of(NamekianEntity::new, MobCategory.CREATURE)
                     .sized(1,2).build("namekian"));

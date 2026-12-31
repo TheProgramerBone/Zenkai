@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-30T16:20:29.113397	Item Models: zenkai
+// 1.21.1	2026-12-30T18:56:51.9156649	Item Models: zenkai
 58b61cda7489510b7ea8ea55eac15d66063e43c5 assets/zenkai/models/item/advanced_circuit.json
 2e359d0e453c384d8c36e9d6856b24072ba0b3cf assets/zenkai/models/item/ajisa_boat.json
 d025afac296c60db6aad8d6b51b57a94362dae68 assets/zenkai/models/item/ajisa_button.json
@@ -307,6 +307,10 @@ c610f795b20ac687d6d1a28813444fe062c82d84 assets/zenkai/models/item/namek_lens_bl
 dd5aea7e21988baf29cd1850f72e25840fea343f assets/zenkai/models/item/namek_lens_legendary.json
 caefc78873aa1a3b6f567ed80e97db5762baf02d assets/zenkai/models/item/namek_lens_super.json
 9402262c1f65f7ee83acd12a8f3e576598eead55 assets/zenkai/models/item/namek_liver_stew.json
+0d40846cb27fa417238b73c997766c7fed943bd6 assets/zenkai/models/item/namek_manta_egg.json
+c0798d16a3f99beefd086339b2cf7c9197fecb8a assets/zenkai/models/item/namek_manta_saddlebags.json
+c43db032f3354364ea444e7fd47d984087fd171d assets/zenkai/models/item/namek_manta_scale.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/zenkai/models/item/namek_manta_spawn_egg.json
 8cf0be3a5ff7c54e8be7a6363a65194bda8bae48 assets/zenkai/models/item/namek_nacre_slab.json
 f697275f4d397cdc0eb86a95720bb4a43bb51f20 assets/zenkai/models/item/namek_nacre_stairs.json
 c14ef45a440e1d84a2d3d6365216bfe4a9da0a86 assets/zenkai/models/item/namek_nacre_wall.json

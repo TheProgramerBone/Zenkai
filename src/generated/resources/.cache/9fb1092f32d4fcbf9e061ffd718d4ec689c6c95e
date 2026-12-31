@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-30T16:20:29.1349523	Recipes
+// 1.21.1	2026-12-30T18:56:51.9266989	Recipes
 2c28b7630937de9cb1eb9e8be7946e92624dc599 data/minecraft/advancement/recipes/misc/gunpowder.json
 e4f948f390365f84ebbb5f48ea8492234d9d147b data/minecraft/recipe/gunpowder.json
 35fcf343d1718408855c2a7524fbde94ce69ec14 data/zenkai/advancement/recipes/building_blocks/ajisa_planks.json
@@ -785,6 +785,7 @@ c14be46a54bba544e5325b52adccd8933cab9871 data/zenkai/advancement/recipes/tools/s
 38e0285eb942a2be6abf39f03a617a0129ea794f data/zenkai/advancement/recipes/transportation/ajisa_chest_boat.json
 3d6d4107c90be84669f4834b998ffdc61dc3195e data/zenkai/advancement/recipes/transportation/mire_boat.json
 7dcc1d91c9c69235577f86293f95d3be93dd7124 data/zenkai/advancement/recipes/transportation/mire_chest_boat.json
+45091278024722f0b7584781c78b19bd2af9e1db data/zenkai/advancement/recipes/transportation/namek_manta_saddlebags.json
 0aa6dbc707deacf7a81acb603344816c29486db7 data/zenkai/recipe/advanced_circuit.json
 0bb6bac3b5cc2e32a330cc65d2ac1622c794f0ec data/zenkai/recipe/ajisa_boat.json
 cf49a8c02f647711f31a9afdd22b4ec9dfbe8cfb data/zenkai/recipe/ajisa_button.json
@@ -1227,6 +1228,7 @@ bb024c7f912224f38d814dd44bbd947f1aa2fe41 data/zenkai/recipe/namek_dragon_ball_5.
 cacc03d3a719a7f63ba76caec199eb3947efc8a6 data/zenkai/recipe/namek_dragon_ball_7.json
 ec73bb6f5adc372780aef77abd66a3c005ab35c0 data/zenkai/recipe/namek_lens_blank.json
 0f9a44e83192737933e070df53fc1668d2c22e5e data/zenkai/recipe/namek_liver_stew.json
+08c5c9044d31dff2969afe91e4ccd132f4128e0a data/zenkai/recipe/namek_manta_saddlebags.json
 ff517fcd6bbc4e7afa16bd98e55322a6731e1f20 data/zenkai/recipe/namek_nacre_from_crab_shell.json
 7beb3fe8cf15d3debaaa5aff5869c1be9b44accc data/zenkai/recipe/namek_nacre_from_namek_nacre_rib_stonecutting.json
 5646f693e5f155a5022d698f60531754ead2417f data/zenkai/recipe/namek_nacre_rib_from_namek_nacre_stonecutting.json

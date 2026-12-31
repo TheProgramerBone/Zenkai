@@ -58,6 +58,7 @@ public class ModEvents {
         event.put(ModEntities.NAMEK_FROG.get(), com.hmc.zenkai.content.entity.namek.NamekFrogEntity.createAttributes().build());
         event.put(ModEntities.NAMEK_TADPOLE.get(), net.minecraft.world.entity.animal.AbstractFish.createAttributes().build());
         event.put(ModEntities.NAMEK_FISH.get(), com.hmc.zenkai.content.entity.namek.NamekFishEntity.createAttributes().build());
+        event.put(ModEntities.NAMEK_MANTA.get(), com.hmc.zenkai.content.entity.namek.NamekMantaEntity.createAttributes().build());
         event.put(ModEntities.SHADOW_KINTOUN.get(),KintounEntity.createAttributes().build());
         event.put(ModEntities.ISAAC.get(), IsaacEntity.createAttributes().build());
         event.put(ModEntities.YEMMA.get(), YemmaEntity.createAttributes().build());
@@ -135,6 +136,10 @@ public class ModEvents {
         event.register(ModEntities.NAMEK_SAUROPOD.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.hmc.zenkai.content.entity.namek.NamekSauropodEntity::checkSpawnRules,
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.NAMEK_MANTA.get(), net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.hmc.zenkai.content.entity.namek.NamekMantaEntity::checkSpawnRules,
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         // Namekiano suelto: solo al generar el chunk. Sin esto, el spawn periódico de criaturas iría llenando la llanura de
         // aldeanos persistentes.

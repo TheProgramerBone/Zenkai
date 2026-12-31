@@ -35,18 +35,18 @@ public final class KintounPassengers {
                 && fits(mob);
     }
 
-    /** La nube más cercana al invitado con el asiento de atrás libre, o null. */
+    /** La nube o manta más cercana al invitado con el asiento de atrás libre para este jugador, o null. */
     @Nullable
-    public static AbstractKintounEntity cloudFor(Entity guest) {
-        return guest.level().getEntitiesOfClass(AbstractKintounEntity.class,
-                        guest.getBoundingBox().inflate(INVITE_RANGE), AbstractKintounEntity::hasRoomForMob).stream()
+    public static GuestCarrier carrierFor(Player player, Entity guest) {
+        return (GuestCarrier) guest.level().getEntities(guest, guest.getBoundingBox().inflate(INVITE_RANGE),
+                        e -> e instanceof GuestCarrier c && c.hasRoomForMob() && c.acceptsGuestsFrom(player)).stream()
                 .min(Comparator.comparingDouble(guest::distanceToSqr))
                 .orElse(null);
     }
 
     /** El animal que este jugador lleva atado y que cabe en la nube, o null. */
     @Nullable
-    static Mob leashedBy(Player player) {
+    public static Mob leashedBy(Player player) {
         return player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(LEASH_RANGE),
                         m -> m.getLeashHolder() == player && fits(m)).stream()
                 .min(Comparator.comparingDouble(player::distanceToSqr))

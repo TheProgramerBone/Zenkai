@@ -40,11 +40,17 @@ public final class FlightSystem {
     private static final double EMERGENCY_LANDING_DESCENT_SPEED = 0.12;
     private static final double EMERGENCY_LANDING_VERTICAL_LERP = 0.3;
     private static final double GROUND_CHECK_MAX_DIST = 64.0;
+    private static final double TAKEOFF_MIN_KI_FRACTION = 0.05;
 
     /** Modificador transitorio sobre {@code NeoForgeMod.CREATIVE_FLIGHT}: es la CAPACIDAD de volar
      *  (el sustituto no deprecado de {@code Abilities.mayfly}; {@code Player.mayFly()} lee ambos). */
     private static final ResourceLocation FLIGHT_CAPABILITY_ID =
             ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, "flight_capability");
+
+    /** ¿Está pagando el vuelo? Mientras tanto no hay regen pasivo de ki: la igualaba y volar salía gratis. */
+    public static boolean payingCruise(Player p) {
+        return p.getAbilities().flying && !p.isCreative() && !p.isSpectator() && ServerConfig.flyCruiseKiPercent() > 0.0;
+    }
 
     /** Activa/desactiva la capacidad de volar. @return true si cambió. El atributo se sincroniza
      *  solo al cliente (es syncable), así que el doble salto nativo lo ve sin paquete propio. */
@@ -86,6 +92,13 @@ public final class FlightSystem {
         // la carrera de raíz.
         boolean overloaded = WeightSystem.isOverloaded(att.getWeightLoad());
         boolean canFlyNow = SkillEffects.canFly(p) && !overloaded;
+        // El crucero cobra ki: a cero se baja planeando, y no se vuelve a despegar hasta recuperar un mínimo (sin ese margen,
+        // el regen pasivo encendía y apagaba el vuelo cada segundo).
+        double cruisePercent = ServerConfig.flyCruiseKiPercent();
+        int takeoffKi = (int) Math.ceil(att.getEnergyMax() * TAKEOFF_MIN_KI_FRACTION);
+        boolean outOfKi = cruisePercent > 0.0 && att.isRaceChosen()
+                && (ab.flying && flags.getEmergencyLandingTicks() <= 0 ? att.getEnergy() <= 0 : att.getEnergy() < takeoffKi);
+        canFlyNow &= !outOfKi;
 
         // Aterrizaje de emergencia: perder canFlyNow a media altura (sobrecarga, respec de la
         // skill Fly) ya NO corta mayfly/flying en el mismo tick — eso tiraba al jugador en
@@ -94,7 +107,7 @@ public final class FlightSystem {
         int grace = flags.getEmergencyLandingTicks();
         if (canFlyNow) {
             grace = 0; // recuperó la capacidad (p. ej. soltó peso): fin del planeo, vuelo normal
-        } else if (ab.flying && grace <= 0
+        } else if (ab.flying && (grace <= 0 || outOfKi)
                 && heightAboveGround(p) > EMERGENCY_LANDING_MIN_HEIGHT) {
             grace = EMERGENCY_LANDING_MAX_TICKS; // se acaba de perder la capacidad en el aire
         }
@@ -175,6 +188,15 @@ public final class FlightSystem {
             Vec3 dv = p.getDeltaMovement();
             double newY = Mth.lerp(EMERGENCY_LANDING_VERTICAL_LERP, dv.y, -EMERGENCY_LANDING_DESCENT_SPEED);
             p.setDeltaMovement(dv.x, newY, dv.z);
+        }
+
+        // Coste del crucero: una vez por segundo (el pool es entero y el gasto por tick se perdería al redondear).
+        if (ab.flying && !emergencyLanding && cruisePercent > 0.0 && att.isRaceChosen() && p.tickCount % 20 == 0) {
+            double cost = att.getEnergyMax() * cruisePercent / 100.0 * SkillEffects.flyKiDrainFactor(p);
+            if (cost > 0.0) {
+                att.addEnergy(-(int) Math.ceil(cost));
+                com.hmc.zenkai.feature.player.PlayerLifeCycle.syncIfServer(p);
+            }
         }
 
         // Coste del vuelo turbo: ki por tick reducido por Fly. El drenaje base del aura lo

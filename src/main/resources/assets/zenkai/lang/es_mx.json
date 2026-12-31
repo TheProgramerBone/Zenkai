@@ -5398,5 +5398,20 @@
   "messages.zenkai.whis.sparring.knocked_out": "Piensa antes de moverse. Ahí está todo el problema.",
   "messages.zenkai.whis.sparring.time_out": "Eso es todo por hoy. Nada mal.",
   "command.zenkai.debug.sparring.none": "No hay ningún Bills ni Whis a 16 bloques",
-  "master.zenkai.toribot.service.delicacy.known": "Ya conoces la receta"
+  "master.zenkai.toribot.service.delicacy.known": "Ya conoces la receta",
+  "entity.zenkai.namek_manta": "Manta de Namek",
+  "item.zenkai.namek_manta_spawn_egg": "Huevo generador de manta de Namek",
+  "block.zenkai.namek_manta_egg": "Huevo de manta",
+  "item.zenkai.namek_manta_scale": "Escama de manta",
+  "item.zenkai.namek_manta_saddlebags": "Alforjas de manta",
+  "messages.zenkai.manta.wild_hint": "Agáchate cerca con el pez en la mano y espera",
+  "messages.zenkai.manta.bond": "La manta te tocó con las antenas (%s/%s)",
+  "messages.zenkai.manta.bonded": "La manta ahora es tuya",
+  "messages.zenkai.manta.follow": "La manta te seguirá",
+  "messages.zenkai.manta.stay": "La manta se quedará aquí",
+  "messages.zenkai.manta.hungry": "La manta tiene hambre: ya no descansas en su lomo",
+  "messages.zenkai.manta.stamina": "Aliento de la manta: %s",
+  "messages.zenkai.manta.sneak_again": "Agáchate otra vez para bajarte",
+  "messages.zenkai.manta.brush_wait": "Todavía no le han crecido escamas nuevas",
+  "messages.zenkai.manta.land_first": "Baja cerca del suelo antes de soltar al pasajero"
 }

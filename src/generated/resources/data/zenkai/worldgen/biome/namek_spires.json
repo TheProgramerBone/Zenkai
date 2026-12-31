@@ -5,6 +5,7 @@
       "zenkai:namek_canyon"
     ]
   },
+  "creature_spawn_probability": 0.035,
   "downfall": 0.8,
   "effects": {
     "fog_color": 6470852,
@@ -74,7 +75,14 @@
       }
     ],
     "axolotls": [],
-    "creature": [],
+    "creature": [
+      {
+        "type": "zenkai:namek_manta",
+        "maxCount": 5,
+        "minCount": 3,
+        "weight": 8
+      }
+    ],
     "misc": [],
     "monster": [
       {

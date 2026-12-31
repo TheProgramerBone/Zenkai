@@ -1150,6 +1150,12 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
     /** Un uso para cada cosa de Namek (2026-12-17): lo que se convierte en material de vainilla. */
     private static void namekUses(RecipeOutput out) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.TRANSPORTATION, ModItems.NAMEK_MANTA_SADDLEBAGS.get())
+                .pattern("MMM").pattern("MCM")
+                .define('M', ModItems.NAMEK_MANTA_SCALE.get())
+                .define('C', Items.CHEST)
+                .unlockedBy("has_namek_manta_scale", has(ModItems.NAMEK_MANTA_SCALE.get()))
+                .save(out);
         ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ModItems.NAMEK_LIVER_STEW.get())
                 .requires(ModItems.NAMEK_FISH_LIVER.get())
                 .requires(ModItems.NAMEKIAN_HERB.get())

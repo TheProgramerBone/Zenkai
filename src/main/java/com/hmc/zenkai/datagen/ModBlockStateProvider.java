@@ -652,6 +652,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 variants.add(new ConfiguredModel(model, 0, y, false));
             }
         }
+        // Huevo de manta: la forma del de tortuga, con la piel de quien lo puso.
+        getVariantBuilder(ModBlocks.NAMEK_MANTA_EGG.get()).forAllStates(state -> {
+            String n = "namek_manta_egg_" + state.getValue(com.hmc.zenkai.content.block.namek.NamekMantaEggBlock.VARIANT).getSerializedName();
+            var model = models().withExistingParent(n, mcLoc("block/turtle_egg")).renderType("cutout")
+                    .texture("all", tex("block/" + n)).texture("particle", tex("block/" + n));
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(model).build();
+        });
         // Huevos de rana: una lámina sobre el agua con la textura de la piel de quien los puso.
         getVariantBuilder(ModBlocks.NAMEK_FROGSPAWN.get()).forAllStatesExcept(state -> {
             String n = "namek_frogspawn_" + state.getValue(com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock.PARENT_A).getSerializedName();

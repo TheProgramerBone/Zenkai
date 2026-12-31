@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_namek_manta_scale": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:namek_manta_scale"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:namek_manta_saddlebags"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_namek_manta_scale"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:namek_manta_saddlebags"
+    ]
+  }
+}

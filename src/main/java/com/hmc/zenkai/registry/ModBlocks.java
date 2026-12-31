@@ -1235,6 +1235,12 @@ public class ModBlocks {
                     .sound(SoundType.FROGSPAWN)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 
+    public static final DeferredBlock<com.hmc.zenkai.content.block.namek.NamekMantaEggBlock> NAMEK_MANTA_EGG = MOD_BLOCKS.register("namek_manta_egg",
+            () -> new com.hmc.zenkai.content.block.namek.NamekMantaEggBlock(BlockBehaviour.Properties.of()
+                    .strength(0.5f).noOcclusion()
+                    .sound(SoundType.METAL)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+
     public static final DeferredBlock<Block> NAMEK_PEARL_EGGS = registerBlock("namek_pearl_eggs",
             ()-> new com.hmc.zenkai.content.block.NamekPearlEggsBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PINK)

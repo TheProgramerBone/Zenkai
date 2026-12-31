@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "variant=abyss": {
+      "model": "zenkai:block/namek_manta_egg_abyss"
+    },
+    "variant=coral": {
+      "model": "zenkai:block/namek_manta_egg_coral"
+    },
+    "variant=lagoon": {
+      "model": "zenkai:block/namek_manta_egg_lagoon"
+    }
+  }
+}

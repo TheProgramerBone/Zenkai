@@ -94,6 +94,12 @@
         "maxCount": 3,
         "minCount": 1,
         "weight": 3
+      },
+      {
+        "type": "zenkai:namek_manta",
+        "maxCount": 5,
+        "minCount": 3,
+        "weight": 4
       }
     ],
     "misc": [],

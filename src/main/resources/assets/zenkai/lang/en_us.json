@@ -5389,5 +5389,20 @@
   "messages.zenkai.whis.sparring.knocked_out": "You think before you move. That is the whole problem.",
   "messages.zenkai.whis.sparring.time_out": "That will be all for today. Not bad at all.",
   "command.zenkai.debug.sparring.none": "No Beerus or Whis within 16 blocks",
-  "master.zenkai.toribot.service.delicacy.known": "You already know the recipe"
+  "master.zenkai.toribot.service.delicacy.known": "You already know the recipe",
+  "entity.zenkai.namek_manta": "Namekian Manta",
+  "item.zenkai.namek_manta_spawn_egg": "Namekian Manta Spawn Egg",
+  "block.zenkai.namek_manta_egg": "Manta Egg",
+  "item.zenkai.namek_manta_scale": "Manta Scale",
+  "item.zenkai.namek_manta_saddlebags": "Manta Saddlebags",
+  "messages.zenkai.manta.wild_hint": "Crouch near it holding the fish and wait",
+  "messages.zenkai.manta.bond": "The manta touched you with its antennae (%s/%s)",
+  "messages.zenkai.manta.bonded": "The manta is yours now",
+  "messages.zenkai.manta.follow": "The manta will follow you",
+  "messages.zenkai.manta.stay": "The manta will stay here",
+  "messages.zenkai.manta.hungry": "The manta is hungry: you no longer rest on its back",
+  "messages.zenkai.manta.stamina": "Manta breath: %s",
+  "messages.zenkai.manta.sneak_again": "Sneak again to jump off",
+  "messages.zenkai.manta.brush_wait": "No new scales to brush off yet",
+  "messages.zenkai.manta.land_first": "Get close to the ground before letting your passenger off"
 }

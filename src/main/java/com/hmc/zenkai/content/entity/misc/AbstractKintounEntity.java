@@ -44,7 +44,7 @@ import java.util.UUID;
 
 /** Lo común de las dos nubes: vuelo, asientos, posturas de los jinetes, llegada al invocarla y gestos de la nube. */
 public abstract class AbstractKintounEntity extends Animal
-        implements com.hmc.zenkai.content.entity.EffectImmune, GeoEntity, VerticalControlVehicle {
+        implements com.hmc.zenkai.content.entity.EffectImmune, GeoEntity, VerticalControlVehicle, GuestCarrier {
 
     /**
      * Posturas sobre la nube. {@code feet}: altura de los pies del jinete sobre la base de la nube, en bloques; el

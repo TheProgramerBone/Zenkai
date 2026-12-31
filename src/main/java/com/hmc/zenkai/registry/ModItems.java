@@ -553,6 +553,12 @@ public class ModItems {
     public static final DeferredItem<Item> NAMEK_SWIM_BLADDER = ITEMS.registerItem("namek_swim_bladder", Item::new, new Item.Properties());
     public static final DeferredItem<Item> NAMEK_FISH_SPAWN_EGG = ITEMS.register("namek_fish_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.NAMEK_FISH, 0x46967E, 0xEC9480, new Item.Properties()));
+    public static final DeferredItem<Item> NAMEK_MANTA_EGG = ITEMS.register("namek_manta_egg",
+            () -> new net.minecraft.world.item.BlockItem(ModBlocks.NAMEK_MANTA_EGG.get(), new Item.Properties()));
+    public static final DeferredItem<Item> NAMEK_MANTA_SCALE = ITEMS.registerItem("namek_manta_scale", Item::new, new Item.Properties());
+    public static final DeferredItem<Item> NAMEK_MANTA_SADDLEBAGS = ITEMS.registerItem("namek_manta_saddlebags", Item::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> NAMEK_MANTA_SPAWN_EGG = ITEMS.register("namek_manta_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.NAMEK_MANTA, 0x46967E, 0xE0E4B6, new Item.Properties()));
     public static final DeferredItem<Item> TREX_SPAWN_EGG = ITEMS.register("trex_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.TREX, 0xD8803A, 0xF6E0AC, new Item.Properties()));
     public static final DeferredItem<Item> NAMEK_SAUROPOD_SPAWN_EGG = ITEMS.register("namek_sauropod_spawn_egg",

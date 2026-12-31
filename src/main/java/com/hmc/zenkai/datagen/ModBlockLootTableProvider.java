@@ -228,6 +228,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                                 .apply(net.minecraft.world.level.storage.loot.functions.CopyBlockState.copyState(b)
                                         .copy(com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock.PARENT_A)
                                         .copy(com.hmc.zenkai.content.block.namek.NamekFrogspawnBlock.PARENT_B)))));
+        dropSelf(ModBlocks.NAMEK_MANTA_EGG.get());
         dropSelf(ModBlocks.NAMEK_NACRE.get());
         dropSelf(ModBlocks.NAMEK_NACRE_RIB.get());
         dropSelf(ModBlocks.NAMEK_POLISHED_NACRE.get());

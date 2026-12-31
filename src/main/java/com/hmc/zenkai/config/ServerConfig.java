@@ -594,6 +594,10 @@ public class ServerConfig {
                     .defineInRange("scaling.fly", 0.25D, 0.01D, 8.0D);
 
 
+    private static final ModConfigSpec.DoubleValue FLY_CRUISE_KI_RAW =
+            BUILDER.comment("Ki spent per second while flying, as a percent of max ki, before the Fly skill reduction. 0 = cruising is free")
+                    .defineInRange("fly.ki_cruise_percent_per_sec", 2.0D, 0.0D, 100.0D);
+
     private static final ModConfigSpec.DoubleValue FLY_KI_DRAIN_RAW =
             BUILDER.comment("Ki drained per TICK while flying in turbo (before the Fly skill reduction)")
                     .defineInRange("fly.ki_drain_per_tick", 0.15D, 0.0D, 100.0D);
@@ -1631,6 +1635,7 @@ public class ServerConfig {
     private static volatile double FLY_SCALING = 0.25D;
     private static final double FLY_BASE_SPEED = 0.05D;
     private static volatile double FLY_KI_DRAIN = 0.15D;
+    private static volatile double FLY_CRUISE_KI = 2.0D;
     private static final double FLY_TAKEOFF_IMPULSE = 0.55D;
     private static final double FLY_TAKEOFF_KI_COST = 2.0D;
     private static final int FLY_RAMP_UP = 30;
@@ -1829,6 +1834,7 @@ public class ServerConfig {
         FLY_MULT_CAP      = FLY_MULT_CAP_RAW.get();
         FLY_SCALING       = FLY_SCALING_RAW.get();
         FLY_KI_DRAIN      = FLY_KI_DRAIN_RAW.get();
+        FLY_CRUISE_KI     = FLY_CRUISE_KI_RAW.get();
         TURBO_DRAIN_PCT_PER_SEC = TURBO_DRAIN_PCT_PER_SEC_RAW.get();
         TRAINING_PL_RATIO_FULL   = TRAINING_PL_RATIO_FULL_RAW.get();
         REGEN_BODY_EXHAUSTION    = REGEN_BODY_EXHAUSTION_RAW.get();
@@ -2260,6 +2266,7 @@ public class ServerConfig {
     public static double flyScaling()               { return FLY_SCALING; }
     public static double flyBaseSpeed()             { return FLY_BASE_SPEED; }
     public static double flyKiDrainPerTick()        { return FLY_KI_DRAIN; }
+    public static double flyCruiseKiPercent()       { return FLY_CRUISE_KI; }
     public static double flyTakeoffImpulse()        { return FLY_TAKEOFF_IMPULSE; }
     public static double flyTakeoffKiCost()         { return FLY_TAKEOFF_KI_COST; }
     public static int flyRampUpTicks()              { return FLY_RAMP_UP; }

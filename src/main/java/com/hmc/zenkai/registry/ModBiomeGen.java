@@ -800,6 +800,13 @@ public final class ModBiomeGen {
                     new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_FROG.get(), 10, 2, 4));
             spawns.creatureGenerationProbability(0.25F);
         }
+        // La manta: manadas sobre las agujas, la orilla, el mar y, menos, la llanura.
+        if (veg == NamekVeg.SPIRES || veg == NamekVeg.SHORE || veg == NamekVeg.OCEAN || veg == NamekVeg.PLAINS) {
+            spawns.addSpawn(net.minecraft.world.entity.MobCategory.CREATURE,
+                    new MobSpawnSettings.SpawnerData(ModEntities.NAMEK_MANTA.get(), veg == NamekVeg.PLAINS ? 4 : 8, 3, 5));
+            if (veg == NamekVeg.SPIRES) spawns.creatureGenerationProbability(0.035F);
+            if (veg == NamekVeg.OCEAN) spawns.creatureGenerationProbability(0.02F);
+        }
         // El pez gigante va en su propia categoría (criatura acuática): no le quita sitio a la fauna de tierra. En grupos de
         // calamar: es el único de su categoría en Namek, así que el peso no decide nada.
         if (veg == NamekVeg.SWAMP || veg == NamekVeg.OCEAN) {

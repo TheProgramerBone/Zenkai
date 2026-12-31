@@ -541,6 +541,8 @@ public class Zenkai {
                             return ResourceLocation.fromNamespaceAndPath(MOD_ID, "textures/entity/namek_tadpole_" + e.getVariant().getSerializedName() + ".png");
                         }
                     }, 0.14f));
+            EntityRenderers.register(ModEntities.NAMEK_MANTA.get(),
+                    com.hmc.zenkai.client.render_and_model_entities.entity.NamekMantaRenderer::new);
             EntityRenderers.register(ModEntities.NAMEK_FISH.get(),
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<com.hmc.zenkai.content.entity.namek.NamekFishEntity>("namek_fish") {
                         @Override

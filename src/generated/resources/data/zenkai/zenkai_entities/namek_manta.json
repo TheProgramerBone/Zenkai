@@ -1,0 +1,12 @@
+{
+  "alignment": 20,
+  "archetype": "tank",
+  "entity": "zenkai:namek_manta",
+  "moveset": {
+    "melee": false
+  },
+  "power_level": 500,
+  "rewards": {
+    "tp": "animal"
+  }
+}

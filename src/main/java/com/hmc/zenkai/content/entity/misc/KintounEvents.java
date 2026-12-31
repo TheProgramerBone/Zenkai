@@ -22,14 +22,14 @@ public final class KintounEvents {
     public static void onInvite(PlayerInteractEvent.EntityInteract e) {
         if (!e.getItemStack().is(Items.LEAD)) return;
         // Clic sobre quien ya va en la nube: se baja (sin esto se abría el comercio).
-        if (e.getTarget() instanceof Mob && e.getTarget().getVehicle() instanceof AbstractKintounEntity ride) {
+        if (e.getTarget() instanceof Mob && e.getTarget().getVehicle() instanceof GuestCarrier ride) {
             ride.unloadMobs(e.getEntity());
             e.setCancellationResult(InteractionResult.sidedSuccess(e.getLevel().isClientSide()));
             e.setCanceled(true);
             return;
         }
         if (!KintounPassengers.canInvite(e.getTarget())) return;
-        AbstractKintounEntity cloud = KintounPassengers.cloudFor(e.getTarget());
+        GuestCarrier cloud = KintounPassengers.carrierFor(e.getEntity(), e.getTarget());
         if (cloud == null) return; // sin nube a mano, el clic hace lo de siempre (comerciar)
         Mob guest = (Mob) e.getTarget();
         if (!e.getLevel().isClientSide() && !cloud.refusesGuest(e.getEntity(), guest)) cloud.boardMob(guest);

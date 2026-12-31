@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-30T16:20:29.1189108	Block States: zenkai
+// 1.21.1	2026-12-30T18:36:06.2806219	Block States: zenkai
 a94084a882e8e97f815eec1bcc0de31216c39653 assets/zenkai/blockstates/ajisa_button.json
 1941064c3fa3ef874b3f58b16d1e5260b932f041 assets/zenkai/blockstates/ajisa_door.json
 7b6b9fc8b8aecaa2d034bb21ffc7f4b12a529146 assets/zenkai/blockstates/ajisa_fence.json
@@ -230,6 +230,7 @@ a9832c8f6080f7e1fb8ed05b9d3be471f1d05ed1 assets/zenkai/blockstates/namek_crystal
 1cf3215d487fc59b472bd703272305507d4bc439 assets/zenkai/blockstates/namek_jellyfish_jar.json
 6c32fe53f9a2a820d4f3804da954b9f4a000118d assets/zenkai/blockstates/namek_lamp_mushroom.json
 f1864836f5d3f27a80fc88a215960ce70961792d assets/zenkai/blockstates/namek_lure_light.json
+e249ffd7b361d3414976eb8c89b98d32413cc129 assets/zenkai/blockstates/namek_manta_egg.json
 77749fc8e6121de49ca7b5d5c00241897495c082 assets/zenkai/blockstates/namek_moss_vines.json
 750c9fb81d248b1a69bf0f60df7f29f5d5303049 assets/zenkai/blockstates/namek_moss_vines_plant.json
 013ac5ea2268597e5d1a691923ec9b7c480f339f assets/zenkai/blockstates/namek_nacre.json
@@ -842,6 +843,9 @@ c7e1784ebbce70b08cc08c1fc3bd62c7a58a466c assets/zenkai/models/block/namek_frogsp
 466222446f7eae2351d42b200cc35fb8d03ed4b9 assets/zenkai/models/block/namek_jellyfish_jar_hanging.json
 7c3d83c11ceb489bb9ecf96fb0d9c5e03eea657b assets/zenkai/models/block/namek_lamp_mushroom.json
 2b9685aef663d985715bbc94d636e79e9df3bc75 assets/zenkai/models/block/namek_lure_light.json
+55df9a6cadb86da9a4e008cb1ae2e6483eb8b122 assets/zenkai/models/block/namek_manta_egg_abyss.json
+f58b994ffbd2de36e19781a39db8dc31185cc65e assets/zenkai/models/block/namek_manta_egg_coral.json
+04a9c52fa2f03fcead56ed7f2b5a0313ba4ea43b assets/zenkai/models/block/namek_manta_egg_lagoon.json
 87f3399c87bd7b1f6f6a4de1044c3d824195d093 assets/zenkai/models/block/namek_moss_vines.json
 23583a59069723825f0c43f6531bba2500164ec1 assets/zenkai/models/block/namek_moss_vines_plant.json
 52a7374862e50fff781bdb46d703699cb1b218a8 assets/zenkai/models/block/namek_nacre.json
