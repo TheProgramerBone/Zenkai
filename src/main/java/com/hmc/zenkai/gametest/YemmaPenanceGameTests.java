@@ -2,6 +2,7 @@ package com.hmc.zenkai.gametest;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.feature.hfil.YemmaPenance;
+import com.hmc.zenkai.feature.player.CharacterReset;
 import com.hmc.zenkai.feature.player.OtherworldManager;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
 import com.hmc.zenkai.registry.ModItems;
@@ -46,6 +47,12 @@ public final class YemmaPenanceGameTests {
 
         OtherworldManager.markPendingOtherworld(sp);
         helper.assertTrue(YemmaPenance.percent(att.flags()) == 50, "Otra muerte: queda " + YemmaPenance.percent(att.flags()));
+
+        CharacterReset.resetData(sp);
+        var reborn = PlayerStatsAttachment.get(sp).flags();
+        helper.assertTrue(YemmaPenance.percent(reborn) == 50 && reborn.getSoulBalance() == 1, "La reencarnación perdió la penitencia");
+        reborn.clearCharacterProgress();
+        helper.assertTrue(YemmaPenance.percent(reborn) == 0 && reborn.getSoulBalance() == 0, "El reset completo la conservó");
         helper.succeed();
     }
 }

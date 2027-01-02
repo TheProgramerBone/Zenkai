@@ -109,6 +109,10 @@ public class PlayerStateFlags {
         rageMinorEventTick = -1L;
         rageEventIds.clear();
         longCinematicSeen.clear();
+        soulBalance = 0;
+        yemmaMeritSouls = 0;
+        hfilRegions = 0;
+        yemmaDeathPaid = false;
         uiHeat = 0.0;
         ueCharge = 0.0;
         uiDominion = 0.0;

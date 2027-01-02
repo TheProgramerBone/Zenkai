@@ -50,7 +50,7 @@ public final class YemmaPenance {
     /** Descuento total, de 0 a 80. */
     public static int percent(PlayerStateFlags f) {
         return regionsVisited(f) * REGION_PERCENT + f.getYemmaMeritSouls() * MERIT_PERCENT
-                + (f.isYemmaDeathPaid() ? DEATH_PERCENT : 0);
+                + (f.isInOtherworld() && f.isYemmaDeathPaid() ? DEATH_PERCENT : 0);
     }
 
     public static long waitTicks(PlayerStateFlags f) {

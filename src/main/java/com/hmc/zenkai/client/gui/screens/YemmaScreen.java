@@ -12,13 +12,17 @@ import com.hmc.zenkai.feature.hfil.YemmaPenance;
 import com.hmc.zenkai.feature.player.OtherworldManager;
 import com.hmc.zenkai.feature.player.PlayerStateFlags;
 import com.hmc.zenkai.feature.player.PlayerStatsAttachment;
+import com.hmc.zenkai.registry.ModBlocks;
 import com.hmc.zenkai.registry.ModItems;
 import com.hmc.zenkai.util.ZenkaiNumbers;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -45,13 +49,35 @@ public class YemmaScreen extends Screen {
 
     private static final int IDEAL_W = 360, IDEAL_H = 210, MARGIN = 8;
     private static final int PORTRAIT_W = 116, PADDING = 10;
-    private static final int ROW_H = 20, ICON = 16, ICON_GAP = 5, DETAIL_MIN = 48, DETAIL_MAX = 98, LINE = 10;
+    private static final int ROW_H = 20, ICON = 16, ICON_GAP = 5, DETAIL_MIN = 48, DETAIL_MAX = 128, LINE = 10;
     /** La fila señalada cambia cuando el ratón se para: cruzarlas camino del cuadro no le cambia el texto. */
     private static final long FOCUS_DELAY_MS = 180;
-    /** Una fila: {@code action} es el id que se manda al servidor (null = solo informa), {@code why} lo que falta. */
+    /** Cuánto dura cada bloque en el icono de las regiones del HFIL. */
+    private static final long REGION_ICON_MS = 1200;
+    /**
+     * Una fila: {@code action} es el id que se manda al servidor (null = solo informa), {@code why} lo que falta.
+     * {@code header} = rótulo de grupo: ni se señala ni se explica.
+     */
     private record Row(@Nullable String action, @Nullable Item icon, Component name, Component right, int rightColor,
-                       Component description, @Nullable Component why) {
+                       Component description, @Nullable Component why, boolean header) {
+        Row(@Nullable String action, @Nullable Item icon, Component name, Component right, int rightColor,
+            Component description, @Nullable Component why) {
+            this(action, icon, name, right, rightColor, description, why, false);
+        }
+
+        static Row section(Component name) {
+            return new Row(null, null, name, Component.empty(), 0, Component.empty(), null, true);
+        }
+
         boolean enabled() { return action != null && why == null; }
+    }
+
+    /** Un bloque propio de cada región, en el orden de {@link YemmaPenance#REGIONS}; van rotando. */
+    private static Item regionIcon() {
+        List<Item> icons = List.of(ModBlocks.HFIL_SCORCHED_STONE.get().asItem(), ModBlocks.HFIL_SPIKE_ROCK.get().asItem(),
+                ModBlocks.HFIL_CINDER_SAND.get().asItem(), ModBlocks.HFIL_BLOOD_ICE.get().asItem(),
+                ModBlocks.HFIL_CORRUPTED_FLESH.get().asItem());
+        return icons.get((int) (System.currentTimeMillis() / REGION_ICON_MS % icons.size()));
     }
 
     private final int entityId;
@@ -102,6 +128,26 @@ public class YemmaScreen extends Screen {
         return Component.translatable("screen.zenkai.yemma." + key, args);
     }
 
+    /**
+     * Qué hace la fila de regiones y, una por línea, cómo va cada una: las pisadas con su nombre y las que faltan solo con
+     * una pista, en el color de su paisaje.
+     */
+    private static Component regionsDetail(int visited) {
+        int[] colors = {ZenkaiPalette.HFIL_BLOOD_SHORE, ZenkaiPalette.HFIL_NEEDLE_WASTES, ZenkaiPalette.HFIL_CINDER_DUNES,
+                ZenkaiPalette.HFIL_FROZEN_LAKE, ZenkaiPalette.HFIL_JANEMBA_RIFT};
+        MutableComponent out = tr("regions.desc", YemmaPenance.REGION_PERCENT).copy();
+        for (int i = 0; i < YemmaPenance.REGIONS.size(); i++) {
+            ResourceLocation id = YemmaPenance.REGIONS.get(i).location();
+            boolean seen = (visited & (1 << i)) != 0;
+            Component line = seen
+                    ? Component.literal("✔ ").append(Component.translatable(id.toLanguageKey("biome"))).withColor(ZenkaiPalette.OK)
+                    : Component.literal("◆ ").append(tr("regions.hint." + id.getPath()).copy().withStyle(ChatFormatting.ITALIC))
+                            .withColor(colors[i]);
+            out.append("\n").append(line);
+        }
+        return out;
+    }
+
     private List<Row> rows() {
         PlayerStatsAttachment stats = PlayerStatsAttachment.get(minecraft.player);
         PlayerStateFlags f = stats.flags();
@@ -121,31 +167,34 @@ public class YemmaScreen extends Screen {
                     tr("revive.desc"), left > 0 ? tr("why.wait", ZenkaiNumbers.clock(left)) : null));
         }
 
+        // Lo que sirve a ambos grupos va antes de ellos.
+        int held = soulsHeld();
+        out.add(new Row("deposit", ModItems.SOUL.get(), tr("deposit"), tr("held", ZenkaiNumbers.screen((long) held)), ZenkaiPalette.TEXT,
+                tr("deposit.desc"), held > 0 ? null : tr("why.no_souls")));
+
+        out.add(Row.section(tr("section.permanent")));
         boolean complete = f.getYemmaMeritSouls() >= YemmaPenance.MERIT_SOULS;
         Component noSouls = f.getSoulBalance() > 0 ? null : tr("why.no_balance");
         out.add(new Row("merit", ModItems.SOUL.get(), tr("merit", f.getYemmaMeritSouls(), YemmaPenance.MERIT_SOULS),
                 complete ? tr("complete") : tr("cost.merit", YemmaPenance.MERIT_PERCENT),
                 complete ? ZenkaiPalette.OK : ZenkaiPalette.TP_ON_DARK,
                 tr("merit.desc", YemmaPenance.MERIT_PERCENT), complete ? tr("why.complete") : noSouls));
+        int regions = YemmaPenance.regionsVisited(f);
+        out.add(new Row(null, regionIcon(), tr("regions", regions, YemmaPenance.REGIONS.size()),
+                Component.literal("-" + regions * YemmaPenance.REGION_PERCENT + "%"), ZenkaiPalette.OK,
+                regionsDetail(f.getHfilRegions()), null));
 
-        // El alma de una sola muerte no se ofrece hasta completar lo permanente: así nadie la gasta ahí por error.
-        if (dead && complete) {
-            boolean paid = f.isYemmaDeathPaid();
-            Component why = paid ? tr("why.paid") : noSouls != null ? noSouls
+        // El alma de una sola muerte aparece al completar el MÉRITO (las regiones no hacen falta): así nadie la gasta
+        // ahí por error. En vida se ve apagada.
+        if (complete) {
+            out.add(Row.section(tr("section.temporary")));
+            boolean paid = dead && f.isYemmaDeathPaid();
+            Component why = !dead ? tr("why.alive") : paid ? tr("why.paid") : noSouls != null ? noSouls
                     : YemmaPenance.remaining(stats, now) > 0 ? null : tr("why.ready");
             out.add(new Row("soul_now", ModItems.SOUL.get(), tr("soul_now", YemmaPenance.DEATH_PERCENT),
                     paid ? tr("paid") : tr("cost.one"), paid ? ZenkaiPalette.OK : ZenkaiPalette.TP_ON_DARK,
                     tr("soul_now.desc", YemmaPenance.DEATH_PERCENT), why));
         }
-
-        int regions = YemmaPenance.regionsVisited(f);
-        out.add(new Row(null, null, tr("regions", regions, YemmaPenance.REGIONS.size()),
-                Component.literal("-" + regions * YemmaPenance.REGION_PERCENT + "%"), ZenkaiPalette.OK,
-                tr("regions.desc", YemmaPenance.REGION_PERCENT), null));
-
-        int held = soulsHeld();
-        out.add(new Row("deposit", ModItems.SOUL.get(), tr("deposit"), tr("held", ZenkaiNumbers.screen((long) held)), ZenkaiPalette.TEXT,
-                tr("deposit.desc"), held > 0 ? null : tr("why.no_souls")));
         return out;
     }
 
@@ -162,6 +211,10 @@ public class YemmaScreen extends Screen {
     private record Laid(List<FormattedCharSequence> name, List<FormattedCharSequence> right, int height) {}
 
     private Laid lay(Row row) {
+        if (row.header()) {
+            List<FormattedCharSequence> title = font.split(row.name(), listRight() - listLeft() - 24);
+            return new Laid(title, List.of(), title.size() * LINE + 6);
+        }
         int textW = listRight() - listLeft() - ICON - ICON_GAP;
         List<FormattedCharSequence> right = row.right().getString().isEmpty() ? List.of() : font.split(row.right(), textW / 2);
         int rightW = 0;
@@ -207,8 +260,10 @@ public class YemmaScreen extends Screen {
             hoverRow = hovered;
             hoverSince = System.currentTimeMillis();
         }
-        if (hovered >= 0 && System.currentTimeMillis() - hoverSince >= FOCUS_DELAY_MS) focused = hovered;
+        if (hovered >= 0 && !rows.get(hovered).header() && System.currentTimeMillis() - hoverSince >= FOCUS_DELAY_MS) focused = hovered;
         focused = Math.min(focused, rows.size() - 1);
+        // Las filas cambian solas (al completar el mérito salen otras): un rótulo nunca va el último.
+        if (rows.get(focused).header()) focused++;
 
         int x0 = listLeft() - 2, x1 = listRight() + 2;
         g.enableScissor(x0, listTop, x1, listTop + view);
@@ -216,6 +271,11 @@ public class YemmaScreen extends Screen {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
             Laid l = laid.get(i);
+            if (row.header()) {
+                renderSection(g, l, y);
+                y += l.height();
+                continue;
+            }
             if (i == focused || i == hovered) g.fill(x0, y, x1, y + l.height() - 1, ZenkaiPalette.HOVER_VEIL);
             g.fill(x0, y + l.height() - 1, x1, y + l.height(), ZenkaiPalette.SEPARATOR_DARK);
             if (row.icon() != null) {
@@ -238,6 +298,19 @@ public class YemmaScreen extends Screen {
         g.disableScissor();
         listBar.render(g, mouseX, mouseY);
         renderDetail(g, rows.get(focused), mouseX, mouseY);
+    }
+
+    /** Rótulo de grupo: centrado, con una raya a cada lado. */
+    private void renderSection(GuiGraphics g, Laid l, int y) {
+        int x0 = listLeft() - 2, x1 = listRight() + 2, mid = (x0 + x1) / 2;
+        int ty = y + 4;
+        for (FormattedCharSequence line : l.name()) {
+            int w = font.width(line), tx = mid - w / 2;
+            g.drawString(font, line, tx, ty, ZenkaiPalette.GOLD, true);
+            g.fill(x0, ty + 3, tx - 6, ty + 4, ZenkaiPalette.SEPARATOR_DARK);
+            g.fill(tx + w + 6, ty + 3, x1, ty + 4, ZenkaiPalette.SEPARATOR_DARK);
+            ty += LINE;
+        }
     }
 
     /**

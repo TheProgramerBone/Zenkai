@@ -26,6 +26,7 @@ import java.util.Set;
  *  - las técnicas de ki y físicas ya aprendidas, con un porcentaje de su maestría;
  *  - el alineamiento, acercado a neutro;
  *  - de los puntos ganados con la Absorción del Majin, el mismo porcentaje (las criaturas absorbidas sí se olvidan);
+ *  - el saldo de almas, los méritos y las regiones del HFIL que cuentan para Yemma;
  *  - lo que es del jugador y no del personaje: maestros conocidos, récords y fatiga de Training (la fatiga se conserva para que
  *    morir no sirva de reinicio), biblioteca de peinados importados, party y cuerpos.
  *
@@ -79,6 +80,10 @@ public final class CharacterReset {
 
         // La Mente regalada (maestros, jefes, oleadas, minijuegos) pasa entera: sus logros siguen cobrados y no vuelve a darse.
         fresh.flags().addEarnedMind(old.flags().getEarnedMind());
+        // La penitencia de Yemma es del ALMA: saldo, méritos y regiones del HFIL. El alma pagada por una muerte no pasa.
+        fresh.flags().setSoulBalance(old.flags().getSoulBalance());
+        fresh.flags().setYemmaMeritSouls(old.flags().getYemmaMeritSouls());
+        fresh.flags().setHfilRegions(old.flags().getHfilRegions());
         // Los maestros atienden de nuevo al personaje nuevo, también en lo de una sola vez. Lo que ya probó Bills se recuerda.
         com.hmc.zenkai.feature.master.MasterFavors.reset(sp, false);
 

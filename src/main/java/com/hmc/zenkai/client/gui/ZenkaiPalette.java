@@ -293,6 +293,13 @@ public final class ZenkaiPalette {
     public static final int GRAB_ACTIVE = 0x60FFD966;
     /** Separador dentro de un popup oscuro. SEPARATOR es su equivalente sobre el panel. */
     public static final int SEPARATOR_DARK = 0x33FFFFFF;
+
+    /** Un color por región del HFIL, sacado de su paisaje y aclarado para leerse sobre panel oscuro (pantalla de Yemma). */
+    public static final int HFIL_BLOOD_SHORE   = 0xFFE87066;
+    public static final int HFIL_NEEDLE_WASTES = 0xFFC9D6FF;
+    public static final int HFIL_CINDER_DUNES  = 0xFFD9A566;
+    public static final int HFIL_FROZEN_LAKE   = 0xFF8FD6F0;
+    public static final int HFIL_JANEMBA_RIFT  = 0xFFDB86E0;
     /** Guía tenue sobre el mundo (anclas del HUD, referencias de colocación). */
     public static final int GUIDE       = 0x40FFFFFF;
     /** Cortina de una pantalla que trabaja sobre el mundo sin taparlo. */
