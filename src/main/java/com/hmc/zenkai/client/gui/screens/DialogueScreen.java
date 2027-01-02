@@ -4,6 +4,7 @@ import com.hmc.zenkai.feature.dialogue.DialogueSpeaker;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
 import com.hmc.zenkai.feature.dialogue.DialogueChoicePayload;
 import com.hmc.zenkai.feature.dialogue.OpenDialoguePayload;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -27,6 +28,8 @@ import java.util.List;
  */
 public class DialogueScreen extends Screen {
 
+    /** Id de una opción que se enseña pero aún no se puede elegir. */
+    public static final String LOCKED = "locked";
     private static final int PANEL_W = 400;
     /** Alto mínimo: el retrato de Yemma/maestros necesita este espacio aunque el texto sea corto. */
     private static final int PANEL_H_MIN = 118;
@@ -60,11 +63,14 @@ public class DialogueScreen extends Screen {
     private List<String> lines = List.of();
     private int totalChars = 0;
     private boolean initialized = false;
+    private boolean chosen = false;
 
     private int left, top, textW, panelH;
     /** Las opciones no caben en una fila: van apiladas, una por fila. */
     private boolean stacked;
     private int[] buttonW = new int[0];
+    /** Alto de cada opción apilada: una etiqueta larga baja de línea y el botón crece. */
+    private int[] buttonH = new int[0];
 
     public DialogueScreen(OpenDialoguePayload p) {
         super(p.speaker());
@@ -88,11 +94,18 @@ public class DialogueScreen extends Screen {
         buttonW = new int[n];
         int total = Math.max(0, n - 1) * BTN_GAP;
         for (int i = 0; i < n; i++) {
-            buttonW[i] = Math.max(BTN_MIN_W, font.width((i + 1) + ". " + choices.get(i).label().getString()) + 2 * BTN_PAD_X);
+            buttonW[i] = Math.max(BTN_MIN_W, font.width(numbered(i)) + 2 * BTN_PAD_X);
             total += buttonW[i];
         }
         stacked = total > textW;
-        int choiceBlockH = n == 0 ? 0 : stacked ? n * BTN_H + (n - 1) * BTN_STACK_GAP : BTN_H;
+        buttonH = new int[n];
+        int stackH = Math.max(0, n - 1) * BTN_STACK_GAP;
+        for (int i = 0; i < n; i++) {
+            int rows = stacked ? font.split(numbered(i), textW - 2 * BTN_PAD_X).size() : 1;
+            buttonH[i] = Math.max(BTN_H, rows * (font.lineHeight + 1) + 8);
+            stackH += buttonH[i];
+        }
+        int choiceBlockH = n == 0 ? 0 : stacked ? stackH : BTN_H;
 
         int lineH = font.lineHeight + 2;
         int chrome = PADDING + HEADER_H + 4 + (n == 0 ? 0 : choiceBlockH + 4) + PADDING;
@@ -146,6 +159,8 @@ public class DialogueScreen extends Screen {
         if (!(pageDone() && lastPage())) return;
         int n = choices.size();
         int x0 = left + PORTRAIT_W + 2 * PADDING;
+        int stackY = top + panelH - PADDING - Math.max(0, n - 1) * BTN_STACK_GAP;
+        for (int h : buttonH) stackY -= h;
         for (int i = 0; i < n; i++) {
             OpenDialoguePayload.Choice c = choices.get(i);
             final int idx = i;
@@ -154,24 +169,45 @@ public class DialogueScreen extends Screen {
                 // Una por fila, de ancho completo, de arriba abajo hasta el borde inferior del panel.
                 bw = textW;
                 bx = x0;
-                by = top + panelH - PADDING - (n * BTN_H + (n - 1) * BTN_STACK_GAP) + i * (BTN_H + BTN_STACK_GAP);
+                by = stackY;
+                stackY += buttonH[i] + BTN_STACK_GAP;
             } else {
                 bw = buttonW[i];
                 bx = x0;
                 for (int k = 0; k < i; k++) bx += buttonW[k] + BTN_GAP;
                 by = top + panelH - PADDING - BTN_H;
             }
-            addRenderableWidget(new ChoiceButton(bx, by, bw, BTN_H,
-                    Component.literal((i + 1) + ". ").append(c.label()), () -> choose(idx)));
+            ChoiceButton button = new ChoiceButton(bx, by, bw, stacked ? buttonH[i] : BTN_H, numbered(i), () -> choose(idx));
+            button.active = !LOCKED.equals(c.id());
+            addRenderableWidget(button);
         }
+    }
+
+    private Component numbered(int i) {
+        // Solo el número en negrita: es la tecla que elige la opción. La raíz vacía evita que el estilo pase a la etiqueta.
+        return Component.empty().append(Component.literal((i + 1) + ". ").withStyle(ChatFormatting.BOLD))
+                .append(choices.get(i).label());
     }
 
     private void choose(int i) {
         if (i < 0 || i >= choices.size()) return;
         String id = choices.get(i).id();
-        // "leave" no necesita viajar: solo cierra. El resto lo valida el servidor contra el estado real.
-        if (!"leave".equals(id)) PacketDistributor.sendToServer(new DialogueChoicePayload(entityId, id));
+        if (LOCKED.equals(id)) return;
+        // Lo valida el servidor contra el estado real. "leave" sale de removed(), como cualquier otro cierre.
+        if (!"leave".equals(id)) {
+            chosen = true;
+            PacketDistributor.sendToServer(new DialogueChoicePayload(entityId, id));
+        }
         onClose();
+    }
+
+    /** Cerrar sin elegir (botón, Escape) avisa al NPC para que vuelva a lo suyo. Tras elegir no: el aviso cerraría la charla siguiente. */
+    @Override
+    public void removed() {
+        super.removed();
+        if (!chosen && minecraft != null && minecraft.getConnection() != null) {
+            PacketDistributor.sendToServer(new DialogueChoicePayload(entityId, "leave"));
+        }
     }
 
     private void advance() {
@@ -265,6 +301,15 @@ public class DialogueScreen extends Screen {
         // Encuadre por entidad: el alto de la caja (sin su SCALE) decide la escala, para que Yemma (enorme) y
         // Tori-Bot (pequeño) llenen el retrato igual que un Korin. Tope arriba para que lo pequeño no se infle.
         float baseH = Math.max(0.3f, le.getBbHeight() / Math.max(0.1f, le.getScale()));
+        if (le instanceof DialogueSpeaker sp && sp.portraitFocus() > 0f) {
+            int midX = left + (PORTRAIT_W + PADDING) / 2, midY = top + panelH / 2;
+            // Tan de cerca, seguir al ratón del todo lo pondría de perfil o visto desde abajo: gira y cabecea lo justo.
+            InventoryScreen.renderEntityInInventoryFollowsMouse(g,
+                    left + 4, top + 4, left + PORTRAIT_W + PADDING - 1, top + panelH - 4,
+                    Math.max(1, (int) ((panelH - 14) / sp.portraitHeight())), sp.portraitFocus() - baseH / 2f,
+                    Mth.clamp(mouseX, midX - 22, midX + 22), Mth.clamp(mouseY, midY - 10, midY + 10), le);
+            return;
+        }
         float realH = le instanceof DialogueSpeaker sp ? Math.max(baseH, sp.portraitHeight()) : baseH;
         int boxH = panelH - 14;
         int scale = Mth.clamp((int) (boxH * 0.92f / realH), 14, 56);
@@ -281,14 +326,19 @@ public class DialogueScreen extends Screen {
 
         @Override
         protected void renderWidget(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            boolean hot = isHoveredOrFocused();
+            boolean hot = active && isHoveredOrFocused();
             int x = getX(), y = getY(), r = x + width, b = y + height;
             g.fill(x, y, r, b, hot ? ZenkaiPalette.MASTER_BORDER_HI : ZenkaiPalette.MASTER_BORDER_OUT);
             g.fill(x + 1, y + 1, r - 1, b - 1, ZenkaiPalette.MASTER_BORDER_MID);
             g.fill(x + 2, y + 2, r - 2, b - 2, hot ? ZenkaiPalette.MASTER_BORDER_MID : ZenkaiPalette.MASTER_DIALOG_PANEL);
             if (hot) g.fill(x + 2, y + 2, r - 2, y + 3, ZenkaiPalette.MASTER_BORDER_OUT);   // brillo superior
-            g.drawCenteredString(font, getMessage(), x + width / 2, y + (height - font.lineHeight) / 2 + 1,
-                    hot ? ZenkaiPalette.GOLD : ZenkaiPalette.TEXT);
+            int color = !active ? ZenkaiPalette.TEXT_OFF : hot ? ZenkaiPalette.GOLD : ZenkaiPalette.TEXT;
+            var text = font.split(getMessage(), width - 2 * BTN_PAD_X);
+            int ty = y + (height - text.size() * (font.lineHeight + 1) + 1) / 2 + 1;
+            for (FormattedCharSequence line : text) {
+                g.drawCenteredString(font, line, x + width / 2, ty, color);
+                ty += font.lineHeight + 1;
+            }
         }
     }
 }

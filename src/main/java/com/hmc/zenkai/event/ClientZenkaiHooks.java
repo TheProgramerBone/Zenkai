@@ -342,6 +342,8 @@ public final class ClientZenkaiHooks {
         } else if ("whis_ward".equals(b.id())) {
             // Salvaguarda de Whis: el ítem de su halo (decisión del usuario: su cara llenaba el recuadro).
             g.renderItem(WHIS_HALO.get(), x + 2, y + 2);
+        } else if ("yemma_wait".equals(b.id())) {
+            g.renderItem(new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SOUL.get()), x + 2, y + 2);
         } else if ("saiyan_pride".equals(b.id())) {
             // El mismo dibujo del efecto (18x18), centrado en la celda de 20.
             g.blit(x + 1, y + 1, 0, 18, 18, Minecraft.getInstance().getMobEffectTextures().get(com.hmc.zenkai.registry.ModEffects.SAIYAN_PRIDE));
@@ -394,6 +396,15 @@ public final class ClientZenkaiHooks {
             boolean warn = visitLeft <= EARTH_VISIT_WARN_TICKS;
             int color = !warn ? 0xFFC8EBFF : (System.currentTimeMillis() / 350 % 2 == 0 ? 0xFFFF4040 : 0xFF9A1E1E);
             out.add(new Badge("earth_visit", ICON_EARTH_VISIT, com.hmc.zenkai.feature.player.EarthVisit.remainingLabel(visitLeft), color));
+        }
+
+        // Espera de Yemma (muerte no permanente): lo que falta, ya con el descuento de la penitencia.
+        if (visitLeft <= 0L && stats.flags().isInOtherworld() && !stats.isHardcoreDeath()
+                && com.hmc.zenkai.feature.hfil.YemmaPenance.active()) {
+            long wait = com.hmc.zenkai.feature.hfil.YemmaPenance.remaining(stats, mc.player.level().getGameTime());
+            if (wait > 0L) {
+                out.add(new Badge("yemma_wait", null, com.hmc.zenkai.util.ZenkaiNumbers.clock(wait), 0xFFC8EBFF));
+            }
         }
 
         // Forma prestada (vistazo, FormGlimpse): su icono con el tiempo que queda; en los últimos 10 s parpadea en rojo.

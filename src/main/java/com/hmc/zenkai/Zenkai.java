@@ -642,7 +642,8 @@ public class Zenkai {
                     ctx -> new GenericGeoRenderer<>(ctx, new GenericGeoModel<>("isaac", true), 0.5f));
 
             EntityRenderers.register(ModEntities.YEMMA.get(),
-                    ctx -> new GenericGeoRenderer<>(ctx, GenericGeoModel.blinking("yemma"), 4f));
+                    ctx -> new GenericGeoRenderer<>(ctx, new com.hmc.zenkai.client.render_and_model_entities.entity.YemmaModel(), 4f)
+                            .withScale(com.hmc.zenkai.content.entity.otherworld.YemmaEntity.MODEL_SCALE));
 
             EntityRenderers.register(ModEntities.GURU.get(),
                     ctx -> com.hmc.zenkai.client.render_and_model_entities.entity.MasterSceneLayer.on(new GenericGeoRenderer<>(ctx, GenericGeoModel.<com.hmc.zenkai.content.entity.namek.GuruEntity>blinking("guru"), 2f))

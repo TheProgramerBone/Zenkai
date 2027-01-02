@@ -1,6 +1,5 @@
 package com.hmc.zenkai.client.gui.screens;
 
-import com.hmc.zenkai.client.gui.PanelText;
 import com.hmc.zenkai.client.gui.ZenkaiPalette;
 import com.hmc.zenkai.feature.master.ItemChoiceService.Choice;
 import com.hmc.zenkai.network.MasterChoicePacket;
@@ -8,6 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -22,7 +22,7 @@ import java.util.List;
  */
 class ItemChoiceScreen extends MasterSubScreen {
 
-    private static final int CELL = 20, COLS = 9, LABEL_H = 10, ROW_SPACE = 4, OFF_GAP = 6;
+    private static final int CELL = 20, COLS = 9, ROW_SPACE = 4, OFF_GAP = 6;
 
     /** Siluetas vanilla de las casillas vacías de lo equipado: casco, pechera, pantalón, botas y mano secundaria. */
     private static final String[] EMPTY = {"helmet", "chestplate", "leggings", "boots", "shield"};
@@ -67,9 +67,19 @@ class ItemChoiceScreen extends MasterSubScreen {
     }
 
     private int left()        { return listLeft() + (areaRight() - listLeft() - COLS * CELL) / 2; }
-    private int equippedTop() { return contentTop() + LABEL_H + 2; }
-    private int bagTop()      { return equippedTop() + CELL + ROW_SPACE + LABEL_H; }
-    private int hotbarTop()   { return bagTop() + 3 * CELL + ROW_SPACE + LABEL_H; }
+    private static Component labelText(String key) { return Component.translatable("screen.zenkai.master.choice." + key); }
+    private int labelH(String key) { return font.split(labelText(key), COLS * CELL).size() * MasterScreen.LINE; }
+    private int equippedTop() { return contentTop() + labelH("equipped") + 2; }
+    private int bagTop()      { return equippedTop() + CELL + ROW_SPACE + labelH("inventory"); }
+    private int hotbarTop()   { return bagTop() + 3 * CELL + ROW_SPACE + labelH("hotbar"); }
+
+    /** Líneas de más de los rótulos y del nombre del objeto elegido (se reservan dos para el más largo). */
+    @Override
+    protected int extraHeight() {
+        int name = 1;
+        for (Choice c : choices) name = Math.max(name, font.split(c.stack().getHoverName(), areaRight() - listLeft()).size());
+        return labelH("equipped") + labelH("inventory") + labelH("hotbar") - 3 * MasterScreen.LINE + (name - 1) * MasterScreen.LINE;
+    }
 
     private void add(int x, int y, ItemStack stack, int slot) {
         Choice choice = choices.stream().filter(c -> c.slot() == slot).findFirst().orElse(null);
@@ -112,15 +122,18 @@ class ItemChoiceScreen extends MasterSubScreen {
             if (mouseX >= c.x() && mouseX < c.x() + CELL && mouseY >= c.y() && mouseY < c.y() + CELL) hovered = c;
         }
         if (selected != null) {
-            PanelText.centeredOnDark(g, font, PanelText.fit(font, selected.stack().getHoverName(), areaRight() - listLeft()),
-                    (listLeft() + areaRight()) / 2, buttonsTop() - 13, ZenkaiPalette.TEXT);
+            List<FormattedCharSequence> name = font.split(selected.stack().getHoverName(), areaRight() - listLeft());
+            int y = buttonsTop() - 3 - name.size() * MasterScreen.LINE;
+            for (FormattedCharSequence line : name) {
+                g.drawString(font, line, (listLeft() + areaRight() - font.width(line)) / 2, y, ZenkaiPalette.TEXT, true);
+                y += MasterScreen.LINE;
+            }
         }
         if (hovered != null && !hovered.stack().isEmpty()) g.renderTooltip(font, hovered.stack(), mouseX, mouseY);
     }
 
     private void label(GuiGraphics g, String key, int rowTop) {
-        PanelText.onDark(g, font, Component.translatable("screen.zenkai.master.choice." + key), left(), rowTop - LABEL_H,
-                ZenkaiPalette.TEXT_OFF);
+        MasterScreen.wrapped(g, font, labelText(key), left(), rowTop - labelH(key), COLS * CELL, ZenkaiPalette.TEXT_OFF);
     }
 
     /** La silueta vanilla, a media fuerza sobre el ciruela. */

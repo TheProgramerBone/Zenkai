@@ -1,5 +1,6 @@
 package com.hmc.zenkai.feature.player;
 
+import com.hmc.zenkai.config.ServerConfig;
 import com.hmc.zenkai.registry.ModGameRules;
 import com.hmc.zenkai.registry.ZenkaiDataAttachments;
 import com.hmc.zenkai.registry.ModDimensions;
@@ -19,7 +20,10 @@ import net.minecraft.world.phys.Vec3;
 public final class OtherworldManager {
     private OtherworldManager() {}
 
-    public static final long REVIVE_DELAY_TICKS = 6000L; // 5 min (20 tps * 60 * 5)
+    /** Espera antes de que Yemma pueda revivir, en ticks ({@code otherworld.revive_wait_minutes}). */
+    public static long reviveDelayTicks() {
+        return ServerConfig.OTHERWORLD_REVIVE_WAIT_MINUTES.get() * 1200L;
+    }
 
     /** Posición de aparición en el otro mundo (ajusta a la entrada de tu estructura). EDITAR
      *  AQUÍ para cambiar dónde reaparece un jugador tras morir/revivir en el Otherworld — Y
@@ -75,6 +79,7 @@ public final class OtherworldManager {
         player.setInvulnerable(false);
 
         stats.setInOtherworld(true);
+        stats.flags().setYemmaDeathPaid(false);
         stats.setOtherworldSince(player.serverLevel().getGameTime());
 
         teleportToOtherworld(player);
@@ -90,6 +95,7 @@ public final class OtherworldManager {
     public static void markPendingOtherworld(ServerPlayer player) {
         PlayerStatsAttachment stats = player.getData(ZenkaiDataAttachments.PLAYER_STATS.get());
         stats.setInOtherworld(true);
+        stats.flags().setYemmaDeathPaid(false);
         stats.setOtherworldSince(player.serverLevel().getGameTime());
         // Se apunta AQUÍ y no en el mixin: aquí sabemos que es una muerte de verdad, y el
         // mixin corre en el respawn, cuando ya no hay forma de distinguirla de un traslado.

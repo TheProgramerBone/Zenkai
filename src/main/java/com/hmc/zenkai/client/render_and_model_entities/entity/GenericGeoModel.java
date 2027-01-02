@@ -58,7 +58,7 @@ public class GenericGeoModel<T extends Entity & GeoAnimatable> extends Defaulted
     }
 
     /** Ojos pintados en la textura: al parpadear se cambia por {@code <nombre>_blink.png} ({@code tools/gen_parpadeo.py}). */
-    private boolean blinks;
+    protected boolean blinks;
 
     /** Modelo por convención, con giro de cabeza y parpadeo. */
     public static <T extends Entity & GeoAnimatable> GenericGeoModel<T> blinking(String name) {

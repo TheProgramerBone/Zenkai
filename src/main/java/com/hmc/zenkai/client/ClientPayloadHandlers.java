@@ -41,6 +41,10 @@ public final class ClientPayloadHandlers {
         Minecraft.getInstance().setScreen(new MasterScreen(p.masterId(), p.entityId(), p.services()));
     }
 
+    public static void openYemma(com.hmc.zenkai.feature.dialogue.OpenYemmaScreenPayload p) {
+        Minecraft.getInstance().setScreen(new com.hmc.zenkai.client.gui.screens.YemmaScreen(p));
+    }
+
     public static void openRaceSelection() {
         Minecraft.getInstance().setScreen(new com.hmc.zenkai.client.gui.screens.RaceSelectionScreen());
     }

@@ -36,6 +36,7 @@ import com.hmc.zenkai.network.MasterChoicePayload;
 import com.hmc.zenkai.network.MasterServicePacket;
 import com.hmc.zenkai.network.OpenMasterPayload;
 import com.hmc.zenkai.util.ZenkaiNumbers;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -51,6 +52,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Lo que ofrece un maestro. Pantalla PROPIA, no una pestaña de ZenkaiMenuScreen: es apaisada (el maestro ocupa el tercio
@@ -65,6 +67,10 @@ import java.util.List;
  * {@link Row#lock} repite las comprobaciones del servidor (SkillBuyPacket.purchase, TechniquePacket) para que nada parezca
  * comprable y luego se rechace; la autoridad sigue siendo del servidor. Los servicios llegan resueltos en OpenMasterPayload
  * y se refrescan con {@link #updateServices}, que trae también lo que contesta el maestro.
+ *
+ * Ningún texto se recorta (regla de textos largos, Guía: gui/gui.md): cabecera, pestañas, filas, panel y nombre parten en
+ * líneas; el marco crece lo que pidan las líneas de más y, sin ventana, la lista y el panel ganan barra de scroll. Los
+ * submenús ({@link MasterSubScreen}, {@link StructurePickerScreen}) comparten los ayudantes estáticos de aquí.
  *
  * Fondo: master_screen.png (tools/gen_master_screen.py), uno para el conjunto de maestros: los distingue su retrato 3D.
  * ACOPLAMIENTO: IDEAL_W/IDEAL_H/PORTRAIT_W/PADDING están duplicados en ese script; si cambian, regenerar la textura.
@@ -87,8 +93,11 @@ public class MasterScreen extends Screen {
 
     private static final int TABS_TOP = 34, TAB_H = 15, TAB_GAP = 4;
     private static final int ROW_H = 20, ICON = 16, ICON_GAP = 5;
-    /** Panel de detalle: tres renglones de descripción y uno para lo que falta. */
-    private static final int DETAIL_H = 48, DETAIL_PAD = 5, LINE = 10, DESC_LINES = 3;
+    /** Panel de detalle: de base cuatro renglones; crece con el texto hasta el tope y luego tiene barra. */
+    private static final int DETAIL_MIN = 48, DETAIL_MAX = 98, DETAIL_PAD = 5;
+    static final int LINE = 10;
+    /** Bordes del fondo que no se estiran cuando el panel crece. */
+    private static final int BG_CAP = 20;
     private static final int GAP = 5;
     private static final int SCROLLBAR_GAP = 6;
     private static final int TOOLTIP_W = 200;
@@ -102,6 +111,8 @@ public class MasterScreen extends Screen {
     private final int entityId;
 
     private int bgW, bgH, left, top;
+    /** Alto sin crecer; dónde caen las pestañas y la lista según las líneas que hayan ocupado. */
+    private int baseH, tabsTop, tabH = TAB_H, detailH = DETAIL_MIN;
     private final List<Tab> tabs = new ArrayList<>();
     private @Nullable Tab tab;
     private final List<Row> rows = new ArrayList<>();
@@ -128,15 +139,17 @@ public class MasterScreen extends Screen {
     }
 
     /** Servicios al día tras usar uno, sin mover la pestaña ni el scroll, y lo que contestó el maestro. */
-    /** Solo para las capturas de desarrollo: el submenú de las oleadas, como lo abre su fila. */
-    public void openWavesForShots() {
+    /** Solo para las capturas de desarrollo: pulsa la primera fila de servicio que abra ese submenú. */
+    public void openViewForShots(String view) {
         for (OpenMasterPayload.ServiceEntry entry : services) {
-            if (MasterServiceRules.VIEW_WAVES.equals(entry.view()) && minecraft != null) {
-                minecraft.setScreen(new WavesChoiceScreen(this, masterId, entityId, entry));
+            if (view.equals(entry.view())) {
+                new ServiceRow(entry).take();
+                return;
             }
         }
     }
 
+    /** Servicios al día tras usar uno, sin mover la pestaña ni el scroll, y lo que contestó el maestro. */
     public void updateServices(List<OpenMasterPayload.ServiceEntry> services, Component reply) {
         this.services = List.copyOf(services);
         if (!reply.getString().isEmpty()) {
@@ -144,6 +157,7 @@ public class MasterScreen extends Screen {
             this.replyTicks = REPLY_TICKS + reply.getString().length();   // lo largo dura más
         }
         if (tab == Tab.SERVICES) fillRows();
+        relayout();
     }
 
     /** La lista de lo que vale para un servicio acaba de llegar: abre su submenú. */
@@ -370,7 +384,7 @@ public class MasterScreen extends Screen {
         var w = PanelSizing.fitAxis(IDEAL_W, this.width, MARGIN, MARGIN);
         var h = PanelSizing.fitAxis(IDEAL_H, this.height, MARGIN, MARGIN);
         bgW = w.size();
-        bgH = h.size();
+        baseH = bgH = h.size();
         left = w.pos();
         top = h.pos();
 
@@ -378,6 +392,7 @@ public class MasterScreen extends Screen {
         for (Tab t : Tab.values()) if (!rowsOf(t).isEmpty()) tabs.add(t);
         if (tab == null || !tabs.contains(tab)) tab = tabs.isEmpty() ? null : tabs.get(0);
         fillRows();
+        relayout();
     }
 
     /** Solo capturas (ScreenShots) y atajos: abre en la pestaña de ese índice, si existe. */
@@ -387,6 +402,7 @@ public class MasterScreen extends Screen {
         focused = 0;
         scrollBar.setValue(0);
         fillRows();
+        relayout();
     }
 
     @Override
@@ -396,7 +412,7 @@ public class MasterScreen extends Screen {
 
     // ── Geometría ────────────────────────────────────────────────────────────
 
-    // Sin private lo que comparte StructurePickerScreen, que se dibuja sobre este mismo marco.
+    // Sin private lo que comparten los submenús, que se dibujan sobre este mismo marco.
     int top()        { return top; }
     int contentTop() { return top + PADDING; }
     int bottom()     { return top + bgH - PADDING; }
@@ -404,27 +420,86 @@ public class MasterScreen extends Screen {
     int areaRight() { return left + bgW - PADDING; }
     /** Fin del texto de una fila: deja sitio fijo a la barra, se dibuje o no. */
     int listRight() { return areaRight() - ScrollBar.W - SCROLLBAR_GAP; }
-    private int rowsTop()   { return top + TABS_TOP + TAB_H + GAP; }
-    private int detailTop() { return top + bgH - PADDING - DETAIL_H; }
-    private int visibleRows() { return Math.max(1, (detailTop() - GAP - rowsTop()) / ROW_H); }
+    private int rowsTop()   { return tabsTop + tabH + GAP; }
+    private int detailTop() { return top + bgH - PADDING - detailH; }
+    private int viewH()     { return Math.max(ROW_H, detailTop() - GAP - rowsTop()); }
     private int tabW()      { return tabs.isEmpty() ? 0 : (areaRight() - listLeft() - TAB_GAP * (tabs.size() - 1)) / tabs.size(); }
     private int tabX(int i) { return listLeft() + i * (tabW() + TAB_GAP); }
 
+    /** Estira el marco desde su alto actual, sin pasar de la ventana. Lo usan los submenús que necesiten más sitio. */
+    void grow(int extra) {
+        bgH = Math.max(bgH, Math.min(bgH + Math.max(0, extra), height - 2 * MARGIN));
+        top = (height - bgH) / 2;
+    }
+
+    /**
+     * Mide el conjunto y reparte el alto: el marco crece solo lo que pidan las líneas de más, así que con textos cortos se
+     * queda como siempre. Se mide lo peor de cada pestaña para que no salte al cambiar de una a otra.
+     */
+    private void relayout() {
+        if (minecraft == null || minecraft.player == null) return;
+        LocalPlayer p = minecraft.player;
+        int headerH = header(null, PlayerStatsAttachment.get(p));
+        tabH = TAB_H;
+        for (Tab t : tabs) tabH = Math.max(tabH, font.split(t.label, tabW() - 6).size() * LINE + 5);
+        int textW = areaRight() - listLeft() + 2 - 2 * DETAIL_PAD;
+        int lines = 0, rowsExtra = 0;
+        for (Tab t : tabs) {
+            int extra = 0;
+            for (Row row : rowsOf(t)) {
+                extra += lay(p, row).height() - ROW_H;
+                if (!row.header()) lines = Math.max(lines, detailLines(p, row, false, textW).size());
+            }
+            rowsExtra = Math.max(rowsExtra, extra);
+        }
+        int detail = Math.max(DETAIL_MIN, Math.min(DETAIL_MAX, lines * LINE + 8));
+        int extra = headerH - (TABS_TOP) + tabH - TAB_H + rowsExtra + detail - DETAIL_MIN;
+        bgH = baseH;
+        top = (height - bgH) / 2;
+        grow(extra);
+        // Con ventana corta, el panel cede antes que la lista.
+        detailH = Math.max(DETAIL_MIN, detail - Math.max(0, extra - (bgH - baseH)));
+        tabsTop = top + headerH;
+    }
+
     private int tabAt(double mx, double my) {
-        if (my < top + TABS_TOP || my >= top + TABS_TOP + TAB_H) return -1;
+        if (my < tabsTop || my >= tabsTop + tabH) return -1;
         for (int i = 0; i < tabs.size(); i++) if (mx >= tabX(i) && mx < tabX(i) + tabW()) return i;
         return -1;
     }
 
+    /** Una fila ya partida en líneas: el alto lo pone la columna que más ocupe. */
+    private record Laid(List<FormattedCharSequence> name, List<FormattedCharSequence> right, int height) {}
+
+    private Laid lay(LocalPlayer p, Row row) {
+        int textW = listRight() - listLeft();
+        if (!row.header()) textW -= row.hasIcon() ? ICON + ICON_GAP : DETAIL_PAD - 2;
+        Component cost = row.header() ? Component.empty()
+                : row.owned(p) ? Component.translatable("screen.zenkai.master.learned") : row.cost(p);
+        List<FormattedCharSequence> right = cost.getString().isEmpty() ? List.of() : font.split(cost, textW / 2);
+        int rightW = 0;
+        for (FormattedCharSequence l : right) rightW = Math.max(rightW, font.width(l));
+        List<FormattedCharSequence> name = font.split(row.name(), textW - (rightW > 0 ? rightW + 6 : 0));
+        return new Laid(name, right, Math.max(ROW_H, Math.max(name.size(), right.size()) * LINE + 10));
+    }
+
     private int rowAt(double mx, double my) {
-        if (mx < listLeft() - 2 || mx >= listRight() + 2 || my < rowsTop()) return -1;
-        int rel = (int) ((my - rowsTop()) / ROW_H), i = rel + scrollBar.value();
-        return rel < visibleRows() && i < rows.size() ? i : -1;
+        if (minecraft == null || minecraft.player == null) return -1;
+        if (mx < listLeft() - 2 || mx >= listRight() + 2 || my < rowsTop() || my >= rowsTop() + viewH()) return -1;
+        int y = rowsTop() - scrollBar.value();
+        for (int i = 0; i < rows.size(); i++) {
+            y += lay(minecraft.player, rows.get(i)).height();
+            if (my < y) return i;
+        }
+        return -1;
     }
 
     private void syncScrollBar() {
-        scrollBar.setBounds(areaRight() - ScrollBar.W, rowsTop(), visibleRows() * ROW_H);
-        scrollBar.setRange(rows.size(), visibleRows());
+        if (minecraft == null || minecraft.player == null) return;
+        int content = 0;
+        for (Row row : rows) content += lay(minecraft.player, row).height();
+        scrollBar.setBounds(areaRight() - ScrollBar.W, rowsTop(), viewH());
+        scrollBar.setRange(content, viewH());
     }
 
     // ── Render ───────────────────────────────────────────────────────────────
@@ -434,8 +509,16 @@ public class MasterScreen extends Screen {
     @Override
     public void renderBackground(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(g, mouseX, mouseY, partialTick);
-        // Destino distinto del origen a propósito: con ventana pequeña se escala la textura entera en vez de recortarla.
-        g.blit(BG_TEX, left, top, bgW, bgH, 0, 0, IDEAL_W, IDEAL_H, IDEAL_W, IDEAL_H);
+        blitFrame(g, left, top, bgW, bgH);
+    }
+
+    /** El fondo por franjas: al crecer solo se estira el centro y el marco conserva su grosor. */
+    static void blitFrame(GuiGraphics g, int left, int top, int w, int h) {
+        int mid = IDEAL_H - 2 * BG_CAP;
+        // Destino distinto del origen a propósito: con ventana pequeña se escala la textura en vez de recortarla.
+        g.blit(BG_TEX, left, top, w, BG_CAP, 0, 0, IDEAL_W, BG_CAP, IDEAL_W, IDEAL_H);
+        g.blit(BG_TEX, left, top + BG_CAP, w, h - 2 * BG_CAP, 0, BG_CAP, IDEAL_W, mid, IDEAL_W, IDEAL_H);
+        g.blit(BG_TEX, left, top + h - BG_CAP, w, BG_CAP, 0, IDEAL_H - BG_CAP, IDEAL_W, BG_CAP, IDEAL_W, IDEAL_H);
     }
 
     @Override
@@ -444,7 +527,7 @@ public class MasterScreen extends Screen {
         renderMaster(g, mouseX, mouseY);
         if (minecraft == null || minecraft.player == null) return;
         LocalPlayer player = minecraft.player;
-        renderHeader(g, PlayerStatsAttachment.get(player));
+        header(g, PlayerStatsAttachment.get(player));
 
         if (tab == null) {
             PanelText.onDark(g, font, Component.translatable("screen.zenkai.master.nothing"), listLeft(), rowsTop(),
@@ -459,23 +542,83 @@ public class MasterScreen extends Screen {
             hoverSince = System.currentTimeMillis();
         }
         if (hovered >= 0 && !rows.get(hovered).header() && System.currentTimeMillis() - hoverSince >= FOCUS_DELAY_MS) focused = hovered;
-        for (int k = 0; k < visibleRows() && k + scrollBar.value() < rows.size(); k++) {
-            int i = k + scrollBar.value();
-            renderRow(g, player, rows.get(i), rowsTop() + k * ROW_H, i == focused, i == hovered);
+        g.enableScissor(listLeft() - 2, rowsTop(), listRight() + 2, rowsTop() + viewH());
+        int y = rowsTop() - scrollBar.value();
+        for (int i = 0; i < rows.size(); i++) {
+            Laid laid = lay(player, rows.get(i));
+            renderRow(g, player, rows.get(i), laid, y, i == focused, i == hovered);
+            y += laid.height();
         }
+        g.disableScissor();
         scrollBar.render(g, mouseX, mouseY);
         renderDetail(g, player, mouseX, mouseY);
     }
 
-    private void renderHeader(GuiGraphics g, PlayerStatsAttachment st) {
-        PanelText.onDark(g, font, ScreenTitle.styled(this.title), listLeft(), top + PADDING, ZenkaiPalette.GOLD);
+    /** Nombre, TP y MEN. Devuelve a qué altura del panel empiezan las pestañas; sin {@code g} solo mide. */
+    private int header(@Nullable GuiGraphics g, PlayerStatsAttachment st) {
+        int x = listLeft(), w = areaRight() - x, y = top + PADDING;
+        for (FormattedCharSequence line : font.split(ScreenTitle.styled(this.title), w)) {
+            if (g != null) g.drawString(font, line, x, y, ZenkaiPalette.GOLD, true);
+            y += LINE + 1;
+        }
         // TP y MEN con sus colores de rol, igual que en la pestaña de habilidades.
         Component tp = Component.translatable("screen.zenkai.skills.tp", ZenkaiNumbers.screen(st.getTP()));
-        PanelText.onDark(g, font, tp, listLeft(), top + PADDING + 11, ZenkaiPalette.TP_ON_DARK);
         int free = st.mindFree();
-        PanelText.onDark(g, font, Component.translatable("screen.zenkai.skills.mind", ZenkaiNumbers.screen(free),
-                        ZenkaiNumbers.screen(st.getAttribute(ZenkaiAttributes.MIND))),
-                listLeft() + font.width(tp) + 10, top + PADDING + 11, free < 0 ? ZenkaiPalette.ERROR : ZenkaiPalette.MIND_ON_DARK);
+        Component mind = Component.translatable("screen.zenkai.skills.mind", ZenkaiNumbers.screen(free),
+                ZenkaiNumbers.screen(st.getAttribute(ZenkaiAttributes.MIND)));
+        int mindColor = free < 0 ? ZenkaiPalette.ERROR : ZenkaiPalette.MIND_ON_DARK;
+        if (font.width(tp) + 10 + font.width(mind) <= w) {
+            if (g != null) {
+                PanelText.onDark(g, font, tp, x, y, ZenkaiPalette.TP_ON_DARK);
+                PanelText.onDark(g, font, mind, x + font.width(tp) + 10, y, mindColor);
+            }
+            y += LINE;
+        } else {
+            y = wrapped(g, font, tp, x, y, w, ZenkaiPalette.TP_ON_DARK);
+            y = wrapped(g, font, mind, x, y, w, mindColor);
+        }
+        return y + 3 - top;
+    }
+
+    /** Escribe {@code text} en las líneas que pida y devuelve la Y siguiente; sin {@code g} solo mide. */
+    static int wrapped(@Nullable GuiGraphics g, Font font, Component text, int x, int y, int w, int color) {
+        for (FormattedCharSequence line : font.split(text, w)) {
+            if (g != null) g.drawString(font, line, x, y, color, true);
+            y += LINE;
+        }
+        return y;
+    }
+
+    /** El título de un submenú, en las líneas que pida. */
+    static void wrappedTitle(GuiGraphics g, Font font, Component title, int x, int y, int w) {
+        for (FormattedCharSequence line : font.split(ScreenTitle.styled(title), w)) {
+            g.drawString(font, line, x, y, ZenkaiPalette.GOLD, true);
+            y += LINE + 1;
+        }
+    }
+
+    /** Líneas centradas en un hueco de alto {@code h}. */
+    static void centered(GuiGraphics g, Font font, Component text, int cx, int y, int w, int h, int color) {
+        List<FormattedCharSequence> lines = font.split(text, w);
+        int ty = y + (h - lines.size() * LINE + 1) / 2 + 1;
+        for (FormattedCharSequence line : lines) {
+            g.drawString(font, line, cx - font.width(line) / 2, ty, color, true);
+            ty += LINE;
+        }
+    }
+
+    /** Alto de una fila de botones: el de la etiqueta que más líneas pida. */
+    static int buttonHeight(Font font, int w, Component... labels) {
+        int h = TAB_H;
+        for (Component label : labels) h = Math.max(h, font.split(label, w - 6).size() * LINE + 5);
+        return h;
+    }
+
+    static void button(GuiGraphics g, Font font, Component label, int x, int y, int w, int h, boolean on, boolean hover) {
+        frame(g, x, y, w, h, on ? ZenkaiPalette.MASTER_BORDER_MID : ZenkaiPalette.MASTER_DIALOG_PANEL,
+                on ? ZenkaiPalette.MASTER_BORDER_OUT : ZenkaiPalette.MASTER_BORDER_IN);
+        if (on && hover) g.fill(x + 1, y + 1, x + w - 1, y + h - 1, ZenkaiPalette.HOVER_VEIL);
+        centered(g, font, label, x + w / 2, y, w - 6, h, on ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_OFF);
     }
 
     static void frame(GuiGraphics g, int x, int y, int w, int h, int fill, int border) {
@@ -487,79 +630,97 @@ public class MasterScreen extends Screen {
         int over = tabAt(mouseX, mouseY);
         for (int i = 0; i < tabs.size(); i++) {
             boolean on = tabs.get(i) == tab;
-            int x = tabX(i), y = top + TABS_TOP;
-            frame(g, x, y, tabW(), TAB_H, on ? ZenkaiPalette.MASTER_BORDER_MID : ZenkaiPalette.MASTER_DIALOG_PANEL,
+            int x = tabX(i), y = tabsTop;
+            frame(g, x, y, tabW(), tabH, on ? ZenkaiPalette.MASTER_BORDER_MID : ZenkaiPalette.MASTER_DIALOG_PANEL,
                     on ? ZenkaiPalette.MASTER_BORDER_OUT : ZenkaiPalette.MASTER_BORDER_IN);
-            if (!on && over == i) g.fill(x + 1, y + 1, x + tabW() - 1, y + TAB_H - 1, ZenkaiPalette.HOVER_VEIL);
-            PanelText.centeredOnDark(g, font, PanelText.fit(font, tabs.get(i).label, tabW() - 6), x + tabW() / 2, y + 4,
+            if (!on && over == i) g.fill(x + 1, y + 1, x + tabW() - 1, y + tabH - 1, ZenkaiPalette.HOVER_VEIL);
+            centered(g, font, tabs.get(i).label, x + tabW() / 2, y, tabW() - 6, tabH,
                     on ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_OFF);
         }
     }
 
-    private void renderRow(GuiGraphics g, LocalPlayer p, Row row, int y, boolean focus, boolean hover) {
+    private void renderRow(GuiGraphics g, LocalPlayer p, Row row, Laid laid, int y, boolean focus, boolean hover) {
+        int h = laid.height();
         if (row.header()) {
-            PanelText.onDark(g, font, row.name(), listLeft(), y + ROW_H - 12, ZenkaiPalette.GOLD);
-            g.fill(listLeft() - 2, y + ROW_H - 2, listRight() + 2, y + ROW_H - 1, ZenkaiPalette.MASTER_BORDER_MID);
+            int ty = y + h - 2 - laid.name().size() * LINE;
+            for (FormattedCharSequence line : laid.name()) {
+                g.drawString(font, line, listLeft(), ty, ZenkaiPalette.GOLD, true);
+                ty += LINE;
+            }
+            g.fill(listLeft() - 2, y + h - 2, listRight() + 2, y + h - 1, ZenkaiPalette.MASTER_BORDER_MID);
             return;
         }
         boolean owned = row.owned(p);
         boolean can = !owned && row.lock(p) == null;
         int x0 = listLeft() - 2, x1 = listRight() + 2;
-        if (focus) g.fill(x0, y, x1, y + ROW_H - 1, ZenkaiPalette.HOVER_VEIL);
-        g.fill(x0, y + ROW_H - 1, x1, y + ROW_H, ZenkaiPalette.SEPARATOR_DARK);
+        if (focus) g.fill(x0, y, x1, y + h - 1, ZenkaiPalette.HOVER_VEIL);
+        g.fill(x0, y + h - 1, x1, y + h, ZenkaiPalette.SEPARATOR_DARK);
 
-        int x = listLeft(), textY = y + (ROW_H - 9) / 2;
+        int x = listLeft();
         if (row.hasIcon()) {
             if (owned) g.setColor(0.55f, 0.55f, 0.55f, 1f);
-            row.icon(g, x, y + (ROW_H - 1 - ICON) / 2);
+            row.icon(g, x, y + (h - 1 - ICON) / 2);
             g.setColor(1f, 1f, 1f, 1f);
             x += ICON + ICON_GAP;
         } else {
             x += DETAIL_PAD - 2;   // sin icono: alineado con el texto del panel de detalle
         }
-        Component right = owned ? Component.translatable("screen.zenkai.master.learned") : row.cost(p);
-        int rightW = font.width(right);
-        PanelText.rightOnDark(g, font, right, listRight(), textY,
-                owned ? ZenkaiPalette.TEXT_OFF : can ? ZenkaiPalette.TP_ON_DARK : ZenkaiPalette.DENIED);
-        PanelText.onDark(g, font, PanelText.fit(font, row.name(), listRight() - x - (rightW > 0 ? rightW + 6 : 0)), x, textY,
-                !can ? ZenkaiPalette.TEXT_OFF : hover ? ZenkaiPalette.TEXT_HOVER : ZenkaiPalette.OK);
+        int ty = y + (h - laid.right().size() * LINE) / 2;
+        for (FormattedCharSequence line : laid.right()) {
+            g.drawString(font, line, listRight() - font.width(line), ty,
+                    owned ? ZenkaiPalette.TEXT_OFF : can ? ZenkaiPalette.TP_ON_DARK : ZenkaiPalette.DENIED, true);
+            ty += LINE;
+        }
+        ty = y + (h - laid.name().size() * LINE) / 2;
+        for (FormattedCharSequence line : laid.name()) {
+            g.drawString(font, line, x, ty, !can ? ZenkaiPalette.TEXT_OFF : hover ? ZenkaiPalette.TEXT_HOVER : ZenkaiPalette.OK, true);
+            ty += LINE;
+        }
     }
 
-    /** Panel fijo: qué hace la fila y, en rojo, qué falta. Tras usar un servicio, lo que contesta el maestro. */
+    /** Las líneas del panel: primero y en rojo lo que falta, luego qué hace (o lo que contesta el maestro). */
+    private List<Map.Entry<FormattedCharSequence, Integer>> detailLines(LocalPlayer p, Row row, boolean replying, int width) {
+        List<Map.Entry<FormattedCharSequence, Integer>> out = new ArrayList<>();
+        Component why = replying || row.owned(p) ? null : row.lock(p);
+        if (why != null) {
+            for (FormattedCharSequence l : font.split(why, width)) out.add(Map.entry(l, ZenkaiPalette.DENIED));
+        }
+        for (FormattedCharSequence l : font.split(replying ? reply : row.description(), width)) {
+            out.add(Map.entry(l, ZenkaiPalette.TEXT));
+        }
+        return out;
+    }
+
+    /** Panel de detalle; lo que no quepa se lee con la barra. */
     private void renderDetail(GuiGraphics g, LocalPlayer p, int mouseX, int mouseY) {
         int x = listLeft() - 2, y = detailTop(), w = areaRight() - x;
-        frame(g, x, y, w, DETAIL_H, ZenkaiPalette.MASTER_DIALOG_PANEL, ZenkaiPalette.MASTER_BORDER_IN);
+        frame(g, x, y, w, detailH, ZenkaiPalette.MASTER_DIALOG_PANEL, ZenkaiPalette.MASTER_BORDER_IN);
         if (rows.isEmpty()) return;
         Row row = rows.get(focused);
         int tx = x + DETAIL_PAD, tw = w - 2 * DETAIL_PAD, ty = y + DETAIL_PAD;
 
-        overDetail = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + DETAIL_H;
+        overDetail = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + detailH;
         boolean replying = replyTicks > 0;
-        Component why = replying || row.owned(p) ? null : row.lock(p);
-        int room = why == null ? DESC_LINES + 1 : DESC_LINES;
-        Component text = replying ? reply : row.description();
-        List<FormattedCharSequence> lines = font.split(text, tw);
+        int room = (detailH - 8) / LINE;
+        var lines = detailLines(p, row, replying, tw);
         boolean scrolls = lines.size() > room;
-        if (scrolls) lines = font.split(text, tw - ScrollBar.W - SCROLLBAR_GAP);
-        detailBar.setBounds(x + w - ScrollBar.W - 2, y + 2, DETAIL_H - 4);
+        if (scrolls) lines = detailLines(p, row, replying, tw - ScrollBar.W - SCROLLBAR_GAP);
+        detailBar.setBounds(x + w - ScrollBar.W - 2, y + 2, detailH - 4);
         detailBar.setRange(lines.size(), room);
-        if (!text.getString().equals(detailShown)) {
-            detailShown = text.getString();
+        String shown = focused + (replying ? reply : row.description()).getString();
+        if (!shown.equals(detailShown)) {
+            detailShown = shown;
             detailBar.setValue(0);   // texto nuevo: desde arriba
         }
         for (int i = detailBar.value(); i < Math.min(lines.size(), detailBar.value() + room); i++) {
-            g.drawString(font, lines.get(i), tx, ty, ZenkaiPalette.TEXT, true);
+            g.drawString(font, lines.get(i).getKey(), tx, ty, lines.get(i).getValue(), true);
             ty += LINE;
         }
         if (scrolls) detailBar.render(g, mouseX, mouseY);
-        if (why != null) {
-            PanelText.onDark(g, font, PanelText.fit(font, why, tw), tx, y + DETAIL_H - DETAIL_PAD - 8, ZenkaiPalette.DENIED);
-        }
-        // Los datos de más (y el motivo recortado) se leen al pasar el ratón; la descripción larga va con la barra.
-        if (!replying && overDetail && (!row.details().isEmpty() || why != null && PanelText.overflows(font, why, tw))) {
+        // Los datos de más se leen al pasar el ratón.
+        if (!replying && overDetail && !row.details().isEmpty()) {
             List<FormattedCharSequence> tip = new ArrayList<>();
             for (Component d : row.details()) tip.addAll(font.split(d, TOOLTIP_W));
-            if (why != null) tip.addAll(font.split(why.copy().withStyle(net.minecraft.ChatFormatting.RED), TOOLTIP_W));
             g.renderTooltip(font, tip, mouseX, mouseY);
         }
     }
@@ -573,7 +734,9 @@ public class MasterScreen extends Screen {
         Entity e = minecraft.level.getEntity(entityId);
         if (!(e instanceof LivingEntity le)) return;
 
-        int cyTop = top + PADDING, cyBot = top + bgH - PADDING;
+        List<FormattedCharSequence> name = font.split(le.getDisplayName(), PORTRAIT_W - PADDING);
+        // Con el nombre en varias líneas, el modelo le deja sitio.
+        int cyTop = top + PADDING, cyBot = top + bgH - PADDING - (name.size() - 1) * LINE;
         // Un modelo más alto que su caja (DialogueSpeaker.portraitHeight) se reduce y se baja para que quepa entero.
         float extra = 0f;
         int scale = 50;
@@ -583,7 +746,11 @@ public class MasterScreen extends Screen {
         }
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, left + PADDING / 2, cyTop, left + PORTRAIT_W, cyBot, scale,
                 0.0625F + extra / 2f, mouseX, mouseY, le);
-        PanelText.centeredOnDark(g, font, le.getDisplayName(), left + PORTRAIT_W / 2, cyBot - 10, ZenkaiPalette.TEXT);
+        int ny = cyBot - LINE;
+        for (FormattedCharSequence line : name) {
+            g.drawString(font, line, left + PORTRAIT_W / 2 - font.width(line) / 2, ny, ZenkaiPalette.TEXT, true);
+            ny += LINE;
+        }
     }
 
     // ── Entrada ──────────────────────────────────────────────────────────────
@@ -626,7 +793,7 @@ public class MasterScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         syncScrollBar();
         if (overDetail && detailBar.mouseScrolled(scrollY, 1)) return true;
-        return scrollBar.mouseScrolled(scrollY, 1) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return scrollBar.mouseScrolled(scrollY, LINE) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override

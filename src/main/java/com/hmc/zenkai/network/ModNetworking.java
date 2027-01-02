@@ -826,6 +826,9 @@ public class ModNetworking {
         registrar.playToClient(com.hmc.zenkai.feature.dialogue.OpenDialoguePayload.TYPE,
                 com.hmc.zenkai.feature.dialogue.OpenDialoguePayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openDialogue(payload)));
+        registrar.playToClient(com.hmc.zenkai.feature.dialogue.OpenYemmaScreenPayload.TYPE,
+                com.hmc.zenkai.feature.dialogue.OpenYemmaScreenPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandlers.openYemma(payload)));
         registrar.playToServer(com.hmc.zenkai.feature.dialogue.DialogueChoicePayload.TYPE,
                 com.hmc.zenkai.feature.dialogue.DialogueChoicePayload.STREAM_CODEC,
                 com.hmc.zenkai.feature.dialogue.DialogueChoicePayload::handle);

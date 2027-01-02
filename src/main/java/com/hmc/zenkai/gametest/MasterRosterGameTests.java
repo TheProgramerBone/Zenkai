@@ -96,6 +96,50 @@ public class MasterRosterGameTests {
         });
     }
 
+    /** La silla y los papeles de Yemma son su modelo: no gira. Atiende mientras dura la charla y el veredicto espera al sello. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void yemmaStaysSeatedAndStampsFirst(GameTestHelper helper) {
+        var yemma = (com.hmc.zenkai.content.entity.otherworld.YemmaEntity) ModEntities.YEMMA.get().create(helper.getLevel());
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var pos = helper.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1));
+        yemma.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 90f, 0f);
+        helper.getLevel().addFreshEntity(yemma);
+        sp.moveTo(yemma.getX() + 1, yemma.getY(), yemma.getZ());
+        var att = com.hmc.zenkai.feature.player.PlayerStatsAttachment.get(sp);
+        att.setInOtherworld(true);
+        att.setOtherworldSince(helper.getLevel().getGameTime() - com.hmc.zenkai.feature.player.OtherworldManager.reviveDelayTicks() - 1);
+        yemma.setYHeadRot(-100f);
+        yemma.onDialogueChoice(sp, "revive");
+        helper.assertTrue(att.isInOtherworld(), "Revivió antes del sellazo");
+        helper.runAfterDelay(5, () -> helper.assertTrue(yemma.isListening(), "Con un sello en marcha debe seguir atento"));
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(!yemma.isListening(), "Sin nadie delante vuelve a escribir");
+            helper.assertTrue(yemma.getYRot() == 90f && yemma.yBodyRot == 90f, "La silla giró: " + yemma.getYRot() + " / " + yemma.yBodyRot);
+            yemma.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Baba atiende mientras dura la charla y vuelve a dormitar al cerrarla; una visita que no toca no se concede. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 60)
+    public static void babaListensAndRests(GameTestHelper helper) {
+        var baba = (com.hmc.zenkai.content.entity.otherworld.UranaiBabaEntity) ModEntities.URANAI_BABA.get().create(helper.getLevel());
+        var sp = ZenkaiGameTestHelpers.raceChosenPlayer(helper);
+        var pos = helper.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1));
+        baba.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0f, 0f);
+        helper.getLevel().addFreshEntity(baba);
+        sp.moveTo(baba.getX() + 1, baba.getY(), baba.getZ());
+        baba.interact(sp, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(baba.isListening(), "Al hablarle debe atender");
+        baba.onDialogueChoice(sp, "visit");
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(!baba.isListening(), "Cerrada la charla vuelve al reposo");
+            helper.assertTrue(!com.hmc.zenkai.feature.player.EarthVisit.isOnVisit(sp), "Un vivo no puede irse de visita");
+            baba.discard();
+            helper.succeed();
+        });
+    }
+
     /** Un servicio de una vez se bloquea solo tras usarlo, y lo que está bloqueado no hace nada. */
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void oneTimeServiceLocksAfterUse(GameTestHelper helper) {

@@ -6,7 +6,6 @@ import com.hmc.zenkai.network.MasterServicePacket;
 import com.hmc.zenkai.network.OpenMasterPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Set;
@@ -35,18 +34,21 @@ class ServiceConfirmScreen extends MasterSubScreen {
     }
 
     @Override
+    protected int contentHeight() { return text(null, 0); }
+
+    @Override
     protected void renderContent(GuiGraphics g, int mouseX, int mouseY) {
-        int x = listLeft(), y = contentTop() + 4, w = areaRight() - listLeft();
-        for (FormattedCharSequence line : font.split(entry.desc(), w)) {
-            g.drawString(font, line, x, y, ZenkaiPalette.TEXT, true);
-            y += 11;
-        }
+        text(g, scrolledTop());
+    }
+
+    /** Escribe la explicación desde {@code top} y devuelve cuánto ocupa; sin {@code g} solo mide. */
+    private int text(GuiGraphics g, int top) {
+        int x = listLeft(), y = top + 4, w = contentRight() - x;
+        y = MasterScreen.wrapped(g, font, entry.desc(), x, y, w, ZenkaiPalette.TEXT);
         if (IRREVERSIBLE.contains(entry.id())) {
-            y += 6;
-            for (FormattedCharSequence line : font.split(Component.translatable("screen.zenkai.master.choice.irreversible"), w)) {
-                g.drawString(font, line, x, y, ZenkaiPalette.DENIED, true);
-                y += 11;
-            }
+            y = MasterScreen.wrapped(g, font, Component.translatable("screen.zenkai.master.choice.irreversible"), x, y + 6, w,
+                    ZenkaiPalette.DENIED);
         }
+        return y - top;
     }
 }

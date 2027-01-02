@@ -217,6 +217,74 @@ public final class ScreenShots {
         }
     }
 
+    /** Yemma en su palacio de verdad (modo «yemma», mundo «new:»): con su mesa de bloques, trabajando, hablando y con los dos gestos. */
+    private static void yemmaPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); mc.options.hideGui = true; wait = WAIT * 2; });
+        java.util.function.BiConsumer<String, float[]> from = (name, v) -> {
+            PLAN.add(() -> {
+                onServer(mc, sp -> {
+                    var ow = sp.server.getLevel(com.hmc.zenkai.registry.ModDimensions.OTHERWORLD_LEVEL);
+                    if (ow == null) return;
+                    var base = com.hmc.zenkai.feature.player.OtherworldManager.OTHERWORLD_SPAWN;
+                    sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                    sp.getAbilities().flying = true;
+                    sp.onUpdateAbilities();
+                    double x = base.getX() + 0.5 + v[0], y = base.getY() + v[1], z = base.getZ() + 50.5 + v[2];
+                    double dx = -v[0], dy = v[3] - v[1] - 1.62, dz = -v[2];
+                    sp.teleportTo(ow, x, y, z, (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+                });
+                wait = name == null ? 400 : 40;
+            });
+            if (name != null) PLAN.add(() -> { capture(mc, name); wait = 2; });
+        };
+        // {x, y, z respecto a sus pies, altura a la que se mira}
+        from.accept(null, new float[]{0, 4, -14, 6});
+        from.accept("YE_frente", new float[]{0, 5, -12, 6});
+        from.accept("YE_suelo", new float[]{1, 0, -8, 7});
+        from.accept("YE_mesa", new float[]{-5, 9, -7, 5.5f});
+        from.accept("YE_lado", new float[]{11, 7, -2, 5.5f});
+        from.accept("YE_espalda", new float[]{6, 10, 8, 6});
+        from.accept("YE_cara", new float[]{1.5f, 7, -6.5f, 8.5f});
+        from.accept("YE_cerca", new float[]{0, 5, -7, 7});
+        java.util.function.Consumer<java.util.function.BiConsumer<net.minecraft.server.level.ServerPlayer, com.hmc.zenkai.content.entity.otherworld.YemmaEntity>> yemma = act ->
+                onServer(mc, sp -> {
+                    var all = sp.serverLevel().getEntitiesOfClass(com.hmc.zenkai.content.entity.otherworld.YemmaEntity.class, sp.getBoundingBox().inflate(24));
+                    Zenkai.LOGGER.info("[yemma] encontrados={} {}", all.size(), all.stream().map(e -> e.position() + " yaw " + e.getYRot()).toList());
+                    if (!all.isEmpty()) act.accept(sp, all.getFirst());
+                });
+        PLAN.add(() -> { yemma.accept((sp, y) -> y.interact(sp, net.minecraft.world.InteractionHand.MAIN_HAND)); wait = 1; });
+        for (int i = 0; i < 7; i++) { int n = i; PLAN.add(() -> { capture(mc, "YE_golpe_" + n); wait = 4; }); }
+        PLAN.add(() -> { wait = 60; });
+        PLAN.add(() -> { capture(mc, "YE_charla"); mc.setScreen(null); wait = 30; });
+        PLAN.add(() -> { yemma.accept((sp, y) -> Zenkai.LOGGER.info("[yemma] tras cerrar atiende={}", y.isListening())); wait = 2; });
+        // Muerto y esperando: el diálogo de dos botones y la pantalla de servicios, con lo permanente a medias y completo.
+        PLAN.add(() -> { yemma.accept((sp, y) -> {
+            var att = PlayerStatsAttachment.get(sp);
+            att.setInOtherworld(true);
+            att.setOtherworldSince(sp.level().getGameTime() - 1100);
+            att.flags().setSoulBalance(4);
+            att.flags().setHfilRegions(3);
+            att.flags().setYemmaMeritSouls(1);
+            sp.getInventory().add(new net.minecraft.world.item.ItemStack(com.hmc.zenkai.registry.ModItems.SOUL.get(), 2));
+            com.hmc.zenkai.feature.player.PlayerLifeCycle.sync(sp);
+            y.interact(sp, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }); mc.options.hideGui = false; wait = 80; });
+        PLAN.add(() -> { capture(mc, "YE_dialogo_espera"); mc.setScreen(null); wait = 10; });
+        PLAN.add(() -> { yemma.accept((sp, y) -> y.onDialogueChoice(sp, "services")); wait = 20; });
+        PLAN.add(() -> { capture(mc, "YE_servicios"); wait = 5; });
+        PLAN.add(() -> { yemma.accept((sp, y) -> { y.onDialogueChoice(sp, "merit"); y.onDialogueChoice(sp, "merit"); }); wait = 20; });
+        PLAN.add(() -> { capture(mc, "YE_servicios_completo"); mc.setScreen(null); mc.options.hideGui = true; wait = 10; });
+        PLAN.add(() -> { yemma.accept((sp, y) -> {
+            var att = PlayerStatsAttachment.get(sp);
+            att.setInOtherworld(true);
+            att.setOtherworldSince(sp.level().getGameTime() - com.hmc.zenkai.feature.player.OtherworldManager.reviveDelayTicks() - 1);
+            y.onDialogueChoice(sp, "revive");
+        }); wait = 1; });
+        for (int i = 0; i < 7; i++) { int n = i; PLAN.add(() -> { capture(mc, "YE_sello_" + n); wait = 4; }); }
+        PLAN.add(() -> { onServer(mc, sp -> Zenkai.LOGGER.info("[yemma] tras el sello: {} muerto={}", sp.level().dimension().location(),
+                PlayerStatsAttachment.get(sp).isInOtherworld())); mc.options.hideGui = false; wait = 20; });
+    }
+
     /** Gurú (modo «guru», con mundo «new:»): su trono de frente, en diagonal, de perfil y de espalda, con la IA puesta (el cuerpo no debe
      *  girar y la cabeza sí), y su diálogo abierto por el clic real. */
     private static void guruPlan(Minecraft mc) {
@@ -353,7 +421,7 @@ public final class ScreenShots {
         String[] only = mode.startsWith("masters ") ? mode.substring(8).trim().split(",") : null;
         for (String id : only != null ? only : new String[]{"roshi", "goku", "vegeta", "freezer", "piccolo", "cell", "babidi", "kami", "korin", "kaio", "toribot",
                 "bills", "whis", "red_ogre", "blue_ogre", "angel", "saibaman", "shadow_clone",
-                "zarbon", "zarbon_monster", "dodoria", "cui", "frieza_soldier", "frieza_scout", "guldo", "recoome", "burter", "jeice", "ginyu", "nail"}) {
+                "zarbon", "zarbon_monster", "dodoria", "cui", "frieza_soldier", "frieza_scout", "guldo", "recoome", "burter", "jeice", "ginyu", "nail", "yemma"}) {
             PLAN.add(() -> {
                 onServer(mc, sp -> {
                     if (now[0] != null) now[0].discard();
@@ -362,7 +430,7 @@ public final class ScreenShots {
                     var e = type.create(sp.serverLevel());
                     if (e == null) return;
                     sp.teleportTo(sp.serverLevel(), sp.getX(), sp.getY(), sp.getZ(), 0f, 8f);
-                    e.moveTo(sp.getX() - 0.6, sp.getY(), sp.getZ() + 3.2, 155f, 0f);
+                    e.moveTo(sp.getX() - 0.6, sp.getY(), sp.getZ() + (id.equals("yemma") ? 14 : 3.2), 155f, 0f);
                     e.setYBodyRot(155f);
                     e.setYHeadRot(155f);
                     if (e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
@@ -377,7 +445,7 @@ public final class ScreenShots {
             });
             PLAN.add(() -> { capture(mc, "MA_" + id); wait = 2; });
             // De espaldas y de los dos perfiles los calcados de una hoja: ahí se ve si quedó pintado algo que tapaba la pieza.
-            if (java.util.Set.of("piccolo", "freezer", "cell", "babidi", "zarbon", "zarbon_monster", "dodoria", "cui", "frieza_soldier", "frieza_scout", "guldo", "recoome", "burter", "jeice", "ginyu", "nail").contains(id.split("\\+")[0])) for (float turn : new float[]{-25f, 80f, 230f}) {
+            if (java.util.Set.of("yemma", "piccolo", "freezer", "cell", "babidi", "zarbon", "zarbon_monster", "dodoria", "cui", "frieza_soldier", "frieza_scout", "guldo", "recoome", "burter", "jeice", "ginyu", "nail").contains(id.split("\\+")[0])) for (float turn : new float[]{-25f, 80f, 230f}) {
                 PLAN.add(() -> {
                     onServer(mc, sp -> {
                         if (now[0] == null) return;
@@ -3724,7 +3792,7 @@ public final class ScreenShots {
         PLAN.add(() -> { if (mc.screen instanceof MasterScreen ms) { ms.selectTab(2); ms.selectTab(1); ms.selectTab(2); } wait = 5; });
         PLAN.add(() -> {
             capture(mc, "H3_servicios");
-            if (mc.screen instanceof MasterScreen ms) ms.openWavesForShots();
+            if (mc.screen instanceof MasterScreen ms) ms.openViewForShots(com.hmc.zenkai.feature.master.MasterServiceRules.VIEW_WAVES);
             wait = 25;
         });
         PLAN.add(() -> { capture(mc, "H4_oleadas"); mc.setScreen(null); onServer(mc, sp -> {
@@ -3754,6 +3822,59 @@ public final class ScreenShots {
         PLAN.add(() -> { capture(mc, "HB_items"); wait = 3; });
     }
 
+    /**
+     * La pantalla de maestros y sus submenús (modo «mastertext», con mundo «new:»): para revisar que ningún texto se corte,
+     * alargando antes el lang.
+     */
+    private static void masterTextPlan(Minecraft mc) {
+        PLAN.add(() -> { setup(mc, Race.SAIYAN); wait = WAIT * 2; });
+        // Una espada gastada: sin nada que reparar, Tori-Bot no abre su selección de objeto.
+        PLAN.add(() -> { onServer(mc, sp -> {
+            var sword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+            sword.setDamageValue(100);
+            sp.getInventory().setItem(0, sword);
+        }); wait = 10; });
+        final net.minecraft.world.entity.Entity[] now = new net.minecraft.world.entity.Entity[1];
+        for (String id : new String[]{"toribot", "bills", "kaio"}) {
+            PLAN.add(() -> { mc.setScreen(null); onServer(mc, sp -> {
+                if (now[0] != null) now[0].discard();
+                var e = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, id)).create(sp.serverLevel());
+                if (e == null) return;
+                e.moveTo(sp.getX(), sp.getY(), sp.getZ() + 3, 180f, 0f);
+                if (e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+                sp.serverLevel().addFreshEntity(e);
+                now[0] = e;
+            }); wait = 20; });
+            PLAN.add(() -> { onServer(mc, sp -> {
+                if (!(now[0] instanceof com.hmc.zenkai.content.entity.ZenkaiMasterEntity m)) return;
+                PlayerStatsAttachment.get(sp).markMasterMet(m.masterId());
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                        new com.hmc.zenkai.network.OpenMasterPayload(m.masterId(), m.getId(), m.serviceEntries(sp)));
+            }); wait = 15; });
+            for (int t = 0; t < 3; t++) {
+                final int tab = t;
+                PLAN.add(() -> { if (mc.screen instanceof MasterScreen ms) { ms.selectTab(tab); hoverGui(mc, 5, 5); } wait = 6; });
+                PLAN.add(() -> { if (mc.screen instanceof MasterScreen) capture(mc, "TX_" + id + "_" + tab); wait = 1; });
+            }
+            String view = switch (id) {
+                case "popo" -> com.hmc.zenkai.feature.master.MasterServiceRules.VIEW_WAVES;
+                case "bills" -> com.hmc.zenkai.feature.master.ItemChoiceService.VIEW_FOOD;
+                case "babidi" -> com.hmc.zenkai.feature.master.MasterServiceRules.VIEW_CONFIRM;
+                case "toribot" -> com.hmc.zenkai.feature.master.ItemChoiceService.VIEW_ITEMS;
+                default -> null;
+            };
+            if (view != null) {
+                PLAN.add(() -> { if (mc.screen instanceof MasterScreen ms) ms.openViewForShots(view); wait = 20; });
+                PLAN.add(() -> { capture(mc, "TY_" + id); wait = 2; });
+            } else {
+                PLAN.add(() -> { if (now[0] != null) net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                        new com.hmc.zenkai.network.MasterServicePacket("kaio", now[0].getId(), "locate")); wait = 25; });
+                PLAN.add(() -> { capture(mc, "TY_" + id); wait = 2; });
+            }
+        }
+    }
+
     private static void buildPlan(Minecraft mc) {
         if (world.startsWith("new:")) {
             if ("chamber".equals(mode)) chamberPlan(mc);
@@ -3761,6 +3882,8 @@ public final class ScreenShots {
             else if ("travel".equals(mode)) travelPlan(mc);
             else if ("favors".equals(mode) || "pride".equals(mode)) favorsPlan(mc);
             else if ("guru".equals(mode)) guruPlan(mc);
+            else if ("yemma".equals(mode)) yemmaPlan(mc);
+            else if ("mastertext".equals(mode)) masterTextPlan(mc);
             else if ("interiors".equals(mode)) interiorsPlan(mc);
             else if ("finalform".equals(mode)) finalFormPlan(mc, "final_form");
             else if ("goldenblack".equals(mode)) finalFormPlan(mc, "golden_form", "black_form");

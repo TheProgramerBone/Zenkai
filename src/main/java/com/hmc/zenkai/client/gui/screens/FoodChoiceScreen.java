@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
@@ -40,6 +41,7 @@ class FoodChoiceScreen extends MasterSubScreen {
     private static final int CELL = 20, PITCH = 21, HEAD_H = 13, SEARCH_H = 14, FILTER_H = 13, SCROLL_GAP = 4, FILTER_GAP = 2;
     private static final int TRIED_FILL = 0xFF1E3A24;
     private static final String VANILLA = "minecraft";
+    private static final String[] LEGEND = {"tried", "owned", "untried"};
 
     private enum Filter { ALL, UNTRIED, TRIED, OWNED }
 
@@ -89,7 +91,6 @@ class FoodChoiceScreen extends MasterSubScreen {
                 Component.translatable("screen.zenkai.master.food.search"));
         search.setBordered(false);
         search.setMaxLength(64);
-        search.setHint(Component.translatable("screen.zenkai.master.food.search").withStyle(ChatFormatting.DARK_GRAY));
         search.setValue(query);
         search.setResponder(q -> rebuild(true));
         addRenderableWidget(search);
@@ -148,8 +149,9 @@ class FoodChoiceScreen extends MasterSubScreen {
         for (Group gr : groups) {
             List<Dish> found = gr.dishes().stream().filter(d -> matches(gr, d, words)).toList();
             if (found.isEmpty()) continue;
-            lines.add(new Line(gr, List.of(), y, HEAD_H));
-            y += HEAD_H;
+            int head = Math.max(HEAD_H, headerLines(gr).size() * MasterScreen.LINE + 3);
+            lines.add(new Line(gr, List.of(), y, head));
+            y += head;
             if (words.length == 0 && closed.contains(gr.mod())) continue;
             for (int i = 0; i < found.size(); i += cols) {
                 List<Dish> row = found.subList(i, Math.min(found.size(), i + cols));
@@ -166,22 +168,43 @@ class FoodChoiceScreen extends MasterSubScreen {
 
     // ── Geometría ────────────────────────────────────────────────────────────
 
-    private int filterTop()  { return contentTop() + SEARCH_H + 3; }
-    private int listTop()    { return filterTop() + FILTER_H + 4; }
-    private int legendTop()  { return buttonsTop() - 11; }
-    private int viewH()      { return Math.max(PITCH, legendTop() - 4 - listTop()); }
+    private static Component hint() { return Component.translatable("screen.zenkai.master.food.search"); }
+    /** La caja crece para que quepa entero el texto de ejemplo: el del campo vanilla se saldría por la derecha. */
+    private int searchH() {
+        return Math.max(SEARCH_H, font.split(hint(), areaRight() - listLeft() - 8).size() * MasterScreen.LINE + 4);
+    }
+    private int filterTop()  { return contentTop() + searchH() + 3; }
+    private int listTop()    { return filterTop() + filterH() + 4; }
+    private int legendTop()  { return buttonsTop() - legendH(); }
+    private static Component filterText(String key) { return Component.translatable("screen.zenkai.master.food.filter." + key); }
+    private int legendSlot() { return (areaRight() - listLeft()) / 3; }
+    private int filterH() {
+        int h = FILTER_H;
+        for (Filter f : Filter.values()) {
+            h = Math.max(h, font.split(filterText(f.name().toLowerCase(Locale.ROOT)), filterW() - 4).size() * MasterScreen.LINE + 3);
+        }
+        return h;
+    }
+    private int legendH() {
+        int n = 1;
+        for (String key : LEGEND) n = Math.max(n, font.split(filterText(key), legendSlot() - 13).size());
+        return n * MasterScreen.LINE + 1;
+    }
+    @Override
+    protected int extraHeight() { return searchH() - SEARCH_H + filterH() - FILTER_H + legendH() - MasterScreen.LINE - 1; }
+    private int gridH()      { return Math.max(PITCH, legendTop() - 4 - listTop()); }
     private int cols()       { return Math.max(1, (areaRight() - ScrollBar.W - SCROLL_GAP - listLeft() + 1) / PITCH); }
     private int gridRight()  { return areaRight() - ScrollBar.W - SCROLL_GAP + 1; }
     private int filterW()    { return (areaRight() - listLeft() + 2 - 3 * FILTER_GAP) / 4; }
     private int filterX(int i) { return listLeft() - 2 + i * (filterW() + FILTER_GAP); }
 
     private void syncScrollBar() {
-        scrollBar.setBounds(areaRight() - ScrollBar.W, listTop(), viewH());
-        scrollBar.setRange(height_, viewH());
+        scrollBar.setBounds(areaRight() - ScrollBar.W, listTop(), gridH());
+        scrollBar.setRange(height_, gridH());
     }
 
     private @Nullable Line lineAt(double mx, double my) {
-        if (mx < listLeft() || mx >= gridRight() || my < listTop() || my >= listTop() + viewH()) return null;
+        if (mx < listLeft() || mx >= gridRight() || my < listTop() || my >= listTop() + gridH()) return null;
         int at = (int) (my - listTop()) + scrollBar.value();
         for (Line l : lines) if (at >= l.y() && at < l.y() + l.h()) return l;
         return null;
@@ -195,7 +218,7 @@ class FoodChoiceScreen extends MasterSubScreen {
     }
 
     private int filterAt(double mx, double my) {
-        if (my < filterTop() || my >= filterTop() + FILTER_H) return -1;
+        if (my < filterTop() || my >= filterTop() + filterH()) return -1;
         for (int i = 0; i < 4; i++) if (mx >= filterX(i) && mx < filterX(i) + filterW()) return i;
         return -1;
     }
@@ -206,7 +229,7 @@ class FoodChoiceScreen extends MasterSubScreen {
     public void renderBackground(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(g, mouseX, mouseY, partialTick);
         // Aquí y no en renderContent(): el buscador es un widget y se pinta después, encima de su marco.
-        MasterScreen.frame(g, listLeft() - 2, contentTop(), areaRight() - listLeft() + 2, SEARCH_H,
+        MasterScreen.frame(g, listLeft() - 2, contentTop(), areaRight() - listLeft() + 2, searchH(),
                 ZenkaiPalette.MASTER_DIALOG_PANEL, ZenkaiPalette.MASTER_BORDER_IN);
     }
 
@@ -223,24 +246,28 @@ class FoodChoiceScreen extends MasterSubScreen {
 
     @Override
     protected void renderContent(GuiGraphics g, int mouseX, int mouseY) {
+        if (search != null && search.getValue().isEmpty()) {
+            MasterScreen.wrapped(g, font, hint(), listLeft() + 2, contentTop() + 3, areaRight() - listLeft() - 8,
+                    ZenkaiPalette.TEXT_OFF);
+        }
         for (Filter f : Filter.values()) {
             int x = filterX(f.ordinal()), w = filterW();
             boolean on = f == filter;
-            MasterScreen.frame(g, x, filterTop(), w, FILTER_H,
+            int h = filterH();
+            MasterScreen.frame(g, x, filterTop(), w, h,
                     on ? ZenkaiPalette.MASTER_BORDER_MID : ZenkaiPalette.MASTER_DIALOG_PANEL,
                     on ? ZenkaiPalette.MASTER_BORDER_OUT : ZenkaiPalette.MASTER_BORDER_IN);
             if (!on && filterAt(mouseX, mouseY) == f.ordinal()) {
-                g.fill(x + 1, filterTop() + 1, x + w - 1, filterTop() + FILTER_H - 1, ZenkaiPalette.HOVER_VEIL);
+                g.fill(x + 1, filterTop() + 1, x + w - 1, filterTop() + h - 1, ZenkaiPalette.HOVER_VEIL);
             }
-            PanelText.centeredOnDark(g, font, PanelText.fit(font,
-                            Component.translatable("screen.zenkai.master.food.filter." + f.name().toLowerCase(Locale.ROOT)), w - 4),
-                    x + w / 2, filterTop() + 3, on ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_OFF);
+            MasterScreen.centered(g, font, filterText(f.name().toLowerCase(Locale.ROOT)), x + w / 2, filterTop(), w - 4, h,
+                    on ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_OFF);
         }
         syncScrollBar();
-        g.enableScissor(listLeft() - 2, listTop(), gridRight() + 1, listTop() + viewH());
+        g.enableScissor(listLeft() - 2, listTop(), gridRight() + 1, listTop() + gridH());
         for (Line l : lines) {
             int y = listTop() + l.y() - scrollBar.value();
-            if (y + l.h() <= listTop() || y >= listTop() + viewH()) continue;
+            if (y + l.h() <= listTop() || y >= listTop() + gridH()) continue;
             if (l.dishes().isEmpty()) header(g, l.group(), y);
             else for (int i = 0; i < l.dishes().size(); i++) cell(g, l.dishes().get(i), listLeft() + i * PITCH, y);
         }
@@ -255,14 +282,25 @@ class FoodChoiceScreen extends MasterSubScreen {
         if (hovered != null) g.renderComponentTooltip(font, tooltip(hovered), mouseX, mouseY);
     }
 
-    private void header(GuiGraphics g, Group gr, int y) {
-        Component count = Component.literal(ZenkaiNumbers.screen((long) gr.tried()) + " / "
-                + ZenkaiNumbers.screen((long) gr.dishes().size()));
-        PanelText.rightOnDark(g, font, count, gridRight() - 1, y + 2, ZenkaiPalette.TEXT_OFF);
+    private Component count(Group gr) {
+        return Component.literal(ZenkaiNumbers.screen((long) gr.tried()) + " / " + ZenkaiNumbers.screen((long) gr.dishes().size()));
+    }
+
+    private List<FormattedCharSequence> headerLines(Group gr) {
         String mark = closed.contains(gr.mod()) ? "+ " : "▼ ";
-        PanelText.onDark(g, font, PanelText.fit(font, Component.literal(mark + gr.label()),
-                gridRight() - listLeft() - font.width(count) - 6), listLeft(), y + 2, ZenkaiPalette.GOLD);
-        g.fill(listLeft() - 2, y + HEAD_H - 2, gridRight(), y + HEAD_H - 1, ZenkaiPalette.SEPARATOR_DARK);
+        return font.split(Component.literal(mark + gr.label()), gridRight() - listLeft() - font.width(count(gr)) - 6);
+    }
+
+    private void header(GuiGraphics g, Group gr, int y) {
+        PanelText.rightOnDark(g, font, count(gr), gridRight() - 1, y + 2, ZenkaiPalette.TEXT_OFF);
+        List<FormattedCharSequence> name = headerLines(gr);
+        int ty = y + 2;
+        for (FormattedCharSequence line : name) {
+            g.drawString(font, line, listLeft(), ty, ZenkaiPalette.GOLD, true);
+            ty += MasterScreen.LINE;
+        }
+        int h = Math.max(HEAD_H, name.size() * MasterScreen.LINE + 3);
+        g.fill(listLeft() - 2, y + h - 2, gridRight(), y + h - 1, ZenkaiPalette.SEPARATOR_DARK);
     }
 
     private void cell(GuiGraphics g, Dish d, int x, int y) {
@@ -281,14 +319,19 @@ class FoodChoiceScreen extends MasterSubScreen {
     }
 
     private void legend(GuiGraphics g) {
-        String[] keys = {"tried", "owned", "untried"};
-        int slot = (areaRight() - listLeft()) / keys.length, y = legendTop();
-        for (int i = 0; i < keys.length; i++) {
-            Component label = PanelText.fit(font, Component.translatable("screen.zenkai.master.food.filter." + keys[i]), slot - 13);
-            int x = listLeft() + i * slot + (slot - 11 - font.width(label)) / 2;
+        int slot = legendSlot(), y = legendTop();
+        for (int i = 0; i < LEGEND.length; i++) {
+            List<FormattedCharSequence> label = font.split(filterText(LEGEND[i]), slot - 13);
+            int w = 0;
+            for (FormattedCharSequence line : label) w = Math.max(w, font.width(line));
+            int x = listLeft() + i * slot + (slot - 11 - w) / 2;
             MasterScreen.frame(g, x, y, 8, 8, i == 0 ? TRIED_FILL : ZenkaiPalette.MASTER_DIALOG_PANEL,
                     i == 0 ? ZenkaiPalette.OK : i == 1 ? ZenkaiPalette.GOLD : ZenkaiPalette.MASTER_BORDER_IN);
-            PanelText.onDark(g, font, label, x + 11, y, ZenkaiPalette.TEXT_OFF);
+            int ty = y;
+            for (FormattedCharSequence line : label) {
+                g.drawString(font, line, x + 11, ty, ZenkaiPalette.TEXT_OFF, true);
+                ty += MasterScreen.LINE;
+            }
         }
     }
 

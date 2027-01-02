@@ -33,7 +33,10 @@ public record DialogueChoicePayload(int entityId, String choiceId) implements Cu
             Entity e = sp.level().getEntity(pkt.entityId());
             if (!(e instanceof DialogueSpeaker speaker)) return;
             if (e.distanceToSqr(sp) > DialogueService.RANGE * DialogueService.RANGE) return;
-            if ("leave".equals(pkt.choiceId())) return;
+            if ("leave".equals(pkt.choiceId())) {
+                speaker.onDialogueClosed(sp);
+                return;
+            }
             speaker.onDialogueChoice(sp, pkt.choiceId());
         });
     }

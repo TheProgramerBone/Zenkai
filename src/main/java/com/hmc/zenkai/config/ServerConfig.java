@@ -1343,6 +1343,11 @@ public class ServerConfig {
             BUILDER.comment("Players can import hair codes (DragonMineZ codes and Dragon Block C / HairSalon strings) in the Hair tab of the appearance screen, keep them in a personal library and wear them; everyone sees them, no files needed. When false the import UI is hidden, the server rejects new imports and anyone wearing an imported hair falls back to the default style.")
                     .define("customization.allow_custom_hair", true);
 
+    // ── Espera de Yemma (muerte NO permanente): baja frecuencia (.get() directo) ───────────────────
+    public static final ModConfigSpec.IntValue OTHERWORLD_REVIVE_WAIT_MINUTES =
+            BUILDER.comment("Real minutes a dead player must wait in the Otherworld before Yemma can revive them. 0 = no wait. Not used when permadeath.enabled is on.")
+                    .defineInRange("otherworld.revive_wait_minutes", 5, 0, 1440);
+
     // ── Muerte permanente y cuerpos: baja frecuencia (.get() directo) ──────────────────────────────
     public static final ModConfigSpec.BooleanValue PERMADEATH_ENABLED =
             BUILDER.comment("Permanent death. When true, dying sends you to the Otherworld and Yemma no longer revives you after a timer: you need the Dragon Balls wish or you give up and start a new character. The body that holds your items exists even when this is off.")

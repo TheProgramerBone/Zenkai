@@ -233,6 +233,23 @@ public class PlayerStateFlags {
      */
     private long earthVisitCooldownTicks = 0L;
 
+    /** Almas entregadas a Yemma y sin gastar (ver YemmaPenance). */
+    private int soulBalance = 0;
+    public int getSoulBalance() { return soulBalance; }
+    public void setSoulBalance(int v) { this.soulBalance = Math.max(0, v); }
+    /** Almas de mérito ya cobradas: descuento permanente de la espera de Yemma. */
+    private int yemmaMeritSouls = 0;
+    public int getYemmaMeritSouls() { return yemmaMeritSouls; }
+    public void setYemmaMeritSouls(int v) { this.yemmaMeritSouls = Math.max(0, v); }
+    /** Regiones del HFIL recorridas, un bit por cada una de YemmaPenance.REGIONS. */
+    private int hfilRegions = 0;
+    public int getHfilRegions() { return hfilRegions; }
+    public void setHfilRegions(int v) { this.hfilRegions = v; }
+    /** Ya pagó el alma que acorta la espera de ESTA muerte; se apaga al volver a morir. */
+    private boolean yemmaDeathPaid = false;
+    public boolean isYemmaDeathPaid() { return yemmaDeathPaid; }
+    public void setYemmaDeathPaid(boolean v) { this.yemmaDeathPaid = v; }
+
     /** gameTime en que expira el estado "en combate". Ver InCombatState: es un instante
      *  futuro y no un contador para no tener que decrementarlo cada tick. */
     private long inCombatUntil = 0L;
@@ -392,6 +409,10 @@ public class PlayerStateFlags {
         tag.putBoolean("chargingKi",  chargingKi);
         tag.putBoolean("inOtherworld", inOtherworld);
         tag.putLong("otherworldSince", otherworldSince);
+        tag.putInt("soulBalance", soulBalance);
+        tag.putInt("yemmaMeritSouls", yemmaMeritSouls);
+        tag.putInt("hfilRegions", hfilRegions);
+        tag.putBoolean("yemmaDeathPaid", yemmaDeathPaid);
         tag.putLong("earthVisitTicksLeft", earthVisitTicksLeft);
         tag.putLong("earthVisitCooldownTicks", earthVisitCooldownTicks);
         tag.putBoolean("downed", downed);
@@ -518,6 +539,10 @@ public class PlayerStateFlags {
         this.chargingKi  = tag.getBoolean("chargingKi");
         this.inOtherworld = tag.getBoolean("inOtherworld");
         this.otherworldSince = tag.getLong("otherworldSince");
+        this.soulBalance = tag.getInt("soulBalance");
+        this.yemmaMeritSouls = tag.getInt("yemmaMeritSouls");
+        this.hfilRegions = tag.getInt("hfilRegions");
+        this.yemmaDeathPaid = tag.getBoolean("yemmaDeathPaid");
         this.earthVisitTicksLeft = tag.getLong("earthVisitTicksLeft");
         this.earthVisitCooldownTicks = tag.getLong("earthVisitCooldownTicks");
         this.downed = tag.getBoolean("downed");

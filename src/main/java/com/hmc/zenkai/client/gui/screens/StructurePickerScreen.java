@@ -14,6 +14,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
@@ -104,12 +105,12 @@ public class StructurePickerScreen extends Screen {
     protected void init() {
         if (minecraft == null) return;
         parent.init(minecraft, width, height);   // la geometría y el retrato son los suyos
+        parent.grow(searchTop() - parent.top() - 24 + searchH() - SEARCH_H + buttonH() - BUTTON_H);
         String query = search == null ? "" : search.getValue();
         search = new EditBox(font, listLeft() + 2, searchTop() + 4, parent.areaRight() - listLeft() - 8, 9,
                 Component.translatable("screen.zenkai.kaio_structures.search"));
         search.setBordered(false);
         search.setMaxLength(64);
-        search.setHint(Component.translatable("screen.zenkai.kaio_structures.search").withStyle(ChatFormatting.DARK_GRAY));
         search.setValue(query);
         search.setResponder(this::filter);
         addRenderableWidget(search);
@@ -138,27 +139,62 @@ public class StructurePickerScreen extends Screen {
 
     private int listLeft()    { return parent.listLeft(); }
     private int listRight()   { return parent.listRight(); }
-    private int searchTop()   { return parent.top() + 24; }
-    private int rowsTop()     { return searchTop() + SEARCH_H + GAP; }
-    private int buttonsTop()  { return parent.bottom() - BUTTON_H; }
-    private int rowH()        { return recall ? NOTE_ROW_H : ROW_H; }
-    private int visibleRows() { return Math.max(1, (buttonsTop() - GAP - rowsTop()) / rowH()); }
+    private int searchTop()   {
+        return parent.top() + 24 + (font.split(ScreenTitle.styled(title), parent.areaRight() - listLeft()).size() - 1) * 11;
+    }
+    private static Component hint() { return Component.translatable("screen.zenkai.kaio_structures.search"); }
+    /** La caja crece para que quepa entero el texto de ejemplo: el del campo vanilla se saldría por la derecha. */
+    private int searchH()     { return Math.max(SEARCH_H, font.split(hint(), parent.areaRight() - listLeft() - 14).size() * 10 + 5); }
+    private int rowsTop()     { return searchTop() + searchH() + GAP; }
+    private Component askLabel() {
+        return Component.translatable(recall ? "screen.zenkai.kaio_structures.recall" : "screen.zenkai.kaio_structures.ask");
+    }
+    private int buttonH()     {
+        return MasterScreen.buttonHeight(font, buttonW(), Component.translatable("screen.zenkai.gui.back"), askLabel());
+    }
+    private int buttonsTop()  { return parent.bottom() - buttonH(); }
+    private int viewH()       { return Math.max(ROW_H, buttonsTop() - GAP - rowsTop()); }
     private int buttonW()     { return (parent.areaRight() - listLeft() + 2 - BUTTON_GAP) / 2; }
     private int buttonX(int i) { return listLeft() - 2 + i * (buttonW() + BUTTON_GAP); }
 
+    /** Un renglón partido en líneas: el mod se queda como mucho con un tercio, manda el nombre. */
+    private record Laid(List<FormattedCharSequence> name, List<FormattedCharSequence> mod, List<FormattedCharSequence> detail,
+                        int height) {}
+
+    private Laid lay(Line l) {
+        int w = listRight() - listLeft();
+        if (l.structure() == null) {
+            var name = font.split(l.name(), w);
+            return new Laid(name, List.of(), List.of(), Math.max(recall ? NOTE_ROW_H : ROW_H, name.size() * 10 + 4));
+        }
+        var mod = font.split(Component.literal(l.mod()), w / 3);
+        int modW = 0;
+        for (FormattedCharSequence line : mod) modW = Math.max(modW, font.width(line));
+        var name = font.split(l.name(), w - 6 - modW - 6);
+        List<FormattedCharSequence> detail = l.note() == null ? List.of() : font.split(detail(l.note()), w - 6);
+        int top = Math.max(name.size(), mod.size());
+        return new Laid(name, mod, detail, Math.max(recall ? NOTE_ROW_H : ROW_H, (top + detail.size()) * 10 + 4));
+    }
+
     private void syncScrollBar() {
-        scrollBar.setBounds(parent.areaRight() - ScrollBar.W, rowsTop(), visibleRows() * rowH());
-        scrollBar.setRange(shown.size(), visibleRows());
+        int content = 0;
+        for (Line l : shown) content += lay(l).height();
+        scrollBar.setBounds(parent.areaRight() - ScrollBar.W, rowsTop(), viewH());
+        scrollBar.setRange(content, viewH());
     }
 
     private @Nullable Line lineAt(double mx, double my) {
-        if (mx < listLeft() - 2 || mx >= listRight() + 2 || my < rowsTop()) return null;
-        int rel = (int) ((my - rowsTop()) / rowH()), i = rel + scrollBar.value();
-        return rel < visibleRows() && i < shown.size() ? shown.get(i) : null;
+        if (mx < listLeft() - 2 || mx >= listRight() + 2 || my < rowsTop() || my >= rowsTop() + viewH()) return null;
+        int y = rowsTop() - scrollBar.value();
+        for (Line l : shown) {
+            y += lay(l).height();
+            if (my < y) return l;
+        }
+        return null;
     }
 
     private int buttonAt(double mx, double my) {
-        if (my < buttonsTop() || my >= buttonsTop() + BUTTON_H) return -1;
+        if (my < buttonsTop() || my >= buttonsTop() + buttonH()) return -1;
         for (int i = 0; i < 2; i++) if (mx >= buttonX(i) && mx < buttonX(i) + buttonW()) return i;
         return -1;
     }
@@ -169,7 +205,7 @@ public class StructurePickerScreen extends Screen {
     public void renderBackground(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         parent.renderBackground(g, mouseX, mouseY, partialTick);
         // Aquí y no en render(): el buscador es un widget y se pinta justo después, encima de su marco.
-        MasterScreen.frame(g, listLeft() - 2, searchTop(), parent.areaRight() - listLeft() + 2, SEARCH_H,
+        MasterScreen.frame(g, listLeft() - 2, searchTop(), parent.areaRight() - listLeft() + 2, searchH(),
                 ZenkaiPalette.MASTER_DIALOG_PANEL, ZenkaiPalette.MASTER_BORDER_IN);
     }
 
@@ -177,7 +213,13 @@ public class StructurePickerScreen extends Screen {
     public void render(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         parent.renderMaster(g, mouseX, mouseY);
-        PanelText.onDark(g, font, ScreenTitle.styled(title), listLeft(), parent.contentTop(), ZenkaiPalette.GOLD);
+        MasterScreen.wrappedTitle(g, font, title, listLeft(), parent.contentTop(), parent.areaRight() - listLeft());
+
+        // Con el cursor parpadeando delante: el texto empieza un poco a la derecha.
+        if (search != null && search.getValue().isEmpty()) {
+            MasterScreen.wrapped(g, font, hint(), listLeft() + 8, searchTop() + 4, parent.areaRight() - listLeft() - 14,
+                    ZenkaiPalette.TEXT_OFF);
+        }
 
         syncScrollBar();
         Line hovered = lineAt(mouseX, mouseY);
@@ -185,29 +227,25 @@ public class StructurePickerScreen extends Screen {
             PanelText.onDark(g, font, Component.translatable("screen.zenkai.kaio_structures.empty"), listLeft(), rowsTop() + 3,
                     ZenkaiPalette.TEXT_OFF);
         }
-        for (int k = 0; k < visibleRows() && k + scrollBar.value() < shown.size(); k++) {
-            renderLine(g, shown.get(k + scrollBar.value()), rowsTop() + k * rowH(), hovered);
+        g.enableScissor(listLeft() - 2, rowsTop(), listRight() + 2, rowsTop() + viewH());
+        int y = rowsTop() - scrollBar.value();
+        for (Line l : shown) {
+            Laid laid = lay(l);
+            renderLine(g, l, laid, y, hovered);
+            y += laid.height();
         }
+        g.disableScissor();
         scrollBar.render(g, mouseX, mouseY);
 
         int over = buttonAt(mouseX, mouseY);
-        button(g, 0, Component.translatable("screen.zenkai.gui.back"), true, over == 0);
-        button(g, 1, Component.translatable(recall ? "screen.zenkai.kaio_structures.recall" : "screen.zenkai.kaio_structures.ask"),
-                selected != null, over == 1);
+        MasterScreen.button(g, font, Component.translatable("screen.zenkai.gui.back"), buttonX(0), buttonsTop(), buttonW(),
+                buttonH(), true, over == 0);
+        MasterScreen.button(g, font, askLabel(), buttonX(1), buttonsTop(), buttonW(), buttonH(), selected != null, over == 1);
 
         if (hovered != null && hovered.note() != null) {
             g.renderComponentTooltip(font, noteTooltip(hovered), mouseX, mouseY);
-        } else if (hovered != null && hovered.structure() != null && PanelText.overflows(font, hovered.name(), nameRoom(hovered))) {
-            g.renderTooltip(font, font.split(hovered.name(), 200), mouseX, mouseY);
         }
     }
-
-    /** El mod se queda como mucho con un tercio del renglón: manda el nombre. */
-    private Component modLabel(Line l) {
-        return PanelText.fit(font, Component.literal(l.mod()), (listRight() - listLeft()) / 3);
-    }
-
-    private int nameRoom(Line l) { return listRight() - listLeft() - 6 - font.width(modLabel(l)) - 6; }
 
     /** «X 10, Z 20 · Pedida por Fulano». */
     private static Component detail(KaioNote note) {
@@ -215,7 +253,7 @@ public class StructurePickerScreen extends Screen {
         return by == null ? note.coords() : note.coords().copy().append(" · ").append(by);
     }
 
-    /** La ficha completa de una nota: lo que en el renglón puede ir recortado. */
+    /** La ficha completa de una nota: dimensión, sitio, quién la pidió y su mod. */
     private static List<Component> noteTooltip(Line l) {
         KaioNote note = l.note();
         List<Component> lines = new ArrayList<>();
@@ -228,33 +266,32 @@ public class StructurePickerScreen extends Screen {
         return lines;
     }
 
-    private int detailRoom() { return listRight() - listLeft() - 6; }
-
-    private void renderLine(GuiGraphics g, Line l, int y, @Nullable Line hovered) {
-        int x0 = listLeft() - 2, x1 = listRight() + 2, textY = y + 3;
+    private void renderLine(GuiGraphics g, Line l, Laid laid, int y, @Nullable Line hovered) {
+        int x0 = listLeft() - 2, x1 = listRight() + 2, ty = y + 3, h = laid.height();
         if (l.structure() == null) {
-            PanelText.onDark(g, font, PanelText.fit(font, l.name(), listRight() - listLeft()), listLeft(), textY, ZenkaiPalette.GOLD);
-            g.fill(x0, y + rowH() - 1, x1, y + rowH(), ZenkaiPalette.SEPARATOR_DARK);
+            for (FormattedCharSequence line : laid.name()) {
+                g.drawString(font, line, listLeft(), ty, ZenkaiPalette.GOLD, true);
+                ty += 10;
+            }
+            g.fill(x0, y + h - 1, x1, y + h, ZenkaiPalette.SEPARATOR_DARK);
             return;
         }
-        if (l == selected) g.fill(x0, y, x1, y + rowH() - 1, ZenkaiPalette.MASTER_BORDER_MID);
-        else if (l == hovered) g.fill(x0, y, x1, y + rowH() - 1, ZenkaiPalette.HOVER_VEIL);
-        if (l.note() != null) {
-            PanelText.onDark(g, font, PanelText.fit(font, detail(l.note()), detailRoom()), listLeft() + 6, textY + 10,
-                    l == selected ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_OFF);
+        if (l == selected) g.fill(x0, y, x1, y + h - 1, ZenkaiPalette.MASTER_BORDER_MID);
+        else if (l == hovered) g.fill(x0, y, x1, y + h - 1, ZenkaiPalette.HOVER_VEIL);
+        int my = ty;
+        for (FormattedCharSequence line : laid.mod()) {
+            g.drawString(font, line, listRight() - font.width(line), my, ZenkaiPalette.TEXT_OFF, true);
+            my += 10;
         }
-        PanelText.rightOnDark(g, font, modLabel(l), listRight(), textY, ZenkaiPalette.TEXT_OFF);
-        PanelText.onDark(g, font, PanelText.fit(font, l.name(), nameRoom(l)), listLeft() + 6, textY,
-                l == hovered ? ZenkaiPalette.TEXT_HOVER : ZenkaiPalette.TEXT);
-    }
-
-    private void button(GuiGraphics g, int i, Component label, boolean on, boolean hover) {
-        int x = buttonX(i), w = buttonW(), y = buttonsTop();
-        MasterScreen.frame(g, x, y, w, BUTTON_H, on ? ZenkaiPalette.MASTER_BORDER_MID : ZenkaiPalette.MASTER_DIALOG_PANEL,
-                on ? ZenkaiPalette.MASTER_BORDER_OUT : ZenkaiPalette.MASTER_BORDER_IN);
-        if (on && hover) g.fill(x + 1, y + 1, x + w - 1, y + BUTTON_H - 1, ZenkaiPalette.HOVER_VEIL);
-        PanelText.centeredOnDark(g, font, PanelText.fit(font, label, w - 6), x + w / 2, y + 4,
-                on ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_OFF);
+        for (FormattedCharSequence line : laid.name()) {
+            g.drawString(font, line, listLeft() + 6, ty, l == hovered ? ZenkaiPalette.TEXT_HOVER : ZenkaiPalette.TEXT, true);
+            ty += 10;
+        }
+        ty = Math.max(ty, my);
+        for (FormattedCharSequence line : laid.detail()) {
+            g.drawString(font, line, listLeft() + 6, ty, l == selected ? ZenkaiPalette.TEXT : ZenkaiPalette.TEXT_OFF, true);
+            ty += 10;
+        }
     }
 
     // ── Entrada ──────────────────────────────────────────────────────────────
@@ -297,7 +334,7 @@ public class StructurePickerScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         syncScrollBar();
-        return scrollBar.mouseScrolled(scrollY, 1) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return scrollBar.mouseScrolled(scrollY, 10) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
