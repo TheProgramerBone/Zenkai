@@ -910,5 +910,75 @@
         "pitch": 0.8
       }
     ]
+  },
+  "namek_root_cave_loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/warped_forest/ambience",
+        "volume": 0.35,
+        "pitch": 0.7,
+        "stream": true
+      }
+    ]
+  },
+  "namek_root_cave_additions": {
+    "subtitle": "sounds.zenkai.namek_root_cave_additions",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak1",
+        "volume": 0.5,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak2",
+        "volume": 0.5,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak3",
+        "volume": 0.5,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak4",
+        "volume": 0.5,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak5",
+        "volume": 0.5,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water1",
+        "volume": 0.7,
+        "pitch": 0.7,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water2",
+        "volume": 0.7,
+        "pitch": 0.7,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water3",
+        "volume": 0.7,
+        "pitch": 0.7,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water4",
+        "volume": 0.7,
+        "pitch": 0.7,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water5",
+        "volume": 0.7,
+        "pitch": 0.7,
+        "weight": 2
+      }
+    ]
   }
 }

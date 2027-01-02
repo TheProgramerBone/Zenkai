@@ -208,7 +208,7 @@ public class NamekSauropodEntity extends Animal implements GeoEntity {
         goalSelector.addGoal(2, new AvoidEntityGoal<>(this, TRexEntity.class, (float) TREX_SIGHT, 1.4D, 1.7D,
                 e -> getTarget() == null && !((TRexEntity) e).isAsleep()));
         goalSelector.addGoal(3, new BreedGoal(this, 1.0D));
-        goalSelector.addGoal(4, new TemptGoal(this, 1.1D, Ingredient.of(ModItems.NAMEK_BERRY.get()), false));
+        goalSelector.addGoal(4, new TemptGoal(this, 1.1D, Ingredient.of(com.hmc.zenkai.registry.ModTags.Items.SAUROPOD_FOOD), false));
         goalSelector.addGoal(5, new FollowParentGoal(this, 1.1D));
         goalSelector.addGoal(6, new EatBerriesGoal());
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D));
@@ -226,7 +226,7 @@ public class NamekSauropodEntity extends Animal implements GeoEntity {
 
     @Override
     public boolean isFood(@NotNull ItemStack stack) {
-        return stack.is(ModItems.NAMEK_BERRY.get());
+        return stack.is(com.hmc.zenkai.registry.ModTags.Items.SAUROPOD_FOOD);
     }
 
     @Override

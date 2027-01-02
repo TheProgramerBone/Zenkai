@@ -337,6 +337,12 @@ public class PlayerStateFlags {
     /** Anota el descubrimiento; la furia mejora uno previo (nunca lo empeora). */
     public void discover(String form, boolean byRage) { discoveredForms.merge(form, byRage, (a, b) -> a || b); }
 
+    /** null: sin descubrir; true: la descubrió la furia. */
+    public Boolean getDiscovery(String form) { return discoveredForms.get(form); }
+    public void setDiscovery(String form, Boolean byRage) {
+        if (byRage == null) discoveredForms.remove(form); else discoveredForms.put(form, byRage);
+    }
+
     public long getRageAllyEventTick() { return rageAllyEventTick; }
     public void setRageAllyEventTick(long t) { this.rageAllyEventTick = t; }
     public long getRageMinorEventTick() { return rageMinorEventTick; }

@@ -86,6 +86,18 @@ public final class ModFeatures {
             FEATURES.register("namek_nest",
                     () -> new com.hmc.zenkai.worldgen.NamekNestFeature(NoneFeatureConfiguration.CODEC));
 
+    public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekRootCaveFeature> NAMEK_ROOT_CAVE =
+            FEATURES.register("namek_root_cave",
+                    () -> new com.hmc.zenkai.worldgen.NamekRootCaveFeature(NoneFeatureConfiguration.CODEC));
+
+    public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekRootHallFeature> NAMEK_ROOT_HALL =
+            FEATURES.register("namek_root_hall",
+                    () -> new com.hmc.zenkai.worldgen.NamekRootHallFeature(NoneFeatureConfiguration.CODEC));
+
+    public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekCaveLifeFeature> NAMEK_CAVE_LIFE =
+            FEATURES.register("namek_cave_life",
+                    () -> new com.hmc.zenkai.worldgen.NamekCaveLifeFeature(NoneFeatureConfiguration.CODEC));
+
     public static final DeferredHolder<Feature<?>, com.hmc.zenkai.worldgen.NamekGrottoFeature> NAMEK_GROTTO =
             FEATURES.register("namek_grotto",
                     () -> new com.hmc.zenkai.worldgen.NamekGrottoFeature(NoneFeatureConfiguration.CODEC));

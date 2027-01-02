@@ -261,6 +261,10 @@ public final class RageSystem {
         Race race = att.getRace();
         int depth = FormAccess.depthOf(race, form);
         if (FormIds.BEAST.equals(form)) att.setBeastFury(true);      // recuerda que sintió la furia: abre la compra de su nodo
+        // Lo que había antes: si tras conceder la forma sigue cerrada, se deja como estaba (sin nodo regalado ni préstamo inútil).
+        int ownedBefore = att.skillTree().ownedLevel(form);
+        boolean waivedBefore = att.skillTree().isMindWaived(form);
+        FormGlimpse.Snapshot glimpseBefore = FormGlimpse.snapshot(att, form);
         if (FormGlimpse.viaOf(form, com.hmc.zenkai.feature.skilltree.SkillTreeData.GLIMPSE_RAGE)) {
             // Forma por DESCUBRIR (SSJ1, SSJ2, Beast, Pleno): la furia no la regala; la presta un rato y deja la compra con el
             // descuento mayor.
@@ -276,7 +280,10 @@ public final class RageSystem {
             return false;
         }
         if (!FormAccess.unlocked(sp, form)) {
-            LOGGER.warn("[Zenkai] {} concedida pero sigue sin estar desbloqueada (requisitos propios sin cumplir)", form);
+            LOGGER.warn("[Zenkai] {} sigue sin estar desbloqueada tras concederla (requisitos propios sin cumplir): se deshace", form);
+            att.skillTree().setOwned(form, ownedBefore);
+            att.skillTree().setMindWaived(form, waivedBefore);
+            FormGlimpse.restore(att, form, glimpseBefore);
             return false;
         }
         trace.form = form;

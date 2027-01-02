@@ -151,8 +151,20 @@ public final class NamekCaveGameTests {
         try {
             fill(level, min, max, ModBlocks.NAMEKIAN_STONE.get().defaultBlockState());
             level.setBlock(ore, Blocks.IRON_ORE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            // Una cueva de ruido que cruza por debajo del montón: el suelo de la cámara tiene que salir entero igual.
+            fill(level, new BlockPos(cx - 20, floor - 6, cz - 4), new BlockPos(cx + 20, floor + 1, cz + 4), Blocks.AIR.defaultBlockState());
             NamekNest.apply(level, chamber, min.getX(), min.getZ(), max.getX(), max.getZ(), false);
             helper.assertTrue(level.getBlockState(new BlockPos(cx, floor + 9, cz)).isAir(), "La cámara no está hueca");
+            int holes = 0;
+            for (int dx = -13; dx <= 13; dx++) {
+                for (int dz = -13; dz <= 13; dz++) {
+                    if (dx * dx + dz * dz > 169) continue;
+                    for (int y = floor - 3; y <= floor; y++) {
+                        if (level.getBlockState(new BlockPos(cx + dx, y, cz + dz)).isAir()) holes++;
+                    }
+                }
+            }
+            helper.assertTrue(holes == 0, "El suelo del nido tiene " + holes + " huecos");
             helper.assertTrue(!level.getBlockState(ore).is(Blocks.IRON_ORE), "La cáscara dejó una mena a la vista");
             int eggs = 0, nacre = 0, rib = 0, shell = 0, sand = 0;
             for (BlockPos p : BlockPos.betweenClosed(min, max)) {
@@ -220,5 +232,40 @@ public final class NamekCaveGameTests {
         for (BlockPos p : BlockPos.betweenClosed(min, max)) {
             level.setBlock(p, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
+    }
+
+    /** Un acuífero pegado a la gruta no se cuela por la bóveda: se talla dentro de agua y nada mojado queda junto al aire. */
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty", timeoutTicks = 200)
+    public static void namekGrottoKeepsAquifersOut(GameTestHelper helper) {
+        net.minecraft.server.level.ServerLevel level = helper.getLevel();
+        net.minecraft.core.BlockPos base = helper.absolutePos(net.minecraft.core.BlockPos.ZERO);
+        int x0 = base.getX() & ~15, z0 = base.getZ() & ~15, water = 232;
+        var min = new net.minecraft.core.BlockPos(x0, water + 1, z0);
+        var max = new net.minecraft.core.BlockPos(x0 + 15, water + 20, z0 + 15);
+        int air = 0;
+        try {
+            for (long seed = 1; seed <= 4; seed++) {
+                for (var p : net.minecraft.core.BlockPos.betweenClosed(min, max)) {
+                    level.setBlock(p, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+                }
+                // El borde de la gruta central cruza el chunk.
+                var layout = com.hmc.zenkai.worldgen.NamekGrotto.layout(seed, x0 - 10, z0 + 8, water);
+                com.hmc.zenkai.worldgen.NamekGrotto.apply(level, layout, x0, z0, x0 + 15, z0 + 15);
+                for (var p : net.minecraft.core.BlockPos.betweenClosed(min.offset(1, 0, 1), max.offset(-1, -1, -1))) {
+                    if (!level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.CAVE_AIR)) continue;
+                    air++;
+                    for (var d : net.minecraft.core.Direction.values()) {
+                        if (d == net.minecraft.core.Direction.DOWN) continue;
+                        helper.assertTrue(level.getFluidState(p.relative(d)).isEmpty(), "Entra agua en la gruta por " + p.relative(d) + ", semilla " + seed);
+                    }
+                }
+            }
+        } finally {
+            for (var p : net.minecraft.core.BlockPos.betweenClosed(min.below(12), max)) {
+                level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        helper.assertTrue(air > 500, "Casi no se talló: " + air);
+        helper.succeed();
     }
 }

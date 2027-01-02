@@ -127,6 +127,7 @@ public final class NamekFaunaGameTests {
         List<NamekSauropodEntity> calves = List.of();
         try {
             helper.assertTrue(a.isFood(new ItemStack(ModItems.NAMEK_BERRY.get())), "La baya namek no es su comida");
+            helper.assertTrue(a.isFood(new ItemStack(ModBlocks.AJISA_POD.get())), "La vaina de ajisa no es su comida");
             helper.assertTrue(!a.isFood(new ItemStack(net.minecraft.world.item.Items.WHEAT)), "Se cría con trigo");
             a.spawnChildFromBreeding(level, b);
             calves = level.getEntitiesOfClass(NamekSauropodEntity.class, a.getBoundingBox().inflate(4), NamekSauropodEntity::isBaby);

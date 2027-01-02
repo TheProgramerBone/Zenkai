@@ -40,6 +40,8 @@ public class ModTags {
         public static final TagKey<Item> WISH_BANNED = createTag("wish_banned");
         /** Lo que la cámara de contención de ki acepta como cebo: comidas de animales, ampliable por datapack. */
         public static final TagKey<Item> KI_CHAMBER_BAIT = createTag("ki_chamber_bait");
+        /** Lo que atrae, cría y hace crecer al saurópodo de Namek. */
+        public static final TagKey<Item> SAUROPOD_FOOD = createTag("sauropod_food");
         public static final TagKey<Item> KEEPS_HAIR = createTag("keeps_hair");
         /** Objetos que ocupan la OREJA IZQUIERDA del portador (el scouter se apoya en ella): hacen desaparecer esa oreja del cuerpo
          *  de la raza que la tenga (Namekiano), declarada por el ítem de raza con {@code hideOnEarGear}. Distinto de keeps_hair

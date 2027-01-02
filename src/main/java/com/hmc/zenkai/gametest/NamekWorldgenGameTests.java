@@ -40,7 +40,8 @@ public final class NamekWorldgenGameTests {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         List<ResourceKey<Biome>> keys = List.of(ModBiomes.NAMEK_PLAINS, ModBiomes.NAMEK_FOREST, ModBiomes.NAMEK_HILLS,
                 ModBiomes.NAMEK_SHORE, ModBiomes.NAMEK_OCEAN, ModBiomes.NAMEK_SPIRES, ModBiomes.NAMEK_SWAMP, ModBiomes.NAMEK_GIANT_FOREST,
-                ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_NEST_CAVE);
+                ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_NEST_CAVE,
+                ModBiomes.NAMEK_ROOT_CAVE);
         List<Holder<Biome>> holders = keys.stream().<Holder<Biome>>map(biomes::getHolderOrThrow).toList();
         try {
             FeatureSorter.buildFeaturesPerStep(holders, h -> h.value().getGenerationSettings().features(), true);
@@ -58,6 +59,7 @@ public final class NamekWorldgenGameTests {
         var expected = java.util.Map.ofEntries(
                 java.util.Map.entry(ModBiomes.NAMEK_FLOODED_CAVE, com.hmc.zenkai.worldgen.NamekPalette.FLOODED_CAVE),
                 java.util.Map.entry(ModBiomes.NAMEK_NEST_CAVE, com.hmc.zenkai.worldgen.NamekPalette.NEST_CAVE),
+                java.util.Map.entry(ModBiomes.NAMEK_ROOT_CAVE, com.hmc.zenkai.worldgen.NamekPalette.ROOT_CAVE),
                 e(ModBiomes.NAMEK_PLAINS, com.hmc.zenkai.worldgen.NamekPalette.PLAINS),
                 e(ModBiomes.NAMEK_FOREST, com.hmc.zenkai.worldgen.NamekPalette.FOREST),
                 e(ModBiomes.NAMEK_GIANT_FOREST, com.hmc.zenkai.worldgen.NamekPalette.GIANT_FOREST),
@@ -116,6 +118,10 @@ public final class NamekWorldgenGameTests {
                     String want = inPatch
                             ? com.hmc.zenkai.worldgen.DimensionBiomeTables.caveBiome(type).substring("zenkai:".length())
                             : surface.findValue(t);
+                    // Bajo los bosques, fuera de las manchas, está la cueva de raíces.
+                    if (!inPatch && depth > edge && (want.equals("namek_forest") || want.equals("namek_giant_forest"))) {
+                        want = "namek_root_cave";
+                    }
                     String got = gen.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, random.sampler())
                             .unwrapKey().orElseThrow().location().getPath();
                     if (!want.equals(got)) {
@@ -214,7 +220,7 @@ public final class NamekWorldgenGameTests {
         int step = net.minecraft.world.level.levelgen.GenerationStep.Decoration.UNDERGROUND_ORES.ordinal();
         var plain = ores(biomes.getOrThrow(ModBiomes.NAMEK_PLAINS), step);
         plain.removeAll(variable);
-        for (var cave : List.of(ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_NEST_CAVE)) {
+        for (var cave : List.of(ModBiomes.NAMEK_FLOODED_CAVE, ModBiomes.NAMEK_NEST_CAVE, ModBiomes.NAMEK_ROOT_CAVE)) {
             var got = ores(biomes.getOrThrow(cave), step);
             var expected = new java.util.ArrayList<>(plain);
             if (cave == ModBiomes.NAMEK_FLOODED_CAVE) expected.add(ModPlacedFeatures.NAMEK_CAVE_LAPIS);

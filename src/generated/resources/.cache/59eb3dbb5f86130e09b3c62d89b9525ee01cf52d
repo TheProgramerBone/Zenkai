@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-31T07:44:30.8561431	Loot Tables
+// 1.21.1	2027-01-01T21:18:02.0575428	Loot Tables
 ce23c9d992d0b026612247c98fab09e9a4c77d13 data/zenkai/loot_table/blocks/ajisa_button.json
 1c902309ab65853161114f52ae7b2f3a4f2a0bde data/zenkai/loot_table/blocks/ajisa_door.json
 71d1a278b29aa52b81445b0040480b6679e0148b data/zenkai/loot_table/blocks/ajisa_fence.json
@@ -8,7 +8,10 @@ c416772043af3fd882c31db854c4464f593a0e48 data/zenkai/loot_table/blocks/ajisa_fen
 f6ad36a09d04331236b03d5873a91fbea5fb67d6 data/zenkai/loot_table/blocks/ajisa_leaves.json
 58aba588cbebdfff6f4e246a0290967e83f18afb data/zenkai/loot_table/blocks/ajisa_log.json
 81aa4596a64d7af679c00e018dd33283ba07bd99 data/zenkai/loot_table/blocks/ajisa_planks.json
+d465342333bd5af5d8305dae8ef539d006b2b002 data/zenkai/loot_table/blocks/ajisa_pod.json
 8d2653b6707c2eb5e57159af0b7eac0a61cf6754 data/zenkai/loot_table/blocks/ajisa_pressure_plate.json
+922a6cb12f7bf85b3d8207084775fbf3db699012 data/zenkai/loot_table/blocks/ajisa_root.json
+44a66fe2d54657c789431a69387ad1d9240931f9 data/zenkai/loot_table/blocks/ajisa_rootwood.json
 1d8e68896bcfe472c8357bc4d2cd92fabcd8b3be data/zenkai/loot_table/blocks/ajisa_sapling.json
 5125d30b6f352ca0b31ca859fc1829cb2e2b3a51 data/zenkai/loot_table/blocks/ajisa_sign.json
 3c81fbc692b8603f438d9ec049653a0e62416d23 data/zenkai/loot_table/blocks/ajisa_slab.json
@@ -258,6 +261,8 @@ ec4f673d43c667be14983c832a4046b3458a76c6 data/zenkai/loot_table/blocks/namek_nac
 9c580d137ca7a1d8d8174b406335d30c742d9e40 data/zenkai/loot_table/blocks/namek_polished_nacre_stairs.json
 8dcc6ca1d2556f3254aaf30262bbc92863a66047 data/zenkai/loot_table/blocks/namek_polished_nacre_wall.json
 06c317182bee47ae5d109738e7a2f1b28b4cd6f6 data/zenkai/loot_table/blocks/namek_rock_lichen.json
+e1498ace074798be42fc7af5d372ddfaa83767c2 data/zenkai/loot_table/blocks/namek_root_moss.json
+616beae000fd420ebb6afa10576861db7a40c523 data/zenkai/loot_table/blocks/namek_root_moss_carpet.json
 ef35dba48108eb1c63761dac407deb2507dc1c0b data/zenkai/loot_table/blocks/namek_shell_stone.json
 10667cfde2cfecf15d7053acf615961dd070d4ce data/zenkai/loot_table/blocks/namek_spiral_fern.json
 8a907d1d7b9517e881dc94f8798e9ef99677cdb4 data/zenkai/loot_table/blocks/namek_star_flower.json

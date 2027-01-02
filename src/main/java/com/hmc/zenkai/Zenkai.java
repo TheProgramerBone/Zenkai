@@ -166,6 +166,8 @@ public class Zenkai {
             fire.setFlammable(ModBlocks.STRIPPED_AJISA_LOG.get(), 5, 5);
             fire.setFlammable(ModBlocks.STRIPPED_AJISA_WOOD.get(), 5, 5);
             fire.setFlammable(ModBlocks.AJISA_PLANKS.get(), 5, 20);
+            fire.setFlammable(ModBlocks.AJISA_ROOT.get(), 5, 20);
+            fire.setFlammable(ModBlocks.AJISA_ROOTWOOD.get(), 5, 5);
             fire.setFlammable(ModBlocks.AJISA_SLAB.get(), 5, 20);
             fire.setFlammable(ModBlocks.AJISA_STAIRS.get(), 5, 20);
             fire.setFlammable(ModBlocks.AJISA_FENCE.get(), 5, 20);

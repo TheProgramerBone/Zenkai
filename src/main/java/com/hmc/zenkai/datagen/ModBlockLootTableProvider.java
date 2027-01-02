@@ -200,6 +200,11 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.STRIPPED_AJISA_LOG.get());
         dropSelf(ModBlocks.STRIPPED_AJISA_WOOD.get());
         dropSelf(ModBlocks.AJISA_PLANKS.get());
+        dropSelf(ModBlocks.AJISA_ROOT.get());
+        dropSelf(ModBlocks.AJISA_ROOTWOOD.get());
+        dropSelf(ModBlocks.AJISA_POD.get());
+        dropSelf(ModBlocks.NAMEK_ROOT_MOSS.get());
+        dropSelf(ModBlocks.NAMEK_ROOT_MOSS_CARPET.get());
         dropSelf(ModBlocks.AJISA_SAPLING.get());
         dropSelf(ModBlocks.AJISA_STAIRS.get());
         dropSelf(ModBlocks.AJISA_FENCE.get());

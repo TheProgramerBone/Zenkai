@@ -765,6 +765,17 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
         // ── Ajisa ────────────────────────────────────────────────────────────
 
+        // Raíces de la cueva: cuatro delgadas en cuadro dan madera de raíz (que da tablas como un tronco) y dos, palos.
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.NAMEK_ROOT_MOSS_CARPET.get(), 3)
+                .pattern("MM").define('M', ModBlocks.NAMEK_ROOT_MOSS.get())
+                .unlockedBy("has_namek_root_moss", has(ModBlocks.NAMEK_ROOT_MOSS.get())).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.AJISA_ROOTWOOD.get())
+                .pattern("RR").pattern("RR").define('R', ModBlocks.AJISA_ROOT.get())
+                .unlockedBy("has_ajisa_root", has(ModBlocks.AJISA_ROOT.get())).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Items.STICK, 2)
+                .pattern("R").pattern("R").define('R', ModBlocks.AJISA_ROOT.get())
+                .unlockedBy("has_ajisa_root", has(ModBlocks.AJISA_ROOT.get()))
+                .save(recipeOutput, "zenkai:stick_from_ajisa_root");
         ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.AJISA_PLANKS.get(), 4)
                 .requires(ModTags.Items.AJISA_LOGS)
                 .unlockedBy("has_ajisa_log", has(ModTags.Items.AJISA_LOGS)).save(recipeOutput);

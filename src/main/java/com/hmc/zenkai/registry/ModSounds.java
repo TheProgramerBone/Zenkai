@@ -18,6 +18,14 @@ public class ModSounds {
     public static final Supplier<SoundEvent> DRAGON_BALL_RADAR_NEAR = registerSoundEvent("dragon_ball_radar_close");
     public static final Supplier<SoundEvent> DRAGON_BALL_USE = registerSoundEvent("dragon_ball_use");
 
+    /** Fondo y ruidos sueltos de la cueva de raíces: grabaciones de vainilla más graves (sounds.json). Holder: los pide el bioma. */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<SoundEvent, SoundEvent> NAMEK_ROOT_CAVE_LOOP = ambient("namek_root_cave_loop");
+    public static final net.neoforged.neoforge.registries.DeferredHolder<SoundEvent, SoundEvent> NAMEK_ROOT_CAVE_ADDITIONS = ambient("namek_root_cave_additions");
+
+    private static net.neoforged.neoforge.registries.DeferredHolder<SoundEvent, SoundEvent> ambient(String name) {
+        return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Zenkai.MOD_ID, name)));
+    }
+
     public static final Supplier<SoundEvent> SENZU_EAT = registerSoundEvent("senzu_eat");
     public static final Supplier<SoundEvent> WISH_GRANTED = registerSoundEvent("wish_granted");
     /** Shenlong sale de las esferas / vuelve a ellas hecho luz. */

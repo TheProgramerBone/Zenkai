@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "zenkai:block/ajisa/ajisa_rootwood",
+    "side": "zenkai:block/ajisa/ajisa_rootwood"
+  }
+}

@@ -138,6 +138,23 @@ public final class RageChronicleGameTests {
     }
 
     @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
+    public static void ambientFormsStayOutOfTheChronicle(GameTestHelper helper) {
+        ServerPlayer sp = player(helper, Race.SAIYAN);
+        PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);
+        sp.getData(ZenkaiDataAttachments.PLAYER_FORM.get()).setFormId(sp, FormIds.OOZARU);
+        helper.assertTrue(RageChronicle.get(sp).size() == 0, "El Oozaru no deja entrada: " + RageChronicle.get(sp).entries());
+        helper.assertTrue(att.flags().hasSeenLongCinematic(FormIds.OOZARU.toString()), "Pero queda vista");
+
+        ServerPlayer old = player(helper, Race.SAIYAN);
+        PlayerStatsAttachment oldAtt = PlayerStatsAttachment.get(old);
+        oldAtt.flags().setRageMigrated(false);
+        RageMigration.migrate(old);
+        helper.assertTrue(!oldAtt.flags().hasSeenLongCinematic(FormIds.OOZARU.toString()),
+                "La migración no da por visto un Oozaru que nunca se usó");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = Zenkai.MOD_ID, template = "empty")
     public static void migrationMarksOwnedFormsWithoutGrantingAnything(GameTestHelper helper) {
         ServerPlayer sp = player(helper, Race.SAIYAN);
         PlayerStatsAttachment att = PlayerStatsAttachment.get(sp);

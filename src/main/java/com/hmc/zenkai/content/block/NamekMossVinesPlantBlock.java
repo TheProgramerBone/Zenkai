@@ -35,4 +35,10 @@ public class NamekMossVinesPlantBlock extends GrowingPlantBodyBlock {
         return NamekMossVinesBlock.canHangFrom(level.getBlockState(pos.above()), level, pos.above(),
                 getHeadBlock(), this);
     }
+
+    @Override
+    public void animateTick(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+                            net.minecraft.core.BlockPos pos, net.minecraft.util.RandomSource random) {
+        CaveAmbience.drip(level, pos, random);
+    }
 }

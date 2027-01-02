@@ -268,7 +268,9 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 Items.PINK_PETALS
         );
 
+        tag(ModTags.Items.SAUROPOD_FOOD).add(ModItems.NAMEK_BERRY.get(), ModBlocks.AJISA_POD.get().asItem());
         tag(ModTags.Items.AJISA_LOGS).add(
+                ModBlocks.AJISA_ROOTWOOD.get().asItem(),
                 ModBlocks.AJISA_LOG.get().asItem(),
                 ModBlocks.AJISA_WOOD.get().asItem(),
                 ModBlocks.STRIPPED_AJISA_LOG.get().asItem(),

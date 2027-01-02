@@ -891,6 +891,40 @@ public class ModBlocks {
     public static final DeferredBlock<Block> STRIPPED_AJISA_WOOD = registerBlock("stripped_ajisa_wood",
             ()-> new RotatedPillarBlock(logProps()));
 
+    // ── Cueva de raíces (modelos y texturas: tools/gen_namek_roots.py) ───────
+    public static final DeferredBlock<Block> AJISA_ROOT = registerBlock("ajisa_root",
+            ()-> new com.hmc.zenkai.content.block.AjisaRootBlock(logProps().noOcclusion()));
+
+    /** Madera de raíz: los troncos de la cueva. Cuenta como tronco de ajisa (tablas). */
+    public static final DeferredBlock<Block> AJISA_ROOTWOOD = registerBlock("ajisa_rootwood",
+            ()-> new RotatedPillarBlock(logProps()));
+
+    public static final DeferredBlock<Block> AJISA_POD = registerBlock("ajisa_pod",
+            ()-> new com.hmc.zenkai.content.block.AjisaPodBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_GREEN)
+                    .strength(0.3F)
+                    .noOcclusion()
+                    .lightLevel(s -> 12)
+                    .sound(SoundType.SHROOMLIGHT)
+                    .pushReaction(PushReaction.DESTROY)),
+            // Se come (apuntando a un sitio donde no pueda colgar) y deja ver a oscuras un rato; también es comida de saurópodo.
+            b -> new BlockItem(b.get(), new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder()
+                    .nutrition(4).saturationModifier(0.5F).effect(() -> new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.NIGHT_VISION, 900), 1.0F).build())));
+
+    public static final DeferredBlock<Block> NAMEK_ROOT_MOSS = registerBlock("namek_root_moss",
+            ()-> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WARPED_NYLIUM)
+                    .strength(0.4F)
+                    .sound(SoundType.MOSS)));
+
+    public static final DeferredBlock<Block> NAMEK_ROOT_MOSS_CARPET = registerBlock("namek_root_moss_carpet",
+            ()-> new net.minecraft.world.level.block.CarpetBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WARPED_NYLIUM)
+                    .strength(0.1F)
+                    .sound(SoundType.MOSS_CARPET)
+                    .pushReaction(PushReaction.DESTROY)));
+
     public static final DeferredBlock<Block> AJISA_PLANKS = registerBlock("ajisa_planks",
             ()-> new Block(plankProps()));
 

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-30T16:20:29.1446916	Tags for minecraft:block mod id zenkai
+// 1.21.1	2027-01-01T21:18:02.0710585	Tags for minecraft:block mod id zenkai
 8912682f310bd3f4d32caa8aa6602d47f7ae797a data/c/tags/block/cobblestones.json
 e35360f19a76a691d096e179818b83ba31bea13e data/c/tags/block/gravels.json
 8c1139716227b52d587ceff2a1aca439af78ee88 data/c/tags/block/ores/coal.json
@@ -18,7 +18,7 @@ a28b31c70080a9f9e0d24cccc2b07d7c5261f1d4 data/minecraft/tags/block/copper_ores.j
 bf183c5e5733dd8b88e54279c1687082de109444 data/minecraft/tags/block/crops.json
 859f95cec43ca2e9aa57c8607cfde9edbafb8fbc data/minecraft/tags/block/dead_bush_may_place_on.json
 38012b0d7e438b4fdf2919ff6dba659ac3073769 data/minecraft/tags/block/diamond_ores.json
-b9a230b994fbd179ce5a7ba0bfdf6b8618083e4d data/minecraft/tags/block/dirt.json
+e34e198284660afb8b9336a08b56446a359c156f data/minecraft/tags/block/dirt.json
 109613e68b15a40bb8fe80bacaf6e1e71e309b0f data/minecraft/tags/block/fence_gates.json
 ad04ee1479c95af9168d32a8007d583366b7edbc data/minecraft/tags/block/flower_pots.json
 3b0dffe9138e055d2f53c992f24e8846a5fabcfa data/minecraft/tags/block/gold_ores.json
@@ -26,9 +26,9 @@ ad04ee1479c95af9168d32a8007d583366b7edbc data/minecraft/tags/block/flower_pots.j
 102217c2b2e42a2a0ccf7a2a6cbb7ec65446263c data/minecraft/tags/block/iron_ores.json
 2110c729e4c613aad9b9e90179008331cedb9b94 data/minecraft/tags/block/lapis_ores.json
 e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/block/leaves.json
-9fca0d66d5730008ca1b6adb00e70b0ce16f6d0e data/minecraft/tags/block/logs_that_burn.json
-d1dd46667f58ba03ce88546bccb3582bb246e3c4 data/minecraft/tags/block/mineable/axe.json
-e5f45eed3b9425ec6b5e9c5d9e7d2be481b37eed data/minecraft/tags/block/mineable/hoe.json
+3c49db5e79d60e1992fb20b2314686789ed7f25c data/minecraft/tags/block/logs_that_burn.json
+20a64aadb0e05405c11f508d5fcfa794ec2dc7b0 data/minecraft/tags/block/mineable/axe.json
+f702e7b1f7004cac909f40cbd66ffff976bd50fa data/minecraft/tags/block/mineable/hoe.json
 34a6c2626e17e55fb072c72db39f33cbfee9d3c0 data/minecraft/tags/block/mineable/pickaxe.json
 fb2922c37d00cab8af37ebab6e2ecc27a7c0b4e1 data/minecraft/tags/block/mineable/shovel.json
 c8f07c5ded85ca25a0e9196d9781307c7ced23ab data/minecraft/tags/block/needs_diamond_tool.json

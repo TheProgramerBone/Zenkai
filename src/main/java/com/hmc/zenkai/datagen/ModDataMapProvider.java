@@ -33,7 +33,9 @@ public class ModDataMapProvider extends DataMapProvider {
         // ── Combustibles de horno ────────────────────────────────────────────
         // El aceite de pez cuece 16 objetos, el doble que un carbón.
         builder(NeoForgeDataMaps.FURNACE_FUELS)
-                .add(ModItems.NAMEK_FISH_LIVER, new net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel(3200), false);
+                .add(ModItems.NAMEK_FISH_LIVER, new net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel(3200), false)
+                .add(BuiltInRegistries.ITEM.getKey(ModBlocks.AJISA_ROOT.get().asItem()),
+                        new net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel(100), false);
 
         // ── Compostables: la flora de Namek, con las probabilidades de su equivalente de vainilla.
         var compost = builder(NeoForgeDataMaps.COMPOSTABLES);
@@ -46,7 +48,7 @@ public class ModDataMapProvider extends DataMapProvider {
             compost.add(BuiltInRegistries.ITEM.getKey(mid.asItem()), new net.neoforged.neoforge.registries.datamaps.builtin.Compostable(0.5f), false);
         }
         for (ItemLike high : new ItemLike[]{ModBlocks.NAMEK_SPIRAL_FERN.get(), ModBlocks.NAMEK_STAR_FLOWER.get(),
-                ModBlocks.NAMEK_BELLFLOWER.get(), ModBlocks.NAMEK_LAMP_MUSHROOM.get()}) {
+                ModBlocks.NAMEK_BELLFLOWER.get(), ModBlocks.NAMEK_LAMP_MUSHROOM.get(), ModBlocks.AJISA_POD.get()}) {
             compost.add(BuiltInRegistries.ITEM.getKey(high.asItem()), new net.neoforged.neoforge.registries.datamaps.builtin.Compostable(0.65f), false);
         }
 

@@ -1,5 +1,8 @@
 {
   "values": {
+    "zenkai:ajisa_pod": {
+      "chance": 0.65
+    },
     "zenkai:mire_leaves": {
       "chance": 0.3
     },

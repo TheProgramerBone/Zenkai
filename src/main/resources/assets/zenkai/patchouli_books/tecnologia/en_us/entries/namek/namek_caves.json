@@ -11,6 +11,14 @@
     {
       "type": "patchouli:text",
       "text": "book.zenkai.tecnologia.text.namek_caves.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_caves.2"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.zenkai.tecnologia.text.namek_caves.3"
     }
   ]
 }

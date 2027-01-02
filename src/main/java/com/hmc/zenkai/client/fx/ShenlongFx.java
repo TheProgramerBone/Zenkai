@@ -2,6 +2,7 @@ package com.hmc.zenkai.client.fx;
 
 import com.hmc.zenkai.Zenkai;
 import com.hmc.zenkai.config.ClientConfig;
+import com.hmc.zenkai.content.blockentity.AllDragonBalls.AllDragonBallsEntity;
 import com.hmc.zenkai.content.entity.overworld.ShenLongEntity;
 import com.hmc.zenkai.content.entity.overworld.ShenLongEntity.Phase;
 import net.minecraft.client.Minecraft;
@@ -13,6 +14,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
@@ -49,12 +51,35 @@ public final class ShenlongFx {
 
     private static boolean off() { return ClientConfig.fxQuality() == EffectsQuality.OFF; }
 
+    // ── La noche prestada ─────────────────────────────────────────────────────
+    // En las dimensiones de hora fija el servidor no puede adelantar el reloj (AllDragonBallsEntity.darkenSky no hace nada),
+    // así que el anochecer lo pinta el cliente mientras ve un dragón. Se aclara en lo que tardan las esferas en irse.
+    private static float night, nightBefore;
+    private static long dragonSeen = Long.MIN_VALUE;
+
+    /** 0 = hora normal, 1 = noche de invocación. No depende de {@code fx.quality}: es parte de la escena, no un adorno. */
+    public static float night(float partial) { return Mth.lerp(partial, nightBefore, night); }
+
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { ACTIVE.clear(); }
+    public static void onClientTick(ClientTickEvent.Post e) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || Minecraft.getInstance().isPaused()) return;
+        boolean out = dragonSeen != Long.MIN_VALUE && Math.abs(level.getGameTime() - dragonSeen) <= 5;
+        nightBefore = night;
+        night = Mth.clamp(night + (out ? 1f / 30f : -1f / AllDragonBallsEntity.SKY_CLEARS), 0f, 1f);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
+        ACTIVE.clear();
+        night = nightBefore = 0f;
+        dragonSeen = Long.MIN_VALUE;
+    }
 
     @SubscribeEvent
     public static void onEntityTick(EntityTickEvent.Post e) {
         if (!(e.getEntity() instanceof ShenLongEntity dragon) || !dragon.level().isClientSide) return;
+        dragonSeen = dragon.level().getGameTime();
         Phase phase = dragon.getPhase();
         if (phase == Phase.IDLE || off()) { ACTIVE.remove(dragon); return; }
         ACTIVE.add(dragon);

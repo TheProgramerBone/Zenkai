@@ -1,0 +1,281 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "bark": "zenkai:block/ajisa/ajisa_rootwood",
+    "particle": "zenkai:block/ajisa/ajisa_rootwood"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        14,
+        14
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#bark"
+        },
+        "up": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#bark"
+        },
+        "north": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#bark"
+        },
+        "south": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#bark"
+        },
+        "west": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#bark"
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#bark"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        -4,
+        3
+      ],
+      "to": [
+        4,
+        2,
+        4
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            3,
+            12,
+            4,
+            13
+          ],
+          "texture": "#bark"
+        },
+        "up": {
+          "uv": [
+            3,
+            3,
+            4,
+            4
+          ],
+          "texture": "#bark"
+        },
+        "north": {
+          "uv": [
+            12,
+            14,
+            13,
+            16
+          ],
+          "texture": "#bark"
+        },
+        "south": {
+          "uv": [
+            3,
+            14,
+            4,
+            16
+          ],
+          "texture": "#bark"
+        },
+        "west": {
+          "uv": [
+            3,
+            14,
+            4,
+            16
+          ],
+          "texture": "#bark"
+        },
+        "east": {
+          "uv": [
+            12,
+            14,
+            13,
+            16
+          ],
+          "texture": "#bark"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        -2,
+        11
+      ],
+      "to": [
+        13,
+        2,
+        12
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            12,
+            4,
+            13,
+            5
+          ],
+          "texture": "#bark"
+        },
+        "up": {
+          "uv": [
+            12,
+            11,
+            13,
+            12
+          ],
+          "texture": "#bark"
+        },
+        "north": {
+          "uv": [
+            3,
+            14,
+            4,
+            16
+          ],
+          "texture": "#bark"
+        },
+        "south": {
+          "uv": [
+            12,
+            14,
+            13,
+            16
+          ],
+          "texture": "#bark"
+        },
+        "west": {
+          "uv": [
+            11,
+            14,
+            12,
+            16
+          ],
+          "texture": "#bark"
+        },
+        "east": {
+          "uv": [
+            4,
+            14,
+            5,
+            16
+          ],
+          "texture": "#bark"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        -6,
+        12
+      ],
+      "to": [
+        8,
+        2,
+        13
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            7,
+            3,
+            8,
+            4
+          ],
+          "texture": "#bark"
+        },
+        "up": {
+          "uv": [
+            7,
+            12,
+            8,
+            13
+          ],
+          "texture": "#bark"
+        },
+        "north": {
+          "uv": [
+            8,
+            14,
+            9,
+            16
+          ],
+          "texture": "#bark"
+        },
+        "south": {
+          "uv": [
+            7,
+            14,
+            8,
+            16
+          ],
+          "texture": "#bark"
+        },
+        "west": {
+          "uv": [
+            12,
+            14,
+            13,
+            16
+          ],
+          "texture": "#bark"
+        },
+        "east": {
+          "uv": [
+            3,
+            14,
+            4,
+            16
+          ],
+          "texture": "#bark"
+        }
+      }
+    }
+  ]
+}

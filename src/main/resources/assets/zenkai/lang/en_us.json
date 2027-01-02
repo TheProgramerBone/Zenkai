@@ -3174,6 +3174,7 @@
   "sounds.zenkai.namekian_no": "Namekian refuses",
   "sounds.zenkai.namekian_warrior_ambient": "Namekian warrior growls",
   "sounds.zenkai.namekian_warrior_hurt": "Namekian warrior hurt",
+  "sounds.zenkai.namek_root_cave_additions": "Roots creak",
   "sounds.zenkai.namekian_warrior_death": "Namekian warrior dies",
   "sounds.zenkai.wish_granted": "Wish Granted",
   "sounds.zenkai.shenlong_appear": "Shenron appears",
@@ -5452,7 +5453,7 @@
   "book.zenkai.tecnologia.text.namek_manta.1": "It carries two riders, or you and a villager or animal (use a lead), and lets you breathe underwater.$(br2)A $(bold)lead$() on it switches between follow and stay.$(br2)Fed with fish, resting on its back restores health, stamina and Ki.",
   "book.zenkai.tecnologia.text.namek_manta.2": "A $(bold)brush$() gets scales every 5 minutes; with them you craft $(bold)saddlebags$(). Sneak and click to open them; shears remove them.$(br2)Feed two healthy mantas of yours and they lay an $(bold)egg$().",
   "book.zenkai.tecnologia.meta.namek_wildlife": "Peaceful wildlife",
-  "book.zenkai.tecnologia.text.namek_wildlife.0": "$(bold)Sauropods$() live in herds on plains, forests and shores. They follow a berry and breed with it. Touch a calf and the adults charge.$(br2)Meat, Namek hide, large bone and sometimes Constitution blood.",
+  "book.zenkai.tecnologia.text.namek_wildlife.0": "$(bold)Sauropods$() live in herds on plains, forests and shores. They follow berries and ajisa pods, and breed with them. Touch a calf and the adults charge.$(br2)Meat, Namek hide, large bone and sometimes Constitution blood.",
   "book.zenkai.tecnologia.text.namek_wildlife.1": "$(bold)Frogs$() live in the swamp. Breed them with lamp mushrooms; tadpoles travel in a bucket.$(br2)Frog legs, slimeballs and sometimes Dexterity blood or a jumping gland.",
   "book.zenkai.tecnologia.text.namek_wildlife.2": "$(bold)Giant fish$() swim in the sea and swamp. Hunt or fish them; breed them with Namek algae; carry them in a water bucket.$(br2)Fish, liver (fuel), sometimes a swim bladder or Spirit blood.",
   "book.zenkai.tecnologia.meta.namek_dangers": "Dangers",
@@ -5468,5 +5469,13 @@
   "book.zenkai.tecnologia.text.namek_villages.2": "$(bold)The Guru$() lives atop a very tall spire in the spire fields, with $(bold)Nail$() keeping watch. You have to fly to get there.",
   "book.zenkai.tecnologia.meta.namek_resources": "Plants and crystal",
   "book.zenkai.tecnologia.text.namek_resources.0": "The $(bold)berry bush$() gives food and replants itself. Lamp mushrooms give glowstone dust, blue rush sugar, rock lichen green dye.",
-  "book.zenkai.tecnologia.text.namek_resources.1": "Glowing $(bold)crystal clusters$() grow on spires and mesa walls, from a $(bold)budding crystal$() in the stone. Leave it there and they grow back; it cannot be moved."
+  "book.zenkai.tecnologia.text.namek_resources.1": "Glowing $(bold)crystal clusters$() grow on spires and mesa walls, from a $(bold)budding crystal$() in the stone. Leave it there and they grow back; it cannot be moved.",
+  "book.zenkai.tecnologia.text.namek_caves.2": "$(bold)Ordinary caves$() have patches of plants, puddles and moss vines. Lamp mushrooms give them away from afar.$(br2)Now and then: a skeleton of bone, an abandoned camp, an altar or buried shells.",
+  "block.zenkai.ajisa_root": "Ajisa Root",
+  "block.zenkai.ajisa_rootwood": "Ajisa Rootwood",
+  "block.zenkai.ajisa_pod": "Ajisa Pod",
+  "block.zenkai.namek_root_moss": "Root Moss",
+  "block.zenkai.namek_root_moss_carpet": "Root Moss Carpet",
+  "biome.zenkai.namek_root_cave": "Ajisa Root Cave",
+  "book.zenkai.tecnologia.text.namek_caves.3": "Under the ajisa forests hang their $(bold)roots$(): halls with a lagoon, arches and glowing pods. The rarest hall is the $(bold)root heart$(), around a huge braided trunk.$(br2)Eat a pod to see in the dark. Four thin roots make rootwood, which gives ajisa planks."
 }

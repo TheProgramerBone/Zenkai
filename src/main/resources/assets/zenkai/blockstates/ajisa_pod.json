@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "zenkai:block/ajisa_pod",
+        "weight": 3
+      },
+      {
+        "model": "zenkai:block/ajisa_pod_small",
+        "weight": 2
+      }
+    ]
+  }
+}

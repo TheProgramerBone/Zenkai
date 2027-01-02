@@ -212,11 +212,16 @@ public final class NamekGrotto {
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 for (int y = lowY; y <= highY; y++) {
-                    Cell cell = cell(layout, rooms, links, x, y, z);
-                    if (cell != Cell.AIR && cell != Cell.WATER) cell = entrance(layout.seed, tubes, shafts, cell, x, y, z);
-                    if (cell == Cell.OUT) continue;
+                    Cell cell = network(layout, rooms, links, tubes, shafts, x, y, z);
                     pos.set(x, y, z);
                     BlockState state = level.getBlockState(pos);
+                    if (cell == Cell.OUT) {
+                        // La bóveda rota asoma a veces fuera de la cáscara: por ahí caía en cascada el acuífero de al lado.
+                        if (y > water && !state.getFluidState().isEmpty() && touchesAir(layout, rooms, links, tubes, shafts, x, y, z)) {
+                            set(level, pos, ModBlocks.NAMEKIAN_STONE.get());
+                        }
+                        continue;
+                    }
                     if (state.is(Blocks.BEDROCK)) continue;
                     switch (cell) {
                         case AIR -> {
@@ -237,6 +242,19 @@ public final class NamekGrotto {
             }
         }
         decorate(level, layout, rooms, tubes, minX, minZ, maxX, maxZ);
+    }
+
+    /** Qué es un bloque contando también las entradas. */
+    private static Cell network(Layout layout, List<Room> rooms, List<Link> links, List<Tube> tubes, List<Shaft> shafts, int x, int y, int z) {
+        Cell cell = cell(layout, rooms, links, x, y, z);
+        return cell == Cell.AIR || cell == Cell.WATER ? cell : entrance(layout.seed, tubes, shafts, cell, x, y, z);
+    }
+
+    private static boolean touchesAir(Layout layout, List<Room> rooms, List<Link> links, List<Tube> tubes, List<Shaft> shafts, int x, int y, int z) {
+        for (Direction d : Direction.values()) {
+            if (network(layout, rooms, links, tubes, shafts, x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()) == Cell.AIR) return true;
+        }
+        return false;
     }
 
     /** Qué es un bloque dentro de la red. Lo excavado manda sobre la cáscara de la gruta de al lado. */

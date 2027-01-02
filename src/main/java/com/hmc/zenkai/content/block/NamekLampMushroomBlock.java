@@ -38,4 +38,10 @@ public class NamekLampMushroomBlock extends BushBlock {
     protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
         return state.isFaceSturdy(level, pos, Direction.UP);
     }
+
+    @Override
+    public void animateTick(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+                            net.minecraft.core.BlockPos pos, net.minecraft.util.RandomSource random) {
+        CaveAmbience.spores(level, pos, random);
+    }
 }

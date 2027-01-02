@@ -3190,6 +3190,7 @@
   "sounds.zenkai.namekian_no": "Namekiano rechaza",
   "sounds.zenkai.namekian_warrior_ambient": "Guerrero namekiano gruñe",
   "sounds.zenkai.namekian_warrior_hurt": "Guerrero namekiano herido",
+  "sounds.zenkai.namek_root_cave_additions": "Crujen las raíces",
   "sounds.zenkai.namekian_warrior_death": "Guerrero namekiano muere",
   "sounds.zenkai.wish_granted": "Deseo concedido",
   "sounds.zenkai.shenlong_appear": "Aparece Shenlong",
@@ -5461,7 +5462,7 @@
   "book.zenkai.tecnologia.text.namek_manta.1": "Lleva dos jinetes, o a ti y a un aldeano o animal (con correa), y deja respirar bajo el agua.$(br2)Una $(bold)correa$() sobre ella alterna seguir y quedarse.$(br2)Alimentada con pescado, descansar en su lomo recupera vida, stamina y Ki.",
   "book.zenkai.tecnologia.text.namek_manta.2": "Un $(bold)cepillo$() saca escamas cada 5 minutos; con ellas se hacen $(bold)alforjas$(). Mayús y clic las abre; las tijeras las quitan.$(br2)Alimenta a dos mantas tuyas sanas y pondrán un $(bold)huevo$().",
   "book.zenkai.tecnologia.meta.namek_wildlife": "Fauna pacífica",
-  "book.zenkai.tecnologia.text.namek_wildlife.0": "Los $(bold)saurópodos$() van en manadas por llanuras, bosques y orillas. Siguen una baya y crían con ella. Si tocas una cría, los adultos cargan.$(br2)Carne, cuero namek, hueso grande y a veces sangre de Constitución.",
+  "book.zenkai.tecnologia.text.namek_wildlife.0": "Los $(bold)saurópodos$() van en manadas por llanuras, bosques y orillas. Siguen las bayas y las vainas de ajisa, y crían con ellas. Si tocas una cría, los adultos cargan.$(br2)Carne, cuero namek, hueso grande y a veces sangre de Constitución.",
   "book.zenkai.tecnologia.text.namek_wildlife.1": "Las $(bold)ranas$() viven en el pantano. Se crían con hongos lámpara; los renacuajos viajan en cubeta.$(br2)Ancas, bolas de slime y a veces sangre de Destreza o una glándula saltarina.",
   "book.zenkai.tecnologia.text.namek_wildlife.2": "Los $(bold)peces gigantes$() nadan en el mar y el pantano. Se cazan o se pescan, crían con alga namek y se llevan en cubeta.$(br2)Pescado, hígado (combustible) y a veces vejiga o sangre de Espíritu.",
   "book.zenkai.tecnologia.meta.namek_dangers": "Peligros",
@@ -5477,5 +5478,13 @@
   "book.zenkai.tecnologia.text.namek_villages.2": "$(bold)El Gurú$() vive en lo alto de una aguja altísima de los campos de agujas, con $(bold)Nail$() de guardia. Hay que volar para llegar.",
   "book.zenkai.tecnologia.meta.namek_resources": "Plantas y cristal",
   "book.zenkai.tecnologia.text.namek_resources.0": "El $(bold)arbusto de baya$() da comida y sirve para plantar otro. Los hongos lámpara dan polvo luminoso, el junco azul azúcar y el liquen tinte verde.",
-  "book.zenkai.tecnologia.text.namek_resources.1": "En agujas y paredes de mesetas brotan $(bold)racimos de cristal$() de un $(bold)cristal germinal$() en la piedra. Vuelven a crecer; el germinal no se puede mover."
+  "book.zenkai.tecnologia.text.namek_resources.1": "En agujas y paredes de mesetas brotan $(bold)racimos de cristal$() de un $(bold)cristal germinal$() en la piedra. Vuelven a crecer; el germinal no se puede mover.",
+  "book.zenkai.tecnologia.text.namek_caves.2": "Las $(bold)cuevas normales$() tienen manchas de plantas, charcos y moho colgante. Los hongos lámpara las delatan de lejos.$(br2)A veces: un costillar de hueso, un campamento abandonado, un altar o conchas enterradas.",
+  "block.zenkai.ajisa_root": "Raíz de ajisa",
+  "block.zenkai.ajisa_rootwood": "Madera de raíz de ajisa",
+  "block.zenkai.ajisa_pod": "Vaina de ajisa",
+  "block.zenkai.namek_root_moss": "Musgo de raíz",
+  "block.zenkai.namek_root_moss_carpet": "Alfombra de musgo de raíz",
+  "biome.zenkai.namek_root_cave": "Cueva de raíces de ajisa",
+  "book.zenkai.tecnologia.text.namek_caves.3": "Bajo los bosques de ajisa cuelgan sus $(bold)raíces$(): salas con laguna, arcos y vainas que alumbran. La más rara es el $(bold)corazón de raíz$(), con un tronco trenzado enorme.$(br2)Comer una vaina deja ver a oscuras. Cuatro raíces delgadas dan madera de raíz, y esta, tablas de ajisa."
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/carpet",
+  "textures": {
+    "wool": "zenkai:block/namek/namek_root_moss"
+  }
+}

@@ -38,4 +38,10 @@ public class NamekGrassBlock extends TallGrassBlock {
             DoublePlantBlock.placeAt(level, up, pos, 2);
         }
     }
+
+    @Override
+    public void animateTick(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+                            net.minecraft.core.BlockPos pos, net.minecraft.util.RandomSource random) {
+        CaveAmbience.spores(level, pos, random);
+    }
 }

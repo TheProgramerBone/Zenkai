@@ -110,6 +110,9 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         );
 
         tag(BlockTags.MINEABLE_WITH_AXE).add(
+                ModBlocks.AJISA_ROOT.get(),
+                ModBlocks.AJISA_ROOTWOOD.get(),
+                ModBlocks.AJISA_POD.get(),
                 ModBlocks.AJISA_LOG.get(),
                 ModBlocks.AJISA_WOOD.get(),
                 ModBlocks.STRIPPED_AJISA_LOG.get(),
@@ -184,7 +187,12 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         // 3. SET DE MADERA DE AJISA Y VEGETACIÓN
         // ==========================================
 
+        tag(BlockTags.MINEABLE_WITH_HOE).add(ModBlocks.NAMEK_ROOT_MOSS.get(), ModBlocks.NAMEK_ROOT_MOSS_CARPET.get());
+        // Como el musgo de vainilla: las plantas bajas de Namek se sostienen sobre él.
+        tag(BlockTags.DIRT).add(ModBlocks.NAMEK_ROOT_MOSS.get());
+
         tag(BlockTags.LOGS_THAT_BURN).add(
+                ModBlocks.AJISA_ROOTWOOD.get(),
                 ModBlocks.AJISA_LOG.get(),
                 ModBlocks.AJISA_WOOD.get(),
                 ModBlocks.STRIPPED_AJISA_LOG.get(),

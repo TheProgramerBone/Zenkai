@@ -186,6 +186,14 @@ public class ModConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_MOSS        = registerKey("namek_cave_moss");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_NEST             = registerKey("namek_nest");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_GROTTO           = registerKey("namek_grotto");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_LIFE        = registerKey("namek_cave_life");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_ROOT_CAVE        = registerKey("namek_root_cave");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_ROOT_HALL        = registerKey("namek_root_hall");
+    /** Vetas de relleno: rompen el marrón único del subsuelo, como la grava y la tierra de vainilla. */
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_VEIN_GRAVEL      = registerKey("namek_vein_gravel");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_VEIN_DIRT        = registerKey("namek_vein_dirt");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_SPRING_WATER     = registerKey("namek_spring_water");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_SPRING_LAVA      = registerKey("namek_spring_lava");
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_CAVE_ALGAE       = registerKey("namek_cave_algae");
     /** Plantas bajas y acuáticas (1b): bloques de vainilla que se tiñen con la paleta del bioma. */
     public static final ResourceKey<ConfiguredFeature<?, ?>> NAMEK_TALL_GRASS_PATCH = registerKey("namek_tall_grass_patch");
@@ -332,6 +340,8 @@ public class ModConfiguredFeatures {
         // en Namek, y estas no pueden aparecer en el overworld.
         RuleTest namekRock = new TagMatchTest(ModTags.Blocks.NAMEKIAN_ORE_REPLACEABLES);
 
+        namekOre(context, NAMEK_VEIN_GRAVEL,    namekRock, ModBlocks.NAMEKIAN_GRAVEL,       33, 0.0F);
+        namekOre(context, NAMEK_VEIN_DIRT,      namekRock, ModBlocks.NAMEKIAN_DIRT,         33, 0.0F);
         namekOre(context, NAMEK_COAL,           namekRock, ModBlocks.NAMEKIAN_COAL_ORE,     17, 0.0F);
         namekOre(context, NAMEK_COAL_BURIED,    namekRock, ModBlocks.NAMEKIAN_COAL_ORE,     17, 0.5F);
         namekOre(context, NAMEK_IRON,           namekRock, ModBlocks.NAMEKIAN_IRON_ORE,      9, 0.0F);
@@ -460,6 +470,16 @@ public class ModConfiguredFeatures {
                 BlockStateProvider.simple(ModBlocks.NAMEK_LAMP_MUSHROOM.get())));
         register(context, NAMEK_NEST, ModFeatures.NAMEK_NEST.get(), NoneFeatureConfiguration.INSTANCE);
         register(context, NAMEK_GROTTO, ModFeatures.NAMEK_GROTTO.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_CAVE_LIFE, ModFeatures.NAMEK_CAVE_LIFE.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_ROOT_CAVE, ModFeatures.NAMEK_ROOT_CAVE.get(), NoneFeatureConfiguration.INSTANCE);
+        register(context, NAMEK_ROOT_HALL, ModFeatures.NAMEK_ROOT_HALL.get(), NoneFeatureConfiguration.INSTANCE);
+        // Los manantiales de vainilla solo brotan de piedras de vainilla: en Namek no salía ninguno.
+        var springRock = net.minecraft.core.HolderSet.direct(ModBlocks.NAMEKIAN_STONE.get().builtInRegistryHolder(),
+                ModBlocks.NAMEKIAN_DIRT.get().builtInRegistryHolder());
+        register(context, NAMEK_SPRING_WATER, Feature.SPRING, new net.minecraft.world.level.levelgen.feature.configurations.SpringConfiguration(
+                net.minecraft.world.level.material.Fluids.WATER.defaultFluidState(), true, 4, 1, springRock));
+        register(context, NAMEK_SPRING_LAVA, Feature.SPRING, new net.minecraft.world.level.levelgen.feature.configurations.SpringConfiguration(
+                net.minecraft.world.level.material.Fluids.LAVA.defaultFluidState(), true, 4, 1, springRock));
         register(context, NAMEK_CAVE_MOSS, Feature.BLOCK_COLUMN,
                 new net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration(
                         List.of(net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration.layer(

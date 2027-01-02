@@ -39,10 +39,13 @@ public final class NamekPalette {
     public static final Colors FLOODED_CAVE = new Colors(0x19B4C9, 0x2A7EBC, 0xAF8563);
     public static final Colors NEST_CAVE = new Colors(0x19B4CA, 0x2A7EBC, 0xAF8563);
 
+    // La de raíces tiene color propio y fijo: es el de su musgo, no el del bosque de arriba.
+    public static final Colors ROOT_CAVE = new Colors(0x42A07A, 0x4FB488, 0xAF8563);
+
     private static final Map<Integer, Colors> BY_GRASS = new HashMap<>();
     static {
         for (Colors c : new Colors[]{PLAINS, FOREST, GIANT_FOREST, HILLS, SHORE, SPIRES, SWAMP,
-                FLOODED_CAVE, NEST_CAVE}) {
+                FLOODED_CAVE, NEST_CAVE, ROOT_CAVE}) {
             if (BY_GRASS.put(c.grass(), c) != null) throw new IllegalStateException("Color de hierba repetido en NamekPalette");
         }
     }

@@ -74,6 +74,7 @@ public final class ModBiomeGen {
         ctx.register(ModBiomes.NAMEK_GIANT_FOREST, namek(features, carvers, NamekVeg.GIANT_FOREST));
         ctx.register(ModBiomes.NAMEK_FLOODED_CAVE, namek(features, carvers, NamekVeg.FLOODED_CAVE));
         ctx.register(ModBiomes.NAMEK_NEST_CAVE, namek(features, carvers, NamekVeg.NEST_CAVE));
+        ctx.register(ModBiomes.NAMEK_ROOT_CAVE, namek(features, carvers, NamekVeg.ROOT_CAVE));
     }
 
     // ── Overworld ────────────────────────────────────────────────────────────
@@ -548,7 +549,7 @@ public final class ModBiomeGen {
     /** Qué vegetación lleva cada bioma de Namek. OCEAN no lleva ninguna. */
     private enum NamekVeg {
         PLAINS, FOREST, HILLS, SHORE, OCEAN, SPIRES, SWAMP, GIANT_FOREST,
-        FLOODED_CAVE, NEST_CAVE
+        FLOODED_CAVE, NEST_CAVE, ROOT_CAVE
     }
 
     /**
@@ -570,6 +571,7 @@ public final class ModBiomeGen {
             case SWAMP -> new NamekAir(0x4F8A62, 0x5C7A2E, 0x6E8A3A, namekMote(0xFFC24A, 0.75F, 0.0008F));
             case FLOODED_CAVE -> new NamekAir(0x2F6E5C, 0x1FA07A, 0x4FC79A, namekMote(0x8CE6A0, 0.55F, 0.0012F));
             case NEST_CAVE -> new NamekAir(0x6E8F8A, 0x26975C, 0x68D496, namekDust(0xF3E6D2, 0.6F, 0.0009F));
+            case ROOT_CAVE -> new NamekAir(0x16382E, 0x1FA07A, 0x1C5A4A, namekMote(0xD6F78C, 0.6F, 0.006F));
         };
     }
 
@@ -601,6 +603,7 @@ public final class ModBiomeGen {
             case OCEAN -> com.hmc.zenkai.worldgen.NamekPalette.OCEAN;
             case FLOODED_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.FLOODED_CAVE;
             case NEST_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.NEST_CAVE;
+            case ROOT_CAVE -> com.hmc.zenkai.worldgen.NamekPalette.ROOT_CAVE;
         };
 
         // Los carvers de un chunk salen del bioma en Y 0, que puede ser uno de cueva: las cuevas de bioma los llevan también.
@@ -610,8 +613,15 @@ public final class ModBiomeGen {
             gen.addCarver(GenerationStep.Carving.AIR, ModCarvers.NAMEK_CANYON);
         }
 
-        // Sin addDefaultUndergroundVariety: sus vetas solo sustituyen piedra vanilla y en Namek no hay ninguna.
-        BiomeDefaultFeatures.addDefaultSprings(gen);
+        // Ni addDefaultUndergroundVariety ni addDefaultSprings: solo valen sobre piedra vanilla y en Namek no hay ninguna. Los
+        // propios no van en la inundada ni en el nido (su agua está medida), y la lava tampoco entre raíces.
+        if (veg != NamekVeg.FLOODED_CAVE && veg != NamekVeg.NEST_CAVE) {
+            gen.addFeature(GenerationStep.Decoration.FLUID_SPRINGS, ModPlacedFeatures.NAMEK_SPRING_WATER);
+            if (veg != NamekVeg.ROOT_CAVE) gen.addFeature(GenerationStep.Decoration.FLUID_SPRINGS, ModPlacedFeatures.NAMEK_SPRING_LAVA);
+            // Las vetas tampoco, y van en la primera fase: después de tallar cambiarían por grava, que cae, la roca que sella el agua.
+            gen.addFeature(GenerationStep.Decoration.RAW_GENERATION, ModPlacedFeatures.NAMEK_VEIN_DIRT);
+            gen.addFeature(GenerationStep.Decoration.RAW_GENERATION, ModPlacedFeatures.NAMEK_VEIN_GRAVEL);
+        }
 
         // Agujas de roca: antes que las menas y los árboles, que pueden salir encima. Juntas en su bioma; fuera de él
         // solo algún farallón suelto en mar abierto. Las mesetas no llevan: ya son el relieve vertical.
@@ -624,6 +634,11 @@ public final class ModBiomeGen {
         // Racimos de cristal en las paredes de las mesetas (los de las agujas los pone la propia aguja).
         if (veg == NamekVeg.HILLS) {
             gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CRYSTAL_OUTCROP);
+        }
+
+        // Vida de las cuevas normales: solo en los biomas de superficie (cubren cada chunk); los de cueva tienen lo suyo.
+        if (veg != NamekVeg.FLOODED_CAVE && veg != NamekVeg.NEST_CAVE && veg != NamekVeg.ROOT_CAVE) {
+            gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_LIFE);
         }
 
         // Menas de Namek. El orden es el de vainilla y estas features son namespace zenkai,
@@ -735,6 +750,11 @@ public final class ModBiomeGen {
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_CAVE_MOSS);
                 gen.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, ModPlacedFeatures.NAMEK_CAVE_ALGAE);
             }
+            case ROOT_CAVE -> {
+                gen.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS, ModPlacedFeatures.NAMEK_ROOT_HALL);
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_ROOT_CAVE);
+                gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_POCKET);
+            }
             case NEST_CAVE -> {
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_NEST);
                 gen.addFeature(GenerationStep.Decoration.UNDERGROUND_DECORATION, ModPlacedFeatures.NAMEK_CAVE_POCKET);
@@ -749,7 +769,13 @@ public final class ModBiomeGen {
                 .waterFogColor(air.waterFog())
                 .grassColorOverride(colors.grass())
                 .foliageColorOverride(colors.foliage());
+        // La inundada y el nido están aprobados tal cual: lo nuevo del subsuelo no entra en ellos.
+        if (veg != NamekVeg.FLOODED_CAVE && veg != NamekVeg.NEST_CAVE) effects.ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS);
         if (air.particles() != null) effects.ambientParticle(air.particles());
+        if (veg == NamekVeg.ROOT_CAVE) {
+            effects.ambientLoopSound(ModSounds.NAMEK_ROOT_CAVE_LOOP);
+            effects.ambientAdditionsSound(new net.minecraft.world.level.biome.AmbientAdditionsSettings(ModSounds.NAMEK_ROOT_CAVE_ADDITIONS, 0.005));
+        }
 
         // Con precipitación desde la 1c: el clima de Namek es propio (feature/namekweather). A 0,8 llueve y no nieva
         // en ninguna altura del mundo.

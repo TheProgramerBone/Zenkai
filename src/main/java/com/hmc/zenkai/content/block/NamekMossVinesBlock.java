@@ -61,4 +61,10 @@ public class NamekMossVinesBlock extends GrowingPlantHeadBlock {
     static boolean canHangFrom(BlockState above, LevelReader level, BlockPos abovePos, Block head, Block body) {
         return above.is(head) || above.is(body) || above.is(BlockTags.LEAVES) || above.isFaceSturdy(level, abovePos, Direction.DOWN);
     }
+
+    @Override
+    public void animateTick(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+                            net.minecraft.core.BlockPos pos, net.minecraft.util.RandomSource random) {
+        CaveAmbience.drip(level, pos, random);
+    }
 }

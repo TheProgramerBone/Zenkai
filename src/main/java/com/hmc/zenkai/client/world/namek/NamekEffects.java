@@ -1,6 +1,7 @@
 package com.hmc.zenkai.client.world.namek;
 
 import com.hmc.zenkai.Zenkai;
+import com.hmc.zenkai.client.fx.ShenlongFx;
 import com.hmc.zenkai.client.render_and_model_entities.kivfx.KiVfxTuning;
 import com.hmc.zenkai.compat.IrisCompat;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -36,6 +37,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * Cielo y lluvia de Namek (1c): bóveda verde sin luna, estrellas ni amanecer, tres soles que dan la vuelta en 40 minutos
@@ -89,7 +91,16 @@ public final class NamekEffects extends DimensionSpecialEffects {
     @Override
     public Vec3 getBrightnessDependentFogColor(Vec3 fogColor, float brightness) {
         // Misma fórmula que OverworldEffects.
-        return fogColor.multiply(brightness * 0.94F + 0.06F, brightness * 0.94F + 0.06F, brightness * 0.91F + 0.09F);
+        return fogColor.multiply(brightness * 0.94F + 0.06F, brightness * 0.94F + 0.06F, brightness * 0.91F + 0.09F)
+                .scale(1F - 0.9F * ShenlongFx.night(1F));
+    }
+
+    /** La invocación también apaga la luz del cielo sobre el terreno; la de antorchas y lámparas se queda. */
+    @Override
+    public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker,
+                                     float skyLight, int pixelX, int pixelY, Vector3f colors) {
+        float night = ShenlongFx.night(partialTicks);
+        if (night > 0F) colors.mul(1F - 0.7F * night * (pixelY / 15F) * (1F - pixelX / 15F));
     }
 
     @Override
@@ -154,6 +165,7 @@ public final class NamekEffects extends DimensionSpecialEffects {
         color = color.lerp(Vec3.fromRGB24(0x307A70), level.getRainLevel(partialTick));
         color = color.scale(Mth.lerp(level.getThunderLevel(partialTick), 1F, 0.85F));
         color = color.lerp(Vec3.fromRGB24(0x163E30), NamekWeatherClient.great(partialTick));
+        color = color.lerp(Vec3.fromRGB24(0x04100E), 0.92 * ShenlongFx.night(partialTick));
         // El destello de un rayo, que en vanilla también lo pone getSkyColor.
         if (level.getSkyFlashTime() > 0) color = color.lerp(Vec3.fromRGB24(0xCCFFE6), 0.35);
         return color;
@@ -164,7 +176,8 @@ public final class NamekEffects extends DimensionSpecialEffects {
     }
 
     private static float sunAlpha(ClientLevel level, float partialTick) {
-        return (1F - level.getRainLevel(partialTick) * 0.88F) * (1F - NamekWeatherClient.great(partialTick));
+        return (1F - level.getRainLevel(partialTick) * 0.88F) * (1F - NamekWeatherClient.great(partialTick))
+                * (1F - ShenlongFx.night(partialTick));
     }
 
     private static void beginSuns(float alpha) {

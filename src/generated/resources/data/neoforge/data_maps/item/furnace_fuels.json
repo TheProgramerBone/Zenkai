@@ -1,5 +1,8 @@
 {
   "values": {
+    "zenkai:ajisa_root": {
+      "burn_time": 100
+    },
     "zenkai:namek_fish_liver": {
       "burn_time": 3200
     }

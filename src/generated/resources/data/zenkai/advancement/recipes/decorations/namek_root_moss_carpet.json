@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_namek_root_moss": {
+      "conditions": {
+        "items": [
+          {
+            "items": "zenkai:namek_root_moss"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "zenkai:namek_root_moss_carpet"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_namek_root_moss"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "zenkai:namek_root_moss_carpet"
+    ]
+  }
+}

@@ -146,6 +146,21 @@ public final class FormGlimpse {
         return isGlimpseForm(target) && !FormAccess.unlocked(p, target);
     }
 
+    /** Lo que {@link #grant} toca de una forma, para poder deshacerlo. */
+    public record Snapshot(String form, long until, long nextAt, Boolean discovery) {}
+
+    public static Snapshot snapshot(PlayerStatsAttachment att, ResourceLocation form) {
+        PlayerStateFlags f = att.flags();
+        return new Snapshot(f.getGlimpseForm(), f.getGlimpseUntil(), f.getGlimpseNextAt(form.toString()), f.getDiscovery(form.toString()));
+    }
+
+    public static void restore(PlayerStatsAttachment att, ResourceLocation form, Snapshot before) {
+        PlayerStateFlags f = att.flags();
+        f.setGlimpse(before.form(), before.until());
+        f.setGlimpseNextAt(form.toString(), before.nextAt());
+        f.setDiscovery(form.toString(), before.discovery());
+    }
+
     /**
      * Presta la forma, la marca descubierta y arranca el enfriamiento. {@code byRage}: la despertó la furia (mejor descuento;
      * el hecho ya pasó por el enfriamiento propio de Rage, así que aquí no se mira el del vistazo). Devuelve si hay préstamo.

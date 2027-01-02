@@ -196,6 +196,13 @@ public class ModPlacedFeatures {
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_MOSS       = registerKey("namek_cave_moss");
     public static final ResourceKey<PlacedFeature> NAMEK_NEST            = registerKey("namek_nest");
     public static final ResourceKey<PlacedFeature> NAMEK_GROTTO          = registerKey("namek_grotto");
+    public static final ResourceKey<PlacedFeature> NAMEK_CAVE_LIFE       = registerKey("namek_cave_life");
+    public static final ResourceKey<PlacedFeature> NAMEK_ROOT_CAVE       = registerKey("namek_root_cave");
+    public static final ResourceKey<PlacedFeature> NAMEK_ROOT_HALL       = registerKey("namek_root_hall");
+    public static final ResourceKey<PlacedFeature> NAMEK_VEIN_GRAVEL     = registerKey("namek_vein_gravel");
+    public static final ResourceKey<PlacedFeature> NAMEK_VEIN_DIRT       = registerKey("namek_vein_dirt");
+    public static final ResourceKey<PlacedFeature> NAMEK_SPRING_WATER    = registerKey("namek_spring_water");
+    public static final ResourceKey<PlacedFeature> NAMEK_SPRING_LAVA     = registerKey("namek_spring_lava");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_ALGAE      = registerKey("namek_cave_algae");
     public static final ResourceKey<PlacedFeature> NAMEK_CAVE_LAPIS      = registerKey("namek_cave_lapis");
     public static final ResourceKey<PlacedFeature> NAMEK_TALL_GRASS = registerKey("namek_tall_grass");
@@ -640,6 +647,20 @@ public class ModPlacedFeatures {
         // Sin modificadores: una llamada por chunk, y la propia feature decide qué le toca de la cámara.
         register(context, NAMEK_NEST, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_NEST), List.of());
         register(context, NAMEK_GROTTO, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_GROTTO), List.of());
+        register(context, NAMEK_CAVE_LIFE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_LIFE), List.of());
+        register(context, NAMEK_ROOT_CAVE, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_ROOT_CAVE), List.of());
+        register(context, NAMEK_ROOT_HALL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_ROOT_HALL), List.of());
+        // Solo bajo tierra (hasta Y 50): más arriba mancharían los acantilados de las mesetas.
+        register(context, NAMEK_VEIN_GRAVEL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_VEIN_GRAVEL),
+                ModOrePlacement.commonOrePlacement(6, HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(50))));
+        register(context, NAMEK_VEIN_DIRT, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_VEIN_DIRT),
+                ModOrePlacement.commonOrePlacement(6, HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(50))));
+        register(context, NAMEK_SPRING_WATER, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_SPRING_WATER),
+                List.of(CountPlacement.of(14), InSquarePlacement.spread(),
+                        HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(45)), BiomeFilter.biome()));
+        register(context, NAMEK_SPRING_LAVA, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_SPRING_LAVA),
+                List.of(CountPlacement.of(6), InSquarePlacement.spread(),
+                        HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(0)), BiomeFilter.biome()));
         caveFloor(context, NAMEK_HEALING_POOL, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_HEALING_POOL), CountPlacement.of(3));
         caveFloor(context, NAMEK_CAVE_POCKET, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_POCKET), CountPlacement.of(5));
         caveCeiling(context, NAMEK_CAVE_MOSS, configuredFeatures.getOrThrow(ModConfiguredFeatures.NAMEK_CAVE_MOSS), CountPlacement.of(70));

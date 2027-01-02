@@ -53,6 +53,10 @@ public final class NamekBiomeFog {
             } else if (biome.is(ModBiomes.NAMEK_GIANT_FOREST)) {
                 nearTarget = 0.30F;
                 farTarget = 0.88F;
+            } else if (biome.is(ModBiomes.NAMEK_ROOT_CAVE)) {
+                // En bloques, no en fracción: bajo tierra la niebla de vainilla empieza más lejos que cualquier pared.
+                nearTarget = Math.min(1F, 10F / Math.max(1F, event.getNearPlaneDistance()));
+                farTarget = Math.min(1F, 80F / Math.max(1F, event.getFarPlaneDistance()));
             }
             float g = NamekWeatherClient.great((float) event.getPartialTick());
             nearTarget = Math.min(nearTarget, Mth.lerp(g, 1F, 0.35F));

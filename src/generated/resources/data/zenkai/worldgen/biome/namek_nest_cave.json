@@ -51,10 +51,6 @@
     [
       "zenkai:namek_nest",
       "zenkai:namek_cave_pocket"
-    ],
-    [
-      "minecraft:spring_water",
-      "minecraft:spring_lava"
     ]
   ],
   "has_precipitation": true,

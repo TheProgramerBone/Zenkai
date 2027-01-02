@@ -11,6 +11,12 @@
     "fog_color": 7320494,
     "foliage_color": 4891606,
     "grass_color": 5424352,
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000
+    },
     "particle": {
       "options": {
         "type": "minecraft:dust",
@@ -28,7 +34,10 @@
     "water_fog_color": 6870166
   },
   "features": [
-    [],
+    [
+      "zenkai:namek_vein_dirt",
+      "zenkai:namek_vein_gravel"
+    ],
     [],
     [],
     [],
@@ -54,11 +63,12 @@
       "zenkai:energy_crystal"
     ],
     [
-      "zenkai:namek_crystal_outcrop"
+      "zenkai:namek_crystal_outcrop",
+      "zenkai:namek_cave_life"
     ],
     [
-      "minecraft:spring_water",
-      "minecraft:spring_lava"
+      "zenkai:namek_spring_water",
+      "zenkai:namek_spring_lava"
     ],
     [
       "zenkai:ajisa_hills",

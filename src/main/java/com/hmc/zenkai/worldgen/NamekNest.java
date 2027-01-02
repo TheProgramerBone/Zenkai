@@ -103,7 +103,7 @@ public final class NamekNest {
         double start = unit(mix(seed + 7)) * 2 * Math.PI;
         for (int i = 0; i < BEARINGS; i++) {
             double angle = start + i * 2 * Math.PI / BEARINGS;
-            Gallery g = probe(generator, random, heights, x, floor, z, angle);
+            Gallery g = probe(generator, random, heights, x, floor, z, angle, SEARCH_FROM, SEARCH_TO, SEARCH_STEP, MAX_SLOPE, 22);
             if (g != null) found.add(g);
         }
         // Las más cortas primero, y separadas entre sí: tres salidas al mismo túnel serían una.
@@ -116,12 +116,16 @@ public final class NamekNest {
         return new Chamber(x, floor, z, seed, chosen.isEmpty() ? blindGalleries(seed) : List.copyOf(chosen));
     }
 
-    /** La cueva más cercana en ese rumbo a la que se llega con pendiente caminable, o null. */
-    private static Gallery probe(ChunkGenerator generator, RandomState random, LevelHeightAccessor heights, int x, int floor, int z, double angle) {
-        for (int dist = SEARCH_FROM; dist <= SEARCH_TO; dist += SEARCH_STEP) {
+    /**
+     * La cueva más cercana en ese rumbo, entre {@code from} y {@code to} bloques, a la que se llega con pendiente caminable, o
+     * null. La rampa empieza a {@code flat} bloques del centro. También la usa {@link NamekRootHall}.
+     */
+    static Gallery probe(ChunkGenerator generator, RandomState random, LevelHeightAccessor heights, int x, int floor, int z, double angle,
+                         int from, int to, int stride, double slope, double flat) {
+        for (int dist = from; dist <= to; dist += stride) {
             int px = x + (int) Math.round(Math.cos(angle) * dist), pz = z + (int) Math.round(Math.sin(angle) * dist);
             NoiseColumn column = generator.getBaseColumn(px, pz, heights, random);
-            int reach = (int) (MAX_SLOPE * (dist - 22));
+            int reach = (int) (slope * (dist - flat));
             for (int step = 0; step <= 2 * reach; step++) {
                 int rise = (step & 1) == 0 ? step / 2 : -(step + 1) / 2;
                 int y = floor + rise;
@@ -154,6 +158,13 @@ public final class NamekNest {
         }
         return List.copyOf(out);
     }
+
+    /** ¿Cae {@code pos} en la cámara o en su revestimiento denso? Ahí la decoración de las cuevas normales no entra. */
+    public static boolean claims(Chamber ch, BlockPos pos) {
+        return sq(pos.getX() - ch.x) + sq(pos.getZ() - ch.z) + sq((pos.getY() - ch.floor) * 1.4) < sq(CLAIM);
+    }
+
+    private static final double CLAIM = 62;
 
     /** Aplica cámara, galerías, revestimiento y huevos dentro de la caja dada (normalmente, un chunk). */
     public static void apply(WorldGenLevel level, Chamber ch, int minX, int minZ, int maxX, int maxZ, boolean requireBiome) {
@@ -213,10 +224,13 @@ public final class NamekNest {
             if (shell < 1) {
                 if (burrow(ch, dx, dy, dz, 0)) {
                     air(level, pos);
+                } else if (r < radius && dy <= ground) {
+                    // El suelo de la cámara se rellena entero: con line() una cueva de ruido debajo dejaba el montón hueco.
+                    Block block = dy < ground ? ModBlocks.NAMEKIAN_STONE.get()
+                            : r < 8 ? ModBlocks.NAMEK_SHELL_STONE.get() : ModBlocks.NAMEKIAN_SAND.get();
+                    if (!level.getBlockState(pos).is(Blocks.BEDROCK)) level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
                 } else if (dy > ground) {
                     line(level, pos, rib > 0.72 ? ModBlocks.NAMEK_NACRE_RIB.get() : ModBlocks.NAMEK_NACRE.get());
-                } else if (dy == ground && inside < 1.05) {
-                    line(level, pos, r < 8 ? ModBlocks.NAMEK_SHELL_STONE.get() : ModBlocks.NAMEKIAN_SAND.get());
                 } else {
                     line(level, pos, ModBlocks.NAMEKIAN_STONE.get());
                 }

@@ -36,11 +36,14 @@ public final class RageMigration {
         if (att.flags().isRageMigrated()) return false;
         if (att.isRaceChosen()) {
             Race race = att.getRace();
+            PlayerFormAttachment forms = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
             for (FormDef d : FormDef.all()) {
                 if (FormIds.BASE.equals(d.id()) || !FormRegistry.isAllowed(race, d.id())) continue;
+                // Una ambiental está «desbloqueada» sin haberla usado nunca: solo cuenta con señal de que la vivió (de ella
+                // depende, entre otras, que a un Legendario le despierte Ikari).
+                if (!d.wheelSelectable() && forms.getFormMastery(d.id()) <= 0f && !att.hasReachedSuperOozaru()) continue;
                 if (FormAccess.unlocked(p, d.id())) att.flags().markLongCinematicSeen(d.id().toString());
             }
-            PlayerFormAttachment forms = p.getData(ZenkaiDataAttachments.PLAYER_FORM.get());
             if (!FormIds.BASE.equals(forms.getFormId())) att.flags().markLongCinematicSeen(forms.getFormId().toString());
         }
         att.flags().setRageMigrated(true);

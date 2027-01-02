@@ -103,6 +103,8 @@ public final class DimensionBiomeTables {
     public static final Dimension NAMEK = new Dimension("namek", "zenkai:namek_type", "zenkai:namek_noise",
             withCaves(NAMEK_SURFACE));
 
+    private static final String ROOT_CAVE = "zenkai:namek_root_cave";
+
     /** El bioma de cueva de cada tipo de mancha. */
     public static String caveBiome(NamekCavePatches.Type type) {
         return switch (type) {
@@ -124,11 +126,18 @@ public final class DimensionBiomeTables {
         double patch = NamekCavePatchesFunction.band(types[0]);
         List<Row> out = new java.util.ArrayList<>();
         for (Row s : surface) {
-            out.add(at(s, s.biome(), full, r(-2.0, patch)));
+            // Fuera de las manchas, lo hondo de los bosques es la cueva de raíces: las raíces de arriba, sin reparto aparte.
+            boolean forest = s.biome().equals("zenkai:namek_forest") || s.biome().equals("zenkai:namek_giant_forest");
+            if (forest) {
+                out.add(at(s, s.biome(), r(-2.0, CAVE_DEPTH), r(-2.0, patch)));
+                out.add(at(s, ROOT_CAVE, r(CAVE_DEPTH, 2.0), r(-2.0, patch)));
+            } else {
+                out.add(at(s, s.biome(), full, r(-2.0, patch)));
+            }
             out.add(at(s, s.biome(), r(-2.0, CAVE_DEPTH), r(patch, 2.0)));
             for (int i = 0; i < types.length; i++) {
                 double max = i + 1 < types.length ? NamekCavePatchesFunction.band(types[i + 1]) : 2.0;
-                String below = GENERATED_CAVES.contains(types[i]) ? caveBiome(types[i]) : s.biome();
+                String below = GENERATED_CAVES.contains(types[i]) ? caveBiome(types[i]) : forest ? ROOT_CAVE : s.biome();
                 out.add(at(s, below, r(CAVE_DEPTH, 2.0), r(NamekCavePatchesFunction.band(types[i]), max)));
             }
         }

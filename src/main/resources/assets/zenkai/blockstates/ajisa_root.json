@@ -1,0 +1,227 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "thickness": "0"
+      },
+      "apply": [
+        {
+          "model": "zenkai:block/ajisa_root_core0",
+          "weight": 5
+        },
+        {
+          "model": "zenkai:block/ajisa_root_core0_hair",
+          "weight": 3
+        }
+      ]
+    },
+    {
+      "when": {
+        "thickness": "0",
+        "down": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm0_down"
+      }
+    },
+    {
+      "when": {
+        "thickness": "0",
+        "up": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm0_up"
+      }
+    },
+    {
+      "when": {
+        "thickness": "0",
+        "north": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm0_north"
+      }
+    },
+    {
+      "when": {
+        "thickness": "0",
+        "south": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm0_south"
+      }
+    },
+    {
+      "when": {
+        "thickness": "0",
+        "west": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm0_west"
+      }
+    },
+    {
+      "when": {
+        "thickness": "0",
+        "east": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm0_east"
+      }
+    },
+    {
+      "when": {
+        "thickness": "1"
+      },
+      "apply": [
+        {
+          "model": "zenkai:block/ajisa_root_core1",
+          "weight": 5
+        },
+        {
+          "model": "zenkai:block/ajisa_root_core1_knot",
+          "weight": 2
+        },
+        {
+          "model": "zenkai:block/ajisa_root_core1_knot2",
+          "weight": 2
+        },
+        {
+          "model": "zenkai:block/ajisa_root_core1_hair",
+          "weight": 3
+        }
+      ]
+    },
+    {
+      "when": {
+        "thickness": "1",
+        "down": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm1_down"
+      }
+    },
+    {
+      "when": {
+        "thickness": "1",
+        "up": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm1_up"
+      }
+    },
+    {
+      "when": {
+        "thickness": "1",
+        "north": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm1_north"
+      }
+    },
+    {
+      "when": {
+        "thickness": "1",
+        "south": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm1_south"
+      }
+    },
+    {
+      "when": {
+        "thickness": "1",
+        "west": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm1_west"
+      }
+    },
+    {
+      "when": {
+        "thickness": "1",
+        "east": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm1_east"
+      }
+    },
+    {
+      "when": {
+        "thickness": "2"
+      },
+      "apply": [
+        {
+          "model": "zenkai:block/ajisa_root_core2",
+          "weight": 5
+        },
+        {
+          "model": "zenkai:block/ajisa_root_core2_knot",
+          "weight": 2
+        },
+        {
+          "model": "zenkai:block/ajisa_root_core2_knot2",
+          "weight": 2
+        },
+        {
+          "model": "zenkai:block/ajisa_root_core2_hair",
+          "weight": 3
+        }
+      ]
+    },
+    {
+      "when": {
+        "thickness": "2",
+        "down": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm2_down"
+      }
+    },
+    {
+      "when": {
+        "thickness": "2",
+        "up": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm2_up"
+      }
+    },
+    {
+      "when": {
+        "thickness": "2",
+        "north": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm2_north"
+      }
+    },
+    {
+      "when": {
+        "thickness": "2",
+        "south": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm2_south"
+      }
+    },
+    {
+      "when": {
+        "thickness": "2",
+        "west": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm2_west"
+      }
+    },
+    {
+      "when": {
+        "thickness": "2",
+        "east": "true"
+      },
+      "apply": {
+        "model": "zenkai:block/ajisa_root_arm2_east"
+      }
+    }
+  ]
+}

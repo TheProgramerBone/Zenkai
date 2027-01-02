@@ -151,6 +151,9 @@ public final class FirstTransformations {
         // ni dejar sin anotar la entrada de la crónica, que van después.
         if (!alreadyAnnounced) sendLong(sp, e, true);
         if (why != null) return;   // la entrada de la crónica la escribe RageSystem
+        // Las ambientales (Oozaru, Súper Oozaru) no son un logro: las pone la luna. Se marcan como vistas pero no van a la crónica.
+        FormDef to = FormDef.get(e.to());
+        if (to != null && !to.wheelSelectable()) return;
         RageChronicle.get(sp).add(new RageChronicle.Entry("", RageChronicle.FORM_FIRST, e.to().toString(),
                 RageResult.RECORDED.name(), "other", "", sp.level().getGameTime(), -1f, -1f, true, interrupted, false));
     }

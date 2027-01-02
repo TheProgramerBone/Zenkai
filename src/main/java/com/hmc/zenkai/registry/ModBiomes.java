@@ -21,6 +21,7 @@ public class ModBiomes {
     // Biomas de cueva (1d): uno por tipo de mancha, ver worldgen/terrain/NamekCavePatches.
     public static final ResourceKey<Biome> NAMEK_FLOODED_CAVE = register("namek_flooded_cave");
     public static final ResourceKey<Biome> NAMEK_NEST_CAVE = register("namek_nest_cave");
+    public static final ResourceKey<Biome> NAMEK_ROOT_CAVE = register("namek_root_cave");
     public static final ResourceKey<Biome> NAMEK_HILLS  = register("namek_hills");
     public static final ResourceKey<Biome> NAMEK_OCEAN  = register("namek_ocean");
     public static final ResourceKey<Biome> NAMEK_SHORE  = register("namek_shore");

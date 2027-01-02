@@ -11,12 +11,21 @@
     "fog_color": 3969183,
     "foliage_color": 4176036,
     "grass_color": 6476976,
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000
+    },
     "sky_color": 3977375,
     "water_color": 4174458,
     "water_fog_color": 8839340
   },
   "features": [
-    [],
+    [
+      "zenkai:namek_vein_dirt",
+      "zenkai:namek_vein_gravel"
+    ],
     [],
     [],
     [],
@@ -37,10 +46,12 @@
       "zenkai:namek_diamond_buried",
       "zenkai:namek_crystal"
     ],
-    [],
     [
-      "minecraft:spring_water",
-      "minecraft:spring_lava"
+      "zenkai:namek_cave_life"
+    ],
+    [
+      "zenkai:namek_spring_water",
+      "zenkai:namek_spring_lava"
     ],
     [
       "zenkai:ajisa_shore",
